@@ -51,12 +51,12 @@
   "format_version": 1,
   "inputs": {
     "binding_classifications_sha256": "7185cd1b0d0d57baef47761ca8a4a61a8e4c402d1f8278402d856d396d041dca",
-    "canonical_inventory_sha256": "0f49644bb6b95397b68a757fcc6c94606c174d4db70c91a6e64cc51a6bd05e1b",
-    "canonical_summary_sha256": "de98d36710e2fc51b8bd098cfbf137917cfaec3f5227203e10276b1cf0d60910"
+    "canonical_inventory_sha256": "f83fb13a0ab92bb02877022dca999c73e63df42627cefff97eeeec735f982b00",
+    "canonical_summary_sha256": "3dcbf410e577edd8e92b7d961fa5224fca1947315c695743b4896e5bc0bcab5d"
   },
   "outputs": {
-    "analysis_correlation_sha256": "18a3b789a0e93dd068de26fbc709e0b1c3c9569c2a1ec034b7214571abddb8f3",
-    "priorities_sha256": "0ff4466685b69ccdfd998fb2adaf442426a98af5d8aca90e1370997d385599a4"
+    "analysis_correlation_sha256": "6ad073c3fca68984f85609f5429f413029cc27f44110a331190a5dadca9696ce",
+    "priorities_sha256": "857d8ff72d433f0b4d89448aa269702a0654da0cd3abb396f050df03b6e4ab57"
   },
   "priorities": {
     "bindings_by_category": {
@@ -72,9 +72,9 @@
       "P0": 328,
       "P1": 34,
       "P2": 257,
-      "P3": 2493
+      "P3": 2492
     },
     "original_dependencies": 328,
-    "total": 3112
+    "total": 3111
   }
 }
