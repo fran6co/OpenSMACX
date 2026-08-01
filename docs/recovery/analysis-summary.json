@@ -51,12 +51,12 @@
   "format_version": 1,
   "inputs": {
     "binding_classifications_sha256": "7185cd1b0d0d57baef47761ca8a4a61a8e4c402d1f8278402d856d396d041dca",
-    "canonical_inventory_sha256": "76749e7a9056e8ac055981a9eddb5be4ba51b538e51c855a43bbf6272d96fc2c",
-    "canonical_summary_sha256": "cad5109e79d5d03a5be248289a4df02eee7fafb87b463c992bfb97a909b2b9d4"
+    "canonical_inventory_sha256": "51861ade6136eb4812bac18ca8ee7f565ac7148923e1038b6d411661fe8d9c77",
+    "canonical_summary_sha256": "07c206f99773d8cc2d5411b557c8da43b3885cbcd05cd3b6b9e9143db7e8a3a9"
   },
   "outputs": {
-    "analysis_correlation_sha256": "f09235bf9ac12748fce71597b1fc46606c0d5e4273165f438d5421a1cfa07895",
-    "priorities_sha256": "5dfcb7e681668654623a0696abe62842ebc59b34a7a3f32660bf98a22673c5a3"
+    "analysis_correlation_sha256": "9e25369f409c6db58c93f6bb812a408132c8be80b8d46878a1be7ac81064e62c",
+    "priorities_sha256": "093dbf4d96327fcba02aa57d6b00cd1957e91c6a46469fc23641d6a16525045b"
   },
   "priorities": {
     "bindings_by_category": {
