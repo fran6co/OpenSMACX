@@ -472,38 +472,47 @@ build reads. That means including it from the files that need it, or promoting
 those classes into headers of their own. Neither has been done, and until one
 is, integration keeps needing the offset-cast spelling.
 
-## The ratchet was an upper bound, and now it is measured
+## Making GraphicWin's inheritance public fixes seven C2248 and costs a proof
 
-A full census found THREE rows sitting at BYTE_EXACT for bodies that no longer
-compile. The floor is corrected from 702 / 11199 to 699 / 11014 - the only
-downward move it has made, and a measurement correction rather than a
-regression.
+Measured, reverted, and recorded so it is not retried.
 
-  0x00401060  ?close@StringStruct@@QAEXXZ    153 B   NO_COMPILE
-  0x00402F10  ??__Eg_ALPHAMENU_WAVE@@YAXXZ    22 B   NO_COMPILE
-  0x00402F30  ??__Fg_ALPHAMENU_WAVE@@YAXXZ    10 B   NO_COMPILE
+`class GraphicWin : Win` and `class BaseButton : GraphicWin` are both PRIVATE
+inheritance. `Win` befriends `BaseButton` and `Scroll` so their colour setters
+can test `win_parent_`, and `GraphicWin` befriends them too - but VC6 will not
+route a friendship through a privately inherited base, so reaching
+`win_parent_` from a grandchild is `C2248: cannot access private member
+declared in class 'Win'`. Seven of those across basebutton.cpp and scroll.cpp.
 
-NONE IS A BODY DEFECT. Each calls something the scaffolding cannot declare.
-`close_with_tables` is a hand-written helper on `StringStruct` that appears in
-no catalogued row, so the emitter has no way to know it exists;
-`g_ALPHAMENU_WAVE` is an uncatalogued global. The bodies may be perfectly
-right and there is no way to find out, because the verification unit will not
-build.
+It is a defect in that compiler and not a real access violation: gcc accepts
+the identical hierarchy at both -std=c++98 and -std=c++17, and this reproduces
+it in 23 lines.
 
-WHY IT WENT UNNOTICED. `--collect` skips rows already at BYTE_EXACT, on
-purpose: re-verifying hundreds of finished rows is most of a run and the
-answer almost never changes. That is the correct default and this is its cost.
-A row that was green and then stopped compiling stays green until a FULL
-census runs, and a full census is the slow thing everyone avoids - it was
-aborted once today for exactly that reason.
+    class Win        { friend class BaseButton; private: Win *win_parent_; };
+    class GraphicWin : Win        { friend class BaseButton; };
+    class BaseButton : GraphicWin { public: int probe(); };
+    int BaseButton::probe() { return win_parent_ != 0; }
 
-So the honest reading of the ratchet is: it is as true as the last full
-census, and no truer. 699 of 702 held up, which is 99.6% - the ledger was in
-good shape, and that was worth establishing rather than assuming in either
-direction.
+Changing the middle level to `public Win` compiles both files clean -
+scroll.cpp goes fully clean and basebutton.cpp drops to one unrelated error.
 
-THE REAL REMEDY IS THE EMITTER, not the floor. A recovered body that calls an
-uncatalogued sibling method or reads an uncatalogued global is unverifiable
-by construction. Either the catalogue gains those names, or the emitter learns
-to declare what a body references, or bodies must be written using only
-catalogued names - and nothing enforces the last one today.
+DO NOT DO IT. The byte-match ratchet falls 702 -> 701 functions and
+11199 -> 11083 bytes.
+
+The trap is that the change looks free. Inheritance access is a compile-time
+notion, and building the same hierarchy both ways at `/O2 /Gy /GR-` gives
+objects identical but for the source filename recorded inside them - same
+size, same layout, same vtable, same decorated names. That test is what
+convinced me it was safe, and it was too narrow: accessibility is an input to
+OVERLOAD RESOLUTION. Making the derived-to-base conversion accessible lets
+`BaseButton*` and `Scroll*` bind to overloads taking `Win*` that they
+previously could not, and at some call site the compiler then picks a
+different function. An isolated class hierarchy cannot show that; only
+recompiling the bodies can.
+
+So a synthetic object-level diff is not sufficient evidence that a header
+change is byte-neutral. `byte_match_fanout.py --check` is.
+
+Note also that a failed `--check` REWRITES docs/recovery/byte-match.csv as a
+side effect, so reverting the source is not enough to restore the floor -
+`git checkout docs/recovery/byte-match.csv` too, or the next run compares
+against the lowered census.
