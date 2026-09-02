@@ -303,7 +303,11 @@ SCAFFOLD_CEILINGS = {
     # 234 -> 231 (2026-08-30, caviar-voxel batch): the three seams Caviar's
     # homing had declared for sub_639390 / sub_63ad60 / sub_63f9b0 retired -
     # all three bodies now live at the foot of src/caviar.cpp.
-    # 209 -> 214 (2026-09-01, dipedit read_check batch): read_check's own
+    # 209 -> 214 (2026-09-02, DipEdit UNK1-4 batch): the frontier grows by the
+    # five callees those four bodies need and nothing in the build defines -
+    # CheckBox::get_state_id (0x0060EC10) and treaty_on/treaty_off/agenda_on/
+    # agenda_off (0x0055B870/0x0055B760/0x0055BA80/0x0055B820).
+        # 209 -> 214 (2026-09-01, dipedit read_check batch): read_check's own
     # forwarder went with the BYTE_EXACT body in src/dipedit.cpp, and the body
     # needed six seams in its place - DipEdit::apply_treaty_check /
     # apply_treaty_check_alt / apply_agenda_check (the three per-flag helpers
@@ -318,7 +322,16 @@ SCAFFOLD_CEILINGS = {
     # Buffer::box_sprite, ListBox::set_selected_id, CheckBox::item,
     # EditGroup::edit, X_pop_ask_number. That batch's own number to bring
     # down when its bodies land.
-    "PENDING_BODY forwarders": 217,
+    # 217 -> 220 (this merge, the DipEdit batch collected): master's UNK
+    # batch brought its five callees onto the branch's frontier; the branch's
+    # own promotions (CheckBox::get_state_id, treaty_off, X_pop_ask_number)
+    # retired three forwarders from the union, and its homings added the
+    # apply_treaty_check/apply_treaty_check_alt/apply_agenda_check trio plus
+    # Buffer::box_sprite, ListBox::set_selected_id, CheckBox::item and
+    # EditGroup::edit; the merged tree's own census then retired the duplicated
+    # treaty_on forwarder and the three apply_* seams whose addresses the UNK
+    # batch had already homed as claimed UNK2-4 bodies.
+    "PENDING_BODY forwarders": 216,
     # 1326 -> 1325 (2026-08-30, caviar-voxel batch): recovered/00639390.cpp
     # homed BYTE_EXACT into src/caviar.cpp.
     # 1325 -> 1294 (2026-08-29, caviar-voxel batch): the six vx_* IO shims
@@ -353,7 +366,9 @@ SCAFFOLD_CEILINGS = {
     # two): 004d9de0.cpp and 004db080.cpp, whose bodies are homed and claimed
     # in dipedit.cpp and whose only remaining effect was an address-index
     # DUPLICATE apiece.
-    "unrecovered files": 1670,
+    # 1675 -> 1670 (2026-09-02, DipEdit UNK1-4 batch): 004da760/004da7e0/
+    # 004da870/004da900.cpp homed BYTE_EXACT into src/dipedit.cpp.
+    "unrecovered files": 1666,
     "hypothesis_layouts.h lines": 2723,
 }
 

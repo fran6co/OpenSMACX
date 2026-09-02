@@ -53,7 +53,11 @@ CEILINGS = {
     # member-accesses.csv entry and all four have measured behaviour, which is
     # written down in the markers in src/dipedit.cpp. Renaming them to clear
     # this count would trade a true symbol for a false name.
-    "unk-method": 170,
+    # 170 -> 176 (2026-09-02, the DipEdit read_check homing): not six new
+    # bodies - the six CALL SITES where read_check drives UNK2/UNK3/UNK4 by
+    # name, the same four catalogue-named methods the paragraph above covers.
+    # Their behaviour is measured into the class block in src/dipedit.h.
+    "unk-method": 176,
     # THE ESCAPE HATCH, RATCHETED. An UNKn whose comment block says
     # EVIDENCE-FREE and names it has been investigated and found unnameable -
     # no caller, no dispatch, no CSV entry. That is a result, not unfinished

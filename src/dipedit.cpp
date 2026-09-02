@@ -170,8 +170,8 @@ Purpose: Push the checkboxes OUT to the diplomacy status word - the write-back
          set_treaty .., TRUE), unchecked against a set bit calls treaty_off
          (or set_treaty .., FALSE). HAVE_INFILTRATOR and WANT_TO_TALK spell
          the same decision through set_treaty; the four bits after them go
-         through the one-flag helpers - apply_treaty_check,
-         apply_treaty_check_alt and apply_agenda_check, this pattern folded
+         through the one-flag helpers - UNK3,
+         UNK4 and UNK2, this pattern folded
          into methods of their own. The unconditional tail applies
          three consequences of the word the commit left behind: a
          HAVE_SURRENDERED opponent keeps the PACT and drops the 0xc20 treaty
@@ -287,15 +287,15 @@ void DipEdit::read_check() {
     }
 
     // The four editable bits whose apply step is a helper of its own, in the
-    // image's order: apply_treaty_check on WANT_REVENGE / HAVE_SURRENDERED /
-    // SHALL_BETRAY / ATROCITY_VICTIM, then apply_treaty_check_alt on
-    // COMMLINK, then apply_agenda_check on WANT_TO_TALK.
-    apply_treaty_check(DTREATY_WANT_REVENGE);
-    apply_treaty_check(DTREATY_HAVE_SURRENDERED);
-    apply_treaty_check(DTREATY_SHALL_BETRAY);
-    apply_treaty_check(DTREATY_ATROCITY_VICTIM);
-    apply_treaty_check_alt(DTREATY_COMMLINK);
-    apply_agenda_check(DTREATY_WANT_TO_TALK);
+    // image's order: UNK3 on WANT_REVENGE / HAVE_SURRENDERED /
+    // SHALL_BETRAY / ATROCITY_VICTIM, then UNK4 on
+    // COMMLINK, then UNK2 on WANT_TO_TALK.
+    UNK3(DTREATY_WANT_REVENGE);
+    UNK3(DTREATY_HAVE_SURRENDERED);
+    UNK3(DTREATY_SHALL_BETRAY);
+    UNK3(DTREATY_ATROCITY_VICTIM);
+    UNK4(DTREATY_COMMLINK);
+    UNK2(DTREATY_WANT_TO_TALK);
 
     if (SpyingStatusTable[faction_index_ * SpyingStatusStride
             + selected_target_] & DTREATY_HAVE_SURRENDERED) {

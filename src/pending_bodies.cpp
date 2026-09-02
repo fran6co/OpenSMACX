@@ -600,10 +600,6 @@ void BaseButton::timer_callback(int a1) {  // 0x00607B30
     PENDING_BODY(0x00607B30, pending)(this, nullptr, a1);
 }
 
-void DipEdit::apply_agenda_check(int agenda_flag) {  // 0x004DA7E0
-    typedef void(__fastcall *pending)(DipEdit *, void *, int);
-    PENDING_BODY(0x004DA7E0, pending)(this, nullptr, agenda_flag);
-}
 
 // ?box_sprite@Buffer@@QAEHPAURECT@@PAUBoxSpriteParams@@@Z - DipEdit::init
 // draws its frame, its title field and its button strip through it.
@@ -625,20 +621,7 @@ int CheckBox::item(char *text, int id, int state) {
     return PENDING_BODY(0x0060E980, pending)(this, nullptr, text, id, state);
 }
 
-void DipEdit::apply_treaty_check(int treaty_flag) {  // 0x004DA870
-    typedef void(__fastcall *pending)(DipEdit *, void *, int);
-    PENDING_BODY(0x004DA870, pending)(this, nullptr, treaty_flag);
-}
 
-void DipEdit::apply_treaty_check_alt(int treaty_flag) {  // 0x004DA900
-    typedef void(__fastcall *pending)(DipEdit *, void *, int);
-    PENDING_BODY(0x004DA900, pending)(this, nullptr, treaty_flag);
-}
-
-void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty) {  // 0x0055B870
-    typedef void(__cdecl *pending)(int, int, int);
-    PENDING_BODY(0x0055B870, pending)(faction_id, faction_id_with, treaty);
-}
 
 
 int Dialog::init(int a1) {  // 0x006095F0
@@ -1051,14 +1034,6 @@ void CheckBox::on_mouse_move(int a1, int a2) {  // 0x0060FBB0
 void CheckBox::on_redraw() {  // 0x0060FAB0
     typedef void(__fastcall *pending)(CheckBox *, void *);
     PENDING_BODY(0x0060FAB0, pending)(this, nullptr);
-}
-
-// ?get_state_id@CheckBox@@QAEHH@Z - the read side of set_state_id. Body in
-// src/unrecovered/0060ec10.cpp (CLAIMED, not compiled). DipEdit's four
-// checkbox handlers and ?read_check@DipEdit@@QAEXXZ call it per bit.
-int CheckBox::get_state_id(int id) {  // 0x0060EC10
-    typedef int(__fastcall *pending)(CheckBox *, void *, int);
-    return PENDING_BODY(0x0060EC10, pending)(this, nullptr, id);
 }
 
 int Console::on_key_click(int a1, int a2) {  // 0x005178C0
@@ -1686,11 +1661,6 @@ void __cdecl wait_task() {
 void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty) {
     typedef void(__cdecl *pending)(int, int, int);
     PENDING_BODY(0x0055B870, pending)(faction_id, faction_id_with, treaty);
-}
-
-void __cdecl treaty_off(int faction_id, int faction_id_with, int treaty) {
-    typedef void(__cdecl *pending)(int, int, int);
-    PENDING_BODY(0x0055B760, pending)(faction_id, faction_id_with, treaty);
 }
 
 void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda) {

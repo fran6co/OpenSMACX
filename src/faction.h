@@ -641,13 +641,17 @@ void __cdecl set_treaty(int faction_id, int faction_id_with, int treaty,
                                   BOOL set);
 void __cdecl set_agenda(int faction_id, int faction_id_with, int agenda,
                                   BOOL set);
-// The pair beside set_treaty: treaty_on(faction, faction_with, treaty) moves
-// `treaty` INTO the pair's status word, treaty_off clears it. DipEdit's
-// read_check drives both from its checkboxes.
-// 0x0055B760, defined in src/faction.cpp. 0x0055B870, still a pending_bodies
-// forwarder.
+// The treaty and agenda writers beside set_treaty: treaty_on(faction,
+// faction_with, treaty) moves `treaty` INTO the pair's status word,
+// treaty_off clears it; agenda_on/agenda_off the same for the agenda word.
+// DipEdit's UNK handlers and read_check drive all four from its checkboxes.
+// 0x0055B760 (treaty_off), defined in src/faction.cpp. 0x0055B870
+// (treaty_on), 0x0055BA80 and 0x0055B820 (the agenda pair) are still
+// pending_bodies forwarders.
 void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty);
 void __cdecl treaty_off(int faction_id, int faction_id_with, int treaty);
+void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda);
+void __cdecl agenda_off(int faction_id, int faction_id_with, int agenda);
 uint32_t __cdecl has_agenda(uint32_t faction_id, uint32_t faction_id_with, 
                                       uint32_t agenda);
 // `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
