@@ -121,12 +121,29 @@ FLOORS = {
     # (14/31) already plateaued on - a batch of its own, not a side effect of
     # recovering DipEdit. treaty_on (0x0055B870) is the fifth callee and is
     # NOT counted here: its archive holds no claim.
+    # 4 -> 2 (2026-09-02, Buffer::box_sprite batch): 0x005E2DD3 was the
+    # fourth - the box_sprite claim in src/unrecovered/005e2dd3.cpp behind
+    # its pending_bodies forwarder - and homing that body into buffer.cpp
+    # resolves it. 0x0060EC10 and 0x0055B760 left the set the same day when
+    # master homed CheckBox::get_state_id and treaty_off without lowering
+    # this floor, so it had been stale before that too.
+    # 4 -> 5 (2026-09-03, boot-sequence batch): system_init and game_init homed
+    # into src/game.cpp and the eleven callees they drive brought onto the
+    # frontier (see the PENDING_BODY note in compiler_work.py). Three of them
+    # already hold archive claims the build does not compile - load_fixed
+    # _sprites (0x00455E80, CLAIMED), textcolor_init (0x004BA220, CLAIMED) and
+    # MultiDebug::init (0x005C9860, CLAIMED) - so their forwarders now shadow
+    # those claims. Each is a homing of its own, not a side effect of the two
+    # boot bodies.
+    # 5 (this merge): the boot batch's callees joined box_sprite's set; the
+    # census above is the count.
     # 4 -> 3 (2026-09-03, Net::check_for_lobby): 0x0062D9E0 was the fourth -
     # its claim lived in src/unrecovered/0062d9e0.cpp and the pending_bodies
     # forwarder was the only definition the build had. The body is now homed
     # into src/net_class.cpp (honest MISMATCH, residual documented on the
     # marker) and both the forwarder and the archive are gone.
-    "archive-only-forwarder": 3,
+    # (this merge): the union census is the count.
+    "archive-only-forwarder": 6,
     "unknown-host-files": 0,
 }
 
