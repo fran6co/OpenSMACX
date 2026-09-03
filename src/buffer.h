@@ -174,9 +174,17 @@ class Buffer {
   // exists when the destructor is virtual. A 2026-08-30 experiment spelled
   // it non-virtual while chasing ??1Console's member-teardown shape; that
   // changed nothing there and would have emptied this slot.
-  //
-  // OUT OF LINE, 2026-09-03: the in-class definition let /O2's /Ob1 expand
-  // close()+~Spot into every local Buffer's teardown, where the image makes
+  // OUT OF LINE, 2026-09-03, superseding the in-class spelling twice measured.
+  // First measurement (mapwin batch): moving the definition to buffer.cpp fixed
+  // ??1MapWin (0x00420F90, three `call ??1Buffer` where the in-class spelling
+  // expands) and looked like a 1-for-1 trade - deleting_thunks.cpp's
+  // ??_GBuffer claim (0x5E3610) went UNRESOLVED, VC6 emitting the destructor
+  // trio only where the inline definition is used. Second measurement (midi
+  // batch) dissolved the trade: with the stand-in's symbol annotation switched
+  // to ?scalar_delete_buffer@@YIPAXPAX0I@Z the compiler's OWN ??_GBuffer is
+  // emitted in buffer.obj and the stand-in still measures 11/11 - both sides
+  // hold. The in-class definition also let /O2's /Ob1 expand close()+~Spot
+  // into every local Buffer's teardown, where the image makes
   // `call ??1Buffer@@QAE@XZ` at all 87 of its sites (checkbox, radiobutton,
   // sprite, palette textcolor_init). Same lever as general.h's bitmask_call.
   MEASURED virtual ~Buffer();
