@@ -323,4 +323,5 @@ Status: Complete
 // measured UNRESOLVED from here. ??_EBaseButton is defined by basebutton.obj
 // alone - that is where ~BaseButton lives - and read from there it is the
 // image's own 11 bytes. A comparison compiles a TRANSLATION UNIT, so the
-// claim has to live where the COMDAT is emitted.
+// claim has to live where the COMDAT is emitted. The full TRIED evidence
+// that named this move is folded into the marker's new home.
