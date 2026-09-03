@@ -410,12 +410,18 @@ SCAFFOLD_CEILINGS = {
     # 1289 -> 1287 (2026-09-03, boot-callee batch): 00455e80.cpp homed BYTE_EXACT
     # into src/game.cpp and units/004ba220.cpp homed BYTE_EXACT into
     # src/palette.cpp, both files gone with the bodies.
+    # 1286 -> 1283 (2026-09-03, the archive-only-forwarder batch): the treaty
+    # and agenda writers' archives gone with their bodies - recovered/
+    # 0055b820.cpp (agenda_off BYTE_EXACT), units/0055b820.cpp (the same body's
+    # preserved-unit twin) and units/0055b870.cpp (treaty_on, whose
+    # preservation was the only reason it was on the index at all - it held no
+    # claim, and its body is homed MISMATCH 94/152 into src/faction.cpp).
     # 1287 -> 1285 (2026-09-03, menu batch): units/005fb8e0.cpp deleted with the
     # body it drafted - Menu::UNK11 homed in src/menu.cpp (MISMATCH 30/32, the
     # residual is the shared dead `-1` check the seven-clone family records).
     # units/005fb930.cpp STAYS: Menu::UNK12 reads PullDown::items_, which
     # pulldown.h declares private, and this pass did not own that header.
-    "artifact files (recovered/)": 1285,
+    "artifact files (recovered/)": 1282,
     # 1683 -> 1681 (2026-08-30, caviar-voxel batch): 0063ad60.cpp and
     # 0063f9b0.cpp transcribed into src/caviar.cpp (one BYTE_EXACT, one
     # honest MISMATCH).
@@ -450,12 +456,16 @@ SCAFFOLD_CEILINGS = {
     # 1662 -> 1661 (2026-09-03, boot-callee batch): 005c9860.cpp deleted with
     # the MultiDebug::init body it drafted - homed BYTE_EXACT into
     # src/multidebug.cpp as a real member, its GraphicWinInitShim gone with it.
+    # 1661 -> 1659 (2026-09-03, the archive-only-forwarder batch): 0055ba80.cpp
+    # (agenda_on BYTE_EXACT 56/56) and 0062d8e0.cpp (Net::init BYTE_EXACT
+    # 87/87) homed into src/faction.cpp and src/net_class.cpp, both files gone
+    # with the bodies they drafted.
     # 1661 -> 1660 (2026-09-03, menu batch): 005fb240.cpp deleted with the body
     # it drafted - Menu::UNK5 homed in src/menu.cpp (MISMATCH 30/32, same
     # residual). 005fb100/005fb160/005fb700 STAY: they call
     # PullDown::add_item / add_separator / rename_item, which pulldown.h does
     # not declare, and this pass did not own that header.
-    "unrecovered files": 1660,
+    "unrecovered files": 1658,
     "hypothesis_layouts.h lines": 2723,
 }
 
