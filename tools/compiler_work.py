@@ -404,11 +404,17 @@ SCAFFOLD_CEILINGS = {
     # 11/135); Net::sub_62f390 and Net::drop_player, the two callees the two
     # bodies needed, took in-file reinterpret_cast forwarders beside their
     # callers instead of PENDING_BODY ones.
-    # 222 -> 221 (2026-09-03, the dialog batch): Dialog::construct's
+    # 222 -> 221 (2026-09-03, the BasePop destructor): ??1BasePop@@QAE@XZ
+    # left pending_bodies.cpp for an in-class definition in basepop.h, whose
+    # out-of-line COMDAT basepop.cpp emits and claims against the image.
+    # 221 -> 221 (2026-09-03, the dialog batch): Dialog::construct's
     # forwarder died with 0x00608C10 homed and BYTE_EXACT in dialog.cpp - it
     # had no caller left, and a live one would have been a second definition
     # of the same construction.
-    "PENDING_BODY forwarders": 221,
+    # 221 -> 220 (2026-09-03, merge of agent/dialog): the BasePop and dialog
+    # forwarder deaths were independent -1s off the same 222 base, one on
+    # each side; the merged pending_bodies.cpp carries both.
+    "PENDING_BODY forwarders": 220,
     # 1326 -> 1325 (2026-08-30, caviar-voxel batch): recovered/00639390.cpp
     # homed BYTE_EXACT into src/caviar.cpp.
     # 1325 -> 1294 (2026-08-29, caviar-voxel batch): the six vx_* IO shims
