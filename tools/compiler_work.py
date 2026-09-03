@@ -66,9 +66,6 @@ SHAPES = [
     # 10 -> 9 (EditBox ctor): EditBox::construct forwarder retired - the
     # real EditBox() ctor carries the construction the forwarder delegated
     # to the image's 0x00614E50.
-    # 9 -> 8 (Dialog ctor): 0x00608C10 is homed and BYTE_EXACT in dialog.cpp,
-    # so the Dialog::construct seam and its pending forwarder are gone - the
-    # real constructor IS the body the seam used to delegate to.
     ("construct", 8,
      re.compile(r"^\w[\w :*&]*\b\w+::construct\(\)\s*\{", re.M),
      "a `construct()` method standing in for a constructor. Convert it; put "
