@@ -13,6 +13,7 @@
     "symbol_format": "msvc"
   },
   "source_history": {
+    "baseline_revision": "d862b612171f8ee23388ab3b898ed8653cc67c15",
     "before_configuration": {
       "image_pin": "src/IMAGE_PIN",
       "address_space": "pe:va",
