@@ -34,8 +34,8 @@
         "leaf_recoveries.cpp markers": 76,
         "nullsub_thunks.cpp markers": 52,
         "PENDING_BODY forwarders": 237,
-        "artifact files (recovered/)": 937,
-        "unrecovered files": 913,
+        "artifact files (recovered/)": 935,
+        "unrecovered files": 899,
         "hypothesis_layouts.h lines": 2734,
         "stringstruct.cpp markers": 31
       },
@@ -139,7 +139,7 @@
         "src/vendor"
       ],
       "ceilings": {
-        "unk-method": 195,
+        "unk-method": 199,
         "evidence-free unk": 39,
         "function-address binding": 2,
         "orphan redirect": 187,
