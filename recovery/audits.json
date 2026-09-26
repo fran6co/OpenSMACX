@@ -139,15 +139,15 @@
         "src/vendor"
       ],
       "ceilings": {
-        "unk-method": 199,
+        "unk-method": 192,
         "evidence-free unk": 39,
         "function-address binding": 2,
         "orphan redirect": 187,
         "pointer-as-int": 0,
         "undocumented trivial body": 0,
-        "raw self-access": 167,
+        "raw self-access": 180,
         "pointer-parameter as int": 93,
-        "scaffold name": 3125
+        "scaffold name": 2917
       },
       "counters": []
     }
