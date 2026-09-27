@@ -48,7 +48,10 @@ class ReportWin : public GraphicWin {
   void on_mouse_move(int a1, int a2);
   void on_mouse_leave(int a1, int a2);
   // The two animation ticks the daemons in leaf_recoveries.cpp drive. Public,
-  // __thiscall, void(void); both unrecovered.
+  // __thiscall, void(void). sat_anim is homed in reportwin.cpp (2026-09-27,
+  // the sixteen-satellite orbital tick); exp_anim (0x004A0100) is still a
+  // pending_bodies forwarder - its callee action_sat_attack (0x004CF480)
+  // and the 0x007AA370-family sprite table it reads are not recovered yet.
   void sat_anim();  // 0x0049FE40  ?sat_anim@ReportWin@@QAEXXZ
   void exp_anim();  // 0x004A0100  ?exp_anim@ReportWin@@QAEXXZ
   // 0x00496BB0 ?reset@ReportWin@@QAEXXZ, unrecovered. DECLARATION ONLY:
@@ -229,26 +232,6 @@ static_assert(sizeof(ReportWin) == 0xFABC,
               "ReportWin layout must match the legacy ABI");
 
 
-// The process-wide report window. THE OBJECT, at 0x00876478 in the image -
-// REAL STORAGE, defined in reportwin.cpp: the original's dynamic initializer
-// at 0x00496930 constructs it (`mov ecx, 0x876478; call ??0ReportWin@@QAE@XZ`
-// plus the atexit registration), the WorldClimateWorldWin shape.
-// reportif.cpp's done() releases its modal loop, ReportWin::on_key_click
-// closes it, and on_selected/on_button_clicked drive its two list boxes
-// below.
-extern ReportWin ReportWinGlobal;  // 0x00876478
-
-// The topic panel's two process-wide selection list boxes, 0x00890208 and
-// 0x00890D5C in the image - adjacent (0xB54 == sizeof(ListBox) apart), REAL
-// STORAGE, defined in reportwin.cpp. on_selected and the recovered-units
-// on_button_clicked are their only callers, always through `mov ecx, imm32`
-// - the addresses are the OBJECTS, not pointers - and no mapped code
-// constructs them (like ReportIfEnergyListBox, the zero storage the image
-// leaves until its own init runs).
-extern ListBox ReportWinListBox1;  // 0x00890208
-extern ListBox ReportWinListBox2;  // 0x00890D5C
-
-
-// Neither animation tick is recovered; both forward to the original image.
-// ?sat_anim@ReportWin@@QAEXXZ and ?exp_anim@ReportWin@@QAEXXZ are public,
-// __thiscall, void(void), so one pointer-to-member shape serves both.
+// sat_anim is homed in reportwin.cpp; exp_anim still forwards to the
+// original image through pending_bodies.cpp. Both are public, __thiscall,
+// void(void), so one pointer-to-member shape serves the remaining seam.

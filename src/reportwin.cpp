@@ -179,546 +179,86 @@ Status: Complete
 */
 
 /*
-Purpose: Unimplemented dependency - the retained draw_energy unit is not
-         recovered yet; this body only keeps on_selected linking until its
-         own body lands.
-// ORIGINAL: 0x0049BCD0 ?draw_energy@ReportWin@@QAEXXZ 0x0049BCD0-0x0049D481 FILE
-// size      6065 bytes
-// prototype void (__thiscall ?draw_energy@ReportWin@@QAEXXZ)(ReportWin* this)
-// callers   3   call targets   30
+Purpose: Advance the satellite orbital overlay one tick: clear the orbit
+         rectangle, integrate the sixteen satellites' positions from their
+         velocities and the ReportWin's own step scalar at 0xEE30, decode
+         the next Flic frame under them, composite it through the second
+         surface buffer, then fill one 2x2 marker per live satellite and
+         publish the orbit rectangle.
+
+// ORIGINAL: 0x0049FE40 ?sat_anim@ReportWin@@QAEXXZ 0x0049FE40-0x0049FFB7 FILE
+// size      375 bytes
+// prototype void (__thiscall ?sat_anim@ReportWin@@QAEXXZ)(ReportWin* this)
+// callers   3   call targets   6
 // kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x00445130 0x0048C060 0x004E3A00 0x004F6510 0x0050BA00 0x00590910 0x005DACB0 0x005DACE0 0x005DAD10 0x005DCEA0 0x005DD130 0x005DD300 0x005DDF60 0x005DE1D0 0x005E2DD3 0x00609470 0x00609C60 0x00609C90 0x00609CC0 0x00609CF0 0x00609F20 0x00609FA0 0x0060A670 0x0060C920 0x006169A0 0x00625E30 0x00625EC0 0x006453E0 0x00645470 0x0064FC88
-Status: Link-only placeholder from src/unrecovered/0049bcd0.cpp; original behavior is not implemented.
+// flags     hidden;sp_ready;purged_ok
+// calls     0x005D5350 0x005D5440 0x005D5930 0x005D8370 0x0062A070 0x006458C8
+// Homed from src/recovered/units/0049fe40.cpp. The four float arrays live
+// in field_F938_'s storage (0xF938..0xFAB8): position pairs at 0xF938/
+// 0xF978, scratch results at 0xF9B8/0xF9F8, velocities at 0xFA38, the
+// live-satellite flags at 0xFA78; the loop cursor sits just before
+// field_E2B0_ at 0xE29C. The 0xEE30 scalar is field_EE30_ (see the layout
+// note above: it is NOT the Flic, which starts at 0xEE34), and the frame
+// counters the decode reads are the Flic's own at 0xF3E0/0xF3E4.
+Status: Coverage transcription - unclaimed body
 */
-void ReportWin::draw_energy() {
-    // BODY GOES HERE.
-}
+void ReportWin::sat_anim() {
+    unsigned char *const self = reinterpret_cast<unsigned char *>(this);
+    int *const index = reinterpret_cast<int *>(self + 0xE29C);
 
-/*
-Purpose: The topic-panel selection callback. The image:
+    fill(reinterpret_cast<RECT *>(self + 0xE2B0), 0x41);
 
-               cmp edi, 0x400 / jge else        - the selection id
-               [esi+0x59AC] = id; [esi+0x59B0] = 0
-               ListBox(0x00890208).set_selected_pos(-1, 1)
-               ListBox(0x00890D5C).set_selected_id(id)
-               ... else:
-               cmp edi, 0x5F5E0FE / jl skip     - 0x5F5E0FD = 99999999
-               ListBox(self+0x5A0C).set_selected_id(99999999) and return
-               [esi+0x59AC] = id - 0x400; [esi+0x59B0] = 1
-               ListBox(0x00890208).set_selected_id(id)
-               ListBox(0x00890D5C).set_selected_pos(-1, 1)
-               then reset(); draw_energy(); GraphicWin::soft_update()
+    *index = 0;
+    do {
+        int i = *index;
+        reinterpret_cast<float *>(self + 0xF9B8)[i] =
+            reinterpret_cast<float *>(self + 0xF9B8)[i] -
+            reinterpret_cast<float *>(self + 0xFA38)[i] *
+                reinterpret_cast<float *>(self + 0xF938)[i];
 
-         0x59AC/0x59B0 remember (id, kind): the field pair this class
-         declares past flatButtons1_.
-// ORIGINAL: 0x0049D490 ?on_selected@ReportWin@@QAEXHH@Z 0x0049D490-0x0049D535 FILE
-// size      165 bytes
-// prototype void (__thiscall ?on_selected@ReportWin@@QAEXHH@Z)(ReportWin* this, int, int)
-// callers   0   call targets   5
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00496BB0 0x0049BCD0 0x005D5890 0x00609FA0 0x0060A020
-// Homed from src/unrecovered/0049d490.cpp.
-*/
-void ReportWin::on_selected(int selection_id, int) {
-    if (selection_id < 0x400) {
-        field_59AC_ = selection_id;
-        field_59B0_ = 0;
-        ReportWinListBox1.set_selected_pos(-1, 1);
-        ReportWinListBox2.set_selected_id(selection_id);
-    } else {
-        if (selection_id > 0x5F5E0FD) {
-            reinterpret_cast<ListBox *>(listBox_)->set_selected_id(99999999);
-            return;
+        i = *index;
+        reinterpret_cast<float *>(self + 0xF9F8)[i] =
+            reinterpret_cast<float *>(self + 0xF9F8)[i] -
+            reinterpret_cast<float *>(self + 0xFA38)[i] *
+                reinterpret_cast<float *>(self + 0xF978)[i];
+
+        i = *index;
+        reinterpret_cast<float *>(self + 0xF938)[i] =
+            reinterpret_cast<float *>(self + 0xF9B8)[i] * field_EE30_ +
+            reinterpret_cast<float *>(self + 0xF938)[i];
+
+        i = *index;
+        reinterpret_cast<float *>(self + 0xF978)[i] =
+            reinterpret_cast<float *>(self + 0xF9F8)[i] * field_EE30_ +
+            reinterpret_cast<float *>(self + 0xF978)[i];
+
+        *index = *index + 1;
+    } while (*index < 0x10);
+
+    reinterpret_cast<Flic *>(self + 0xEE34)->decode_frame(
+        *reinterpret_cast<int *>(self + 0xF3E0),
+        *reinterpret_cast<int *>(self + 0xF3E4));
+
+    reinterpret_cast<Buffer *>(self + 0xE8A8)->draw(
+        reinterpret_cast<Buffer *>(self + 0x444), 9,
+        *reinterpret_cast<int *>(self + 0xE2A0),
+        *reinterpret_cast<int *>(self + 0xE2A4));
+
+    *index = 0;
+    do {
+        if (reinterpret_cast<int *>(self + 0xFA78)[*index] != 0) {
+            const int marker_y =
+                static_cast<int>(
+                    reinterpret_cast<float *>(self + 0xF978)[*index]) +
+                *reinterpret_cast<int *>(self + 0xE2AC);
+            const int marker_x =
+                static_cast<int>(
+                    reinterpret_cast<float *>(self + 0xF938)[*index]) +
+                *reinterpret_cast<int *>(self + 0xE2A8);
+            fill(marker_x, marker_y, 2, 2, 0xFF);
         }
-        field_59AC_ = selection_id - 0x400;
-        field_59B0_ = 1;
-        ReportWinListBox1.set_selected_id(selection_id);
-        ReportWinListBox2.set_selected_pos(-1, 1);
-    }
-    reset();
-    draw_energy();
-    soft_update();
-}
+        *index = *index + 1;
+    } while (*index < 0x10);
 
-/*
-Purpose: The report window's keyboard handler. Always answers 1.
-
-             Enter (0x0D)                      - release the modal loop and
-                                                 the active interface mode
-             F1 (0x70)                         - on_button_clicked(1), slot 44
-             F2-F8 (0x71-0x77)                 - switch to report 2..8 unless
-                                                 that report is already up;
-                                                 then re-report it on the
-                                                 ReportIf singleton when the
-                                                 active interface is the
-                                                 world map's slot 5, or
-                                                 set_modal(0, pop_wait,
-                                                 MainInterfaceGlobal) - Win
-                                                 slot 57 - over this window
-             0x25/0x27                         - category +/- 1 with the
-                                                 wrap stored twice, exactly
-                                                 as the image emits it
-             0x21/0x22/0x26/0x28               - page/line scroll of the
-                                                 mirrored range state at
-                                                 0xC0F8..0xC108, clamped and
-                                                 pushed into scroll_ before
-                                                 the slot-62 redraw()
-             0x23/0x24                         - jump to the range maximum /
-                                                 minimum
-             0x30-0x5A or Escape               - release the modal loop and
-                                                 the active interface mode
-// ORIGINAL: 0x00498280 ?on_key_click@ReportWin@@QAEHHH@Z 0x00498280-0x00498691 FILE
-// size      1041 bytes
-// prototype int (__thiscall ?on_key_click@ReportWin@@QAEHHH@Z)(ReportWin* this, int, int)
-// callers   0   call targets   4
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x0045D380 0x004A3950 0x005EE280 0x00605D20
-// indirect  0x0049829C 0x00498418 0x00498652
-// Homed from src/unrecovered/00498280.cpp. pop_wait (0x005398E0) rides the
-// set_modal slot as the poll callback, not as a call target.
-*/
-int ReportWin::on_key_click(int, int code) {
-    if (code == 0x0D) {
-        ReportWinGlobal.Win::release_modal();
-        ReportIfGlobal.SubInterface::release_iface_mode();
-        return 1;
-    }
-    if (code == 0x70) {
-        on_button_clicked(1);
-        return 1;
-    }
-    if (code > 0x70 && code < 0x78) {
-        if (ReportIfGlobal.field_8_ == code - 0x6F) {
-            ReportWinGlobal.Win::release_modal();
-            ReportIfGlobal.SubInterface::release_iface_mode();
-            return 1;
-        }
-        int report_code;
-        if (code == 0x71) {
-            ReportIfGlobal.field_8_ = 2;
-            report_code = 2;
-        } else if (code == 0x72) {
-            ReportIfGlobal.field_8_ = 3;
-            report_code = 3;
-        } else if (code == 0x73) {
-            ReportIfGlobal.field_8_ = 4;
-            report_code = 4;
-        } else if (code == 0x74) {
-            ReportIfGlobal.field_8_ = 5;
-            report_code = 5;
-        } else if (code == 0x75) {
-            ReportIfGlobal.field_8_ = 6;
-            report_code = 6;
-        } else if (code == 0x76) {
-            ReportIfGlobal.field_8_ = 7;
-            report_code = 7;
-        } else {
-            ReportIfGlobal.field_8_ = 8;
-            report_code = 8;
-        }
-
-        if (IfaceIdToSlot[*ActiveIfaceId] == 5) {
-            ReportIfGlobal.report(report_code, *ReportFactionId, 0);
-            return 1;
-        }
-        ReportWinGlobal.set_modal(0, pop_wait, &MainInterfaceGlobal);
-        return 1;
-    }
-
-    if (code < 0x21 || code > 0x28) {
-        if ((code < 0x30 || code > 0x5A) && code != 0x1B) {
-            return 1;
-        }
-        ReportWinGlobal.Win::release_modal();
-        ReportIfGlobal.SubInterface::release_iface_mode();
-        return 1;
-    }
-
-    if (code == 0x25 || code == 0x27) {
-        int moved = (code == 0x25) ? (ReportIfGlobal.field_8_ + 4)
-                                   : (ReportIfGlobal.field_8_ + 6);
-        int remainder = moved % 7;
-        ReportIfGlobal.field_8_ = remainder + 2;
-
-        int report_code;
-        switch (remainder) {
-        case 0:
-            ReportIfGlobal.field_8_ = 2;
-            report_code = 2;
-            break;
-        case 1:
-            ReportIfGlobal.field_8_ = 3;
-            report_code = 3;
-            break;
-        case 2:
-            ReportIfGlobal.field_8_ = 4;
-            report_code = 4;
-            break;
-        case 3:
-            ReportIfGlobal.field_8_ = 5;
-            report_code = 5;
-            break;
-        case 4:
-            ReportIfGlobal.field_8_ = 6;
-            report_code = 6;
-            break;
-        case 5:
-            ReportIfGlobal.field_8_ = 7;
-            report_code = 7;
-            break;
-        default:
-            ReportIfGlobal.field_8_ = 8;
-            report_code = 8;
-            break;
-        }
-
-        if (IfaceIdToSlot[*ActiveIfaceId] == 5) {
-            ReportIfGlobal.report(report_code, *ReportFactionId, 0);
-            return 1;
-        }
-        ReportWinGlobal.set_modal(0, pop_wait, &MainInterfaceGlobal);
-        return 1;
-    }
-
-    switch (code) {
-    case 0x21: {
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        int range_maximum = static_cast<int>(field_C104_);
-        int range_minimum = static_cast<int>(field_C100_);
-        int target = static_cast<int>(field_C0FC_) -
-                     static_cast<int>(field_C108_);
-        if (range_minimum <= target && range_minimum <= range_maximum) {
-            range_minimum = target;
-            if (range_maximum < target) {
-                range_minimum = range_maximum;
-            }
-        }
-        field_C0FC_ = static_cast<uint32_t>(range_minimum);
-        break;
-    }
-    case 0x22: {
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        int range_maximum = static_cast<int>(field_C104_);
-        int range_minimum = static_cast<int>(field_C100_);
-        int target = static_cast<int>(field_C108_) +
-                     static_cast<int>(field_C0FC_);
-        if (range_minimum <= target && range_minimum <= range_maximum) {
-            range_minimum = target;
-            if (range_maximum < target) {
-                range_minimum = range_maximum;
-            }
-        }
-        field_C0FC_ = static_cast<uint32_t>(range_minimum);
-        break;
-    }
-    case 0x23:
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        field_C0FC_ = field_C104_;
-        break;
-    case 0x24:
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        field_C0FC_ = field_C100_;
-        break;
-    case 0x26: {
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        int range_maximum = static_cast<int>(field_C104_);
-        int range_minimum = static_cast<int>(field_C100_);
-        int target = static_cast<int>(field_C0FC_) - 1;
-        if (range_minimum <= target && range_minimum <= range_maximum) {
-            range_minimum = target;
-            if (range_maximum < target) {
-                range_minimum = range_maximum;
-            }
-        }
-        field_C0FC_ = static_cast<uint32_t>(range_minimum);
-        break;
-    }
-    case 0x28: {
-        if (field_C0F8_ == 0) {
-            return 1;
-        }
-        int range_maximum = static_cast<int>(field_C104_);
-        int range_minimum = static_cast<int>(field_C100_);
-        int target = static_cast<int>(field_C0FC_) + 1;
-        if (range_minimum <= target && range_minimum <= range_maximum) {
-            range_minimum = target;
-            if (range_maximum < target) {
-                range_minimum = range_maximum;
-            }
-        }
-        field_C0FC_ = static_cast<uint32_t>(range_minimum);
-        break;
-    }
-    default:
-        break;
-    }
-
-    if (field_C0F8_ != 0) {
-        reinterpret_cast<Scroll *>(scroll_)->set_pos(field_C0FC_);
-        redraw();
-    }
-    return 1;
-}
-
-/*
-Purpose: Draw one lab-connection line of the research tree, plus its arrow.
-
-The drawing surface is this window's Buffer unless the active interface is
-slot 8, in which case it is the Datalink's (the research screen). The line
-is a box_sprite from the shared InterfaceBoxStyles pair - element 3 when
-style_select is zero, element 5 otherwise - clipped against the working
-RECT at field_E258_, and the arrow sprite is the matching entry of the
-tech-tree arrow table.
-
-             host = IfaceIdToSlot[ActiveIfaceId] != 8 ? this : &DatalinkMain
-             buffer = host + 0x444 (the GraphicWin Buffer base)
-             arrow = g_IFACE_TECH_TREE_ARROW_SPRITES[style_flag]
-             style = style_select == 0 ? styles[3] : styles[5]
-
-The first branch (first_id == fields[0x1654]) draws the tag-to-line
-connector and returns; the three middle branches draw the line's right
-half for each matched lab pair member; the common tail draws the line box
-and the arrow head.
-// ORIGINAL: 0x0049B450 ?labs_line@ReportWin@@QAEXHHHHHHH@Z 0x0049B450-0x0049BCC7 FILE
-// size      2167 bytes
-// prototype void (__thiscall ?labs_line@ReportWin@@QAEXHHHHHHH@Z)(ReportWin* this, int, int, int, int, int, int, int)
-// callers   2   call targets   3
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x005D8000 0x005E2DD3 0x005E4B9A
-// Homed from src/unrecovered/0049b450.cpp. The seed's 0x78D5A0/0x78D5F0
-// styles are shared InterfaceBoxStyles elements 3/5 (base 0x78D528: socialwin
-// already re-homed element 3/6 the same way), and its 0x75AFD0 sprite is
-// g_IFACE_TECH_TREE_ARROW_SPRITES (stride 0x2C, so stB*4 == 44*style_flag).
-*/
-void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
-                          int x_offset, int line_height, int style_select) {
-    // The declared member block as dwords: fields[0x1653..0x165C] are
-    // field_594C_..field_5970_, fields[0x166A] is field_59A8_, and
-    // fields[0x3896..0x3899] is the work RECT at field_E258_.
-    int *fields = reinterpret_cast<int *>(this);
-
-    // The research screen draws on the Datalink's own surface; every other
-    // interface draws on this window's. Both hosts are GraphicWin-derived,
-    // so the Buffer base sits at +0x444 either way.
-    Buffer *buffer;
-    if (IfaceIdToSlot[*ActiveIfaceId] != 8) {
-        buffer = static_cast<Buffer *>(this);
-    } else {
-        buffer = static_cast<Buffer *>(&DatalinkMain);
-    }
-    // The arrow draw's guarded receiver: the image passes the buffer only
-    // after re-testing the host, so the seed kept the null-guard form.
-    Buffer *draw_buffer = (buffer != 0) ? buffer : static_cast<Buffer *>(0);
-
-    int style_flag = (style_select != 0) ? 2 : 0;
-    Sprite *arrow = &g_IFACE_TECH_TREE_ARROW_SPRITES[style_flag];
-    unsigned char sprite_byte = arrow->transparent_index();
-    BoxSpriteParams *box_style = (style_select == 0)
-                                     ? &InterfaceBoxStyles[3]
-                                     : &InterfaceBoxStyles[5];
-
-    RECT *work_rect = reinterpret_cast<RECT *>(&field_E258_);
-
-    int line_id = fields[0x1654];
-    int half_height = line_height / 2;
-    int centre_y = fields[0x1656] + half_height;
-
-    int tail_bottom, tail_right;
-
-    if (first_id == line_id) {
-        int line_left = fields[0x1653];
-        int centre_x = (line_left + line_id + x_offset) / 2;
-        if (branch_id == fields[0x165A] || branch_id == fields[0x165B]) {
-            fields[0x3896] = line_left + 3 + x_offset;
-            fields[0x3897] = fields[0x165A] + half_height;
-            fields[0x3898] = centre_x - 2;
-            fields[0x3899] = fields[0x165B] + half_height;
-            if (branch_id == fields[0x165A]) {
-                fields[0x3899] = centre_y;
-            } else {
-                fields[0x3897] = centre_y + 1;
-            }
-            buffer->set_clip(work_rect);
-            fields[0x3899] = fields[0x165B] + half_height;
-            fields[0x3896] = fields[0x1653] - 4 + x_offset;
-            fields[0x3897] = fields[0x165A] + half_height;
-            fields[0x3898] = centre_x - 2;
-            box_style = (style_select == 0) ? &InterfaceBoxStyles[3]
-                                            : &InterfaceBoxStyles[5];
-            buffer->box_sprite(work_rect, box_style);
-        } else {
-            int left_edge = line_left - 4 + x_offset;
-            fields[0x3898] = centre_x + 5;
-            fields[0x3897] = centre_y;
-            fields[0x3896] = left_edge;
-            fields[0x3899] = centre_y + 0x14;
-            fields[0x3896] = left_edge + 7;
-            fields[0x3898] -= 7;
-            fields[0x3899] -= 7;
-            buffer->set_clip(work_rect);
-            fields[0x3896] -= 7;
-            fields[0x3898] += 7;
-            fields[0x3899] += 7;
-            box_style = (style_select == 0) ? &InterfaceBoxStyles[3]
-                                            : &InterfaceBoxStyles[5];
-            buffer->box_sprite(work_rect, box_style);
-        }
-        buffer->restore_clip();
-        fields[0x3896] = centre_x - 9;
-        fields[0x3897] = centre_y;
-        fields[0x3898] = line_id + 4;
-        fields[0x3899] = centre_y + 0x14;
-        fields[0x3896] += 7;
-        fields[0x3898] -= 7;
-        fields[0x3899] -= 7;
-        buffer->set_clip(work_rect);
-        fields[0x3896] -= 7;
-        fields[0x3898] += 7;
-        fields[0x3899] += 7;
-        box_style = (style_select == 0) ? &InterfaceBoxStyles[3]
-                                        : &InterfaceBoxStyles[5];
-        buffer->box_sprite(work_rect, box_style);
-        buffer->restore_clip();
-        arrow->draw(draw_buffer, sprite_byte, line_id - 10,
-                    fields[0x1656] - 6 + half_height);
-        return;
-    }
-
-    int line_right = fields[0x1655];
-    int mid_x = (fields[0x166A] + line_right + line_id) / 2;
-    int mid_x2 = mid_x - 2;
-
-    if (second_id == fields[0x1657] || second_id == fields[0x1658]) {
-        fields[0x3896] = mid_x2;
-        fields[0x3897] = fields[0x1657] + half_height;
-        fields[0x3898] = line_right - 3;
-        fields[0x3899] = fields[0x1658] + half_height;
-        int draw_x, draw_y;
-        if (second_id == fields[0x1657]) {
-            fields[0x3899] = centre_y;
-            draw_x = line_right;
-            draw_y = fields[0x1657] - 6;
-        } else {
-            fields[0x3897] = centre_y + 1;
-            draw_x = line_right;
-            draw_y = fields[0x1658] - 7;
-        }
-        arrow->draw(draw_buffer, sprite_byte, draw_x - 10,
-                    draw_y + half_height);
-        buffer->set_clip(work_rect);
-        tail_right = line_right + 4;
-        tail_bottom = fields[0x1658] + half_height;
-        fields[0x3897] = fields[0x1657] + half_height;
-        fields[0x3896] = mid_x2;
-    } else if (second_id == fields[0x1659] || second_id == fields[0x165C]) {
-        fields[0x3896] = mid_x2;
-        fields[0x3897] = fields[0x1659] + half_height;
-        fields[0x3898] = line_right - 3;
-        fields[0x3899] = fields[0x165C] + half_height;
-        int draw_x, draw_y;
-        if (second_id == fields[0x1659]) {
-            fields[0x3899] = centre_y;
-            draw_x = line_right;
-            draw_y = fields[0x1659] - 6;
-        } else {
-            fields[0x3897] = centre_y + 1;
-            draw_x = line_right;
-            draw_y = fields[0x165C] - 7;
-        }
-        arrow->draw(draw_buffer, sprite_byte, draw_x - 10,
-                    draw_y + half_height);
-        buffer->set_clip(work_rect);
-        tail_right = line_right + 4;
-        tail_bottom = fields[0x165C] + half_height;
-        fields[0x3897] = fields[0x1659] + half_height;
-        fields[0x3896] = mid_x2;
-    } else if (second_id != fields[0x165A] && second_id != fields[0x165B]) {
-        arrow->draw(draw_buffer, sprite_byte, line_right - 10,
-                    centre_y - 6);
-        fields[0x3898] = line_right + 4;
-        fields[0x3897] = centre_y;
-        fields[0x3896] = mid_x - 9;
-        fields[0x3899] = centre_y + 0x14;
-        fields[0x3896] += 7;
-        fields[0x3898] -= 7;
-        fields[0x3899] -= 7;
-        buffer->set_clip(work_rect);
-        fields[0x3896] -= 7;
-        fields[0x3898] += 7;
-        fields[0x3899] += 7;
-        goto common_tail;
-    } else {
-        fields[0x3896] = mid_x2;
-        fields[0x3897] = fields[0x165A] + half_height;
-        fields[0x3898] = line_right - 3;
-        fields[0x3899] = fields[0x165B] + half_height;
-        int draw_x, draw_y;
-        if (second_id == fields[0x165A]) {
-            fields[0x3899] = centre_y;
-            draw_x = line_right;
-            draw_y = fields[0x165A] - 6;
-        } else {
-            fields[0x3897] = centre_y + 1;
-            draw_x = line_right;
-            draw_y = fields[0x165B] - 7;
-        }
-        arrow->draw(draw_buffer, sprite_byte, draw_x - 10,
-                    draw_y + half_height);
-        buffer->set_clip(work_rect);
-        tail_right = line_right + 4;
-        tail_bottom = fields[0x165B] + half_height;
-        fields[0x3897] = fields[0x165A] + half_height;
-        fields[0x3896] = mid_x2;
-    }
-    fields[0x3898] = tail_right;
-    fields[0x3899] = tail_bottom;
-common_tail:
-    box_style = (style_select == 0) ? &InterfaceBoxStyles[3]
-                                    : &InterfaceBoxStyles[5];
-    buffer->box_sprite(work_rect, box_style);
-    buffer->restore_clip();
-    {
-        int left_edge = fields[0x166A] - 4 + fields[0x1654];
-        fields[0x3896] = left_edge;
-        fields[0x3897] = centre_y;
-        if (style_select == 0) {
-            fields[0x3898] = mid_x + 5;
-            fields[0x3899] = centre_y + 0x14;
-            fields[0x3896] += 7;
-            fields[0x3898] -= 7;
-            fields[0x3899] -= 7;
-            buffer->set_clip(work_rect);
-            box_style = &InterfaceBoxStyles[3];
-            fields[0x3896] -= 7;
-            fields[0x3898] += 7;
-            fields[0x3899] += 7;
-        } else {
-            fields[0x3898] = mid_x + 5;
-            fields[0x3899] = centre_y + 0x14;
-            fields[0x3896] = left_edge + 7;
-            fields[0x3898] -= 7;
-            fields[0x3899] -= 7;
-            buffer->set_clip(work_rect);
-            box_style = &InterfaceBoxStyles[5];
-            fields[0x3896] -= 7;
-            fields[0x3898] += 7;
-            fields[0x3899] += 7;
-        }
-    }
-    buffer->box_sprite(work_rect, box_style);
-    buffer->restore_clip();
+    soft_update(reinterpret_cast<RECT *>(self + 0xE2B0));
 }
