@@ -122,7 +122,7 @@
         "src/vendor"
       ],
       "ceilings": {
-        "duplicate global identities": 13,
+        "duplicate global identities": 11,
         "scaled class-pointer sum": 0
       },
       "counters": []
@@ -145,7 +145,7 @@
         "orphan redirect": 190,
         "pointer-as-int": 0,
         "undocumented trivial body": 0,
-        "raw self-access": 197,
+        "raw self-access": 195,
         "pointer-parameter as int": 96,
         "scaffold name": 3147
       },

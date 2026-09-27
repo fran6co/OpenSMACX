@@ -232,6 +232,29 @@ static_assert(sizeof(ReportWin) == 0xFABC,
               "ReportWin layout must match the legacy ABI");
 
 
+// The process-wide report window. THE OBJECT, at 0x00876478 in the image -
+// REAL STORAGE, defined in reportwin.cpp: the original's dynamic initializer
+// at 0x00496930 constructs it (`mov ecx, 0x876478; call ??0ReportWin@@QAE@XZ`
+// plus the atexit registration), the WorldClimateWorldWin shape.
+// reportif.cpp's done() releases its modal loop, ReportWin::on_key_click
+// closes it, and on_selected/on_button_clicked drive its two list boxes
+// below.
+extern ReportWin ReportWinGlobal;  // 0x00876478
+
+// The topic panel's two process-wide selection list boxes, 0x00890208 and
+// 0x00890D5C in the image - adjacent (0xB54 == sizeof(ListBox) apart), REAL
+// STORAGE, defined in reportwin.cpp. on_selected and the recovered-units
+// on_button_clicked are their only callers, always through `mov ecx, imm32`
+// - the addresses are the OBJECTS, not pointers - and no mapped code
+// constructs them (like ReportIfEnergyListBox, the zero storage the image
+// leaves until its own init runs).
+extern ListBox ReportWinListBox1;  // 0x00890208
+extern ListBox ReportWinListBox2;  // 0x00890D5C
+
+
+// Neither animation tick is recovered; both forward to the original image.
+// ?sat_anim@ReportWin@@QAEXXZ and ?exp_anim@ReportWin@@QAEXXZ are public,
+// __thiscall, void(void), so one pointer-to-member shape serves both.
 // sat_anim is homed in reportwin.cpp; exp_anim still forwards to the
 // original image through pending_bodies.cpp. Both are public, __thiscall,
 // void(void), so one pointer-to-member shape serves the remaining seam.
