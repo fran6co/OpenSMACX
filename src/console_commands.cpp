@@ -1512,6 +1512,8 @@ void Console::editor_clear_vehicles() {
     auto_undo();
     const int initial_area = MapArea;
     Map *tile = MapTiles;
+    // Commit the editor flag before clearing the remaining state, as at
+    // 0x004E131D..0x004E1336; keep the live MapArea reload in the loop tail.
     GameDataStateStorage.fields_.game_state_ |= 4;
     int count = 0;
     GameDataStateStorage.fields_.vehicle_current_count_ = 0;
