@@ -982,7 +982,7 @@
           "-c"
         ]
       },
-      "src/stringstruct.cpp": {
+      "src/dialog.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -992,7 +992,6 @@
           "/Ob2",
           "-MT",
           "/W4",
-          "/Oy-",
           "-c"
         ]
       }
