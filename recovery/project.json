@@ -852,7 +852,7 @@
           "-c"
         ]
       },
-      "src/newtechwin.cpp": {
+      "src/planwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
