@@ -720,6 +720,19 @@
           "-c"
         ]
       },
+      "src/dialogs.cpp": {
+        "flags": [
+          "/nologo",
+          "/TP",
+          "/Zm200",
+          "/GX",
+          "/O2",
+          "/Ob2",
+          "-MT",
+          "/W4",
+          "-c"
+        ]
+      },
       "src/sprite.cpp": {
         "flags": [
           "/nologo",
