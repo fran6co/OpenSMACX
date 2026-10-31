@@ -773,7 +773,7 @@
           "-c"
         ]
       },
-      "src/net_fifo.cpp": {
+      "src/alpha.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -783,6 +783,8 @@
           "/Ob2",
           "-MT",
           "/W4",
+          "/Oy-",
+          "/Z7",
           "-c"
         ]
       }
