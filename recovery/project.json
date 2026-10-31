@@ -746,7 +746,7 @@
           "-c"
         ]
       },
-      "src/faction.cpp": {
+      "src/stringbox.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -756,7 +756,6 @@
           "/Ob2",
           "-MT",
           "/W4",
-          "/Oy-",
           "-c"
         ]
       }
