@@ -33,7 +33,7 @@
 // the address is terranx.exe's data, unmapped in a standalone build.
 /*
 // ORIGINAL: 0x006051C0 sub_6051c0 0x006051C0-0x006051CE FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x00682690 selects original callback0x006051C0..0x006051CE.", "The pinned callback calls GetSystemMetrics with selector3 through import slot0x00669334 and stores its return into scalar storage at0x009B8DD4."], "reason": "Recover runtime initialization of the owned scalar through its compiler-generated global initializer, rather than an uncalled manual routine; original allocation extent remains unproved."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot 0x00682690 selects original callback 0x006051C0, span 0x006051C0-0x006051CE; pinned instruction references call GetSystemMetrics through import slot 0x00669334 and store to ScrollDefaultThickness at 0x009B8DD4.", "Coordinator compiler overlay: control and unchanged replica emit _sub_6051c0 without .CRT callbacks; the candidate initializer emits _$E6 with exactly one .CRT$XCU pointer relocation to _$E6.", "Candidate _$E6 body matches the pinned 14-byte callback with strict bytes, boundaries and reference targets; GetSystemMetrics import and ScrollDefaultThickness storage references resolve to the same pinned addresses. The overlay proves callback body correspondence only, not original allocation extent, retained linked selection or full-game startup acceptance."], "reason": "Bind the original CRT callback to ScrollDefaultThickness initialized by the real compiler-generated lifetime operation; retain original identity and body claim without asserting a historical TU or allocation extent."}
 // symbol    _$E6
 // size      14 bytes
 // prototype

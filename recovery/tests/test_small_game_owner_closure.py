@@ -1,4 +1,4 @@
-"""Actual-source host controls for the remaining admitted leaf-owner migrations.
+"""Actual-source host controls for the five admitted leaf-owner migrations.
 
 This file is a tracked-test candidate. It reads only the repository's active
 src/ files and the pinned historical Git snapshot; no staged-source fallback,
@@ -187,7 +187,7 @@ def _compile_run(program: str, tmp_path: Path) -> subprocess.CompletedProcess:
     return subprocess.run([str(binary)], capture_output=True, text=True, timeout=10)
 
 
-def test_actual_source_behaviors_and_remaining_mutation_controls(tmp_path: Path) -> None:
+def test_actual_source_behaviors_and_five_mutation_controls(tmp_path: Path) -> None:
     methods, _rows, declaration = _active()
     program = _program(methods, declaration)
     actual = _compile_run(program, tmp_path / "actual")
@@ -206,7 +206,7 @@ def test_scroll_startup_mapping_binds_the_real_global_initializer() -> None:
     row = rows[0]
     assert row.mode.value == "file"
     assert row.name == "sub_6051c0"
-    assert row.symbol and row.symbol != "_sub_6051c0"
+    assert row.symbol == "_$E6"
     assert row.image_spans == ((0x006051C0, 0x006051CE),)
     assert row.byte_exact and not row.semantic
     historical_source = subprocess.check_output(
@@ -223,3 +223,4 @@ def test_scroll_startup_mapping_binds_the_real_global_initializer() -> None:
     assert "int ScrollDefaultThickness = GetSystemMetrics(SM_CYHSCROLL);" in source
     assert "extern \"C\" void __cdecl sub_6051c0()" not in source
     assert "0x00682690" in source and "0x009B8DD4" in source
+    assert "exactly one .CRT$XCU pointer relocation to _$E6" in source
