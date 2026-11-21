@@ -27,6 +27,29 @@
 // ORIGINAL: 0x0048D540 _$E24 0x0048D540-0x0048D54A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682578 selects original initializer0x48d520..0x48d536, registering fini0x48d540..0x48d54a; complete independent decode establishes exclusive boundaries.", "Source-owned object?PrefWinButtonGroup@@3VButtonGroup@@A identifies original storage0x8577f0. Startup arguments/calls: call 0x62b7c0; push 0x48d540. Cleanup receiver/calls: mov ecx, 0x8577f0; jmp 0x62b7f0. Constructor/destructor targets retain their existing class-owned source mappings.", "Fresh physical src/prefwin.cpp COFF selects _$E26 through .CRT$XCU and registers _$E24, both referencing the genuine source global. Original NetMsg argument triples and implicit PlanWin/Console most-derived flags are preserved by the existing declarations; complete virtual-base teardown is compiler-owned, not authored offsets.", "Current local helper symbols interpret present emission, not original debug names or historical TU boundaries. Object starts do not prove allocation extents. This binding establishes neither cross-TU global order, masked-reference correctness, strict linked preservation, dependency-provider equivalence nor runtime/game acceptance; excluded guarded sprite cleanup remains separate."], "reason": "Bind original exit identity to the genuine compiler-generated lifetime of ?PrefWinButtonGroup@@3VButtonGroup@@A in its actual source owner; no manual lifecycle callback is authored."}
 // symbol    _$E19
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
+// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// HEADER-PADS: function PrefWinTopPad
+void PrefWinTopPad0();
+void PrefWinTopPad1();
+void PrefWinTopPad2();
+void PrefWinTopPad3();
+void PrefWinTopPad4();
+void PrefWinTopPad5();
+void PrefWinTopPad6();
+void PrefWinTopPad7();
+void PrefWinTopPad8();
+void PrefWinTopPad9();
+void PrefWinTopPad10();
+void PrefWinTopPad11();
+void PrefWinTopPad12();
+void PrefWinTopPad13();
+void PrefWinTopPad14();
+void PrefWinTopPad15();
+void PrefWinTopPad16();
+void PrefWinTopPad17();
+void PrefWinTopPad18();
+void PrefWinTopPad19();
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "prefwin.h"
@@ -1197,17 +1220,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55910 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55889 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55911 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55890 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55912 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55891 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55914 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55893 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1364,13 +1387,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55933 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55912 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55934 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55913 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55935 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55914 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55936 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55915 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     field_A5C_ = 0;
   }
