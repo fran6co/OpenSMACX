@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG50024 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49892 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -65,8 +65,8 @@
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "pinned:0x00662C60 mov ecx,[ebp-0x10]; jmp 0x005F8630 is Win::~Win's state-0 unwind funclet (funcInfo 0x0067F8B8 via handler 0x00662C76)", "pinned:0x005F8630 mov dword ptr [ecx],0x0066FF34; jmp 0x0062BBF0, ending in int3/nop padding before ??_GAutoSound at 0x005F8640", "source:src/autosound.h AutoSound declares virtual ~AutoSound() { close(); } in class", "source:src/autosound.cpp ??_GAutoSound@@UAEPAXI@Z at 0x005F8640 already maps the deleting twin (same vftable store and close call)"], "reason": "0x005F8630-0x005F863B is the separate AutoSound complete destructor, not a chunk of Win::~Win: it stores AutoSound's vftable 0x0066FF34 and tail-jumps to AutoSound::close 0x0062BBF0; ~Win's state-0 unwind funclet 0x00662C60 jumps to it, and win.cpp emits it as the COMDAT ??1AutoSound@@UAE@XZ from the in-class virtual ~AutoSound."}
 // symbol    ??1AutoSound@@UAE@XZ
 // ORIGINAL: 0x005F86F0 ??1WinNodeList@@UAE@XZ 0x005F86F0-0x005F8767 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "pinned:0x00662C68 mov ecx,[ebp-0x10]; add ecx,0xC8; jmp 0x005F86F0 is Win::~Win's state-1 unwind funclet for the list_ member at +0xC8", "pinned:0x005F86F0 stores 0x0066FF30 and walks the list ending at ret 0x005F8766, followed by nop padding before ??_GWinNodeList at 0x005F8770", "source:src/winnodelist.h WinNodeList declares an in-class virtual ~WinNodeList()", "source:src/win.cpp ??_GWinNodeList@@UAEPAXI@Z at 0x005F8770 already maps the deleting twin with the same inlined walk"], "reason": "0x005F86F0-0x005F8767 is the separate WinNodeList complete destructor, not a chunk of Win::~Win: it stores WinNodeList's vftable 0x0066FF30 and walks and frees the node list; ~Win's state-1 unwind funclet 0x00662C68 jumps to it with this+0xC8, and win.cpp emits it as the COMDAT ??1WinNodeList@@UAE@XZ from the in-class virtual ~WinNodeList."}
-// symbol    ??1WinNodeList@@UAE@XZ
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "pinned:0x00662C68 mov ecx,[ebp-0x10]; add ecx,0xC8; jmp 0x005F86F0 is Win::~Win's state-1 unwind funclet for the list_ member at +0xC8", "pinned:0x005F86F0 stores 0x0066FF30 and walks the list ending at ret 0x005F8766, followed by nop padding before ??_G?$PointerList@PAVWin@@@@ at 0x005F8770", "source:src/jackal/winnodelist.h PointerList<T> declares an in-class virtual ~PointerList()", "source:src/win.cpp ??_G?$PointerList@PAVWin@@@@UAEPAXI@Z at 0x005F8770 already maps the deleting twin with the same inlined walk"], "reason": "0x005F86F0-0x005F8767 is the separate PointerList<Win *> complete destructor, not a chunk of Win::~Win: it stores PointerList<Win *>'s vftable 0x0066FF30 and walks and frees the node list; ~Win's state-1 unwind funclet 0x00662C68 jumps to it with this+0xC8, and win.cpp emits it as the COMDAT ??1?$PointerList@PAVWin@@@@UAE@XZ from the in-class virtual ~PointerList."}
+// symbol    ??1?$PointerList@PAVWin@@@@UAE@XZ
 typedef signed char int8;  // a scaffold spelling the artifacts use
 #include "scroll.h"
 #include "rectangle_operations.h"
@@ -105,18 +105,18 @@ HWND HandleMain;  // 0x009B7B28
 // vtable address is the hand-work this project exists to delete.
 
 // ORIGINAL: 0x005F8770 sub_5f8770 0x005F8770-0x005F87F6 FILE BYTE_EXACT
-// symbol    ??_GWinNodeList@@UAEPAXI@Z
+// symbol    ??_G?$PointerList@PAVWin@@@@UAEPAXI@Z
 // homed from 005f8770.cpp: the scalar deleting destructor
-// the 0xC8 member's vtable (0x0066FF30) points at. `WinNodeList` is this
-// tree's own name for the class - nothing in the image names it - but the
+// the 0xC8 member's vtable (0x0066FF30) points at. The class is the Mac
+// build's PointerList<P3Win> (PointerList<Win *>, winnodelist.h); the
 // mangle SHAPE (`??_G<Class>@@UAEPAXI@Z`, a public virtual __thiscall
 // returning `void *`, taking one flag argument) is exactly what a class
 // with a virtual destructor and no other virtuals emits for its only
 // vtable slot, matching what this address's own bytes do.
 // LEVER (measured 2026-08-25, 14 -> 51 of the image's 54 instructions):
-// DEFINE `~WinNodeList()` INSIDE THE CLASS. The plateau recorded here
+// DEFINE `~PointerList()` INSIDE THE CLASS. The plateau recorded here
 // blamed /GX for the deleting destructor tail-CALLing a separate
-// `??1WinNodeList@@UAE@XZ` instead of inlining the walk. That diagnosis
+// `??1?$PointerList@PAVWin@@@@UAE@XZ` instead of inlining the walk. That diagnosis
 // was REFUTED by measuring it: `--flags "/c /O2 /Gy /GR-"` compiles 11
 // instructions, WORSE than the 14 /GX gave, so dropping the SEH frame only
 // removes the frame - it does not inline anything. The real cause was that
@@ -129,7 +129,7 @@ HWND HandleMain;  // 0x009B7B28
 // that register, and the epilogue pops in the other order. Same fingerprint
 // as AGENT_BRIEF's receiver-spill wall.
 // size      134 bytes
-// prototype void *(__thiscall ??_GWinNodeList@@UAEPAXI@Z)(WinNodeList *this, unsigned int)
+// prototype void *(__thiscall ??_G?$PointerList@PAVWin@@@@UAEPAXI@Z)(PointerList<Win *> *this, unsigned int)
 // callers   0   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -158,7 +158,7 @@ Status: Complete
 // never touched; `Win::Win` is the only reader in the tree.
 
 // THE FIVE 0xC8 STORES ARE `list_`'s OWN IMPLICIT CONSTRUCTION, not body
-// statements. `list_` (a `WinNodeList`) is a real member with no entry in
+// statements. `list_` (a `PointerList<Win *>`) is a real member with no entry in
 // this constructor's initialiser list, so the compiler constructs it
 // implicitly - vfptr first, then its four remaining fields in declaration
 // order - BEFORE this body runs at all. That is exactly the image's own
@@ -170,7 +170,7 @@ Status: Complete
 // `list_`'s own implicit construction (vfptr first, then its four fields)
 // and 0x005EB402 installs Win's vfptr - both emitted by the declarations,
 // which is why neither appears below.
-// RECOVERY_GENERATED: v1 vtable 0x0066FF30 ? ??_7WinNodeList@@6B@ 0x005EB3D0
+// RECOVERY_GENERATED: v1 vtable 0x0066FF30 ? ??_7?$PointerList@PAVWin@@@@6B@ 0x005EB3D0
 Win::Win() {
     const uint32_t *const fixed = WinStaticDefaults;
     const WinDynamicDefaultsTable *const dynamic = &WinDynamicDefaults;
@@ -466,7 +466,7 @@ Verification note: the original writes left, right, top, bottom in that
 // where the catalogue reads it.
 
 // make_rect (0x005F86C0) is this unit's: the image places it between
-// offset_rect (0x005F8670) and WinNodeList's destructor (0x005F86F0), and
+// offset_rect (0x005F8670) and PointerList<Win *>'s destructor (0x005F86F0), and
 // /Ob2 expands it into restore_flip_sprite and the first update_cursor
 // sites, which only a definition visible here reproduces. (Moved from
 // src/jackal/rectangle.cpp.)
@@ -513,28 +513,9 @@ int Win::is_dialog_focus() {
     if ((iFlags_ & 0x1000U) != 0) {
         return 1;
     }
-    Win *const parent = win_parent_;
-    if (parent) {
-        // An empty focus list reads as no focus rather than dereferencing the
-        // list pointer, which the legacy body leaves untouched in that case.
-        // `list_.current_` is the top-of-stack node; its own +0x4 holds the
-        // `Win *` that currently has focus (see `class WinNodeList`, win.h).
-        // LEVER: swapping these two arms - testing `!= 0` and putting the
-        // read FIRST - is the whole match. The image branches `je` past the
-        // read to a shared zero; testing `== 0` first compiled `jne` over a
-        // zeroing arm instead, and cost 5 of 21 instructions. Collapsing the
-        // zero away entirely (`if (parent && head_ != 0)`) is worse still:
-        // 18 instructions against the image's 21, because the image really
-        // does compute a zero and merge.
-        Win *focused;
-        if (parent->list_.head_ != 0) {
-            focused = parent->list_.current_->focus_owner_;
-        } else {
-            focused = nullptr;
-        }
-        if (focused == this) {
-            return 1;
-        }
+    // The parent list's cursor is the window holding focus.
+    if (win_parent_ != 0 && (Win *)win_parent_->list_.current_id() == this) {
+        return 1;
     }
     return 0;
 }
@@ -2245,8 +2226,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49683 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49682 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49563 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49562 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -2258,8 +2239,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49687 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49686 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49567 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49566 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -2860,7 +2841,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49888 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49768 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -2869,7 +2850,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49891 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49771 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -2956,45 +2937,13 @@ void Win::set_mouse_pos(int x, int y) {
 // FIXED, and it was reading another object entirely: every access here was
 // `*reinterpret_cast<int *>(parent + 0xNN)`, which is POINTER ARITHMETIC ON
 // `Win *` - it advances 0xNN whole Win objects, not 0xNN bytes. The offsets
-// are the WinNodeList members win.h annotates at Win+0xCC..0xDC, so they are
-// named now and the arithmetic is the compiler's.
+// are the PointerList<Win *> members win.h annotates at Win+0xCC..0xDC, so they are
+// named now and the arithmetic is the compiler's. The walk is the Mac
+// build's PointerList<Win *>::remove(this), expanded.
 void Win::remove_parent_dialog() {
     Win *parent = win_parent_;
-    if (parent != 0 && parent->list_.head_ != 0) {
-        // The image loads the count once and compares against the register.
-        const int total = parent->list_.count_;
-        for (int counter = 0; counter < total; ++counter) {
-            WinDialogNode *node = parent->list_.current_;
-            if (node->focus_owner_ == this) {
-                // Link stores can alias the next live list/node reads.
-                parent->list_.current_->next_->previous_ =
-                    parent->list_.current_->previous_;
-                parent->list_.current_->previous_->next_ =
-                    parent->list_.current_->next_;
-                node = parent->list_.current_;
-                if (node == parent->list_.head_) {
-                    parent->list_.head_ = node->next_;
-                }
-                parent->list_.current_ = node->next_;
-                if (parent->list_.allocator_ == 0) {
-                    void *payload = node->allocation_;
-                    if (payload != 0) {
-                        free(payload);
-                    }
-                    node->allocation_ = 0;
-                    if (node != 0) {
-                        free(node);
-                    }
-                }
-                parent->list_.count_ = parent->list_.count_ - 1;
-                break;
-            }
-            parent->list_.current_ = node->next_;
-        }
-        if (parent->list_.count_ == 0) {
-            parent->list_.head_ = 0;
-        }
-        parent->list_.tail_ = parent->list_.count_ - 1;
+    if (parent != 0) {
+        parent->list_.remove((int)this);
     }
 }
 
@@ -4397,74 +4346,8 @@ int Win::get_rbutton_state() {
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-// WORKAROUND(inline): invented name. set_parent_dialog (0x005EC9A0) is
-// expanded by Win::init in the image; with this ring append written in place
-// it is over VC6's per-callee auto-inline cap (a one-call probe calls it),
-// as an inner inline it is under. Likely a WinNodeList member in the original.
-static inline void dialog_list_add(WinNodeList &list, Win *owner) {
-    if (list.count_ == 0) {
-        WinDialogNode *iv2 = (list.allocator_ != 0)
-            ? static_cast<WinDialogNode *>(list.allocator_->get(0x1c))
-            : static_cast<WinDialogNode *>(mem_get(0x1c));
-        list.head_ = iv2;
-        if (iv2 == 0) {
-            goto tail_common;
-        }
-        iv2->focus_owner_ = owner;
-        list.head_->next_ = list.head_;
-        list.head_->previous_ = list.head_;
-
-        if (list.allocator_ != 0) {
-            list.head_->allocation_ =
-                list.allocator_->get(4);
-        } else {
-            list.head_->allocation_ = mem_get(4);
-        }
-        if (list.head_->allocation_ == 0) {
-            goto tail_common;
-        }
-        list.current_ = list.head_;
-    } else {
-        WinDialogNode *newnode = (list.allocator_ != 0)
-            ? static_cast<WinDialogNode *>(list.allocator_->get(0x1c))
-            : static_cast<WinDialogNode *>(mem_get(0x1c));
-        WinDialogNode *head = list.head_;
-        WinDialogNode *tail = head->previous_;
-        tail->next_ = newnode;
-
-        WinDialogNode *tail2 = list.head_->previous_;
-        WinDialogNode *node = tail2->next_;
-        if (node == 0) {
-            goto tail_common;
-        }
-        node->previous_ = tail2;
-        list.head_->previous_->next_->next_ = list.head_;
-        list.head_->previous_ = list.head_->previous_->next_;
-        WinDialogNode *nn = list.head_->previous_;
-        list.current_ = nn;
-        nn->focus_owner_ = owner;
-
-        if (list.allocator_ != 0) {
-            list.current_->allocation_ =
-                list.allocator_->get(4);
-        } else {
-            list.current_->allocation_ = mem_get(4);
-        }
-        if (list.current_->allocation_ == 0) {
-            goto tail_common;
-        }
-    }
-
-    list.tail_ = list.count_;
-    list.count_ = list.count_ + 1;
-
-tail_common:
-    if (list.count_ - 1 >= 0) {
-        list.tail_ = 0;
-        list.current_ = list.head_;
-    }
-}
-
+// The Mac build's Win::set_parent_dialog calls PointerList<Win *>::add(this)
+// and seek_pos(0) on the dialog's list; both expand here.
 void Win::set_parent_dialog(Win *dialog) {
 
     if (iFlags_ & 0x200000) {
@@ -4481,7 +4364,8 @@ void Win::set_parent_dialog(Win *dialog) {
         return;
     }
 
-    dialog_list_add(dialog->list_, this);
+    dialog->list_.add((int)this);
+    dialog->list_.seek_pos(0);
     win_parent_ = dialog;
 }
 
@@ -5236,8 +5120,8 @@ void Win::show(int visible) {
         if (menu_ != 0) {
             menu_->redraw();
         }
-        if (list_.count_ != 0 && list_.head_ != 0) {
-            Win *obj = list_.current_->focus_owner_;
+        if (list_.num() != 0) {
+            Win *obj = (Win *)list_.current_id();
             if (obj != 0) {
                 obj->on_dialog_focus(1);
             }
@@ -5400,13 +5284,8 @@ int Win::key_up_event(int key) {
         (iSomeFlag_ & 8) != 0) {
         return 0;
     }
-    if (list_.count_ != 0) {
-        Win *recvThis;
-        if (list_.head_ != 0) {
-            recvThis = list_.current_->focus_owner_;
-        } else {
-            recvThis = 0;
-        }
+    if (list_.num() != 0) {
+        Win *recvThis = (Win *)list_.current_id();
         result = recvThis->key_up_event(key);
         if (result != 0) {
             return 1;
@@ -5438,13 +5317,8 @@ int Win::key_down_event(int key) {
     }
 
     int clicked = 0;
-    if (list_.count_ != 0) {
-        Win *focus;
-        if (list_.head_ != 0) {
-            focus = list_.current_->focus_owner_;
-        } else {
-            focus = 0;
-        }
+    if (list_.num() != 0) {
+        Win *focus = (Win *)list_.current_id();
 
         if (focus->scroll_vert_ != 0) {
             if (focus->scroll_vert_->on_key_click(0, key) != 0) {
@@ -5605,7 +5479,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50721 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50558 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -6311,8 +6185,8 @@ int Win::key_click_event(int key, int flags) {
         break;
     }
 
-    if (list_.count_ != 0) {
-        Win *target = list_.head_ != 0 ? list_.current_->focus_owner_ : 0;
+    if (list_.num() != 0) {
+        Win *target = (Win *)list_.current_id();
         if (flags == 9) {
             target->pass_dialog_focus();
         } else {
@@ -6797,13 +6671,8 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
         if (iSomeFlag_ & 8) {
             return;
         }
-        if (list_.count_ != 0) {
-            Win *target;
-            if (list_.head_ != 0) {
-                target = list_.current_->focus_owner_;
-            } else {
-                target = 0;
-            }
+        if (list_.num() != 0) {
+            Win *target = (Win *)list_.current_id();
             if (target->key_up_event(key) != 0) {
                 return;
             }
@@ -7165,30 +7034,14 @@ void Win::paint_tiled(Buffer *tile, int x_origin, int y_origin, int clip_left,
 // ===== homed from src/unrecovered/005ecd20.cpp =====
 
 void Win::pass_dialog_focus() {
-    Win *parent;
-    Win *obj;
-
-    parent = win_parent_;
-    if (parent != 0 && (int)parent->list_.count_ > 1) {
-        obj = (parent->list_.head_ != 0)
-            ? parent->list_.current_->focus_owner_ : 0;
-        WinPendingFocus = obj;
-        parent = win_parent_;
-        WinNodeList &list = parent->list_;
-        if (list.head_ != 0) {
-            list.current_ = list.current_->next_;
-            if (++list.tail_ == list.count_) {
-                list.tail_ = 0;
-            }
-        }
+    if (win_parent_ != 0 && win_parent_->list_.num() > 1) {
+        Win *focus = (Win *)win_parent_->list_.current_id();
+        WinPendingFocus = focus;
+        win_parent_->list_.next_id();
         this->on_dialog_focus(0);
-        parent = win_parent_;
-        WinNodeList &next_list = parent->list_;
-        if (next_list.head_ != 0) {
-            obj = next_list.current_->focus_owner_;
-            if (obj != 0) {
-                obj->on_dialog_focus(1);
-            }
+        focus = (Win *)win_parent_->list_.current_id();
+        if (focus != 0) {
+            focus->on_dialog_focus(1);
         }
     }
 }
@@ -7280,44 +7133,7 @@ keep_owner:
     }
 
     if ((iFlags_ & 0x100000) != 0) {
-        Win *parent = win_parent_;
-        if ((parent != 0) && (parent->list_.head_ != 0)) {
-            int listCount = (int)parent->list_.count_;
-            for (int idx = 0; idx < listCount; ++idx) {
-                if (parent->list_.current_->focus_owner_ == this) {
-                    WinDialogNode *node = parent->list_.current_;
-                    WinDialogNode *nodeNext = node->next_;
-                    WinDialogNode *nodePrev = node->previous_;
-                    nodeNext->previous_ = nodePrev;
-                    WinDialogNode *cur = parent->list_.current_;
-                    WinDialogNode *curNext = cur->next_;
-                    WinDialogNode *curPrev = cur->previous_;
-                    curPrev->next_ = curNext;
-                    cur = parent->list_.current_;
-                    if (cur == parent->list_.head_) {
-                        parent->list_.head_ = cur->next_;
-                    }
-                    parent->list_.current_ = cur->next_;
-                    if (parent->list_.allocator_ == 0) {
-                        void *dataPtr = cur->allocation_;
-                        if (dataPtr != 0) {
-                            free(dataPtr);
-                        }
-                        cur->allocation_ = 0;
-                        if (cur != 0) {
-                            free(cur);
-                        }
-                    }
-                    parent->list_.count_ = parent->list_.count_ - 1;
-                    break;
-                }
-                parent->list_.current_ = parent->list_.current_->next_;
-            }
-            if (parent->list_.count_ == 0) {
-                parent->list_.head_ = 0;
-            }
-            parent->list_.tail_ = parent->list_.count_ - 1;
-        }
+        remove_parent_dialog();
     }
 
     count = child_count_;
@@ -7351,27 +7167,7 @@ keep_owner:
     WinSharedHdc = 0;
     menu_ = 0;
 
-    if (list_.head_ != 0) {
-        if (list_.allocator_ == 0) {
-            for (i = 0; i < list_.count_; ++i) {
-                WinDialogNode *node = list_.head_;
-                list_.current_ = node->next_;
-                void *payload = node->allocation_;
-                if (payload != 0) {
-                    free(payload);
-                }
-                list_.head_->allocation_ = 0;
-                if (list_.head_ != 0) {
-                    free(list_.head_);
-                }
-                list_.head_ = list_.current_;
-            }
-        }
-        list_.head_ = 0;
-        list_.tail_ = 0;
-        list_.count_ = 0;
-    }
-    list_.tail_ = 0;
+    list_.close();
     buffer5_ = 0;
     field_130_ = 1;
 
@@ -7514,7 +7310,7 @@ Purpose: Destroy a Win. The body closes the window; everything else the image
 // faulted the standalone build's atexit teardown of WinBubbleWindow.
 // TRIED: nothing beyond the first spelling - the remaining gap is the
 // measured register-allocation wall this family already carries on
-// ??_GWinNodeList (marker 0x005F8770 in this file): the image zeroes into
+// ??_G?$PointerList@PAVWin@@@@ (marker 0x005F8770 in this file): the image zeroes into
 // edi (`push edi; xor edi,edi`, counter in a late-pushed ebx) where this
 // build picks ebx for the zero (`push ebx; xor ebx,ebx`, counter in edi),
 // and the guard compares (`mov eax,[esi+0xDC]; cmp eax,edi` vs
@@ -7615,25 +7411,6 @@ int __cdecl Win::OnQueryNewPalette(void * hwnd) {
     return 0;
 }
 
-// Descriptive recovery operation; this name does not identify an original
-// entry. Its inline boundary keeps VC6 from folding the later count_ reread.
-static inline int win_focus_seek(WinNodeList *list, Win *window) {
-    if (list->head_ == 0) {
-        return 0;
-    }
-    int count = list->count_;
-    list->tail_ = 0;
-    list->current_ = list->head_;
-    for (int idx = 0; idx < count; ++idx) {
-        if (list->current_->focus_owner_ == window) {
-            return 1;
-        }
-        list->tail_ = list->tail_ + 1;
-        list->current_ = list->current_->next_;
-    }
-    return 0;
-}
-
 // ORIGINAL: 0x005ECC40 ?set_dialog_focus@Win@@QAEXPAVWin@@@Z 0x005ECC40-0x005ECD1B FILE BYTE_EXACT
 // kind game
 // symbol    ?set_dialog_focus@Win@@UAEXPAV1@@Z
@@ -7644,31 +7421,23 @@ void Win::set_dialog_focus(Win * window) {
     if (window == 0) {
         return;
     }
-    if (list_.count_ == 0) {
+    if (list_.num() == 0) {
         return;
     }
-
-    Win *newFocus;
-    if (list_.head_ != 0) {
-        newFocus = list_.current_->focus_owner_;
-    } else {
-        newFocus = 0;
-    }
-
+    Win *newFocus = (Win *)list_.current_id();
     if (window == newFocus) {
         return;
     }
-
     WinPendingFocus = newFocus;
-
-    if (!win_focus_seek(&list_, window)) {
+    if (!list_.seek_id((int)window)) {
         return;
     }
-    if (newFocus != 0 && list_.count_ > 1) {
+    if (newFocus != 0 && list_.num() > 1) {
         newFocus->on_dialog_focus(0);
     }
-    if (list_.head_ != 0 && list_.current_->focus_owner_ != 0) {
-        list_.current_->focus_owner_->on_dialog_focus(1);
+    Win *const focus = (Win *)list_.current_id();
+    if (focus != 0) {
+        focus->on_dialog_focus(1);
     }
 }
 
@@ -9530,7 +9299,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52172 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51965 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

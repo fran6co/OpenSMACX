@@ -19,67 +19,78 @@
 #include <cstdlib>
 #include <stdint.h>
 
-class Win;  // the payload the nodes carry
-class Heap; // allocator borrowed by the parent window's node list
+class Heap; // allocator borrowed by the list
 
-// One node shared by dialog-focus rings. The original allocator requests
-// exactly 0x1C bytes; only the four fields below are observed. Keep the
-// leading and trailing storage opaque and untouched.
-struct WinDialogNode {
+// One node of a PointerList ring. The list allocates exactly 0x1C bytes raw
+// (mem_get or Heap::get, no constructor); only the four fields below are
+// observed. Keep the leading and trailing storage opaque and untouched.
+// The Mac build allocates 0x24 bytes here, the same size its ClassList<T>
+// entry has there (and 0x1C is StringStructEntry's size on Windows), with
+// the same id/payload/next/previous offsets: possibly one shared entry type,
+// not established.
+struct PointerListEntry {
   uint32_t unknown_00_;
-  Win *focus_owner_;
-  void *allocation_;
-  WinDialogNode *next_;
-  WinDialogNode *previous_;
+  int id;                      // 0x04 - for PointerList<Win *>, the Win *
+  void *payload;               // 0x08 - separately allocated sizeof(T) bytes
+  PointerListEntry *next;      // 0x0C
+  PointerListEntry *previous;  // 0x10
   uint8_t unknown_14_[8];
 };
 
-// THE EMBEDDED POLYMORPHIC OBJECT AT Win+0xC8. Its genuine virtual destructor
-// gives this member its own vfptr and the one-slot table at 0x0066FF30; the
-// Win class has its separate virtual hierarchy at offset zero. It is a
-// circular doubly-linked list: `head_` walks typed nodes whose +0x4 is the
-// focus owner, +0x8 is an opaque payload allocation, +0xC is next, and +0x10
-// is previous, with the links shown by set_parent_dialog and the
-// teardown at 0x005F8770 and Win::~Win() (0x005EBC90) performing the identical
-// walk INLINE at Win+0xCC.._0xDC rather than calling it. `allocator_` is a
-// Heap pointer used for list allocations; nonzero also skips individual frees.
-// `allocator_` at +0x14 (Win+0xDC) is a Heap pointer: Win::init at
-// 0x005EC493/0x005EC4A7 and set_parent_dialog at 0x005EC9A0 select
-// Heap::get for 0x1C-byte nodes and 4-byte payloads when it is nonzero,
-// retaining mem_get otherwise. Win::~Win at 0x005EBCD7 skips individual
-// frees when it is nonzero. Construction initializes it to zero. No writer
-// of a nonzero allocator is identified; its installation remains unresolved.
-// The node's leading field at +0 is not established by this evidence.
-// `current_` is scratch during that loop, but is read live elsewhere too -
-// `Win::is_dialog_focus` (0x005F2CA0) reads it as the top-of-stack node,
-// whose own +0x4 holds the `Win *` currently holding focus.
+// THE LIST IS A TEMPLATE: PointerList<T>. The Mac Alien Crossfire build
+// (CodeWarrior, every function named) carries PointerList<P3Win> - T is
+// `Win *` - with ctor, dtor, num, pos, current_id, seek_id, seek_pos, close,
+// add(int), remove(int), remove_all and next_id, and its Win holds one at
+// +0xC8 exactly where ours does: Win::set_parent_dialog calls add(this) and
+// seek_pos(0) on the dialog's +0xC8, remove_parent_dialog remove(this) on
+// the parent's, and is_dialog_focus/show/key_*_event/pass_dialog_focus read
+// num()/current_id(). Its constructor (0x27FA10) stores the vftable at +0
+// and zeroes +4..+14 - the layout below. Its remove_all frees each node's
+// payload and the node unless the allocator is set.
 //
-// NOT A SECOND BASE: it is a plain member (`Win::list_`), so its vfptr is at
-// Win+0xC8 and Win's genuine vfptr at offset zero is unchanged.
-class WinNodeList {
+// The Windows image has no out-of-line copy of the members except the
+// destructor (0x005F86F0) and its deleting twin (0x005F8770): every other
+// member is expanded at its call sites. Its own one-slot vftable is
+// 0x0066FF30. A circular doubly-linked ring: `head_` is the first node,
+// `current_` the cursor whose +4 id `Win::is_dialog_focus` (0x005F2CA0)
+// reads as the window holding focus. `allocator_` at +0x14 (Win+0xDC) is a
+// Heap pointer: Win::init at 0x005EC493/0x005EC4A7 and set_parent_dialog at
+// 0x005EC9A0 select Heap::get for 0x1C-byte nodes and 4-byte payloads when it
+// is nonzero, retaining mem_get otherwise; the destructor skips individual
+// frees when it is nonzero. No writer of a nonzero allocator is identified.
+//
+// NOT A SECOND BASE of Win: it is a plain member (`Win::list_`), so its
+// vfptr is at Win+0xC8 and Win's genuine vfptr at offset zero is unchanged.
+template <class T>
+class PointerList {
  public:
-  WinNodeList() : head_(0), current_(0), count_(0), tail_(0), allocator_(0) {}
-  // DEFINED IN THE CLASS so VC6 can inline it into `??_GWinNodeList`,
-  // which is what the image is: ONE function at 0x005F8770 that restores
-  // the vfptr and walks the list. Out-of-line, the deleting destructor
-  // tail-CALLS `??1WinNodeList@@UAE@XZ` instead and measures 14
-  // instructions against the image's 54.
-  virtual ~WinNodeList() {
-      // IMAGE ORDER: the head is read before the vfptr-restore that every
-      // scalar deleting destructor opens with, matching `Win::~Win()`
-      // performing the same walk inline. A nonzero allocator_ skips the
-      // individual frees, as it does in the inline Win teardown.
+  PointerList() : head_(0), current_(0), count_(0), tail_(0), allocator_(0) {}
+  // DEFINED IN THE CLASS so VC6 can inline it into the deleting destructor
+  // 0x005F8770: ONE function that restores the vfptr and walks the list.
+  // Out of line, the deleting destructor tail-CALLS the complete destructor
+  // and measures 14 instructions against the image's 54.
+  virtual ~PointerList() { close(); }
+  int close() {
+      remove_all();
+      tail_ = 0;
+      return 0;
+  }
+  // IMAGE ORDER: a nonzero allocator_ skips the individual frees.
+  void remove_all() {
       if (head_ != 0) {
           if (allocator_ == 0) {
               for (int i = 0; i < count_; ++i) {
-                  current_ = head_->next_;
-                  if (head_->allocation_ != 0) {
-                      free(head_->allocation_);
+                  current_ = head_->next;
+                  if (head_->payload != 0) {
+                      free(head_->payload);
                   }
-                  head_->allocation_ = 0;
+                  head_->payload = 0;
                   if (head_ != 0) {
                       free(head_);
                   }
+                  // The Mac copy (0x27FF14) stores this zero before the
+                  // advance; VC6 drops it as a dead store.
+                  head_ = 0;
                   head_ = current_;
               }
           }
@@ -87,15 +98,152 @@ class WinNodeList {
           tail_ = 0;
           count_ = 0;
       }
-      tail_ = 0;
   }
+  int num() { return count_; }
+  int pos() { return tail_; }
+  int current_id() { return head_ != 0 ? current_->id : 0; }
+  // Rewinds the cursor to `pos`, counted backwards from the end when it is
+  // negative. 0 when `pos` is out of range.
+  int seek_pos(int pos) {
+      if (pos > count_ - 1) {
+          return 0;
+      }
+      current_ = head_;
+      if (pos < 0) {
+          if (abs(pos) > count_) {
+              return 0;
+          }
+          for (int i = 0; i < abs(pos); ++i) {
+              current_ = current_->previous;
+          }
+          pos = count_ + pos;
+      } else {
+          for (int i = 0; i < pos; ++i) {
+              current_ = current_->next;
+          }
+      }
+      tail_ = pos;
+      return 1;
+  }
+  // Moves the cursor to the node carrying `id`: 1 when found.
+  int seek_id(int id) {
+      if (head_ == 0) {
+          return 0;
+      }
+      tail_ = 0;
+      current_ = head_;
+      for (int i = 0; i < count_; ++i) {
+          if (current_->id == id) {
+              return 1;
+          }
+          tail_ = tail_ + 1;
+          current_ = current_->next;
+      }
+      return 0;
+  }
+  // Advances the cursor around the ring and returns the new node's id.
+  int next_id() {
+      if (head_ == 0) {
+          return 0;
+      }
+      current_ = current_->next;
+      if (++tail_ == count_) {
+          tail_ = 0;
+      }
+      return current_->id;
+  }
+  // Appends a node carrying `id` and a sizeof(T) payload; the cursor lands
+  // on it. 4 when an allocation fails, leaving the partial state.
+  int add(int id);
+  // Unlinks and frees the first node carrying `id`; the cursor ends on the
+  // last position.
+  void remove(int id);
 
-  WinDialogNode *head_;    // 0x4  (Win+0xCC)
-  WinDialogNode *current_; // 0x8  (Win+0xD0)
-  int count_;         // 0xC  (Win+0xD4)
-  // AN INDEX, not a pointer: the node walk does `++tail_ == count_`,
-  // which is a ring position. Same four bytes either way, so the
-  // layout is unchanged and the assert still holds.
-  int tail_;          // 0x10 (Win+0xD8)
-  Heap *allocator_;   // 0x14 (Win+0xDC)
+  PointerListEntry *head_;    // 0x4  (Win+0xCC)
+  PointerListEntry *current_; // 0x8  (Win+0xD0)
+  int count_;                 // 0xC  (Win+0xD4)
+  // The cursor's index, pos(): the node walk does `++tail_ == count_`.
+  int tail_;                  // 0x10 (Win+0xD8)
+  Heap *allocator_;           // 0x14 (Win+0xDC)
 };
+
+template <class T>
+int PointerList<T>::add(int id) {
+    if (count_ == 0) {
+        head_ = (allocator_ != 0)
+            ? (PointerListEntry *)allocator_->get(sizeof(PointerListEntry))
+            : (PointerListEntry *)mem_get(sizeof(PointerListEntry));
+        if (head_ == 0) {
+            return 4;
+        }
+        head_->id = id;
+        head_->next = head_;
+        head_->previous = head_;
+        if (allocator_ != 0) {
+            head_->payload = allocator_->get(sizeof(T));
+        } else {
+            head_->payload = mem_get(sizeof(T));
+        }
+        if (head_->payload == 0) {
+            return 4;
+        }
+        current_ = head_;
+    } else {
+        head_->previous->next = (allocator_ != 0)
+            ? (PointerListEntry *)allocator_->get(sizeof(PointerListEntry))
+            : (PointerListEntry *)mem_get(sizeof(PointerListEntry));
+        if (head_->previous->next == 0) {
+            return 4;
+        }
+        head_->previous->next->previous = head_->previous;
+        head_->previous->next->next = head_;
+        head_->previous = head_->previous->next;
+        current_ = head_->previous;
+        current_->id = id;
+        if (allocator_ != 0) {
+            current_->payload = allocator_->get(sizeof(T));
+        } else {
+            current_->payload = mem_get(sizeof(T));
+        }
+        if (current_->payload == 0) {
+            return 4;
+        }
+    }
+    tail_ = count_;
+    count_ = count_ + 1;
+    return 0;
+}
+
+template <class T>
+void PointerList<T>::remove(int id) {
+    if (head_ == 0) {
+        return;
+    }
+    for (int i = 0; i < count_; ++i) {
+        if (current_->id == id) {
+            current_->next->previous = current_->previous;
+            current_->previous->next = current_->next;
+            PointerListEntry *const node = current_;
+            if (node == head_) {
+                head_ = node->next;
+            }
+            current_ = current_->next;
+            if (allocator_ == 0) {
+                if (node->payload != 0) {
+                    free(node->payload);
+                }
+                node->payload = 0;
+                if (node != 0) {
+                    free(node);
+                }
+            }
+            count_ = count_ - 1;
+            break;
+        }
+        current_ = current_->next;
+    }
+    if (count_ == 0) {
+        head_ = 0;
+    }
+    tail_ = count_ - 1;
+}

@@ -128,8 +128,8 @@ class NetSessionPickerWin : public GraphicWin {
   PushButton cancel_button_;
   // RECOVERY_MEMBER: v3 NetSessionPickerWin net_ Net* 0x36A4 0x0063BF10
   Net *net_;
-  // RECOVERY_MEMBER: v2 NetSessionPickerWin sessions_ AlphaNetLedger 0x36A8 0x0063BB20
-  AlphaNetLedger sessions_;
+  // RECOVERY_MEMBER: v2 NetSessionPickerWin sessions_ SessionList 0x36A8 0x0063BB20
+  SessionList sessions_;
   // RECOVERY_MEMBER: v1 NetSessionPickerWin tail_ 0x36E8 0x0063BB20
   NetSessionPickerTail tail_;
 };

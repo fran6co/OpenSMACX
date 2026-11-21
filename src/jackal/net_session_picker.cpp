@@ -1,5 +1,8 @@
 // The original TU calls StringStruct::remove_all out of line (0x0063C7C0).
-#define STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE
+// WORKAROUND(inline): and expands the same template body for the session
+// list (close 0x0063BD10, refresh_player_list 0x0063C7C0): the destructor
+// gate's twin remove_all_walk() is that expansion (stringstruct.h).
+#define STRINGSTRUCT_REMOVE_ALL_CALLED
 #include "stdafx.h"
 #include "net_session_picker.h"
 #include "alphanet_inline.h"
@@ -53,7 +56,7 @@ void NetSessionPickerWin::on_selected(int) {
 
 NetSessionPickerWin::NetSessionPickerWin() {
   // C++ constructs the GraphicWin and every real member above this body.
-  // AlphaNetLedger owns its own list/vbase stages; do not reproduce the seed's
+  // SessionList owns its own list/vbase stages; do not reproduce the seed's
   // manual table stores or placement construction here.
   net_ = 0;
   tail_.field_3710_ = 2;
@@ -405,7 +408,7 @@ int NetSessionPickerWin::connect_session() {
       const int selected_players = popup->exec(0, 0);
       delete popup;
       if (selected_players != -1) {
-        NetAllocationNode *session = net_->create_session(
+        SessionStruct *session = net_->create_session(
             ParseStrBuffer[0].str, selected_players, ParseStrBuffer[2].str);
         if (session == 0) {
           return 1;
@@ -417,7 +420,7 @@ int NetSessionPickerWin::connect_session() {
 }
 
 // ORIGINAL: 0x0063C6D0 sub_63c6d0 0x0063C6D0-0x0063C7B5 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/0063c6d0.cpp; full original marker, spans, byte claim and lessons transported by match_recovery.source.writer", "historical scaffold symbol hint (not an emitted-symbol fact):    ?connect@T63C6D0@@QAEHXZ", "owner proposal: src/net_session_picker.cpp; original identity 0x0063C6D0; symbol observation intentionally pending physical compilation"], "reason": "Recover the selected-session operation as a real NetSessionPickerWin member over the existing ListBox, AlphaNetLedger, Net and popup owners; emitted symbol awaits physical observation."}
+// RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/unrecovered/0063c6d0.cpp; full original marker, spans, byte claim and lessons transported by match_recovery.source.writer", "historical scaffold symbol hint (not an emitted-symbol fact):    ?connect@T63C6D0@@QAEHXZ", "owner proposal: src/net_session_picker.cpp; original identity 0x0063C6D0; symbol observation intentionally pending physical compilation"], "reason": "Recover the selected-session operation as a real NetSessionPickerWin member over the existing ListBox, SessionList, Net and popup owners; emitted symbol awaits physical observation."}
 // symbol    ?join_selected_session@NetSessionPickerWin@@QAEHXZ
 // LEVER: ecx/cdecl the given `extern "C" int __cdecl sub_63c6d0()` head was wrong - every field access reads `[ecx+N]`/`[esi+N]` with `esi=ecx` and no stack argument, so the receiver is `this`. Changing it to a `__thiscall` member of a local helper class is part of what made this match, so it is a lever and not a tried spelling.
 // LEVER: reversing a `>=` comparison's operand order (`iVar2 <= *w` instead of `*w >= iVar2`) flipped `jl` to the original's `jg`; and giving the "abs bound exceeded" early-exit its own flag (skipping the trailing `field36bc = iVar1` store) instead of relying on it falling out of a plain if/else, matched the original NOT sharing that store between the negative- and positive-`iVar1` branches - it stores separately in each.
@@ -435,9 +438,9 @@ int NetSessionPickerWin::join_selected_session() {
     }
 
     sessions_.seek_pos(sessions_view_.selected_position_);
-    NetAllocationNode *session;
+    SessionStruct *session;
     if (sessions_.head_ != 0) {
-        session = sessions_.current_->payload_;
+        session = (SessionStruct *)(sessions_.current_->payload);
     } else {
         session = 0;
     }
@@ -456,14 +459,14 @@ int NetSessionPickerWin::join_selected_session() {
 // symbol    ?refresh_player_list@NetSessionPickerWin@@QAEXXZ
 // TRIED: `__thiscall` function-pointer casts for the dynamically adjusted vtable dispatches (C4234, VC6 refuses them) - routed through a second VCall-style shim (VCallSlot0) instead, one per distinct slot/arity pair, matching the brief's guidance. Did not chase the remaining register-allocation divergence (first mismatch at instruction #2) further given the size and structural complexity of this function (three raw vtable adjustor dispatches plus ListBox::attach/item/update_changes).
 // Inline cursor read: the image reloads head_ after it for the step back.
-static inline NetAllocationNode *ledger_current_id(AlphaNetLedger *list) {
-  return list->head_ != 0 ? list->current_->payload_ : 0;
+static inline SessionStruct *ledger_current_id(SessionList *list) {
+  return list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0;
 }
 
 void NetSessionPickerWin::refresh_player_list() {
   // The list implementation owns the observed hook/delete/cursor-reset
   // sequence; it preserves the original callback and allocator protocol.
-  sessions_.remove_all();
+  sessions_.remove_all_walk();  // WORKAROUND(inline): see the top of the file
 
   // Direct pinned call 0x62E420: ECX is net_, arguments are this exact ledger
   // and a null password. A nonzero result returns before the UI lists change.
@@ -488,10 +491,10 @@ void NetSessionPickerWin::refresh_player_list() {
     int index = 0;
     if (sessions_.entry_count_ > 0) {
       do {
-        AlphaNetLedger *list = &sessions_;
-        NetAllocationNode *item_id = ledger_current_id(&sessions_);
+        SessionList *list = &sessions_;
+        SessionStruct *item_id = ledger_current_id(&sessions_);
         if (list->head_ != 0) {
-          list->current_ = list->current_->previous_;
+          list->current_ = list->current_->previous;
           if (--list->current_position_ == -1) {
             list->current_position_ = list->entry_count_ - 1;
           }
@@ -500,7 +503,7 @@ void NetSessionPickerWin::refresh_player_list() {
         // an invalid payload expression; under the actual circular-list
         // invariant this arm is unreachable. Do not repair it here.
         char *text = list->current_ != 0
-            ? (list->head_ != 0 ? list->current_->payload_ : 0)->session_name_
+            ? (list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0)->session_name_
             : 0;
         view->item(text, static_cast<int>(reinterpret_cast<uintptr_t>(item_id)));
         ++index;
@@ -570,8 +573,8 @@ void NetSessionPickerWin::draw_selected_rows() {
   if (selected_id == 0) return;
 
   // ListBox::item stores the given ID in Dialog::item_list_; the refresh
-  // operation passes the exact NetAllocationNode* payload as that ID.
-  NetAllocationNode *selected = reinterpret_cast<NetAllocationNode *>(
+  // operation passes the exact SessionStruct* payload as that ID.
+  SessionStruct *selected = reinterpret_cast<SessionStruct *>(
       static_cast<uintptr_t>(static_cast<unsigned int>(selected_id)));
   PlayerList &list = selected->entries_;
 
@@ -624,8 +627,8 @@ void NetSessionPickerWin::draw_frame() {
     } while (i < count);
   }
 }
-// RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 ? ??_8AlphaNetLedger@@7B@ 0x0063BB20
-// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 ? ??_7AlphaNetLedger@@6BStringAllocationBase@@@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 ? ??_8SessionList@@7B@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 ? ??_7SessionList@@6BStringAllocationBase@@@ 0x0063BB20
 // RECOVERY_GENERATED: v1 vtable 0x00670DDC ? ??_7NetSessionPickerWin@@6BWin@@@ 0x0063BB20
 // RECOVERY_GENERATED: v1 vtable 0x00670DD4 ? ??_7NetSessionPickerWin@@6BBuffer@@@ 0x0063BB20
 
@@ -702,7 +705,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49918 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49685 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

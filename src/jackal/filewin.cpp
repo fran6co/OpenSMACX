@@ -101,7 +101,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45404 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45389 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -144,7 +144,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45408 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45393 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -248,7 +248,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45475 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45460 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = shared_sprite1_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -628,9 +628,7 @@ int FileWin::populate_directory(char *directory) {
 // ORIGINAL: 0x006146A0 ?UNK4@FileWin@@QAEXXZ 0x006146A0-0x00614B59
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/006146a0.cpp", "recovery/tasks/game-save-load-owner-coverage.json", "pinned image sha256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_filewin_unk4_full_branches.py", "recovery/tests/test_filewin_load_contract_behavior.py"], "reason": "Recover the complete FileWin confirmation path through its real selected-path buffers, EditBox/ListBox, modal owner, and focus-list lifecycle."}
 void FileWin::UNK4() {
-    WinNodeList &focus_list = modal_window_->list_;
-    Win *entry_focus = focus_list.head_ != 0
-        ? focus_list.current_->focus_owner_ : 0;
+    Win *entry_focus = (Win *)modal_window_->list_.current_id();
     const int edit_focused = entry_focus == static_cast<Win *>(&edit_box_);
     char *const typed_name = edit_box_.text_;
 
@@ -779,7 +777,7 @@ void FileWin::UNK6() {
 
 // ORIGINAL: 0x00614B90 ?on_button_clicked@FileWin@@QAEXH@Z 0x00614B90-0x00614C40 BYTE_EXACT
 // Historical seed evidence: a nested -2/-1/3 decision, with the -1 arm
-// rewinding the modal WinNodeList before UNK4. Compiler branch ordering in
+// rewinding the modal PointerList<Win *> before UNK4. Compiler branch ordering in
 // the old standalone scaffold was inconclusive and is not a structural rule.
 void FileWin::on_button_clicked(int button_id) {
     if (button_id != -2) {
@@ -791,19 +789,7 @@ void FileWin::on_button_clicked(int button_id) {
             return;
         }
         if (WinPendingFocus == static_cast<Win *>(&edit_box_)) {
-            WinNodeList &focus = modal_window_->list_;
-            if (focus.head_ != 0) {
-                focus.tail_ = 0;
-                focus.current_ = focus.head_;
-                for (int index = 0; index < focus.count_; ++index) {
-                    WinDialogNode *node = focus.current_;
-                    if (node->focus_owner_ == static_cast<Win *>(&edit_box_)) {
-                        break;
-                    }
-                    ++focus.tail_;
-                    focus.current_ = node->next_;
-                }
-            }
+            modal_window_->list_.seek_id((int)static_cast<Win *>(&edit_box_));
         }
         UNK4();
         return;
@@ -898,8 +884,8 @@ int __cdecl FileWin::init_class() {
         free(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45756 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45757 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45734 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45735 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

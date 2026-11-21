@@ -353,8 +353,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG57046 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG57047 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56830 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56831 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -380,7 +380,7 @@ int AlphaNet::create() {
     prefs_put("Net Name", ParseStrBuffer[1].str);
     // Proposed correction of the existing pointer-return declaration preserves the actual native answer,
     // rather than truncating a host pointer through the current catalogue int.
-    NetAllocationNode *session = NetDaemonNet.create_session(ParseStrBuffer[0].str, 7, 0);
+    SessionStruct *session = NetDaemonNet.create_session(ParseStrBuffer[0].str, 7, 0);
     if (session == 0) return 0;
     if (NetDaemonNet.join_session(session, ParseStrBuffer[1].str, 0) == 0) return 0;
     return NetDaemonNet.local_player_id();
@@ -388,11 +388,11 @@ int AlphaNet::create() {
 
 // WORKAROUND(inline): the image reads the ledger cursor through the list
 // receiver (0x004E2FC3..0x004E2FCA via ESI), an inline accessor's shape.
-static inline NetAllocationNode *alphanet_ledger_payload(AlphaNetStringStruct *list) {
-    return list->head_ != 0 ? list->current_->payload_ : 0;
+static inline SessionStruct *alphanet_ledger_payload(ClassList<SessionStruct> *list) {
+    return list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0;
 }
 
-static inline char *alphanet_ledger_name(AlphaNetStringStruct *list) {
+static inline char *alphanet_ledger_name(ClassList<SessionStruct> *list) {
     return list->current_ != 0 ? alphanet_ledger_payload(list)->session_name_ : 0;
 }
 
@@ -407,7 +407,7 @@ again:
     {
         // Both drains are pass-2 sites inside close(); the image calls
         // remove_all (0x004E2F0C, 0x004E3126 -> the folded 0x00402970).
-        AlphaNetStringStruct *list = &ledger_;
+        ClassList<SessionStruct> *list = &ledger_;
         list->close();
         list->allocator_ = 0;
     }

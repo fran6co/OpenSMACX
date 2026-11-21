@@ -45,7 +45,7 @@ class Scroll; // forward declaration
 
 // The embedded Win+0xC8 object, in its own TU since 2026-08-26. The class
 // is carried VERBATIM - in-class destructor included, which is what makes
-// `??_GWinNodeList` at 0x005F8770 measure 54/54 - see winnodelist.h.
+// `??_G?$PointerList@PAVWin@@@@` at 0x005F8770 measure 54/54 - see winnodelist.h.
 #include "winnodelist.h"
 
  /*
@@ -458,13 +458,13 @@ class Win : public AutoSound {
   Buffer *buffer3_;
   Buffer *buffer4_;
   Win *win_parent_;
-  // 0xC8..0xDF (0x18 bytes). See `class WinNodeList` above for what proves
+  // 0xC8..0xDF (0x18 bytes). See `PointerList` (winnodelist.h) for what proves
   // this is an embedded member rather than raw storage: `Win::Win()` stores
   // this member's own vtable FIRST, then zeroes its four remaining fields
   // in declaration order - exactly what an implicitly-constructed member
   // ahead of the constructor BODY produces - and only then installs Win's
   // own vtable at offset 0.
-  WinNodeList list_;
+  PointerList<Win *> list_;
   // 0xE0. Zeroed by the constructor; caption lifecycle is owned by Win.
   // Owned duplicate of the window caption; read by both non-client painters.
   char *field_E0_;

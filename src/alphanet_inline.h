@@ -13,24 +13,7 @@
 #include "general.h"
 #include <cstdlib>
 
-// The picker at 0x0063BB20 constructs this base inline without a later
-// throwing helper call; keep the same ordinary C++ lifetime visible here.
-// The standalone 0x00401C80 entry is the out-of-line copy of the
-// 0x00401000 game unit (/Oy-), the first object that referenced it.
-// WORKAROUND(inline): no recovered function of that unit (alphanet_records.cpp,
-// stringstruct.cpp) references the constructor out of line, so the marker is
-// hosted by net_class.cpp (/Oy) and this region gives the copy that unit's frame.
-#pragma optimize("y", off)
-inline AlphaNetStringStruct::AlphaNetStringStruct() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-}
-#pragma optimize("", on)
-
-inline void *NetAllocationNode::operator new(size_t size, Heap *owner) throw() {
+inline void *SessionStruct::operator new(size_t size, Heap *owner) throw() {
     void *memory;
     if (owner != 0) {
         memory = owner->get(size);
@@ -47,7 +30,7 @@ inline void *NetAllocationNode::operator new(size_t size, Heap *owner) throw() {
     return memory;
 }
 
-inline void *NetAllocationNode::operator new(size_t size, StringAllocationBase *base) throw() {
+inline void *SessionStruct::operator new(size_t size, StringAllocationBase *base) throw() {
     Heap *owner = base->allocation_owner_;
     void *memory;
     if (owner != 0) {
@@ -65,7 +48,7 @@ inline void *NetAllocationNode::operator new(size_t size, StringAllocationBase *
     return memory;
 }
 
-inline void *NetAllocationNode::operator new(size_t size, AlphaNetStringStruct *list) throw() {
+inline void *SessionStruct::operator new(size_t size, ClassList<SessionStruct> *list) throw() {
     Heap *owner = list->allocation_owner_;
     void *memory;
     if (owner != 0) {
@@ -87,7 +70,7 @@ inline PlayerList::PlayerList() {
     // Source text and field_20_ remain uninitialized, as in 402D10.
 }
 
-inline NetAllocationNode::NetAllocationNode() {
+inline SessionStruct::SessionStruct() {
     // No scalar field stores exist in either inline original construction.
     // Its own allocation base captures the pending Heap BEFORE entries_'s
     // independent virtual base consumes the now-cleared handoff.

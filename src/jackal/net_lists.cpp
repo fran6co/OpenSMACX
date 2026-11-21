@@ -31,22 +31,10 @@
 // 0x005D47D0..0x005D4CE7, directly after Heap's member and before
 // GraphicWin's. Nothing calls them directly; their classes' tables (built by
 // Net and the AlphaNet lists) reach them. In address order:
-// ServiceList::on_insert/on_remove, AlphaNetLedger::on_insert/on_remove,
-// AlphaNetStringStruct::sort_sessions and compare_session_guid, and
-// PlayerList::on_insert/on_remove. The original filename is unknown.
+// ServiceList::fill_entry/kill_entry, SessionList::fill_entry/kill_entry,
+// SessionList::sort_sessions and compare_session_guid, and
+// PlayerList::fill_entry/kill_entry. The original filename is unknown.
 
-// Source-only typed algorithms shared by genuine list owners. They own no
-// executable identity. Each instantiated body/reference requires measurement;
-// sharing source does not prove the original compiler folded any particular pair.
-template<class List> inline typename List::Payload *next_owned_list(List *list) {
-    if (list->head_ == 0) return 0;
-    typename List::Entry *next = list->current_->next_;
-    list->current_ = next;
-    const int count = list->entry_count_;
-    const int position = ++list->current_position_;
-    if (position == count) list->current_position_ = 0;
-    return list->current_->payload_;
-}
 
 
 /*
@@ -95,9 +83,9 @@ void ServiceList::kill_entry(ServiceStruct *payload) {
 }
 
 // ORIGINAL: 0x005D4890 ?on_insert@AlphaNetLedger@@UAEHPAVNetAllocationNode@@@Z 0x005D4890-0x005D498D BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original table 0x66EAE8 slot 0 points here. Insertion 0x401D80 allocates a 0x60 NetAllocationNode, constructs its nested list and invokes this hook; enumeration 0x630C30 supplies DPSESSIONDESC2 fields. Seed extent is retained; this binding makes no matching claim."], "reason": "Recover the session-ledger insertion virtual from its retained seed using the existing allocation-owning payload class."}
-// symbol    ?on_insert@AlphaNetLedger@@UAEHPAVNetAllocationNode@@@Z
-int AlphaNetLedger::on_insert(NetAllocationNode *payload) {
+// RECOVERY_BINDING: v1 {"evidence": ["Original table 0x66EAE8 slot 0 points here. Insertion 0x401D80 allocates a 0x60 SessionStruct, constructs its nested list and invokes this hook; enumeration 0x630C30 supplies DPSESSIONDESC2 fields. Seed extent is retained; this binding makes no matching claim."], "reason": "Recover the session-ledger insertion virtual from its retained seed using the existing allocation-owning payload class."}
+// symbol    ?fill_entry@SessionList@@UAEHPAVSessionStruct@@@Z
+int SessionList::fill_entry(SessionStruct *payload) {
     if (session_name_ == 0) {
         payload->session_name_ = 0;
     } else {
@@ -136,7 +124,8 @@ int AlphaNetLedger::on_insert(NetAllocationNode *payload) {
 
 // ORIGINAL: 0x005D4990 ?on_remove@AlphaNetLedger@@UAEXPAVNetAllocationNode@@@Z 0x005D4990-0x005D49CE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Derived table 0x66EAE8 slot 1 points here. Original checks receiver allocator at +0x18 before freeing and nulling payload strings +4 and +8. The exact seed git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/005d4990.cpp is retired; its existing restoration claim remains on this compiled owner.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/005d4990.cpp", "Historical seed spelling sub_5d4990; current source mapping ?on_remove@AlphaNetLedger@@UAEXPAVNetAllocationNode@@@Z; emitted symbol ?on_remove@AlphaNetLedger@@UAEXPAVNetAllocationNode@@@Z."], "reason": "Recover allocator-aware session payload cleanup as the real ledger virtual, retaining the historical exact restoration obligation in source. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
-void AlphaNetLedger::on_remove(NetAllocationNode *payload) {
+// symbol    ?kill_entry@SessionList@@UAEXPAVSessionStruct@@@Z
+void SessionList::kill_entry(SessionStruct *payload) {
     if (allocator_ == 0) {
         if (payload->session_name_ != 0) {
             free(payload->session_name_);
@@ -155,9 +144,9 @@ Purpose: Sort one pass of the string list: walk the ring from the current
          comparator, and swap the winning entry's payload text and metadata
          into the walk position.
 // ORIGINAL: 0x005D49D0 sub_5d49d0 0x005D49D0-0x005D4BA7 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original 5D49D0-5D4BA7 and retained seed/history preserve the same identity and spans.", "The Alpha join call chain 4E2E50 uses session ledger enumeration 62E420 and comparator 5D4BB0 on payload GUID at +0xC. Circular receiver fields +8/+C/+10/+14 and entry next/previous +0xC/+0x10 establish a list protocol, not StringStruct nominal identity.", "Original winning-entry exchange swaps entry id +4 and payload pointer +8, not text/metadata inside a payload. Reviewed source uses AlphaNetLedgerEntry and NetAllocationNode::instance_guid_; count is reread each scan iteration."], "reason": "Recover the session-ledger GUID selection pass on AlphaNetStringStruct, keeping entry ID and payload ownership paired."}
+// RECOVERY_BINDING: v1 {"evidence": ["Original 5D49D0-5D4BA7 and retained seed/history preserve the same identity and spans.", "The Alpha join call chain 4E2E50 uses session ledger enumeration 62E420 and comparator 5D4BB0 on payload GUID at +0xC. Circular receiver fields +8/+C/+10/+14 and entry next/previous +0xC/+0x10 establish a list protocol, not StringStruct nominal identity.", "Original winning-entry exchange swaps entry id +4 and payload pointer +8, not text/metadata inside a payload. Reviewed source uses AlphaNetLedgerEntry and SessionStruct::instance_guid_; count is reread each scan iteration."], "reason": "Recover the session-ledger GUID selection pass on SessionList, keeping entry ID and payload ownership paired."}
 // Historical superseded binding interpretation: {"evidence": ["Original5D49D0..5D4BA7; retired seed git:da8a4b7f:src/unrecovered/005d49d0.cpp records the same identity and spans.", "The receiver fields at +8/+C/+10/+14 are StringStruct's own head_/current_/entry_count_/current_position_ and the body calls StringStruct::seek_pos, so the receiver is typed as the list itself; the comparator is sub_5d4bb0 above, and the node walks use StringStructEntry's next(+0xC)/previous(+0x10) exactly as StringStruct::add installs them.", "The swapped payload words at +4/+8 are the payload's text pointer and first metadata word; the walk re-reads entry_count_ every iteration exactly as the seed measured."], "reason": "Coverage transcription of the list's selection pass on the typed StringStruct receiver; the payload internals stay documented offsets."}
-// symbol    ?sort_sessions@AlphaNetStringStruct@@QAEXXZ
+// symbol    ?sort_sessions@SessionList@@QAEXXZ
 Status: Coverage transcription - unclaimed body
 */
 // WORKAROUND(decl): sort_sessions expands the list's current_entry() under
@@ -165,12 +154,12 @@ Status: Coverage transcription - unclaimed body
 // address with lea (0x005D4A4E..0x005D4A54, 0x005D4AC8..0x005D4ACE), which
 // only the if/return inline body gives (a ?: helper and the written-out
 // chain compile to mov/add in the result register and swap EBX/EBP through
-// the whole function). AlphaNetStringStruct::current_entry is declared here
+// the whole function). ClassList<SessionStruct>::current_entry is declared here
 // but defined out of line in net_class.cpp, so this twin carries its body.
-static inline NetAllocationNode *sort_sessions_current(AlphaNetStringStruct *list)
+static inline SessionStruct *sort_sessions_current(ClassList<SessionStruct> *list)
 {
     if (list->head_) {
-        return list->current_->payload_;
+        return (SessionStruct *)(list->current_->payload);
     }
     return 0;
 }
@@ -207,7 +196,7 @@ static int sort_sessions_budget_probe(int x)
 }
 
 
-void AlphaNetStringStruct::sort_sessions() {
+void SessionList::sort_sessions() {
     for (int walk_index = 0; walk_index < entry_count_ - 1; walk_index++) {
         // Native inlines this same signed circular seek, including its abs
         // behavior; the callback-free scan starts only from valid list state.
@@ -216,7 +205,7 @@ void AlphaNetStringStruct::sort_sessions() {
         const GUID *best = head_ ? &sort_sessions_current(this)->instance_guid_ : 0;
         int best_index = walk_index;
         for (int scan_index = walk_index + 1; scan_index < entry_count_; scan_index++) {
-            next_owned_list(this);
+            next_entry();
             // If count/head/current disagree, native may pass null+C to the
             // comparator. This named-member expression retains that
             // invalid-domain UB; it does not clamp or repair it.
@@ -229,16 +218,16 @@ void AlphaNetStringStruct::sort_sessions() {
         }
         if (best_index != walk_index) {
             if (seek_pos(best_index)) {
-                AlphaNetLedgerEntry *winner = current_;
+                StringStructEntry *winner = current_;
                 if (seek_pos(walk_index)) {
-                    AlphaNetLedgerEntry *walked = current_;
+                    StringStructEntry *walked = current_;
                     // The image exchanges the ids with three XORs.
-                    winner->id_ ^= walked->id_;
-                    walked->id_ ^= winner->id_;
-                    winner->id_ ^= walked->id_;
-                    NetAllocationNode *saved_payload = winner->payload_;
-                    winner->payload_ = walked->payload_;
-                    walked->payload_ = saved_payload;
+                    winner->id ^= walked->id;
+                    walked->id ^= winner->id;
+                    winner->id ^= walked->id;
+                    ListPayloadBase *saved_payload = winner->payload;
+                    winner->payload = walked->payload;
+                    walked->payload = saved_payload;
                 }
             }
         }
@@ -253,12 +242,12 @@ Purpose: Order three-way comparison of two fixed-shape name records: an
 // ORIGINAL: 0x005D4BB0 sub_5d4bb0 0x005D4BB0-0x005D4C41 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 5D4BB0-5D4C41 retains its two stack arguments, no calls, and unsigned comparisons: Data1 +0, Data2 +4, Data3 +6, then Data4 eight bytes at +8.", "Call chain 5D49D0 compares pointers to enumerated session instance GUID at payload +0xC; SDK session callback 630C30 and ledger insertion 5D4890 establish the GUID role. Field shape alone was insufficient to establish nominal identity.", "Native v3 objects independently emit compare_session_guid with stdcall GUID pointer arguments; this observes source emission, not original matching or complete owner acceptance."], "reason": "Recover the unsigned lexicographic GUID comparator used by the Alpha session-ledger selection pass."}
 // Historical superseded binding interpretation: {"evidence": ["Original5D4BB0..5D4C41; retired seed git:da8a4b7f:src/unrecovered/005d4bb0.cpp records the same identity and spans.", "The body reads only its two stack arguments and makes no calls; the field walks (word at +0, shorts at +4/+6, eight bytes at +8) are transcribed exactly as the seed measured them, with no record type invented for them."], "reason": "Coverage transcription of the unnamed record comparator as a stdcall free function; no names exist for the record fields, so the reads stay spelled by offset."}
-// symbol    ?compare_session_guid@AlphaNetStringStruct@@AAEHPBU_GUID@@0@Z
+// symbol    ?compare_session_guid@SessionList@@AAEHPBU_GUID@@0@Z
 Return Value: -1, 0 or 1 as the first record orders before, equal to or after the second
 Status: Coverage transcription - unclaimed body
 */
-int AlphaNetStringStruct::compare_session_guid(const GUID *left,
-                                               const GUID *right) {
+int SessionList::compare_session_guid(const GUID *left,
+                                      const GUID *right) {
     if (left->Data1 < right->Data1) return -1;
     if (left->Data1 != right->Data1) return 1;
     if (left->Data2 < right->Data2) return -1;

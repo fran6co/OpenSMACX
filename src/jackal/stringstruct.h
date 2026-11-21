@@ -601,7 +601,7 @@ inline T *ClassList<T>::next_entry() {
     if (++current_position_ == entry_count_) {
         current_position_ = 0;
     }
-    return static_cast<T *>(current_->payload);
+    return (T *)current_->payload;
 }
 #endif
 
@@ -626,7 +626,7 @@ inline T *ClassList<T>::next_entry() {
 template <class T>
 inline T *ClassList<T>::current_entry() {
     if (head_) {
-        return static_cast<T *>(current_->payload);
+        return (T *)current_->payload;
     }
     return 0;
 }

@@ -528,8 +528,8 @@ void EditGroup::on_dialog_focus(int focus_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/006126c0.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x6126c0 complete control/data-access review and src/editgroup.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // symbol    ?pass_dialog_focus@EditGroup@@UAEXXZ
 void EditGroup::pass_dialog_focus() {
-    if (list_.count_ != 0 && list_.head_ != 0) {
-        Win *const focused = list_.current_->focus_owner_;
+    if (list_.num() != 0) {
+        Win *const focused = (Win *)list_.current_id();
         if (focused != 0) {
             focused->pass_dialog_focus();
             return;

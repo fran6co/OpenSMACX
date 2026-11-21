@@ -15,8 +15,9 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// The home for WinNodeList's out-of-line members. The class itself - the
-// constructor, the IN-CLASS destructor definition that inlines into
-// `??_GWinNodeList` at 0x005F8770, and the field layout Win embeds at
-// +0xC8 - lives in winnodelist.h; nothing here yet.
+// The home of PointerList<T> (jackal/winnodelist.h), the Mac build's
+// PointerList<P3Win>. Every member is defined in the header: the Windows image
+// expands them at their call sites, and its only out-of-line copies - the
+// destructor 0x005F86F0 and its deleting twin 0x005F8770 - are COMDATs that
+// win.cpp, the first user, emits.
 #include "winnodelist.h"

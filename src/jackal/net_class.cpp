@@ -24,20 +24,15 @@
 // compile_context src/alphanet.cpp
 // kind      game
 // symbol    ??1?$ClassList@UServiceStruct@@@@UAE@XZ
-// sub_631050 constructs the AlphaNetLedger whose inline constructor emits this.
-// ORIGINAL: 0x00401C80 SessionStruct::SessionStruct 0x00401C80-0x00401CD8 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Retired seed: src/recovered/units/00401c80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session base tables669408/669404 and five cleared circular-list fields."}
-// body src/alphanet_inline.h
-// symbol    ??0AlphaNetStringStruct@@QAE@XZ
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402350 sub_402350 0x00402350-0x0040239B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402350.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-24, calls4023A0, publishes owner, tests deletion bit1 and conditionally frees complete receiver."}
-// compile_context src/alphanet_records.cpp
+// compile_context src/stringstruct.cpp
 // symbol    ??_GPlayerList@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004023A0 sub_4023a0 0x004023A0-0x004024F8;0x00650580-0x00650595 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004023a0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-24, stages nested-derived66941C/669418, runs removal walk then base6693F4/6693F0; primary plus650580 EH span."}
-// compile_context src/alphanet_records.cpp
+// compile_context src/stringstruct.cpp
 // symbol    ??1PlayerList@@UAE@XZ
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402A60 ServiceStruct::dt 0x00402A60-0x00402AC6 FILE BYTE_EXACT
@@ -51,9 +46,9 @@
 // symbol    ??_G?$ClassList@VPlayerStruct@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402CC0 sub_402cc0 0x00402CC0-0x00402D0B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-58 then calls402DD0; node owner publication then bit1/free. This anchors402DD0 to outer NetAllocationNode, not nested PlayerList."}
-// compile_context src/alphanet_records.cpp
-// symbol    ??_GNetAllocationNode@@UAEPAXI@Z
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-58 then calls402DD0; node owner publication then bit1/free. This anchors402DD0 to outer SessionStruct, not nested PlayerList."}
+// compile_context src/stringstruct.cpp
+// symbol    ??_GSessionStruct@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402D80 sub_402d80 0x00402D80-0x00402DC2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402d80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Provider add401760 installs payload table6693E4, whose scalar slot points402D80; receiver-18 and saved-owner publication/free. Not unseen PlayerStruct nominal proof."}
@@ -139,10 +134,10 @@ static const GUID NetLobbyAppGuid = {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
-// RECOVERY_OBJECT: v2 0x009BE4E8 0x009BE4EC ?SessionEnumTarget@@3PAVAlphaNetLedger@@A 0x00630C30
+// RECOVERY_OBJECT: v2 0x009BE4E8 0x009BE4EC ?SessionEnumTarget@@3PAVSessionList@@A 0x00630C30
 // Pinned630C3E reads the DWORD published/cleared at62E4B8/62E4CB.
 // This binding covers that observed four-byte pointer cell only.
-AlphaNetLedger *SessionEnumTarget;
+SessionList *SessionEnumTarget;
 BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2, LPDWORD, DWORD, LPVOID);
 // Source-only typed algorithms shared by genuine list owners. They own no
 // executable identity. Each instantiated body/reference requires measurement;
@@ -167,7 +162,7 @@ Purpose: Construct the derived node list through its real base lifecycle.
          source-text and field_20_ words remain uninitialized.
 // ORIGINAL: 0x00402D10 sub_402d10 0x00402D10-0x00402D7C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00402d10.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
-// compile_context src/alphanet_records.cpp
+// compile_context src/stringstruct.cpp
 // body src/alphanet_inline.h
 // symbol    ??0PlayerList@@QAE@XZ
 // size      108 bytes
@@ -1063,7 +1058,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54734 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54514 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
@@ -1124,13 +1119,13 @@ int Net::join_service(ServiceStruct *service) {
     return 0;
 }
 
-// stand-in: local copy of AlphaNetStringStruct::seek_pos whose volatile
+// stand-in: local copy of ClassList<SessionStruct>::seek_pos whose volatile
 // head_/entry_count_ reads force the image's load order (0x0062E4F4/F7) and
 // keep the count in EDI across abs(); the header body reloads it after.
-static inline int seek_ledger_pos(AlphaNetStringStruct *list, int position) {
+static inline int seek_ledger_pos(ClassList<SessionStruct> *list, int position) {
     AbsFnT abs_fn = &abs;
     if (position > list->entry_count_ - 1) return 0;
-    AlphaNetLedgerEntry *head = *(AlphaNetLedgerEntry *volatile *)&list->head_;
+    StringStructEntry *head = *(StringStructEntry *volatile *)&list->head_;
     const int count = *(volatile int *)&list->entry_count_;
     list->current_ = head;
     if (position < 0) {
@@ -1138,14 +1133,14 @@ static inline int seek_ledger_pos(AlphaNetStringStruct *list, int position) {
         int remaining = abs_fn(position);
         while (remaining > 0) {
             --remaining;
-            list->current_ = list->current_->previous_;
+            list->current_ = list->current_->previous;
         }
         position += list->entry_count_;
     } else {
         int remaining = position;
         while (remaining > 0) {
             --remaining;
-            list->current_ = list->current_->next_;
+            list->current_ = list->current_->next;
         }
     }
     list->current_position_ = position;
@@ -1169,7 +1164,7 @@ Purpose: Run one lobby enumeration for the setup dialog's player-added path:
          the first argument as the StringStruct whose fields sit at
          +0x08/+0x0C/+0x10/+0x14.
 // ORIGINAL: 0x0062E420 ?on_player_added@Net@@QAEHPADI@Z 0x0062E420-0x0062E536 FILE BYTE_EXACT
-// symbol    ?enumerate_sessions@Net@@QAEHPAVAlphaNetLedger@@PBD@Z
+// symbol    ?enumerate_sessions@Net@@QAEHPAVSessionList@@PBD@Z
 // size      278 bytes
 // prototype int (__thiscall ?on_player_added@Net@@QAEHPADI@Z)(Net* this, char*, unsigned int)
 // callers   4   call targets   3
@@ -1189,7 +1184,7 @@ Status: Coverage transcription - unclaimed body
 // first one. A same-band callee refused at one site of two is a budget cut-off
 // in the caller, not the per-callee size cap.
 #pragma auto_inline(off)
-int Net::enumerate_sessions(AlphaNetLedger *ledger, const char *password) {
+int Net::enumerate_sessions(SessionList *ledger, const char *password) {
     if (NetDirectPlay == 0) return 7;
     if (ledger == 0) return 0x10;
     DPSESSIONDESC2 descriptor;
@@ -1285,7 +1280,7 @@ Constructor implemented through the declared C++ base/member lifecycle; matching
 
 // ORIGINAL: 0x0062E540 ?join_session@Net@@QAEHPAUSessionStruct@@PADPAD@Z 0x0062E540-0x0062EA97;0x006634DF-0x006634FF
 // kind      game
-// symbol    ?join_session@Net@@QAEHPAVNetAllocationNode@@PAD1@Z
+// symbol    ?join_session@Net@@QAEHPAVSessionStruct@@PAD1@Z
 // TRIED: real Font locals (SEH-frame lever) + COM-style dispatch through the provided ComSlot004/006/014/022/024 shims, retyped to their real arities, plus an added ComSlot031; diverges at insn #8 of this SEH-wrapped, DirectPlay-COM-heavy ~1400-byte body
 // The image keeps the name test inside the outer guard (0x0062E5C3): an
 // inline helper boundary.
@@ -1319,7 +1314,7 @@ static void __cdecl net_receive_thread(void *argument) {
 }
 
 
-int Net::join_session(NetAllocationNode *session, char *player_name,
+int Net::join_session(SessionStruct *session, char *player_name,
                       char *password) {
     // Both Font subobjects are constructed in the native prologue and remain
     // alive across the version warning paths (including their cleanup label).
@@ -1532,7 +1527,7 @@ BOOL __stdcall enumerate_session_callback(LPCDPSESSIONDESC2 descriptor,
     const char *name = descriptor->lpszSessionNameA;
     const DWORD maximum = descriptor->dwMaxPlayers;
     const DWORD flags = descriptor->dwFlags;
-    AlphaNetLedger *ledger = SessionEnumTarget;
+    SessionList *ledger = SessionEnumTarget;
     ledger->session_name_ = name;
     ledger->instance_guid_ = &descriptor->guidInstance;
     ledger->session_flags_ = flags;
@@ -1564,7 +1559,7 @@ Purpose: Host a named session: close any live one, size it to two players
          fills for received sessions. Leaves the 0x10000 "in a lobby session"
          bit lit.
 // ORIGINAL: 0x0062EAA0 ?create_session@Net@@QAEHPADHPAD@Z 0x0062EAA0-0x0062ED2F FILE BYTE_EXACT
-// symbol    ?create_session@Net@@QAEPAVNetAllocationNode@@PADH0@Z
+// symbol    ?create_session@Net@@QAEPAVSessionStruct@@PADH0@Z
 // size      655 bytes
 // prototype int (__thiscall ?create_session@Net@@QAEHPADHPAD@Z)(Net* this, int8*, int, int8*)
 // callers   3   call targets   6
@@ -1576,7 +1571,7 @@ Purpose: Host a named session: close any live one, size it to two players
 Return Value: the allocation node's address, or 0 when any stage failed
 Status: Coverage transcription - unclaimed body
 */
-NetAllocationNode *Net::create_session(char *name, int max_players, char *password) {
+SessionStruct *Net::create_session(char *name, int max_players, char *password) {
     if (NetDirectPlay == 0) {
         return 0;
     }
@@ -2232,7 +2227,7 @@ Purpose: The this-8 teardown one StringStruct-shaped container owner runs:
          saved heap head back to 0x009B3374.
 
 // ORIGINAL: 0x00402DD0 sub_402dd0 0x00402DD0-0x00402ED2;0x006505A0-0x006505B5 FILE BYTE_EXACT
-// compile_context src/alphanet_records.cpp
+// compile_context src/stringstruct.cpp
 // TRIED: this is the "StringStruct-shaped member destructor" wall this project already documents (see 0x00421100's ProdPicker dtor and 0x004E3300's ClassX::sub_4e3300, both same idiom): a this-adjusted (`this-8`) inline teardown of an embedded container - vtable-patch, walk entries calling two indirect "scalar deleting destructor" style virtual calls per entry (slot001(payload) on the node's own patched vtable, then slot000(1) through a this-adjustor delta read from each item's own vtable+4) - followed by restoring the outer object's vtable. The BODY-mode scaffold's auto-generated `VCall` shim is nullary and can't carry the arguments these calls need, so this is landed FILE-mode with `VCall` edited to `slot000(int)`/`slot001(void*)`. Not expected exact: the compiler-synthesized SEH try-frame (fs:[0] chain, `push -1; push handler`) that protects partial teardown is not reproduced by a call-by-call translation over raw pointers with no real local object for the compiler to protect (mnemonic_similarity 0.81, 204 vs 258 primary-span bytes).
 // size      279 bytes
 // prototype
@@ -2240,8 +2235,8 @@ Purpose: The this-8 teardown one StringStruct-shaped container owner runs:
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x00402970
-// symbol   ??1NetAllocationNode@@UAE@XZ
-Status: Compiler-generated. NetAllocationNode declares no destructor; the
+// symbol   ??1SessionStruct@@UAE@XZ
+Status: Compiler-generated. SessionStruct declares no destructor; the
         implicit one destroys entries_ without restaging the node's own
         table, as the image does.
 */
@@ -3135,9 +3130,9 @@ int Net::session_picker_dialog() {
   // The ledger's virtual StringAllocationBase captures and clears the
   // pending allocation owner (image 0x63106F-0x63109D) and republishes it on
   // every exit; no separate handoff object exists in the image.
-  AlphaNetLedger sessions;
+  SessionList sessions;
   NetSessionPickerWin picker;
-  NetAllocationNode *session;
+  SessionStruct *session;
   char default_players[12];
   // One unchecked strcat destination at frame+0x58 (0x18 bytes below the
   // integer-to-text buffer at frame+0x70): the session name before
@@ -3203,7 +3198,7 @@ list:
     if (selected_row == -1) goto fail;
     if (popup->input_poll_state() != 1) {
       sessions.seek_pos(selected_row);  // original ignores failure
-      session = sessions.head_ != 0 ? sessions.current_->payload_ : 0;
+      session = sessions.head_ != 0 ? (SessionStruct *)(sessions.current_->payload) : 0;
       goto join;
     }
   }
@@ -3280,18 +3275,9 @@ fail:
   return 0;
 }
 
-// The ledger's current payload, guarded by head_; the image folds this copy
-// into StringStruct::current_entry (0x00402530).
-// WORKAROUND(noinline): session_picker_dialog calls this out of line
-// (0x00631434 -> 0x00402530); defined after it, /Ob2 would expand it.
-#pragma auto_inline(off)
-NetAllocationNode *AlphaNetStringStruct::current_entry() {
-  if (head_) {
-    return current_->payload_;
-  }
-  return 0;
-}
-#pragma auto_inline(on)
+// The ledger's current payload is ClassList<SessionStruct>::current_entry,
+// whose out-of-line copy (folded into 0x00402530) stringstruct.cpp's
+// instantiation emits; session_picker_dialog calls it (0x00631434).
 
 // Unreferenced in the pinned image (no call, jump or data reference).
 // Original effect: return without modifying EAX; callee stack cleanup 0 bytes.
@@ -3460,47 +3446,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55877 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55883 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55889 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55895 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55901 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55907 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55913 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55919 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55925 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55931 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55934 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55940 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55946 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55949 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55955 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55961 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55967 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55970 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55976 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55982 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55988 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55994 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG56000 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG56006 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG56012 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG56015 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG56021 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG56027 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG56030 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG56036 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG56042 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG56048 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG56054 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG56060 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG56066 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG56072 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG56078 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG56084 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG56090 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG56093 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG56094 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55656 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55662 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55668 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55674 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55680 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55686 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55692 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55698 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55704 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55710 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55713 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55719 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55725 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55728 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55734 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55740 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55746 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55749 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55755 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55761 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55767 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55773 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55779 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55785 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55791 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55794 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55800 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55806 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55809 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55815 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55821 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55827 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55833 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55839 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55845 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55851 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55857 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55863 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55869 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55872 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55873 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3796,15 +3782,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG56174 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG56175 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG56187 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG56188 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG56194 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG56195 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG56197 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG56208 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG56209 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55953 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55954 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55966 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55967 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55973 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55974 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55976 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55987 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55988 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the
@@ -4409,10 +4395,10 @@ void Net::on_host_changed() { }
 // shape the same way designwin.cpp restates slide_show.
 
 // ORIGINAL: 0x004E3710 sub_4e3710 0x004E3710-0x004E372B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004E3710..0x004E372A adjusts ECX by +0x58, calls 0x00402DD0, restores vptr 0x006693AC, republishes saved owner to 0x009B3374, and returns", "pinned Net, AlphaNet, and NetDaemon cleanup continuations pass the embedded complete NetAllocationNode receiver to 0x004E3710; helper reads no caller-frame state", "src/net_class.h declares NetAllocationNode virtually derives from StringAllocationBase, with vbtable 0x00669430 and base at +0x58; the captured allocator owner is at +4"], "reason": "Bind the pinned generated NetAllocationNode virtual-base cleanup entry to its genuine StringAllocationBase subobject and allocator-owner stage."}
+// RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004E3710..0x004E372A adjusts ECX by +0x58, calls 0x00402DD0, restores vptr 0x006693AC, republishes saved owner to 0x009B3374, and returns", "pinned Net, AlphaNet, and NetDaemon cleanup continuations pass the embedded complete SessionStruct receiver to 0x004E3710; helper reads no caller-frame state", "src/net_class.h declares SessionStruct virtually derives from StringAllocationBase, with vbtable 0x00669430 and base at +0x58; the captured allocator owner is at +4"], "reason": "Bind the pinned generated SessionStruct virtual-base cleanup entry to its genuine StringAllocationBase subobject and allocator-owner stage."}
 // compile_context src/alphanet.cpp
 // kind game
-// symbol    ??_DNetAllocationNode@@QAEXXZ
+// symbol    ??_DSessionStruct@@QAEXXZ
 // RECOVERY_GENERATED: v1 vbtable 0x006693DC 0x006693E4 ??_8ServiceProviderList@@7B@ 0x00401660
 // RECOVERY_GENERATED: v1 vbtable 0x006693FC 0x00669404 ??_8?$ClassList@VPlayerStruct@@@@7B@ 0x00401B80
 // RECOVERY_GENERATED: v1 vbtable 0x00669424 0x0066942C ??_8PlayerList@@7B@ 0x00402D10
@@ -4427,5 +4413,5 @@ void Net::on_host_changed() { }
 // RECOVERY_GENERATED: v1 vbtable 0x00670DCC ? ??_8JackalVoiceRx@@7B@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vtable 0x0066EAFC ? ??_7JackalVoiceRx@@6B0@@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vtable 0x0066EAF8 ? ??_7JackalVoiceRx@@6BStringAllocationBase@@@ 0x0062D6A0
-// RECOVERY_GENERATED: v1 vbtable 0x00669430 ? ??_8NetAllocationNode@@7B@ 0x0062D6A0
-// RECOVERY_GENERATED: v1 vtable 0x0066942C ? ??_7NetAllocationNode@@6B@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vbtable 0x00669430 ? ??_8SessionStruct@@7B@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vtable 0x0066942C ? ??_7SessionStruct@@6B@ 0x0062D6A0

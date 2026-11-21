@@ -87,14 +87,18 @@ ClassList<T>::ClassList() {
 // their list role; the catalogue's unrelated class names are retained as seeds.
 // (ClassList<T>::fill_entry/kill_entry, stringstruct.h.)
 
-// The list-node allocation template (MATCHING_GUIDE 2.6), the same pair as
-// ServiceListEntry/ServiceStruct in net_class.cpp: the list's explicit Heap
-// is used by one overload and is fatal when it cannot satisfy the request;
-// the other takes the list, tries its inherited allocation owner (also
-// fatal) and then the process heap, which may fail quietly. The chosen Heap
-// is published for the node's allocation base. The matching placement
-// deletes give each new-expression the image's cleanup flag
-// `mov [ebp-4], ebx` (0x0040110B).
+// The list-node allocation template (MATCHING_GUIDE 2.6): the Heap overload
+// is fatal when its Heap cannot satisfy the request and falls back to the
+// process heap (which may fail quietly) when it has none; the list overload
+// does the same with the list's inherited allocation owner. add() passes
+// its explicit allocator_ or, for payloads, a copy of its owner (the image's
+// session add 0x00401D80 hands that value to the cleanup at 0x0065050E;
+// the other adds expand the same null test, 0x0040114E). The chosen Heap is
+// published for the node's allocation base. The matching placement deletes
+// give each new-expression the image's cleanup flag `mov [ebp-4], ebx`
+// (0x0040110B); they are out of line, as the session add's funclets call
+// them (0x006504EB/0x00650516/0x00650544 -> 0x00402320, the folded body of
+// every such two-argument cleanup).
 // WORKAROUND(decl): the original overloads were probably class members of
 // the list nodes; these global forms stand in for them without a header
 // change.
@@ -104,14 +108,20 @@ ClassList<T>::ClassList() {
 // RECOVERY_LITERAL: v2 merged 0x00682700 0x00682722 ??_C@_0CC@JCEM@out?5of?5heap?5space?5in?5new?5functio@ 0x00401100
 // RECOVERY_LITERAL: v2 merged 0x00682724 0x0068272D ??_C@_08JLBK@Aborting?$AA@ 0x00401100
 inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
-    void *memory = heap->get(size);
-    if (memory != 0) {
-        StringAllocationHeap = heap;
-        return memory;
+    void *memory;
+    if (heap != 0) {
+        memory = heap->get(size);
+        if (memory != 0) {
+            StringAllocationHeap = heap;
+            return memory;
+        }
+        MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
+        exit(3);
     }
-    MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
-    exit(3);
-    return 0;
+    memory = mem_get(size);
+    if (memory == 0) return 0;
+    StringAllocationHeap = heap;
+    return memory;
 }
 template <class T>
 inline void *__cdecl operator new(size_t size, ClassList<T> *list) throw() {
@@ -131,14 +141,14 @@ inline void *__cdecl operator new(size_t size, ClassList<T> *list) throw() {
     StringAllocationHeap = owner;
     return memory;
 }
-inline void __cdecl operator delete(void *memory, Heap *) {
+void __cdecl operator delete(void *memory, Heap *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
     }
 }
 template <class T>
-inline void __cdecl operator delete(void *memory, ClassList<T> *) {
+void __cdecl operator delete(void *memory, ClassList<T> *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
@@ -163,7 +173,7 @@ int ClassList<T>::add(int id) {
         head_->next = head_;
         head_->previous = head_;
         if (allocator_) head_->payload = ::new(allocator_) T;
-        else head_->payload = ::new(this) T;
+        else { Heap *const owner = allocation_owner_; head_->payload = ::new(owner) T; }
         if (head_->payload == 0) return 4;
         fill_entry((T *)head_->payload);
         current_ = head_;
@@ -176,7 +186,7 @@ int ClassList<T>::add(int id) {
         current_ = head_->previous;
         current_->id = id;
         if (allocator_) current_->payload = ::new(allocator_) T;
-        else current_->payload = ::new(this) T;
+        else { Heap *const owner = allocation_owner_; current_->payload = ::new(owner) T; }
         if (current_->payload == 0) return 4;
         fill_entry((T *)current_->payload);
     }
@@ -217,6 +227,75 @@ template class ClassList<SpriteStruct>;
 // symbol    ?add@?$ClassList@UServiceStruct@@@@QAEHH@Z
 */
 template class ClassList<ServiceStruct>;
+
+#include "alphanet_inline.h"  // SessionStruct's allocation operators and constructors
+
+// The session list's constructor and add (Mac ClassList<SessionStruct>),
+// moved with their identities from net_class.cpp and alphanet_records.cpp:
+// both keep this run's ebp frame. add's fourth payload site expands
+// PlayerList() and calls ClassList<PlayerStruct>'s constructor 0x00401B80
+// out of line (0x00402296), as this unit's STRINGSTRUCT_CTOR_OUT_OF_LINE
+// gives. Its payload construction can throw (SessionStruct owns a
+// PlayerList), so its funclets call the out-of-line placement deletes
+// above (folded into 0x00402320); the other adds construct nothing that
+// can throw and have no unwind map.
+// The inline allocators' fatal-box text is one linker-merged literal pair
+// shared by every unit that expands them (stringstruct, alphanet_records,
+// net_class): the image pushes 0x00682700 and 0x00682724 from all of them.
+/*
+// ORIGINAL: 0x00401C80 SessionStruct::SessionStruct 0x00401C80-0x00401CD8 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["Retired seed: src/recovered/units/00401c80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session base tables669408/669404 and five cleared circular-list fields."}
+// symbol    ??0?$ClassList@VSessionStruct@@@@QAE@XZ
+*/
+/*
+Purpose: Build and link one selection node for the container this owns:
+         the same two-stage allocate (0x1c node, 0x60 payload) with the
+         process-heap fallback and the fatal box, both virtual-base table
+         installs, the 0x401b80/0x402d10 list hooks, and the finished node
+         handed to this's slot 0.
+
+// ORIGINAL: 0x00401D80 sub_401d80 0x00401D80-0x0040230F;0x006504E0-0x00650571 FILE
+// LEVER  2026-11-19: EH states. The image's unwind map has six states, three
+//        payload sites of two (placement delete, then the node's virtual
+//        base under its construction flag 4 / 8 / 0x40). State 2's delete
+//        pushes the spilled owner VALUE ([ebp-0x14], written at 0x00401F4A);
+//        `new(allocation_owner_)` there made the funclet re-read the owner
+//        through the virtual base (five instructions the image lacks, and a
+//        cleanup action `recover measure` refused to decode). With the
+//        first-branch fallback taking a block-scope copy the unwind region
+//        0x006504E0 is the image's.
+// TRIED: the residual is the second branch's shared tail. The image writes
+//        both payload arms and then ONE `if (current_->payload_ == 0) return
+//        4; on_insert(...)` (0x004021F8 `jmp 0x4022C7`); here each arm keeps
+//        its own copy. Written merged, the last payload site stops
+//        expanding PlayerList() and gains two EH states (8 against 6): the
+//        image is the suffix regime of MATCHING_GUIDE 2.8 (third payload
+//        site calls 0x00402D10, the fourth expands it), while every merged
+//        spelling here is either "neither expands" or, with a larger caller,
+//        the prefix regime (third expands, fourth calls). Tried merged:
+//        new(this) / ledger_owner(this) / a block-scope copy / the lvalue at
+//        either fallback, both ternary forms, the arms reversed, free and
+//        charged dead probes at every statement boundary. The duplicated
+//        tail is kept because it keeps the EH states right.
+// TRIED: reproducing the /GX SEH prologue (push -1/funclet/fs:[0] chain) by hand - the earlier lever (a real local object with a destructor makes the compiler emit its own matching frame) needs the ACTUAL class whose ctor/dtor this uses, which is not recoverable from this file alone; landed the full two-branch allocate-and-link body (both the 0x1c-node and 0x60-node paths, both empty/non-empty container cases) as plain control flow instead, diverging from instruction #5 (no SEH frame set up) but matching the field offsets and call order throughout.
+// size      1568 bytes
+// prototype
+// callers   1   call targets   6
+// kind      game
+// flags     frame;sp_ready;purged_ok
+// calls     0x00401B80 0x00402320 0x00402D10 0x005D4510 0x005D4680 0x00644DFF
+// symbol    ?add@?$ClassList@VSessionStruct@@@@QAEHH@Z
+// indirect  0x00401E0D 0x00401E49 0x00401F2F 0x00401F6E 0x00402017 0x0040207B 0x004020B7 0x004021DC 0x00402232 0x004022EE
+// TRIED 2026-11-21 (template add): fe 42 rows (63 with the hand copy). Up
+//        to the fourth payload site the body and the unwind actions are
+//        the image's; there the image expands SessionStruct() (calling
+//        0x00401B80) with no unwind state and keeps the owner in [ebp+8],
+//        while this compile calls the constructor out of line under state
+//        6. The fallback spelled as a block copy, the lvalue, a cast or
+//        new(this) in either branch does not move it (an /Ob2 budget split).
+Status: The Mac's ClassList<SessionStruct>::add, the template body above.
+*/
+template class ClassList<SessionStruct>;
 
 // SpriteList owns the sprite-specific payload lifecycle. Ordinary close is a
 // separate list clear with no original identity; 0x611730 is associated with
@@ -287,7 +366,7 @@ Status: Complete
 template <class T>
 inline T *ClassList<T>::current_entry() {
     if (head_) {
-        return static_cast<T *>(current_->payload);
+        return (T *)current_->payload;
     }
     return 0;
 }

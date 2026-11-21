@@ -47,70 +47,49 @@
 // 0x66EAE8 -> {0x5D4890,0x5D4990}, vbtable {-4,0x34}. Thus the base's
 // own storage ends at +0x1C, while the derived fields move its virtual
 // StringAllocationBase to +0x38 (whole AlphaNet owner capture at +0x1488).
-// Insertion 0x00401D80 calls slot 0 with the newly allocated NetAllocationNode;
+// Insertion 0x00401D80 calls slot 0 with the newly allocated SessionStruct;
 // remove_all 0x00402970 calls slot 1 before virtual payload/node destruction.
-class AlphaNetStringStruct;
-struct AlphaNetLedgerEntry : public virtual StringAllocationBase {
-  int id_;
-  NetAllocationNode *payload_;
-  AlphaNetLedgerEntry *next_;
-  AlphaNetLedgerEntry *previous_;
-  static void *operator new(size_t size, Heap *owner) throw();
-  static void *operator new(size_t size, AlphaNetStringStruct *list) throw();
-  static void operator delete(void *memory, Heap *owner);
-  static void operator delete(void *memory, AlphaNetStringStruct *list);
-  static void operator delete(void *memory);
-};
-class AlphaNetStringStruct : public virtual StringAllocationBase {
+//
+// The base is ClassList<SessionStruct> (Mac Alien Crossfire build:
+// ClassList<SessionStruct> ctor, dtor, close, fill_entry, kill_entry,
+// remove_all; SessionList with its own dtor, fill_entry and kill_entry),
+// its ring nodes the shared StringStructEntry. Its pinned constructor
+// installs the virtual allocation-base view, the primary table and the
+// adjacent two-word vbtable {-4, +0x18}.
+// RECOVERY_GENERATED: v1 vtable 0x00669404 0x00669408 ??_7?$ClassList@VSessionStruct@@@@6BStringAllocationBase@@@ 0x00401C80
+// RECOVERY_GENERATED: v1 vtable 0x00669408 0x00669410 ??_7?$ClassList@VSessionStruct@@@@6B0@@ 0x004E2490
+// RECOVERY_GENERATED: v1 vbtable 0x00669410 0x00669418 ??_8?$ClassList@VSessionStruct@@@@7B@ 0x00401C80
+// SessionList derives ClassList<SessionStruct> at +0 (0x004E2490).
+class SessionList : public ClassList<SessionStruct> {
  public:
-  // The pinned constructor installs this virtual allocation-base view,
-  // the primary table, and the adjacent two-word vbtable {-4, +0x18}.
-  // RECOVERY_GENERATED: v1 vtable 0x00669404 0x00669408 ??_7AlphaNetStringStruct@@6BStringAllocationBase@@@ 0x00401C80
-  // RECOVERY_GENERATED: v1 vtable 0x00669408 0x00669410 ??_7AlphaNetStringStruct@@6B0@@ 0x004E2490
-  // RECOVERY_GENERATED: v1 vbtable 0x00669410 0x00669418 ??_8AlphaNetStringStruct@@7B@ 0x00401C80
-  virtual int on_insert(NetAllocationNode *payload);
-  virtual void on_remove(NetAllocationNode *payload);
-
-  typedef AlphaNetLedgerEntry Entry;
-  typedef NetAllocationNode Payload;
-  int add(int id);
+  // RECOVERY_GENERATED: v1 vtable 0x0066EAE8 0x0066EAF0 ??_7SessionList@@6B?$ClassList@VSessionStruct@@@@@ 0x004E2490
+  // The Mac's SessionList::fill_entry/kill_entry (0x24AEF8/0x24B0A4).
+  virtual int fill_entry(SessionStruct *payload);
+  virtual void kill_entry(SessionStruct *payload);
+  // 0x005D49D0, between the hooks and PlayerList's in the image.
   void sort_sessions();
-  void remove_all() {
-    if (head_ != 0) {
-      for (int removed = 0; removed < entry_count_; ++removed) {
-        current_ = head_->next_;
-        Payload *payload = head_->payload_;
-        on_remove(payload);
-        delete payload;
-        // Preserve the post-callback/post-destruction member reloads.
-        head_->payload_ = 0;
-        delete head_;
-        head_ = current_;
-      }
-      head_ = 0;
-      current_position_ = 0;
-      entry_count_ = 0;
-    }
-  }
-  // Destructor cleanup; same inline split as ServiceProviderList::close.
-  void close() {
-    remove_all();
-    current_position_ = 0;
-  }
-  int seek_pos(int position);
-  NetAllocationNode *next_entry();
-  // Out of line: session_picker_dialog calls it (0x00631434); the linker
-  // folds its copy into StringStruct::current_entry 0x00402530.
-  NetAllocationNode *current_entry();
-  AlphaNetLedgerEntry *head_;     // +0x08 - the five the constructor zeroes
-  AlphaNetLedgerEntry *current_;  // +0x0C
-  int entry_count_;              // +0x10
-  int current_position_;         // +0x14
-  // RECOVERY_MEMBER: v3 AlphaNetStringStruct allocator_ Heap* 0x18 0x005D4890
-  Heap *allocator_;
+  // session_picker_dialog sees this body: /Ob2 expands it only at its
+  // no-password exit (0x00631997); its other exits call 0x004E3350 or the
+  // complete-object copy 0x004E34B0.
+  ~SessionList() { close(); }
 
-  inline AlphaNetStringStruct();
-  ~AlphaNetStringStruct() { close(); }
+  // Original enumeration 0x00630C30 passes DPSESSIONDESC2's name, instance
+  // GUID, flags, maximum/current player counts and password at these offsets.
+  // They are borrowed inputs for the insertion hook, not owned strings.
+  // RECOVERY_MEMBER: v1 SessionList session_name_ 0x1C 0x005D4890
+  const char *session_name_;
+  // RECOVERY_MEMBER: v1 SessionList instance_guid_ 0x20 0x005D4890
+  const GUID *instance_guid_;
+  // RECOVERY_MEMBER: v1 SessionList session_flags_ 0x24 0x005D4890
+  uint32_t session_flags_;
+  // RECOVERY_MEMBER: v1 SessionList max_players_ 0x28 0x005D4890
+  uint32_t max_players_;
+  // RECOVERY_MEMBER: v1 SessionList current_players_ 0x2C 0x005D4890
+  uint32_t current_players_;
+  // RECOVERY_MEMBER: v1 SessionList password_ 0x30 0x005D4890
+  const char *password_;
+  // RECOVERY_MEMBER: v1 SessionList field_34_ 0x34 0x005D4890
+  uint32_t field_34_;
 
  private:
   // At original 0x005D4AB8, sort_sessions sets ECX from its saved ESI
@@ -120,62 +99,7 @@ class AlphaNetStringStruct : public virtual StringAllocationBase {
   // ownership and the source-level name remain unknown.
   int compare_session_guid(const GUID *left, const GUID *right);
 };
-static_assert(sizeof(AlphaNetStringStruct) == 0x24, "session ledger base and virtual allocation owner");
-
-
-inline int AlphaNetStringStruct::seek_pos(int position) {
-    AbsFnT abs_fn = &abs;
-    if (position > entry_count_ - 1) return 0;
-    current_ = head_;
-    if (position < 0) {
-        if (abs_fn(position) > entry_count_) return 0;
-        int remaining = abs_fn(position);
-        while (remaining > 0) {
-            --remaining;
-            current_ = current_->previous_;
-        }
-        position += entry_count_;
-    } else {
-        int remaining = position;
-        while (remaining > 0) {
-            --remaining;
-            current_ = current_->next_;
-        }
-    }
-    current_position_ = position;
-    return 1;
-}
-
-// RECOVERY_BASE: v1 AlphaNetLedger AlphaNetStringStruct 0x0 0x004E2490
-class AlphaNetLedger : public AlphaNetStringStruct {
- public:
-  // RECOVERY_GENERATED: v1 vtable 0x0066EAE8 0x0066EAF0 ??_7AlphaNetLedger@@6BAlphaNetStringStruct@@@ 0x004E2490
-  virtual int on_insert(NetAllocationNode *payload);
-  virtual void on_remove(NetAllocationNode *payload);
-  // session_picker_dialog sees this body: /Ob2 expands it only at its
-  // no-password exit (0x00631997); its other exits call 0x004E3350 or the
-  // complete-object copy 0x004E34B0.
-  ~AlphaNetLedger() { close(); }
-
-  // Original enumeration 0x00630C30 passes DPSESSIONDESC2's name, instance
-  // GUID, flags, maximum/current player counts and password at these offsets.
-  // They are borrowed inputs for the insertion hook, not owned strings.
-  // RECOVERY_MEMBER: v1 AlphaNetLedger session_name_ 0x1C 0x005D4890
-  const char *session_name_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger instance_guid_ 0x20 0x005D4890
-  const GUID *instance_guid_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger session_flags_ 0x24 0x005D4890
-  uint32_t session_flags_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger max_players_ 0x28 0x005D4890
-  uint32_t max_players_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger current_players_ 0x2C 0x005D4890
-  uint32_t current_players_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger password_ 0x30 0x005D4890
-  const char *password_;
-  // RECOVERY_MEMBER: v1 AlphaNetLedger field_34_ 0x34 0x005D4890
-  uint32_t field_34_;
-};
-static_assert(sizeof(AlphaNetLedger) == 0x40, "session ledger fields precede its virtual allocation owner");
+static_assert(sizeof(SessionList) == 0x40, "session ledger fields precede its virtual allocation owner");
 
 // One complete player record, including the name before the process ID.
 // Name storage ends at the ID; the meanings/types of the trailing status
@@ -254,8 +178,8 @@ class AlphaNet : public Net {
   AlphaNetProcessSlot process_slots_[8];
 
   // Ordinary independent members: Heap tears down first, then the ledger.
-  // RECOVERY_MEMBER: v2 AlphaNet ledger_ AlphaNetLedger 0x144C 0x004E2490
-  AlphaNetLedger ledger_;
+  // RECOVERY_MEMBER: v2 AlphaNet ledger_ SessionList 0x144C 0x004E2490
+  SessionList ledger_;
   // RECOVERY_MEMBER: v2 AlphaNet heap_ Heap 0x148C 0x004E2490
   Heap heap_;
 };

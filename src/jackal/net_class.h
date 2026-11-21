@@ -251,7 +251,6 @@ class PlayerStruct : public ListPayloadBase {
   // No field_C_, unseen tail or asserted complete extent is invented.
   // Virtual-base conversion/delete uses the object's actual vbtable.
 };
-class AlphaNetStringStruct;
 class PlayerList : public ClassList<PlayerStruct> {
  public:
   PlayerList();
@@ -283,44 +282,62 @@ inline PlayerList::~PlayerList() {
 // vbptr is at +4 and its virtual base is at +0x1C. The current node has
 // named session fields and a genuine nested-list destructor; unseen nested
 // payload factory/nominal identity and complete lifetime proof remain open.
-class NetAllocationNode : public virtual StringAllocationBase {
+// The Mac's SessionStruct, the element of ClassList<SessionStruct> (Mac
+// Alien Crossfire build: ClassList<SessionStruct> ctor, dtor, close,
+// fill_entry, kill_entry, remove_all; SessionList with its own dtor,
+// fill_entry and kill_entry; SessionStruct's dtor). Ring nodes are the
+// shared StringStructEntry. It derives the allocation base directly in
+// every unit: Net's member copy (allocation_node_) has no intermediate
+// base stage to unwind (~Net 0x004E34D0, six states), so the invented
+// ListPayloadBase is not used here and readers cast the ring payload.
+class SessionStruct : public virtual StringAllocationBase {
   // Consumer access to the measured nested entry list; no parallel storage.
   friend class NetSessionPickerWin;
  public:
-  NetAllocationNode();
+  SessionStruct();
   // No user destructor: the implicit one (0x00402DD0) does not restage
   // this node's table before destroying entries_.
-  // RECOVERY_MEMBER: v1 NetAllocationNode session_name_ 0x4 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct session_name_ 0x4 0x005D4890
   char *session_name_;           // +04, caller hook owns string cleanup
-  // RECOVERY_MEMBER: v1 NetAllocationNode password_ 0x8 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct password_ 0x8 0x005D4890
   char *password_;               // +08, caller hook owns string cleanup
-  // RECOVERY_MEMBER: v1 NetAllocationNode instance_guid_ 0xC 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct instance_guid_ 0xC 0x005D4890
   GUID instance_guid_;           // +0C
-  // RECOVERY_MEMBER: v1 NetAllocationNode session_flags_ 0x1C 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct session_flags_ 0x1C 0x005D4890
   uint32_t session_flags_;        // +1C
-  // RECOVERY_MEMBER: v1 NetAllocationNode max_players_ 0x20 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct max_players_ 0x20 0x005D4890
   uint32_t max_players_;          // +20
-  // RECOVERY_MEMBER: v1 NetAllocationNode current_players_ 0x24 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct current_players_ 0x24 0x005D4890
   uint32_t current_players_;      // +24
-  // RECOVERY_MEMBER: v1 NetAllocationNode field_28_ 0x28 0x005D4890
+  // RECOVERY_MEMBER: v1 SessionStruct field_28_ 0x28 0x005D4890
   uint32_t field_28_;             // +28
 
-  // Constructor-throw cleanup must match native 402320. A global placement
-  // new(void*) has a no-op matching delete and cannot supply this behavior.
-  // The two contexts preserve primary receiver vs explicit Heap identities.
+  // Left from the hand-written session add. ClassList<SessionStruct>::add
+  // (stringstruct.cpp) now allocates through the template's global
+  // list-node operators, whose out-of-line placement deletes are the
+  // cleanup 0x00402320 its funclets call; these placement forms have no
+  // remaining caller (removal is a separate header change).
   static void *operator new(size_t size, Heap *owner) throw();
-  static void *operator new(size_t size, AlphaNetStringStruct *list) throw();
+  static void *operator new(size_t size, ClassList<SessionStruct> *list) throw();
   static void *operator new(size_t size, StringAllocationBase *base) throw();
   static void operator delete(void *memory, Heap *owner);
-  static void operator delete(void *memory, AlphaNetStringStruct *list);
-  static void operator delete(void *memory);
+  static void operator delete(void *memory, ClassList<SessionStruct> *list);
+  // Expanded in the deleting destructor 0x00402CC0, as ServiceStruct's and
+  // SpriteStruct's: the add that emits it (stringstruct.cpp) sees no other
+  // copy of this body.
+  static void operator delete(void *memory) {
+    if (memory != 0) {
+      if (StringAllocationHeap == 0) free(memory);
+      StringAllocationHeap = 0;
+    }
+  }
 
  private:
-  // RECOVERY_MEMBER: v2 NetAllocationNode entries_ PlayerList 0x2C 0x0062D6A0
+  // RECOVERY_MEMBER: v2 SessionStruct entries_ PlayerList 0x2C 0x0062D6A0
   PlayerList entries_;             // +2C, natural member destruction
 };
 
-static_assert(sizeof(NetAllocationNode) == 0x60,
+static_assert(sizeof(SessionStruct) == 0x60,
               "allocation node extent from original allocation and virtual base");
 
 /* One of the sixteen 0x58-byte player slots at Net+0x154. Two independent
@@ -410,7 +427,7 @@ struct ServiceList : public ClassList<ServiceStruct> {
 // Historical bridge evidence remains in retained source history.
 
 
-class AlphaNetLedger;
+class SessionList;
 class Net {
   // Original multiplayer startup changes this owner's existing voice flags.
   friend int __cdecl multiplayer_init(int);
@@ -421,7 +438,7 @@ class Net {
  public:
   // Borrowed view of the existing session node; ownership and layout remain
   // with Net.
-  const NetAllocationNode &allocation_node() const { return allocation_node_; }
+  const SessionStruct &allocation_node() const { return allocation_node_; }
   DPID local_player_id() const { return local_player_id_; }
   uint32_t host_player_id() const { return host_player_id_; }
 
@@ -439,7 +456,7 @@ class Net {
   // on_player_added(char *, unsigned int) interpretation is superseded:
   // its actual arguments are the session ledger and optional password.
   // The distinct inherited virtual slot above and six-slot table remain.
-  int enumerate_sessions(AlphaNetLedger *ledger, const char *password);
+  int enumerate_sessions(SessionList *ledger, const char *password);
   virtual void on_player_deleted(char *name, unsigned long id);
   virtual void on_player_name_changed(char *name, unsigned long id);
   virtual void on_session_lost();
@@ -486,7 +503,7 @@ class Net {
   // description (two players on the modem/serial services) and files the
   // live session's name, password, GUID, flags and ceiling in the
   // allocation node, answering its address.
-  NetAllocationNode *create_session(char *name, int max_players, char *password);
+  SessionStruct *create_session(char *name, int max_players, char *password);
   // 0x00631B30. Closes the joined lobby session to further joins by the
   // GetSessionDesc/SetSessionDesc round trip; enable_join is its mirror.
   void close_game();
@@ -561,7 +578,7 @@ class Net {
   // 0x0062E540. Joins the supplied session (or the already-open lobby
   // session), creates the local DirectPlay player, records the live session,
   // and waits for its first player event. check_for_lobby passes null.
-  int join_session(NetAllocationNode *session, char *player_name,
+  int join_session(SessionStruct *session, char *player_name,
                    char *password);
 
  public:
@@ -648,8 +665,8 @@ class Net {
   uint32_t field_6FC_;  // 0x6FC
   // The node owns the list at +0x72C and virtual allocation base at +0x758.
   // Its list has a distinct allocation base at +0x750.
-  // RECOVERY_MEMBER: v2 Net allocation_node_ NetAllocationNode 0x700 0x0062D6A0
-  NetAllocationNode allocation_node_;  // 0x700
+  // RECOVERY_MEMBER: v2 Net allocation_node_ SessionStruct 0x700 0x0062D6A0
+  SessionStruct allocation_node_;  // 0x700
   // NetWin's old globals at 0x93D4F0/0x93D4F4 alias these same NetDaemonNet
   // words. CreatePlayer supplies the local DPID at +0x760; the flagged player
   // callback supplies the session host DPID at +0x764. close() clears both.
