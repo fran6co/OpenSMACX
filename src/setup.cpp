@@ -170,21 +170,25 @@ void __cdecl crash_landing(int faction_id) {
     int tile_x;
     int tile_y;
     int base_id;
+    int vehicle_id;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
         if (Bases[base_id].faction_id_current == faction_id) break;
     }
     if (base_id >= GameDataStateStorage.fields_.base_current_count_) {
         vehicle_start = 1;
-        int vehicle_id;
         for (vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
             if (Vehs[vehicle_id].faction_id == faction_id) break;
         }
         if (vehicle_id >= GameDataStateStorage.fields_.vehicle_current_count_) return;
-        tile_x = Vehs[vehicle_id].x;
-        tile_y = Vehs[vehicle_id].y;
-    } else {
+    }
+    // Mac witness: the start square is chosen after both searches, from the
+    // vehicle_start flag (base arm first).
+    if (!vehicle_start) {
         tile_x = Bases[base_id].x;
         tile_y = Bases[base_id].y;
+    } else {
+        tile_x = Vehs[vehicle_id].x;
+        tile_y = Vehs[vehicle_id].y;
     }
     crash_landing_budget_probe(3);
     crash_landing_budget_probe(4);

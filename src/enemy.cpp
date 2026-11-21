@@ -4098,14 +4098,14 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                     int x = wrap_map_x(x_target + VehMoveDeltaX[i]);
                     y = y_target + VehMoveDeltaY[i];
                     if (on_map(x, y) && anything_at(x, y) < 0) {
-                        veh_drop(veh_lift(vehicle_id), x, y);
+                        veh_put(vehicle_id, x, y);
                         Vehs[vehicle_id].visibility = 0;
                         return i ^ 4;
                     }
                 }
             }
         } else if (best_launch_base >= 0 && Bases[best_launch_base].faction_id_current == faction_id) {
-            veh_drop(veh_lift(vehicle_id), Bases[best_launch_base].x, Bases[best_launch_base].y);
+            veh_put(vehicle_id, Bases[best_launch_base].x, Bases[best_launch_base].y);
             Vehs[vehicle_id].visibility = 0;
         }
     }

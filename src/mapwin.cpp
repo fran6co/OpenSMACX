@@ -6005,9 +6005,10 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                                   -1, -1, 0) != 0) {
             return;
         }
-        // 0x0046DFBF: the locked vehicle always takes order 0x18.
-        Vehs[vehicle_id].order = 0x18;
+        // 0x0046DFBF: the locked vehicle always takes order 0x18, written in
+        // each arm (Mac witness stores it after the state test in both arms).
         if ((Vehs[vehicle_id].state & 0x02000000U) != 0) {
+            Vehs[vehicle_id].order = 0x18;
             Vehs[vehicle_id].state |= 0x02000200U;
             Vehs[vehicle_id].waypoint_x[Vehs[vehicle_id].waypoint_count] =
                 static_cast<int16_t>(tile_x);
@@ -6015,6 +6016,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
                 static_cast<int16_t>(tile_y);
             Vehs[vehicle_id].state &= ~0x00010000U;
         } else {
+            Vehs[vehicle_id].order = 0x18;
             Vehs[vehicle_id].waypoint_x[0] = static_cast<int16_t>(tile_x);
             Vehs[vehicle_id].waypoint_y[0] = static_cast<int16_t>(tile_y);
             Vehs[vehicle_id].state &= ~0x02010000U;

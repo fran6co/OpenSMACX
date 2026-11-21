@@ -859,7 +859,7 @@ void __cdecl action_staple(int base_id) {
              Bases[base_id].faction_id_former != Bases[base_id].faction_id_current, 1);
 }
 
-// ORIGINAL: 0x004CAA50 ?action_destroy@@YAXHHHH@Z 0x004CAA50-0x004CB302
+// ORIGINAL: 0x004CAA50 ?action_destroy@@YAXHHHH@Z 0x004CAA50-0x004CB302 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004caa50.cpp", "recovery/tasks/mapwin-owner-coverage-wave.json", "Map byte+2 is val2; diplomatic treaty direction and callback rereads independently decoded from the pinned original."], "reason": "Recover the artillery and bombing destruction paths in their real vehicle owner, replacing the explicitly unfinished dependency while preserving its complete original span and all seed evidence."}
 // TRIED: Ghidra-structure translation with NetMsg::pop/Strings::get/ Console::focus receiver fixes (Ghidra flattened those three thiscalls away), boom()/whose_territory()/battle_fight()/ stack_check()/add_goal()/base_find() argument order verified against raw disasm one by one; compiles, MISMATCH #6 (early - likely the isAssault/flag18 bool-store or veh_skip's arg push order relative to the OR-mask store).
 void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
@@ -930,34 +930,37 @@ void __cdecl action_destroy(int veh_id, int bits, int x, int y) {
         if (!has_abil(Vehs[veh_id].proto_id, ABL_FUNGICIDAL)) {
             target_bits &= ~0x20;
         }
+        // Mac witness: a found flag set in the search loop, whose body
+        // applies the removal and breaks; the failure reports follow the loop.
+        int found = 0;
         int terra_id;
         for (int i = -1; i < 19; i++) {
             terra_id = i < 0 ? 9 : i;
             if (Terraforming[terra_id].bit & target_bits) {
-                goto found_terra;
+                found = 1;
+                bits |= Terraforming[terra_id].bit;
+                bit_set(x, y, Terraforming[terra_id].bit, 0);
+                parse_says(2, StringTable.get(Terraforming[terra_id].name[is_ocean(x, y)]), -1, -1);
+                if (terra_id == TERRA_FOREST) {
+                    is_forest = true;
+                }
+                break;
             }
         }
-        log_say("Arty Failed The Hard Way", bits, target_bits, 0);
-        if (is_assault) {
-            if (faction_id == ConsoleGlobal.faction_id_) {
-                NetMsgPrimary.pop("ARTYBOMBFAILED", 5000, 0, 0);
+        if (!found) {
+            log_say("Arty Failed The Hard Way", bits, target_bits, 0);
+            if (is_assault) {
+                if (faction_id == ConsoleGlobal.faction_id_) {
+                    NetMsgPrimary.pop("ARTYBOMBFAILED", 5000, 0, 0);
+                }
+            } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
+                && faction_id == ConsoleGlobal.faction_id_) {
+// RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG62148 0x004CAA50
+                NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
             }
             goto finish_destroy;
         }
-        if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
-            && faction_id == ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x00687D7C 0x00687D87 $SG62147 0x004CAA50
-            NetMsgPrimary.pop("BOMBFAILED", 5000, 0, 0);
-        }
-        goto finish_destroy;
-found_terra:
         {
-            bits |= Terraforming[terra_id].bit;
-            bit_set(x, y, Terraforming[terra_id].bit, 0);
-            parse_says(2, StringTable.get(Terraforming[terra_id].name[is_ocean(x, y)]), -1, -1);
-            if (terra_id == TERRA_FOREST) {
-                is_forest = true;
-            }
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR
                 && faction_id == ConsoleGlobal.faction_id_) {
                 NetMsgPrimary.pop("BOMBSUCCEEDED", 5000, 0, 0);

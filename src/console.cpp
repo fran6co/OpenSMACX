@@ -5196,7 +5196,7 @@ void Console::reset_turn_view() {
     ConsoleInfoWin.change(0);
     ConsoleStatusWin.redraw();
     MapWinTable[0]->main_caption();
-    alpha_menu_.check(selected_vehicle_);
+    menu_update();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051B690 0x0051B6CA 0x00517923

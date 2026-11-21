@@ -2002,22 +2002,23 @@ void NetWin::draw_player_names() {
         // `je`) and still tests the byte (`cmp dl, 0xff`): an int local for
         // the index, the field itself in the test.
         int mode = NetWinLobbyRows.rows_[row + 1].faction_or_color_;
-        int locked = 0;
         if (NetWinSessionData.fields_.mode_ == 2 || NetWinSessionData.fields_.mode_ == 3) {
-            if (NetWinLobbyRows.rows_[row + 1].faction_or_color_ != -1) {
-                const unsigned long owned = faction_records_->records_[mode].owner_;
-                if (owned != 0 && owned != NetWinLobbyRows.rows_[row + 1].owner_) {
-                    locked = 1;
-                }
+            if (NetWinLobbyRows.rows_[row + 1].faction_or_color_ == -1) {
+                g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+                                         setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
+            } else if (faction_records_->records_[mode].owner_ == 0
+                       || faction_records_->records_[mode].owner_ == NetWinLobbyRows.rows_[row + 1].owner_) {
+                g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+                                         setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
+            } else {
+                g_IFACE_LOCK_SPRITES[1].draw(this, g_IFACE_LOCK_SPRITES[1].transparent_index(),
+                                         setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
             }
-        } else if (NetWinLobbyRows.rows_[row + 1].owner_ != 0) {
-            locked = 1;
-        }
-        if (locked) {
-            g_IFACE_LOCK_SPRITES[1].draw(this, g_IFACE_LOCK_SPRITES[1].transparent_index(),
+        } else if (NetWinLobbyRows.rows_[row + 1].owner_ == 0) {
+            g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
         } else {
-            g_IFACE_LOCK_SPRITES[0].draw(this, g_IFACE_LOCK_SPRITES[0].transparent_index(),
+            g_IFACE_LOCK_SPRITES[1].draw(this, g_IFACE_LOCK_SPRITES[1].transparent_index(),
                                          setup_rects_[row + 27].left + 1, setup_rects_[row + 27].top, 1, 1);
         }
 

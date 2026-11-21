@@ -3013,7 +3013,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             mov y1, eax
         }
     }
-    if (acquire_pixels() == 0) {
+    if (get_data() == 0) {
         return;
     }
     RECT clip = rect1_;

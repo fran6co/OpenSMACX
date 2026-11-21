@@ -201,7 +201,7 @@ uint32_t __cdecl planet_buster(int veh_id) {
     return planet_buster2(Vehs[veh_id].proto_id);
 }
 
-// ORIGINAL: 0x00500560 ?shoot@@YAHHHHH@Z 0x00500560-0x00500B51
+// ORIGINAL: 0x00500560 ?shoot@@YAHHHHH@Z 0x00500560-0x00500B51 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:planet-strike-owner", "pinned:0x00500560 complete native span; real Veh, PlayerData, Base and Console declarations establish accessed storage.", "pinned:shoot6B7/7C2 live satellite inventory reloads; bonus success bypasses decrement; dword counter/subtraction wrapping retained.", "pinned:planetE16/E29 attacker-row PACT; territory callback follows radius interception; kill/draw precede intercept return; warning coordinates precede popupD0C.", "source:map.cpp bounded shared radius tables and veh.cpp TerraformDrownedBaseId; effect59 is the typed FX child observed by the native wait.", "historical seed:src/unrecovered/00500560.cpp original mapping and useful findings retained."], "reason": "Recover the complete original strike operation through genuine vehicle, faction, base, console, effect and shared map-table owners; preserve original identity/spans and seed findings without executable storage or calls."}
 // TRIED: structural transcription (two proximity scan loops with early-exit gotos, extern lever on the three lea-taken-as-pointer table bases 0097d053/00946d34/00946d54) compiles and matches to instr #6 (prologue: original zeroes edi with `xor`, rebuilt uses `mov`).
 int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
@@ -238,79 +238,78 @@ int __cdecl shoot(int atk_factionID, int def_factionID, int xDest, int yDest) {
     }
     const int shots_left = range((PlayersData[def_factionID].satellites_[sat]
         - PlayersData[def_factionID].sat_odp_deployed), 0, 9999);
+    // Flag form (hit/sacrifice), as the Mac build (shoot__Fiiii) writes it; the image
+    // matches it with no goto or layout stand-in.
+    int sacrifice = 0;
+    int base_id;
     if (!bonus_hit) {
         for (int i = 0; i < 25; ++i) {
-            const int x = wrap_map_x(RadiusOffsetX[i] + xDest);
-            const int y = RadiusOffsetY[i] + yDest;
-            if (!on_map(x, y)) {
-                continue;
-            }
-            const int base_id = base_at(x, y);
-            if (base_id >= 0 && Bases[base_id].faction_id_current != atk_factionID
-                && has_fac(FAC_FLECHETTE_DEFENSE_SYS, base_id, 0)
-                && (int)rnd(100, "FLECHETTEBUSTER") < 50) {
-                parse_says(0, Bases[base_id].name_string, -1, -1);
-                if (def_factionID == ConsoleGlobal.faction_id_) {
-                    parse_says(1, get_adjective(atk_factionID), -1, -1);
-                    popp(ScriptPopupFile, "WESHOTIT2", 0, "space_sm.pcx", 0);
-                } else if (atk_factionID == ConsoleGlobal.faction_id_) {
-                    parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
-                    popp(ScriptPopupFile, "THEYSHOTIT2", 0, "space_sm.pcx", 0);
+            if (!bonus_hit) {
+                const int x = wrap_map_x(RadiusOffsetX[i] + xDest);
+                const int y = RadiusOffsetY[i] + yDest;
+                if (on_map(x, y)) {
+                    base_id = base_at(x, y);
+                    if (base_id >= 0 && Bases[base_id].faction_id_current != atk_factionID
+                        && has_fac(FAC_FLECHETTE_DEFENSE_SYS, base_id, 0)
+                        && (int)rnd(100, "FLECHETTEBUSTER") < 50) {
+                        bonus_hit = 1;
+                        break;
+                    }
                 }
-                return 1;
             }
         }
-        // The live inventory is reread after the Flechette scan.
-        if (PlayersData[def_factionID].satellites_[sat]) {
-            // The image tests only the low human-mask byte (`test byte ptr`).
-            // Its literal order puts WEMUSTSAC/THEYMUSTSAC before BUSTERSAC,
-            // so the must-sacrifice arm was written first.
-            if (IsMultiplayerNet || !is_human(def_factionID)
-                || def_factionID != ConsoleGlobal.faction_id_) {
-                if (def_factionID == ConsoleGlobal.faction_id_) {
-                    popp(ScriptPopupFile, "WEMUSTSAC", 0, "space_sm.pcx", 0);
-                } else if (atk_factionID == ConsoleGlobal.faction_id_) {
-                    parse_says(0, get_noun(def_factionID), -1, -1);
-                    popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
-                }
-                goto sacrifice;
+        if (bonus_hit) {
+            parse_says(0, Bases[base_id].name_string, -1, -1);
+            if (def_factionID == ConsoleGlobal.faction_id_) {
+                parse_says(1, get_adjective(atk_factionID), -1, -1);
+                popp(ScriptPopupFile, "WESHOTIT2", 0, "space_sm.pcx", 0);
+            } else if (atk_factionID == ConsoleGlobal.faction_id_) {
+                parse_says(1, get_adjective(Bases[base_id].faction_id_current), -1, -1);
+                popp(ScriptPopupFile, "THEYSHOTIT2", 0, "space_sm.pcx", 0);
             }
+            return 1;
+        }
+    }
+    if (!bonus_hit && PlayersData[def_factionID].satellites_[sat]) {
+        if (IsMultiplayerNet || !is_human(def_factionID)
+            || def_factionID != ConsoleGlobal.faction_id_) {
+            sacrifice = 1;
+            bonus_hit = 1;
+            if (def_factionID == ConsoleGlobal.faction_id_) {
+                popp(ScriptPopupFile, "WEMUSTSAC", 0, "space_sm.pcx", 0);
+            } else if (atk_factionID == ConsoleGlobal.faction_id_) {
+                parse_says(0, get_noun(def_factionID), -1, -1);
+                popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
+            }
+        } else {
             parse_num(0, PlayersData[def_factionID].satellites_[sat]);
-            // base_find runs before parse_says pushes its arguments.
             const int near_base = base_find(xDest, yDest);
             parse_says(0, Bases[near_base].name_string, -1, -1);
             parse_says(1, get_adjective(atk_factionID), -1, -1);
-            // Both sacrifice arms jump to the decrement, which the image lays
-            // after the failure block's return (goto, not an if/else join).
             if (!popp(ScriptPopupFile, "BUSTERSAC", 0, "space_sm.pcx", 0)) {
-                goto sacrifice;
+                bonus_hit = 1;
+                sacrifice = 1;
             }
         }
-        // Layout stand-in: the image lays the decrement after the failure
-        // block's return, as the else arm of an if whose then arm returns
-        // (41 -> 24 rows); a bare `return 0; sacrifice:` label block, an
-        // `if (0) { sacrifice: }`, a do/while(0) with breaks and an if/else
-        // on the satellite count all lay it before the failure block. The
-        // original's condition here is not known.
-        if (1) {
-        if (adjacent_flechette) {
-            if (def_factionID == ConsoleGlobal.faction_id_) {
-                parse_says(1, get_adjective(atk_factionID), -1, -1);
-                popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
-            } else if (atk_factionID == ConsoleGlobal.faction_id_) {
-                parse_says(1, get_adjective(def_factionID), -1, -1);
-                popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
-            }
+    }
+    if (!bonus_hit && adjacent_flechette) {
+        if (def_factionID == ConsoleGlobal.faction_id_) {
+            parse_says(1, get_adjective(atk_factionID), -1, -1);
+            popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+        } else if (atk_factionID == ConsoleGlobal.faction_id_) {
+            parse_says(1, get_adjective(def_factionID), -1, -1);
+            popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
         }
-        return 0;
-        } else {
-    sacrifice:
+    }
+    if (sacrifice) {
         --PlayersData[def_factionID].satellites_[sat];
         if ((PlayersData[def_factionID].satellites_[sat]
                 - PlayersData[def_factionID].sat_odp_deployed) < 0) {
             PlayersData[def_factionID].sat_odp_deployed = PlayersData[def_factionID].satellites_[sat];
         }
-        }
+    }
+    if (!bonus_hit) {
+        return 0;
     }
     {
         int base_id = base_find(xDest, yDest, def_factionID);
