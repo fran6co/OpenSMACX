@@ -80,7 +80,7 @@
 // After the EditBox setters (par-5 round 5, 2026-11-19), whole-unit fe sweep: buy_council_vote exact at 0-3, 5-6,
 // 8-9, 12-13, 15-16, 18-19, 21-23, 26, 28-33, 35-36, 38-39, 41-42, 44, 46, 60, 62 (25 and 45 failed to compile in
 // the sweep), so 31, inside the widest run.
-// CANARY: 0x0053EB50 ?buy_council_vote@@YAXHHHH@Z residues 0-2,4,6,9,16-18,21-29,31-32,36,38,40-44,48,50-53,55,57-63
+// CANARY: 0x0053EB50 ?buy_council_vote@@YAXHHHH@Z residues 0,2,4-30,32-33,35,38-39,43-47,49-50,54,56-63
 // CANARY-PADS: function FactionDeclFnPad
 void FactionDeclFnPad0();
 void FactionDeclFnPad1();
@@ -113,6 +113,7 @@ void FactionDeclFnPad27();
 void FactionDeclFnPad28();
 void FactionDeclFnPad29();
 void FactionDeclFnPad30();
+void FactionDeclFnPad31();
 
 // From src/danger.cpp (unit prelude):
 // The pinned diagnostic wrapper calls the parsing helpers out of line.

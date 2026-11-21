@@ -87,7 +87,7 @@
 // After veh_stack_top (veh.h, 2026-11-20): every fe-exact function stays exact at 13, 35-36, 43, 47, 49-52, 54 and 59-62, so 50.
 // Re-swept on 0534fe63f5 (50 flips action_airdrop): every fe-exact function stays exact at 0, 8, 17, 35, 37-39,
 // 45-46, 51, 53-56, 58 and 63, so 51.
-// CANARY: 0x004CEDE0 ?action_give@@YAXHH@Z residues 17-20,25-27
+// CANARY: 0x004CEDE0 ?action_give@@YAXHH@Z residues 43-52
 // CANARY-PADS: extern TerraformingActionsExternPad
 
 extern int TerraformingActionsExternPad0;

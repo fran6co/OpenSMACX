@@ -113,7 +113,7 @@
 // After the EditBox setters (par-5 round 5, 2026-11-19), whole-unit fe sweep: all exact at 1, 5-17, 21-23, 28,
 // 30-35, 40 and 42-63 (faction_upkeep 0x00527290 flips at 24-27, 29, 36-39, 41; end_of_game at 0, 2-4, 18-20),
 // so 50.
-// CANARY: 0x00524870 ?end_of_game@@YAHH@Z residues 1-4,6-19,21-23,27-34,39-49,52,54-60,62-63
+// CANARY: 0x00524870 ?end_of_game@@YAHH@Z residues 0-7,14-15,19,21-31,35,37-49,51-63
 // CANARY-PADS: function TurnDeclFnPad
 void TurnDeclFnPad0();
 void TurnDeclFnPad1();
@@ -163,8 +163,6 @@ void TurnDeclFnPad44();
 void TurnDeclFnPad45();
 void TurnDeclFnPad46();
 void TurnDeclFnPad47();
-void TurnDeclFnPad48();
-void TurnDeclFnPad49();
 
 // Shared no-map interruption state observed in menu/key input and FLIC timer.
 // Start-only binding: original allocation extent and lifetime remain unverified.

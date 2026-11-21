@@ -33,7 +33,7 @@
 // unit stays exact at 6-9, 19, 29-33 and 50-55, so 19.
 // After draw_labs' goto-target rewrite (f734a4927b): every fe-exact function of the unit stays exact at
 // 6-9, 30-34 and 50-55, so 31.
-// CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIf@@UAEXH@Z residues 0-27,38,49-53
+// CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIf@@UAEXH@Z residues 0-3,7-12,16-37,43-46,49-53
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -41,6 +41,9 @@ void ReportIfDeclFnPad2();
 void ReportIfDeclFnPad3();
 void ReportIfDeclFnPad4();
 void ReportIfDeclFnPad5();
+void ReportIfDeclFnPad6();
+void ReportIfDeclFnPad7();
+void ReportIfDeclFnPad8();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace

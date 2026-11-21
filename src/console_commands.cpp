@@ -93,7 +93,7 @@ inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
 // src/console_commands.cpp` computes the pad count.
 // Re-tuned 2026-11-19 against the sprite.h/popup.h headers (whole-unit fe sweep of this block): exact at 62-2, 5-10,
 // 17-20 and 24-43, so 33 (Console::upgrade 147 rows).
-// CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 6,15-45
+// CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 0-4,7-29,35-38,53-55
 // CANARY-PADS: function ConsoleCommandsDeclFnPad
 void ConsoleCommandsDeclFnPad0();
 void ConsoleCommandsDeclFnPad1();
@@ -142,9 +142,6 @@ void ConsoleCommandsDeclFnPad43();
 void ConsoleCommandsDeclFnPad44();
 void ConsoleCommandsDeclFnPad45();
 void ConsoleCommandsDeclFnPad46();
-void ConsoleCommandsDeclFnPad47();
-void ConsoleCommandsDeclFnPad48();
-void ConsoleCommandsDeclFnPad49();
 
 
 void __cdecl base_kill(int base_id);
