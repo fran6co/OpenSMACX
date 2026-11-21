@@ -106,9 +106,10 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 
 
 
-static inline int specialist_type(int i) {
-    return i >= 16 ? best_specialist()
-        : (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
+// The Mac build (2000-05-03) names this helper get_specialist(int).
+static inline int get_specialist(int i) {
+    if (i >= 16) return best_specialist();
+    return (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
 }
 
 
@@ -134,8 +135,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62457 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62458 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62458 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62459 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -774,9 +775,7 @@ void BaseWin::pop_click(int position, int, int, int) {
     focus();
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return;
-    int current;
-    if (position < 0) current = 999;
-    else current = specialist_type(position);
+    int current = position >= 0 ? get_specialist(position) : 999;
     if (current < 0) current = 1;
     popup.start("CITIZEN", 0x40);
     StringTemp[0] = 0;
@@ -833,10 +832,14 @@ void BaseWin::pop_click(int position, int, int, int) {
     if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
     if (result != 999) {
         if (current == 999) {
-            int freed;
+            int freed = -1;
             if (field_40B4C_) {
-                for (freed = 20; freed > 0; --freed)
-                    if (BaseCurrent->resource_sqr_radius & (1 << freed)) break;
+                for (int i = 20; i > 0; --i) {
+                    if (BaseCurrent->resource_sqr_radius & (1 << i)) {
+                        freed = i;
+                        break;
+                    }
+                }
             } else {
                 freed = farm_get(field_40B44_, field_40B48_);
             }

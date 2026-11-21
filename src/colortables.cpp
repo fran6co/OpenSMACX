@@ -249,51 +249,52 @@ open_tables:
     StringTemp[0] = '\0';
     strcat(StringTemp, filename);
     strcat(StringTemp, ".tmp");
+    // Mac witness: the cached-tables arm jumps back into the refresh arm's
+    // create, which retries the values check on timeout and then tests the
+    // view again before building the tables.
     if (refresh_tables) {
         start_time = timeGetTime();
-    } else {
-        view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
-        if (view != nullptr && GetFileSize(cache_file.get_handle(), 0) >= 0xC100) {
-            memcpy(TerritoryColorTables[faction_id], view, 0x100);
-            view += 0x100;
-            memcpy(BodyTintColorTables[faction_id], view, 0x100);
-            goto done;
-        }
-    }
-    view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0xC100, 1));
-    if (view == nullptr) {
-        if (timeGetTime() - start_time < 0xBB8) {
+create_tables:
+        view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0xC100, 1));
+        if (view == nullptr && timeGetTime() - start_time < 0xBB8) {
             goto check_values;
         }
-        if (view == nullptr) {
-            goto done;
+        if (view != nullptr) {
+            g_PALETTE1.create_table_from_color(
+                territory_index_by_faction[faction_id], TerritoryColorTables[faction_id],
+                10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
+            memcpy(view, TerritoryColorTables[faction_id], 0x100);
+            view += 0x100;
+            tint = g_PALETTE1.entries()[body_tint_index_by_faction[faction_id]];
+            RGB_to_HSV(&tint, &hsv);
+            for (row = 0; row < 24; ++row) {
+                source_palette = g_VBP_CAVIARDATA.record()->palette_ + row * 256 + 0x302;
+                for (color = 0; color < 256; ++color) {
+                    shade = g_PALETTE1.entries()[source_palette[color]];
+                    shade.peRed = static_cast<unsigned char>(static_cast<int>(
+                        shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f)));
+                    shade.peGreen = static_cast<unsigned char>(static_cast<int>(
+                        shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f)));
+                    shade.peBlue = static_cast<unsigned char>(static_cast<int>(
+                        shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f)));
+                    BodyTintColorTables[faction_id][row][color] = static_cast<unsigned char>(
+                        g_PALETTE1.get_nearest_palette_index(
+                            shade.peRed, shade.peGreen, shade.peBlue, 0));
+                }
+            }
+            memcpy(view, BodyTintColorTables[faction_id], 0xC000);
         }
-    }
-    g_PALETTE1.create_table_from_color(
-        territory_index_by_faction[faction_id], TerritoryColorTables[faction_id],
-        10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
-    memcpy(view, TerritoryColorTables[faction_id], 0x100);
-    view += 0x100;
-    tint = g_PALETTE1.entries()[body_tint_index_by_faction[faction_id]];
-    RGB_to_HSV(&tint, &hsv);
-    for (row = 0; row < 24; ++row) {
-        source_palette = g_VBP_CAVIARDATA.record()->palette_ + row * 256 + 0x302;
-        for (color = 0; color < 256; ++color) {
-            shade = g_PALETTE1.entries()[source_palette[color]];
-            shade.peRed = static_cast<unsigned char>(static_cast<int>(
-                shade.peRed * static_cast<float>(tint.peRed) * (1.0f / 255.0f)));
-            shade.peGreen = static_cast<unsigned char>(static_cast<int>(
-                shade.peGreen * static_cast<float>(tint.peGreen) * (1.0f / 255.0f)));
-            shade.peBlue = static_cast<unsigned char>(static_cast<int>(
-                shade.peBlue * static_cast<float>(tint.peBlue) * (1.0f / 255.0f)));
-            BodyTintColorTables[faction_id][row][color] = static_cast<unsigned char>(
-                g_PALETTE1.get_nearest_palette_index(
-                    shade.peRed, shade.peGreen, shade.peBlue, 0));
+        cache_file.close();
+    } else {
+        view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
+        if (view == nullptr || GetFileSize(cache_file.get_handle(), 0) < 0xC100) {
+            goto create_tables;
         }
+        memcpy(TerritoryColorTables[faction_id], view, 0x100);
+        view += 0x100;
+        memcpy(BodyTintColorTables[faction_id], view, 0x100);
+        cache_file.close();
     }
-    memcpy(view, BodyTintColorTables[faction_id], 0xC000);
-done:
-    cache_file.close();
 }
 
 
@@ -326,7 +327,6 @@ void __cdecl colortables_init() {
     int i;
     int j;
     int regenerate;
-    int matched;
 
     int palette_changed = compare_palettes();
     if (palette_changed) {
@@ -412,33 +412,32 @@ make_basic:
 
     regenerate = 0;
     out = static_cast<unsigned char *>(file.open("colorvals.tmp", 1));
-    matched = 0;
-    if (out != 0 && !palette_changed &&
-        !memcmp(energy_colors, out, sizeof(energy_colors))) {
+    // Mac witness: every mismatch clears the view and retries the check,
+    // which then falls into the create arm.
+check_values:
+    if (out != 0 && !palette_changed) {
+        if (memcmp(energy_colors, out, sizeof(energy_colors))) { out = 0; goto check_values; }
         out += sizeof(energy_colors);
-        if (!memcmp(energy_weights, out, sizeof(energy_weights))) {
-            out += sizeof(energy_weights);
-            for (i = 0; i < 13; ++i) {
-                if (memcmp(explosion_colors[i], out, sizeof(explosion_colors[i]))) goto compared;
-                out += sizeof(explosion_colors[i]);
-                if (memcmp(explosion_weights[i], out, sizeof(explosion_weights[i]))) goto compared;
-                out += sizeof(explosion_weights[i]);
-            }
-            if (memcmp(body_colors, out, sizeof(body_colors))) goto compared;
-            out += sizeof(body_colors);
-            if (memcmp(territory_weights, out, sizeof(territory_weights))) goto compared;
-            out += sizeof(territory_weights);
-            if (memcmp(territory_colors, out, sizeof(territory_colors))) goto compared;
-            out += sizeof(territory_colors);
-            if (memcmp(armor_colors, out, sizeof(armor_colors))) goto compared;
-            out += sizeof(armor_colors);
-            if (memcmp(&transparent_color, out, sizeof(transparent_color))) goto compared;
-            out += sizeof(transparent_color);
-            if (!memcmp(transparent_weights, out, sizeof(transparent_weights[0]))) matched = 1;
+        if (memcmp(energy_weights, out, sizeof(energy_weights))) { out = 0; goto check_values; }
+        out += sizeof(energy_weights);
+        for (i = 0; i < 13; ++i) {
+            if (memcmp(explosion_colors[i], out, sizeof(explosion_colors[i]))) { out = 0; goto check_values; }
+            out += sizeof(explosion_colors[i]);
+            if (memcmp(explosion_weights[i], out, sizeof(explosion_weights[i]))) { out = 0; goto check_values; }
+            out += sizeof(explosion_weights[i]);
         }
-    }
-compared:
-    if (!matched) {
+        if (memcmp(body_colors, out, sizeof(body_colors))) { out = 0; goto check_values; }
+        out += sizeof(body_colors);
+        if (memcmp(territory_weights, out, sizeof(territory_weights))) { out = 0; goto check_values; }
+        out += sizeof(territory_weights);
+        if (memcmp(territory_colors, out, sizeof(territory_colors))) { out = 0; goto check_values; }
+        out += sizeof(territory_colors);
+        if (memcmp(armor_colors, out, sizeof(armor_colors))) { out = 0; goto check_values; }
+        out += sizeof(armor_colors);
+        if (memcmp(&transparent_color, out, sizeof(transparent_color))) { out = 0; goto check_values; }
+        out += sizeof(transparent_color);
+        if (memcmp(transparent_weights, out, sizeof(transparent_weights[0]))) { out = 0; goto check_values; }
+    } else {
     out = static_cast<unsigned char *>(file.create("colorvals.tmp", 2048, 1));
     if (out) {
         memcpy(out, energy_colors, sizeof(energy_colors)); out += sizeof(energy_colors);
@@ -459,8 +458,10 @@ compared:
         // its first element is compared and cached.
         file.close(out);
     }
-make_explosions:
     regenerate = 1;
+    }
+    if (regenerate) {
+make_explosions:
     for (i = 0; i < 13; ++i) {
         for (j = 0; j < 16; ++j) {
             g_PALETTE1.create_table_from_color(explosion_colors[i][j] + 10,
@@ -486,7 +487,7 @@ make_explosions:
         strcat(StringTemp, "explosions");
         say_num(i);
         strcat(StringTemp, ".tmp");
-        if ((cache = file.open(StringTemp, 1)) == 0) goto make_explosions;
+        if ((cache = file.open(StringTemp, 1)) == 0) { regenerate = 1; goto make_explosions; }
         memcpy(ExplosionColorTables[i], cache, sizeof(ExplosionColorTables[i]));
         file.close();
         ++i;

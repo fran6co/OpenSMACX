@@ -868,8 +868,9 @@ void __cdecl delete_landmark(int x, int y);
 // site_at is a header inline like is_known: its out-of-line copy 0x005797D0
 // sits in the run of header-inline copies in enemy_move's unit (x_dist,
 // site_at, is_known, base_who, ...), the image calls it only from enemy_move,
-// and every other caller (reset_territory, give_hints, setup_player,
-// MapWin::gen_terrain_poly) expands the cached-site lookup.
+// and every other caller (give_hints, setup_player,
+// MapWin::gen_terrain_poly) expands the cached-site lookup; reset_territory
+// writes the lookup out on its walked tile pointer, as the image reads it.
 MEASURED inline int __cdecl site_at(int x, int y, int is_ocean_site) {   // 005797D0
     Map *tile = map_loc(x, y);
     if (tile->bit & BIT_BASE_RADIUS) {

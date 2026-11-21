@@ -716,13 +716,15 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 // The dead a5 argument is reused as the "seen" flag: the
                 // image keeps it in [ebp+0x18] and tests it after the
                 // loop instead of threading the constants (0x004B6821).
-                // 0x004B67BF/0x004B67CC: both tests jump forward to the
-                // shared a5 = 1 block, which the image places after the
-                // first jmp inside the loop (a queued else arm).
-                if (!(PlayersData[Bases[base_id].faction_id_current]
+                // Mac witness (draw_status__9StatusWinFiiiii +0x2ac..0x464):
+                // the flag is computed as one || expression and the
+                // neighbour scan is guarded by `if (!seen)`; this form lays
+                // the shared a5 = 1 block inside the loop as the image does
+                // (0x004B681B/0x004B6821).
+                a5 = (PlayersData[Bases[base_id].faction_id_current]
                           .diplo_treaties[ConsoleGlobal.faction_id_] & 1)
-                    && !spying(Bases[base_id].faction_id_current)) {
-                    a5 = 0;
+                    || spying(Bases[base_id].faction_id_current);
+                if (!a5) {
                     for (int i = 0; i < 8; i++) {
                         int x2 = wrap_map_x(Bases[base_id].x + VehMoveDeltaX[i]);
                         int y2 = Bases[base_id].y + VehMoveDeltaY[i];
@@ -732,8 +734,6 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                             break;
                         }
                     }
-                } else {
-                    a5 = 1;
                 }
                 if (!((Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_
                        || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)

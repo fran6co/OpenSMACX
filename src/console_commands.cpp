@@ -1821,9 +1821,10 @@ void Console::terraform(int vehicle_id, int terraform_id) {
                 steps = RadiusRange[level - 3];
             }
         } else {
-            const int level = range(alt_at(x, y) - 1, 0, 6);
+            int level = range(alt_at(x, y) - 1, 0, 6);
             if (level < 3) {
-                steps = RadiusRange[(3 - level < 0 ? level - 3 : 3 - level) + 1];
+                level = 3 - level >= 0 ? 3 - level : level - 3;
+                steps = RadiusRange[level + 1];
             }
         }
 
@@ -5151,38 +5152,30 @@ void Console::editor_edit_veh(int vehicle_id) {
             return;
         }
         int morale = selected - bonus;
-        if (morale < 0) {
+        if (morale >= 0) {
+            if (morale > 6) {
+                morale = 6;
+            }
+        } else {
             morale = 0;
-        } else if (morale > 6) {
-            morale = 6;
         }
         Vehs[vehicle_id].morale = static_cast<uint8_t>(morale);
         if (!Vehs[vehicle_id].faction_id) {
-            if (selected) {
-                while (1) {
-                    if (selected >= morale_alien(vehicle_id, 0)) {
-                        break;
-                    }
-                    const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
-                    if (!rank) {
-                        break;
-                    }
-                    Vehs[vehicle_id].flags = static_cast<int16_t>(
-                        (rank * 8 - 8) | (Vehs[vehicle_id].flags & ~0x18));
+            while (selected && selected < morale_alien(vehicle_id, 0)) {
+                const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
+                if (!rank) {
+                    break;
                 }
+                Vehs[vehicle_id].flags = static_cast<int16_t>(
+                    (rank * 8 - 8) | (Vehs[vehicle_id].flags & ~0x18));
             }
-            if (selected < 7) {
-                while (1) {
-                    if (selected <= morale_alien(vehicle_id, 0)) {
-                        break;
-                    }
-                    const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
-                    if (rank >= 3) {
-                        break;
-                    }
-                    Vehs[vehicle_id].flags = static_cast<int16_t>(
-                        (rank * 8 + 8) | (Vehs[vehicle_id].flags & ~0x18));
+            while (selected <= 6 && selected > morale_alien(vehicle_id, 0)) {
+                const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
+                if (rank >= 3) {
+                    break;
                 }
+                Vehs[vehicle_id].flags = static_cast<int16_t>(
+                    (rank * 8 + 8) | (Vehs[vehicle_id].flags & ~0x18));
             }
         }
         ConsoleGlobal.update_data(0);

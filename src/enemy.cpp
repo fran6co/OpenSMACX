@@ -476,17 +476,16 @@ void __cdecl enemy_strategy(int faction_id) {
             if (!(treaty & DTREATY_COMMLINK) || ((treaty & 3) && !(treaty & 0xC20))) {
                 continue;
             }
-            int proto_id = Vehs[veh_id].proto_id;
-            uint8_t plan = VehPrototypes[proto_id].plan;
-            if (plan == 7) {
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == 7) {
                 PlayersData[faction_id].unk_64++;
             }
-            if (plan == 6) {
-                PlayersData[faction_id].unk_65 += VehPrototypes[proto_id].reactor_id;
+            if (VehPrototypes[Vehs[veh_id].proto_id].plan == 6) {
+                PlayersData[faction_id].unk_65 += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
             }
-            if (Chassis[VehPrototypes[proto_id].chassis_id].triad == TRIAD_AIR) {
-                if (!plan && !Chassis[VehPrototypes[proto_id].chassis_id].missile
-                    && weap_val(proto_id, faction_id) >= PlayersData[faction_id].enemy_best_armor_value) {
+            if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
+                if (!VehPrototypes[Vehs[veh_id].proto_id].plan
+                    && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
+                    && weap_val(Vehs[veh_id].proto_id, faction_id) >= PlayersData[faction_id].enemy_best_armor_value) {
                     PlayersData[faction_id].unk_66++;
                 }
                 if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
@@ -530,11 +529,10 @@ void __cdecl enemy_strategy(int faction_id) {
             && Vehs[veh_id].move_to_ai_type != 'F'
             && Vehs[veh_id].move_to_ai_type != '1'
             && Vehs[veh_id].move_to_ai_type != '2') {
-            uint8_t old_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
-            if ((old_plan != 1 || PlayersData[faction_id].region_base_plan[region] > 2)
-                && old_plan < 8
-                && old_plan != PlayersData[faction_id].region_base_plan[region]
-                && (old_plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
+            if ((VehPrototypes[Vehs[veh_id].proto_id].plan != 1 || PlayersData[faction_id].region_base_plan[region] > 2)
+                && VehPrototypes[Vehs[veh_id].proto_id].plan < 8
+                && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
+                && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
                     || Vehs[veh_id].order == 2)
                 && (base_who(x_40, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
                 && (map_loc(x_40, y)->climate >> 5) >= ALT_SHORE_LINE
@@ -684,23 +682,20 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (plan <= 7) {
             PlayersData[faction_id].total_mil_veh++;
-            if (region >= 0 && !v_2c) {
-                if (!ocean) {
-                    PlayersData[faction_id].region_total_combat_vehs[region]++;
-                }
-                goto transport_check;
+            if (region >= 0 && !v_2c && !ocean) {
+                PlayersData[faction_id].region_total_combat_vehs[region]++;
             }
         }
         if (v_2c == TRIAD_SEA) {
             PlayersData[faction_id].unk_70++;
-        } else if (v_2c == TRIAD_AIR) {
+        }
+        if (v_2c == TRIAD_AIR) {
             if (!plan) {
                 PlayersData[faction_id].unk_105++;
             } else if (plan == 4) {
                 PlayersData[faction_id].unk_106++;
             }
         }
-    transport_check:
         if (plan == 7) {
             transports++;
             if (transport_cap <= veh_cargo(veh_id)) {

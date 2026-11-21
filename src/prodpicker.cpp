@@ -520,8 +520,8 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 void ProdPicker::calculate() {
-    const int base_id = BaseIDCurrentSelected;
     int has_proto_cost = 0;
+    const int base_id = BaseIDCurrentSelected;
     char name[256];
     char stats[256];
     char effect[256];
@@ -588,22 +588,20 @@ void ProdPicker::calculate() {
             strcat(stats, "-");
         } else {
             if (!field_B68_) {
-                int minerals;
                 if (base_making(id, BaseIDCurrentSelected)
                         != base_making(last_id, BaseIDCurrentSelected)
                     && PlayersData[field_A76C_].diff_level > 1) {
-                    minerals = BaseCurrent->minerals_accumulated_2;
-                    if (minerals > static_cast<int>(Rules.retool_exemption)) {
-                        minerals = (minerals - static_cast<int>(Rules.retool_exemption))
+                    const int minerals =
+                        BaseCurrent->minerals_accumulated_2 > static_cast<int>(Rules.retool_exemption)
+                        ? (BaseCurrent->minerals_accumulated_2 - static_cast<int>(Rules.retool_exemption))
                             * (100 - static_cast<int>(Rules.retool_pct_pen_prod_chg)) / 100
-                            + static_cast<int>(Rules.retool_exemption);
-                    }
+                            + static_cast<int>(Rules.retool_exemption)
+                        : BaseCurrent->minerals_accumulated_2;
                     cost -= minerals;
                     proto_cost -= minerals;
                 } else {
-                    minerals = BaseCurrent->minerals_accumulated_2;
-                    cost -= minerals;
-                    proto_cost -= minerals;
+                    cost -= BaseCurrent->minerals_accumulated_2;
+                    proto_cost -= BaseCurrent->minerals_accumulated_2;
                 }
             }
             char turns[80];
@@ -732,10 +730,10 @@ void ProdPicker::calculate() {
         column_count_ = 5;
         field_A814_ = (WinScreenWidth > 800) + 3;
         const int avail = field_A824_ - 0x51;
-        cell_width_ = avail / 5;
+        cell_width_ = avail / column_count_;
         row_height_ = field_A838_;
         column_count_ = avail / cell_width_;
-        field_A82C_ = field_A814_ * column_count_;
+        field_A82C_ = column_count_ * field_A814_;
         font1_.init(DefaultFontFace, 0xC, 1);
         int size = cell_width_ / 15;
         if (size < 0x18) size = 0x18;

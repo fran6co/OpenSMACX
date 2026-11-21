@@ -1235,26 +1235,6 @@ int __cdecl base_init(int faction_id, int x, int y) {
     return base_id;
 }
 
-// base_find(x, y, faction_id) as base_kill inlines it; the out-of-line body
-// (below) is kept auto_inline(off) for its other callers.
-static inline int base_kill_find(int x, int y, int faction_id) {
-    int proximity = 9999;
-    int base_id = -1;
-    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-        if (Bases[i].faction_id_current == faction_id) {
-            int dist = vector_dist(x, y, Bases[i].x, Bases[i].y);
-            if (dist <= proximity) {
-                proximity = dist;
-                base_id = i;
-            }
-        }
-    }
-    if (base_id >= 0) {
-        BaseFindDist = proximity;
-    }
-    return base_id;
-}
-
 // ORIGINAL: 0x004E5250 ?base_kill@@YAXH@Z 0x004E5250-0x004E5A58
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e5250.cpp: canonical identity, original spans and retained seed history", "source:src/base.h: real Base storage and lifecycle contracts", "source:recovery/tasks/base-lifecycle-owner-closure.json: bounded coordinator authorization"], "reason": "The original base destruction operation belongs to the Base owner and repairs real faction/project/base/vehicle references and count/selection state rather than forwarding into the original executable."}
 // TRIED: full line-by-line transcription landed (MISMATCH #3, prologue push/mov divergence); stack-slot reuse across phases not replicated (used per-phase named locals instead), and the two adjustor-thunk virtual calls (vtable[1] read as delta, then slot0 on the adjusted `this`) route through VCall with a manually computed adjusted receiver rather than the shim alone.
@@ -1290,7 +1270,7 @@ void __cdecl base_kill(int base_id) {
             } else {
                 // Hide the dying base from the search for a new home.
                 Bases[base_id].faction_id_current = 0xFF;
-                int home_id = base_kill_find(x, y, faction_id);
+                int home_id = base_find(x, y, faction_id);
                 Bases[base_id].faction_id_current = static_cast<uint8_t>(faction_id);
                 if (home_id >= 0) {
                     Vehs[veh_id].home_base_id = static_cast<int16_t>(home_id);
@@ -8485,7 +8465,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65659 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65644 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

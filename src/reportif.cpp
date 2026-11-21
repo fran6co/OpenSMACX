@@ -2830,12 +2830,15 @@ void ReportWin::draw_energy() {
     RECT account_head = {energy_panel_rect_.left + 3, title.bottom + 2,
                          (energy_panel_rect_.left + energy_panel_rect_.right) / 2 - 1,
                          title.bottom + field_E268_ + 9};
+    // Mac witness (draw_energy__9ReportWinFv +0x88..0x138): list_head is
+    // built before account_body, its bottom recomputed from title, and
+    // list_body takes list_head's right edge.
+    RECT list_head = {account_head.right + 3, title.bottom + 2,
+                      energy_panel_rect_.right - 3, title.bottom + field_E268_ + 9};
     RECT account_body = {account_head.left, account_head.bottom + 2,
                          account_head.right, energy_panel_rect_.bottom - 3};
-    RECT list_head = {account_head.right + 3, title.bottom + 2,
-                      energy_panel_rect_.right - 3, account_head.bottom};
     RECT list_body = {list_head.left, list_head.bottom + 2,
-                      energy_panel_rect_.right - 3, energy_panel_rect_.bottom - 3};
+                      list_head.right, energy_panel_rect_.bottom - 3};
     Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[3]);
     Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
     Buffer::box_sprite(&account_head, &InterfaceBoxStyles[1]);
@@ -4395,7 +4398,6 @@ void ReportWin::draw_score() {
     for (int item = 0; item < 9; ++item) {
         text_get();
         if (PlayersData[faction].score_items_[item] == 0 || item == 5) continue;
-        char *text;
         if (item == 6) {
             const int own = num_objectives(faction, 0);
             const int total = num_objectives(faction, GameDataStateStorage.fields_.game_rules_ & 0x1000);
@@ -4417,20 +4419,20 @@ void ReportWin::draw_score() {
                 say_num(own);
                 space();
             }
-            text = TextBufferGetPtr;
         } else {
             StringTemp[0] = 0;
-            if (item == 7) {
-                if (GameDataStateStorage.fields_.game_state_ & 0x200000) text = label_get(0xE70 / 4);
-                else if (GameDataStateStorage.fields_.game_state_ & 0x400000) text = label_get(0xE88 / 4);
-                else if (PlayersData[faction].flags & 0x100000) text = label_get(0x1198 / 4);
-                else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) text = label_get(0xE10 / 4);
-                else text = TextBufferGetPtr;
-            } else {
-                text = TextBufferGetPtr;
-            }
         }
-        strcat(StringTemp, text);
+        // Mac witness (draw_score__9ReportWinFv +0x3d4): the item-7 test
+        // follows the item-6 block, and every arm makes its own strcat.
+        if (item == 7) {
+            if (GameDataStateStorage.fields_.game_state_ & 0x200000) strcat(StringTemp, label_get(0xE70 / 4));
+            else if (GameDataStateStorage.fields_.game_state_ & 0x400000) strcat(StringTemp, label_get(0xE88 / 4));
+            else if (PlayersData[faction].flags & 0x100000) strcat(StringTemp, label_get(0x1198 / 4));
+            else if (!(GameDataStateStorage.fields_.game_state_ & 0x2000)) strcat(StringTemp, label_get(0xE10 / 4));
+            else strcat(StringTemp, TextBufferGetPtr);
+        } else {
+            strcat(StringTemp, TextBufferGetPtr);
+        }
         report_topic_line(this, rect1_, rect1_.left);
         StringTemp[0] = 0;
         if (PlayersData[faction].score_items_[item] >= 0) strcat(StringTemp, "+ ");
@@ -5913,9 +5915,9 @@ int ReportIf::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63510 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63525 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63536 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63509 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63524 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63535 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIf@@UAEXH@Z
 void ReportIf::on_iface_button_clicked(int button) {
     int row;
@@ -6166,27 +6168,27 @@ void ReportIf::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63651 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63652 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63653 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63662 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63663 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63666 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63675 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63676 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63679 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63707 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63708 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63709 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63712 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63713 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63714 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63717 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63718 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63719 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63722 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63723 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63724 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63650 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63651 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63652 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63661 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63662 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63665 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63674 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63675 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63678 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63706 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63707 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63708 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63711 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63712 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63713 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63716 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63717 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63718 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63721 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63722 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63723 0x004A7000
 void ReportIf::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

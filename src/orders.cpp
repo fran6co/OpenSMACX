@@ -1198,16 +1198,18 @@ L_59724d:
             switch (battle_fight(veh_id, direction, 0, 1, 0)) {
             case 0:
                 goto done;
-            default:
-                selector = 0;
-                goto done;
             case 1:
+                // Mac witness (order_veh__Fiii +0x2ce0): case 1's body comes
+                // before the default's.
                 veh_id = GameDataStateStorage.fields_.vehicle_selection_follow_limit_;
                 dest_y = src_y;
                 dest_x = src_x;
                 flag_74 = 1;
                 goody = 0;
                 goto L_598cb9;
+            default:
+                selector = 0;
+                goto done;
             }
 
 L_59729d:

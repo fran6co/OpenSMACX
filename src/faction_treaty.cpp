@@ -1775,7 +1775,7 @@ int __cdecl break_treaty(int faction_id, int target_faction_id,
 
 // The base_id written by territory() is the same variable the orbital tail
 // uses as its base scan index and passes to action_sat_attack.
-// ORIGINAL: 0x0055F930 ?enemy_diplomacy@@YAXH@Z 0x0055F930-0x00560ACD
+// ORIGINAL: 0x0055F930 ?enemy_diplomacy@@YAXH@Z 0x0055F930-0x00560ACD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete AI diplomacy turn owner through typed faction, parser, base, project, network and orbital-attack interfaces. Preserve the two opponent walks, callback order, directed relationships and source-owned original identity; this is not a byte or game acceptance claim.","evidence":["original:0x55F930-0x560ACD; image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","git:ebe4c952:src/unrecovered/0055f930.cpp","Native560404 consumes the territory result, not the faction ID; signed ranking comparisons and wrap-preserving scoring follow native instructions.","Native55FBB1 selects all human-mask peers;55FBCA/55FBDF restrict notifications to the console/contact domain. Pending flag rows here are peer then actor, unlike comm_check.","Native56004D opens encounter for treaty bit20000000;5603A6 falls through to the pending notification write;560A9B carries the selected orbital target base.","recovery/tasks/base-colony-economy-coverage-wave.json; recovery/tests/test_enemy_diplomacy_behavior.py"]}
 // Rewritten 2026-11-13 in the image's block order. Remaining gap: the shared
 // `attack_type = 3` block sits after the epilogue in the image and before the
@@ -2140,19 +2140,21 @@ void __cdecl enemy_diplomacy(int faction_id) {
                     attack_type = 0;
                 } else if (pods) {
                     attack_type = 4;
-                    for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
-                        if (Bases[base_id].faction_id_current == i && has_fac(FAC_GEOSYNC_SURVEY_POD, base_id, 0)) {
-                            break;
-                        }
-                    }
                 } else if (PlayersData[i].satellites_[3]) {
                     attack_type = 3;
-                } else {
-                    continue;
                 }
             }
-            action_sat_attack(faction_id, i, attack_type, base_id);
-            break;
+            if (attack_type == 4) {
+                for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+                    if (Bases[base_id].faction_id_current == i && has_fac(FAC_GEOSYNC_SURVEY_POD, base_id, 0)) {
+                        break;
+                    }
+                }
+            }
+            if (attack_type >= 0) {
+                action_sat_attack(faction_id, i, attack_type, base_id);
+                break;
+            }
         }
     }
 }

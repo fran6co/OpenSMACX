@@ -1032,7 +1032,7 @@ L_59fb64:
                     score /= 2;
                 }
                 Map *tile = map_loc(Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
-                if ((tile->val3 & 0xC0) >= 0x80
+                if ((tile->val3 & ~0x3F) >= TERRAIN_BIT_ROCKY
                     || ((tile->bit & BIT_FUNGUS) && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF)
                     || (tile->bit & BIT_BUNKER)) {
                     score /= 2;
@@ -1197,8 +1197,10 @@ L_5a2571:
                         int y = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(x, y) && !is_ocean(x, y)) {
                             int veh_id_near = stack_fix(veh_at(x, y));
-                            if (veh_id_near >= 0 && Vehs[veh_id_near].faction_id == faction
-                                && stack_check(veh_id_near, 4, faction, -1, -1)) {
+                            if (veh_id_near < 0 || Vehs[veh_id_near].faction_id != faction) {
+                                continue;
+                            }
+                            if (stack_check(veh_id_near, 4, faction, -1, -1)) {
                                 found = 1;
                                 action = 2;
                                 break;

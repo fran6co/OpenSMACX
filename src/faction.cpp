@@ -2484,24 +2484,19 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     DiploScratchFA88 = (GameDataStateStorage.fields_.turn_current_num_ / 10 + other_history)
         * DiploScratchFA88 / (faction_history + GameDataStateStorage.fields_.turn_current_num_ / 10);
     int grace = IsMultiplayerNet ? 0 : (5 - PlayersData[faction].diff_level) * 25;
-    // ? The image threads both FA3C = 1 stores straight into the FA98 = 0
-    // block below and keeps them as two separate copies (other.ranking test
-    // first). The bool spelling threaded in our compile but merged the copies.
-    bool reconsider;
-    if (GameDataStateStorage.fields_.turn_current_num_ < grace + 50 || DiploScratchF7F0
-        || PlayersData[faction].ranking < (GameDataStateStorage.fields_.diff_level_current_ < 3 ? 6 : 5)) {
-        reconsider = true;
-    } else if (PlayersData[other].ranking >= (PlayersData[faction].ranking < 6 ? 6 : 5)) {
-        DiploScratchFA3C = 1;
-        reconsider = false;
-    } else if (!DiploScratchF7FC || !has_treaty(faction, other, 0x8000000)
-        || PlayersData[faction].ranking < 6) {
-        reconsider = true;
-    } else {
-        DiploScratchFA3C = 1;
-        reconsider = false;
+    // Mac witness (diplomacy_check__Fiii +0x1284..0x13b8): no flag; the two
+    // FA3C = 1 stores sit in a nested if and the FA98 = 0 block tests FA3C.
+    // The image threads both stores straight into that block (two copies).
+    if (GameDataStateStorage.fields_.turn_current_num_ >= grace + 50 && !DiploScratchF7F0
+        && PlayersData[faction].ranking >= (GameDataStateStorage.fields_.diff_level_current_ < 3 ? 6 : 5)) {
+        if (PlayersData[other].ranking >= (PlayersData[faction].ranking < 6 ? 6 : 5)) {
+            DiploScratchFA3C = 1;
+        } else if (DiploScratchF7FC && has_treaty(faction, other, 0x8000000)
+                   && PlayersData[faction].ranking >= 6) {
+            DiploScratchFA3C = 1;
+        }
     }
-    if (!reconsider || DiploScratchFA3C
+    if (DiploScratchFA3C
         || ((has_treaty(other, faction, 0x20) || has_agenda(other, faction, 0x200))
             && !DiploScratchFA58
             && (!DiploScratchFA98
@@ -3806,7 +3801,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63977 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63972 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -3818,7 +3813,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63980 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63975 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -3836,7 +3831,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63983 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63978 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -3889,7 +3884,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     StringTemp[0] = 0;
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63990 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63985 0x0053CE10
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
@@ -3903,7 +3898,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63997 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63992 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -3913,7 +3908,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63999 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63994 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -5048,13 +5043,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64429 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64424 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64430 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64425 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -5089,17 +5084,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64444 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64439 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64446 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64441 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64448 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64443 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -7778,11 +7773,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65531 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65533 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65562 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65567 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65571 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65526 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65528 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65557 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65562 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65566 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
@@ -9023,52 +9018,50 @@ if (DiploScratchFA88 > 0 &&
     }
     communicate_bribe_result = X_pops(StringTemp, 0x100000,
                                       FactionDiplomacyPortraits[faction_id_with], pop_wait);
-    // The image lays the half-pay store straight into the pay code (its host
-    // join) and cross-jumps the non-bribe test into WEASELOUT's copy, so the
-    // pay code follows the bribe arm in source, and the refusal is reached
-    // only through its gotos.
-    if (communicate_bribe_result != 2) {
-        if (!communicate_bribe_result) {
-            goto communicate_bribe_refuse;
-        }
-    } else {
+    // Mac witness (communicate__Fiii +0x3734..0x39d0): the pop-up result is
+    // the bribe state; each refusal clears it and the pay/refuse split
+    // follows one test of it, with the half-pay store inside the pay arm.
+    if (communicate_bribe_result == 2) {
         if (communicate_stack_c == 6) {
-            if (!random(0, 2) ||
-                !(DiploScratchFA60 || (DiploScratchFA64 && DiploScratchFA90) ||
-                  DiploScratchFA50 || DiploScratchFAA0)) {
-                goto communicate_bribe_half_pay;
+            if (random(0, 2) &&
+                (DiploScratchFA60 || (DiploScratchFA64 && DiploScratchFA90) ||
+                 DiploScratchFA50 || DiploScratchFAA0)) {
+                X_pops("HALFBRIBE", 0x100000,
+                       FactionDiplomacyPortraits[faction_id_with], pop_wait);
+                communicate_bribe_result = 0;
             }
-            X_pops("HALFBRIBE", 0x100000,
-                   FactionDiplomacyPortraits[faction_id_with], pop_wait);
-            goto communicate_bribe_refuse;
-        }
-        communicate_bribe_weasel = 0;
-        if (great_satan(faction_id, 0) || (DiploScratchFA64 && DiploScratchFA90) ||
-            DiploScratchFA50 || DiploScratchFAA0 ||
-            has_treaty(faction_id_with, faction_id, 0x20)) {
-            communicate_bribe_weasel =
-                has_treaty(faction_id_with, faction_id, 0x400) ? 1 : random(0, 3);
-            if (!random(0, 2)) {
-                goto communicate_bribe_refuse;
-            }
-        }
-        if (DiploScratchFA60 && (communicate_bribe_weasel || !random(0, 2))) {
-            parse_says(6, get_insult_leader(faction_id_with), -1, -1);
-            if (!X_pops("WEASELOUT", 0x100000,
-                        FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-                goto communicate_bribe_refuse;
-            }
-            goto communicate_bribe_pay;
         } else {
-            parse_num(2, communicate_bribe_half);
-            X_pops("WEASELEDOUT", 0x100000,
-                   FactionDiplomacyPortraits[faction_id_with], pop_wait);
-communicate_bribe_half_pay:
-            DiploScratchFA88 = communicate_bribe_half;
+            communicate_bribe_weasel = 0;
+            if (great_satan(faction_id, 0) || (DiploScratchFA64 && DiploScratchFA90) ||
+                DiploScratchFA50 || DiploScratchFAA0 ||
+                has_treaty(faction_id_with, faction_id, 0x20)) {
+                communicate_bribe_weasel =
+                    has_treaty(faction_id_with, faction_id, 0x400) ? 1 : random(0, 3);
+                if (!random(0, 2)) {
+                    communicate_bribe_result = 0;
+                }
+            }
+            if (communicate_bribe_result && DiploScratchFA60
+                && (communicate_bribe_weasel || !random(0, 2))) {
+                parse_says(6, get_insult_leader(faction_id_with), -1, -1);
+                if (!X_pops("WEASELOUT", 0x100000,
+                           FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+                    communicate_bribe_result = 0;
+                } else {
+                    communicate_bribe_result = 1;
+                }
+            }
+            if (communicate_bribe_result == 2) {
+                parse_num(2, communicate_bribe_half);
+                X_pops("WEASELEDOUT", 0x100000,
+                       FactionDiplomacyPortraits[faction_id_with], pop_wait);
+            }
         }
     }
-    {
-communicate_bribe_pay:
+    if (communicate_bribe_result) {
+        if (communicate_bribe_result == 2) {
+            DiploScratchFA88 = communicate_bribe_half;
+        }
         communicate_stack_20 = 1;
         if (communicate_stack_c == 10 && PlayersData[faction_id].diplo_unk1[faction_id_with]) {
             PlayersData[faction_id].diplo_unk1[faction_id_with]--;
@@ -9081,9 +9074,7 @@ communicate_bribe_pay:
         if (communicate_stack_50) {
             net_treaty_on(faction_id_with, faction_id, 4, 1);
         }
-    }
-    if (0) {
-communicate_bribe_refuse:
+    } else {
         net_treaty_off(faction_id_with, faction_id, 0x1000000, 0);
         communicate_stack_38 = 1;
     }

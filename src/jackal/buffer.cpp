@@ -7668,12 +7668,13 @@ int Buffer::write_pcx(char *filename) {
         return 3;
     }
 
-    const int height = dib_.bmiHeader.biHeight;
     // Original5DF6BE saves the pixels before create; header fields below
     // are read again after create, rather than sharing its size snapshot.
     const uint8_t *bits = static_cast<const uint8_t *>(locked_bits_);
+    // Mac witness (write_pcx__6BufferFPc +0x94): the size reads the
+    // height field in place as width * -height * 2 + 0x80.
     unsigned char *view = static_cast<unsigned char *>(map.create(
-        name, static_cast<uint32_t>(dib_.bmiHeader.biWidth * height * -2 + 0x80), 1));
+        name, static_cast<uint32_t>(dib_.bmiHeader.biWidth * -dib_.bmiHeader.biHeight * 2 + 0x80), 1));
     if (view == 0) {
         free_data(1);
         return 4;

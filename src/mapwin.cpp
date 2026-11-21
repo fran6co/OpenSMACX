@@ -459,10 +459,8 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             int y_scan = y + VehMoveDeltaY[dir];
             if (on_map(x_scan, y_scan)
                 && (map_loc(x_scan, y_scan)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
-                if (point == 1) {
-                    if (!i) {
-                        return alt_shore_detail(corner, 57, 67, 67, 57);
-                    }
+                if (point == 1 && !i) {
+                    return alt_shore_detail(corner, 57, 67, 67, 57);
                 } else if (point == 3 && i == 2) {
                     return alt_shore_detail(corner, 67, 67, 57, 57);
                 }
@@ -476,10 +474,8 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
             int y_scan = y + VehMoveDeltaY[dir];
             if (on_map(x_scan, y_scan)
                 && (map_loc(x_scan, y_scan)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
-                if (point == 1) {
-                    if (!i) {
-                        return alt_shore_detail(corner, 67, 57, 57, 67);
-                    }
+                if (point == 1 && !i) {
+                    return alt_shore_detail(corner, 67, 57, 57, 67);
                 } else if (point == 3 && i == 2) {
                     return alt_shore_detail(corner, 57, 57, 67, 67);
                 }
@@ -1995,8 +1991,8 @@ void MapWin::draw_map(int draw_type) {
 
         // 46A95F..46A971: both pixel rectangles get left = right (still the
         // zero initialisers here) before being rebuilt below.
-        horizontal_pixels.left = horizontal_pixels.right;
         vertical_pixels.left = vertical_pixels.right;
+        horizontal_pixels.left = horizontal_pixels.right;
 
         // Seam test on the live origin; each |x| is an expanded
         // `x >= 0 ? x : -x` (sub/jns at 46A976, test/jl at 46A997).
@@ -5066,37 +5062,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62780 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62778 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62782 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62780 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62784 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62782 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62786 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62784 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62788 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62786 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62790 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62788 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62792 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62790 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;

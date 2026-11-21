@@ -394,7 +394,7 @@ int DeletionList::add_deletion(int veh_id) {
     return static_cast<int>(records_[slot].count_) - 1;
 }
 
-// ORIGINAL: 0x0052DF30 ?init@NetDaemon@@QAEHH@Z 0x0052DF30-0x0052E041
+// ORIGINAL: 0x0052DF30 ?init@NetDaemon@@QAEHH@Z 0x0052DF30-0x0052E041 BYTE_EXACT
 // TRIED: `if (setup(option)==0) return 0; return 1;` and its `!=`/local-var/ if-else variants all boolean-normalize (neg/sbb or xor/setcc) at #51 where the original keeps two distinct epilogues (fall-through returns the call's own eax, the taken branch explicitly sets eax=1). Landing the closest form.
 // size      273 bytes
 // prototype int (__thiscall ?init@NetDaemon@@QAEHH@Z)(NetDaemon* this, int)
@@ -405,17 +405,18 @@ int DeletionList::add_deletion(int veh_id) {
 
 
 int NetDaemon::init(int option) {
+    // Mac witness: a result local set to 1 at entry and cleared when setup fails.
+    int result = 1;
 
     reset();
 
     primary_state_.flags_ = 0;
     primary_state_.leading_words_[2] = 0;
 
-    // The image's fall-through path leaves setup's own eax (zero) in place
-    // and has a second epilogue: the original fell off the end here.
-    if (AlphaNet::setup(option)) {
-        return 1;
+    if (!AlphaNet::setup(option)) {
+        result = 0;
     }
+    return result;
 }
 
 // ORIGINAL: 0x0052E050 ?hang_up@NetDaemon@@QAEXXZ 0x0052E050-0x0052E151 FILE BYTE_EXACT
@@ -991,7 +992,7 @@ int NetDaemon::send_files() {
     NetDaemonFilePathPacket path_message;
     int group_handle = 0;
     Filemap filemap;
-    uint32_t send_mask = 0;
+    uint32_t send_mask;
     NetDaemonNet.field_1BDC_ = 0;
     const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_);
     NetDaemonNet.file_index_records_ =
@@ -1000,6 +1001,8 @@ int NetDaemon::send_files() {
     char executable_path[0x104];
     GetModuleFileNameA(0, executable_path, sizeof executable_path);
     char *last_separator = strrchr(executable_path, '\\');
+    // Mac witness: the mask is (re)initialized here, after the path search.
+    send_mask = 0;
     if (last_separator != 0) last_separator[1] = '\0';
 
     if (primary_state_.leading_words_[0] != 0 && NetDaemonNet.player_count_ > 0) {
@@ -1891,7 +1894,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63770 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63771 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2180,7 +2183,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63908 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63909 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2195,8 +2198,8 @@ void NetDaemon::unlock() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63916 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63921 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63917 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63922 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", UnkGlobal0093A934, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2296,7 +2299,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63939 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63940 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2622,7 +2625,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG64034 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG64035 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -3261,12 +3264,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64495 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64501 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64493 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64497 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64499 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64503 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64496 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64502 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64494 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64498 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64500 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64504 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 

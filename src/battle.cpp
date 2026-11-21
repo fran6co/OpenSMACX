@@ -2412,58 +2412,65 @@ static inline int interceptor_score(int veh_id) {
 // TRIED: local var/register order (early prologue push/xor order diverges at insn #5); structure and calls match Ghidra decompile faithfully
 int __cdecl interceptor(int faction_id, int opposing_faction,
                         int target_x, int target_y) {
-    int best_vehicle = -1;
+    // The image keeps one slot per name across both searches: the vehicle
+    // search's best/best_score slots ([ebp-8]/[ebp-0xC]) hold the direction
+    // search's best direction and distance, the loop counter's slot
+    // ([ebp-4]) holds the chosen vehicle, and the x coordinate lives in
+    // opposing_faction's home slot ([ebp+0xC]).
+    int vehicle_id;
+    int best = -1;
     int best_score = 0;
-    for (int vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
+    for (vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
         if (interceptor_ready(vehicle_id, faction_id, target_x, target_y)) {
             int weight = interceptor_score(vehicle_id);
             if (weight >= best_score) {
                 best_score = weight;
-                best_vehicle = vehicle_id;
+                best = vehicle_id;
             }
         }
     }
-    if (best_vehicle < 0) {
+    if (best < 0) {
         return 0;
     }
+    vehicle_id = best;
     if (faction_id == ConsoleGlobal.faction_id_ || opposing_faction == ConsoleGlobal.faction_id_) {
         parse_says(0, Players[faction_id].adj_name_faction, -1, -1);
-        best_score = Vehs[best_vehicle].x;
-        int y = Vehs[best_vehicle].y;
-        int base_id = base_find(best_score, y);
+        opposing_faction = Vehs[vehicle_id].x;
+        int y = Vehs[vehicle_id].y;
+        int base_id = base_find(opposing_faction, y);
         parse_says(1, Bases[base_id].name_string, -1, -1);
-        ConsoleGlobal.focus(best_score, y, faction_id);
+        ConsoleGlobal.focus(opposing_faction, y, faction_id);
         NetMsgPrimary.pop("AIRSCRAMBLE", 5000, 0, 0);
         // Animate the interceptor one step at a time toward the target.
-        while (map_range(best_score, y, target_x, target_y)) {
-            int best_direction = -1;
-            int best_distance = 999;
+        while (map_range(opposing_faction, y, target_x, target_y)) {
+            best = -1;
+            best_score = 999;
             int next_x;
             int next_y;
             for (faction_id = 0; faction_id < 8; ++faction_id) {
-                const int x_step = wrap_map_x(VehMoveDeltaX[faction_id] + best_score);
+                const int x_step = wrap_map_x(VehMoveDeltaX[faction_id] + opposing_faction);
                 const int y_step = VehMoveDeltaY[faction_id] + y;
                 if (on_map(x_step, y_step)) {
                     const int distance = map_range(x_step, y_step, target_x, target_y);
-                    if (distance < best_distance) {
-                        best_distance = distance;
-                        best_direction = faction_id;
+                    if (distance < best_score) {
+                        best_score = distance;
+                        best = faction_id;
                         next_x = x_step;
                         next_y = y_step;
                     }
                 }
             }
-            if (best_direction < 0) {
+            if (best < 0) {
                 break;
             }
-            veh_scoot(best_vehicle, best_score, y, best_direction, 0);
-            best_score = next_x;
+            veh_scoot(vehicle_id, opposing_faction, y, best, 0);
+            opposing_faction = next_x;
             y = next_y;
         }
     }
-    veh_drop(veh_lift(best_vehicle), target_x, target_y);
-    Vehs[best_vehicle].order = 0;
-    Vehs[best_vehicle].state &= 0xFCFFBDFF;
+    veh_drop(veh_lift(vehicle_id), target_x, target_y);
+    Vehs[vehicle_id].order = 0;
+    Vehs[vehicle_id].state &= 0xFCFFBDFF;
     return 1;
 }
 
