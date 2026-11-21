@@ -547,47 +547,6 @@ void NetSessionPickerWin::on_redraw() {
 // symbol    ?draw_selected_rows@NetSessionPickerWin@@QAEXXZ
 // TRIED: `this` is GraphicWin* (esi passed straight to ?fill@GraphicWin@@ with no offset, and buffer_ member at self+0x444 matches every Buffer:: call site's `lea ecx,[esi+0x444]`), reading a RECT from self+0x374c and driving a nested box()-drawing loop, then (if Dialog::get_selected_id() is nonzero) reinterpreting that int return as a pointer into an unrelated list-cursor structure (+0x20/+0x34/+0x38/+0x3c/+0x40) to walk entries and write_l() their text - transcribed as raw offset arithmetic since that structure does not match the catalogued Dialog field layout at those offsets. Compiles and matches the first 6 instructions; diverges at #6 (original hoists `ebx = esi+0x374c` once and reuses it for all three RECT reads for the whole function, rebuilt recomputes the offset at each use) - register allocation, not source form.
 
-// WORKAROUND(inline): NetTextListBase::seek_pos (net_class.cpp) is out of
-// line in this tree; draw_selected_rows expands it inline (0x0063CC5B..
-// 0x0063CC99, both abs(-1) calls kept as real calls).
-static inline int picker_seek_pos(NetTextListBase &list, int position) {
-  typedef int (__cdecl *AbsFunction)(int);
-  AbsFunction abs_function = &abs;
-  if (position > list.entry_count_ - 1) return 0;
-  list.current_ = list.head_;
-  if (position < 0) {
-    if (abs_function(position) > list.entry_count_) return 0;
-    int steps = abs_function(position);
-    if (steps > 0) {
-      do {
-        --steps;
-        list.current_ = list.current_->previous;
-      } while (steps != 0);
-    }
-    list.current_position_ = position + list.entry_count_;
-  } else {
-    int steps = position;
-    if (steps > 0) {
-      do {
-        --steps;
-        list.current_ = list.current_->next;
-      } while (steps != 0);
-    }
-    list.current_position_ = position;
-  }
-  return 1;
-}
-
-// WORKAROUND(inline): NetTextListBase::next_entry (net_class.cpp) is out of
-// line in this tree; draw_selected_rows expands it inline (0x0063CCD0:
-// the position copy compared against a fresh entry_count_ load).
-static inline NetTextPayload *picker_next_entry(NetTextListBase &list) {
-  if (!list.head_) return 0;
-  list.current_ = list.current_->next;
-  if (++list.current_position_ == list.entry_count_) list.current_position_ = 0;
-  return list.current_->payload;
-}
-
 void NetSessionPickerWin::draw_selected_rows() {
   RECT *rows = &tail_.rows_rect_;
   RECT rect = *rows;
@@ -614,7 +573,7 @@ void NetSessionPickerWin::draw_selected_rows() {
   // operation passes the exact NetAllocationNode* payload as that ID.
   NetAllocationNode *selected = reinterpret_cast<NetAllocationNode *>(
       static_cast<uintptr_t>(static_cast<unsigned int>(selected_id)));
-  NetUnk72C &list = selected->entries_;
+  PlayerList &list = selected->entries_;
 
   rect = *rows;
   rect.top += static_cast<int>(selected->max_players_) * tail_.row_height_;
@@ -625,15 +584,15 @@ void NetSessionPickerWin::draw_selected_rows() {
   rect.bottom = tail_.row_height_ + rect.top;
   expand_rect(&rect, -tail_.boxes_per_row_, -tail_.boxes_per_row_);
 
-  picker_seek_pos(list, -1);
+  list.seek_pos(-1);
   Buffer::set_text_color(tail_.selected_text_color_b_,
                          tail_.selected_text_color_c_,
                          tail_.selected_text_color_d_, tail_.field_3794_);
 
   for (int i = 0; i < list.entry_count_; i++) {
-    picker_next_entry(list);
+    list.next_entry();
     if (list.current_ != 0) {
-      NetTextPayload *payload = list.head_ ? list.current_->payload : 0;
+      PlayerStruct *payload = list.head_ ? static_cast<PlayerStruct *>(list.current_->payload) : 0;
       char *text = payload->text;
       if (text != 0) {
         Buffer::write_l(text, &rect,

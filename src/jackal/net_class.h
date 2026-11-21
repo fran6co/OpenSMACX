@@ -236,74 +236,29 @@ inline void JackalVoiceRx::clear() {
 // Net construction (0x0062D788..0x0062D7FD) installs its vbptr at +4;
 // vbtable 0x00669424 locates its allocation base at relative +0x24.
 // Its list fields, virtual surface and two-stage teardown remain unfinished.
-class NetTextPayload : public virtual StringAllocationBase {
+// The Mac's PlayerStruct, the element of ClassList<PlayerStruct> (Mac Alien
+// Crossfire build: ClassList<PlayerStruct> ctor, dtor, close, fill_entry,
+// kill_entry, remove_all; PlayerList with its own dtor, fill_entry and
+// kill_entry). Ring nodes are the shared StringStructEntry.
+#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
+class PlayerStruct : public virtual StringAllocationBase {
+#else
+class PlayerStruct : public ListPayloadBase {
+#endif
  public:
   char *text;              // observed +04; removal hook owns string release
   uint32_t field_8_;       // observed +08; insertion hook clears this word
   // No field_C_, unseen tail or asserted complete extent is invented.
   // Virtual-base conversion/delete uses the object's actual vbtable.
 };
-struct NetTextListEntry : public virtual StringAllocationBase {
-  int id;                       // observed link-prefix +04
-  NetTextPayload *payload;       // +08, actual hook/deletion role
-  NetTextListEntry *next;         // +0C
-  NetTextListEntry *previous;     // +10
-  // Complete allocation extent/nominal factory remain an explicit obligation.
-};
-class NetTextListBase : public virtual StringAllocationBase {
- public:
-  typedef NetTextListEntry Entry;
-  typedef NetTextPayload Payload;
-  virtual int on_insert(Payload *payload);
-  virtual void on_remove(Payload *payload);
-  // MEASURED keeps 0x00401B80's out-of-line copy emitted in
-  // alphanet_records.cpp, whose callers may all expand it.
-  MEASURED NetTextListBase();
-  virtual ~NetTextListBase();
-  void remove_all() {
-    if (head_ != 0) {
-      int index = 0;
-      if (entry_count_ > 0) {
-        do {
-          current_ = head_->next;
-          Payload *const payload = head_->payload;
-          on_remove(payload);
-          delete payload;
-          // Reload head after the callback and payload destructor.
-          head_->payload = 0;
-          delete head_;
-          head_ = current_;
-          ++index;
-        } while (index < entry_count_); // native re-reads the count
-      }
-      head_ = 0;
-      current_position_ = 0;
-      entry_count_ = 0;
-    }
-  }
-  // Destructor cleanup; same inline split as ServiceProviderList::close.
-  void close() {
-    remove_all();
-    current_position_ = 0;
-  }
-  int seek_pos(int position);
-  int current_id();
-  Payload *current_entry();
-  Payload *next_entry();
-
-  Entry *head_;                  // +08
-  Entry *current_;               // +0C
-  int entry_count_;              // +10
-  int current_position_;         // +14
-  Heap *allocator_;              // +18
-};
 class AlphaNetStringStruct;
-class NetUnk72C : public NetTextListBase {
+class PlayerList : public ClassList<PlayerStruct> {
  public:
-  NetUnk72C();
-  virtual ~NetUnk72C();
-  virtual int on_insert(Payload *payload);  // 5D4C50
-  virtual void on_remove(Payload *payload); // 5D4CC0
+  PlayerList();
+  virtual ~PlayerList();
+  // The Mac's PlayerList::fill_entry/kill_entry (0x24B150/0x24B238).
+  virtual int fill_entry(PlayerStruct *payload);  // 5D4C50
+  virtual void kill_entry(PlayerStruct *payload); // 5D4CC0
   const char *source_text_;                 // +1C, borrowed hook input
   uint32_t field_20_;                       // +20, role not established
 };
@@ -311,7 +266,7 @@ class NetUnk72C : public NetTextListBase {
 // Inline: ~Net and its inlined copies in ~AlphaNet/~NetDaemon expand this
 // body; 0x004023A0 is the standalone copy of the /Oy- 0x00401000 game unit
 // (alphanet_records.cpp, compile_context).
-inline NetUnk72C::~NetUnk72C() {
+inline PlayerList::~PlayerList() {
   close();
   // Natural base destruction supplies the distinct second list stage.
 }
@@ -361,8 +316,8 @@ class NetAllocationNode : public virtual StringAllocationBase {
   static void operator delete(void *memory);
 
  private:
-  // RECOVERY_MEMBER: v2 NetAllocationNode entries_ NetUnk72C 0x2C 0x0062D6A0
-  NetUnk72C entries_;             // +2C, natural member destruction
+  // RECOVERY_MEMBER: v2 NetAllocationNode entries_ PlayerList 0x2C 0x0062D6A0
+  PlayerList entries_;             // +2C, natural member destruction
 };
 
 static_assert(sizeof(NetAllocationNode) == 0x60,

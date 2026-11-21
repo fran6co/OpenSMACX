@@ -83,15 +83,7 @@ inline void *NetAllocationNode::operator new(size_t size, AlphaNetStringStruct *
     return memory;
 }
 
-inline NetTextListBase::NetTextListBase() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-}
-
-inline NetUnk72C::NetUnk72C() {
+inline PlayerList::PlayerList() {
     // Source text and field_20_ remain uninitialized, as in 402D10.
 }
 

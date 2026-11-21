@@ -33,12 +33,12 @@
 // ORIGINAL: 0x00402350 sub_402350 0x00402350-0x0040239B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402350.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-24, calls4023A0, publishes owner, tests deletion bit1 and conditionally frees complete receiver."}
 // compile_context src/alphanet_records.cpp
-// symbol    ??_GNetUnk72C@@UAEPAXI@Z
+// symbol    ??_GPlayerList@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004023A0 sub_4023a0 0x004023A0-0x004024F8;0x00650580-0x00650595 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004023a0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-24, stages nested-derived66941C/669418, runs removal walk then base6693F4/6693F0; primary plus650580 EH span."}
 // compile_context src/alphanet_records.cpp
-// symbol    ??1NetUnk72C@@UAE@XZ
+// symbol    ??1PlayerList@@UAE@XZ
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402A60 ServiceStruct::dt 0x00402A60-0x00402AC6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402a60.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages provider-base tables, clear402970, zero cursor, owner publication then bit1/free."}
@@ -48,15 +48,15 @@
 // ORIGINAL: 0x00402AD0 sub_402ad0 0x00402AD0-0x00402B36 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402ad0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages nested-base6693F4/6693F0, clear402970, owner publication then bit1/free."}
 // compile_context src/alphanet_records.cpp
-// symbol    ??_GNetTextListBase@@UAEPAXI@Z
+// symbol    ??_G?$ClassList@VPlayerStruct@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402CC0 sub_402cc0 0x00402CC0-0x00402D0B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-58 then calls402DD0; node owner publication then bit1/free. This anchors402DD0 to outer NetAllocationNode, not nested NetUnk72C."}
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-58 then calls402DD0; node owner publication then bit1/free. This anchors402DD0 to outer NetAllocationNode, not nested PlayerList."}
 // compile_context src/alphanet_records.cpp
 // symbol    ??_GNetAllocationNode@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402D80 sub_402d80 0x00402D80-0x00402DC2 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402d80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Provider add401760 installs payload table6693E4, whose scalar slot points402D80; receiver-18 and saved-owner publication/free. Not unseen NetTextPayload nominal proof."}
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402d80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Provider add401760 installs payload table6693E4, whose scalar slot points402D80; receiver-18 and saved-owner publication/free. Not unseen PlayerStruct nominal proof."}
 // compile_context src/stringstruct.cpp
 // symbol    ??_GServiceStruct@@UAEPAXI@Z
 // ORIGINAL: 0x004E3660 sub_4e3660 0x004E3660-0x004E370C FILE BYTE_EXACT
@@ -169,66 +169,15 @@ Purpose: Construct the derived node list through its real base lifecycle.
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00402d10.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
 // compile_context src/alphanet_records.cpp
 // body src/alphanet_inline.h
-// symbol    ??0NetUnk72C@@QAE@XZ
+// symbol    ??0PlayerList@@QAE@XZ
 // size      108 bytes
 Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.
 */
 
 
 
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_insert@NetTextListBase@@UAEHPAVNetTextPayload@@@Z 0x00401B80
-int NetTextListBase::on_insert(Payload *) { return 0; }
-
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_remove@NetTextListBase@@UAEXPAVNetTextPayload@@@Z 0x00401B80
-void NetTextListBase::on_remove(Payload *) { }
-
-int NetTextListBase::seek_pos(int position) {
-    typedef int (__cdecl *AbsFunction)(int);
-    AbsFunction abs_function = &abs;
-    if (position > entry_count_ - 1) return 0;
-    current_ = head_;
-    if (position < 0) {
-        if (abs_function(position) > entry_count_) return 0;
-        int steps = abs_function(position);
-        if (steps > 0) {
-            do {
-                --steps;
-                current_ = current_->previous;
-            } while (steps != 0);
-        }
-        current_position_ = position + entry_count_;
-    } else {
-        int steps = position;
-        if (steps > 0) {
-            do {
-                --steps;
-                current_ = current_->next;
-            } while (steps != 0);
-        }
-        current_position_ = position;
-    }
-    return 1;
-}
-
-int NetTextListBase::current_id() {
-    return head_ != 0 ? current_->id : 0;
-}
-
-NetTextListBase::Payload *NetTextListBase::current_entry() {
-    return head_ != 0 ? current_->payload : 0;
-}
-
-NetTextListBase::Payload *NetTextListBase::next_entry() {
-    if (head_ == 0) return 0;
-    Entry *const next = current_->next;
-    int position = current_position_;
-    current_ = next;
-    int const count = entry_count_;
-    ++position;
-    current_position_ = position;
-    if (position == count) current_position_ = 0;
-    return current_->payload;
-}
+// ClassList<PlayerStruct>'s hooks, seek_pos, current_id, current_entry and
+// next_entry are the template's (stringstruct.h).
 
 
 
@@ -1315,7 +1264,7 @@ Purpose: Construct the node's list block through its real C++ owner.
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/recovered/units/00401b80.cpp"], "reason": "Retain the genuine source constructor, including natural inherited and virtual-base lifetime; superseded assembly scaffold is historical evidence, not another implementation."}
 // compile_context src/alphanet_records.cpp
 // body src/alphanet_inline.h
-// symbol    ??0NetTextListBase@@QAE@XZ
+// symbol    ??0?$ClassList@VPlayerStruct@@@@QAE@XZ
 // size      88 bytes
 Constructor implemented through the declared C++ base/member lifecycle; matching remains independently measurable.
 */
@@ -1330,7 +1279,7 @@ Constructor implemented through the declared C++ base/member lifecycle; matching
 
 
 
-// NetUnk72C::~NetUnk72C: body in net_class.h (inlined by ~Net).
+// PlayerList::~PlayerList: body in net_class.h (inlined by ~Net).
 
 
 
@@ -4465,12 +4414,12 @@ void Net::on_host_changed() { }
 // kind game
 // symbol    ??_DNetAllocationNode@@QAEXXZ
 // RECOVERY_GENERATED: v1 vbtable 0x006693DC 0x006693E4 ??_8ServiceProviderList@@7B@ 0x00401660
-// RECOVERY_GENERATED: v1 vbtable 0x006693FC 0x00669404 ??_8NetTextListBase@@7B@ 0x00401B80
-// RECOVERY_GENERATED: v1 vbtable 0x00669424 0x0066942C ??_8NetUnk72C@@7B@ 0x00402D10
-// RECOVERY_GENERATED: v1 vtable 0x006693F0 ? ??_7NetTextListBase@@6BStringAllocationBase@@@ 0x00401B80
-// RECOVERY_GENERATED: v1 vtable 0x006693F4 ? ??_7NetTextListBase@@6B0@@ 0x00401B80
-// RECOVERY_GENERATED: v1 vtable 0x00669418 ? ??_7NetUnk72C@@6BStringAllocationBase@@@ 0x00402D10
-// RECOVERY_GENERATED: v1 vtable 0x0066941C ? ??_7NetUnk72C@@6BNetTextListBase@@@ 0x00402D10
+// RECOVERY_GENERATED: v1 vbtable 0x006693FC 0x00669404 ??_8?$ClassList@VPlayerStruct@@@@7B@ 0x00401B80
+// RECOVERY_GENERATED: v1 vbtable 0x00669424 0x0066942C ??_8PlayerList@@7B@ 0x00402D10
+// RECOVERY_GENERATED: v1 vtable 0x006693F0 ? ??_7?$ClassList@VPlayerStruct@@@@6BStringAllocationBase@@@ 0x00401B80
+// RECOVERY_GENERATED: v1 vtable 0x006693F4 ? ??_7?$ClassList@VPlayerStruct@@@@6B0@@ 0x00401B80
+// RECOVERY_GENERATED: v1 vtable 0x00669418 ? ??_7PlayerList@@6BStringAllocationBase@@@ 0x00402D10
+// RECOVERY_GENERATED: v1 vtable 0x0066941C ? ??_7PlayerList@@6B?$ClassList@VPlayerStruct@@@@@ 0x00402D10
 // RECOVERY_GENERATED: v1 vtable 0x006693D4 ? ??_7ServiceProviderList@@6B0@@ 0x00401660
 // RECOVERY_GENERATED: v1 vtable 0x006693D0 ? ??_7ServiceProviderList@@6BStringAllocationBase@@@ 0x00401660
 // RECOVERY_GENERATED: v1 vtable 0x0066EB20 ? ??_7ServiceList@@6BServiceProviderList@@@ 0x004E3730

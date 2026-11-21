@@ -33,7 +33,7 @@
 // Net and the AlphaNet lists) reach them. In address order:
 // ServiceList::on_insert/on_remove, AlphaNetLedger::on_insert/on_remove,
 // AlphaNetStringStruct::sort_sessions and compare_session_guid, and
-// NetUnk72C::on_insert/on_remove. The original filename is unknown.
+// PlayerList::on_insert/on_remove. The original filename is unknown.
 
 // Source-only typed algorithms shared by genuine list owners. They own no
 // executable identity. Each instantiated body/reference requires measurement;
@@ -277,12 +277,12 @@ Purpose: Copy one text record's string into fresh storage chosen by the
          record's own allocator and park the copy in the caller's output
          block; the metadata half is left to the caller.
 // ORIGINAL: 0x005D4C50 sub_5d4c50 0x005D4C50-0x005D4CBC FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Original 5D4C50-5D4CBC and its retained seed/history preserve identity and extent.", "The nested list receiver uses Heap +18 and borrowed text +1C to copy text into payload +4 through mem_get or Heap::get. Genuine NetUnk72C and NetTextPayload declarations replace the old raw receiver facade.", "The unseen factory, original nominal payload identity and complete allocation extent remain unresolved; observed prefix and delete protocol do not identify them."], "reason": "Recover NetUnk72C::on_insert for its dedicated observed-prefix NetTextPayload role."}
+// RECOVERY_BINDING: v1 {"evidence": ["Original 5D4C50-5D4CBC and its retained seed/history preserve identity and extent.", "The nested list receiver uses Heap +18 and borrowed text +1C to copy text into payload +4 through mem_get or Heap::get. Genuine PlayerList and PlayerStruct declarations replace the old raw receiver facade.", "The unseen factory, original nominal payload identity and complete allocation extent remain unresolved; observed prefix and delete protocol do not identify them."], "reason": "Recover PlayerList::on_insert for its dedicated observed-prefix PlayerStruct role."}
 // Historical superseded binding interpretation: {"evidence": ["Original5D4C50..5D4CBC; retired seed git:da8a4b7f:src/unrecovered/005d4c50.cpp records the same identity and spans.", "Same +0x18/+0x1C receiver record as sub_5d47d0 above, with mem_get and Heap::get resolving exactly as there; the seed's function-pointer CRT spellings are ordinary strlen/strcat calls here."], "reason": "Coverage transcription of the record copy-out's string half with the receiver as an explicit first argument."}
-// symbol    ?on_insert@NetUnk72C@@UAEHPAVNetTextPayload@@@Z
+// symbol    ?fill_entry@PlayerList@@UAEHPAVPlayerStruct@@@Z
 Status: Coverage transcription - unclaimed body
 */
-int NetUnk72C::on_insert(Payload *payload) {
+int PlayerList::fill_entry(PlayerStruct *payload) {
     payload->field_8_ = 0;
     if (source_text_ != 0) {
         if (allocator_ != 0) {
@@ -305,8 +305,8 @@ int NetUnk72C::on_insert(Payload *payload) {
 // ORIGINAL: 0x005D4CC0 sub_5d4cc0 0x005D4CC0-0x005D4CE7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/005d4cc0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/005d4cc0.cpp"], "reason": "Nested list slot1 cleanup at observed payload+4; original factory/complete extent unknown, retain exact seed. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
-// symbol    ?on_remove@NetUnk72C@@UAEXPAVNetTextPayload@@@Z
-void NetUnk72C::on_remove(Payload *payload) {
+// symbol    ?kill_entry@PlayerList@@UAEXPAVPlayerStruct@@@Z
+void PlayerList::kill_entry(PlayerStruct *payload) {
     if (allocator_ == 0) {
         if (payload->text != 0) {
             free(payload->text);

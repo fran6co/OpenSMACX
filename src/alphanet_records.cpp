@@ -110,7 +110,7 @@ Purpose: Build and link one selection node for the container this owns:
 //        both payload arms and then ONE `if (current_->payload_ == 0) return
 //        4; on_insert(...)` (0x004021F8 `jmp 0x4022C7`); here each arm keeps
 //        its own copy. Written merged, the last payload site stops
-//        expanding NetUnk72C() and gains two EH states (8 against 6): the
+//        expanding PlayerList() and gains two EH states (8 against 6): the
 //        image is the suffix regime of MATCHING_GUIDE 2.8 (third payload
 //        site calls 0x00402D10, the fourth expands it), while every merged
 //        spelling here is either "neither expands" or, with a larger caller,
@@ -153,12 +153,12 @@ int AlphaNetStringStruct::add(int id) {
         head_->next_ = head_;
         head_->previous_ = head_;
         // If/else, as ServiceProviderList::add: the image tail-merges both
-        // arms into one ??0NetUnk72C call (0x00401FCE).
+        // arms into one ??0PlayerList call (0x00401FCE).
         // The fallback's placement argument is a value: the image spills it
         // at 0x00401F4A and the state-2 cleanup (0x0065050E) pushes that
         // slot. A block-scope copy gives the value without ledger_owner()'s
         // /Ob2 cost, which would stop the last payload site expanding
-        // NetUnk72C() (0x00402270).
+        // PlayerList() (0x00402270).
         if (allocator_) head_->payload_ = new(allocator_) NetAllocationNode;
         else { Heap *const owner = allocation_owner_; head_->payload_ = new(owner) NetAllocationNode; }
         if (head_->payload_ == 0) return 4;
@@ -247,12 +247,12 @@ void AlphaNetLedgerEntry::operator delete(void *memory) {
 
 NetAllocationNode *AlphaNetStringStruct::next_entry() { return next_owned_list(this); }
 
-// ~NetTextListBase belongs to this game unit: ??_GNetTextListBase 0x00402AD0
-// and ~NetUnk72C 0x004023A0 here expand it, while ~Net, ~AlphaNet and
+// ~ClassList<PlayerStruct> belongs to this game unit: ??_G?$ClassList@VPlayerStruct@@@@ 0x00402AD0
+// and ~PlayerList 0x004023A0 here expand it, while ~Net, ~AlphaNet and
 // ~NetDaemon call 0x00401BE0 out of line.
 /*
 // ORIGINAL: 0x00401BE0 sub_401be0 0x00401BE0-0x00401C79 BYTE_EXACT
-// symbol    ??1NetTextListBase@@UAE@XZ
+// symbol    ??1?$ClassList@VPlayerStruct@@@@UAE@XZ
 // size      153 bytes
 // prototype
 // callers   3   call targets   0
@@ -294,9 +294,10 @@ class SubBase401be0 { public:
     virtual void slot1(int);   // vtable[4]: notifies `self` a node is going
 };
 
-NetTextListBase::~NetTextListBase() {
-    close(); // also when empty; current_ is NOT cleared
-}
+// The player list's out-of-line copies (ctor 0x00401B80, dtor 0x00401BE0,
+// deleting 0x00402AD0) come from this unit's instantiation, as the other
+// ClassList<T> members do from stringstruct.cpp.
+template class ClassList<PlayerStruct>;
 
 // cleanup_failed_net_construction and NetAllocationNode's deletes belong to
 // this game unit too: ??_GNetAllocationNode 0x00402CC0 expands both levels.
