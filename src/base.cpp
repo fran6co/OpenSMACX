@@ -24,6 +24,39 @@
 // Re-tuned 2026-11-19 against the sprite.h/popup.h headers (declpad.py padfree, prototypes before the first
 // line): exact at 55..5 and 7..24, so the pad block is empty.
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
+// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// HEADER-PADS: function BaseTopPad
+void BaseTopPad0();
+void BaseTopPad1();
+void BaseTopPad2();
+void BaseTopPad3();
+void BaseTopPad4();
+void BaseTopPad5();
+void BaseTopPad6();
+void BaseTopPad7();
+void BaseTopPad8();
+void BaseTopPad9();
+void BaseTopPad10();
+void BaseTopPad11();
+void BaseTopPad12();
+void BaseTopPad13();
+void BaseTopPad14();
+void BaseTopPad15();
+void BaseTopPad16();
+void BaseTopPad17();
+void BaseTopPad18();
+void BaseTopPad19();
+void BaseTopPad20();
+void BaseTopPad21();
+void BaseTopPad22();
+void BaseTopPad23();
+void BaseTopPad24();
+void BaseTopPad25();
+void BaseTopPad26();
+void BaseTopPad27();
+void BaseTopPad28();
+void BaseTopPad29();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -283,7 +316,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62126 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62156 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -298,7 +331,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62130 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62160 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -8465,7 +8498,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65615 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65645 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

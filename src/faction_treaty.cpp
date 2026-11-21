@@ -1,3 +1,39 @@
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
+// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// HEADER-PADS: function FactionTreatyTopPad
+void FactionTreatyTopPad0();
+void FactionTreatyTopPad1();
+void FactionTreatyTopPad2();
+void FactionTreatyTopPad3();
+void FactionTreatyTopPad4();
+void FactionTreatyTopPad5();
+void FactionTreatyTopPad6();
+void FactionTreatyTopPad7();
+void FactionTreatyTopPad8();
+void FactionTreatyTopPad9();
+void FactionTreatyTopPad10();
+void FactionTreatyTopPad11();
+void FactionTreatyTopPad12();
+void FactionTreatyTopPad13();
+void FactionTreatyTopPad14();
+void FactionTreatyTopPad15();
+void FactionTreatyTopPad16();
+void FactionTreatyTopPad17();
+void FactionTreatyTopPad18();
+void FactionTreatyTopPad19();
+void FactionTreatyTopPad20();
+void FactionTreatyTopPad21();
+void FactionTreatyTopPad22();
+void FactionTreatyTopPad23();
+void FactionTreatyTopPad24();
+void FactionTreatyTopPad25();
+void FactionTreatyTopPad26();
+void FactionTreatyTopPad27();
+void FactionTreatyTopPad28();
+void FactionTreatyTopPad29();
+void FactionTreatyTopPad30();
+void FactionTreatyTopPad31();
+void FactionTreatyTopPad32();
 #include "stdafx.h"
 // WORKAROUND(decl): wants_to_attack 0x0055BC80 ties on how many declarations precede
 // faction.h's (pads here or before stdafx.h move it; pads after the last

@@ -15,6 +15,40 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
+// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// HEADER-PADS: function VehicleRenderTopPad
+void VehicleRenderTopPad0();
+void VehicleRenderTopPad1();
+void VehicleRenderTopPad2();
+void VehicleRenderTopPad3();
+void VehicleRenderTopPad4();
+void VehicleRenderTopPad5();
+void VehicleRenderTopPad6();
+void VehicleRenderTopPad7();
+void VehicleRenderTopPad8();
+void VehicleRenderTopPad9();
+void VehicleRenderTopPad10();
+void VehicleRenderTopPad11();
+void VehicleRenderTopPad12();
+void VehicleRenderTopPad13();
+void VehicleRenderTopPad14();
+void VehicleRenderTopPad15();
+void VehicleRenderTopPad16();
+void VehicleRenderTopPad17();
+void VehicleRenderTopPad18();
+void VehicleRenderTopPad19();
+void VehicleRenderTopPad20();
+void VehicleRenderTopPad21();
+void VehicleRenderTopPad22();
+void VehicleRenderTopPad23();
+void VehicleRenderTopPad24();
+void VehicleRenderTopPad25();
+void VehicleRenderTopPad26();
+void VehicleRenderTopPad27();
+void VehicleRenderTopPad28();
+void VehicleRenderTopPad29();
+void VehicleRenderTopPad30();
 #include "stdafx.h"
 // WORKAROUND(decl): vehdraw_construct_armor 0x004C3090 ties on how many declarations precede
 // caviar.h's (pads here or before stdafx.h move it; pads after the last

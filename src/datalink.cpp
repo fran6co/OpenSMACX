@@ -37,6 +37,21 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682074 selects initializer0x428f90..0x428fa6, registering exit0x428fb0..0x428fba. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x703ea0 bound to?DatalinkMain@@3VDatalink@@A.", "Original startup instruction evidence: [[\"0x428f90\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428f95\", \"call\", \"0x428fc0\"], [\"0x428f9a\", \"push\", \"0x428fb0\"], [\"0x428f9f\", \"call\", \"0x645398\"], [\"0x428fa4\", \"pop\", \"ecx\"], [\"0x428fa5\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x428fb0\", \"mov\", \"ecx, 0x703ea0\"], [\"0x428fb5\", \"jmp\", \"0x432290\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/datalink.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??0Datalink@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DatalinkMain@@3VDatalink@@A\", \"??1Datalink@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2c0; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DatalinkMain@@3VDatalink@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E14
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
+// symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// HEADER-PADS: function DatalinkTopPad
+void DatalinkTopPad0();
+void DatalinkTopPad1();
+void DatalinkTopPad2();
+void DatalinkTopPad3();
+void DatalinkTopPad4();
+void DatalinkTopPad5();
+void DatalinkTopPad6();
+void DatalinkTopPad7();
+void DatalinkTopPad8();
+void DatalinkTopPad9();
+void DatalinkTopPad10();
+void DatalinkTopPad11();
 #include "stdafx.h"
 // WORKAROUND(decl): Datalink::set_cat_social 0x0042B630 is a header-position tie (guide 2.5): it
 // flipped when the dead non-original declarations (kill_nl, env_open_old,
@@ -2982,7 +2997,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55585 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55597 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3173,7 +3188,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55657 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55669 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3182,10 +3197,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55658 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55670 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55659 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55660 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55671 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55672 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);
