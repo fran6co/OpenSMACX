@@ -58,7 +58,7 @@ Strings StringTable;  // 0x009B90D8
 
 // WORKAROUND(inline): stand-in for strings.h's " " literal in top_menu, the
 // one function that cannot yet afford the helper (see strings.h). The image
-// has no such object: the text is a COMDAT literal kept by popup.cpp, whose
+// has no such object: the text is a COMDAT literal kept by apopup.cpp, whose
 // merged literal binding shares this extent.
 // RECOVERY_OBJECT: v2 0x00682820 0x00682822 ?BufferJoinSpace@@3QBDB 0x0058E360
 extern const char BufferJoinSpace[] = " ";
@@ -216,7 +216,7 @@ Label Labels;                                       // 0x009B90F8
 /*
 Purpose: Shutdown or reset the labels global variable.
 // ORIGINAL: 0x006169D0 ?labels_shutdown@@YAXXZ 0x006169D0-0x006169F7 BYTE_EXACT
-// body      src/jackal/string_table.cpp
+// body      src/jackal/strings.cpp
 // size      39 bytes
 // prototype
 // callers   4   call targets   1

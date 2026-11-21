@@ -63,13 +63,13 @@ class DDInit { public:
   // jackal_close runs it on the global object below.
   void teardown();            // 0x00635750, defined in ddinit.cpp
 
-  // 0x006357D0, initially homed in win.cpp; now owned in ddinit.cpp. Locks
+  // 0x006357D0, initially homed in window.cpp; now owned in ddinit.cpp. Locks
   // `locked_surface_` and
   // caches the descriptor's lpSurface in `locked_bits_` and its lPitch in
   // `pitch_`, returning the bits pointer it already holds on a second call.
   LPVOID lock_surface();      // 0x006357D0, defined in ddinit.cpp
 
-  // 0x00635840, initially homed in win.cpp; now owned in ddinit.cpp. Unlocks
+  // 0x00635840, initially homed in window.cpp; now owned in ddinit.cpp. Unlocks
   // `locked_surface_` and
   // clears `locked_bits_` - the lock half of the pair `teardown` runs, as its
   // own entry point.

@@ -225,7 +225,7 @@ WHAT GOT IT HERE, since four of the five were wrong in the first draft:
   * ONE `refused` variable, not two `if`s and not `||`. See the note at the
     statement itself - the three read the same in C and produce three
     different block layouts.
-  * `Popup::alloc` is a real source-owned symbol in `src/popup.cpp`, so 0x0045F96F is
+  * `Popup::alloc` is a real source-owned symbol in `src/apopup.cpp`, so 0x0045F96F is
     `mov eax, OFFSET` with a relocation the comparison masks. Through a
     `static const` pointer variable it was `mov eax, [mem]` - a different
     opcode, which no masking can rescue.

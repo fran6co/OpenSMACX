@@ -63,7 +63,7 @@ int DestinationVehicleId = -1;
 
 
 
-// Insert in src/statuswin.cpp after the project headers; palette.cpp owns storage.
+// Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
 void __cdecl help_any();

@@ -516,7 +516,7 @@ Purpose: The interface-mode entry point: put the battle up, or take it down.
 //
 //   0x007AEC64  the interface's Buffer - MainInterfaceGlobal's own
 //       GraphicWin base subobject at front+0x444, already bound in this tree
-//       as InterfaceBuffer (interface.cpp, reports.cpp, socialwin.cpp).
+//       as InterfaceBuffer (interface.cpp, reports.cpp, socwin.cpp).
 //   0x007AECE8  that Buffer's `dib_.bmiHeader.biHeight` at Buffer+0x84, which
 //       `Buffer::init` stores NEGATIVE for a top-down DIB (see the Dib block
 //       in buffer.h) - hence this body's `neg`. slide_show (0x0045D440) and

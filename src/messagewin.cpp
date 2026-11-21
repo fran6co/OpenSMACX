@@ -65,7 +65,7 @@ Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 // RECOVERY_OBJECT: v2 0x007F9F54 0x007F9F58 ?MessageWinMenuBusy@@3HA 0x004718C0
 int MessageWinMenuBusy;  // 0x007F9F54; initial storage passed both trials.
 // The two text colours (0x0068A5A4, 0x0068A5B0) are elements of
-// interface_assets.cpp's IfaceColorTable; their identities moved there.
+// icons.cpp's IfaceColorTable; their identities moved there.
 
 // 0x004718C0. PullDown::get_selected returns a slot; the image reads that
 // slot's action ID, whose bits mean navigate (1) and remove (2). The three

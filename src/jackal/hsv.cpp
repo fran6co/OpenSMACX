@@ -245,7 +245,7 @@ Return Value: 1 when DirectXSetupA ran; 0 otherwise
 Status: Complete
 */
 // The tree's name for 0x009BC070 (base.cpp), the retry budget this body
-// decrements; base.h does not declare it, popup.cpp takes the same extern.
+// decrements; base.h does not declare it, apopup.cpp takes the same extern.
 extern int ConsoleGroupAction;
 int __cdecl cd_check() {
     int version;

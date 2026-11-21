@@ -91,7 +91,7 @@ class Strings : public Heap {
   BOOL init(size_t mem_size);
   // CORRECTED: the image's mangled name decorates an `int` return
   // (?shutdown@Strings@@QAEHXZ) and its tail is `xor eax, eax; ret`, not a
-  // bare `ret` - see string_table.cpp's marker.
+  // bare `ret` - see strings.cpp's marker.
   int shutdown();
   LPSTR put(LPCSTR input);
   LPSTR get(LPSTR address);
@@ -106,7 +106,7 @@ static_assert(sizeof(Strings) == 0x18, "Strings layout must match the legacy ABI
 
 // global
 // THE OBJECT, at 0x009B90D8 in the shipped image - REAL STORAGE, defined in
-// string_table.cpp. It was `static Strings *const StringTable =
+// strings.cpp. It was `static Strings *const StringTable =
 // (Strings *)0x009B90D8` - THE ADDRESS, NOT A VARIABLE HOLDING IT - because
 // `jackal_init_real` calls `StringTable->init(0x8000)` and the image sets the
 // receiver up as `mov ecx, 0x9b90d8`, an immediate; an `extern Strings *`
@@ -132,7 +132,7 @@ MEASURED inline void __cdecl space() {   // 005A58B0
 // net_class.cpp among them), ", " ": " ")" "(" "%" 0x00682E90-0x00682EA1
 // from up to 24 and ". " 0x006867E0 from two, and each text sits at the end
 // of the .data contribution of the first unit in link order that pushes it
-// (popup.cpp, basewin.cpp, multiwin.cpp), where LINK keeps a COMDAT. Every
+// (apopup.cpp, basewin.cpp, multiwin.cpp), where LINK keeps a COMDAT. Every
 // push of these texts in the image is the source of one `strcat(dest, text)`
 // into StringTemp or another buffer, and no out-of-line copy of a
 // destination-taking helper exists (only space(), above), so the original
@@ -186,6 +186,6 @@ inline void __cdecl strcat_period(char *text) {
 // 2026-11-20: call distance 0 -> 5), so the original spent less there than
 // our source does. The image pushes the shared COMDAT 0x00682820 there
 // (MATCHING_GUIDE 2.8, "A pushed literal's address decides"), so the site is
-// a header inline. Defined in string_table.cpp, bound to the literal's
+// a header inline. Defined in strings.cpp, bound to the literal's
 // address. Cleanup: find top_menu's overspend, then use space().
 extern const char BufferJoinSpace[];

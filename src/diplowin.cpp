@@ -1096,10 +1096,10 @@ int DiploOffersDirty;
 
 // Original initialized .data and literal evidence, inspected from the pinned image.
 // DiploKnownTechColor (0x0068A5C4) is IfaceColorTable[9]; its identity moved
-// to interface_assets.cpp.
+// to icons.cpp.
 
 // draw_offers' space() calls (strings.h) push the shared " " COMDAT that the
-// linker kept from popup.cpp, its first holder in link order: every space()
+// linker kept from apopup.cpp, its first holder in link order: every space()
 // site here (0x004432F0, 0x00443349, 0x00443539, 0x004435BC) pushes
 // 0x00682820, the folded copy of this unit's ??_C literal.
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00443170
@@ -2010,7 +2010,7 @@ DiploWin::DiploWin() {}
 
 
 // Callees owned outside this TU. slide_show now has its full C++ body in
-// popup.cpp. The remaining original-address helpers retain their seed
+// apopup.cpp. The remaining original-address helpers retain their seed
 // findings until complete compiled owners replace them; these are only
 // declarations, not additional function definitions.
 void __cdecl energy_compute(int faction_id, int mode);   // 0x00445130

@@ -233,7 +233,7 @@ extern int IfaceScreenHeight;
 extern int IfaceScreenWidth;
 // load_interface samples ten colours from iface.pcx into one int[10] table at
 // 0x0068A5A0 (its walk ends `cmp reg, 0x68a5c8; jl`). Owned by
-// interface_assets.cpp; the names below are its elements.
+// icons.cpp; the names below are its elements.
 extern int IfaceColorTable[10];
 // WORKAROUND(decl): the other former per-cell declarations stay declared but
 // unreferenced (the macros below shadow them), here and in messagewin.h and

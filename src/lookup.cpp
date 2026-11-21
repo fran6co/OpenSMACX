@@ -26,7 +26,7 @@
 #include "base.h"
 #include "map.h"
 
-// Shared punctuation storage remains owned by socialwin.cpp.
+// Shared punctuation storage remains owned by socwin.cpp.
 
 // Recovery names for two distinct writable star strings. The original calls
 // in say_weapon and say_armor address separate two-byte strings; this does

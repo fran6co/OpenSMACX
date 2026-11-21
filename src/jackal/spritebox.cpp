@@ -399,7 +399,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
 // Historical seed finding: old body was only a forwarding seam, not product behavior
 // Historical seed finding: current implementation preserves partial state on add failures: pending sprite/label/metadata stores occur before add and no rollback occurs
 // Historical seed finding: null sprite returns 3; either list insertion failure returns 4
-// TRIED: popup.cpp's `pops()` calls it BY NAME so it emits the image's `call rel32`. The sprite-list insertion (0x00402550, SpriteStruct::add) is unhomed, so the call goes through the original's address; its receiver is the sprite list this class embeds at 0x24, which is why the member has to be real for the receiver to exist at all.
+// TRIED: apopup.cpp's `pops()` calls it BY NAME so it emits the image's `call rel32`. The sprite-list insertion (0x00402550, SpriteStruct::add) is unhomed, so the call goes through the original's address; its receiver is the sprite list this class embeds at 0x24, which is why the member has to be real for the receiver to exist at all.
 int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
     if (row_sprite == 0) return 3;
     SpriteList *const list = &list_;
@@ -645,7 +645,7 @@ Purpose: A left press on a sprite box runs the hit test over its Spot table
 // indirect  0x0061117D 0x00611196
 //
 // PROMOTED out of the archived verification unit for this address. The import thunk
-// 0x00669314 is PostMessageA (win.cpp: on_sys_key landed the same call by
+// 0x00669314 is PostMessageA (window.cpp: on_sys_key landed the same call by
 // name), and 0x009B7B28 is HandleMain; both compile to the same indirect
 // forms the image emits.
 // keeps it live in a register where the image re-reads [this-0x20] for the

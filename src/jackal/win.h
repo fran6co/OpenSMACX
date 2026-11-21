@@ -119,21 +119,21 @@ class Win : public AutoSound {
   // is a free function (both member spellings were measured and
   // refuted), and it reads `iFlags_` the way the image does.
   friend void __cdecl add_parent(Win *);
-  // Homed into win.cpp 2026-08-25. It walks a window's children and
+  // Homed into window.cpp 2026-08-25. It walks a window's children and
   // reads the same private fields the class's own z-order code does;
   // the image treats it as part of Win even though it is not a member.
   friend void __cdecl recurse_zorder(Win *window);
   // The original recursive hit-test is likewise a free Win-tree helper;
   // it reads this same window layout and follows its child hierarchy.
   friend Win *__cdecl get_mouse_window_recurse(Win *window, int *x, int *y);
-  // Homed into win.cpp 2026-09-06. Walks the parent chain accumulating each
+  // Homed into window.cpp 2026-09-06. Walks the parent chain accumulating each
   // window's client + outer origin into the caller's pair; reads the same
   // private fields the class's own coordinate converters do.
   friend void __cdecl add_ancestor_origin(int *x, int *y, Win *window);
-  // 0x005ED490, homed into win.cpp 2026-09-06. The exact mirror of the one
+  // 0x005ED490, homed into window.cpp 2026-09-06. The exact mirror of the one
   // above: every add is a subtract, the walk and the correction identical.
   friend void __cdecl remove_ancestor_origin(int *x, int *y, Win *window);
-  // The window class's WM_SYSKEY router, homed into win.cpp. It reads
+  // The window class's WM_SYSKEY router, homed into window.cpp. It reads
   // poWinBase_, iSomeFlag_ and win_parent_ off whichever window it
   // resolves as active; the image treats it as part of Win even though
   // its receiver is an HWND, not a `this`.
@@ -233,7 +233,7 @@ class Win : public AutoSound {
   // 0x005EBD80, a pending_bodies forwarder.
   int init(int x, int y, int width, int height, LPSTR caption, int flags, Win * parent, Menu * menu, BorderSizing * border);
 
-  // 0x005F4D90, homed into win.cpp 2026-09-06. Installs the window this one
+  // 0x005F4D90, homed into window.cpp 2026-09-06. Installs the window this one
   // treats as its base display window: resizes the incoming window to the
   // current base's outer rectangle when the two disagree, records it in
   // poWinBase_, re-walks the root windows and repaints. The argument is the
@@ -241,34 +241,34 @@ class Win : public AutoSound {
   // reads - `Win` is a friend of `Buffer`, which is what makes it legal here.
   int set_base_window(GraphicWin *window);
 
-  // 0x005EE4A0, homed into win.cpp 2026-09-06. The same gates as
+  // 0x005EE4A0, homed into window.cpp 2026-09-06. The same gates as
   // send_wheel_delta (slot 77), one value straight through slot 15 or slot 30
   // with no division in front of it.
   void send_to_window(int value, int which);
 
-  // 0x005EE460, homed into win.cpp 2026-09-06. Publishes `this` as
+  // 0x005EE460, homed into window.cpp 2026-09-06. Publishes `this` as
   // WinCallbackWindow, runs the field_404_ hook, raises slot 14, then offers
   // the contextual Sound receiver at val_6_ its status/play pair.
   void publish_callback_window();
 
-  // 0x005EE4D0, homed into win.cpp 2026-09-06. The shared dispatcher shape -
+  // 0x005EE4D0, homed into window.cpp 2026-09-06. The shared dispatcher shape -
   // input gates, publish WinCallbackWindow, run mouse_move_hook_, raise slot
   // 17 (slot 31 when the third argument is set), then notify the Sound-view
   // receiver at val_7_ or val_19_ through Sound slots 23/7.
   void dispatch_17(int a, int b, int alternate);
 
-  // 0x005EE570 / 0x005EE610, homed into win.cpp 2026-09-06. The same
+  // 0x005EE570 / 0x005EE610, homed into window.cpp 2026-09-06. The same
   // dispatcher shape around slot 28 (field_40C_ hook, Sound receivers
   // val_17_ / val_26_) and slot 29 (field_410_ hook, val_18_ / val_27_).
   void dispatch_28(int a, int b, int alternate);
   void dispatch_29(int a, int b, int alternate);
 
-  // 0x005EE6B0, homed into win.cpp 2026-09-06. The same shape around slot 19
+  // 0x005EE6B0, homed into window.cpp 2026-09-06. The same shape around slot 19
   // (field_414_ hook, Sound receivers AutoSound+0x20 / val_20_). The first
   // val_8_ is the typed Sound interface view of the first word.
   void dispatch_19(int a, int b, int alternate);
 
-  // 0x005EE810 / 0x005EE8B0, homed into win.cpp 2026-09-06. The same shape
+  // 0x005EE810 / 0x005EE8B0, homed into window.cpp 2026-09-06. The same shape
   // around slot 21 (field_41C_ hook, Sound val_10_ / val_22_)
   // and slot 22 (field_420_ hook, Sound val_11_ / val_23_).
   void dispatch_21(int a, int b, int alternate);
@@ -329,7 +329,7 @@ class Win : public AutoSound {
   // `ret 4` - it takes no vbase flag - so a direct call to it is reachable,
   // unlike RadioButton's. An empty inline body compiles every call away,
   // which is why `??_GWin` emitted `call dword ptr [...]` through a seam
-  // where the image emits `call rel32`. Body homed in `win.cpp`.
+  // where the image emits `call rel32`. Body homed in `window.cpp`.
   ~Win();
   // Set only visibility state; unlike show(), no callbacks or z-order work.
   void mark_visible() { iSomeFlag_ |= 1U; }
@@ -798,7 +798,7 @@ class Win : public AutoSound {
   virtual void on_nc_paint(RECT *area, int flags);  // slot 74  0x005F5810
   virtual int on_nc_hittest(int x, int y);  // slot 75  0x005F5AD0
   virtual int on_query_new_palette();  // slot 76  0x005F1060
-  // slot 77  0x005F62D0. RECOVERED 2026-09-06 and homed into win.cpp as
+  // slot 77  0x005F62D0. RECOVERED 2026-09-06 and homed into window.cpp as
   // `send_wheel_delta`, which replaces the empty placeholder that stood here:
   // the slot divides the packed `short` by 120 - WHEEL_DELTA - and forwards
   // the notch count through slot 15 / slot 30, behind the class's usual
@@ -838,7 +838,7 @@ class Win : public AutoSound {
   // `mov ecx, [esp+0x10]`, where a char parameter compiles `movsx ecx,
   // byte ptr`. Measured on 0x005F1660.
   // NOT a member, and the parameter names below are the proof. Declared
-  // here only until the free form lands; see win.cpp.
+  // here only until the free form lands; see window.cpp.
   void UNK7(int x, int y, int width, int height);
   // STATIC, and the receiver was the catalogue's invention. `QAG` is a
   // __stdcall member, whose `this` is a STACK parameter at [esp+4] - and
@@ -955,9 +955,9 @@ int __cdecl in_box(
     int x, int y, int left, int top, int width, int height);
 // BODY HERE as `inline`: the image keeps one out-of-line copy in
 // win.obj's COMDAT tail (0x005F8670) among the compiler-generated deleting
-// destructors, calls it once (0x005EDC8D) and expands it elsewhere, in win.cpp
+// destructors, calls it once (0x005EDC8D) and expands it elsewhere, in window.cpp
 // and in other units (scroll_hide at 0x0045EA97). The `// ORIGINAL:` marker
-// stays in win.cpp.
+// stays in window.cpp.
 inline void __cdecl offset_rect(RECT *rect, int dx, int dy) {
     rect->left += dx;
     rect->right += dx;
@@ -1251,7 +1251,7 @@ void __cdecl recurse_zorder(Win *window);
 // 0x005F6AB0. The tree walk `get_mouse_window` delegates to once it has a
 // subtree and a position in that subtree's coordinates.
 Win *__cdecl get_mouse_window_recurse(Win *window, int *x, int *y);
-// 0x0063C4E0, homed into win.cpp.
+// 0x0063C4E0, homed into window.cpp.
 // 0x009B7B3C. Cleared on every WM_MOUSEMOVE and read by
 // `Win::update_cursor`, which is the only other function that touches it.
 extern int WinCursorMoved;
@@ -1312,7 +1312,7 @@ extern RECT DirectDrawClipRect;        // 0x009BC2D0
 // The four handlers declared above that are still original bodies - hide is
 // 390 bytes, on_mouse_move 155, on_nc_hittest 294 and release_modal 167. Each
 // is reached by a direct `call rel32` from a derived window, so the class has
-// to name them; each is defined at the end of win.cpp as a forwarder through
+// to name them; each is defined at the end of window.cpp as a forwarder through
 // one of these seams. Signatures are the mangled names:
 //   ?hide@Win@@QAEXXZ           void()
 //   ?on_mouse_move@Win@@QAEXHHIH@Z  void(int, int, unsigned int, int)
@@ -1320,7 +1320,7 @@ extern RECT DirectDrawClipRect;        // 0x009BC2D0
 //   ?release_modal@Win@@QAEXXZ  void()
 
 // 0x005EFD00, 27 bytes - refreshes `WinScreenWidth`/`WinScreenHeight` from
-// `GetSystemMetrics`. Defined in win.cpp as part of the inferred Win contribution;
+// `GetSystemMetrics`. Defined in window.cpp as part of the inferred Win contribution;
 // the body was promoted intact from its previous recovery home.
 int __cdecl DDInitRefreshScreenMetrics();
 
@@ -1350,11 +1350,11 @@ int __cdecl cd_check();
 // From that it concluded the `reinterpret_cast<int>(this)` at the use
 // sites was LOAD-BEARING debt the ratchet had to keep. Measured 2026-08-25
 // and REFUTED: the casts were not load-bearing, the BINDING was. Given
-// real storage - `extern Win *WinCallbackWindow;` defined in win.cpp -
+// real storage - `extern Win *WinCallbackWindow;` defined in window.cpp -
 // all three take `this` with no cast at all, and show_maximize
 // (0x005EDF00) and maximize (0x005EDE60) both stay BYTE_EXACT.
 // Only two spellings were ever compared, and neither was the honest one.
-// Same lever as clear_bubble_text; see its LEVER in win.cpp.
+// Same lever as clear_bubble_text; see its LEVER in window.cpp.
 // `int *const`, for the same reason g_GetDC above carries that type: a
 // fixed-address binding folds to its immediate only in this spelling. As
 // `void **const` it compiled `mov eax, dword ptr [0]` in Win::redraw - the
@@ -1373,7 +1373,7 @@ void __cdecl do_all_sounds();
 // Source-owned original helper; identity and behavior evidence are in its TU.
 void __cdecl flip_active_bubble_text();
 
-// Original window message adapters; source-owned mappings and evidence in win.cpp.
+// Original window message adapters; source-owned mappings and evidence in window.cpp.
 LRESULT __cdecl win_window_pos_changing(HWND hwnd, LPARAM parameter);
 LRESULT __cdecl win_window_pos_changed(HWND hwnd, LPARAM parameter);
 void __cdecl win_window_sized(HWND hwnd, unsigned int flags, int width, int height);
@@ -1388,7 +1388,7 @@ void __cdecl win_window_moved(HWND hwnd, int x, int y);
 void __cdecl win_window_nc_paint(HWND hwnd);
 
 
-// Win message-pump API and state. Original mappings and historical lessons are in win.cpp.
+// Win message-pump API and state. Original mappings and historical lessons are in window.cpp.
 /*
  * AN OBJECT, NOT A `uint32_t *` TO A FIXED ADDRESS. The pointer form costs a
  * load the image does not perform: `MsgStatus |= 0x3F` is

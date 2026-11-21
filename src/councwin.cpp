@@ -1377,7 +1377,7 @@ void CouncWin::on_status(int mode) {
     }
 }
 
-// The complete slide helpers are owned by popup.cpp.
+// The complete slide helpers are owned by apopup.cpp.
 
 
 
@@ -1824,7 +1824,7 @@ void CouncWin::draw_leader(int factionID) {
         badgeRect.bottom -= 0x14;
         _itoa(leader_tech_[factionID], number, 10);
         strcat(StringTemp, number);
-        // space()'s " " is the shared COMDAT literal popup.cpp keeps
+        // space()'s " " is the shared COMDAT literal apopup.cpp keeps
         // (strings.h); the image pushes 0x00682820 here (0x004263B5).
         // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00425DB0
         space();

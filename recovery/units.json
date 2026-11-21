@@ -241,7 +241,7 @@
       "name": "QuayleWin",
       "start": "0x00495170",
       "end_exclusive": "0x004968FB",
-      "recovered_tu": "src/quaylewin.cpp",
+      "recovered_tu": "src/quayle.cpp",
       "reason": "Inferred complete QuayleWin and local entry-helper core, including startup/finalization, both deleting entries, and the mapped quayle entry point.",
       "evidence": [
         "Whole-current-home frontier reports all 15 mapped primary identities in one band, zero foreign mapped identities, and zero nonpadding gaps.",
@@ -411,12 +411,12 @@
       "name": "DatalinkEntries",
       "start": "0x00590500",
       "end_exclusive": "0x00590E90",
-      "recovered_tu": "src/datalink_entries.cpp",
+      "recovered_tu": "src/lookup.cpp",
       "reason": "Inferred complete known entry-formatting/callback/selection contribution. The startup callback, ten formatters, callback-table construction/dispatch and selection queue form one continuous original neighborhood with direct table-target relationships. Historical object boundaries and table capacity remain unproved.",
       "evidence": [
         "Fresh source/image audit accounts for all 20 mapped primary identities in this band and only NOP/INT3 bytes between their complete primary spans.",
         "Original identities, complete secondary spans, historical claims and useful findings remain in source; primary code closure does not establish associated data, generated entries, runtime behavior or historical TU boundaries.",
-        "The callback-table constructor directly installs the ten say_* formatters at0x590510..0x590C14; these functions account for the previously unexplained gap between its0x590500 CRT wrapper and0x590C20 constructor. The original callback table, formatter storage and selection methods are reunited in datalink_entries.cpp."
+        "The callback-table constructor directly installs the ten say_* formatters at0x590510..0x590C14; these functions account for the previously unexplained gap between its0x590500 CRT wrapper and0x590C20 constructor. The original callback table, formatter storage and selection methods are reunited in lookup.cpp."
       ]
     },
     {
@@ -578,7 +578,7 @@
       "name": "StringTableLabels",
       "start": "0x006168A0",
       "end_exclusive": "0x00616A93",
-      "recovered_tu": "src/jackal/string_table.cpp",
+      "recovered_tu": "src/jackal/strings.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "Eight Strings/StringTable primary identities and the two Labels lifecycle methods form this compact core, between the Time and Caviar contributions; every raw IDA start is already mapped and primary gaps are original NOP/INT3 padding.",
@@ -590,7 +590,7 @@
       "name": "FameWinHallOfFame",
       "start": "0x004483D0",
       "end_exclusive": "0x0044B33B",
-      "recovered_tu": "src/famewin.cpp",
+      "recovered_tu": "src/hallfame.cpp",
       "reason": "Inferred complete known contribution core with a corresponding recovered CPP. Compiling placeholders or mismatched bodies remain eligible for source correspondence; this is not proven historical TU membership or byte-exact acceptance.",
       "evidence": [
         "The complete known 20-entry module includes FameWin startup/shutdown, lifecycle, UI operations, hall_of_fame, clear_hall_of_fame and hall file I/O. The cleanup entry44AF70 is between the existing hall_of_fame and hall-save/load operations.",
@@ -683,7 +683,7 @@
       "name": "InterfaceAssets",
       "start": "0x0044CC20",
       "end_exclusive": "0x004562C0",
-      "recovered_tu": "src/interface_assets.cpp",
+      "recovered_tu": "src/icons.cpp",
       "reason": "Inferred shared asset-loader contribution core: original startup object operations and resource-loading code form a coherent recovered ownership group. The descriptive source filename and address band do not prove historical object boundaries.",
       "evidence": [
         "The startup/loader portion contains601 primary mappings:288 startup initializers,288 cleanup identities and25 ordinary functions/constructor. Complete source lookup finds all known mapped identities in the band; interstitial spans were independently classified as original NOP padding. Detached EH spans remain attached to their original mappings.",
@@ -710,7 +710,7 @@
       "name": "VehicleRender",
       "start": "0x004BF6E0",
       "end_exclusive": "0x004C3896",
-      "recovered_tu": "src/vehicle_render.cpp",
+      "recovered_tu": "src/vehdraw.cpp",
       "reason": "Inferred vehicle-rendering contribution core: both renderer globals and their four lifetime entries, sixteen known renderer bodies, and one explicitly unbound return identity. Original historical object boundaries and filename remain unproved.",
       "evidence": [
         "Pinned CRT slots 0x006825FC and 0x00682600 initialize the Caviar renderer and scratch Buffer in that order. Their consumers, renderer state, helpers and ordinary functions are homed together; Caviar class methods and asset loaders remain external providers.",
@@ -794,7 +794,7 @@
         "The 160 existing Buffer.cpp identities remain, with complete copy_mask and parameterless get_data mappings moved from the retired src/buffer_mask.cpp, StringList::current_text moved with its mapping from src/stringstruct.cpp as a Buffer text-writer provider, and three mask scratch object bindings retained beside copy_mask. StringList declarations and its other methods remain in src/jackal/stringstruct.h/stringstruct.cpp.",
         "Pinned-band accounting includes associated switch data: text_width targets 0x005DCA04..0x005DCA20 and selector bytes 0x005DCA20..0x005DCA7A; write_multi_font_raw_l targets 0x005DCE24..0x005DCE40 and selector bytes 0x005DCE40..0x005DCE9A; find_line_break_l targets 0x005DC70C..0x005DC728 and selector bytes 0x005DC728..0x005DC782.",
         "Nine mapped cold spans remain attached to their original Buffer primaries: constructor 0x00662B50..0x00662B68, destructor 0x00662B68..0x00662B80, helper 0x00662B80..0x00662B92, load_tga 0x00662B92..0x00662BA7, load_bmp 0x00662BA7..0x00662BBC, load_pcx 0x00662BBC..0x00662BD1, sub_5d7f20 0x00662BD1..0x00662BFC, write_pcx 0x00662BFC..0x00662C11, and get_pcx_dimensions 0x00662C11..0x00662C26.",
-        "The band begins immediately after GraphicWin\u2019s final mapped adjusting entry at 0x005D716B and ends at the Buffer lifetime finalizer 0x005E37D0..0x005E37DA. Other associated Buffer lifetimes remain with their mapped owners: special_texts_[10] and shared_sprite_ use guard 0x009B37CC (bits 1 and 2); ordinary g_BUFFER at 0x009B6080 uses initializer/finalizer 0x005E37B0..0x005E37C6 / 0x005E37D0..0x005E37DA without a guard. The separate g_VEHDRAW_BUFFER lifetime remains in vehicle_render.cpp.",
+        "The band begins immediately after GraphicWin\u2019s final mapped adjusting entry at 0x005D716B and ends at the Buffer lifetime finalizer 0x005E37D0..0x005E37DA. Other associated Buffer lifetimes remain with their mapped owners: special_texts_[10] and shared_sprite_ use guard 0x009B37CC (bits 1 and 2); ordinary g_BUFFER at 0x009B6080 uses initializer/finalizer 0x005E37B0..0x005E37C6 / 0x005E37D0..0x005E37DA without a guard. The separate g_VEHDRAW_BUFFER lifetime remains in vehdraw.cpp.",
         "Pinned image review accounts for the remaining band gaps as NOP/INT3 padding except two unassigned hotpatch-style mov edi,edi pairs at 0x005DC70A..0x005DC70C and 0x005DCA02..0x005DCA04; neither pair is claimed as padding or given an identity.",
         "Source correspondence is inferred from the current complete census, implementation/data dependencies and pinned span accounting. It is not proof of historical object membership, linked retained selection, runtime correctness or an original TU filename; subsequent native qualification and byte restoration remain required."
       ]
@@ -816,7 +816,7 @@
       "name": "WinCore",
       "start": "0x005EB350",
       "end_exclusive": "0x005F862E",
-      "recovered_tu": "src/jackal/win.cpp",
+      "recovered_tu": "src/jackal/window.cpp",
       "reason": "Inferred compact Win-centered contribution candidate from all configured source mappings and pinned span/data accounting; it is not a proved historical object boundary or original filename.",
       "evidence": [
         "The complete configured-source census shows 191 identities in this primary band and every one is currently mapped in src/win.cpp. The band begins with the four Win drawing/screen Buffer lifetime callbacks and ends with Win scalar deleting entry 0x005F8610..0x005F862E.",
@@ -834,11 +834,11 @@
       "recovered_tu": "src/jackal/ddinit.cpp",
       "reason": "Inferred DirectDraw device contribution: nine mapped primaries and the five target/selector pairs of report_error occupy this compact band. This is a source ownership decision, not proof of a historical filename or complete original object boundary.",
       "evidence": [
-        "The nine original identities, complete declared spans and historical claims move intact from win.cpp. DDInit::init retains its detached cold span 0x00663870..0x00663885, and report_error retains all ten associated switch-data spans.",
+        "The nine original identities, complete declared spans and historical claims move intact from window.cpp. DDInit::init retains its detached cold span 0x00663870..0x00663885, and report_error retains all ten associated switch-data spans.",
         "Pinned disassembly confirms half-open startup end 0x00635441 and report_error end 0x00635F0B. All observed gaps are NOP padding except the three-byte LEA at 0x00636121..0x00636124 between selector and target tables, which remains unassigned/alignment-like and gains no padding exemption. No function range is extended to absorb gaps.",
         "The real WinDisplayInit object at 0x009BE618, class declaration with eight evidenced member offsets, class-name storage at 0x00697F3C and compiler-owned lifetime mappings move together. pitch remains untouched by the constructor.",
         "DDInit depends on application-owned Win screen storage and stays in the application target with the existing Win compiler profile. Metrics helper 0x005EFD00 and cd_check remain in Win.",
-        "Pinned CRT entries place the Win drawing/screen initializers before DDInit. Register the extracted source after win.cpp, then verify the actual physical linked order. Source/CMake order alone is not a full startup-order or game-acceptance proof."
+        "Pinned CRT entries place the Win drawing/screen initializers before DDInit. Register the extracted source after window.cpp, then verify the actual physical linked order. Source/CMake order alone is not a full startup-order or game-acceptance proof."
       ]
     },
     {

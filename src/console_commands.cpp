@@ -5066,7 +5066,7 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
 }
 
 
-// WORKAROUND(inline): popup.cpp's popup_set_write_check_bit (0x0051DCC0) body,
+// WORKAROUND(inline): apopup.cpp's popup_set_write_check_bit (0x0051DCC0) body,
 // visible here so editor_edit_veh expands it as the image does: each flag test
 // lands in one frame temporary (the parameter copy) before the set/clear branch
 // (0x004DDABD..0x004DDBFD).

@@ -144,7 +144,7 @@ Caviar g_VEHDRAW_CAVIAR;
 // Vehicle-rendering scratch Buffer: CRT slot 0x00682600 selects startup
 // 0x004BF710 and registered cleanup 0x004BF730. Its 0x588-byte extent ends
 // at 0x008CC820, the independently mapped VehDrawTurnVehicle state.
-// Interface PCX, array and popup buffers are owned by interface_assets.cpp;
+// Interface PCX, array and popup buffers are owned by icons.cpp;
 // their separate lifetimes do not establish this unit's complete CRT order.
 // RECOVERY_OBJECT: v1 0x008CC298 ?g_VEHDRAW_BUFFER@@3VBuffer@@A
 Buffer g_VEHDRAW_BUFFER;  // 0x008CC298

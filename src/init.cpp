@@ -4300,7 +4300,7 @@ Purpose: Tear the desktop down at the end of each main-loop pass.
 // calls     0x00408710 0x0043C1A0 0x004710E0 0x004B9F80 0x005D4E40
 // LEVER: byte-exact on promotion. The fixed windows are REAL OBJECTS now
 //   (TutWinDesWindow, TutWinBaseWindow in their domain .cpps; ConsoleStatusWin
-//   in statuswin.cpp; MainInterfaceGlobal in mapwin.cpp for TutWinIfaceWindow)
+//   in statwin.cpp; MainInterfaceGlobal in mapwin.cpp for TutWinIfaceWindow)
 //   and still fold each receiver to `mov ecx, imm32`, the displacement
 //   relocated; `Win::hide` is qualified to keep the slot-2 virtual a direct
 //   tail `jmp`, and `GraphicWin::close` on the WorldWin and on MultiWindow's

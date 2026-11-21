@@ -7844,7 +7844,7 @@ void Sprite::fill_scaling_table() {
 
 // SpriteList's entry virtuals close this unit: 0x005EB29F and 0x005EB32F keep
 // the 16-byte phase of Sprite::create_blank .. fill_scaling_table
-// (0x005EAAFF..0x005EB20F, all at xxxF) and win.cpp starts aligned at
+// (0x005EAAFF..0x005EB20F, all at xxxF) and window.cpp starts aligned at
 // 0x005EB350, so they are part of sprite.cpp's own contribution.
 
 // ORIGINAL: 0x005EB29F ?fill_entry@SpriteList@@QAEHPAUSpriteStruct@@@Z 0x005EB29F-0x005EB320 FILE BYTE_EXACT

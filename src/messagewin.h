@@ -21,7 +21,7 @@
 #include "listbox.h"
 #include "stringbox.h"
 
-// Elements of load_interface's iface.pcx colour table (interface_assets.cpp;
+// Elements of load_interface's iface.pcx colour table (icons.cpp;
 // declared in game.h).
 // WORKAROUND(decl): former cell declarations kept (shadowed by the macros) so
 // every includer keeps its declared-variable count; see game.h.

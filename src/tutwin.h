@@ -169,7 +169,7 @@ extern int TutWinClimateGate945830;
 //   which is what the object below is. Defined in basewin.cpp.
 // - 0x008A6270, the soc window, is the process-wide SocialWin (?social_select
 //   inits and closes it as one). Its ??__E at 0x004AE9B0 constructs it the
-//   same way. Defined in socialwin.cpp.
+//   same way. Defined in socwin.cpp.
 // - 0x0071F2B0, the des window, is the process-wide DesignWin (desktop_close
 //   closes it through DesignWin::close; the ??__E at 0x00432850 constructs
 //   it). Defined in deswin.cpp.

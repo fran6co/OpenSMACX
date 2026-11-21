@@ -1222,7 +1222,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);   // 0x0045D970
 extern Wave g_MENU_UP_WAVE;
 
 // ---- editor-panel bindings (the per-file convention basewin.cpp and
-// socialwin.cpp use; each folds to a bare immediate) ------------------------
+// socwin.cpp use; each folds to a bare immediate) ------------------------
 
 // The shared canvas is MainInterfaceGlobal's GraphicWin Buffer subobject;
 // restore_clip() uses that Buffer's own rect2_, not MainInterface's panel rect2_.

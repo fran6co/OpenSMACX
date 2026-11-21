@@ -461,7 +461,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   // the same reason as the rest of this block: the homed Win bodies call it,
   // and its own body is still an artifact. `Win::redraw_nc_buffer` and the
   // caption-button painters are the callers.
-  // Declared 2026-08-25 for get_mouse_window_recurse, homed into win.cpp:
+  // Declared 2026-08-25 for get_mouse_window_recurse, homed into window.cpp:
   // its pixel-precise hit test reads one pixel from each of a window's
   // four render buffers and compares it against the transparent key.
   // The body is not recovered yet - this is the declaration only.

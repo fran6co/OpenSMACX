@@ -31,7 +31,7 @@
 // storage and Strings implementation remain owned by strings.cpp.
 
 // The shared space 0x00682820 is strings.h's space() literal.
-// Canonical RECOVERY_LITERAL anchors now live in datalink_entries.cpp.
+// Canonical RECOVERY_LITERAL anchors now live in lookup.cpp.
 // Their bindings remain facts; source regrouping does not prove the
 // original translation-unit home. Unaffected formatters independently
 // corroborate all three starts: 26 original pushes across eight owners,

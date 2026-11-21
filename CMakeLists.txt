@@ -157,7 +157,7 @@ set(OPENSMACX_SOURCES
     src/graphicwin_events.cpp
     src/graphicwin.cpp
     src/stdafx.cpp
-    src/popup.cpp
+    src/apopup.cpp
     src/basebutton.cpp
     src/win.cpp
     src/alphasave.cpp
@@ -173,9 +173,9 @@ set(OPENSMACX_SOURCES
     src/diplopop.cpp
     src/diplowin.cpp
     src/fx.cpp
-    src/famewin.cpp
+    src/hallfame.cpp
     src/help.cpp
-    src/interface_assets.cpp
+    src/icons.cpp
     src/infowin.cpp
     src/interface.cpp
     src/interlude.cpp
@@ -194,15 +194,15 @@ set(OPENSMACX_SOURCES
     src/popup_wrappers.cpp
     src/prefwin.cpp
     src/prodpicker.cpp
-    src/quaylewin.cpp
+    src/quayle.cpp
     src/reports.cpp
     src/setupwin.cpp
-    src/socialwin.cpp
+    src/socwin.cpp
     src/checkbutton.cpp
-    src/statuswin.cpp
+    src/statwin.cpp
     src/tutor.cpp
     src/uv2player.cpp
-    src/vehicle_render.cpp
+    src/vehdraw.cpp
     src/worldwin.cpp
     src/node.cpp
     src/sounddevice.cpp
@@ -221,13 +221,13 @@ set(OPENSMACX_SOURCES
     src/council.cpp
     src/daemon.cpp
     src/faction.cpp
-    src/font_queue.cpp
+    src/draw.cpp
     src/faction_treaty.cpp
     src/enemy.cpp
     src/veh.cpp
     src/init.cpp
     src/lock.cpp
-    src/datalink_entries.cpp
+    src/lookup.cpp
     src/map_grid.cpp
     src/scale_adjustment.cpp
     src/application_math.cpp
@@ -321,7 +321,7 @@ add_subdirectory(src/uv)
 # ebp frame in the image (the per-function optimize("y", off) regions that
 # stood in for this are gone).
 set_source_files_properties(
-    src/credits.cpp src/font_queue.cpp src/alphanet_records.cpp
+    src/credits.cpp src/draw.cpp src/alphanet_records.cpp
     src/stringbox.cpp src/checkbutton.cpp src/main.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The Midi, device-wrapper and sound-loader bodies also retain frame-based
@@ -334,7 +334,7 @@ set_source_files_properties(
 set_source_files_properties(
     src/datalink.cpp
     src/help.cpp
-    src/datalink_entries.cpp
+    src/lookup.cpp
     src/interface.cpp
     src/console.cpp
     src/console_commands.cpp
@@ -379,7 +379,7 @@ set_source_files_properties(
     src/orders.cpp
     src/battle.cpp
     src/veh_stack.cpp
-    src/vehicle_render.cpp
+    src/vehdraw.cpp
     src/veh_queries.cpp
     src/enemy.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -398,7 +398,7 @@ set_source_files_properties(
     src/control.cpp
     src/setup.cpp
     src/colortables.cpp
-    src/interface_assets.cpp
+    src/icons.cpp
     src/game_calendar.cpp
     src/netwin.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -406,7 +406,7 @@ set_source_files_properties(
 # Keep all other compiler and measurement policies unchanged.
 set_source_files_properties(
     src/reports.cpp
-    src/statuswin.cpp
+    src/statwin.cpp
     src/prodpicker.cpp
     src/amenu.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -420,7 +420,7 @@ set_source_files_properties(
 # Keep the application Popup on its measured frame-based profile while the
 # generic modal API remains on the default frameless profile.
 set_source_files_properties(
-    src/popup.cpp
+    src/apopup.cpp
     src/popup_wrappers.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based contexts for the PopMenu and SquareLock
@@ -436,7 +436,7 @@ set_source_files_properties(src/string_formatting.cpp PROPERTIES COMPILE_OPTIONS
 set_source_files_properties(
     src/infowin.cpp
     src/alphasave.cpp
-    src/famewin.cpp
+    src/hallfame.cpp
     src/messagewin.cpp
     src/setupwin.cpp
     src/path.cpp
@@ -452,7 +452,7 @@ set_source_files_properties(
     src/replaywin.cpp
     src/multidebug.cpp
     src/newtechwin.cpp
-    src/quaylewin.cpp
+    src/quayle.cpp
     src/battlewin.cpp
     src/lock.cpp
     src/monument.cpp
@@ -477,7 +477,7 @@ set_source_files_properties(
     src/base_build.cpp
     src/score.cpp
     src/multiwin.cpp
-    src/socialwin.cpp
+    src/socwin.cpp
     src/tech.cpp
     src/uv2player.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -510,14 +510,14 @@ set_property(SOURCE
     src/netmsg.cpp
     src/reports.cpp
     src/console.cpp
-    src/statuswin.cpp
+    src/statwin.cpp
     src/credits.cpp
     src/game.cpp
     src/control.cpp
     src/setup.cpp
     src/colortables.cpp
     src/game_calendar.cpp
-    src/interface_assets.cpp
+    src/icons.cpp
     src/interface.cpp
     src/map.cpp
     src/map_grid.cpp
@@ -536,8 +536,8 @@ set_property(SOURCE
     src/infowin.cpp
     src/messagewin.cpp
     src/netwin.cpp
-    src/socialwin.cpp
-    src/vehicle_render.cpp
+    src/socwin.cpp
+    src/vehdraw.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # Keep these measured frame-based helper owners on their explicit source profile.
 set_source_files_properties(
@@ -609,7 +609,7 @@ target_compile_options(OpenSMACX PRIVATE "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo
 # comment cited as precedent turned out to be redundant with this line, so
 # the precedent was one entry that did nothing.
 # `ddraw` carries `DirectDrawCreate`, which `DDInit::init` names. It was a
-# `#pragma comment(lib, "ddraw.lib")` in win.cpp for the same stated reason
+# `#pragma comment(lib, "ddraw.lib")` in window.cpp for the same stated reason
 # dxguid's was in buffer.cpp - "so the dependency sits beside the code that
 # needs it" - and it belongs here for the same reason that one moved: a link
 # input is the build's business, and a pragma hides it from anyone reading

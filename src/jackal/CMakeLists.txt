@@ -23,12 +23,12 @@
 # bodies that are still out of line.
 add_library(jackal STATIC
     mem_get.cpp heap.cpp net_lists.cpp graphicwin.cpp buffer.cpp sprite.cpp
-    win.cpp pulldown.cpp win_coordinates.cpp spot.cpp menu.cpp win_input.cpp
+    window.cpp pulldown.cpp win_coordinates.cpp spot.cpp menu.cpp win_input.cpp
     timer_messages.cpp text.cpp palette.cpp mci_video.cpp filefind.cpp
     basepop.cpp dialog_style.cpp scroll.cpp basebutton.cpp flatbutton.cpp
-    stringlist.cpp dialog.cpp listbox.cpp radiobutton.cpp checkbox.cpp
+    stringlist.cpp dialog.cpp listbox.cpp radiobut.cpp checkbox.cpp
     spritebox.cpp editgroup.cpp dialogs.cpp filewin.cpp editbox.cpp time.cpp
-    string_table.cpp caviar.cpp font.cpp texture.cpp imagebutton.cpp
+    strings.cpp caviar.cpp font.cpp texture.cpp imagebutton.cpp
     random.cpp parse.cpp log.cpp polygon.cpp graphics_language.cpp
     popup_api.cpp filemap.cpp number_parsing.cpp hsv.cpp stringbox.cpp
     flic.cpp buttongroup.cpp autosound.cpp pushbutton.cpp directdraw.cpp
@@ -52,9 +52,9 @@ target_link_libraries(jackal PRIVATE caviar)
 
 # Native member-reference verification needs these owners' actual CodeView types.
 # Qualified /Z7 controls preserve their runtime code, data, EH and FPO content.
-set_property(SOURCE checkbox.cpp radiobutton.cpp filewin.cpp palette.cpp
-    string_table.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
-    ddinit.cpp filefind.cpp parse.cpp trig.cpp menu.cpp win.cpp mem_get.cpp
+set_property(SOURCE checkbox.cpp radiobut.cpp filewin.cpp palette.cpp
+    strings.cpp buffer.cpp caviar.cpp log.cpp sprite.cpp texheap.cpp
+    ddinit.cpp filefind.cpp parse.cpp trig.cpp menu.cpp window.cpp mem_get.cpp
     env_open.cpp hsv.cpp net_class.cpp net_lists.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")
 # Buffer's original hline5E1B94 and init5D77C3 call the CRT memset.

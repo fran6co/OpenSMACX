@@ -3274,7 +3274,7 @@ static Vert LandCornerUVs[12] = {
 // displacement 6860E8, so the first vertex is 6860F0, not land vertex 11.
 // The offset terminates at 0x80 (464012): exactly sixteen vertices.
 // RECOVERY_OBJECT: v2 0x006860F0 0x00686170 _EdgeMidUVs 0x004632D0
-// The coast-mask table (0x00684730) is defined by interface_assets.cpp.
+// The coast-mask table (0x00684730) is defined by icons.cpp.
 extern unsigned char CoastMaskTable[53][8];
 static const Vert EdgeMidUVs[16] = {
     {27, 27}, {0, 27}, {0, 0}, {27, 0},

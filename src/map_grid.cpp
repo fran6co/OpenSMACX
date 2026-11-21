@@ -44,7 +44,7 @@
 #include "palette.h"
 #include "crt_random_inline.h"
 
-// Existing shared punctuation: declared in string_formatting.cpp and defined in socialwin.cpp.
+// Existing shared punctuation: declared in string_formatting.cpp and defined in socwin.cpp.
 static_assert(sizeof(AltDirectionTable) == 245, "landmark direction span");
 extern const unsigned char AltTemplateArid[113];
 extern const unsigned char AltTemplateMoist[113];
@@ -1225,7 +1225,7 @@ int __cdecl goody_at(int x, int y) {
         + MapPodAverageMultiplier * (avg / 4) + MapRandSeed + 8) & 0x1F); // 0 or 1
 }
 // Pinned say_loc also references shared punctuation at0x00682E9C/0x00682E98.
-// Their canonical original bindings are beside say_vehicles in datalink_entries.cpp;
+// Their canonical original bindings are beside say_vehicles in lookup.cpp;
 // qualifying this TU's pooled copies remains a reference-restoration obligation.
 // ORIGINAL: 0x00592250 ?say_loc@@YAXPADHHHHH@Z 0x00592250-0x005923FD FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/veh.h:say_loc;src/map.h:map_loc", "Historical initial canonical-anchor owner: src/string_formatting.cpp:independently corroborated parenthesis RECOVERY_LITERAL bindings", "src/buffer.cpp:BufferJoinSpace;src/socialwin.cpp:SocialWinCommaSpaceText", "image:0x00592250-0x005923FD uses 0x00682820,0x00682E90,0x00682E9C,0x00682E98", "source:src/datalink_entries.cpp retains the unique canonical parentheses bindings; say_loc original operands at0x00682E9C/0x00682E98 still require qualification for this TUs pooled copies."], "reason": "Keep say_loc with the adjacent map-grid operations: its mapped body at 0x592250 lies between goody_at and site_radius and directly reads map location state. Its punctuation and shared literal bindings remain separately evidenced; this is current semantic source ownership, not proof of the original TU."}

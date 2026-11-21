@@ -707,7 +707,7 @@ extern PrefWin ConsolePrefWin;  // 0x008578D8
 // through the runtime slot at 0x00669328, and GraphicWin::soft_update - so it
 // is reached through a rebindable seam, exactly as ListBox reaches
 // Dialog::close.
-// THE OBJECTS, defined in console.cpp and statuswin.cpp - REAL STORAGE, not
+// THE OBJECTS, defined in console.cpp and statwin.cpp - REAL STORAGE, not
 // the `void *const` / `StatusWin *const` bindings that named terranx.exe
 // data. The image's ??__E dynamic initializers construct both at their fixed
 // addresses before WinMain (`mov ecx, 0x7ad2a0; call InfoWin::InfoWin` at

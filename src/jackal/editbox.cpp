@@ -573,7 +573,7 @@ void __cdecl EditBox::caret_callback(int edit_box_address) {
     box->redraw();
 }
 
-// 615E60. Genuine owner globals already live in win.cpp.
+// 615E60. Genuine owner globals already live in window.cpp.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00615E60 ?on_left_down@EditBox@@QAEXHH@Z 0x00615E60-0x00615EB5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00615e60.cpp", "Pinned original EditBox table66A038 and direct call/branch evidence"], "reason": "EditBox owns this table override or its direct text helper: pinned primary table66A038 slots12,17,20,21,25,26,51,64 and original direct-call receivers establish ownership. Use existing Win slot signatures without changing their order; text_position returns the EAX index consumed by callers despite the catalogue void label."}

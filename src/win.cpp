@@ -20,7 +20,7 @@
 
 // Application-region copies of JACKAL.LIB's Win. The image places these two
 // no-op virtuals in the game object around Popup (0x00406A80, 0x00406B30),
-// not in Win's library member (src/jackal/win.cpp, 0x005EB350..). The
+// not in Win's library member (src/jackal/window.cpp, 0x005EB350..). The
 // originals were header-inline COMDATs; they stay out of line in this
 // application unit until the header form is restored.
 

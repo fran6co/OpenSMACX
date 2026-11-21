@@ -150,7 +150,7 @@ tut_check2(int flag) {
 */
 
 // LEVER: `: public Popup` real inheritance, so the single call is the
-// implicit base constructor (now BYTE_EXACT, see popup.cpp) - no explicit
+// implicit base constructor (now BYTE_EXACT, see apopup.cpp) - no explicit
 // `Popup::Popup()` call needed, and (matching Popup's own fix) the trailing
 // stores use a non-volatile pointer.
 TutWin::TutWin() {
@@ -901,7 +901,7 @@ void TutWin::tour1() {
  *
  * The halving is the compiler's signed divide-by-two - `sub eax,esi; cdq;
  * sub eax,edx; sar eax,1` - so it truncates toward zero rather than flooring,
- * and the subtraction wraps. Modelled here the way win.cpp's own midpoint()
+ * and the subtraction wraps. Modelled here the way window.cpp's own midpoint()
  * models the identical idiom: unsigned arithmetic throughout, with the sign
  * bit carried back over the shift.
  */

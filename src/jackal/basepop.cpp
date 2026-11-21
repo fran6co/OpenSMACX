@@ -1333,7 +1333,7 @@ char *BasePopDefaultCancelText;  // 0x009B8D84
 // pop tables seed from. One storage, one name.
 
 // The fallout pair (basepop.h) and the two singleton slots `init_class`
-// below allocates and `pops` (popup.cpp) consumes - real storage, one name
+// below allocates and `pops` (apopup.cpp) consumes - real storage, one name
 // per address. Zero-initialised dwords in the image, as here.
 // RECOVERY_OBJECT: v1 0x009B8D00 ?BasePopFalloutGate@@3HA
 int BasePopFalloutGate;   // 0x009B8D00
@@ -1491,7 +1491,7 @@ int BasePop::set_def_file(char *text) {
 // real `Win *PopupInstanceSlotA/B` objects (basepop.h) instead of the
 // two fixed-address bindings the artifact carried - the same
 // `mov dword ptr [addr], eax` folded shape, claim re-measured BYTE_EXACT
-// after, and `pops` (popup.cpp) now reads the same storage.
+// after, and `pops` (apopup.cpp) now reads the same storage.
 Status: Complete
 */
 int __cdecl BasePop::init_class() {
@@ -1575,7 +1575,7 @@ Purpose: Destroy the popup infrastructure: close the window, then the
 
 // ORIGINAL: 0x00406AF0 sub_406af0 0x00406AF0-0x00406B16 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00406AF0 pushes the receiver, passes this+0x188 to Dialogs::~Dialogs, this+0xBA0 to Dialog::~Dialog, then this+0x188 to GraphicWin::~GraphicWin", "source:src/dialogs.h declares Dialogs with the real widget bases; src/basepop.h declares the actual typed Dialogs dialogs_ member of BasePop at +0x21D0", "HISTORICAL PRIOR MAP/COFF evidence (build-gyzprt2j): the linked map selected a naturally emitted ??_DDialogs copy at 0x0040C0D0 in factionprofilewin.cpp.obj, whose FactionProfileWin owns a Popup containing the BasePop/Dialog lifetime; this preserves former consumer provenance only and is not original-TU or current-selection proof", "HISTORICAL PRIOR physical-copy evidence: that former 48-byte COMDAT had calls at +0x0D/+0x18/+0x1F to ??1Dialogs@@UAE@XZ, ??1Dialog@@UAE@XZ, ??1GraphicWin@@UAE@XZ, corresponding to the pinned +0x188/+0xBA0 views, followed by ten padding bytes"], "reason": "Bind this compiler complete-object identity to the current source owner of the real typed Dialogs member lifetime. BasePop owns dialogs_ at +0x21D0; this source placement records current lifetime/emission ownership only. Neither the pinned binary nor this source placement identifies the historical original translation unit or current linked-selected copy."}
-// compile_context src/popup.cpp
+// compile_context src/apopup.cpp
 // kind      game
 // symbol    ??_DDialogs@@QAEXXZ
 // LEVER: same fix as leaf_004080b0_redirect above - direct calls to the named
@@ -4028,7 +4028,7 @@ void BasePop::on_redraw() {
 
 // ORIGINAL: 0x00406B20 nullsub_27 0x00406B20-0x00406B23 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x00406B20-0x00406B23 is ret 0xC, consuming three stack arguments", "source:src/basepop.h BasePop::on_adjust_button_placement has three pointer parameters and an empty body", "BasePop is the primary source binding; RECOVERY_SHARED rows in basewin.cpp and diplowin.cpp preserve distinct folded identities"], "reason": "Map the existing BasePop no-op virtual default body, preserving the shared 0x406B20 slot and the other class-specific folded owners."}
-// compile_context src/popup.cpp
+// compile_context src/apopup.cpp
 // symbol    ?on_adjust_button_placement@BasePop@@UAEXPAH00@Z
 // kind      game
 // body      src/jackal/basepop.h

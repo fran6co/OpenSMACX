@@ -41,27 +41,27 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
   void draw_item(int position, int state);
 
  public:
-  // 0x0060E220: implemented in radiobutton.cpp.
+  // 0x0060E220: implemented in radiobut.cpp.
   void on_redraw();
 
  public:
-  // 0x0060E320: implemented in radiobutton.cpp.
+  // 0x0060E320: implemented in radiobut.cpp.
   void on_mouse_move(int a1, int a2);
 
  public:
-  // 0x0060DE10: implemented in radiobutton.cpp.
+  // 0x0060DE10: implemented in radiobut.cpp.
   void on_left_down(int a1, int a2);
 
  public:
-  // 0x0060E1E0, recovered in radiobutton.cpp.
+  // 0x0060E1E0, recovered in radiobut.cpp.
   void on_left_double_click(int x_coord, int y_coord);
 
  public:
-  // 0x0060E020, the typed RadioButton body is defined in radiobutton.cpp.
+  // 0x0060E020, the typed RadioButton body is defined in radiobut.cpp.
   int on_key_down(int a) override;
 
  public:
-  // 0x0060D1F0: complete attach behavior is owned in radiobutton.cpp.
+  // 0x0060D1F0: complete attach behavior is owned in radiobut.cpp.
   int attach(GraphicWin * a1, int a2, int a3, int a4);
 
  public:
@@ -71,7 +71,7 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
   static int init_class();   // 0060E4D0
   void on_mouse_leave(int a1, int a2);
   void on_dialog_focus(int a1);
-  // 0x0060D380: complete dimensions behavior is owned in radiobutton.cpp;
+  // 0x0060D380: complete dimensions behavior is owned in radiobut.cpp;
   // Dialogs::calculate_dimensions (0x006132A0) calls it for kind 0x10.
   int calculate_dimensions();
   // The catalogue's @H@Z at 0x0060D0E0 describes VC6's hidden most-derived

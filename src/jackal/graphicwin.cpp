@@ -59,7 +59,7 @@ GraphicWinFrameDefaults GraphicWinInitDefaults;
 
 
 // ORIGINAL: 0x00404420 sub_404420 0x00404420-0x0040442B FILE BYTE_EXACT
-// compile_context src/popup.cpp
+// compile_context src/apopup.cpp
 // symbol    ?is_graphicwin@GraphicWin@@WEEE@AEPAV1@XZ
 // Compiler-owned secondary-base entry: Buffer lies at GraphicWin +0x444.
 // Original Buffer-side slot 1 at 0x00670C5C points here; this entry forwards
@@ -1643,7 +1643,7 @@ void GraphicWin::blit_palette_pattern_rows() {
 }
 
 // RECOVERY_IMPORT: v1 __imp__CallWindowProcA@20 USER32.dll name:CallWindowProcA
-// GetWindowLongA remains bound once in win.cpp; it is the shared USER32 import used by both Win and these callbacks.
+// GetWindowLongA remains bound once in window.cpp; it is the shared USER32 import used by both Win and these callbacks.
 
 // Transported shared Win-view callbacks in the inferred GraphicWin contribution.
 

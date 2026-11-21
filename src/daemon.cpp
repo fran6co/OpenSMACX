@@ -2972,7 +2972,7 @@ uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
 int GameDataPlayerCountSnapshot;
 
 // The file-backed palette defaults (0x0068A5A0..C0) are elements of
-// interface_assets.cpp's IfaceColorTable; their identities moved there.
+// icons.cpp's IfaceColorTable; their identities moved there.
 
 // Original455610..455E41. The explicit mode argument is unused. All service
 // results are ignored in the original; failed loads still proceed through

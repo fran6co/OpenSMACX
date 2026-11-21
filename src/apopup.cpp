@@ -703,7 +703,7 @@ void Popup::on_post_window_init() {
 // Scaffold preamble stripped by hand 2026-09-06: the body below is spelled
 // against the tree's own names (ExitTurnLoop, HandleMain, BasePop::fallout,
 // _stricmp, strcat) plus the four link strings named by their role at the call
-// site - see the block by that name in popup.cpp.
+// site - see the block by that name in apopup.cpp.
 
 int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
@@ -1542,7 +1542,7 @@ int Popup::on_dialog_item_back_draw(GraphicWin *a1, int, int a3, RECT *a4) {
 // The shared " " closes this unit's .data contribution (after start's last
 // literal 0x0068280C, before basewin.cpp's first 0x00682824). 43 units
 // reference it, Jackal members among them (buffer.cpp, caviar.cpp,
-// net_class.cpp), and popup.cpp is the first of them in link order: the
+// net_class.cpp), and apopup.cpp is the first of them in link order: the
 // position of a COMDAT string (the ??_C literal of a header inline, as
 // help_create_link's "$LINK<" at the end of datalink.cpp's data), which LINK
 // keeps from the first object that carries it. The literal is space()'s

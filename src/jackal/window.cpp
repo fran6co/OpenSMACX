@@ -2382,7 +2382,7 @@ void Win::on_mouse_move(int x, int y, unsigned int keys, int from_parent) {
 Purpose: Walk one root window's subtree in z-order, appending every visible
          window to the z-order array. HOMED from src/recovered/units/
          005f4ec0.cpp on 2026-08-25: it is a free function in Win's own
-         translation unit, twelve callers all live in win.cpp, and the
+         translation unit, twelve callers all live in window.cpp, and the
          pending_bodies forwarder that stood in for it jumped to the raw
          image address. It measures MISMATCH and is here for COVERAGE and
          to retire that forwarder - the divergence travels with it rather
@@ -2618,7 +2618,7 @@ tail:
 Purpose: Restore the saved screen area and union its rectangle into the
          dirty region. HOMED from src/unrecovered/005f1750.cpp on
          2026-08-25 to retire its pending_bodies forwarder; its globals are
-         win.cpp's own, renamed on the way in rather than re-imported as
+         window.cpp's own, renamed on the way in rather than re-imported as
          addresses.
 */
 // ORIGINAL: 0x005F1750 sub_5f1750 0x005F1750-0x005F1812 FILE BYTE_EXACT
@@ -5799,7 +5799,7 @@ void Win::left_down_event(int x, int y, int from_parent) {
 // reads image address 0x009B8DD4 while ScrollDefaultThickness is storage
 // this binary allocates elsewhere, so Win and Scroll disagreed at run time
 // about the same variable and no byte comparison could see it.
-// Unresolved and recorded rather than guessed: win.cpp reads it as a title
+// Unresolved and recorded rather than guessed: window.cpp reads it as a title
 // bar height, scroll.cpp as a scrollbar thickness, and NOTHING in the tree
 // writes it, so neither name is evidenced over the other.
 void Win::nonclient_to_client(RECT * rect) {
@@ -8571,7 +8571,7 @@ void Win::get_mouse_pos(int * x, int * y) {
 }
 
 // ORIGINAL: 0x005ECDC0 ?UNK2@Win@@QAEHH@Z 0x005ECDC0-0x005ECE15 FILE BYTE_EXACT
-// compile_context src/jackal/win.cpp
+// compile_context src/jackal/window.cpp
 // symbol    ?is_descendant_of@Win@@QAEHPAV1@@Z
 // notes     PAV1@, not PAVWin@@: MSVC back-references the enclosing class
 //           for a parameter of its own type.
@@ -8661,7 +8661,7 @@ Purpose: Report whether a window is anywhere below this one in the child
          tree, searching depth first. A direct child counts, and so does any
          descendant of one.
 // ORIGINAL: 0x005ECE20 ?is_descendant@Win@@QAEHPAVWin@@@Z 0x005ECE20-0x005ECE73 BYTE_EXACT
-// compile_context src/jackal/win.cpp
+// compile_context src/jackal/window.cpp
 // symbol    ?is_descendant@Win@@QAEHPAV1@@Z
 // size      83 bytes
 // prototype int (__thiscall ?is_descendant@Win@@QAEHPAVWin@@@Z)(Win* this, Win*)
@@ -9342,7 +9342,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
 /*
 Purpose: Determine whether this window and every ancestor are visible.
 // ORIGINAL: 0x005F7E90 ?is_visible@Win@@QAEHXZ 0x005F7E90-0x005F7EB6 BYTE_EXACT
-// compile_context src/jackal/win.cpp
+// compile_context src/jackal/window.cpp
 // size      38 bytes
 // prototype int (__thiscall ?is_visible@Win@@QAEHXZ)(Win* this)
 // callers   120   call targets   1

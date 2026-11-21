@@ -19,5 +19,5 @@
 // PointerList<P3Win>. Every member is defined in the header: the Windows image
 // expands them at their call sites, and its only out-of-line copies - the
 // destructor 0x005F86F0 and its deleting twin 0x005F8770 - are COMDATs that
-// win.cpp, the first user, emits.
+// window.cpp, the first user, emits.
 #include "winnodelist.h"

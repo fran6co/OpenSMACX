@@ -1165,8 +1165,8 @@ int MainInterface::on_iface_button_pressed(int) {
 // The former exclusive end 0x0045CDB1 cut into that next instruction.
 // LEVER: 2026-09-05 homed from 0045cd80.cpp, the second of the wave-4
 //   handoffs: it needs StatusWin::on_left_double_click (0x004B8990) as a real
-//   member, which statuswin.cpp now owns. `mov ecx, 0x8c5568` falls out of
-//   naming ConsoleStatusWin (console.h, real storage in statuswin.cpp) and
+//   member, which statwin.cpp now owns. `mov ecx, 0x8c5568` falls out of
+//   naming ConsoleStatusWin (console.h, real storage in statwin.cpp) and
 //   `push 0x7af50c` out of StatusWinRedrawRect1 (statuswin.h).
 // size      48 bytes
 // prototype void (__thiscall ?on_iface_left_double_click@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
@@ -1211,7 +1211,7 @@ void MainInterface::on_iface_left_double_click(int x, int y) {
 //   it fall out: `this` is the entry, iface_redraw_pending_ is entry-relative,
 //   and the unqualified redraw_complete() call is where VC6's own -0xA14 goes.
 //   Neither argument is read. ConsoleStatusWin.reset_active is the real
-//   0x004B6530, homed in statuswin.cpp.
+//   0x004B6530, homed in statwin.cpp.
 // size      47 bytes
 // prototype void (__thiscall ?on_iface_mouse_leave@MainInterface@@QAEXHH@Z)(MainInterface* this, int, int)
 // callers   0   call targets   2

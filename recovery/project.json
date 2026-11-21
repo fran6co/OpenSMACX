@@ -577,7 +577,7 @@
           "-c"
         ]
       },
-      "src/popup.cpp": {
+      "src/apopup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1267,7 +1267,7 @@
           "-c"
         ]
       },
-      "src/jackal/win.cpp": {
+      "src/jackal/window.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1321,7 +1321,7 @@
           "-c"
         ]
       },
-      "src/statuswin.cpp": {
+      "src/statwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1407,7 +1407,7 @@
           "-c"
         ]
       },
-      "src/jackal/string_table.cpp": {
+      "src/jackal/strings.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1513,7 +1513,7 @@
           "-c"
         ]
       },
-      "src/socialwin.cpp": {
+      "src/socwin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1599,7 +1599,7 @@
           "-c"
         ]
       },
-      "src/jackal/radiobutton.cpp": {
+      "src/jackal/radiobut.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2228,7 +2228,7 @@
           "-c"
         ]
       },
-      "src/datalink_entries.cpp": {
+      "src/lookup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2263,7 +2263,7 @@
           "-c"
         ]
       },
-      "src/interface_assets.cpp": {
+      "src/icons.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2318,7 +2318,7 @@
           "-c"
         ]
       },
-      "src/vehicle_render.cpp": {
+      "src/vehdraw.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2738,7 +2738,7 @@
           "-c"
         ]
       },
-      "src/famewin.cpp": {
+      "src/hallfame.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2806,7 +2806,7 @@
           "-c"
         ]
       },
-      "src/font_queue.cpp": {
+      "src/draw.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3078,7 +3078,7 @@
           "-c"
         ]
       },
-      "src/quaylewin.cpp": {
+      "src/quayle.cpp": {
         "flags": [
           "/nologo",
           "/TP",

@@ -72,7 +72,7 @@ class StatusWin {
   void UNK2();                                 // 0x004B4CD0
   void UNK3();                                 // 0x004B8DF0
   void UNK4();                                 // 0x004B9E90
-  // 0x004B4A20, 451 bytes - homed in statuswin.cpp. go_reset calls this
+  // 0x004B4A20, 451 bytes - homed in statwin.cpp. go_reset calls this
   // member twice; the typed body still has a byte-restoration obligation.
   void set_title(int title_id);
   // Native combat stores at 507D83/507EC7/50888F/508C32 use this existing member.
@@ -137,7 +137,7 @@ class StatusWin {
 // StringTemp and hands it to the text form below, which does the drawing.
 void say_orders(int veh_id);
 // 0x004B43E0 ?say_orders@@YAXPADH@Z, 1421 bytes - not recovered, forwarded in
-// statuswin.cpp so the int form can call it by name.
+// statwin.cpp so the int form can call it by name.
 void say_orders(char *text, int veh_id);
 
 // The process-wide status/layout initialization bits at original 0x00939ED8.

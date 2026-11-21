@@ -10045,7 +10045,19 @@ Mac run is a file only where the Windows image agrees. Renamed 1:1 (Mac run
 names): alphamenu -> amenu, netdaemon -> daemon, designwin -> deswin,
 maininterface -> interface, monuwin -> monument, reportif -> reports,
 technology -> tech, turn -> control, alpha -> init, xpops -> terran,
-tutwin -> tutor (headers unchanged). Not one TU in Windows despite one Mac
+tutwin -> tutor (headers unchanged). Second batch (2026-11-22, W5 study in
+build/recovery/w5/table.md; Mac __sinit name + Windows INIT boundary +
+alphabetical slot): famewin -> hallfame, interface_assets -> icons,
+quaylewin -> quayle, socialwin -> socwin, statuswin -> statwin,
+vehicle_render -> vehdraw, font_queue -> draw, datalink_entries -> lookup,
+popup -> apopup, jackal/win -> jackal/window, jackal/radiobutton ->
+jackal/radiobut, jackal/string_table -> jackal/strings (src/win.cpp, the
+game-side Win residual, keeps its name). Pending, medium confidence: amovie,
+asave, popup_wrappers -> popup, stack, message; splits of setup.cpp
+(social), init.cpp (phrases), veh.cpp (goals), faction.cpp (checksum); moves
+of energy_compute/energy_limit out of diplowin and textcolor_init out of
+statwin. No merges: the image expands none of 2208 cross-unit calls to tiny
+functions. Not one TU in Windows despite one Mac
 run: sound.cpp / sounddevice.cpp (sound calls 15-byte device members out of
 line, which /Ob2 would expand in one unit; sound.cpp's run opens with the
 device globals' initializers, which __sinit_SOUND_CPP also constructs).

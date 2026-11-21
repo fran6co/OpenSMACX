@@ -171,7 +171,7 @@ class BasePop : public GraphicWin {
    * all use it; the unqualified spelling is a different field (ListBox has
    * its own field_2C_ at the same offset) and binds there silently.
    */
-  // `pops()` (popup.cpp) reaches BasePop's fields directly - caller_sprite_,
+  // `pops()` (apopup.cpp) reaches BasePop's fields directly - caller_sprite_,
   // external_window_, field_30B4_..field_30C0_, field_3100_, field_3104_,
   // field_3108_ - the way the image's own free function does, through the
   // same object rather than through an accessor per field.
@@ -242,7 +242,7 @@ class BasePop : public GraphicWin {
   // `BasePop` inherits GraphicWin privately, so an undeclared `close`
   // resolves to the inaccessible base one.
   void close();
-  // 0x00601BF0, still a pending_bodies forwarder: `pops()` (popup.cpp) calls
+  // 0x00601BF0, still a pending_bodies forwarder: `pops()` (apopup.cpp) calls
   // it BY NAME so it emits the image's `call rel32`.
   int start(char *text_file, const char *text_label, int value,
             char *override_text, int flags, GraphicWin *owner_window);
@@ -480,7 +480,7 @@ class BasePop : public GraphicWin {
   // then clears each slot. The earlier zero_block_ spelling hid ownership.
   FlatButton *item_buttons_[8];  // 0x20F8
   Sprite sprite_;
-  // THE CALLER'S SPRITE, or 0. pops() (popup.cpp) stores its `Sprite *`
+  // THE CALLER'S SPRITE, or 0. pops() (apopup.cpp) stores its `Sprite *`
   // argument here when the popup's own item list is empty and 0 when it is
   // not, so the popup draws the caller's picture instead of its own. A
   // pointer, not the uint32_t it was typed before: it IS a Sprite *.
@@ -529,7 +529,7 @@ class BasePop : public GraphicWin {
   int field_21C8_;
   // Signed optional X coordinate; -1 is the original unset sentinel (+0x21CC).
   int32_t field_21CC_;
-  // Split so `field_2274_` - the flag `pops()` (popup.cpp) tests, right
+  // Split so `field_2274_` - the flag `pops()` (apopup.cpp) tests, right
   // after the SpriteBox call below, to decide whether a caller-supplied
   // sprite replaces the popup's own - has a name.
   // THE EMBEDDED DIALOGS, real now: the three spans it replaces
@@ -797,7 +797,7 @@ extern Font *BasePopDefaultButtonFonts[3];  // 0x009B8DA8
 // The 27 default button sprites are nine separate three-entry globals named
 // by the default_block_ row each fills (see basepop.cpp).
 // WORKAROUND(decl): only the first row is declared here; the other eight
-// externs live with their users (basepop.cpp, interface_assets.cpp). Eight
+// externs live with their users (basepop.cpp, icons.cpp). Eight
 // more declarations in this widely included header shift a register tie in
 // control.cpp's faction_upkeep (0x527290); the original header set is unknown.
 extern Sprite *BasePopDefaultBlock31B8[3];
@@ -824,7 +824,7 @@ extern int BasePopFalloutGate;  // 0x009B8D00
 extern int BasePopFalloutFlag;  // 0x009B8CFC
 
 // The two singleton BasePop instances `init_class` allocates (basepop.cpp,
-// which defines them) and `pops` (popup.cpp) chooses between: in the image
+// which defines them) and `pops` (apopup.cpp) chooses between: in the image
 // these are the two zero-initialised pointer dwords at 0x009BC074/78. Real
 // BasePop pointer variables here, matching PopupAllocHook's return type -
 // one storage, one name - instead of the per-TU

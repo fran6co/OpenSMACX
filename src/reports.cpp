@@ -6200,7 +6200,7 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // copies in the pinned image, 0x6872CC..0x68731E in source order.
 // The strings.h punctuation helpers (space, say_comma, say_colon, say_open_paren,
 // say_close_paren) push the shared ??_C COMDATs instead, which LINK kept from
-// earlier units (popup.cpp's " ", basewin.cpp's ", " ": " ")" "("): " " at
+// earlier units (apopup.cpp's " ", basewin.cpp's ", " ": " ")" "("): " " at
 // 0x00682820 (0x004A72F1 and 24 more), ", " 0x00682E90 (0x004A76C8), ": "
 // 0x00682E94 (0x004A77C4, 0x004A785C, 0x004A795D), ")" 0x00682E98
 // (0x004A74D1) and "(" 0x00682E9C (0x004A7400).

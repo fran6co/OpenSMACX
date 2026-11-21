@@ -4237,7 +4237,7 @@ int Buffer::draw(Buffer *destination, int index, int x, int y) {
 }
 
 // DirectDraw surface vtable slots 0x19 (Lock) and 0x20 (Unlock), reached the
-// way win.cpp reaches its own: an explicit index through the interface's
+// way window.cpp reaches its own: an explicit index through the interface's
 // vtable. A `VCall` shim would say the same thing in bytes and cost the
 // compiler-work ratchet a site for a call that is not a C++ virtual at all.
 
@@ -5410,7 +5410,7 @@ int Buffer::write_right_l(Font *font, char *text, int x_coord, int y_coord,
 // THE FLYING-TEXT BLOCK, and the two space constants its writer joins lines
 // with. Named bindings, not objects: the image holds them at these fixed
 // data addresses and nothing in this build maps them, so the binding form
-// (the same convention socialwin.cpp's SpaceText uses) keeps the addresses
+// (the same convention socwin.cpp's SpaceText uses) keeps the addresses
 // visible without inventing storage for them.
 //
 //   0x009BB484  the process default font - font.h's own FontDefault, which
@@ -5425,7 +5425,7 @@ int Buffer::write_right_l(Font *font, char *text, int x_coord, int y_coord,
 //               more-text-follows indicator, the second is what `wrap_flying`
 //               measures for the same purpose on its own path
 // 0x00682820 - the one-space .rdata string, the same constant
-// socialwin.cpp's SpaceText binding names.
+// socwin.cpp's SpaceText binding names.
 
 // One shared result word, not separate status and NetWin X-coordinate slots.
 // Successful line writes leave their horizontal endpoint here; the original
@@ -8229,7 +8229,7 @@ int BufferFlyingWidth;
 // establish allocation extent, initialization or lifetime.
 // RECOVERY_OBJECT: v1 0x009B3A9C ?BufferStrHeight@@3HA
 int BufferStrHeight;  // 0x009B3A9C
-// BufferJoinSpace (0x00682820) is kept by popup.cpp, the first unit that references it.
+// BufferJoinSpace (0x00682820) is kept by apopup.cpp, the first unit that references it.
 // RECOVERY_OBJECT: v1 0x00696CD8 ?BufferMeasureSpace@@3QBDB
 extern const char BufferMeasureSpace[] = " ";
 // RECOVERY_OBJECT: v1 0x00696CDC ?BufferWriteSpace@@3QBDB
@@ -9766,14 +9766,14 @@ Purpose: Wrap and centre text inside the flying-text block: measure the
          partial line in the accumulator.
 // ORIGINAL: 0x005DE320 sub_5de320 0x005DE320-0x005DE4C5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DE320 reads9B3A90 X,9B3A94 Y,9B3A98 available width and9B3A9C running text-width accumulator; the latter already has the genuine BufferStrHeight owner.", "Original5DE372/5DE4B0 append into shared text9B33CC; record capacity is unproved and the separately documented1024-byte source proposal retains unbounded native writes.", "Original join and measured-space references682820/696CE0 use distinct source objects; width reads, procedure arguments and cursor updates preserve their native ordering."], "reason": "Rehome the centered flying-text wrapper to its actual Buffer receiver and shared source-owned accumulator."}
-// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socialwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
+// SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DE320..5DE4C5; retired seed git:da8a4b7f:src/unrecovered/005de320.cpp records the same identity and spans with its receiver TRIED note kept below.", "The flying-text state is buffer.cpp's own named binding block: FlyingTextBuf 0x009B33CC, FlyingTextY 0x009B3A94, FlyingTextHeight 0x009B3A98, with temp.h's BufferStrHeight (0x009B3A9C) as the running width accumulator; the bindings are redeclared here with the same names and addresses because they are TU-private there.", "The two one-space strings are 0x00682820 (socwin.cpp's SpaceText) and 0x00696CE0, both measured as single-space .rdata in the pinned image beside the 0x00696CD8/CDC pair buffer.cpp's census already records."], "reason": "Coverage transcription of the flying-text wrapper with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
 // symbol    ?wrap_cent_flying@Buffer@@QAEHPAD@Z
 // TRIED: MISMATCH #2 push/sub - the disassembly reads no stack args and takes the receiver in ecx (no [ecx+N] though; it is only used to call Buffer methods), so this is modelled as a Buffer __thiscall member instead of the placeholder's free __stdcall function; stack-frame shape still differs after that.
 Status: Coverage transcription - unclaimed body
 */
-// 0x00682820, socialwin.cpp's SpaceText: the one-space join string.
+// 0x00682820, socwin.cpp's SpaceText: the one-space join string.
 // 0x00696CE0, measured " " in the pinned image; the census in buffer.cpp
-// records its one-space neighbours 0x00696CD8/0x00696CDC. socialwin.cpp's
+// records its one-space neighbours 0x00696CD8/0x00696CDC. socwin.cpp's
 // SpaceText names the other space string this family joins with.
 int Buffer::wrap_cent_flying(char *text) {
     if (BufferFlyingWidth == 0) {

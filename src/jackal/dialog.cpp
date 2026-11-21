@@ -35,7 +35,7 @@ Purpose: Compiler-generated complete StringList destructor. Dialog owns a
          real StringList member, so its normal and unwind lifetimes emit this
          entry without a handwritten wrapper or measurement-only export.
 // ORIGINAL: 0x00406820 sub_406820 0x00406820-0x0040683B FILE BYTE_EXACT
-// compile_context src/popup.cpp
+// compile_context src/apopup.cpp
 // TRIED: THE SECOND PARAMETER WAS INVENTED, so it is gone rather than worked
 //   around. 0x00406820 sets only ECX (`mov ecx, esi; call 0x4066c0`) and never
 //   EDX, and 0x004066C0's body reads only ECX - the `_redirect` name is this
@@ -1060,7 +1060,7 @@ Purpose: Set the default dialog text colour for one of the four colour
 // calls     (none)
 // Historical note: the original image's one caller had not been recovered
 // when this annotation was written. The recovered popups_normal (0x00588460)
-// in popup.cpp now calls this helper directly; that source-owned caller keeps
+// in apopup.cpp now calls this helper directly; that source-owned caller keeps
 // the ordinary definition referenced without a forced-export attribute.
 Return Value: n/a
 Status: Complete

@@ -19,7 +19,7 @@
 // The global message pumps, 0x005FC700..0x005FD36B, including do_sound. They
 // form one code run apart from Win's class run (0x005EB350..0x005F8770), and
 // flush_input expands flush_keyboard and flush_mouse, so they shared an
-// original unit separate from win.cpp. Inferred boundary; the historical
+// original unit separate from window.cpp. Inferred boundary; the historical
 // filename is unknown.
 #include "stdafx.h"
 #include "win.h"
@@ -286,7 +286,7 @@ void __cdecl do_all_non_input() {
 /*
 Purpose: Process draw related message.
 // ORIGINAL: 0x005FCB60 ?do_draw@@YAHXZ 0x005FCB60-0x005FCBAC BYTE_EXACT
-// body      src/jackal/win.cpp
+// body      src/jackal/window.cpp
 // size      76 bytes
 // prototype
 // callers   1   call targets   3
@@ -337,7 +337,7 @@ void __cdecl do_all_draws() {
 /*
 Purpose: Process keyboard related message.
 // ORIGINAL: 0x005FCC20 ?do_keyboard@@YAXXZ 0x005FCC20-0x005FCC6D BYTE_EXACT
-// body      src/jackal/win.cpp
+// body      src/jackal/window.cpp
 // symbol    ?do_keyboard@@YAHXZ
 // size      77 bytes
 // prototype

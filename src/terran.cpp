@@ -847,14 +847,14 @@ BOOL __cdecl has_abil(int proto_id, int ability_id) {
     return false;
 }
 
-// The shared popup implementation owns these dialogs in popup.cpp. Keep the
+// The shared popup implementation owns these dialogs in apopup.cpp. Keep the
 // declarations local to this TU: the public popup header does not expose them.
 int __cdecl pop_ask(char *text_file, char *text_label, int value,
                     char *text, int (__cdecl *callback)(), int flags);
 int __cdecl pop_ask_number(char *caption, char *label, int value,
                            int (__cdecl *callback)());
 
-// THE SAME BUFFER `popup.cpp` calls `PopupStartCaption` - one array at
+// THE SAME BUFFER `apopup.cpp` calls `PopupStartCaption` - one array at
 // 0x009B8AA8 under two names. Defined there; used here.
 
 /*
@@ -1431,7 +1431,7 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
 Purpose: The two-argument popup form: caption from the shared buffer, no
          value, no sprite.
 // ORIGINAL: 0x005BF310 ?X_pop@@YAHPBDP6AHXZ@Z 0x005BF310-0x005BF330 BYTE_EXACT
-// LEVER: PROMOTED out of src/recovered/005bf310.cpp, where the claim proved the artifact and the shipped program held nothing at this address. The artifact reached the caption as `(int8 *)g_009b8aa8`; popup.cpp already models that buffer as PopupStartCaption, and terran.cpp already includes popup.h for exactly this - the sibling forms above use the same name.
+// LEVER: PROMOTED out of src/recovered/005bf310.cpp, where the claim proved the artifact and the shipped program held nothing at this address. The artifact reached the caption as `(int8 *)g_009b8aa8`; apopup.cpp already models that buffer as PopupStartCaption, and terran.cpp already includes popup.h for exactly this - the sibling forms above use the same name.
 // size      32 bytes
 // kind      game
 Return Value: whatever the full form returns

@@ -57,7 +57,7 @@ class Popup : public BasePop {
   // original 0x00404920 rather than Win::show. This overrides that slot;
   // qualified Win::show calls inside prevent recursion.
   void show(int requested_mode);
-  // 0x00404A80, homed in popup.cpp.
+  // 0x00404A80, homed in apopup.cpp.
   void hide();
   void on_redraw();
   void on_scrolled(int first, int second) override;
@@ -83,7 +83,7 @@ class Popup : public BasePop {
   void close();
   // Provisional name for original 0x00559000; no added virtual slot.
   // Header inline in the original; communicate keeps a call to the
-  // out-of-line copy at 0x00559000 (marker in popup.cpp).
+  // out-of-line copy at 0x00559000 (marker in apopup.cpp).
   MEASURED int set_picture(Sprite *picture, int mode, char *text) {
     if (!picture_enabled()) {
       set_caller_picture(picture);
@@ -104,7 +104,7 @@ class Popup : public BasePop {
     start(a1, a2, a3, a4, a5, nullptr);
   }
   // Header inlines in the original; probe and communicate keep calls to the
-  // out-of-line copies at 0x005A5990 / 0x00559040 (markers in popup.cpp).
+  // out-of-line copies at 0x005A5990 / 0x00559040 (markers in apopup.cpp).
   MEASURED void start(const char *label) {
     start(PopupStartCaption, label, -1, nullptr, 0, nullptr);
   }
@@ -206,13 +206,13 @@ extern char PopupLinkTarget[128];     // 0x006827C4
 extern char PopupPendingLink[256];    // 0x007591C8
 extern int PopupPendingLinkFlag;      // 0x007592C8
 
-// ShellExecuteA is a Windows API import; popup.cpp uses the SDK declaration.
+// ShellExecuteA is a Windows API import; apopup.cpp uses the SDK declaration.
 
 // 0x006A721C. Set to 6 before a popup is started or exec'd and cleared to 0
 // as soon as exec returns, on every site that drives a modal popup
 // (0x004D9E1C/0x004DA45B here, 0x004DB966/0x004DB9CC in the DipEdit
 // constructor's caller, and fifty more). Read at 0x00404BED while a popup
-// handles a key. Defined in popup.cpp.
+// handles a key. Defined in apopup.cpp.
 extern int PopupModalState;  // 0x006A721C
 
 
@@ -232,7 +232,7 @@ class FX;
 // entry bank is `g_CPU_WAVES` (wave.cpp, 0x00945ED0 and 0x0074C5F0), and
 // the FX bank is `g_FX` (fx.cpp, 0x00749CF8) - all declared by the headers
 // this file's users already include. The last-played index has no home yet,
-// so it is real storage homed to popup.cpp; in the image it is the
+// so it is real storage homed to apopup.cpp; in the image it is the
 // zero-initialised dword at 0x0074DAA4 beside the bank. The owner accessor
 // is source-owned by ambience.cpp; the clock uses the SDK import.
 extern int PopupWaveLastIndex;  // 0x0074DAA4
@@ -266,16 +266,16 @@ void __cdecl wave_it(int wave_id);
 void __cdecl veh_sprite_draw(Sprite *sprite, GraphicWin *owner, int vehicle,
                             int x, int y);
 
-/* Original popup convenience overloads recovered in popup.cpp. */
+/* Original popup convenience overloads recovered in apopup.cpp. */
 int __cdecl POP3(const char *section, const char *unused, int recipient,
                  int x, int y);
-// Header inline: popup.cpp and battle_fight's early report expand it in place;
+// Header inline: apopup.cpp and battle_fight's early report expand it in place;
 // battle_fight's late COMBATWIN report calls the copy at 0x0050B8D0.
 MEASURED inline int __cdecl POP3(const char *section, int mode, int x, int y) {   // 0050B8D0
     return POP3(section, static_cast<const char *>(0), mode, x, y);
 }
 
-// Existing source owner: popup.cpp, original 0x00405140.
+// Existing source owner: apopup.cpp, original 0x00405140.
 int __cdecl POP2(const char *caption, const char *image, int base_id);
 
 // Source-owned original helper; descriptive name, not original debug spelling.

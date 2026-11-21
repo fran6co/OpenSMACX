@@ -7935,7 +7935,7 @@ void __cdecl base_maint() {
 }
 
 
-// POP2 is implemented by the owning Popup API in popup.cpp and declared in
+// POP2 is implemented by the owning Popup API in apopup.cpp and declared in
 // popup.h.
 int __cdecl POP2(const char *caption, const char *image, int base_id);
 

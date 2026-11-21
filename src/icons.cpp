@@ -5469,7 +5469,7 @@ FactionArt::~FactionArt() {}
 
 
 
-// Shared UI aggregate used by popup.cpp, alphasave.cpp and newtechwin.cpp; its
+// Shared UI aggregate used by apopup.cpp, alphasave.cpp and newtechwin.cpp; its
 // pointer targets are the interface sprites and middle Buffer homed above. The
 // source owner is an inferred asset closure, not a historical TU assertion.
 // RECOVERY_OBJECT: v1 0x006846B0 ?InterfaceStandardPopupBoxStyle@@3UBoxSpriteParams@@A
