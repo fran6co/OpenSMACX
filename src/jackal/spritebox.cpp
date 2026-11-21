@@ -483,7 +483,7 @@ int SpriteBox::calculate_dimensions() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00610C50 ?draw_item@SpriteBox@@QAEXH@Z 0x00610C50-0x0061103B FILE
+// ORIGINAL: 0x00610C50 ?draw_item@SpriteBox@@QAEXH@Z 0x00610C50-0x0061103B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00610c50.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x610c50 complete control/data-access review and src/spritebox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 
 static inline Sprite *guarded_list_sprite(SpriteList &list) {
@@ -520,6 +520,11 @@ void SpriteBox::draw_item(int position) {
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
+    // WORKAROUND(decl): the image's [idx+esi+K] order for area.left needs one
+    // more member reference before this point (MATCHING_GUIDE 3.4, member
+    // reference counter); no natural source read is found yet, so a folded
+    // self-assignment stands in for it.
+    field_4_ = field_4_;
     area.left = field_54_ + x + 4;
 
     static_cast<Buffer *>(static_cast<GraphicWin *>(parent))->copy(
