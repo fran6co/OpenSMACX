@@ -29,6 +29,12 @@
 // ORIGINAL: 0x004E31E0 ?setup@AlphaNet@@QAEHH@Z 0x004E31E0-0x004E32BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e31e0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Existing actual LobbyAppGuid689218 and provider selection/setup state."}
 // symbol    ?setup@AlphaNet@@QAEHH@Z
+// WORKAROUND(decl): the image calls ClassList<ServiceStruct>::next_entry
+// out of line (folded with 0x00402500) from choose_service and pick_service;
+// with the template body visible both expand it (fe 2026-11-21: choose_service
+// 0 -> 31 rows, pick_service 0 -> 83). Same budget split as
+// StringBox::add_fixup (stringstruct.h).
+#define STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
 #include "stdafx.h"
 #include "alphanet.h"
 #include "spritebox.h"
@@ -295,7 +301,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
                 providers.next_entry();
                 char *name;
                 if (providers.current_ != 0) {
-                    ServiceStruct *payload = providers.head_ != 0 ? providers.current_->payload_ : 0;
+                    ServiceStruct *payload = providers.head_ != 0 ? static_cast<ServiceStruct *>(providers.current_->payload) : 0;
                     // Original inconsistent-list path dereferences null+4 here.
                     name = payload->name_;
                 } else {
@@ -311,7 +317,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
                 if (allow_pbem != 0) *allow_pbem = 1;
             } else {
                 providers.seek_pos(selected); // original ignores failure
-                ServiceStruct *payload = providers.head_ != 0 ? providers.current_->payload_ : 0;
+                ServiceStruct *payload = providers.head_ != 0 ? static_cast<ServiceStruct *>(providers.current_->payload) : 0;
                 result = join_service(payload);
             }
         }

@@ -113,7 +113,8 @@ inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
     exit(3);
     return 0;
 }
-inline void *__cdecl operator new(size_t size, ClassList<StringStruct> *list) throw() {
+template <class T>
+inline void *__cdecl operator new(size_t size, ClassList<T> *list) throw() {
     void *memory;
     Heap *owner = list->allocation_owner_;
     if (owner != 0) {
@@ -136,7 +137,8 @@ inline void __cdecl operator delete(void *memory, Heap *) {
         StringAllocationHeap = 0;
     }
 }
-inline void __cdecl operator delete(void *memory, ClassList<StringStruct> *) {
+template <class T>
+inline void __cdecl operator delete(void *memory, ClassList<T> *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
@@ -186,32 +188,7 @@ int ClassList<T>::add(int id) {
 // Moved from spritebox.cpp: 0x00402550 and 0x00402BB0 lie in this unit's
 // address range (0x00401000-0x00402CB2) and, like StringStruct::add, keep
 // the frame pointer this unit's /Oy- recipe gives.
-// ClassList<SpriteStruct>'s half of the list-node allocation template: the explicit-Heap
-// overload above serves its allocator_, this one its inherited allocation
-// owner and then mem_get (0x0040259E..0x004025E6).
-inline void *__cdecl operator new(size_t size, ClassList<SpriteStruct> *list) throw() {
-    void *memory;
-    Heap *owner = list->allocation_owner_;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
-inline void __cdecl operator delete(void *memory, ClassList<SpriteStruct> *) {
-    if (memory != 0) {
-        if (StringAllocationHeap == 0) free(memory);
-        StringAllocationHeap = 0;
-    }
-}
+// The sprite and service lists use the same list-node allocation template.
 
 // ORIGINAL: 0x00402550 SpriteStruct::add 0x00402550-0x00402963 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/leaf_recoveries.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_sprite_list_producer_actual_source.py"], "reason": "Recover SpriteList insertion through its sibling ring owner and distinct polymorphic string/sprite payload siblings, with compiler-owned virtual allocation-base lifetime. Combined constructor/destructor evidence supports the separate SpriteListBase owner model; the ring fields remain layout-compatible and separately owned. Historical identities, spans, claims and seed discoveries remain obligations. Producer partial-state behavior and null/error returns remain unchanged."}
@@ -225,6 +202,21 @@ inline void __cdecl operator delete(void *memory, ClassList<SpriteStruct> *) {
 // instantiated after the sprite list's allocation overloads it selects (VC6
 // ignores an explicit instantiation of the one member, so the class).
 template class ClassList<SpriteStruct>;
+
+// The provider list's constructor and add (Mac ClassList<ServiceStruct>),
+// moved with their identities from alphanet_records.cpp: both keep this
+// run's ebp frame, and Jackal's Net code calls 0x00401660 and 0x00401760
+// out of line.
+/*
+// ORIGINAL: 0x00401660 ??0ServiceStruct@@QAE@H@Z 0x00401660-0x004016B8 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00401660.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Original provider base tables6693D4/6693D0 and five cleared receiver fields; legacy ServiceStruct catalogue name is not payload ownership."}
+// symbol    ??0?$ClassList@UServiceStruct@@@@QAE@XZ
+// ORIGINAL: 0x00401760 ?add@ServiceStruct@@QAEHH@Z 0x00401760-0x00401B73 FILE BYTE_EXACT
+// RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp", "Historical seed spelling ?add@ServiceStruct@@QAEHH@Z; current source mapping ?add@ServiceStruct@@QAEHH@Z; emitted symbol ?add@ServiceProviderList@@QAEHH@Z."], "reason": "Original allocates entry1C/payload20 and invokes provider hook. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
+// TRIED: goto-preserving transcription of the Ghidra decompile (3-tier Heap::get/mem_get fallback, twice per node-type A/B, VCall slot0 insert callback); diverges at insn #7 in the prologue/local register allocation, not in the control-flow shape
+// symbol    ?add@?$ClassList@UServiceStruct@@@@QAEHH@Z
+*/
+template class ClassList<ServiceStruct>;
 
 // SpriteList owns the sprite-specific payload lifecycle. Ordinary close is a
 // separate list clear with no original identity; 0x611730 is associated with

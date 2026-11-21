@@ -23,7 +23,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/004016c0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/004016c0.cpp"], "reason": "Receiver virtual-base adjustment -1C, provider-base tables and list walk; no saved-owner publication tail. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // compile_context src/alphanet.cpp
 // kind      game
-// symbol    ??1ServiceProviderList@@UAE@XZ
+// symbol    ??1?$ClassList@UServiceStruct@@@@UAE@XZ
 // sub_631050 constructs the AlphaNetLedger whose inline constructor emits this.
 // ORIGINAL: 0x00401C80 SessionStruct::SessionStruct 0x00401C80-0x00401CD8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired seed: src/recovered/units/00401c80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session base tables669408/669404 and five cleared circular-list fields."}
@@ -43,7 +43,7 @@
 // ORIGINAL: 0x00402A60 ServiceStruct::dt 0x00402A60-0x00402AC6 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402a60.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages provider-base tables, clear402970, zero cursor, owner publication then bit1/free."}
 // compile_context src/alphanet.cpp
-// symbol    ??_GServiceProviderList@@UAEPAXI@Z
+// symbol    ??_G?$ClassList@UServiceStruct@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402AD0 sub_402ad0 0x00402AD0-0x00402B36 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402ad0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Receiver-1C, stages nested-base6693F4/6693F0, clear402970, owner publication then bit1/free."}
@@ -57,7 +57,7 @@
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00402D80 sub_402d80 0x00402D80-0x00402DC2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00402d80.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Provider add401760 installs payload table6693E4, whose scalar slot points402D80; receiver-18 and saved-owner publication/free. Not unseen NetTextPayload nominal proof."}
-// compile_context src/alphanet_records.cpp
+// compile_context src/stringstruct.cpp
 // symbol    ??_GServiceStruct@@UAEPAXI@Z
 // ORIGINAL: 0x004E3660 sub_4e3660 0x004E3660-0x004E370C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3660.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3660.cpp", "Historical seed spelling sub_4e3660; current source mapping sub_4e3660; emitted symbol ??_DJackalVoiceRx@@QAEXXZ."], "reason": "Complete receiver stages66EAFC/66EAF8, walk then allocation-owner publication, no delete flag/free. Already genuine Voice-associated class behavior. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
@@ -88,6 +88,12 @@
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
 // WORKAROUND(decl): JackalVoiceRx::add_player node allocation (net_class.h).
 #define NET_CLASS_VOICE_NODE_NEW
+// WORKAROUND(decl): the image calls ClassList<ServiceStruct>::next_entry
+// out of line (folded with 0x00402500) from choose_service and pick_service;
+// with the template body visible both expand it (fe 2026-11-21: choose_service
+// 0 -> 31 rows, pick_service 0 -> 83). Same budget split as
+// StringBox::add_fixup (stringstruct.h).
+#define STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
 #include "stdafx.h"
 #include <process.h>
 #include <mmsystem.h>
@@ -3131,7 +3137,7 @@ int Net::choose_service() {
                 char *name;
                 if (providers.current_ != 0) {
                     ServiceStruct *payload = providers.head_ != 0
-                        ? providers.current_->payload_
+                        ? static_cast<ServiceStruct *>(providers.current_->payload)
                         : static_cast<ServiceStruct *>(0);
                     // Preserve the original null+4 fault if current_ is live
                     // while head_ is null; do not turn it into a safe row.
@@ -3148,7 +3154,7 @@ int Net::choose_service() {
             } else {
                 providers.seek_pos(selected); // original ignores failure
                 ServiceStruct *service = providers.head_ != 0
-                    ? providers.current_->payload_
+                    ? static_cast<ServiceStruct *>(providers.current_->payload)
                     : static_cast<ServiceStruct *>(0);
                 result = join_service(service);
             }

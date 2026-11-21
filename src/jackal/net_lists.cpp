@@ -56,10 +56,10 @@ Purpose: Copy one text record's string into fresh storage chosen by the
 // ORIGINAL: 0x005D47D0 sub_5d47d0 0x005D47D0-0x005D4851 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 5D47D0-5D4851 and its retained seed/history preserve identity and extent.", "Provider callback 630BF0 borrows name and provider GUID through ServiceList +1C/+20 before add; receiver +18 selects Heap versus mem_get. Payload owns copied name +4 and GUID +8. These are ServiceList/ServiceStruct roles, not the sibling nested-text owner.", "Native v3 emits the genuine virtual ServiceList insertion symbol; source nominal names remain evidence-backed interpretations, not new byte claims."], "reason": "Recover provider-list insertion as ServiceList::on_insert on the real enumerated provider payload."}
 // Historical superseded binding interpretation: {"evidence": ["Original5D47D0..5D4851; retired seed git:da8a4b7f:src/unrecovered/005d47d0.cpp records the same identity and spans.", "The receiver is the +0x18 Heap pointer, +0x1C string and +0x20 metadata record the sibling 0x005D4C50 installs into; mem_get is general.cpp's and Heap::get is heap.h's own, both already linked by this TU's list machinery."], "reason": "Coverage transcription of the record copy-out with the thiscall receiver spelled as an explicit first argument; no in-tree class owns the record yet, so its slots stay documented offsets."}
-// symbol    ?on_insert@ServiceList@@UAEHPAUServiceStruct@@@Z
+// symbol    ?fill_entry@ServiceList@@UAEHPAUServiceStruct@@@Z
 Status: Coverage transcription - unclaimed body
 */
-int ServiceList::on_insert(ServiceStruct *payload) {
+int ServiceList::fill_entry(ServiceStruct *payload) {
     const char *text = name_;
     if (text != 0) {
         char *copy;
@@ -86,8 +86,8 @@ int ServiceList::on_insert(ServiceStruct *payload) {
 // ORIGINAL: 0x005D4860 sub_5d4860 0x005D4860-0x005D4887 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/005d4860.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/005d4860.cpp"], "reason": "Provider table slot1 frees/nulls name +4 only when allocator+18 null; retained exact seed. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
-// symbol    ?on_remove@ServiceList@@UAEXPAUServiceStruct@@@Z
-void ServiceList::on_remove(ServiceStruct *payload) {
+// symbol    ?kill_entry@ServiceList@@UAEXPAUServiceStruct@@@Z
+void ServiceList::kill_entry(ServiceStruct *payload) {
     if (allocator_ == 0 && payload->name_ != 0) {
         free(payload->name_);
         payload->name_ = 0;

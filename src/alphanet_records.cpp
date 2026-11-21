@@ -246,7 +246,6 @@ void AlphaNetLedgerEntry::operator delete(void *memory) {
 }
 
 NetAllocationNode *AlphaNetStringStruct::next_entry() { return next_owned_list(this); }
-ServiceStruct *ServiceProviderList::next_entry() { return next_owned_list(this); }
 
 // ~NetTextListBase belongs to this game unit: ??_GNetTextListBase 0x00402AD0
 // and ~NetUnk72C 0x004023A0 here expand it, while ~Net, ~AlphaNet and
@@ -323,24 +322,8 @@ void NetAllocationNode::operator delete(void *memory) {
     cleanup_failed_net_construction(memory);
 }
 
-// ServiceProviderList's constructor and add are this game unit's too: both
-// keep the unit's ebp frame, and Jackal's Net code calls 0x00401660 and
-// 0x00401760 out of line.
-/*
-// ORIGINAL: 0x00401660 ??0ServiceStruct@@QAE@H@Z 0x00401660-0x004016B8 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00401660.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Original provider base tables6693D4/6693D0 and five cleared receiver fields; legacy ServiceStruct catalogue name is not payload ownership."}
-// symbol    ??0ServiceProviderList@@QAE@XZ
-// ORIGINAL: 0x00401760 ?add@ServiceStruct@@QAEHH@Z 0x00401760-0x00401B73 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp", "Historical seed spelling ?add@ServiceStruct@@QAEHH@Z; current source mapping ?add@ServiceStruct@@QAEHH@Z; emitted symbol ?add@ServiceProviderList@@QAEHH@Z."], "reason": "Original allocates entry1C/payload20 and invokes provider hook. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
-// TRIED: goto-preserving transcription of the Ghidra decompile (3-tier Heap::get/mem_get fallback, twice per node-type A/B, VCall slot0 insert callback); diverges at insn #7 in the prologue/local register allocation, not in the control-flow shape
-// symbol    ?add@ServiceProviderList@@QAEHH@Z
-*/
-// ServiceProviderList::add (0x00401760) allocates each node
-// `allocator_ ? new(allocator_) T : new(this) T` (payloads as if/else, whose
-// explicit-heap arm keeps its own construction copy, 0x00401863): the Heap
-// overload is fatal on failure; the list overload tries the inherited owner
-// (fatal on failure), then mem_get. Each fatal block sits directly before
-// the next arm's code in the image.
+// ServiceStruct's own allocation operators (the list's add 0x00401760 now
+// comes from the ClassList<ServiceStruct> instantiation in stringstruct.cpp).
 inline void *ServiceStruct::operator new(size_t size, Heap *owner) throw() {
     void *memory = owner->get(size);
     if (memory != 0) {
@@ -351,104 +334,4 @@ inline void *ServiceStruct::operator new(size_t size, Heap *owner) throw() {
     exit(3);
     return 0;
 }
-inline void *ServiceStruct::operator new(size_t size, ServiceProviderList *list) throw() {
-    void *memory;
-    Heap *owner = list->allocation_owner_;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
 void ServiceStruct::operator delete(void *memory, Heap *) { cleanup_failed_net_construction(memory); }
-void ServiceStruct::operator delete(void *memory, ServiceProviderList *) { cleanup_failed_net_construction(memory); }
-void ServiceStruct::operator delete(void *memory) { cleanup_failed_net_construction(memory); }
-
-inline void *ServiceListEntry::operator new(size_t size, Heap *owner) throw() {
-    void *memory = owner->get(size);
-    if (memory != 0) {
-        StringAllocationHeap = owner;
-        return memory;
-    }
-    MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-    exit(3);
-    return 0;
-}
-inline void *ServiceListEntry::operator new(size_t size, ServiceProviderList *list) throw() {
-    void *memory;
-    Heap *owner = list->allocation_owner_;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
-void ServiceListEntry::operator delete(void *memory, Heap *) { cleanup_failed_net_construction(memory); }
-void ServiceListEntry::operator delete(void *memory, ServiceProviderList *) { cleanup_failed_net_construction(memory); }
-void ServiceListEntry::operator delete(void *memory) { cleanup_failed_net_construction(memory); }
-
-ServiceProviderList::ServiceProviderList() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-}
-
-int ServiceProviderList::on_insert(ServiceStruct *) { return 0; }
-
-void ServiceProviderList::on_remove(ServiceStruct *) { }
-
-// ServiceProviderList::seek_pos is inline in net_class.h; next_entry lives in
-// alphanet_records.cpp (choose_service and pick_service call it out of line).
-
-// Original401760 installs6693C4 at each entry's allocation base (+0x14).
-// Its deleting slot targets402C20, shared with StringStructEntry. The real
-// constructions below emit this additional deleting entry; the canonical
-// ORIGINAL and historical claim remain in stringstruct.cpp.
-// RECOVERY_SHARED: v1 0x00402C20 0x00402C62 ??_GServiceListEntry@@UAEPAXI@Z 0x00401760
-int ServiceProviderList::add(int id) {
-    if (entry_count_ == 0) {
-        head_ = allocator_ ? new(allocator_) ServiceListEntry : new(this) ServiceListEntry;
-        if (head_ == 0) return 4;
-        head_->id_ = id;
-        head_->next_ = head_;
-        head_->previous_ = head_;
-        if (allocator_) head_->payload_ = new(allocator_) ServiceStruct;
-        else head_->payload_ = new(this) ServiceStruct;
-        if (head_->payload_ == 0) return 4;
-        on_insert(head_->payload_);
-        current_ = head_;
-    } else {
-        head_->previous_->next_ = allocator_ ? new(allocator_) ServiceListEntry : new(this) ServiceListEntry;
-        if (head_->previous_->next_ == 0) return 4;
-        head_->previous_->next_->previous_ = head_->previous_;
-        head_->previous_->next_->next_ = head_;
-        head_->previous_ = head_->previous_->next_;
-        current_ = head_->previous_;
-        current_->id_ = id;
-        if (allocator_) current_->payload_ = new(allocator_) ServiceStruct;
-        else current_->payload_ = new(this) ServiceStruct;
-        if (current_->payload_ == 0) return 4;
-        on_insert(current_->payload_);
-    }
-    current_position_ = entry_count_;
-    ++entry_count_;
-    return 0;
-}

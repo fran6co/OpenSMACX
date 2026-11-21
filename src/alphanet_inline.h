@@ -101,8 +101,3 @@ inline NetAllocationNode::NetAllocationNode() {
     // independent virtual base consumes the now-cleared handoff.
 }
 
-// Visible to alphanet.cpp: ~ServiceList (0x004E3730) expands it there.
-// 0x004016C0 is the standalone copy.
-inline ServiceProviderList::~ServiceProviderList() {
-    close();
-}

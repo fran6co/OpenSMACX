@@ -417,94 +417,34 @@ struct NetThreadInfo {
 static_assert(sizeof(NetThreadInfo) == 0x40,
               "Net thread-info view extent from original accesses");
 
-class ServiceProviderList;
+// The provider list is ClassList<ServiceStruct> (Mac Alien Crossfire
+// build: ClassList<ServiceStruct> ctor, dtor, add, close, current_entry,
+// fill_entry, kill_entry, next_entry, num, remove_all, seek_pos; ServiceList
+// with its own dtor, fill_entry and kill_entry). Its ring nodes are the
+// shared StringStructEntry (the Mac's LinkListEntry): add 0x00401760
+// installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
+#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 struct ServiceStruct : public virtual StringAllocationBase {
+#else
+struct ServiceStruct : public ListPayloadBase {
+#endif
     char *name_;                 // +4
     GUID provider_guid_;         // +8
 
     static void *operator new(size_t size, Heap *owner) throw();
-    static void *operator new(size_t size, ServiceProviderList *list) throw();
     static void operator delete(void *memory, Heap *owner);
-    static void operator delete(void *memory, ServiceProviderList *list);
-    static void operator delete(void *memory);
-};
-struct ServiceListEntry : public virtual StringAllocationBase {
-    int id_;                     // +4
-    ServiceStruct *payload_;     // +8
-    ServiceListEntry *next_;      // +C
-    ServiceListEntry *previous_;  // +10; vbase14, extent1C
-
-    static void *operator new(size_t size, Heap *owner) throw();
-    static void *operator new(size_t size, ServiceProviderList *list) throw();
-    static void operator delete(void *memory, Heap *owner);
-    static void operator delete(void *memory, ServiceProviderList *list);
-    static void operator delete(void *memory);
-};
-class ServiceProviderList : public virtual StringAllocationBase {
- public:
-    typedef ServiceListEntry Entry;
-    typedef ServiceStruct Payload;
-    virtual int on_insert(ServiceStruct *);
-    virtual void on_remove(ServiceStruct *);
-    ServiceProviderList();
-    virtual ~ServiceProviderList();
-    int add(int id);
-    void remove_all() {
-        if (head_ != 0) {
-            for (int removed = 0; removed < entry_count_; ++removed) {
-                current_ = head_->next_;
-                Payload *payload = head_->payload_;
-                on_remove(payload);
-                delete payload;
-                // These are intentionally RE-READS after callback and destruction.
-                head_->payload_ = 0;
-                delete head_;
-                head_ = current_;
-            }
-            head_ = 0;
-            current_position_ = 0;
-            entry_count_ = 0;
+    // Expanded in the deleting destructor 0x00402D80, as SpriteStruct's.
+    static void operator delete(void *memory) {
+        if (memory != 0) {
+            if (StringAllocationHeap == 0) free(memory);
+            StringAllocationHeap = 0;
         }
     }
-    // Destructor cleanup. The deleting destructors (0x00402A60) inline this
-    // one level and call remove_all out of line; ??1 inlines both.
-    void close() {
-        remove_all();
-        current_position_ = 0;
-    }
-    // Inline: choose_service/pick_service expand it, calling abs out of line.
-    int seek_pos(int position) {
-        AbsFnT abs_fn = &abs;
-        if (position > entry_count_ - 1) return 0;
-        current_ = head_;
-        if (position < 0) {
-            if (abs_fn(position) > entry_count_) return 0;
-            int remaining = abs_fn(position);
-            while (remaining > 0) {
-                --remaining;
-                current_ = current_->previous_;
-            }
-            position += entry_count_;
-        } else {
-            int remaining = position;
-            while (remaining > 0) {
-                --remaining;
-                current_ = current_->next_;
-            }
-        }
-        current_position_ = position;
-        return 1;
-    }
-    ServiceStruct *next_entry();
-    ServiceListEntry *head_;      // +8
-    ServiceListEntry *current_;   // +C
-    int entry_count_;            // +10
-    int current_position_;       // +14
-    Heap *allocator_;            // +18; vbase1C, extent24
 };
-struct ServiceList : public ServiceProviderList {
-    virtual int on_insert(ServiceStruct *);
-    virtual void on_remove(ServiceStruct *);
+struct ServiceList : public ClassList<ServiceStruct> {
+    // The Mac's ServiceList::fill_entry/kill_entry (0x24AD60/0x24AE68).
+    virtual int fill_entry(ServiceStruct *);
+    virtual void kill_entry(ServiceStruct *);
     virtual ~ServiceList();
     const char *name_;           // +1C, borrowed enumeration input
     const GUID *provider_guid_;  // +20, borrowed enumeration input
