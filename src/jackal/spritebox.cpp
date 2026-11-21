@@ -1,3 +1,6 @@
+// The list header's current_entry body is visible here, as in the original
+// header (see the WORKAROUND(decl) on it in stringstruct.h).
+#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -324,20 +327,6 @@ static inline SpriteStruct *current_sprite_payload(SpriteList &list) {
     return list.head_ ? list.current_->sprite_payload() : 0;
 }
 
-// WORKAROUND(decl): the image expands StringStruct::next_entry (0x00402500)
-// on SpriteBox's list_; SpriteListBase is modelled as a sibling ring owner
-// without that member, so this copies its body for the sprite list.
-static inline SpriteStruct *sprite_list_next_entry(SpriteList &list) {
-    if (!list.head_) {
-        return 0;
-    }
-
-    list.current_ = list.current_->next;
-    if (++list.current_position_ == list.entry_count_) {
-        list.current_position_ = 0;
-    }
-    return list.current_->sprite_payload();
-}
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
@@ -377,7 +366,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
             if (!list_.head_) {
                 id = 0;
             } else {
-                sprite_list_next_entry(list_);
+                list_.next_entry();
                 id = list_.current_->id;
             }
             spots_.add(id, 0, &rect);
@@ -429,7 +418,7 @@ int SpriteBox::sprite(Sprite *row_sprite, char *text, int id) {
 }
 
 static inline Sprite *next_sprite(SpriteList &list) {
-    sprite_list_next_entry(list);
+    list.next_entry();
     return list.current_ ? current_sprite_payload(list)->sprite_ : 0;
 }
 
@@ -496,17 +485,9 @@ int SpriteBox::calculate_dimensions() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00610C50 ?draw_item@SpriteBox@@QAEXH@Z 0x00610C50-0x0061103B FILE
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00610c50.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x610c50 complete control/data-access review and src/spritebox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
-// StringStruct::current_entry's body for the sprite list (statement form;
-// the conditional form does not fold under an outer head test).
-static inline SpriteStruct *current_sprite_entry(SpriteList &list) {
-    if (list.head_) {
-        return list.current_->sprite_payload();
-    }
-    return 0;
-}
 
 static inline Sprite *guarded_list_sprite(SpriteList &list) {
-    return list.head_ ? current_sprite_entry(list)->sprite_ : 0;
+    return list.head_ ? list.current_entry()->sprite_ : 0;
 }
 
 // The image reads the current entry's sprite through a head_ test at each use.
