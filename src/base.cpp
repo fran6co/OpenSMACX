@@ -4348,16 +4348,19 @@ int __cdecl base_connect(int priority) {
             // A far same-faction base is only a target when it is the largest
             // (and HQ-less) base of the faction in this region. Note: j == i is
             // not excluded.
+            int largest = 1;
             for (int j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == BaseCurrent->faction_id_current
                     && region_at(Bases[j].x, Bases[j].y) == region) {
-                    if (Bases[j].population_size > Bases[i].population_size) {
-                        goto next_base;
-                    }
-                    if (has_fac(FAC_HEADQUARTERS, j, 0)) {
-                        goto next_base;
+                    if (Bases[j].population_size > Bases[i].population_size
+                        || has_fac(FAC_HEADQUARTERS, j, 0)) {
+                        largest = 0;
+                        break;
                     }
                 }
+            }
+            if (!largest) {
+                continue;
             }
         }
         if (dist >= best_dist) {
@@ -4367,10 +4370,13 @@ int __cdecl base_connect(int priority) {
             int path_length = 0;
             x = BaseCurrent->x;
             y = BaseCurrent->y;
-            int dir = Paths.find(x, y, Bases[i].x, Bases[i].y, 0, -1,
-                has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current) ? 0 : 4,
-                -1);
-            while (dir >= 0) {
+            do {
+                int dir = Paths.find(x, y, Bases[i].x, Bases[i].y, 0, -1,
+                    has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current) ? 0 : 4,
+                    -1);
+                if (dir < 0) {
+                    break;
+                }
                 x = wrap_map_x(x + VehMoveDeltaX[dir]);
                 y += VehMoveDeltaY[dir];
                 if (!on_map(x, y)) {
@@ -4378,7 +4384,7 @@ int __cdecl base_connect(int priority) {
                 }
                 if (x == Bases[i].x && y == Bases[i].y) {
                     found = 1;
-                    goto path_done;
+                    break;
                 }
                 int veh_owner;
                 int territory;
@@ -4411,16 +4417,8 @@ int __cdecl base_connect(int priority) {
                     best_y = y;
                     break;
                 }
-                if (++path_length >= MapLongitudeBounds) {
-                    break;
-                }
-                dir = Paths.find(x, y, Bases[i].x, Bases[i].y, 0, -1,
-                    has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current) ? 0 : 4,
-                    -1);
-            }
-        path_done:;
+            } while (++path_length < MapLongitudeBounds);
         }
-    next_base:;
     }
     x = BaseCurrent->x;
     y = BaseCurrent->y;
@@ -5261,13 +5259,10 @@ void __cdecl base_terraform(int force_improve) {
     }
 
     int8_t pop = BaseCurrent->population_size;
-    int no_raise;
-    if (improved < pop + 1 && rough_tiles > improved) {
-        no_raise = TRUE;
-    } else {
-        no_raise = FALSE;
-        // A value test (!= 0, MATCHING_GUIDE 3.7): the image lays the arm in place.
-        if ((!bore_seen && bore_score > 0 && !BaseCurrent->eco_damage
+    int no_raise = improved < pop + 1 && rough_tiles > improved;
+    // A value test (!= 0, MATCHING_GUIDE 3.7): the image lays the arm in place.
+    if (!no_raise
+        && (!bore_seen && bore_score > 0 && !BaseCurrent->eco_damage
             && crappy(bore_x, bore_y) >= 1
             && (pop >= 8 || energy_need > 1
                 || has_tech(Ability[abil_index(1)].preq_tech, faction)
@@ -5277,10 +5272,9 @@ void __cdecl base_terraform(int force_improve) {
                 || (faction == ConsoleGlobal.faction_id_
                     && (GameDataStateStorage.fields_.game_preferences_
                         & PREF_AUTO_FORMER_BUILD_ADV)))) != 0) {
-            add_goal(faction, AI_GOAL_THERMAL_BOREHOLE, 1, bore_x, bore_y, BaseIDCurrentSelected);
-            goto relocate;
-        }
-        if (!cond_seen && cond_score > 0 && !BaseCurrent->eco_damage
+        add_goal(faction, AI_GOAL_THERMAL_BOREHOLE, 1, bore_x, bore_y, BaseIDCurrentSelected);
+    } else if (!no_raise
+               && !cond_seen && cond_score > 0 && !BaseCurrent->eco_damage
             && (!wet
                 || (wet < 2 && !specials
                     && (food_need
@@ -5292,11 +5286,8 @@ void __cdecl base_terraform(int force_improve) {
                 || (faction == ConsoleGlobal.faction_id_
                     && (GameDataStateStorage.fields_.game_preferences_
                         & PREF_AUTO_FORMER_BUILD_ADV)))) {
-            add_goal(faction, AI_GOAL_CONDENSER, 1, cond_x, cond_y, BaseIDCurrentSelected);
-            goto relocate;
-        }
-    }
-    if (!((wet && energy_need <= 2) || mirror_score <= 0 || no_raise
+        add_goal(faction, AI_GOAL_CONDENSER, 1, cond_x, cond_y, BaseIDCurrentSelected);
+    } else if (!((wet && energy_need <= 2) || mirror_score <= 0 || no_raise
           || ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
               && (faction != ConsoleGlobal.faction_id_
                   || !(GameDataStateStorage.fields_.game_preferences_
@@ -5305,7 +5296,7 @@ void __cdecl base_terraform(int force_improve) {
         add_goal(faction, AI_GOAL_LANDING_SITE, 1, site_x, site_y, BaseIDCurrentSelected);
     }
 
-relocate:
+
     {
         int x = wrap_map_x(BaseCurrent->x - 8);
         int y = BaseCurrent->y;
@@ -8494,7 +8485,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65665 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65659 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -4101,304 +4101,297 @@ void __cdecl control_turn() {
         ConsoleGlobal.human_turn();
     }
 
-turn_loop:
-    if (IsMultiplayerPBEM == 0) {
-        InterfaceMessageWin.clear();
-    }
-    if (ControlTurnPhase == 0) {
-        ConsoleControlTurnActive = 1;
-        turn_upkeep();
-        if (end_of_game(1) != 0) {
-            return;
+    do {
+        if (IsMultiplayerPBEM == 0) {
+            InterfaceMessageWin.clear();
         }
-    } else {
-        rankings(1);
-    }
-
-    {
-        int human_turn_shown = 0;
-        for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-            if (!is_alive(faction) || faction < ControlTurnPhase) {
-                continue;
+        if (ControlTurnPhase == 0) {
+            ConsoleControlTurnActive = 1;
+            turn_upkeep();
+            if (end_of_game(1) != 0) {
+                return;
             }
-            GameDataStateStorage.fields_.net_turn_faction_ = faction;
-            if (is_human(faction)
-                && (faction != ConsoleGlobal.faction_id_
-                    || (GameDataStateStorage.fields_.net_turn_flags_ & 0x20) != 0
-                    || IsMultiplayerPBEM != 0)) {
-                parse_says(0, ControlTurnMailTemplate, -1, -1);
-                parse_set(Players[faction].is_leader_female, 0);
-                parse_says(1, Players[faction].title_leader, -1, -1);
-                parse_set(Players[faction].is_leader_female, 0);
-                parse_says(2, Players[faction].name_leader, -1, -1);
-                parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-                parse_says(3, Players[faction].noun_faction, -1, -1);
-                parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
-                ConsoleGlobal.faction_id_ = faction;
+        } else {
+            rankings(1);
+        }
 
-                if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 10) {
-                    g_BattleWin.stop_timer();
-                    static_cast<SubInterface &>(g_BattleWin).release_iface_mode();
+        {
+            int human_turn_shown = 0;
+            for (int faction = 0; faction < MaxPlayerNum; ++faction) {
+                if (!is_alive(faction) || faction < ControlTurnPhase) {
+                    continue;
                 }
-                stop_timers();
-                TutWinBaseWindow.exit();
-                ConsoleGlobal.alpha_menu_.hide();
-                MultiWindow.hide();
-                InterfaceMessageWin.listBox_.Win::hide();
-                MainInterfaceGlobal.string_box_.Win::hide();
-                WorldClimateWorldWin.hide_all();
+                GameDataStateStorage.fields_.net_turn_faction_ = faction;
+                if (is_human(faction)
+                    && (faction != ConsoleGlobal.faction_id_
+                        || (GameDataStateStorage.fields_.net_turn_flags_ & 0x20) != 0
+                        || IsMultiplayerPBEM != 0)) {
+                    parse_says(0, ControlTurnMailTemplate, -1, -1);
+                    parse_set(Players[faction].is_leader_female, 0);
+                    parse_says(1, Players[faction].title_leader, -1, -1);
+                    parse_set(Players[faction].is_leader_female, 0);
+                    parse_says(2, Players[faction].name_leader, -1, -1);
+                    parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
+                    parse_says(3, Players[faction].noun_faction, -1, -1);
+                    parse_num(0, GameDataStateStorage.fields_.mission_year_current_);
+                    ConsoleGlobal.faction_id_ = faction;
 
-                RECT frame;
-                frame = MainInterfaceGlobal.status_left_rect_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
-                expand_rect(&frame, -3, -3);
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
-                frame = MainInterfaceGlobal.status_right_rect_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
-                expand_rect(&frame, -3, -3);
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
-                frame = MainInterfaceGlobal.status_hit_rect_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
-                expand_rect(&frame, -3, -3);
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
-                frame = MainInterfaceGlobal.tutorial_bounds_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
-                expand_rect(&frame, -3, -3);
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
-                frame = MainInterfaceGlobal.message_bounds_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
-                expand_rect(&frame, -3, -3);
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
-                frame = MainInterfaceGlobal.date_rect_;
-                MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 10) {
+                        g_BattleWin.stop_timer();
+                        static_cast<SubInterface &>(g_BattleWin).release_iface_mode();
+                    }
+                    stop_timers();
+                    TutWinBaseWindow.exit();
+                    ConsoleGlobal.alpha_menu_.hide();
+                    MultiWindow.hide();
+                    InterfaceMessageWin.listBox_.Win::hide();
+                    MainInterfaceGlobal.string_box_.Win::hide();
+                    WorldClimateWorldWin.hide_all();
 
-                MainInterfaceGlobal.update(static_cast<GraphicWin *>(0));
-                ConsoleInfoWin.set_timer_suppression(1);
-                ConsoleGlobal.cover_window_.fill(0);
-                ConsoleGlobal.cover_window_.Win::show(0);
-                do_all_draws();
-                MainInterfaceGlobal.string_box_.clear();
+                    RECT frame;
+                    frame = MainInterfaceGlobal.status_left_rect_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    expand_rect(&frame, -3, -3);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    frame = MainInterfaceGlobal.status_right_rect_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    expand_rect(&frame, -3, -3);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    frame = MainInterfaceGlobal.status_hit_rect_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    expand_rect(&frame, -3, -3);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    frame = MainInterfaceGlobal.tutorial_bounds_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    expand_rect(&frame, -3, -3);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    frame = MainInterfaceGlobal.message_bounds_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[21]);
+                    expand_rect(&frame, -3, -3);
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
+                    frame = MainInterfaceGlobal.date_rect_;
+                    MainInterfaceGlobal.Buffer::box_sprite(&frame, &InterfaceBoxStyles[18]);
 
-                for (;;) {
-                    popup.start(PopupStartCaption,
-                                PlayersData[faction].unk_102 != 0 ? "SWITCHING2" : "SWITCHING",
-                                -1, 0, 0x800004, 0);
-                    if (popup.exec(0, 0) >= 0) {
-                        if (popup.input_poll_state() != 0) {
-                            GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
-                            if (save_game(0) != 0) {
-                                GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
-                                if (ExitTurnLoop != 0) {
-                                    return;
+                    MainInterfaceGlobal.update(static_cast<GraphicWin *>(0));
+                    ConsoleInfoWin.set_timer_suppression(1);
+                    ConsoleGlobal.cover_window_.fill(0);
+                    ConsoleGlobal.cover_window_.Win::show(0);
+                    do_all_draws();
+                    MainInterfaceGlobal.string_box_.clear();
+
+                    for (;;) {
+                        popup.start(PopupStartCaption,
+                                    PlayersData[faction].unk_102 != 0 ? "SWITCHING2" : "SWITCHING",
+                                    -1, 0, 0x800004, 0);
+                        if (popup.exec(0, 0) >= 0) {
+                            if (popup.input_poll_state() != 0) {
+                                GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
+                                if (save_game(0) != 0) {
+                                    GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
+                                    if (ExitTurnLoop != 0) {
+                                        return;
+                                    }
+                                    // WORKAROUND(inline): see control_turn_spend.
+                                    control_turn_spend(30); control_turn_spend(31);
+                                    control_turn_spend(32); control_turn_spend(33);
+                                    control_turn_spend(34); control_turn_spend(35);
+                                    control_turn_spend(36); control_turn_spend(37);
+                                    continue;
                                 }
-                                // WORKAROUND(inline): see control_turn_spend.
-                                control_turn_spend(30); control_turn_spend(31);
-                                control_turn_spend(32); control_turn_spend(33);
-                                control_turn_spend(34); control_turn_spend(35);
-                                control_turn_spend(36); control_turn_spend(37);
-                                continue;
+                                ExitTurnLoop = 1;
+                                GameRestartQueued = 0;
+                                ConsoleGlobal.Win::hide();
+                                return;
                             }
-                            ExitTurnLoop = 1;
-                            GameRestartQueued = 0;
-                            ConsoleGlobal.Win::hide();
-                            return;
-                        }
-                        password_hash = checksum_password(ParseStrBuffer[0].str);
-                        if (password_hash == static_cast<uint32_t>(PlayersData[faction].unk_102)) {
-                            break;
-                        }
-                        if (PlayersData[faction].unk_102 == 0) {
-                            if (X_pop_ask("VERIFYPASSWORD", 0x50, ControlTurnPasswordInitialText,
-                                          static_cast<int (__cdecl *)()>(0), 0x800000) == 0
-                                && checksum_password(ParseStrBuffer[0].str) == password_hash) {
-                                PlayersData[faction].unk_102 = static_cast<int>(password_hash);
+                            password_hash = checksum_password(ParseStrBuffer[0].str);
+                            if (password_hash == static_cast<uint32_t>(PlayersData[faction].unk_102)) {
                                 break;
                             }
-                        } else if (++retry_count >= 3) {
-                            GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
-                            save_game(0);
-                            ConsoleGlobal.Win::hide();
-                            ExitTurnLoop = 1;
-                            GameRestartQueued = 0;
-                            return;
+                            if (PlayersData[faction].unk_102 == 0) {
+                                if (X_pop_ask("VERIFYPASSWORD", 0x50, ControlTurnPasswordInitialText,
+                                              static_cast<int (__cdecl *)()>(0), 0x800000) == 0
+                                    && checksum_password(ParseStrBuffer[0].str) == password_hash) {
+                                    PlayersData[faction].unk_102 = static_cast<int>(password_hash);
+                                    break;
+                                }
+                            } else if (++retry_count >= 3) {
+                                GameDataStateStorage.fields_.net_turn_flags_ |= 0x40;
+                                save_game(0);
+                                ConsoleGlobal.Win::hide();
+                                ExitTurnLoop = 1;
+                                GameRestartQueued = 0;
+                                return;
+                            }
                         }
-                    }
-                    if (ExitTurnLoop != 0) {
-                        goto control_exit;
-                    }
-                }
-                if (ExitTurnLoop != 0) {
-                    goto control_exit;
-                }
-
-                int i;
-                for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
-                    if (Bases[i].faction_id_current == ConsoleGlobal.faction_id_) {
-                        ConsoleGlobal.set_center(Bases[i].x, Bases[i].y, 1);
-                        ConsoleGlobal.set_cursor(Bases[i].x, Bases[i].y);
-                        break;
-                    }
-                }
-                if (i >= GameDataStateStorage.fields_.base_current_count_) {
-                    for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; ++i) {
-                        if (Vehs[i].faction_id == ConsoleGlobal.faction_id_) {
-                            ConsoleGlobal.set_center(Vehs[i].x, Vehs[i].y, 1);
-                            ConsoleGlobal.set_cursor(Vehs[i].x, Vehs[i].y);
+                        if (ExitTurnLoop != 0) {
                             break;
                         }
                     }
-                }
-
-                ConsoleInfoWin.set_timer_suppression(0);
-                ConsoleGlobal.cover_window_.Win::hide();
-                ConsoleStatusWin.on_redraw();
-                WorldClimateWorldWin.field_239BC_ |= 4;
-                WorldClimateWorldWin.show_all();
-                WorldClimateWorldWin.redraw();
-                MainInterfaceGlobal.string_box_.Win::show(0);
-                InterfaceMessageWin.clear();
-
-                if (FactionTurnCombatWins[ConsoleGlobal.faction_id_] != 0
-                    || FactionTurnCombatLosses[ConsoleGlobal.faction_id_] != 0) {
-                    parse_num(0, FactionTurnCombatWins[ConsoleGlobal.faction_id_]);
-                    parse_num(1, FactionTurnCombatLosses[ConsoleGlobal.faction_id_]);
-                    popp(ScriptPopupFile, "WONLOST", 0, "bad_sm.pcx", 0);
-                }
-                if (display_player_messages(ConsoleGlobal.faction_id_) != 0) {
-                    MainInterfaceGlobal.button_group(0).set(0x3E8, 1);
-                }
-                if (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8) {
-                    InterfaceMessageWin.listBox_.Win::show(0);
-                }
-                ConsoleGlobal.update_data(0);
-                start_timers();
-                do_all_draws();
-
-                if (TamperDialogFaction[ConsoleGlobal.faction_id_] != 0) {
-                    parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
-                    parse_says(0, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].title_leader, -1, -1);
-                    parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
-                    parse_says(1, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].name_leader, -1, -1);
-                    parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_gender,
-                              Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_noun_plural);
-                    parse_says(2, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_faction, -1, -1);
-                    parse_num(0, TamperDialogValue[ConsoleGlobal.faction_id_]);
-                    X_pop("HOTTAMPER2", 0);
-                    TamperDialogFaction[ConsoleGlobal.faction_id_] = 0;
-                    TamperDialogValue[ConsoleGlobal.faction_id_] = 0;
-                }
-
-                while (PlayersData[ConsoleGlobal.faction_id_].earned_techs_saved > 0) {
-                    PlayersData[ConsoleGlobal.faction_id_].earned_techs_saved--;
-                    tech_advance(ConsoleGlobal.faction_id_);
-                }
-
-                for (int other = 1; other < MaxPlayerNum; ++other) {
-                    FactionDiplomacyFlags[other] =
-                        PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other];
-                    PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other] = 0;
-                    if (other != ConsoleGlobal.faction_id_) {
-                        const uint32_t flags = FactionDiplomacyFlags[other];
-                        if (is_human(other)) {
-                            if (flags != 0) {
-                                if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
-                                    OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
-                                    parse_set(Players[other].is_leader_female, 0);
-                                    parse_says(0, Players[other].title_leader, -1, -1);
-                                    parse_set(Players[other].is_leader_female, 0);
-                                    parse_says(1, Players[other].name_leader, -1, -1);
-                                    parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
-                                    parse_says(2, Players[other].noun_faction, -1, -1);
-                                    X_pop("COMMCOMPLETE", 0);
-                                } else {
-                                    diplo(ConsoleGlobal.faction_id_, other);
+                    if (ExitTurnLoop == 0) {
+                        int i;
+                        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
+                            if (Bases[i].faction_id_current == ConsoleGlobal.faction_id_) {
+                                ConsoleGlobal.set_center(Bases[i].x, Bases[i].y, 1);
+                                ConsoleGlobal.set_cursor(Bases[i].x, Bases[i].y);
+                                break;
+                            }
+                        }
+                        if (i >= GameDataStateStorage.fields_.base_current_count_) {
+                            for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; ++i) {
+                                if (Vehs[i].faction_id == ConsoleGlobal.faction_id_) {
+                                    ConsoleGlobal.set_center(Vehs[i].x, Vehs[i].y, 1);
+                                    ConsoleGlobal.set_cursor(Vehs[i].x, Vehs[i].y);
+                                    break;
                                 }
                             }
-                        } else if (flags != 0) {
-                            communicate(ConsoleGlobal.faction_id_, other, 0);
                         }
-                        FactionDiplomacyFlags[other] = 0;
+
+                        ConsoleInfoWin.set_timer_suppression(0);
+                        ConsoleGlobal.cover_window_.Win::hide();
+                        ConsoleStatusWin.on_redraw();
+                        WorldClimateWorldWin.field_239BC_ |= 4;
+                        WorldClimateWorldWin.show_all();
+                        WorldClimateWorldWin.redraw();
+                        MainInterfaceGlobal.string_box_.Win::show(0);
+                        InterfaceMessageWin.clear();
+
+                        if (FactionTurnCombatWins[ConsoleGlobal.faction_id_] != 0
+                            || FactionTurnCombatLosses[ConsoleGlobal.faction_id_] != 0) {
+                            parse_num(0, FactionTurnCombatWins[ConsoleGlobal.faction_id_]);
+                            parse_num(1, FactionTurnCombatLosses[ConsoleGlobal.faction_id_]);
+                            popp(ScriptPopupFile, "WONLOST", 0, "bad_sm.pcx", 0);
+                        }
+                        if (display_player_messages(ConsoleGlobal.faction_id_) != 0) {
+                            MainInterfaceGlobal.button_group(0).set(0x3E8, 1);
+                        }
+                        if (MainInterfaceGlobal.button_group(0).field_84_ == 0x3E8) {
+                            InterfaceMessageWin.listBox_.Win::show(0);
+                        }
+                        ConsoleGlobal.update_data(0);
+                        start_timers();
+                        do_all_draws();
+
+                        if (TamperDialogFaction[ConsoleGlobal.faction_id_] != 0) {
+                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
+                            parse_says(0, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].title_leader, -1, -1);
+                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_leader_female, 0);
+                            parse_says(1, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].name_leader, -1, -1);
+                            parse_set(Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_gender,
+                                      Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].is_noun_plural);
+                            parse_says(2, Players[TamperDialogFaction[ConsoleGlobal.faction_id_]].noun_faction, -1, -1);
+                            parse_num(0, TamperDialogValue[ConsoleGlobal.faction_id_]);
+                            X_pop("HOTTAMPER2", 0);
+                            TamperDialogFaction[ConsoleGlobal.faction_id_] = 0;
+                            TamperDialogValue[ConsoleGlobal.faction_id_] = 0;
+                        }
+
+                        while (PlayersData[ConsoleGlobal.faction_id_].earned_techs_saved > 0) {
+                            PlayersData[ConsoleGlobal.faction_id_].earned_techs_saved--;
+                            tech_advance(ConsoleGlobal.faction_id_);
+                        }
+
+                        for (int other = 1; other < MaxPlayerNum; ++other) {
+                            FactionDiplomacyFlags[other] =
+                                PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other];
+                            PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other] = 0;
+                            if (other != ConsoleGlobal.faction_id_) {
+                                const uint32_t flags = FactionDiplomacyFlags[other];
+                                if (is_human(other)) {
+                                    if (flags != 0) {
+                                        if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
+                                            OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
+                                            parse_set(Players[other].is_leader_female, 0);
+                                            parse_says(0, Players[other].title_leader, -1, -1);
+                                            parse_set(Players[other].is_leader_female, 0);
+                                            parse_says(1, Players[other].name_leader, -1, -1);
+                                            parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
+                                            parse_says(2, Players[other].noun_faction, -1, -1);
+                                            X_pop("COMMCOMPLETE", 0);
+                                        } else {
+                                            diplo(ConsoleGlobal.faction_id_, other);
+                                        }
+                                    }
+                                } else if (flags != 0) {
+                                    communicate(ConsoleGlobal.faction_id_, other, 0);
+                                }
+                                FactionDiplomacyFlags[other] = 0;
+                            }
+                        }
+
+                        if (CouncilPbemGate != 0) {
+                            council(ConsoleGlobal.faction_id_, 0, 0);
+                        } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] != 0) {
+                            char *name = Proposal[CouncilNotifyFormSlots[ConsoleGlobal.faction_id_]].name;
+                            parse_say(0, name, -1, -1);
+                            if (CouncilNotifyFormSlots[ConsoleGlobal.faction_id_] != 0) {
+                                if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
+                                    popp(ScriptPopupFile, "COUNCILHOTPASS", 0, "council_sm.pcx", 0);
+                                } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == -2) {
+                                    popp(ScriptPopupFile, "COUNCILHOTVETO", 0, "council_sm.pcx", 0);
+                                } else {
+                                    popp(ScriptPopupFile, "COUNCILHOTFAIL", 0, "council_sm.pcx", 0);
+                                }
+                            } else {
+                                if (GameDataStateStorage.fields_.governor_faction_ > 0) {
+                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
+                                    parse_says(1, Players[GameDataStateStorage.fields_.governor_faction_].title_leader, -1, -1);
+                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
+                                    parse_says(2, Players[GameDataStateStorage.fields_.governor_faction_].name_leader, -1, -1);
+                                    parse_set(Players[GameDataStateStorage.fields_.governor_faction_].noun_gender,
+                                              Players[GameDataStateStorage.fields_.governor_faction_].is_noun_plural);
+                                    parse_says(3, Players[GameDataStateStorage.fields_.governor_faction_].noun_faction, -1, -1);
+                                }
+                                if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
+                                    popp(ScriptPopupFile, "COUNCILHOTGOVWIN", 0, "council_sm.pcx", 0);
+                                } else if (GameDataStateStorage.fields_.governor_faction_ > 0) {
+                                    popp(ScriptPopupFile, "COUNCILHOTGOVLOSE", 0, "council_sm.pcx", 0);
+                                } else {
+                                    popp(ScriptPopupFile, "COUNCILHOTGOVNONE", 0, "council_sm.pcx", 0);
+                                }
+                            }
+                            clear_council_notify(ConsoleGlobal.faction_id_);
+                        }
                     }
                 }
 
-                if (CouncilPbemGate != 0) {
-                    council(ConsoleGlobal.faction_id_, 0, 0);
-                } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] != 0) {
-                    char *name = Proposal[CouncilNotifyFormSlots[ConsoleGlobal.faction_id_]].name;
-                    parse_say(0, name, -1, -1);
-                    if (CouncilNotifyFormSlots[ConsoleGlobal.faction_id_] != 0) {
-                        if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
-                            popp(ScriptPopupFile, "COUNCILHOTPASS", 0, "council_sm.pcx", 0);
-                        } else if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == -2) {
-                            popp(ScriptPopupFile, "COUNCILHOTVETO", 0, "council_sm.pcx", 0);
-                        } else {
-                            popp(ScriptPopupFile, "COUNCILHOTFAIL", 0, "council_sm.pcx", 0);
+                if (ExitTurnLoop == 0) {
+                    if (ControlTurnPhase == 0
+                        || (IsMultiplayerPBEM != 0
+                            && (GameDataStateStorage.fields_.net_turn_flags_ & 0x40) != 0)) {
+                        ConsoleControlTurnActive = 1;
+                        faction_upkeep(faction);
+                        if (end_of_game(0) != 0) {
+                            return;
+                        }
+                    }
+                    GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
+                    ConsoleControlTurnActive = 0;
+                    unsigned int human_mask;
+                    human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
+                    if (human_mask & (1u << faction)) {
+                        if (faction == ConsoleGlobal.faction_id_ || bit_count(human_mask) > 1) {
+                            ConsoleGlobal.human_turn();
+                            if (ControlTurnPhase != 0) {
+                                faction = 0;
+                                continue;
+                            }
+                            human_turn_shown = 1;
                         }
                     } else {
-                        if (GameDataStateStorage.fields_.governor_faction_ > 0) {
-                            parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
-                            parse_says(1, Players[GameDataStateStorage.fields_.governor_faction_].title_leader, -1, -1);
-                            parse_set(Players[GameDataStateStorage.fields_.governor_faction_].is_leader_female, 0);
-                            parse_says(2, Players[GameDataStateStorage.fields_.governor_faction_].name_leader, -1, -1);
-                            parse_set(Players[GameDataStateStorage.fields_.governor_faction_].noun_gender,
-                                      Players[GameDataStateStorage.fields_.governor_faction_].is_noun_plural);
-                            parse_says(3, Players[GameDataStateStorage.fields_.governor_faction_].noun_faction, -1, -1);
-                        }
-                        if (CouncilNotifyPluralSlots[ConsoleGlobal.faction_id_] == 1) {
-                            popp(ScriptPopupFile, "COUNCILHOTGOVWIN", 0, "council_sm.pcx", 0);
-                        } else if (GameDataStateStorage.fields_.governor_faction_ > 0) {
-                            popp(ScriptPopupFile, "COUNCILHOTGOVLOSE", 0, "council_sm.pcx", 0);
-                        } else {
-                            popp(ScriptPopupFile, "COUNCILHOTGOVNONE", 0, "council_sm.pcx", 0);
-                        }
+                        enemy_turn(faction);
                     }
-                    clear_council_notify(ConsoleGlobal.faction_id_);
+                    ControlTurnPhase = 0;
                 }
-            }
-
-            if (ExitTurnLoop != 0) {
-                goto control_exit;
-            }
-            if (ControlTurnPhase == 0
-                || (IsMultiplayerPBEM != 0
-                    && (GameDataStateStorage.fields_.net_turn_flags_ & 0x40) != 0)) {
-                ConsoleControlTurnActive = 1;
-                faction_upkeep(faction);
-                if (end_of_game(0) != 0) {
+                if (ExitTurnLoop != 0 || end_of_game(0) != 0) {
                     return;
                 }
             }
-            GameDataStateStorage.fields_.net_turn_flags_ &= ~0x40;
-            ConsoleControlTurnActive = 0;
-            unsigned int human_mask;
-            human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
-            if (human_mask & (1u << faction)) {
-                if (faction == ConsoleGlobal.faction_id_ || bit_count(human_mask) > 1) {
-                    ConsoleGlobal.human_turn();
-                    if (ControlTurnPhase != 0) {
-                        faction = 0;
-                        continue;
-                    }
-                    human_turn_shown = 1;
-                }
-            } else {
-                enemy_turn(faction);
-            }
-            ControlTurnPhase = 0;
-            if (ExitTurnLoop != 0 || end_of_game(0) != 0) {
-            control_exit:
-                return;
+            control_turn_spend(20); // WORKAROUND(inline): see control_turn_spend
+            if (human_turn_shown == 0) {
+                ConsoleGlobal.human_turn();
             }
         }
-        control_turn_spend(20); // WORKAROUND(inline): see control_turn_spend
-        if (human_turn_shown == 0) {
-            ConsoleGlobal.human_turn();
-        }
-    }
-    if (ExitTurnLoop != 0) {
-        return;
-    }
-    goto turn_loop;
+    } while (ExitTurnLoop == 0);
 }
 
 // Original four-byte accesses529Cxx/52A3xx/52A7xx identify this separate
@@ -4575,16 +4568,13 @@ void __cdecl net_upkeep() {
                 synch_leader(faction);
             }
         }
-        if (NetDaemonNet.primary_state_.trailing_words_[8] != 0) {
-            while (NetDaemonNet.receive() != 0) { }
-            do_all_tasks();
-            if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
-        } else {
-            goto skip_upkeep_synch;
-        }
+    }
+    if (NetDaemonNet.primary_state_.trailing_words_[8] != 0) {
+        while (NetDaemonNet.receive() != 0) { }
+        do_all_tasks();
+        if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     } else {
-skip_upkeep_synch:
-// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67253 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBE4 0x0068BBFA $SG67247 0x005290A0
         log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
     }
 
@@ -4596,7 +4586,7 @@ skip_upkeep_synch:
             const int bit = 1 << faction;
             if ((bit & GameDataStateStorage.fields_.lock_masks_.alive_mask_) != 0) {
                 while (PlayersData[faction].earned_techs_saved != 0) {
-// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67263 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BBFC 0x0068BC0B $SG67257 0x005290A0
                     log_say("Upkeep Advance", Players[faction].name_leader,
                             faction, PlayersData[faction].earned_techs_saved, 0);
                     --PlayersData[faction].earned_techs_saved;
@@ -4609,7 +4599,7 @@ skip_upkeep_synch:
                 }
                 if (PlayersData[faction].tech_accumulated != 0 &&
                     PlayersData[faction].tech_id_researching < 0) {
-// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67268 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC0C 0x0068BC19 $SG67262 0x005290A0
                     log_say("Set Research", faction, 0, 0);
                     PlayersData[faction].tech_id_researching =
                         tech_selection(static_cast<int>(faction));
@@ -4631,7 +4621,7 @@ skip_upkeep_synch:
                 return;
             }
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67277 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC1C 0x0068BC32 $SG67271 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
         }
         TurnUpkeepPhase = 0;
@@ -4641,7 +4631,7 @@ skip_upkeep_synch:
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67279 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC34 0x0068BC3C $SG67273 0x005290A0
     NetMsgPrimary.pop("UPKEEP4", 0, 1, 0);
     {
         flags = 0;
@@ -4665,6 +4655,7 @@ skip_upkeep_synch:
         }
 
         if (CouncilPendingMessageArgs[0] > 0) {
+            flags = 1;
             if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
                 message_data(0x2600, 0, CouncilPendingMessageArgs[0],
                              CouncilPendingMessageArgs[1],
@@ -4678,32 +4669,30 @@ skip_upkeep_synch:
             CouncilPendingMessageArgs[0] = -1;
             CouncilPendingMessageArgs[1] = -1;
             CouncilPendingMessageArgs[2] = -1;
-            goto prototype_synch;
         }
         if (flags != 0) {
-prototype_synch:
             if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
         } else {
-// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67302 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC3C 0x0068BC52 $SG67294 0x005290A0
             log_say("Skipping upkeep synch", NetUpkeepPhase, 0, 0);
         }
     }
 
     ++NetUpkeepPhase;
-// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67303 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC54 0x0068BC5C $SG67295 0x005290A0
     NetMsgPrimary.pop("UPKEEP5", 0, 1, 0);
     for (i = 0; i < 8; ++i) {
         const int bit = 1 << i;
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
             (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
-// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67309 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC5C 0x0068BC68 $SG67301 0x005290A0
             log_say("Enemy turn ", i, 0, 0);
             enemy_turn(i);
         }
     }
     if (net_upkeep_phase(NetUpkeepPhase) != 0) return;
     ++NetUpkeepPhase;
-// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67311 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC68 0x0068BC70 $SG67303 0x005290A0
     NetMsgPrimary.pop("UPKEEP6", 0, 1, 0);
     NetDaemonNet.deletion_list_.set_sequence_bits(0);
     for (i = 0; i < 0x18; ++i) {
@@ -4714,15 +4703,15 @@ prototype_synch:
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0) {
         if (BaseAtDebugPopupFlag != 0) {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67317 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC70 0x0068BC89 $SG67309 0x005290A0
             strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67318 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC8C 0x0068BC8F $SG67310 0x005290A0
             strcat(StringTemp, "AC");
             say_num(ConsoleGlobal.faction_id_);
-// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67319 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC90 0x0068BC96 $SG67311 0x005290A0
             strcat(StringTemp, "multi");
             say_num(GameDataStateStorage.fields_.turn_current_num_);
-// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67320 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BC98 0x0068BCAA $SG67312 0x005290A0
             log_say("Writing save file", StringTemp, 0, 0, 0);
             save_daemon(StringTemp);
         } else {
@@ -4754,7 +4743,7 @@ prototype_synch:
             for (i = 0; i < NetTurnChecksumWords; ++i) {
                 if (NetTurnChecksums[i] == NetPeerTurnChecksums[faction][i]) continue;
                 if (flags == 0) {
-// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67339 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCAC 0x0068BCB4 $SG67331 0x005290A0
                     NetMsgPrimary.pop("UPKEEP7", 0, 1, 0);
                 }
                 flags = 1;
@@ -4766,7 +4755,7 @@ prototype_synch:
 
                 switch (i) {
                 case 0:
-// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67347 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCB4 0x0068BCD3 $SG67339 0x005290A0
                     log_say("Failed GAME checksum - resynch", faction, NetTurnChecksums[0],
                             NetPeerTurnChecksums[faction][0]);
                     NetDaemonNet.synch(0, 0, 0, 0, 0, 1, 0x2101);
@@ -4775,7 +4764,7 @@ prototype_synch:
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 1: {
-// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67355 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCD4 0x0068BCF6 $SG67347 0x005290A0
                     log_say("Failed LEADERS checksum - resynch", faction, NetTurnChecksums[1],
                             NetPeerTurnChecksums[faction][1]);
                     int a = 0;
@@ -4794,7 +4783,7 @@ prototype_synch:
                     break;
                 }
                 case 2:
-// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67371 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BCF8 0x0068BD16 $SG67363 0x005290A0
                     log_say("Failed MAP checksum - resynch", faction, NetTurnChecksums[2],
                             NetPeerTurnChecksums[faction][2]);
                     NetDaemonNet.synch(0x1002, 0, 0, 0, 0, 1, 0x2101);
@@ -4803,7 +4792,7 @@ prototype_synch:
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 3:
-// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67379 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD18 0x0068BD3B $SG67371 0x005290A0
                     log_say("Failed VEHICLES checksum - resynch", faction, NetTurnChecksums[3],
                             NetPeerTurnChecksums[faction][3]);
                     NetDaemonNet.synch(0x25, 0, 0, 0, 0, 1, 0x2101);
@@ -4812,7 +4801,7 @@ prototype_synch:
                     while (NetDaemonNet.receive() != 0) { }
                     break;
                 case 4:
-// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67387 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD3C 0x0068BD5C $SG67379 0x005290A0
                     log_say("Failed BASES checksum - resynch", faction, NetTurnChecksums[4],
                             NetPeerTurnChecksums[faction][4]);
                     NetDaemonNet.synch(0x26, 0, 0, 0, 0, 1, 0x2101);
@@ -4823,7 +4812,7 @@ prototype_synch:
                 default:
                     // Original 0x00529B16 reloads the local checksum through
                     // the 0x0093A008 cursor, independently of peer row zero.
-// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67395 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD5C 0x0068BD81 $SG67387 0x005290A0
                     log_say("Failed MAP section chcksum - resynch", faction,
                             NetTurnChecksums[i], NetPeerTurnChecksums[faction][i]);
                     NetDaemonNet.synch(0x30, i - 5, 0, 0, 0, 1,
@@ -4841,7 +4830,7 @@ prototype_synch:
             net_upkeep_phase(NetUpkeepPhase);
             return;
         }
-// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67400 0x005290A0
+// RECOVERY_LITERAL: v1 0x0068BD84 0x0068BD9A $SG67392 0x005290A0
         log_say("Skipping upkeep phase", NetUpkeepPhase, 0, 0);
     }
 }
@@ -4977,7 +4966,7 @@ void __cdecl net_end_of_turn() {
         }
     }
 
-// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67450 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BD9C 0x0068BDB8 $SG67442 0x00529F30
     log_say("Entering 'end of turn' loop",
             static_cast<int>(NetDaemonNet.factions_waiting_mask()),
             NetDaemonNet.field_1B68_,
@@ -5018,7 +5007,7 @@ void __cdecl net_end_of_turn() {
             }
             if (sent_finishing == 0 &&
                 static_cast<DWORD>(timeGetTime() - start_time) > 0x3E8) {
-// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67467 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDB8 0x0068BDC6 $SG67459 0x00529F30
                 NetMsgPrimary.pop("FINISHINGTURN", 0, 0, nullptr);
                 sent_finishing = 1;
             }
@@ -5031,7 +5020,7 @@ void __cdecl net_end_of_turn() {
 
     if ((GameDataStateStorage.fields_.game_state_ & 2u) != 0) {
         if (NetDaemonNet.primary_state_.leading_words_[0] == 0) {
-// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67472 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDC8 0x0068BDD9 $SG67464 0x00529F30
             log_say("Ready to proceed",
                     static_cast<int>(NetDaemonNet.factions_waiting_mask()),
                     GameDataStateStorage.fields_.lock_masks_.human_mask_, 0);
@@ -5074,7 +5063,7 @@ after_wait:
     }
 
 proceed_next_turn:
-// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67493 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDDC 0x0068BDFC $SG67485 0x00529F30
     log_say("--- Proceeding to next turn ---", 0, 0, 0);
     NetDaemonNet.primary_state_.trailing_words_[7] = 0;
     NetDaemonNet.field_1B6C_ = 0;
@@ -5091,18 +5080,18 @@ proceed_next_turn:
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 2u) != 0 && BaseAtDebugPopupFlag != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67499 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BDFC 0x0068BE15 $SG67491 0x00529F30
         strcat(StringTemp, "k:\\breynolds\\multisaves\\");
-// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67500 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE18 0x0068BE1B $SG67492 0x00529F30
         strcat(StringTemp, "AC");
         char number[80];
         _itoa(ConsoleGlobal.faction_id_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67502 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE1C 0x0068BE20 $SG67494 0x00529F30
         strcat(StringTemp, "end");
         _itoa(GameDataStateStorage.fields_.turn_current_num_, number, 10);
         strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67503 0x00529F30
+// RECOVERY_LITERAL: v1 0x0068BE20 0x0068BE32 $SG67495 0x00529F30
         log_say("Writing save file", StringTemp, 0, 0, 0);
         save_daemon(StringTemp);
     }
@@ -5126,28 +5115,28 @@ void __cdecl net_control_turn() {
     ConsoleControlTurnActive = 1;
     MapBaseDisplayOverride = 1;
 
-// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67508 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE34 0x0068BE40 $SG67500 0x0052A2E0
     if (prefs_get("Multi Debug", 0, 0) != 0 &&
-// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67509 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE40 0x0068BE4B $SG67501 0x0052A2E0
         X_pop("MULTIDEBUG", 0) != 0) {
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67510 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE4C 0x0068BE5D $SG67502 0x0052A2E0
         strcat(StringTemp, "k:\\breynolds\\log");
         _itoa(ConsoleGlobal.faction_id_, log_path, 10);
         strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67511 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE60 0x0068BE65 $SG67503 0x0052A2E0
         strcat(StringTemp, ".txt");
-// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67513 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE68 0x0068BE6B $SG67505 0x0052A2E0
         FILE *file = fopen(StringTemp, "wt");
         if (file != 0) {
             fclose(file);
         } else {
             StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67516 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE6C 0x0068BE70 $SG67508 0x0052A2E0
             strcat(StringTemp, "log");
             _itoa(ConsoleGlobal.faction_id_, log_path, 10);
             strcat(StringTemp, log_path);
-// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67517 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE70 0x0068BE75 $SG67509 0x0052A2E0
             strcat(StringTemp, ".txt");
         }
         Logging.init(StringTemp);
@@ -5164,7 +5153,7 @@ void __cdecl net_control_turn() {
     }
 
     for (;;) {
-// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67523 0x0052A2E0
+// RECOVERY_LITERAL: v1 0x0068BE78 0x0068BE92 $SG67515 0x0052A2E0
         log_say("(Clearing turn semaphore)",
                 NetDaemonNet.primary_state_.trailing_words_[6],
                 NetDaemonNet.field_1B68_, 0);
@@ -5398,9 +5387,9 @@ int __cdecl sub_52a980() {
 // in the current object. Both pinned bodies refer to these same original
 // starts; the bindings do not merge them with copies from other translation
 // units or claim linked retention.
-// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67590 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67596 0x0052A9B0
-// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67599 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BE94 0x0068BEDA $SG67582 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEDC 0x0068BEE5 $SG67588 0x0052A9B0
+// RECOVERY_LITERAL: v1 0x0068BEE8 0x0068BEEC $SG67591 0x0052A9B0
 int __cdecl directplay_install_is_complete() {
     int result = 0;
     HKEY key;

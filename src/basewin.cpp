@@ -634,28 +634,32 @@ void BaseWin::farm_click(int x, int y, int) {
     log_say("Farm Click", BaseCurrent->name_string, position, 0, 0);
     if (BaseCurrent->governor & 0x40u) BaseCurrent->governor &= ~0x40u;
     unsigned bit;
-    // The unchanged exit (recompute, unlock) is written out in the three
-    // middle rejections and reached by goto from the first and last. The
-    // image jumps to 0x0040A7A5 from all five: VC6 cross-jumps the copies
-    // whole once the specialist stores address the word through a local
-    // (`[esi+edx*4+0x84]` at every access, no `lea edx,[edx*4+0x84]` CSE),
-    // and the copies still count for allocation, giving `this` esi and
-    // [ebp-0x10] as in the image (MATCHING_GUIDE 2.7, 3.7).
+    // The unchanged exit (recompute, unlock) is written out at all five
+    // rejections, as the Mac build (2000-05-03) shows; the first is the else
+    // arm after the specialist loop (Mac lays it there). The image jumps to
+    // 0x0040A7A5 from all five: VC6 cross-jumps the copies whole once the
+    // specialist stores address the word through a local
+    // (`[esi+edx*4+0x84]` at every access, no `lea edx,[edx*4+0x84]` CSE).
     if (field_40B4C_ == 1) {
         bit = 1u << position;
-        if (BaseCurrent->resource_sqr_radius & bit) goto unchanged;
-        BaseCurrent->resource_sqr_radius |= bit;
-        for (int i = field_40B50_; i < BaseCurrent->specialist_total; ++i) {
-            const int next = i + 1;
-            const int type = next >= 16 ? best_specialist()
-                : (BaseCurrent->spec[next >> 3] >> ((next & 7) * 4)) & 15;
-            if (next < 17) {
-                int word = i >> 3;
-                BaseCurrent->spec[word] &= ~(15 << ((i & 7) * 4));
-                BaseCurrent->spec[word] |= type << ((i & 7) * 4);
+        if (!(BaseCurrent->resource_sqr_radius & bit)) {
+            BaseCurrent->resource_sqr_radius |= bit;
+            for (int i = field_40B50_; i < BaseCurrent->specialist_total; ++i) {
+                const int next = i + 1;
+                const int type = next >= 16 ? best_specialist()
+                    : (BaseCurrent->spec[next >> 3] >> ((next & 7) * 4)) & 15;
+                if (next < 17) {
+                    int word = i >> 3;
+                    BaseCurrent->spec[word] &= ~(15 << ((i & 7) * 4));
+                    BaseCurrent->spec[word] |= type << ((i & 7) * 4);
+                }
             }
+            if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
+        } else {
+            recompute(0);
+            NetDaemonNet.unlock_base(BaseIDCurrentSelected);
+            return;
         }
-        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     } else if (previous > 0) {
         const unsigned old_bit = 1u << previous;
         if (!(BaseCurrent->resource_sqr_radius & old_bit)) {
@@ -730,7 +734,11 @@ void BaseWin::farm_click(int x, int y, int) {
                         * BaseCurrent->population_size * (wealth + tech + 2) / energy_divisor;
                     if (score < worst_score) { worst_score = score; worst_position = i; }
                 }
-                if (!worst_position) goto unchanged;
+                if (!worst_position) {
+                    recompute(0);
+                    NetDaemonNet.unlock_base(BaseIDCurrentSelected);
+                    return;
+                }
                 BaseCurrent->resource_sqr_radius &= ~(1u << worst_position);
             } else {
                 --BaseCurrent->specialist_total;
@@ -740,10 +748,6 @@ void BaseWin::farm_click(int x, int y, int) {
     }
     recompute(0);
     log_say("BASE: changed farming locations", BaseIDCurrentSelected, 0, 0);
-    NetDaemonNet.unlock_base(BaseIDCurrentSelected);
-    return;
-unchanged:
-    recompute(0);
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
 
@@ -986,12 +990,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62936 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62934 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62940 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62938 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1019,12 +1023,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62951 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62949 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62955 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62953 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1035,7 +1039,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62963 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62961 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4614,14 +4618,16 @@ setup:
                 if (Bases[base_id].queue_production_id[0] == old_queue_id) ++sel;
             }
         }
-        if (old_queue_id <= -0x46 && new_id <= -0x46 && sel && !new_count)
-            goto retool_new;
-        else if (old_queue_id <= -0x46 && new_id <= -0x46 && !sel && !new_count)
-            message_data(0x4D00, 0, -0x46 - new_id, 2, -0x46 - old_queue_id, new_count);
-        else if (old_queue_id <= -0x46 && !sel)
-            message_data(0x4D00, 0, -0x46 - old_queue_id, 1, 0, 0);
-        else if (new_id <= -0x46 && !new_count) {
-retool_new:
+        // Mac build (2000-05-03): the three old-project messages nest under
+        // one old_queue_id test, and each arm writes its own message_data.
+        if (old_queue_id <= -0x46) {
+            if (new_id <= -0x46 && sel && !new_count)
+                message_data(0x4D00, 0, -0x46 - new_id, 0, 0, 0);
+            else if (new_id <= -0x46 && !sel && !new_count)
+                message_data(0x4D00, 0, -0x46 - new_id, 2, -0x46 - old_queue_id, new_count);
+            else if (!sel)
+                message_data(0x4D00, 0, -0x46 - old_queue_id, 1, 0, 0);
+        } else if (new_id <= -0x46 && !new_count) {
             message_data(0x4D00, 0, -0x46 - new_id, 0, 0, 0);
         }
     }
@@ -4976,7 +4982,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64562 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64558 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -5928,7 +5934,7 @@ void BaseWin::base_editor_copy(int copy_to) {
 // place: only selected < 64 is tested (0x41CA94), and its -1 is threaded
 // straight into the first return's teardown, which stays inline.
 // Both modal objects are constructed at entry; their complete teardown is RAII.
-// ORIGINAL: 0x0041C7A0 ?base_editor@BaseWin@@QAEXXZ 0x0041C7A0-0x0041D4BA;0x006527EF-0x00652A94
+// ORIGINAL: 0x0041C7A0 ?base_editor@BaseWin@@QAEXXZ 0x0041C7A0-0x0041D4BA;0x006527EF-0x00652A94 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0041c7a0.cpp", "source:src/basewin.h", "image:0x41c7a0"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 void BaseWin::base_editor() {
     PullDown menu;
@@ -5966,13 +5972,11 @@ void BaseWin::base_editor() {
     if (action < 0) return;
     switch (action) {
     case 1:
-        // Table entries 0/1 are separate blocks (0x41CB2E, 0x41CB3F); the
-        // image never re-tests action. The store at 0x41CB4E is tail-merged.
         if (BaseCurrent->population_size < 99) ++BaseCurrent->population_size;
-        goto refresh_population;
+        recompute(0);
+        break;
     case 2:
         if (BaseCurrent->population_size > 1) --BaseCurrent->population_size;
-    refresh_population:
         recompute(0);
         break;
     case 3: base_editor_fac(); break;

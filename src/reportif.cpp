@@ -1929,41 +1929,36 @@ void ReportWin::draw_labs() {
 
         // 0x49970D: prerequisites. The one-prerequisite arm is laid out
         // first and its final box_sprite tail-merges with the two-arm's.
-        // The image tests ids[1] >= 0 && ids[2] >= 0 once (0x49971C jge to
-        // the two-arm) and never re-tests it after the one-arm: the two-arm
-        // is a goto target written after the one-arm (an if/else-if chain
-        // re-tests both ids, a nested if/else lays the two-arm first).
-        // Measured 2026-11-20: if/else with either arm first or the test
-        // inverted all compile alike, 10 rows from this layout.
-        if (ids[1] >= 0 && ids[2] >= 0) {
-            goto two_prereqs;
-        }
-        if (ids[1] + 1 != 0) {
-            // 0x49972B..0x499862
-            labs_line(field_A28_, lab_center_y_, lab_prerequisite_x_,
-                      lab_center_y_, field_59A0_, field_59A4_, 0);
-            StringTemp[0] = 0;
-            say_tech(StringTemp, ids[1], 0);
-            CharUpperA(StringTemp);
-            FlatButton *button = &flatButtons1_[1];
-            button->init(StringTemp, 0x379, lab_prerequisite_x_,
-                         lab_center_y_, field_59A0_, field_59A4_, host, 0);
-            button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
-            button->redraw();
-            if (has_tech(ids[1], faction)) {
-                button->set_text_color(0xFF, -1, 1, 1);
+        // The Mac build (2000-05-03) materializes the test as a 0/1 value
+        // (li 0 / li 1, then one beq to the two-arm) and nests the
+        // ids[1] != -1 test in the one-arm: a flag local and an if/else.
+        const int one_prereq = !(ids[1] >= 0 && ids[2] >= 0);
+        if (one_prereq) {
+            if (ids[1] + 1 != 0) {
+                // 0x49972B..0x499862
+                labs_line(field_A28_, lab_center_y_, lab_prerequisite_x_,
+                          lab_center_y_, field_59A0_, field_59A4_, 0);
+                StringTemp[0] = 0;
+                say_tech(StringTemp, ids[1], 0);
+                CharUpperA(StringTemp);
+                FlatButton *button = &flatButtons1_[1];
+                button->init(StringTemp, 0x379, lab_prerequisite_x_,
+                             lab_center_y_, field_59A0_, field_59A4_, host, 0);
+                button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
+                button->redraw();
+                if (has_tech(ids[1], faction)) {
+                    button->set_text_color(0xFF, -1, 1, 1);
+                }
+                button->set_border_styles(&InterfaceBoxStyles[27],
+                                          &InterfaceBoxStyles[28],
+                                          &InterfaceBoxStyles[29]);
+                button->redraw();
+                set_rectangle_dimensions(&box, lab_prerequisite_x_ - 3,
+                                         lab_center_y_ - 3, field_59A0_ + 6,
+                                         field_59A4_ + 6);
+                host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             }
-            button->set_border_styles(&InterfaceBoxStyles[27],
-                                      &InterfaceBoxStyles[28],
-                                      &InterfaceBoxStyles[29]);
-            button->redraw();
-            set_rectangle_dimensions(&box, lab_prerequisite_x_ - 3,
-                                     lab_center_y_ - 3, field_59A0_ + 6,
-                                     field_59A4_ + 6);
-            host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
-        }
-        if (0) {
-        two_prereqs:
+        } else {
             // 0x499867..0x499ADD
             labs_line(field_A28_, lab_center_y_, lab_prerequisite_x_,
                       lab_upper_inner_y_, field_59A0_, field_59A4_, 0);
@@ -5918,9 +5913,9 @@ int ReportIf::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63511 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63526 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63537 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63510 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63525 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63536 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIf@@UAEXH@Z
 void ReportIf::on_iface_button_clicked(int button) {
     int row;
@@ -6171,27 +6166,27 @@ void ReportIf::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63652 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63653 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63654 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63663 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63664 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63667 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63676 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63677 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63680 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63708 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63709 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63710 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63713 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63714 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63715 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63718 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63719 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63720 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63723 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63724 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63725 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63651 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63652 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63653 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63662 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63663 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63666 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63675 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63676 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63679 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63707 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63708 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63709 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63712 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63713 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63714 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63717 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63718 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63719 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63722 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63723 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63724 0x004A7000
 void ReportIf::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

@@ -1040,22 +1040,19 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
     if (check_technology) {
         enemies_trade_tech(faction_id, faction_id_with);
     }
-    if (!(has_treaty(faction_id, faction_id_with, DTREATY_TREATY)) && (has_treaty(faction_id, faction_id_with, (DTREATY_TRUCE | DTREATY_VENDETTA)))) {
-        if (!(has_treaty(faction_id, faction_id_with, 0x60))
-            && !(has_treaty(faction_id_with, faction_id, 0x60))
-            && (PlayersData[faction_id_with].ranking < 6
-                || PlayersData[faction_id].ranking < 6)) {
-            int threshold;
-            if (GameDataStateStorage.fields_.game_rules_ & 0x40) {
-                threshold = 5;
-            } else {
-                threshold = GameDataStateStorage.fields_.diff_level_current_;
-            }
-            if ((int)rnd(16, "ENEMIESTREATY") >= PlayersData[faction_id].ai_fight
-                    + PlayersData[faction_id_with].ai_fight - threshold + 8) {
-                goto evaluate_existing_state;
-            }
-        }
+    // Mac twin (2000): one short-circuit condition; a failed truce roll
+    // falls through to the treaty test below.
+    if (!(has_treaty(faction_id, faction_id_with, DTREATY_TREATY))
+        && (has_treaty(faction_id, faction_id_with, (DTREATY_TRUCE | DTREATY_VENDETTA)))
+        && ((has_treaty(faction_id, faction_id_with, 0x60))
+            || (has_treaty(faction_id_with, faction_id, 0x60))
+            || (PlayersData[faction_id_with].ranking >= 6
+                && PlayersData[faction_id].ranking >= 6)
+            || (int)rnd(16, "ENEMIESTREATY") < PlayersData[faction_id].ai_fight
+                    + PlayersData[faction_id_with].ai_fight
+                    - ((GameDataStateStorage.fields_.game_rules_ & 0x40)
+                           ? 5 : GameDataStateStorage.fields_.diff_level_current_)
+                    + 8)) {
         if (has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)) {
             pact_truce(faction_id, faction_id_with);
         } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_with, DTREATY_PACT)) {
@@ -1070,7 +1067,6 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
         return;
     }
 
-evaluate_existing_state:
     if (!(has_treaty(faction_id, faction_id_with, DTREATY_TREATY))) {
         if (has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)) {
             pact_treaty(faction_id, faction_id_with);

@@ -763,7 +763,7 @@ int MapEditorBrushId;
 // The tile and redraw receivers now use their source-owned C++ objects.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0046B510 0x0046BFD0 0x0046BFFC 0x0046B663
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0046B510 0x0046BFFC 0x0046C01A 0x0046B65D
-// ORIGINAL: 0x0046B510 ?editor@MapWin@@QAEXHHH@Z 0x0046B510-0x0046BFCF
+// ORIGINAL: 0x0046B510 ?editor@MapWin@@QAEXHHH@Z 0x0046B510-0x0046BFCF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original46F000 calls46B510; git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046b510.cpp retains the complete seed and original bounds.", "Pinned46B510 normalizes tools 6..25 to a row index, multiplies by 0x20, and reads the paint and erase words at 0x00691888 and 0x0069188C.", "src/terraforming.h: RulesTerraforming is 0x20 bytes, with bit at +0x10 and bit_incompatible at +0x14; src/alpha.cpp owns Terraforming at 0x00691878, so both original operands resolve through the genuine mutable array.", "Map tile, MapWin receiver, radius, faction and base uses resolve through typed source declarations."], "reason": "Implement the original map-editing paths and shared editor selection in source-owned C++, reading both original masks from the genuine Terraforming rows while retaining the seed and original identity."}
 // TRIED: `mov edx,edx` prologue zeroing (used explicit `bool`/int locals instead of a single xor'd register reused for 0); divergence is in the prologue register setup (push vs xor at insn #4), not in the switch body, which was cross-checked field-for-field against src/map.h's Map struct and the 11-entry jump table.
 void MapWin::editor(int tile_x, int tile_y, int erase) {
@@ -826,13 +826,13 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     const int rocky = map_loc(x, y)->val3 >> 6;
                     if (erase != 0) {
                         rocky_set(x, y, range(rocky - 1, 0, 2));
-                        if (rocky != 0) goto rocky_changed;
                     } else {
                         rocky_set(x, y, range(rocky + 1, 0, 2));
-                        if (rocky < 2) {
-                        rocky_changed:
-                            changed = 1;
-                        }
+                    }
+                    // Mac witness: one combined test after both stores.
+                    if ((erase != 0 && rocky != 0) ||
+                        (erase == 0 && rocky < 2)) {
+                        changed = 1;
                     }
                     break;
                 }
@@ -5066,37 +5066,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62781 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62780 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62783 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62782 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62785 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62784 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62787 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62786 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62789 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62788 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62791 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62790 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62793 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62792 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;

@@ -967,10 +967,11 @@ L_4f9e89:
     for (i = 0; i < 3; i++) {
         a_130[i] = i ? 99999 : -69;
     }
-    if (PlayersData[l_8].total_mil_veh >= 512) goto L_4fd908;
+    // Mac witness: the unit loop is a `for` guarded by the vehicle cap
+    // (its body keeps its old indentation).
+    if (PlayersData[l_8].total_mil_veh < 512) {
     l_9c = 999999;
-    l_14 = 0;
-L_4fa03d:
+    for (l_14 = 0; l_14 < 512; l_14++) {
     // Unit loop body (l_14 = prototype id); the increment/test is at 0x4fd8f6 (chunk 3).
     if (!veh_avail(l_14, l_8, BaseIDCurrentSelected)) goto L_4fd8f6;
     l_20 = Chassis[VehPrototypes[l_14].chassis_id].triad;
@@ -2439,12 +2440,11 @@ L_4fcf70:
         a_114[(l_90 != 0) + 1] = l_18;
         a_130[(l_90 != 0) + 1] = l_14;
     }
-L_4fd8f6:
-    l_14++;
-    if (l_14 < 512) goto L_4fa03d;
+L_4fd8f6:;
+    }
+    }
 
     // Facility loop: for (l_20 = 1; l_20 < 70; l_20++); increment/test at 0x4ff11f (chunk 4).
-L_4fd908:
     l_20 = 1;
     for (; l_20 < 70; l_20++) {
 L_4fd912:

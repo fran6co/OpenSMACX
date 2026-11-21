@@ -4482,13 +4482,14 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     parse_says(2, Players[myFac].name_leader, -1, -1);
     char number[80];
     if (DiplomacyProposalMode == 3) {
-        if (!DiploScratchFA24) goto reject;
-        net_set_treaty(otherFac, myFac, 0x2000000, 1, 0);
-        pact_of_brotherhood(myFac, otherFac);
-        return 1;
+        if (DiploScratchFA24) {
+            net_set_treaty(otherFac, myFac, 0x2000000, 1, 0);
+            pact_of_brotherhood(myFac, otherFac);
+            return 1;
+        }
+        score = 0;
     }
     if (!score) {
-    reject:
         if ((DiploScratchFA78 > 2 || DiploScratchFA2C) && (DiploScratchFA98 || DiploFriction <= 2)
             && !has_treaty(otherFac, myFac, 0x20)) {
             X_pops("REJPACTMEEK", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
@@ -5047,13 +5048,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64431 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64429 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64432 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64430 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -5088,17 +5089,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64446 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64444 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64448 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64446 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64450 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64448 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -6449,7 +6450,9 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     if (DiploScratchFA34 == 8) {
         popup.start("PROPOSEATTACK", 0x100040);
         popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
-        if (!X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
+        if (X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
+            DiploScratchFA34 = 0;
+        } else {
             text_get();
             for (i = 1; i < MaxPlayerNum; i++) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
@@ -6465,74 +6468,57 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                 }
             }
             DiploScratchFA5C = popup.exec(pop_wait);
-            if (DiploScratchFA5C >= 0) {
-                // Image bug, kept: tests the exhausted loop index (8), not the
-                // selected target, reading diplo_agenda[0] through diplo_treaties[8].
-                if (!(PlayersData[faction_id_with].diplo_treaties[i] & DTREATY_VENDETTA)) {
-                    goto commlink;
-                }
+            if (DiploScratchFA5C < 0) {
+                DiploScratchFA34 = 0;
+            // Image bug, kept: tests the exhausted loop index (8), not the
+            // selected target, reading diplo_agenda[0] through diplo_treaties[8].
+            } else if (PlayersData[faction_id_with].diplo_treaties[i] & DTREATY_VENDETTA) {
                 parse_says(0, get_title(DiploScratchFA5C), -1, -1);
                 parse_says(1, get_name(DiploScratchFA5C), -1, -1);
                 X_pops("REJWARALREADY", 0x100000,
                        FactionDiplomacyPortraits[faction_id_with], pop_wait);
+                DiploScratchFA34 = 0;
             }
         }
-    fail:
-        DiploScratchFA34 = 0;
-    done:
-        DiplomacyProposalMode = 1;
-        return DiploScratchFA34;
     }
-commlink:
-    // The commlink proposal is not nested in an if block: a fail site inside
-    // `if (FA34 == 13) { ... }` (whose false edge joins the done site) sends
-    // done: to the function end; skipping it with a goto keeps done: at its
-    // fall-through as in the image (0x0054E4B5).
-    if (DiploScratchFA34 != 13) {
-        goto skip13;
-    }
-    popup.start("PROPOSECOMMLINK", 0x100040);
-    popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
-    if (X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
-        goto fail;
-    }
-    text_get();
-    for (i = 1; i < MaxPlayerNum; i++) {
-        if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
-            && i != faction_id && i != faction_id_with
-            && !(PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)) {
-            parse_says(0, get_title(i), -1, -1);
-            parse_says(1, get_name(i), -1, -1);
-            parse_says(2, get_noun(i), -1, -1);
-            clear();
-            parse_string(TextBufferGetPtr, StringTemp);
-            popup.item(StringTemp, i);
-        }
-    }
-    DiploScratchFA5C = popup.exec(pop_wait);
-    // The last fail site is an else arm, not `if (< 0) goto fail;`: a
-    // conditional goto as the last site pulls fail: (and done:) after it
-    // (MATCHING_GUIDE 3.7 "Label block placement"); the image keeps them
-    // at the ATTACK block's fall-through.
-    if (DiploScratchFA5C >= 0) {
-        if (!(PlayersData[faction_id_with].diplo_treaties[DiploScratchFA5C] & DTREATY_COMMLINK)
-            && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
-            // WORKAROUND(inline): the three getters written out (same bytes);
-            // as get_title/get_name/get_noun they spend the budget the image's
-            // ATTACKSTRING exit (done) needs for its expanded ~Scroll teardown.
-            parse_says(0, get_title(DiploScratchFA5C), -1, -1);
-            parse_says(1, get_name(DiploScratchFA5C), -1, -1);
-            parse_set(Players[DiploScratchFA5C].noun_gender,
-                      Players[DiploScratchFA5C].is_noun_plural);
-            parse_says(2, Players[DiploScratchFA5C].noun_faction, -1, -1);
+    if (DiploScratchFA34 == 13) {
+        popup.start("PROPOSECOMMLINK", 0x100040);
+        popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
+        if (X_text_open(ScriptPopupFile, "ATTACKSTRING")) {
             DiploScratchFA34 = 0;
-            x_pops_minimal("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
-                           pop_wait);
+        } else {
+            text_get();
+            for (i = 1; i < MaxPlayerNum; i++) {
+                if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i)
+                    && i != faction_id && i != faction_id_with
+                    && !(PlayersData[faction_id].diplo_treaties[i] & DTREATY_COMMLINK)) {
+                    parse_says(0, get_title(i), -1, -1);
+                    parse_says(1, get_name(i), -1, -1);
+                    parse_says(2, get_noun(i), -1, -1);
+                    clear();
+                    parse_string(TextBufferGetPtr, StringTemp);
+                    popup.item(StringTemp, i);
+                }
+            }
+            DiploScratchFA5C = popup.exec(pop_wait);
+            if (DiploScratchFA5C < 0) {
+                DiploScratchFA34 = 0;
+            } else if (!(PlayersData[faction_id_with].diplo_treaties[DiploScratchFA5C] & DTREATY_COMMLINK)
+                && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
+                // WORKAROUND(inline): the three getters written out (same bytes);
+                // as get_title/get_name/get_noun they spend the budget the image's
+                // ATTACKSTRING exit (done) needs for its expanded ~Scroll teardown.
+                parse_says(0, get_title(DiploScratchFA5C), -1, -1);
+                parse_says(1, get_name(DiploScratchFA5C), -1, -1);
+                parse_set(Players[DiploScratchFA5C].noun_gender,
+                          Players[DiploScratchFA5C].is_noun_plural);
+                parse_says(2, Players[DiploScratchFA5C].noun_faction, -1, -1);
+                DiploScratchFA34 = 0;
+                x_pops_minimal("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
+                               pop_wait);
+            }
         }
-    } else {
-        goto fail;
     }
-skip13:
     if (DiploScratchFA34 == 9) {
         PlanWindow.init(nullptr);
         PlanWindow.back_redraw();
@@ -6570,7 +6556,8 @@ skip13:
     if (!DiploScratchFA34 || DiploScratchFA34 == 7 || DiploScratchFA34 == 10
         || DiploScratchFA34 == 11 || DiploScratchFA34 == 5
         || DiploScratchFA34 == 12) {
-        goto done;
+        DiplomacyProposalMode = 1;
+        return DiploScratchFA34;
     }
     parse_says(0, get_title(faction_id_with), -1, -1);
     parse_says(1, get_name(faction_id_with), -1, -1);
@@ -7791,11 +7778,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65536 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65538 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65567 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65572 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65576 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65531 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65533 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65562 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65567 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65571 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

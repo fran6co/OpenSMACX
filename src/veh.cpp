@@ -3270,55 +3270,54 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (options) synch_obs(m);
             int latch = 0;
             int processed = 0;
-            if (m < MaxVehProtoFactionNum
-                && !has_tech(VehPrototypes[m].preq_tech, faction_id)) {
-                continue;
-            }
-            int found = 0;
-            for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
-                if (Bases[b].faction_id_current == faction_id) {
-                    for (int q = 0; q <= Bases[b].queue_size; q++) {
-                        if (Bases[b].queue_production_id[q] == m) {
-                            found = 1;
-                            goto searched;
+            if (m >= MaxVehProtoFactionNum
+                || has_tech(VehPrototypes[m].preq_tech, faction_id)) {
+                int found = 0;
+                for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
+                    if (Bases[b].faction_id_current == faction_id) {
+                        for (int q = 0; q <= Bases[b].queue_size; q++) {
+                            if (Bases[b].queue_production_id[q] == m) {
+                                found = 1;
+                                break;
+                            }
                         }
+                        if (found) break;
                     }
                 }
-            }
-        searched:
-            for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
-                 base_id++) {
-                if (Bases[base_id].faction_id_current != faction_id) continue;
-                if ((!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
-                     && found && !processed)
-                    || (found && (!options
-                                  || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
-                    if (!IsMultiplayerNet && ConsoleGlobal.faction_id_ == faction_id
-                        && !processed) {
-                        parse_prototype_report(0, m);
-                        parse_prototype_report(1, rid);
-                        int choice = 1;
-                        if (!(VehPrototypes[m].flags & 0x200) && !latch) {
-                            choice = X_pop("ASKPRODUPGRADE", 0);
-                            if (choice > 1) latch = 1;
-                        }
-                        if (!latch && (VehPrototypes[m].flags & 0x200 || choice == 1)) {
-                            VehPrototypes[m].obsolete_factions &= ~bit;
-                            if (VehPrototypes[m].flags & 8) {
-                                VehPrototypes[m].flags |= 0x200;
+                for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
+                     base_id++) {
+                    if (Bases[base_id].faction_id_current != faction_id) continue;
+                    if ((!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
+                         && found && !processed)
+                        || (found && (!options
+                                      || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
+                        if (!IsMultiplayerNet && ConsoleGlobal.faction_id_ == faction_id
+                            && !processed) {
+                            parse_prototype_report(0, m);
+                            parse_prototype_report(1, rid);
+                            int choice = 1;
+                            if (!(VehPrototypes[m].flags & 0x200) && !latch) {
+                                choice = X_pop("ASKPRODUPGRADE", 0);
+                                if (choice > 1) latch = 1;
                             }
-                            VehPrototypes[m].flags |= 8;
-                            goto next_target;
+                            if (!latch && (VehPrototypes[m].flags & 0x200 || choice == 1)) {
+                                VehPrototypes[m].obsolete_factions &= ~bit;
+                                if (VehPrototypes[m].flags & 8) {
+                                    VehPrototypes[m].flags |= 0x200;
+                                }
+                                VehPrototypes[m].flags |= 8;
+                                goto next_target;
+                            }
                         }
-                    }
-                    processed = 1;
-                    for (int q = 0; q <= Bases[base_id].queue_size; q++) {
-                        if (Bases[base_id].queue_production_id[q] == m) {
-                            Bases[base_id].queue_production_id[q] = rid;
+                        processed = 1;
+                        for (int q = 0; q <= Bases[base_id].queue_size; q++) {
+                            if (Bases[base_id].queue_production_id[q] == m) {
+                                Bases[base_id].queue_production_id[q] = rid;
+                            }
                         }
-                    }
-                    if (IsMultiplayerNet && options) {
-                        NetDaemonNet.unlock_base(base_id);
+                        if (IsMultiplayerNet && options) {
+                            NetDaemonNet.unlock_base(base_id);
+                        }
                     }
                 }
             }
@@ -3381,106 +3380,103 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             && !PlayersData[faction_id].proto_id_queue[slot]) {
             contribution = (design_category == (uint8_t)VehPrototypes[slot].unk_1)
                 ? 0x2000 : 0x1000;
-            goto score;
-        }
-        if (!(VehPrototypes[slot].flags & PROTO_ACTIVE)) {
+        } else if (!(VehPrototypes[slot].flags & PROTO_ACTIVE)) {
             if (slot < MaxVehProtoFactionNum) {
                 continue;
             }
             contribution = 0x800;
-            goto score;
-        }
-        if (slot < MaxVehProtoFactionNum
-            && !has_tech(VehPrototypes[slot].preq_tech, faction_id)) {
-            continue;
-        }
-        if (VehPrototypes[slot].chassis_id == chassis_id
-            && VehPrototypes[slot].weapon_id == weapon_id
-            && VehPrototypes[slot].armor_id == armor_id
-            && ability_flags == VehPrototypes[slot].ability_flags
-            && VehPrototypes[slot].reactor_id == reactor_id
-            && !DesignConsiderOverride
-            && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
-            return -1;
-        }
-        if (VehPrototypes[slot].chassis_id == chassis_id
-            && VehPrototypes[slot].weapon_id == weapon_id
-            && VehPrototypes[slot].armor_id == armor_id
-            && !((VehPrototypes[slot].ability_flags ^ ability_flags)
-                & PrototypeAbilityCompatibilityMask)
-            && ((VehPrototypes[slot].ability_flags & ability_flags)
-                    == VehPrototypes[slot].ability_flags
-                || !is_human(faction_id))
-            && VehPrototypes[slot].reactor_id == reactor_id) {
-            if (design_category == -2) {
-                VehPrototypes[slot].flags |= PROTO_TYPED_COMPLETE;
-            }
-            if (DesignConsiderOverride && DesignConsiderOverride <= 2) {
-                DesignConsiderAbilities = ability_flags;
-                DesignConsiderWeapon = weapon_id;
-                DesignConsiderArmor = armor_id;
-                DesignConsiderChassis = chassis_id;
-                DesignConsiderReactor = reactor_id;
-                DesignConsiderOverride = 2;
-            }
-            VehPrototypes[slot].obsolete_factions &= ~(1 << faction_id);
-            return slot;
-        }
-        if (slot < MaxVehProtoFactionNum) {
-            continue;
-        }
-        {
-            int faction_bit = 1 << faction_id;
-            if (VehPrototypes[slot].obsolete_factions & faction_bit
-                && !PlayersData[faction_id].proto_id_active[slot]) {
-                contribution = 0x400;
-                goto score;
-            }
-            if (VehPrototypes[slot].chassis_id == chassis_id
-                && VehPrototypes[slot].reactor_id == reactor_id
-                && !((VehPrototypes[slot].ability_flags ^ ability_flags)
-                    & PrototypeAbilitySimilarityMask)) {
-                int other_weapon = VehPrototypes[slot].weapon_id;
-                int other_offense = weap_strat(other_weapon, faction_id);
-                int other_armor = VehPrototypes[slot].armor_id;
-                int other_defense = arm_strat(other_armor, faction_id);
-                int highest_plus = (other_offense > other_defense)
-                    ? other_offense : other_defense;
-                int highest = highest_plus;
-                if (other_offense == other_defense) {
-                    highest_plus++;
-                }
-                if (offense_factor < highest
-                    && ((offense_factor - other_offense >= 0)
-                        ? offense_factor - other_offense : other_offense - offense_factor) < 2
-                    && defense_factor < highest_plus
-                    && ((defense_factor - other_defense >= 0)
-                        ? defense_factor - other_defense : other_defense - defense_factor) < 2
-                    && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
-                    && strcmp(Players[faction_id].filename, "UNIV")) {
-                    return slot;
-                }
-            }
-            if ((uint8_t)VehPrototypes[slot].unk_1 != design_category
-                && (PlayersData[faction_id].proto_id_active[slot]
-                    || PlayersData[faction_id].proto_id_queue[slot])) {
+        } else {
+            if (slot < MaxVehProtoFactionNum
+                && !has_tech(VehPrototypes[slot].preq_tech, faction_id)) {
                 continue;
             }
-            contribution = 0x40;
-            if (!PlayersData[faction_id].proto_id_active[slot]) {
-                contribution = 0x240;
+            if (VehPrototypes[slot].chassis_id == chassis_id
+                && VehPrototypes[slot].weapon_id == weapon_id
+                && VehPrototypes[slot].armor_id == armor_id
+                && ability_flags == VehPrototypes[slot].ability_flags
+                && VehPrototypes[slot].reactor_id == reactor_id
+                && !DesignConsiderOverride
+                && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
+                return -1;
             }
-            if (VehPrototypes[slot].obsolete_factions & faction_bit) {
-                contribution |= 0x100;
+            if (VehPrototypes[slot].chassis_id == chassis_id
+                && VehPrototypes[slot].weapon_id == weapon_id
+                && VehPrototypes[slot].armor_id == armor_id
+                && !((VehPrototypes[slot].ability_flags ^ ability_flags)
+                    & PrototypeAbilityCompatibilityMask)
+                && ((VehPrototypes[slot].ability_flags & ability_flags)
+                        == VehPrototypes[slot].ability_flags
+                    || !is_human(faction_id))
+                && VehPrototypes[slot].reactor_id == reactor_id) {
+                if (design_category == -2) {
+                    VehPrototypes[slot].flags |= PROTO_TYPED_COMPLETE;
+                }
+                if (DesignConsiderOverride && DesignConsiderOverride <= 2) {
+                    DesignConsiderAbilities = ability_flags;
+                    DesignConsiderWeapon = weapon_id;
+                    DesignConsiderArmor = armor_id;
+                    DesignConsiderChassis = chassis_id;
+                    DesignConsiderReactor = reactor_id;
+                    DesignConsiderOverride = 2;
+                }
+                VehPrototypes[slot].obsolete_factions &= ~(1 << faction_id);
+                return slot;
             }
-            if (!PlayersData[faction_id].proto_id_queue[slot]) {
-                contribution |= 0x80;
+            if (slot < MaxVehProtoFactionNum) {
+                continue;
             }
-            contribution -= range(VehPrototypes[slot].cost
-                * PlayersData[faction_id].proto_id_active[slot]
-                + PlayersData[faction_id].proto_id_queue[slot], 0, 0x3F);
+            {
+                int faction_bit = 1 << faction_id;
+                if (VehPrototypes[slot].obsolete_factions & faction_bit
+                    && !PlayersData[faction_id].proto_id_active[slot]) {
+                    contribution = 0x400;
+                } else {
+                    if (VehPrototypes[slot].chassis_id == chassis_id
+                        && VehPrototypes[slot].reactor_id == reactor_id
+                        && !((VehPrototypes[slot].ability_flags ^ ability_flags)
+                            & PrototypeAbilitySimilarityMask)) {
+                        int other_weapon = VehPrototypes[slot].weapon_id;
+                        int other_offense = weap_strat(other_weapon, faction_id);
+                        int other_armor = VehPrototypes[slot].armor_id;
+                        int other_defense = arm_strat(other_armor, faction_id);
+                        int highest_plus = (other_offense > other_defense)
+                            ? other_offense : other_defense;
+                        int highest = highest_plus;
+                        if (other_offense == other_defense) {
+                            highest_plus++;
+                        }
+                        if (offense_factor < highest
+                            && ((offense_factor - other_offense >= 0)
+                                ? offense_factor - other_offense : other_offense - offense_factor) < 2
+                            && defense_factor < highest_plus
+                            && ((defense_factor - other_defense >= 0)
+                                ? defense_factor - other_defense : other_defense - defense_factor) < 2
+                            && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+                            && strcmp(Players[faction_id].filename, "UNIV")) {
+                            return slot;
+                        }
+                    }
+                    if ((uint8_t)VehPrototypes[slot].unk_1 != design_category
+                        && (PlayersData[faction_id].proto_id_active[slot]
+                            || PlayersData[faction_id].proto_id_queue[slot])) {
+                        continue;
+                    }
+                    contribution = 0x40;
+                    if (!PlayersData[faction_id].proto_id_active[slot]) {
+                        contribution = 0x240;
+                    }
+                    if (VehPrototypes[slot].obsolete_factions & faction_bit) {
+                        contribution |= 0x100;
+                    }
+                    if (!PlayersData[faction_id].proto_id_queue[slot]) {
+                        contribution |= 0x80;
+                    }
+                    contribution -= range(VehPrototypes[slot].cost
+                        * PlayersData[faction_id].proto_id_active[slot]
+                        + PlayersData[faction_id].proto_id_queue[slot], 0, 0x3F);
+                }
+            }
         }
-    score:
         if (contribution > best_score) {
             best_score = contribution;
             best_prototype = slot;
@@ -4018,10 +4014,7 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (war_score && war_score > 1 - PlayersData[faction_id].ai_fight
-            && PlayersData[faction_id].ai_fight >= 0) {
-            if (is_human(faction_id)) {
-                goto skip_empath;
-            }
+            && PlayersData[faction_id].ai_fight >= 0 && !is_human(faction_id)) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (!is_human(faction_id)
@@ -4032,7 +4025,6 @@ void __cdecl consider_designs(int faction_id) {
                 || threats)) {
             add_abil(&ability, ABL_EMPATHIC, faction_id);
         }
-skip_empath:
         if (PlayersData[faction_id].current_num_bases >= 8
             && PlayersData[faction_id].ranking >= 6
             && (PlayersData[faction_id].ai_wealth || PlayersData[faction_id].ai_tech)) {
@@ -4158,16 +4150,13 @@ skip_empath:
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
             > GameDataStateStorage.fields_.council_resolution_count_[9]
-            && PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight > 0) {
-            if (is_human(faction_id)) {
-                goto skip_empath4;
-            }
+            && PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_fight > 0
+            && !is_human(faction_id)) {
             add_abil(&ability, ABL_NERVE_GAS, faction_id);
         }
         if (!is_human(faction_id) && threats & 2) {
             add_abil(&ability, ABL_EMPATHIC, faction_id);
         }
-skip_empath4:
         if (Players[faction_id].rule_morale < 0
             || (PlayersData[faction_id].ai_fight > 0
                 && PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::INDUSTRY] >= 0)

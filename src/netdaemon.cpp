@@ -4699,24 +4699,22 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) <= 2) {
             break;
         }
-        int next_faction;
-        for (next_faction = 1; next_faction < 8; next_faction++) {
+        // Mac witness: the report is written inside the search loop.
+        for (int next_faction = 1; next_faction < 8; next_faction++) {
             if (is_alive(next_faction) && is_human(next_faction)
                 && !(field_1B68_ & (1 << next_faction))) {
-                goto laggard_found;
+                parse_says(0, get_title(next_faction), -1, -1);
+                parse_says(1, get_name(next_faction), -1, -1);
+                parse_says(2, get_noun(next_faction), -1, -1);
+                for (slot = 1; slot <= player_count_; slot++) {
+                    if (process_slots_[slot].state_.identity_ == next_faction) {
+                        parse_says(3, process_slots_[slot].name_, -1, -1);
+                    }
+                }
+                NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
+                break;
             }
         }
-        break;
-    laggard_found:
-        parse_says(0, get_title(next_faction), -1, -1);
-        parse_says(1, get_name(next_faction), -1, -1);
-        parse_says(2, get_noun(next_faction), -1, -1);
-        for (slot = 1; slot <= player_count_; slot++) {
-            if (process_slots_[slot].state_.identity_ == next_faction) {
-                parse_says(3, process_slots_[slot].name_, -1, -1);
-            }
-        }
-        NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
         break;
     }
 
@@ -4735,27 +4733,23 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_
                               & ~field_1B68_) == 1
                     && bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 2) {
-                    int next_faction;
-                    for (next_faction = 1; next_faction < 8; ++next_faction) {
+                    // Mac witness: the report is written inside the search
+                    // loop, which breaks out to the shared redraw.
+                    for (int next_faction = 1; next_faction < 8; ++next_faction) {
                         if (is_alive(next_faction) && is_human(next_faction)
                             && !(field_1B68_ & (1 << next_faction))) {
-                            goto slowpoke_found;
+                            parse_says(0, get_title(next_faction), -1, -1);
+                            parse_says(1, get_name(next_faction), -1, -1);
+                            parse_says(2, get_noun(next_faction), -1, -1);
+                            for (slot = 1; slot <= player_count_; ++slot) {
+                                if (process_slots_[slot].state_.identity_ == next_faction) {
+                                    parse_says(3, process_slots_[slot].name_, -1, -1);
+                                }
+                            }
+                            NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
+                            break;
                         }
                     }
-                    MultiWindow.draw(0);
-                    break;
-                slowpoke_found:
-                    parse_says(0, get_title(next_faction), -1, -1);
-                    parse_says(1, get_name(next_faction), -1, -1);
-                    parse_says(2, get_noun(next_faction), -1, -1);
-                    for (slot = 1; slot <= player_count_; ++slot) {
-                        if (process_slots_[slot].state_.identity_ == next_faction) {
-                            parse_says(3, process_slots_[slot].name_, -1, -1);
-                        }
-                    }
-                    NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
-                    MultiWindow.draw(0);
-                    break;
                 }
             } else {
                 field_1B68_ &= ~(1 << packet->payload_10_);
@@ -4940,15 +4934,19 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         int veh_id = packet->payload_10_;
         log_say("From Server: MOVE VEH", packet->faction_, veh_id, packet->payload_14_);
         my_srand(packet->timestamp_);
+        // Mac witness: a flag set with the notification skips the move.
+        int notified = 0;
         if (Vehs[veh_id].faction_id != packet->faction_) {
             if (NetDaemonNet.primary_state_.leading_words_[0]) {
+                notified = 1;
                 SpockNotifyPending = 1;
-                goto move_veh_ack;
+            } else {
+                message_data(0x2308, 0, 0, 0, 0, 0);
             }
-            message_data(0x2308, 0, 0, 0, 0, 0);
         }
-        ::order_veh(veh_id, packet->payload_14_, 2);
-move_veh_ack:
+        if (!notified) {
+            ::order_veh(veh_id, packet->payload_14_, 2);
+        }
         log_say("Acknowledging MOVE VEH", faction, 0, 0);
         end_of_event(faction, sequence);
         break;

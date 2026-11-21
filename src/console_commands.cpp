@@ -1381,7 +1381,7 @@ void Console::disband(int x_coord, int y_coord) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004D2F00 ?activate@Console@@QAEXHHH@Z 0x004D2F00-0x004D3467
+// ORIGINAL: 0x004D2F00 ?activate@Console@@QAEXHHH@Z 0x004D2F00-0x004D3467 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d2f00.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::activate(int x, int y, int current_selection) {
     int vehicle;
@@ -1392,11 +1392,13 @@ void Console::activate(int x, int y, int current_selection) {
         if (((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_)) &&
              !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)) || ConsoleControlTurnActive) {
             vehicle = veh_at(x, y);
-            if (stack_check(vehicle, 1, -1, -1, -1) == 1
-                || (vehicle = veh_pick(vehicle, "PICKUNIT", 1)) >= 0) {
+            if (stack_check(vehicle, 1, -1, -1, -1) == 1) {
                 selected_vehicle_ = vehicle;
-                if (vehicle >= 0) focus_vehicle_ = vehicle;
+            } else {
+                vehicle = veh_pick(vehicle, "PICKUNIT", 1);
+                if (vehicle >= 0) selected_vehicle_ = vehicle;
             }
+            if (vehicle >= 0) focus_vehicle_ = vehicle;
             if ((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_))
                 && veh_ready(vehicle)) {
                 NetMsgPrimary.pop("ALREADYDONE", 2000, 0, nullptr);
@@ -3101,8 +3103,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64178 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64186 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64179 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64187 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3356,10 +3358,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64315 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64317 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64320 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64322 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64316 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64318 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64321 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64323 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -5318,6 +5320,16 @@ again:
         if (selected_prototype < 0) return;
         ScenarioPreviousPrototype = selected_prototype;
         switch (popup.input_poll_state()) {
+        case 1:
+            ScenarioVehicleMode = ScenarioVehicleMode == 0;
+            goto again;
+        case 2:
+        {
+            // WORKAROUND(inline): the image's editor_who copy calls start 0x0043EF70 out of line.
+            const int chosen = editor_who_raw_inline(ScenarioVehicleFaction, 0);
+            if (chosen >= 0) ScenarioVehicleFaction = chosen;
+            goto again;
+        }
         case 3:
         {
             PopupModalState = 6;
@@ -5331,16 +5343,6 @@ again:
             ScenarioVehicleMorale = popup.exec();
             goto again;
         }
-        case 2:
-        {
-            // WORKAROUND(inline): the image's editor_who copy calls start 0x0043EF70 out of line.
-            const int chosen = editor_who_raw_inline(ScenarioVehicleFaction, 0);
-            if (chosen >= 0) ScenarioVehicleFaction = chosen;
-            goto again;
-        }
-        case 1:
-            ScenarioVehicleMode = ScenarioVehicleMode == 0;
-            goto again;
         }
 
         if (selected_prototype == 0x13) {
@@ -6680,6 +6682,7 @@ void Console::editor_natural(int place) {
         const int limit = RadiusRange[radius_index];
         // Find the feature's centre tile (landmark code 0) near the cursor;
         // the clearing pass is centred on it.
+        int found = 0;
         for (int probe_offset = 0; probe_offset < limit; ++probe_offset) {
             const int tile_x = xrange_inline(x + RadiusOffsetX[probe_offset]);
             const int tile_y = y + RadiusOffsetY[probe_offset];
@@ -6688,12 +6691,14 @@ void Console::editor_natural(int place) {
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
                     x = tile_x;
                     y = tile_y;
-                    goto found;
+                    found = 1;
+                    break;
                 }
             }
         }
-        return;
-found:
+        if (!found) {
+            return;
+        }
         for (place = 0; place < limit; ++place) {
             const int tile_x = wrap_map_x(x + RadiusOffsetX[place]);
             const int tile_y = y + RadiusOffsetY[place];

@@ -2868,8 +2868,13 @@ void __cdecl world_rivers() {
                     }
                     {
                         Map *next = map_loc(next_x, next_y);
+                        // Mac witness: an abandoned walk clears the
+                        // candidates and to_sea and leaves the scan; a
+                        // rejected candidate zeroes its weight.
                         if (next->bit & BIT_RIVER) {
-                            goto abandon;
+                            cand_count = 0;
+                            to_sea = 0;
+                            break;
                         }
                         if (next->bit & BIT_RIVERBED) {
                             int rivers = 0;
@@ -2882,7 +2887,9 @@ void __cdecl world_rivers() {
                                 }
                             }
                             if (rivers > 1) {
-                                goto abandon;
+                                cand_count = 0;
+                                to_sea = 0;
+                                break;
                             }
                         }
                         int nb_climate = next->climate;
@@ -2922,12 +2929,14 @@ void __cdecl world_rivers() {
                             if (around->contour > nb_contour) {
                                 climb++;
                                 if (around->bit & BIT_RIVER) {
-                                    goto next_dir;
+                                    weight = 0;
+                                    break;
                                 }
                             }
                             if (around->bit2 & 0x800000) {
                                 if (joined || (around->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
-                                    goto next_dir;
+                                    weight = 0;
+                                    break;
                                 }
                                 next_split = 1;
                                 weight /= 8;
@@ -2945,7 +2954,6 @@ void __cdecl world_rivers() {
                         cand_dir[cand_count] = dir;
                         cand_count++;
                     }
-                next_dir:;
                 }
                 if (!cand_count) {
                     goto river_done;
@@ -2986,7 +2994,7 @@ void __cdecl world_rivers() {
                     hill_run++;
                 }
             }
-        abandon:
+            // Only the thermal-bore exit reaches here.
             to_sea = 0;
         river_done:
             if (band >= 3

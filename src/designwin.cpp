@@ -5186,120 +5186,113 @@ void DesignWin::draw_flash() {
     rc.bottom -= 3;
 
     // Only an active prototype (with its tech owned, for own-faction rows)
-    // is drawn.
-    if (shown != 0x3F) {
-        if (!(VehPrototypes[shown].flags & PROTO_ACTIVE)) {
-            goto done;
-        }
-        if (owner == 0 && !has_tech(VehPrototypes[shown].preq_tech, factionID_)) {
-            goto done;
-        }
-    }
-    if (shown < 0) {
-        goto done;
-    }
-
-    if (WinScreenWidth == 0x320) {
-        stat_font.init(DefaultFontFace, 10, 0);
-    } else {
-        stat_font.init(DefaultFontFace, 12, 0);
-    }
-    title_font.init(DefaultFontFace, 12, 1);
-
-    {
-        RECT box = rc;
-        box.right = (box.right - box.left + 3) / 2 + box.left - 3;
-        // One y serves the unit's centre and, below, the text cursor: the
-        // image keeps both in [ebp-0x20].
-        int x = (box.right + box.left) / 2;
-        int y = (box.top + box.bottom) / 2;
-        int unit_id = veh_fake(shown, factionID_);
-        veh_draw(&MainInterfaceGlobal, unit_id, x - 0x32,
-                 y - 0x25, 0, 0x48, 0);
-
-        const int step = box.right - box.left + 3;
-        box.left += step;
-        box.right += step;
-        rc = box;
-        StringTemp[0] = '\0';
-        rc.top += 3;
-        if (shown == 0x3F) {
-            if (strlen(prototype_name_) != 0) {
-                says(prototype_name_);
-            } else {
-                char proto_name[256];
-                name_proto(proto_name, 0x3F, factionID_,
-                           protoChassisType_,
-                           protoWeaponType_,
-                           protoArmorType_,
-                           static_cast<int>(protoAbilityFlags_),
-                           protoReactorType_);
-                says(proto_name);
-            }
+    // is drawn. Mac twin (2000): one condition branching to the shared
+    // soft_update tail.
+    if ((shown == 0x3F
+         || ((VehPrototypes[shown].flags & PROTO_ACTIVE)
+             && (owner != 0 || has_tech(VehPrototypes[shown].preq_tech, factionID_))))
+        && shown >= 0) {
+        if (WinScreenWidth == 0x320) {
+            stat_font.init(DefaultFontFace, 10, 0);
         } else {
-            says(VehPrototypes[Vehs[unit_id].proto_id].veh_name);
+            stat_font.init(DefaultFontFace, 12, 0);
         }
-        CharUpperA(StringTemp);
+        title_font.init(DefaultFontFace, 12, 1);
 
-        MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[82],
-                                                   TextColourTable[83], 1, 1);
-        MainInterfaceGlobal.Buffer::set_font(&title_font, 0, 0, 0);
-        const int title_bottom = MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &rc);
-        rc.right -= 2;
-        rc.top = title_bottom + 2;
-        rc.left += 2;
-        rc.bottom -= 2;
-        rc.bottom -= font_line_advance(stat_font);
-        MainInterfaceGlobal.Buffer::set_font(&stat_font, 0, 0, 0);
-        MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[14],
-                                                   TextColourTable[15], 1, 1);
+        {
+            RECT box = rc;
+            box.right = (box.right - box.left + 3) / 2 + box.left - 3;
+            // One y serves the unit's centre and, below, the text cursor: the
+            // image keeps both in [ebp-0x20].
+            int x = (box.right + box.left) / 2;
+            int y = (box.top + box.bottom) / 2;
+            int unit_id = veh_fake(shown, factionID_);
+            veh_draw(&MainInterfaceGlobal, unit_id, x - 0x32,
+                     y - 0x25, 0, 0x48, 0);
 
-        y = rc.top;
-        const int line_left = rc.left;
-        StringTemp[0] = '\0';
-        say_open_paren();
-        say_stats_3(Vehs[unit_id].proto_id);
-        for (int i = 0; i < MaxAbilityNum; ++i) {
-            if ((VehPrototypes[Vehs[unit_id].proto_id].ability_flags & (1 << i))
-                && strlen(StringTable.get(Ability[i].abbreviation)) != 0) {
-                say_comma();
-                char *abbreviation = Ability[i].abbreviation;
-                says(StringTable.get(abbreviation));
+            const int step = box.right - box.left + 3;
+            box.left += step;
+            box.right += step;
+            rc = box;
+            StringTemp[0] = '\0';
+            rc.top += 3;
+            if (shown == 0x3F) {
+                if (strlen(prototype_name_) != 0) {
+                    says(prototype_name_);
+                } else {
+                    char proto_name[256];
+                    name_proto(proto_name, 0x3F, factionID_,
+                               protoChassisType_,
+                               protoWeaponType_,
+                               protoArmorType_,
+                               static_cast<int>(protoAbilityFlags_),
+                               protoReactorType_);
+                    says(proto_name);
+                }
+            } else {
+                says(VehPrototypes[Vehs[unit_id].proto_id].veh_name);
             }
-        }
-        say_close_paren();
-        y = MainInterfaceGlobal.Buffer::wrap_cent(
-            StringTemp, line_left, y, rc.right - rc.left) + 3;
+            CharUpperA(StringTemp);
 
-        if (shown != 0x3F) {
-            char digits[80];
+            MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[82],
+                                                       TextColourTable[83], 1, 1);
+            MainInterfaceGlobal.Buffer::set_font(&title_font, 0, 0, 0);
+            const int title_bottom = MainInterfaceGlobal.Buffer::wrap_cent(StringTemp, &rc);
+            rc.right -= 2;
+            rc.top = title_bottom + 2;
+            rc.left += 2;
+            rc.bottom -= 2;
+            rc.bottom -= font_line_advance(stat_font);
+            MainInterfaceGlobal.Buffer::set_font(&stat_font, 0, 0, 0);
+            MainInterfaceGlobal.Buffer::set_text_color(TextColourTable[14],
+                                                       TextColourTable[15], 1, 1);
+
+            y = rc.top;
+            const int line_left = rc.left;
             StringTemp[0] = '\0';
-            _itoa(PlayersData[factionID_].proto_id_active[shown], digits, 10);
-            says(digits);
-            space();
-            says(StringTable.get(Labels.strings_ptr[0xE80 / 4]));
+            say_open_paren();
+            say_stats_3(Vehs[unit_id].proto_id);
+            for (int i = 0; i < MaxAbilityNum; ++i) {
+                if ((VehPrototypes[Vehs[unit_id].proto_id].ability_flags & (1 << i))
+                    && strlen(StringTable.get(Ability[i].abbreviation)) != 0) {
+                    say_comma();
+                    char *abbreviation = Ability[i].abbreviation;
+                    says(StringTable.get(abbreviation));
+                }
+            }
+            say_close_paren();
             y = MainInterfaceGlobal.Buffer::wrap_cent(
-                StringTemp, line_left, y, rc.right - rc.left);
+                StringTemp, line_left, y, rc.right - rc.left) + 3;
 
-            StringTemp[0] = '\0';
-            _itoa(PlayersData[factionID_].proto_id_queue[shown], digits, 10);
-            says(digits);
-            space();
-            says(StringTable.get(Labels.strings_ptr[0xE84 / 4]));
-            y = MainInterfaceGlobal.Buffer::wrap_cent(
-                StringTemp, line_left, y, rc.right - rc.left);
-
-            if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
+            if (shown != 0x3F) {
+                char digits[80];
                 StringTemp[0] = '\0';
-                says(label_get(0xE40 / 4));
-                CharUpperA(StringTemp);
-                MainInterfaceGlobal.Buffer::wrap_cent(
+                _itoa(PlayersData[factionID_].proto_id_active[shown], digits, 10);
+                says(digits);
+                space();
+                says(StringTable.get(Labels.strings_ptr[0xE80 / 4]));
+                y = MainInterfaceGlobal.Buffer::wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
+
+                StringTemp[0] = '\0';
+                _itoa(PlayersData[factionID_].proto_id_queue[shown], digits, 10);
+                says(digits);
+                space();
+                says(StringTable.get(Labels.strings_ptr[0xE84 / 4]));
+                y = MainInterfaceGlobal.Buffer::wrap_cent(
+                    StringTemp, line_left, y, rc.right - rc.left);
+
+                if (VehPrototypes[shown].obsolete_factions & (1 << factionID_)) {
+                    StringTemp[0] = '\0';
+                    says(label_get(0xE40 / 4));
+                    CharUpperA(StringTemp);
+                    MainInterfaceGlobal.Buffer::wrap_cent(
+                        StringTemp, line_left, y, rc.right - rc.left);
+                }
             }
         }
-    }
 
-done:
+    }
     MainInterfaceGlobal.soft_update(&preview_panel_rect_);
     MainInterfaceGlobal.Buffer::restore_clip();
     draw_stack();

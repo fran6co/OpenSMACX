@@ -402,81 +402,80 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     tile->bit_visible[i - 1] = tile->bit;
                 }
             }
-            if (GameDataStateStorage.fields_.turn_current_num_ == 0 ||
-                WorldClimateSkipTerritoryReset != 0) {
-                goto done;
-            }
-            int base_id = base_at(x, y);
-            if (base_id >= 0) {
-                if (!is_water || has_fac(FAC_PRESSURE_DOME, base_id, 0)) {
-                    goto done;
-                }
-                int loss = rand() % 3 + 2;
-                int half = Bases[base_id].population_size / 2;
-                Bases[base_id].population_size -= (half < loss || loss > 10)
-                    ? loss : (half > 10 ? 10 : half);
-                set_fac(FAC_PRESSURE_DOME, base_id, 1);
-                int faction_id = Bases[base_id].faction_id_current;
-                // Neutral PlayerData flag; no semantic name is established.
-                PlayersData[faction_id].flags |= 0x00080000u;
-                MapBaseSubmergedCount[faction_id]++;
-                if (is_objective(base_id)) {
-                    Bases[base_id].population_size = static_cast<int8_t>(
-                        Bases[base_id].population_size < 1
-                            ? 1 : Bases[base_id].population_size);
-                }
-                if (Bases[base_id].population_size > 0) {
-                    goto done;
-                }
-                if (PlayersData[faction_id].current_num_bases > 1 &&
-                    (!IsMultiplayerNet || ConsoleControlTurnActive)) {
-                    if (!VehBattleUnkTgl) {
-                        int local = ConsoleGlobal.faction_id_;
-                        if (faction_id == local) {
-                            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
-                            parse_says(0, Bases[base_id].name_string, -1, -1);
-                            popp(ScriptPopupFile, "BASESUBMERGED1", 0, "subbase_sm.pcx", 0);
-                        } else if (Bases[base_id].faction_id_current == local ||
-                                   Bases[base_id].visibility & (1 << local)) {
-                            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
-                            parse_says(0, Bases[base_id].name_string, -1, -1);
-                            parse_says(1, Players[Bases[base_id].faction_id_current].adj_name_faction, -1, -1);
-                            popp(ScriptPopupFile, "BASESUBMERGED3", 0, "subbase_sm.pcx", 0);
+            if (GameDataStateStorage.fields_.turn_current_num_ != 0 &&
+                WorldClimateSkipTerritoryReset == 0) {
+                int base_id = base_at(x, y);
+                if (base_id >= 0 && is_water && !has_fac(FAC_PRESSURE_DOME, base_id, 0)) {
+                    int loss = rand() % 3 + 2;
+                    int half = Bases[base_id].population_size / 2;
+                    Bases[base_id].population_size -= (half < loss || loss > 10)
+                        ? loss : (half > 10 ? 10 : half);
+                    set_fac(FAC_PRESSURE_DOME, base_id, 1);
+                    int faction_id = Bases[base_id].faction_id_current;
+                    // Neutral PlayerData flag; no semantic name is established.
+                    PlayersData[faction_id].flags |= 0x00080000u;
+                    MapBaseSubmergedCount[faction_id]++;
+                    if (is_objective(base_id)) {
+                        Bases[base_id].population_size = static_cast<int8_t>(
+                            Bases[base_id].population_size < 1
+                                ? 1 : Bases[base_id].population_size);
+                    }
+                    if (Bases[base_id].population_size <= 0) {
+                        if (PlayersData[faction_id].current_num_bases > 1 &&
+                            (!IsMultiplayerNet || ConsoleControlTurnActive)) {
+                            if (!VehBattleUnkTgl) {
+                                int local = ConsoleGlobal.faction_id_;
+                                if (faction_id == local) {
+                                    ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
+                                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                                    popp(ScriptPopupFile, "BASESUBMERGED1", 0, "subbase_sm.pcx", 0);
+                                } else if (Bases[base_id].faction_id_current == local ||
+                                           Bases[base_id].visibility & (1 << local)) {
+                                    ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
+                                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                                    parse_says(1, Players[Bases[base_id].faction_id_current].adj_name_faction, -1, -1);
+                                    popp(ScriptPopupFile, "BASESUBMERGED3", 0, "subbase_sm.pcx", 0);
+                                }
+                            }
+                            base_kill(base_id);
+                            // Mac 2000-05-03 alt_set: base_id = -1 after base_kill,
+                            // then one `base_id < 0` test guards the vehicle pass.
+                            base_id = -1;
+                        } else {
+                            Bases[base_id].population_size = 1;
+                            if (!VehBattleUnkTgl) {
+                                int local = ConsoleGlobal.faction_id_;
+                                if (faction_id == local) {
+                                    ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
+                                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                                    X_pop("BASESUBMERGED", "subbase_sm.pcx", 0);
+                                } else if (Bases[base_id].faction_id_current == local ||
+                                           Bases[base_id].visibility & (1 << local)) {
+                                    ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
+                                    parse_says(0, Bases[base_id].name_string, -1, -1);
+                                    parse_says(1, Players[Bases[base_id].faction_id_current].adj_name_faction, -1, -1);
+                                    X_pop("BASESUBMERGED2", "subbase_sm.pcx", 0);
+                                }
+                            }
                         }
                     }
-                    base_kill(base_id);
-                } else {
-                    Bases[base_id].population_size = 1;
-                    if (!VehBattleUnkTgl) {
-                        int local = ConsoleGlobal.faction_id_;
-                        if (faction_id == local) {
-                            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
-                            parse_says(0, Bases[base_id].name_string, -1, -1);
-                            X_pop("BASESUBMERGED", "subbase_sm.pcx", 0);
-                        } else if (Bases[base_id].faction_id_current == local ||
-                                   Bases[base_id].visibility & (1 << local)) {
-                            ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
-                            parse_says(0, Bases[base_id].name_string, -1, -1);
-                            parse_says(1, Players[Bases[base_id].faction_id_current].adj_name_faction, -1, -1);
-                            X_pop("BASESUBMERGED2", "subbase_sm.pcx", 0);
+                }
+                if (base_id < 0) {
+                    for (int veh_id = stack_fix(veh_at(x, y)); veh_id >= 0;) {
+                        int next_veh_id = Vehs[veh_id].next_veh_id_stack;
+                        uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
+                        if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & 0x20) &&
+                            (triad == TRIAD_SEA) != is_water) {
+                            MapBaseIdClosestSubmergedVeh[Vehs[veh_id].faction_id] =
+                                base_find(x, y, Vehs[veh_id].faction_id);
+                            veh_kill(veh_id);
+                            if (next_veh_id > veh_id) {
+                                next_veh_id--;
+                            }
                         }
-                    }
-                    goto done;
-                }
-            }
-            for (int veh_id = stack_fix(veh_at(x, y)); veh_id >= 0;) {
-                int next_veh_id = Vehs[veh_id].next_veh_id_stack;
-                uint8_t triad = Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad;
-                if (triad != TRIAD_AIR && !(Vehs[veh_id].flags & 0x20) &&
-                    (triad == TRIAD_SEA) != is_water) {
-                    MapBaseIdClosestSubmergedVeh[Vehs[veh_id].faction_id] =
-                        base_find(x, y, Vehs[veh_id].faction_id);
-                    veh_kill(veh_id);
-                    if (next_veh_id > veh_id) {
-                        next_veh_id--;
+                        veh_id = next_veh_id;
                     }
                 }
-                veh_id = next_veh_id;
             }
         } else if (!is_water) {
             // Raised land can gain one rocky level; lowered land can lose one.
@@ -497,7 +496,6 @@ void __cdecl alt_set(int x, int y, int altitude) {
             }
         }
     }
-done:
     map_loc(x, y)->climate = static_cast<uint8_t>((map_loc(x, y)->climate & 0x1F) |
                                                   (altitude << 5));
     WorldClimateWorldWin.field_239BC_ |= 4;

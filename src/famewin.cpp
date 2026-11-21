@@ -76,8 +76,12 @@ int FameWin::init() {
 
   Font *font = ReportIfGlobal.field_1E190_;
   field_A44_ = font_line_advance(*font);
-  if (buffer1_.load_pcx("frame.pcx", 0, 0xA, 0xEC) != 0) goto failed;
-  if (buffer2_.load_pcx("hof.pcx", 0, 0xA, 0xEC) != 0) goto failed;
+  if (buffer1_.load_pcx("frame.pcx", 0, 0xA, 0xEC) != 0) {
+    return 1;
+  }
+  if (buffer2_.load_pcx("hof.pcx", 0, 0xA, 0xEC) != 0) {
+    return 1;
+  }
 
   set_rectangle_dimensions(&ranks_rect_, 0x1E, 0x10E, 0x105, 0x39);
   set_rectangle_dimensions(&portrait_rect_, 0x12F, 0x10D, 0xEE, 0x76);
@@ -94,7 +98,6 @@ int FameWin::init() {
   offset_rect(&landscape_rect_, frame_rect_.left, frame_rect_.top);
 
   if (icon_sheet.load_pcx("hoficons.pcx", 0, 0xA, 0xEC) != 0) {
-failed:
     return 1;
   }
 
@@ -863,7 +866,7 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59220 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59219 0x44AE50
     FILE *file = fopen(HallOfFameWriteFilename, "wb");
     if (file == 0) {
         return 1;
@@ -891,7 +894,7 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59225 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59224 0x44AE50
     FILE *f = fopen(HallOfFameReadFilename, "rb");
     if (f == 0) {
         clear_hall_of_fame();

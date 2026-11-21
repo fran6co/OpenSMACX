@@ -2786,49 +2786,56 @@ int Buffer::text_width(LPSTR text, int len) {
         switch (*cursor) {
         case '=':
             markup_pending_ = 2;
+            next_slot = font_slot_;
             break;
         case '$':
             if (strncmp(cursor, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
-                goto chosen;
+            } else {
+                next_slot = font_slot_;
             }
             break;
         case '{':
-            if (cursor[1] != '{') {
+            if (cursor[1] == '{') {
+                ++cursor;
+                --len;
+                next_slot = font_slot_;
+            } else {
                 next_slot = 1;
-                goto chosen;
             }
-            ++cursor;
-            --len;
             break;
         case '}':
             if (cursor[1] == '}') {
                 ++cursor;
                 --len;
-                break;
+                next_slot = font_slot_;
+            } else {
+                next_slot = 0;
             }
-            goto zero;
+            break;
         case '[':
-            if (cursor[1] != '[') {
+            if (cursor[1] == '[') {
+                ++cursor;
+                --len;
+                next_slot = font_slot_;
+            } else {
                 next_slot = 2;
-                goto chosen;
             }
-            ++cursor;
-            --len;
             break;
         case ']':
-            if (cursor[1] != ']') {
-            zero:
+            if (cursor[1] == ']') {
+                ++cursor;
+                --len;
+                next_slot = font_slot_;
+            } else {
                 next_slot = 0;
-                goto chosen;
             }
-            ++cursor;
-            --len;
+            break;
+        default:
+            next_slot = font_slot_;
             break;
         }
-        next_slot = font_slot_;
-    chosen:
         // The four fonts are consecutive, and the image indexes them:
         // `mov ecx, [edi + eax*4 + 0x52c]`. A slot with no font measures in
         // font1_ rather than not at all.
@@ -3488,6 +3495,7 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
         switch (*stop) {
         case '=':
             markup_pending_ = 2;
+            next_slot = write_font_slot_;
             break;
         case '$':
             if (strncmp(stop, "$LINK<", 6) == 0) {
@@ -3497,44 +3505,50 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
-                goto chosen;
+            } else {
+                next_slot = write_font_slot_;
             }
             break;
         case '{':
-            if (stop[1] != '{') {
+            if (stop[1] == '{') {
+                ++stop;
+                --len;
+                next_slot = write_font_slot_;
+            } else {
                 next_slot = 1;
-                goto chosen;
             }
-            ++stop;
-            --len;
             break;
         case '}':
             if (stop[1] == '}') {
                 ++stop;
                 --len;
-                break;
+                next_slot = write_font_slot_;
+            } else {
+                next_slot = 0;
             }
-            goto zero;
+            break;
         case '[':
-            if (stop[1] != '[') {
+            if (stop[1] == '[') {
+                ++stop;
+                --len;
+                next_slot = write_font_slot_;
+            } else {
                 next_slot = 2;
-                goto chosen;
             }
-            ++stop;
-            --len;
             break;
         case ']':
-            if (stop[1] != ']') {
-            zero:
+            if (stop[1] == ']') {
+                ++stop;
+                --len;
+                next_slot = write_font_slot_;
+            } else {
                 next_slot = 0;
-                goto chosen;
             }
-            ++stop;
-            --len;
+            break;
+        default:
+            next_slot = write_font_slot_;
             break;
         }
-        next_slot = write_font_slot_;
-    chosen:
         run_x = x;
         x = write_raw_l(str, x, y_coord,
                               static_cast<int>(stop - str));
@@ -5072,11 +5086,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44370 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44368 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44372 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44370 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44374 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44372 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7430,11 +7444,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45208 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45206 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45210 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45208 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45212 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45210 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

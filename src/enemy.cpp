@@ -2253,32 +2253,30 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                     order = ORDER_MINE;
                 }
             }
-            // The image's both-mineral-and-rocky arm stores ORDER_MINE again,
-            // tail-merged with the energy-bonus store (0x00565AA2 -> 0x00565AED).
+            // Mac twin (2000): the mineral-and-rocky store is its own test;
+            // a worked flat or rolling tile on a nutrient-capped mine rule
+            // skips the rolling/energy stores.
             if (bonus == 2 && rockiness == ROCKINESS_ROCKY) {
                 order = ORDER_MINE;
-            } else {
-                if (rockiness != ROCKINESS_ROCKY && Rules.tgl_nutrient_effect_with_mine < 0) {
-                    int worked = crop + (has_farm ? 0 : 1);
-                    if (worked > 1) {
-                        if (rockiness != ROCKINESS_FLAT || worked <= 2) {
-                            goto mine_done;
-                        }
-                        goto farm_rule;
-                    }
+            }
+            int worked;
+            if (rockiness != ROCKINESS_ROCKY && Rules.tgl_nutrient_effect_with_mine < 0
+                && (worked = crop + (has_farm ? 0 : 1)) > 1) {
+                if (rockiness == ROCKINESS_FLAT && worked > 2
+                    && force_improve && has_farm && !order) {
+                    order = ORDER_MINE;
                 }
+            } else {
                 if (rockiness == ROCKINESS_ROLLING && !elev) {
                     order = ORDER_MINE;
                 }
                 if (bonus == 3 /* energy */) {
                     order = ORDER_MINE;
                 }
+                if (force_improve && has_farm && !order) {
+                    order = ORDER_MINE;
+                }
             }
-        farm_rule:
-            if (force_improve && has_farm && !order) {
-                order = ORDER_MINE;
-            }
-        mine_done:;
         }
         if (force_improve && has_farm && !order && elev && solar_tech) {
             order = ORDER_SOLAR_COLLECTOR;
@@ -7638,13 +7636,13 @@ L_574a88:
                 }
             }
             Vehs[veh_id].move_to_ai_type = 'u';
-            if (no_moves) goto L_5791ff;  // image 0x575B1C jne to the final return
+            if (no_moves) goto L_579201;  // image 0x575B1C jne to the final return
             goto L_578b26;
         }
     }
     // ---- chunk 6: 0x575b27-0x577720 ----
 L_575b27:
-    if (no_moves) goto L_5791ff;
+    if (no_moves) goto L_579201;
     if (stay) goto L_57717f;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_57717f;
     // 0x575b5d `cmp al, al; je`: the re-test of `order != ORDER_MOVE_TO` below,
@@ -8065,7 +8063,7 @@ L_576d87:;
         }
     }
 L_577071:
-    if (no_moves) goto L_5791ff;
+    if (no_moves) goto L_579201;
 L_57707f:
     if (triad) goto L_57717f;
 L_57708a:
@@ -8700,38 +8698,40 @@ L_578f46:
     }
     if ((Vehs[veh_id].order == 0x18 || Vehs[veh_id].order == 0x58)
         && (plan == 9 || plan == 8)) {
+        // Mac twin (2000): one dir flag; a threatening neighbour clears it,
+        // and a cleared dir drops the order at the shared exit.
         int dir = Paths.move(veh_id, (Vehs[veh_id].order & 0x40) ? -1 : Vehs[veh_id].faction_id);
-        if (dir < 0)
-            goto L_5791f5;
-        tx = xrange(x + VehMoveDeltaX[dir]);
-        ty = y + VehMoveDeltaY[dir];
-        if (base_who(tx, ty) >= 0)
-            return 0;
-        // The image keeps this counter in the dead veh_id parameter slot.
-        for (int d = 0; d < 8; d++) {
-            int nx = xrange(tx + VehMoveDeltaX[d]);
-            int ny = ty + VehMoveDeltaY[d];
-            if (!on_map(nx, ny))
-                continue;
-            if ((is_ocean(nx, ny))
-                != (is_ocean(tx, ty)))
-                continue;
-            if (map_range(nx, ny, x, y) <= 1)
-                continue;
-            other_id = stack_fix(veh_at(nx, ny));
-            if (other_id < 0 || Vehs[other_id].faction_id == faction_id
-                || !(PlayersData[faction_id].diplo_treaties[Vehs[other_id].faction_id] & 0x10))
-                continue;
-            if (Weapon[VehPrototypes[Vehs[other_id].proto_id].weapon_id].offense_rating
-                || stack_check(other_id, 14, -1, -1, -1))
-                goto L_5791f5;
+        if (dir >= 0) {
+            tx = xrange(x + VehMoveDeltaX[dir]);
+            ty = y + VehMoveDeltaY[dir];
+            if (base_who(tx, ty) < 0) {
+                // The image keeps this counter in the dead veh_id parameter slot.
+                for (int d = 0; d < 8; d++) {
+                    int nx = xrange(tx + VehMoveDeltaX[d]);
+                    int ny = ty + VehMoveDeltaY[d];
+                    if (!on_map(nx, ny))
+                        continue;
+                    if ((is_ocean(nx, ny))
+                        != (is_ocean(tx, ty)))
+                        continue;
+                    if (map_range(nx, ny, x, y) <= 1)
+                        continue;
+                    other_id = stack_fix(veh_at(nx, ny));
+                    if (other_id < 0 || Vehs[other_id].faction_id == faction_id
+                        || !(PlayersData[faction_id].diplo_treaties[Vehs[other_id].faction_id] & 0x10))
+                        continue;
+                    if (Weapon[VehPrototypes[Vehs[other_id].proto_id].weapon_id].offense_rating
+                        || stack_check(other_id, 14, -1, -1, -1)) {
+                        dir = -1;
+                        break;
+                    }
+                }
+            }
         }
-        return 0;
+        if (dir < 0) {
+            Vehs[veh_id].order = 0;
+        }
     }
-    goto L_5791ff;
-L_5791f5:
-    Vehs[veh_id].order = 0;
-L_5791ff:
 L_579201:
     return 0;
 }

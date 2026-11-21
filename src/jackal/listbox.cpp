@@ -1104,33 +1104,30 @@ void ListBox::draw_item(int index) {
             }
             callback_result = parent->on_dialog_item_back_draw(this, item_id, state, &row);
             // 0x0060BB61: a parent that drew the background also skips the
-            // Dialog border below.
-            if (callback_result != 0) {
-                goto frame_done;
-            }
-            GraphicWin *live_parent;
-            if ((iFlags_ & 0x80000) != 0
-                && (live_parent = static_cast<GraphicWin *>(Win::parent_window())) != 0) {
-                live_parent->copy(this, Dialog::window_x_, Dialog::window_y_, 0, 0,
-                                  Buffer::pixel_width(), Buffer::pixel_height());
-            } else {
-                GraphicWin::fill(static_cast<int>(Dialog::field_6C_));
-            }
-        }
-
-        {
-            RECT border = *GraphicWin::buffer_working_rect();
-            for (int edge = 0; edge < static_cast<int>(Dialog::field_B4_); ++edge) {
-                Buffer::box(&border, static_cast<int>(Dialog::field_AC_),
-                            static_cast<int>(Dialog::field_B0_));
-                ++border.left;
-                --border.right;
-                ++border.top;
-                --border.bottom;
+            // Dialog border below (Mac: a second callback_result test).
+            if (callback_result == 0) {
+                GraphicWin *live_parent;
+                if ((iFlags_ & 0x80000) != 0
+                    && (live_parent = static_cast<GraphicWin *>(Win::parent_window())) != 0) {
+                    live_parent->copy(this, Dialog::window_x_, Dialog::window_y_, 0, 0,
+                                      Buffer::pixel_width(), Buffer::pixel_height());
+                } else {
+                    GraphicWin::fill(static_cast<int>(Dialog::field_6C_));
+                }
             }
         }
     }
-frame_done:
+    if (callback_result == 0) {
+        RECT border = *GraphicWin::buffer_working_rect();
+        for (int edge = 0; edge < static_cast<int>(Dialog::field_B4_); ++edge) {
+            Buffer::box(&border, static_cast<int>(Dialog::field_AC_),
+                        static_cast<int>(Dialog::field_B0_));
+            ++border.left;
+            --border.right;
+            ++border.top;
+            --border.bottom;
+        }
+    }
 
     // The original rechecks the live count after frame callbacks. If a
     // callback removed this row, it leaves the current cursor untouched.

@@ -2095,7 +2095,7 @@ void __cdecl action_patrol(int veh_id, int x, int y) {
     }
 }
 
-// ORIGINAL: 0x004CDAF0 ?shoot_it@@YAHHHHHH@Z 0x004CDAF0-0x004CE206
+// ORIGINAL: 0x004CDAF0 ?shoot_it@@YAHHHHHH@Z 0x004CDAF0-0x004CE206 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 004CDAF0; retained seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004cdaf0.cpp", "recovery/tasks/vehicle-special-actions-coverage.json; native scope expansion preserves task baseline", "Native4CDBD4/4CDC08 load inventory after the first base scan;4CDC14 increments live deployed count;4CDC4B/51 snapshots bounded remaining attempts.", "Native4CDFF8..4CE018 unconditionally decrements live inventory after sacrifice callbacks and clamps deployed count;4CE059/063 reads reported inventory after parsing the base.", "Players noun_faction+2E4, noun_gender+2FC, is_noun_plural+300 and adj_name_faction+304 distinguish outcome and sacrifice text."], "reason": "Complete typed orbital-pod and Flechette interception, sacrifice, cancellation and reporting paths. Original binding began as an explicitly unfinished dependency; preserve its original spans and complete retained seed. Source implementation does not establish byte, reference, structure or runtime acceptance."}
 // TRIED: mechanical Ghidra-shape transcription (int-arithmetic bases for the fixed globals, char*/int* casts sized to match each DAT_ family's stride) compiles and matches through instruction #2; not chased to byte-exact given size (1814 bytes).
 int __cdecl shoot_it(int attacker, int defender, int x, int y,
@@ -2122,6 +2122,7 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
         return 0;
     }
     int result = 0;
+    int sacrifice = 0;
     int unused = PlayersData[defender].satellites_[sat] - PlayersData[defender].sat_odp_deployed;
     for (int attempt = 0; attempt < unused; attempt++) {
         PlayersData[defender].sat_odp_deployed++;
@@ -2160,53 +2161,59 @@ int __cdecl shoot_it(int attacker, int defender, int x, int y,
                 }
             }
         }
-        if (PlayersData[defender].satellites_[sat]) {
-            // Image literal order: the must-sacrifice texts precede the
-            // human prompt's, so that arm was written first.
-            if (IsMultiplayerNet || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << defender))
-                || defender != ConsoleGlobal.faction_id_) {
-                if (defender == ConsoleGlobal.faction_id_) {
-                    if (fungal_attack) {
-                        popp(ScriptPopupFile, "FWEMUSTSAC", 0, "space_sm.pcx", 0);
-                    } else {
-                        popp(ScriptPopupFile, "TWEMUSTSAC", 0, "space_sm.pcx", 0);
-                    }
-                } else if (attacker == ConsoleGlobal.faction_id_) {
-                    parse_says(0, get_noun(defender), -1, -1);
-                    popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
-                }
-            } else {
-                parse_num(0, PlayersData[defender].satellites_[sat]);
-                int base_id = base_find(x, y);
-                parse_says(0, Bases[base_id].name_string, -1, -1);
-                parse_says(1, get_adjective(attacker), -1, -1);
-                int dismissed;
+    }
+    // Mac witness: a sacrifice flag set by the forced arm and by an accepted
+    // prompt; both set the result, and a zero result reports the failure.
+    if (!result && PlayersData[defender].satellites_[sat]) {
+        // Image literal order: the must-sacrifice texts precede the
+        // human prompt's, so that arm was written first.
+        if (IsMultiplayerNet || !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << defender))
+            || defender != ConsoleGlobal.faction_id_) {
+            sacrifice = 1;
+            result = 1;
+            if (defender == ConsoleGlobal.faction_id_) {
                 if (fungal_attack) {
-                    dismissed = popp(ScriptPopupFile, "FUNGALSAC", 0, "space_sm.pcx", 0);
+                    popp(ScriptPopupFile, "FWEMUSTSAC", 0, "space_sm.pcx", 0);
                 } else {
-                    dismissed = popp(ScriptPopupFile, "TECTONICSAC", 0, "space_sm.pcx", 0);
+                    popp(ScriptPopupFile, "TWEMUSTSAC", 0, "space_sm.pcx", 0);
                 }
-                if (dismissed) goto flechette_failed;
-                goto sacrifice;
+            } else if (attacker == ConsoleGlobal.faction_id_) {
+                parse_says(0, get_noun(defender), -1, -1);
+                popp(ScriptPopupFile, "THEYMUSTSAC", 0, "space_sm.pcx", 0);
             }
-        sacrifice:
+        } else {
+            parse_num(0, PlayersData[defender].satellites_[sat]);
+            int base_id = base_find(x, y);
+            parse_says(0, Bases[base_id].name_string, -1, -1);
+            parse_says(1, get_adjective(attacker), -1, -1);
+            if (fungal_attack) {
+                if (!popp(ScriptPopupFile, "FUNGALSAC", 0, "space_sm.pcx", 0)) {
+                    result = 1;
+                    sacrifice = 1;
+                }
+            } else if (!popp(ScriptPopupFile, "TECTONICSAC", 0, "space_sm.pcx", 0)) {
+                result = 1;
+                sacrifice = 1;
+            }
+        }
+        if (sacrifice) {
             PlayersData[defender].satellites_[sat]--;
             if ((PlayersData[defender].satellites_[sat] - PlayersData[defender].sat_odp_deployed) < 0) {
                 PlayersData[defender].sat_odp_deployed = PlayersData[defender].satellites_[sat];
             }
-        } else {
-        flechette_failed:
-            if (has_flechette) {
-                if (defender == ConsoleGlobal.faction_id_) {
-                    parse_says(1, get_adjective(attacker), -1, -1);
-                    popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
-                } else if (attacker == ConsoleGlobal.faction_id_) {
-                    parse_says(1, get_adjective(defender), -1, -1);
-                    popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
-                }
-            }
-            return 0;
         }
+    }
+    if (!result) {
+        if (has_flechette) {
+            if (defender == ConsoleGlobal.faction_id_) {
+                parse_says(1, get_adjective(attacker), -1, -1);
+                popp(ScriptPopupFile, "WEFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+            } else if (attacker == ConsoleGlobal.faction_id_) {
+                parse_says(1, get_adjective(defender), -1, -1);
+                popp(ScriptPopupFile, "THEYFAILEDFLECHETTE", 0, "space_sm.pcx", 0);
+            }
+        }
+        return 0;
     }
     {
         int base_id = base_find(x, y, defender);

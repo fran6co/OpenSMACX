@@ -1837,8 +1837,10 @@ void NetWin::draw_factions() {
 
         Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
         Buffer::set_text_color(get_player_color(index + 1), 0, 1, 1);
-        field.right -= 0xB;
+        // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
+        field.right -= 4;
+        field.right -= 7;
         Buffer::set_clip(&field);
 
         StringTemp[0] = 0;
@@ -1927,6 +1929,7 @@ void NetWin::draw_diffs() {
         Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
         Buffer::set_text_color(get_player_color(slot), 0, 1, 1);
         field = *rect;
+        // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
         field.right -= 4;
         Buffer::set_clip(&field);
@@ -2038,6 +2041,7 @@ void NetWin::draw_player_names() {
         Buffer::set_text_color(get_player_color(row + 1), 0, 1, 1);
         // The name field: the rectangle again, inset by four.
         field = setup_rects_[row + 6];
+        // Mac build (2000-05-03): left += 4, right -= 4, then right -= 7.
         field.left += 4;
         field.right -= 4;
         Buffer::set_clip(&field);
