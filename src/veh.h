@@ -769,7 +769,7 @@ int __cdecl get_plan(int faction_id, int plan);
 void __cdecl spot_tile(int x, int y, int faction_id);
 void __cdecl spot_base(int base_id, int faction_id);
 void __cdecl spot_stack(int veh_id, int faction_id);
-// veh_stack.cpp owns this; orders and terraforming_actions call it. Declared
+// stack.cpp owns this; orders and terraforming_actions call it. Declared
 // here it also restores the declaration count that removing the invented
 // veh_game_data_bunglist changed (ReportIF::on_iface_button_clicked 0x004A6330
 // flips a register tie on that count).

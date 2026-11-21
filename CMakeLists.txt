@@ -152,7 +152,7 @@ set(OPENSMACX_SOURCES
     src/stringstruct.cpp
     src/alphanet_records.cpp
     src/amenu.cpp
-    src/alphamovie.cpp
+    src/amovie.cpp
     src/movie_decoder_idct.cpp
     src/graphicwin_events.cpp
     src/graphicwin.cpp
@@ -160,7 +160,7 @@ set(OPENSMACX_SOURCES
     src/apopup.cpp
     src/basebutton.cpp
     src/win.cpp
-    src/alphasave.cpp
+    src/asave.cpp
     src/span_math.cpp
     src/basewin.cpp
     src/battlewin.cpp
@@ -191,7 +191,7 @@ set(OPENSMACX_SOURCES
     src/picktech.cpp
     src/pickwin.cpp
     src/planwin.cpp
-    src/popup_wrappers.cpp
+    src/popup.cpp
     src/prefwin.cpp
     src/prodpicker.cpp
     src/quayle.cpp
@@ -233,7 +233,7 @@ set(OPENSMACX_SOURCES
     src/map_grid.cpp
     src/scale_adjustment.cpp
     src/application_math.cpp
-    src/netdaemon_message_data.cpp
+    src/message.cpp
     src/orders.cpp
     src/path.cpp
     src/basepop.cpp
@@ -247,7 +247,7 @@ set(OPENSMACX_SOURCES
     src/replaywin.cpp
     src/setup.cpp
     src/social.cpp
-    src/veh_stack.cpp
+    src/stack.cpp
     src/tech.cpp
     src/terran.cpp
     src/veh_queries.cpp
@@ -352,7 +352,7 @@ set_source_files_properties(
 # frame-preserving source profiles; application defaults and link settings stay fixed.
 set_source_files_properties(
     src/daemon.cpp
-    src/netdaemon_message_data.cpp
+    src/message.cpp
     src/diplowin.cpp
     src/diplopop.cpp
     src/worldwin.cpp
@@ -383,7 +383,7 @@ set_source_files_properties(
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
-    src/veh_stack.cpp
+    src/stack.cpp
     src/vehdraw.cpp
     src/veh_queries.cpp
     src/enemy.cpp
@@ -427,7 +427,7 @@ set_source_files_properties(
 # generic modal API remains on the default frameless profile.
 set_source_files_properties(
     src/apopup.cpp
-    src/popup_wrappers.cpp
+    src/popup.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based contexts for the PopMenu and SquareLock
 # owners without changing their other compiler options.
@@ -441,7 +441,7 @@ set_source_files_properties(src/string_formatting.cpp PROPERTIES COMPILE_OPTIONS
 # AlphaNet record/lifecycle code has its own default-profile owner below.
 set_source_files_properties(
     src/infowin.cpp
-    src/alphasave.cpp
+    src/asave.cpp
     src/hallfame.cpp
     src/messagewin.cpp
     src/setupwin.cpp
@@ -489,7 +489,7 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the original frame-based AlphaMovie owner context without changing
 # its independently measured /Ob2 inlining policy.
-set_source_files_properties(src/alphamovie.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(src/amovie.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Gamma's modal window keeps its measured frame context; the independent
 # PushButton implementation retains its default frameless context.
 set_source_files_properties(src/gamma.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -510,7 +510,7 @@ set_property(SOURCE
     src/goals.cpp
     src/orders.cpp
     src/battle.cpp
-    src/veh_stack.cpp
+    src/stack.cpp
     src/enemy.cpp
     src/sounddevice.cpp
     src/fx.cpp

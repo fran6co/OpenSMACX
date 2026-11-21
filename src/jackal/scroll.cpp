@@ -43,7 +43,7 @@ Purpose: Destroy a Scroll: run close, destroy the embedded right then left
          FlatButtons, and finish with the GraphicWin base teardown through
          ordinary C++ destruction, including exception cleanup.
 // ORIGINAL: 0x00406E60 ??1Scroll@@QAE@XZ 0x00406E60-0x00406F1A;0x00650BB0-0x00650BEE FILE BYTE_EXACT
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // symbol    ??1Scroll@@UAE@XZ
 // size      248 bytes
 // prototype void (__thiscall ??1Scroll@@QAE@XZ)(Scroll* this)
@@ -59,7 +59,7 @@ Purpose: The compiler-generated scalar deleting destructor: run the complete
          destructor and, when bit 0 of the mode asks, free the storage to the
          game heap.
 // ORIGINAL: 0x00406F20 ??_GScroll@@UAEPAXI@Z 0x00406F20-0x00406F41 FILE BYTE_EXACT
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // symbol    ??_GScroll@@UAEPAXI@Z
 // size      33 bytes
 // prototype 
@@ -78,7 +78,7 @@ Status: Complete
 Purpose: Step the receiver back to the subobject ??_GScroll@@UAEPAXI@Z expects,
          then forward unchanged.
 // ORIGINAL: 0x004070C0 ??_GScroll@@WEEE@AEPAXI@Z 0x004070C0-0x004070CB BYTE_EXACT
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // symbol    ??_EScroll@@WEEE@AEPAXI@Z
 // CORRECTED from ??3Scroll@@SAXPAXI@Z
 //   11 bytes, `sub ecx, 0x444; jmp 0x00406F20` into

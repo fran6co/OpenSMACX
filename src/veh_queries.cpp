@@ -9,7 +9,7 @@
  */
 // Vehicle record functions, 0x005BFE90-0x005C1E1F in the image (veh_at
 // through veh_wake), grouped by address order: kill inlines veh_cargo here,
-// while the stack functions (veh_stack.cpp) call it out of line.
+// while the stack functions (stack.cpp) call it out of line.
 #include "stdafx.h"
 #include "general.h"
 #include "veh.h"

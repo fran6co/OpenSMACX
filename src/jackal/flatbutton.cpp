@@ -18,7 +18,7 @@
 
 // ORIGINAL: 0x004068E0 ??_GFlatButton@@UAEPAXI@Z 0x004068E0-0x00406901 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x004068E0-0x00406901", "Pinned class constructor ??0FlatButton@@QAE@XZ at 0x00607CF0 stores original class/view table VA 0x669754 at 0x00607CFB (mov dword ptr [esi], 0x669754); the current genuine owner vftable ??_7FlatButton@@6BWin@@@ selects generated ??_GFlatButton@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_EFlatButton@@UAEPAXI@Z (mode 2).", "Pinned ??_GFlatButton@@UAEPAXI@Z at 0x004068E0 calls the source-mapped ??1FlatButton@@QAE@XZ at 0x00406880, then tests byte ptr [ebp + 8], 1; je 0x4068fa bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/flatbutton.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original FlatButton scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // symbol    ??_GFlatButton@@UAEPAXI@Z
 // kind      game
 
@@ -65,7 +65,7 @@ Sprite *FlatButtonDefaultCenterTiles[3];
 Purpose: Destroy a FlatButton by installing its two virtual tables, closing
          the derived stage, then running the complete BaseButton destructor.
 // ORIGINAL: 0x00406880 ??1FlatButton@@QAE@XZ 0x00406880-0x004068D8;0x006509A0-0x006509B2 FILE BYTE_EXACT
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // LEVER: unlike FlatButton::FlatButton() (the CONSTRUCTOR, capped by the SEH-frame ceiling below), the image's DESTRUCTOR genuinely HAS the SEH frame (`push -1 / push handler / mov eax,fs:[0] / push eax / mov fs:[0],esp`). A real `FlatButton::~FlatButton()` (not the `destroy()` plain-method spelling this marker used to point at via a `// symbol` fact) reproduces it: 0/24 -> 13/24. `destroy()` stays as its own separate method - external call sites (reports.cpp, scroll.cpp) reach FlatButton objects through it by name, outside this pass's file list, so left alone.
 // symbol    ??1FlatButton@@UAE@XZ
 // size      106 bytes
@@ -82,7 +82,7 @@ Status: Complete
 Purpose: Step the receiver back to the subobject ??_GFlatButton@@UAEPAXI@Z
          expects, then forward unchanged.
 // ORIGINAL: 0x004070E0 ??_GFlatButton@@WEEE@AEPAXI@Z 0x004070E0-0x004070EB BYTE_EXACT
-// compile_context src/alphasave.cpp
+// compile_context src/asave.cpp
 // symbol    ??_EFlatButton@@WEEE@AEPAXI@Z
 // CORRECTED from ??3FlatButton@@SAXPAXI@Z
 //   11 bytes, `sub ecx, 0x444; jmp 0x004068E0` into

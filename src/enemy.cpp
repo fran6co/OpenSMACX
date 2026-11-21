@@ -9118,7 +9118,7 @@ Return Value: Unit id if found, otherwise -1
 Status: Complete
 */
 // BODY IN veh.h, as `MEASURED inline`: the image expands it in spot_stack,
-// spot_loc and stack_fix (veh_stack.cpp), veh_at and veh_promote
+// spot_loc and stack_fix (stack.cpp), veh_at and veh_promote
 // (veh_queries.cpp) and other TUs, and calls this copy only from enemy_move
 // and spot_all. The marker stays here because that is where the catalogue
 // reads it.

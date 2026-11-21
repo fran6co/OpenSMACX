@@ -38,7 +38,7 @@ class MCIVideo {
   // tree's, recorded on the body's `symbol` fact.
   void blit_frame();
   // ??1MCIVideo@@QAE@XZ at 0x004042C0 retains its canonical original mapping
-  // in alphamovie.cpp; the in-class user body calls close(), then the compiler
+  // in amovie.cpp; the in-class user body calls close(), then the compiler
   // destroys palette_.
   ~MCIVideo() { close(); }
 

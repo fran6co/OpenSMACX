@@ -49,7 +49,7 @@ class AlphaMovie : public GraphicWin {
   virtual int on_key_click(int repeat, int key);
   AlphaMovie();
   // ?exec@AlphaMovie@@QAEHPAD@Z at 0x00404070; implemented in
-  // alphamovie.cpp from the compatible seed and routed through its embedded
+  // amovie.cpp from the compatible seed and routed through its embedded
   // MCIVideo member. amovie_project constructs a real AlphaMovie receiver.
   int exec(char *movie_name);
   // Original primary slot 59 selects this movie continuation policy.

@@ -415,7 +415,7 @@ void __cdecl load_faction_art(int faction_id);
 
 extern "C" int __cdecl _mkdir(const char *path);
 
-// 0x00403BE0, defined in alphamovie.cpp (homed from
+// 0x00403BE0, defined in amovie.cpp (homed from
 // src/recovered/units/00403be0.cpp on 2026-08-29).
 void __cdecl amovie_project(char *movie);
 

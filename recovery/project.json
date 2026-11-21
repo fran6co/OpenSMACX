@@ -487,7 +487,7 @@
           "/Ob1"
         ]
       },
-      "src/alphamovie.cpp": {
+      "src/amovie.cpp": {
         "flags": [
           "/c",
           "/Og",
@@ -1180,7 +1180,7 @@
           "-c"
         ]
       },
-      "src/veh_stack.cpp": {
+      "src/stack.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2626,7 +2626,7 @@
           "-c"
         ]
       },
-      "src/alphasave.cpp": {
+      "src/asave.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3030,7 +3030,7 @@
           "-c"
         ]
       },
-      "src/netdaemon_message_data.cpp": {
+      "src/message.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3115,7 +3115,7 @@
           "-c"
         ]
       },
-      "src/popup_wrappers.cpp": {
+      "src/popup.cpp": {
         "flags": [
           "/nologo",
           "/TP",
