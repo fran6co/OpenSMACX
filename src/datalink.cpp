@@ -972,7 +972,7 @@ void Datalink::set_cat(unsigned int category, int index) {
     }
 
     // The topic panel's report window - the fixed 0x00876478 object
-    // reportif.cpp names ReportIfModalWindow.
+    // reports.cpp names ReportIfModalWindow.
     if (field_29DC_ == 0xE) {
         ReportWinGlobal.reset();
     }
@@ -1985,7 +1985,7 @@ Status: Complete
 */
 // draw_entry expands this body (0x0042BF92..0x0042BFE2) and the image still
 // emits it with no callers: `inline` here plus datalink.h's MEASURED
-// (dllexport) declaration give both, as for turn.cpp's ascent.
+// (dllexport) declaration give both, as for control.cpp's ascent.
 inline void Datalink::push_history(int category, int index) {
     if (field_2A38_ != 0) {
         return;

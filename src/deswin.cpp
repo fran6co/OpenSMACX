@@ -341,7 +341,7 @@ int SelectPartWin::draw_chassis(int a1, RECT *a2, int a3) {
 // Pinned 0x00432E63 uses MOVSX to read the signed byte at 0x009AB9CE.
 // VehPrototypes starts at 0x009AB868 with 0x34-byte rows; +6*0x34+0x2E
 // is that byte, VehPrototypes[6].icon_offset. src/veh.cpp:make_proto
-// initializes the field and src/alpha.cpp:read_units writes its parsed value;
+// initializes the field and src/init.cpp:read_units writes its parsed value;
 // this branch keeps the mode-B read signed and after Caviar scaling.
 
 /*
@@ -4249,7 +4249,7 @@ void __cdecl DesignWin::timer_function(int) {
 // callers is NOT enough on its own: VC6 at /Ob2 defers codegen to the end of
 // the translation unit and folds a forwarder defined later back into a caller
 // defined earlier. Measured - without the pragma cl reports C4711 at
-// designwin.cpp(153) and (161), the two select_special_N thunks, and each is
+// deswin.cpp(153) and (161), the two select_special_N thunks, and each is
 // an 8-byte BYTE_EXACT `call rel32` today.
 
 /*

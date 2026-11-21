@@ -3537,7 +3537,7 @@ Purpose: Calculate the base amount of talents and drones for the specified facti
 //            `uint32_t`, so this tree's product was UNSIGNED and the whole
 //            /56 //2 tail compiled to `mul`/`shr` against the image's
 //            `imul`/`sar` - 13 divergent instructions, not a scheduling
-//            difference. The cast (which technology.cpp's cost model already
+//            difference. The cast (which tech.cpp's cost model already
 //            makes) moved 33/52 -> 36/52. Naming the clamp `weight` before
 //            the multiply tied at 36/52; the last two instructions are the
 //            image forming `drones + 2` with `lea ecx,[eax+2]` where this

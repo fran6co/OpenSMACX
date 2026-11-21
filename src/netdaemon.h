@@ -185,7 +185,7 @@ class NetDaemon : public AlphaNet {
   int init(int option);
 
  public:
-  // 0x00532940. Every message builder in netdaemon.cpp hands its record here.
+  // 0x00532940. Every message builder in daemon.cpp hands its record here.
   // Native void-decorated method leaves Net::send's EAX live (zero offline).
   int send_message(char *message, unsigned long length, int target);
   // 0x00530630, a pending_bodies forwarder (archived in 00530630.cpp). It
@@ -252,7 +252,7 @@ class NetDaemon : public AlphaNet {
   // constructor, init, multiplayer_init, quit_game, new_game, retire_game
   // and on_key_click, and keeps one out-of-line copy (0x0051DD00, inside
   // console.cpp's range) for menu_proc's two calls. MEASURED emits the copy
-  // the netdaemon.cpp marker measures.
+  // the daemon.cpp marker measures.
   MEASURED void reset() {
     primary_state_.leading_words_[0] = 0;
     primary_state_.leading_words_[1] = 0;
@@ -428,7 +428,7 @@ static_assert(offsetof(NetDaemon, file_index_records_) == 0x1BE0, "flat channel 
 
 // Net::get and NetDaemon::process_message are not recovered yet; the Net the
 // daemon reads from is THE OBJECT below, at 0x0093CD90 in the image - REAL
-// STORAGE, defined in netdaemon.cpp. It was
+// STORAGE, defined in daemon.cpp. It was
 // `NetDaemon *const NetDaemonNet = (NetDaemon *)0x0093CD90` naming terranx.exe
 // data that is unmapped in a standalone build. The image's ??__E dynamic
 // initializer at 0x0052DB00 runs the real NetDaemon constructor against it
@@ -465,7 +465,7 @@ extern int CommlinkFaction;     // 0x0073B790
 // Win owns the application event pump; the network notification gate and its
 // paired session refresh live with the NetDaemon resynchronization operation.
 void __cdecl wait_task();     // 0x005FC700, Win's application event pump
-void __cdecl check_spock();   // 0x0051F1B0, defined in turn.cpp
+void __cdecl check_spock();   // 0x0051F1B0, defined in control.cpp
 void __cdecl do_all_draws();  // Win's application-wide draw dispatch
 // Vehicle action entry points are owned in veh.cpp.
 int __cdecl action_airdrop(int veh_id, int x, int y, int mode);
@@ -475,7 +475,7 @@ int __cdecl order_veh(int veh_id, int x, int y);
 // Transport state is game.h's IsMultiplayerNet; faction state is owned by
 // ConsoleGlobal. The daemon does not allocate duplicates of either.
 
-// The message builders at 0x00592E10..0x00593215, defined in netdaemon.cpp.
+// The message builders at 0x00592E10..0x00593215, defined in daemon.cpp.
 // They pack a record on the stack, stamp it with the local faction, the
 // wall-clock time and the daemon's turn counter, then hand it to
 // NetDaemon::send_message with NetBusyCount held for the duration. Payload

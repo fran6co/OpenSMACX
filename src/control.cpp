@@ -139,7 +139,7 @@ void TurnTopPad28();
 #include "popup_fonts.h"
 // WORKAROUND(decl): counter alignment. end_of_game is a tie-break on the
 // front-end symbol counter modulo 64 (guide 2.5); `recover canary
-// src/turn.cpp` computes the pad count (none needed now).
+// src/control.cpp` computes the pad count (none needed now).
 // After the dead-helper batch (d64959c815), whole-unit fe sweep: all exact at 0-2, 7, 9-14, 19, 21-27,
 // 30-45 and 48-60 (faction_upkeep 0x00527290 flips at 3-6, 8, 15-18, 20; end_of_game at 28-29, 46-47, 61-63), so 38.
 // After the EditBox setters (par-5 round 5, 2026-11-19), whole-unit fe sweep: all exact at 1, 5-17, 21-23, 28,
@@ -4443,8 +4443,8 @@ void __cdecl control_turn() {
 // RECOVERY_OBJECT: v2 0x0093A954 0x0093A958 ?TurnControlWord93A954@@3HA 0x0052A2E0
 int TurnControlWord93A954 = 0;
 extern uint32_t UpgradePromptAnswered; // base.cpp, original90EA3C
-extern int SpockHelpActive; // netdaemon.cpp, original93F674
-extern int SpockNotifyPending; // netdaemon.cpp, original93F670
+extern int SpockHelpActive; // daemon.cpp, original93F674
+extern int SpockNotifyPending; // daemon.cpp, original93F670
 
 
 

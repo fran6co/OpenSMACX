@@ -440,7 +440,7 @@ int __cdecl parse_say(int id, LPSTR input, int gender, int pluralality) {
     // copied into its home register, where the same address written out at
     // BOTH of its uses is one common subexpression off the array and the base
     // folds into the displacement (`lea esi, [eax + 0x9bb5e8]`). Same lever as
-    // technology.cpp's SUBSCRIPTS note, and it also puts the `mov ecx,
+    // tech.cpp's SUBSCRIPTS note, and it also puts the `mov ecx,
     // 0x9b90d8` StringTable load back before the `lea`, where the local pushed
     // it after. 20/30 -> BYTE_EXACT.
     ParseStrBuffer[id].str[0] = 0;
@@ -503,7 +503,7 @@ int __cdecl parse_says(int id, LPCSTR input, int gender, int pluralality) {
     // as `add eax, imm32` + a copy; writing BOTH uses as the array subscript
     // `ParseStrBuffer[id].str[...]` makes the address one common subexpression
     // and VC6 folds the base into the displacement:
-    // `lea eax, [eax + 0x9bb5e8]`. Same lever as technology.cpp's SUBSCRIPTS.
+    // `lea eax, [eax + 0x9bb5e8]`. Same lever as tech.cpp's SUBSCRIPTS.
     ParseStrBuffer[id].str[0] = 0;
     strcat(ParseStrBuffer[id].str, input);
     return 0;

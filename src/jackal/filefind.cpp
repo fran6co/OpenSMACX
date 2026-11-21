@@ -354,7 +354,7 @@ Return Value: n/a
 Status: Complete
 */
 // LEVER: definition moved to general.h (MEASURED inline) so callers in
-// alpha.cpp fold it in place instead of emitting a `call`; chas_name,
+// init.cpp fold it in place instead of emitting a `call`; chas_name,
 // weap_name and arm_name each showed a real `call` to this address where the
 // image inlines the four-`strlen`-call body directly. See general.h.
 MEASURED void __cdecl purge_trailing(LPSTR input) {

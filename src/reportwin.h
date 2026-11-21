@@ -238,7 +238,7 @@ static_assert(sizeof(ReportWin) == 0xFABC,
 // REAL STORAGE, defined in reportwin.cpp: the original's dynamic initializer
 // at 0x00496930 constructs it (`mov ecx, 0x876478; call ??0ReportWin@@QAE@XZ`
 // plus the atexit registration), the WorldClimateWorldWin shape.
-// reportif.cpp's done() releases its modal loop, ReportWin::on_key_click
+// reports.cpp's done() releases its modal loop, ReportWin::on_key_click
 // closes it, and on_selected/on_button_clicked drive its two list boxes
 // below.
 extern ReportWin ReportWinGlobal;  // 0x00876478

@@ -160,7 +160,7 @@ def main():
         g = one(unit, a.src or R + '/' + unit, a.pfx, a.ctx, a.all)
         show(unit, g)
         return 0
-    fe.compile_cmd('src/alpha.cpp')
+    fe.compile_cmd('src/init.cpp')
     units = sorted(k[len(R) + 1:] for k in fe._CC if k.startswith(R + '/src/'))
     if a.units:
         units = [u for u in units if u in map(norm, a.units)]

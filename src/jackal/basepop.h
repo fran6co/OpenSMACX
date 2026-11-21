@@ -799,7 +799,7 @@ extern Font *BasePopDefaultButtonFonts[3];  // 0x009B8DA8
 // WORKAROUND(decl): only the first row is declared here; the other eight
 // externs live with their users (basepop.cpp, interface_assets.cpp). Eight
 // more declarations in this widely included header shift a register tie in
-// turn.cpp's faction_upkeep (0x527290); the original header set is unknown.
+// control.cpp's faction_upkeep (0x527290); the original header set is unknown.
 extern Sprite *BasePopDefaultBlock31B8[3];
 extern uint32_t BasePopDefaultField21C0[2];
 extern uint32_t BasePopDefaultField3104[3];

@@ -178,7 +178,7 @@ RulesTerraforming Terraforming[MaxTerrainNum] = {
 uint32_t MapTileFlagClearMask = 0x00288050;
 // The original show/hide pair publishes its visible state in
 // MainInterfaceGlobal.multiwin_visibility_state_ (0x007CFF04). Its historical
-// object identity is retained beside MainInterfaceGlobal in maininterface.cpp.
+// object identity is retained beside MainInterfaceGlobal in interface.cpp.
 
 // Shared animation frame interval (20 ms in the pinned image). Other window
 // animations also read this original data object.
@@ -329,7 +329,7 @@ Player Players[MaxPlayerNum];                               // 0x00946A50
 // RECOVERY_OBJECT: v3 0x00949734 ?TechCommerceCount@@3HA member ?RulesStorage@@3URulesStorageWindow@@A tech_commerce_count_
 RulesStorageWindow RulesStorage;
 // Metadata scalars formerly lived here; landmarks_ and file_path_ formerly
-// lived in alpha.cpp. All had static zero initialization. Their exact native
+// lived in init.cpp. All had static zero initialization. Their exact native
 // address/offset relationship is now declared in map.h in one real allocation.
 // MapLongitude (68FAF0) remains an independently initialized row-stride object.
 // map_read/map_write transfer this writable zero-fill window as 0xAA4 bytes.
@@ -524,7 +524,7 @@ GameDataStateWindow GameDataStateStorage;
 // entries of 0xc bytes. Was `RulesProposal *const Proposal =
 // (RulesProposal *)0x009A6828` in council.h, naming terranx.exe data that is
 // unmapped in a standalone build; see council.h. Zero at load there, as here:
-// alpha.cpp's PROPOSALS text load fills it before anything reads it.
+// init.cpp's PROPOSALS text load fills it before anything reads it.
 // RECOVERY_OBJECT: v2 0x009A6828 0x009A68AC ?Proposal@@3PAURulesProposal@@A 0x005873C0
 RulesProposal Proposal[MaxProposalNum];  // 0x009A6828, 0xc stride
 // MapLandmark at 0x00949894 is MapStorage.metadata_.landmarks_ (map.cpp).
@@ -549,7 +549,7 @@ VehPrototype VehPrototypes[MaxVehProtoNum];  // 0x009AB868
 int ExitTurnLoop;       // 0x009B2068
 // Earlier recovery interpreted 0x009A6504/0x009A6508 as independent
 // EndgameFactionSelectorA/B scalars. They are FactionRankings[6]/[7],
-// owned in alpha.cpp: rankings writes all eight slots, and setup_player
+// owned in init.cpp: rankings writes all eight slots, and setup_player
 // reads these slots at 0x005B231F/0x005B2300. Keep the historical
 // interpretation here; separate globals would sever producer/consumer state.
 // RECOVERY_OBJECT: v2 0x009B206C 0x009B2070 ?EndgameExitReason@@3HA 0x004F2FFE
@@ -1431,7 +1431,7 @@ int __cdecl X_pop(char *caption, const char *label, int a3, char *a4, int a5,
 Purpose: The two-argument popup form: caption from the shared buffer, no
          value, no sprite.
 // ORIGINAL: 0x005BF310 ?X_pop@@YAHPBDP6AHXZ@Z 0x005BF310-0x005BF330 BYTE_EXACT
-// LEVER: PROMOTED out of src/recovered/005bf310.cpp, where the claim proved the artifact and the shipped program held nothing at this address. The artifact reached the caption as `(int8 *)g_009b8aa8`; popup.cpp already models that buffer as PopupStartCaption, and xpops.cpp already includes popup.h for exactly this - the sibling forms above use the same name.
+// LEVER: PROMOTED out of src/recovered/005bf310.cpp, where the claim proved the artifact and the shipped program held nothing at this address. The artifact reached the caption as `(int8 *)g_009b8aa8`; popup.cpp already models that buffer as PopupStartCaption, and terran.cpp already includes popup.h for exactly this - the sibling forms above use the same name.
 // size      32 bytes
 // kind      game
 Return Value: whatever the full form returns

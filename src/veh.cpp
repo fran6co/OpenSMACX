@@ -1535,7 +1535,7 @@ Status: Complete
 // out-of-line has_tech() the way best_specialist (base.cpp) needs one - but
 // that idiom only works CROSS-TU. has_tech's `MEASURED inline` body lives in
 // technology.h, included at the top of THIS file, so it is visible to every
-// function below it uniformly; there is no position in technology.cpp where
+// function below it uniformly; there is no position in tech.cpp where
 // valid_tech_leap could sit "before" it the way tech_avail's own marker
 // describes (that split predates has_tech's move into the header and no
 // longer holds - tech_avail measures MISMATCH here too, not BYTE_EXACT).

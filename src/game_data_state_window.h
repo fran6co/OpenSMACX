@@ -92,14 +92,14 @@ extern GameDataStateWindow GameDataStateStorage;
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v1 0x009A64A4 ?GameInterludeFlags@@3IA
 // GameWireOpaque_9A64A8 at 0x009A64A8 -> game_wire_opaque_9a64a8_; former source src/game.cpp:2332; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A64A8 0x009A64AC ?GameWireOpaque_9A64A8@@3PAEA 0x00532E00
-// TutorialFlags at 0x009A64AC -> tutorial_flags_; former source src/tutwin.cpp:88; no explicit initializer; static zero initialization.
+// TutorialFlags at 0x009A64AC -> tutorial_flags_; former source src/tutor.cpp:88; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// TutorialFlags2 at 0x009A64B0 -> tutorial_flags_2_; former source src/tutwin.cpp:89; no explicit initializer; static zero initialization.
+// TutorialFlags2 at 0x009A64B0 -> tutorial_flags_2_; former source src/tutor.cpp:89; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // TerraformAnnouncedMask at 0x009A64B4 -> terraform_announced_mask_; former source src/veh.cpp:10714; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// TutWinFlags9A64BC at 0x009A64BC -> tutwin_flags_9a64bc_; former source src/tutwin.cpp:76; no explicit initializer; static zero initialization.
-// Original identity (src/tutwin.cpp): // RECOVERY_OBJECT: v1 0x009A64BC ?TutWinFlags9A64BC@@3HA
+// TutWinFlags9A64BC at 0x009A64BC -> tutwin_flags_9a64bc_; former source src/tutor.cpp:76; no explicit initializer; static zero initialization.
+// Original identity (src/tutor.cpp): // RECOVERY_OBJECT: v1 0x009A64BC ?TutWinFlags9A64BC@@3HA
 // GameState at 0x009A64C0 -> game_state_; former source src/game.cpp:1327; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // DiffLevelCurrent at 0x009A64C4 -> diff_level_current_; former source src/game.cpp:1328; no explicit initializer; static zero initialization.
@@ -122,22 +122,22 @@ extern GameDataStateWindow GameDataStateStorage;
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A64E4 0x009A64E8 ?TurnControlDurationMilliseconds@@3HA 0x00523C60
 // LockEnableMask at 0x009A64E8 -> lock_masks_ (human_mask_, alive_mask_); former source src/lock.cpp:22; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// FactionRankings at 0x009A64EC -> faction_rankings_; former source src/alpha.cpp:126; no explicit initializer; static zero initialization.
-// Original identity (src/alpha.cpp): // RECOVERY_OBJECT: v2 0x009A64EC 0x009A650C ?FactionRankings@@3PAIA 0x005AC690
+// FactionRankings at 0x009A64EC -> faction_rankings_; former source src/init.cpp:126; no explicit initializer; static zero initialization.
+// Original identity (src/init.cpp): // RECOVERY_OBJECT: v2 0x009A64EC 0x009A650C ?FactionRankings@@3PAIA 0x005AC690
 // RankingFactionIDUnk1 at 0x009A650C -> ranking_faction_id_unk1_; former source src/faction.cpp:567; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // RankingFactionIDUnk2 at 0x009A6510 -> ranking_faction_id_unk2_; former source src/faction.cpp:568; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// SecretProject at 0x009A6514 -> secret_project_; former source src/alpha.cpp:147; no explicit initializer; static zero initialization.
-// Original identity (src/alpha.cpp): // RECOVERY_OBJECT: v2 0x009A6514 0x009A6614 ?SecretProject@@3UBaseSecretProject@@A 0x005002E0
+// SecretProject at 0x009A6514 -> secret_project_; former source src/init.cpp:147; no explicit initializer; static zero initialization.
+// Original identity (src/init.cpp): // RECOVERY_OBJECT: v2 0x009A6514 0x009A6614 ?SecretProject@@3UBaseSecretProject@@A 0x005002E0
 // GovernorFaction at 0x009A6614 -> governor_faction_; former source src/base.cpp:5156; no explicit initializer; static zero initialization.
 // Original identity (src/base.cpp): // RECOVERY_OBJECT: v2 0x009A6614 0x009A6618 ?GovernorFaction@@3HA 0x00424410
 // CouncilResolutionCount at 0x009A6618 -> council_resolution_count_; former source src/council.cpp:46; no explicit initializer; static zero initialization.
 // Original identity (src/council.cpp): // RECOVERY_OBJECT: v2 0x009A6618 0x009A6644 ?CouncilResolutionCount@@3PAHA 0x005B3920
 // CouncilLastResolutionTurn at 0x009A6644 -> council_last_resolution_turn_; former source src/council.cpp:48; no explicit initializer; static zero initialization.
 // Original identity (src/council.cpp): // RECOVERY_OBJECT: v2 0x009A6644 0x009A6670 ?CouncilLastResolutionTurn@@3PAHA 0x005B3920
-// GameTechAchieved at 0x009A6670 -> game_tech_achieved_; former source src/technology.cpp:85; no explicit initializer; static zero initialization.
-// Original identity (src/technology.cpp): // RECOVERY_OBJECT: v2 0x009A6670 0x009A66C9 ?GameTechAchieved@@3PAEA 0x004DFAD0
+// GameTechAchieved at 0x009A6670 -> game_tech_achieved_; former source src/tech.cpp:85; no explicit initializer; static zero initialization.
+// Original identity (src/tech.cpp): // RECOVERY_OBJECT: v2 0x009A6670 0x009A66C9 ?GameTechAchieved@@3PAEA 0x004DFAD0
 // LegacyGameSaveName at 0x009A66C9 -> legacy_game_save_name_; former source src/game.cpp:2336; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A66C9 0x009A67C9 ?LegacyGameSaveName@@3PADA 0x005A6AC0
 // GameWireOpaque_9A67C9 at 0x009A67C9 -> game_wire_opaque_9a67c9_; former source src/game.cpp:2338; no explicit initializer; static zero initialization.

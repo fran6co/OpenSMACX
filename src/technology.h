@@ -21,7 +21,7 @@
 extern int AiResearchBatchActive;
 extern int TechAchievedGate;
 
-// Network-aware research choice, source-owned by technology.cpp.
+// Network-aware research choice, source-owned by tech.cpp.
 int __cdecl tech_selection(int faction);  // 0x005BE380
 void __cdecl tech_secret(int tech_id, int faction_id);
 
@@ -164,7 +164,7 @@ static const int TechNone = -1;
 static const int TechDisabled = -2;
 static const int MaxMandateNum = 4;
 
-// Real storage in the image (.bss, filled by read_tech()), defined in alpha.cpp.
+// Real storage in the image (.bss, filled by read_tech()), defined in init.cpp.
 extern RulesTechnology Technology[MaxTechnologyNum]; // 0x0094F358
 // The achieved-tech bitmap is GameDataStateStorage.fields_.game_tech_achieved_.
 // Its original 0x009A6670 object identity is retained as a member in game.cpp;
@@ -196,20 +196,20 @@ int __cdecl tech_rate(int faction_id);
 LPSTR __cdecl tech_name(int tech_id, BOOL category_lvl);
 
 // PickTech::pick calls these out of line at 0x00486946, 0x00486951,
-// 0x0048699D, 0x004869A7 and 0x004869B2. Definitions live in technology.cpp;
+// 0x0048699D, 0x004869A7 and 0x004869B2. Definitions live in tech.cpp;
 // these observed calls do not establish historical TU ownership elsewhere.
 int __cdecl tech_mil(int tech_id);
 int __cdecl tech_tech(int tech_id);
 int __cdecl tech_infra(int tech_id);
 int __cdecl tech_colonize(int tech_id);
 
-// Recursive prerequisite walks, defined in technology.cpp. Same-TU callers
+// Recursive prerequisite walks, defined in tech.cpp. Same-TU callers
 // expand them one level; every other unit calls the out-of-line bodies.
 int __cdecl tech_recurse(int tech_id, int base_lvl);
 BOOL __cdecl tech_is_preq(int preq_tech_id, int parent_tech_id, int range);
 
 // Historical placement: this body was `MEASURED inline` in technology.h.
-// It now has one ordinary definition in technology.cpp, the technology TU
+// It now has one ordinary definition in tech.cpp, the technology TU
 // whose consumers the image expands it into.
 //
 // LEVER (2026-09-03, 32/46 -> BYTE_EXACT 46/46): the preq reads are SUBSCRIPTS
@@ -223,7 +223,7 @@ BOOL __cdecl tech_is_preq(int preq_tech_id, int parent_tech_id, int range);
 //   once and kept in esi across the third test, and preq_tech_2 is read from
 //   memory a second time. The same lever took tech_avail (which inlines this
 //   body three times) to BYTE_EXACT 130/130.
-// Canonical out-of-line prerequisite query, owned by technology.cpp.
+// Canonical out-of-line prerequisite query, owned by tech.cpp.
 BOOL __cdecl has_tech(int tech_id, int faction_id);
 
 // Owns an automatic PickTech window; historical signature is mutable char*.

@@ -484,7 +484,7 @@ ServiceList::~ServiceList() {
 
 
 // ClassList<JackalVoiceRx>'s out-of-line remove_all (0x00538EC0), which
-// ~AlphaNet and ~NetDaemon call (netdaemon.cpp sees only the declaration),
+// ~AlphaNet and ~NetDaemon call (daemon.cpp sees only the declaration),
 // and the receiver list's generated destructors (0x004E3660, 0x004E3900)
 // come from this unit's instantiation, as the other ClassList<T> members do
 // from stringstruct.cpp and alphanet_records.cpp.

@@ -161,7 +161,7 @@ class AlphaNet : public Net {
   int who_2_idx(int identity);
   void close();
   // 0x004E31E0, implemented in alphanet.cpp; original seed remains. It
-  // brings the transport up; NetDaemon::init (netdaemon.cpp) is the one
+  // brings the transport up; NetDaemon::init (daemon.cpp) is the one
   // caller, and it tests the answer to decide whether the daemon came up.
   int setup(int option);
   int pick_service(int *allow_pbem);

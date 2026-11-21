@@ -94,7 +94,7 @@ class TutWin : public Popup {
   int do_soc(RECT *rect, const char *text, int flag);
   int do_des(RECT *rect, const char *text, int flag);
   void iface_rect(RECT *rect, int *x, int *y);
-  // 0x004BDEA0, homed into tutwin.cpp. draw_cursor (mapwin.cpp) calls it on
+  // 0x004BDEA0, homed into tutor.cpp. draw_cursor (mapwin.cpp) calls it on
   // the singleton below after every window's turn.
   void draw_arrow();
   // 0x004BE650. The map-square tutorial popup: Console::survey2 raises it on
@@ -172,7 +172,7 @@ extern int TutWinClimateGate945830;
 //   same way. Defined in socialwin.cpp.
 // - 0x0071F2B0, the des window, is the process-wide DesignWin (desktop_close
 //   closes it through DesignWin::close; the ??__E at 0x00432850 constructs
-//   it). Defined in designwin.cpp.
+//   it). Defined in deswin.cpp.
 //
 // The objects keep every folded access: the receiver `mov ecx, 0x...`
 // immediates become the same instruction against a relocated symbol, and
@@ -186,7 +186,7 @@ extern DesignWin TutWinDesWindow;   // 0x0071F2B0
 extern int DesignTutorState;        // 0x0073396C
 
 // 0x008C6E68, the tutorial window itself, is the real process-lifetime object
-// defined in tutwin.cpp. Its constructor and registered destructor are
+// defined in tutor.cpp. Its constructor and registered destructor are
 // compiler-owned there; source consumers use the object directly so ordinary
 // member calls retain C++ virtual/base conversions without a per-TU pointer
 // alias.

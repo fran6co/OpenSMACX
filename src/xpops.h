@@ -76,7 +76,7 @@ int __cdecl X_pop_ask(const char *label, int value, char *text,
 int __cdecl X_pop_ask(const char *label, int value, int (__cdecl *callback)(),
                       int flags);
 
-// 0x005BFD10, defined in xpops.cpp - the numeric-entry prompt of the X_pop
+// 0x005BFD10, defined in terran.cpp - the numeric-entry prompt of the X_pop
 // family: it asks for a number against `label` (a label token such as
 // "EDITINTEGRITY"), seeds the field with `value` and parks the answer in
 // ParseNumTable[0]. DipEdit::on_button_clicked drives it for the integrity

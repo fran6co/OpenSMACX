@@ -4306,7 +4306,7 @@ unsigned char TerrainCoastPalette[12];
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/00453710.cpp", "recovery/tasks/ambience-faction-art-owner-oct5.json", "pinned complete original spans; fresh native owner compilation and actual-source behavior controls"], "reason": "Complete semantic recovery through genuine source-owned members, globals and lifetime operations; retain original defects and historical obligations. Current byte restoration remains unfinished."}
 // symbol    ?load_faction_art@@YAXH@Z
 // Historical forwarder discovery (Git 380e4070, pending_bodies.cpp):
-// read_faction/read_factions in alpha.cpp require this genuine out-of-line
+// read_faction/read_factions in init.cpp require this genuine out-of-line
 // definition. The earlier temp.h function-pointer spelling emitted indirect
 // calls instead of the original direct calls. Retain the real function ABI.
 // TRIED: caching (Buffer*)0x798668 in a local `buf` (no change, still diverges at #7 push-vs-call in the prologue call setup).

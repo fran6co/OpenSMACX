@@ -2705,7 +2705,7 @@ void NetWin::config_players() {
 char NetWinWindowTitleInitialText;
 
 // setup_faction_data reads the same 0x00691AFC pointer slot as the rules
-// loader. AlphaxFileID in alpha.cpp owns it; this TU does not own an alias
+// loader. AlphaxFileID in init.cpp owns it; this TU does not own an alias
 // into the old executable's storage.
 
 // Historical call-boundary attempt: ordinary /O2 /Oi memcpy expanded to

@@ -740,7 +740,7 @@ int Popup::on_link_clicked(int id, char *link) {
 // through ClimatePopupTitle), LocalFaction,
 // ExpansionEnabled, PopupDialogFactionID, Players[].rule_flags - so the homing
 // carries no fixed-slot bindings and no cast of this. It is the member twin of
-// X_pop (xpops.cpp), which identified the same gate: only an expansion alien
+// X_pop (terran.cpp), which identified the same gate: only an expansion alien
 // faction redirects these text files, hence the RFLAG_ALIEN probe and the two
 // fopen-and-close existence tests. The seven strings and the two substitute
 // pointers are the packed image's data; popup.h names each by its role.

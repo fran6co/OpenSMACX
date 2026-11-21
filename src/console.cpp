@@ -3764,7 +3764,7 @@ Purpose: Edit one faction's four AI priority toggles through the checkbox
 */
 // menu_proc expands this body (0x514F50 under the AI-priorities rule) and
 // other callers call it: `inline` plus console.h's MEASURED declaration give
-// both, as for turn.cpp's ascent.
+// both, as for control.cpp's ascent.
 inline void Console::set_ai(int faction_id) {
     // The pinned reads/writes at 96CDC0..96CDCC are the four named priority
     // fields at PlayersData + 0x3E0..0x3EC (VC6 CodeView offsets 992..1004).
@@ -3811,7 +3811,7 @@ inline void Console::set_ai(int faction_id) {
 // Homed 2026-09-04. The two slots the emitter bound at 0x0096CDA8 and
 // 0x0096CDAC are PlayersData[faction].tech_accumulated (0x3C8) and
 // .tech_id_researching (0x3CC) - faction.h declares both, and
-// technology.cpp already reads the 0x3D0 sibling. `g_0094f35c[n * 11]` is
+// tech.cpp already reads the 0x3D0 sibling. `g_0094f35c[n * 11]` is
 // Technology[n].name: Technology is at 0x0094F358, name sits at +4, and
 // sizeof(RulesTechnology) is 0x2C, so 11 * 4 lands on the name. The label at
 // 0x0068A8D4 reads "TECHCHANGE" out of the image's .data.

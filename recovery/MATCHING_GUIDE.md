@@ -10036,6 +10036,23 @@ Leads: draw_labs `tech + 1 != 0` (image and Mac agree; costs a slot swap
 658 -> 867 until slot weights are fixed); give_hints needs a header-inline
 hypothesis for tile_in_view / on_map.
 
+### 4.0c Translation-unit names from the Mac witness (2026-11-21)
+
+CodeWarrior emits `__sinit_<FILE>_CPP` at the end of each source file that
+has static initializers; a file without one merges into the next run, so a
+Mac run is a file only where the Windows image agrees. Renamed 1:1 (Mac run
+93-100% one unit; older text in this guide, docs and decisions keeps the old
+names): alphamenu -> amenu, netdaemon -> daemon, designwin -> deswin,
+maininterface -> interface, monuwin -> monument, reportif -> reports,
+technology -> tech, turn -> control, alpha -> init, xpops -> terran,
+tutwin -> tutor (headers unchanged). Not one TU in Windows despite one Mac
+run: sound.cpp / sounddevice.cpp (sound calls 15-byte device members out of
+line, which /Ob2 would expand in one unit; sound.cpp's run opens with the
+device globals' initializers, which __sinit_SOUND_CPP also constructs).
+The interface objects (0x0040xxxx-0x004C9xxx) and the game-logic objects
+after them are each linked in alphabetical order of original file name, so
+an object's position bounds its original name.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

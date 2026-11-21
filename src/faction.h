@@ -615,8 +615,8 @@ static const int MaxSitesNum = 25;
 
 // THE FACTION STORAGE - real objects, not pointers into the original image.
 // Every address below is uninitialised .data in the shipped binary (zero at
-// load); the rules walkers in alpha.cpp and the faction code fill them.
-// Definitions in alpha.cpp, except FactionsArt in faction.cpp. FactionArt
+// load); the rules walkers in init.cpp and the faction code fill them.
+// Definitions in init.cpp, except FactionsArt in faction.cpp. FactionArt
 // owns its Sprite members; it is not an array of unconstructed bytes.
 // FactionsStatus (0x009A64E8) is lock.h's LockEnableMask - same rule.
 extern RulesSocialCategory SocialCategories[MaxSocialCatNum];   // 0x0094B000
@@ -906,7 +906,7 @@ MEASURED int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda)
 // `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
 // three H, three ints - and `faction.cpp` defines it that way. This declared a
 // `uint32_t` overload nothing defined, which stayed latent only because
-// nothing called it through the header; the moment technology.cpp did, it was
+// nothing called it through the header; the moment tech.cpp did, it was
 // LNK2001.
 BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt,
                              int faction_id_unk);
@@ -992,7 +992,7 @@ void __cdecl diplomacy_ends(int faction_id, int faction_id_with);
 void __cdecl diplomacy_check(int faction_id, int faction_id_with, int update);
 int __cdecl contiguous(int faction_id, int faction_id_with, int region, int mode);
 
-// Cross-TU trade/diplomacy helpers. technology.cpp owns tech_achieved;
+// Cross-TU trade/diplomacy helpers. tech.cpp owns tech_achieved;
 // the remaining unfinished helpers retain their pending_bodies definitions.
 void __cdecl trade_maps(int faction_id, int faction_id_with);
 int __cdecl steal_tech(int faction_id, int faction_id_with, int acquisition_mode);

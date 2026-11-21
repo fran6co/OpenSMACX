@@ -2148,7 +2148,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 // The "SOCWIN" literal is original 0x006874BC.
 // ConsoleGlobal is the modal parent passed to the original window init.
 int __cdecl pop_wait();  // 0x005398E0, defined in faction.cpp
-int __cdecl tut_check2(int veh_id);  // 0x004BA650, defined in tutwin.cpp
+int __cdecl tut_check2(int veh_id);  // 0x004BA650, defined in tutor.cpp
 
 /*
  * Purpose: Build the social panel for one faction: close every button and

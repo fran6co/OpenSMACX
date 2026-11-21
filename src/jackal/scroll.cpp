@@ -264,7 +264,7 @@ Purpose: Construct a Scroll: run the GraphicWin base construction, install
 //   division fixup (`cdq` / `and edx,3` / `add eax,edx` / `sar eax,2`) per
 //   read, and a `const char *` view of the table to make the byte offsets
 //   direct needs a pointer pun. Left at 81 of 83.
-// TRIED (2026-09-03) the technology.cpp has_tech/tech_avail lever on this
+// TRIED (2026-09-03) the tech.cpp has_tech/tech_avail lever on this
 //   loop, since this is the same "fold the array base into the displacement"
 //   shape: declared BOTH tables as real arrays at their image extents
 //   (`extern uint32_t ScrollCloseDynamicDefaults[17]`, read as
@@ -365,7 +365,7 @@ Purpose: Reset Scroll-owned state from the process defaults, close the two
 //   loop below already writes. There is no data-mapping defect here; see the
 //   TRIED below and the constructor's own (0x006051D0) matching note for
 //   what the remaining gap actually is.
-// TRIED (2026-09-03) the technology.cpp array-subscript lever here too
+// TRIED (2026-09-03) the tech.cpp array-subscript lever here too
 //   (same loop, same induction residual as the ctor at 0x006051D0): both
 //   tables declared as arrays at their image extents and read by name, no
 //   `uint32_t *const` local - the whole body then measures 60 of 71 against

@@ -53,7 +53,7 @@ class Lock {
   // same bytes under another name.
   PlayerLock records_[8];
 
-  // Made public 2026-09-04: NetDaemon::hang_up (src/netdaemon.cpp) reads
+  // Made public 2026-09-04: NetDaemon::hang_up (src/daemon.cpp) reads
   // 0xE0/E4 through its own object - the image's `[esi + 0x1580]`/`[esi +
   // 0x1584]` - and private would have forced a this-pun the class_debt
   // ratchet rightly refuses. Access specifiers change nothing about layout.

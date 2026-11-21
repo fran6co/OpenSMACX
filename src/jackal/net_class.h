@@ -60,7 +60,7 @@ static_assert(sizeof(JackalVoiceRx) == 0x60,
 // (written as this for loop they expand it, 74 and 250 rows). One original
 // spelling serving both is not yet found. ~Net and Net::close expand it.
 // WORKAROUND(noinline): a unit defining JACKALVOICERX_CLEAR_OUT_OF_LINE sees
-// only the declaration; netdaemon.cpp does, so ~AlphaNet 0x00538B60 calls it
+// only the declaration; daemon.cpp does, so ~AlphaNet 0x00538B60 calls it
 // out of line as the image does (with the body visible it expands it, 97 ->
 // 139 fe rows, while ~NetDaemon still calls it). alphanet.cpp's
 // instantiation emits the out-of-line copy.

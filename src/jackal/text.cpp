@@ -271,7 +271,7 @@ int __cdecl text_item_hex() {
 }
 
 
-// The application text_get_number mapping lives in alpha.cpp; its body is in text.h.
+// The application text_get_number mapping lives in init.cpp; its body is in text.h.
 
 
 

@@ -47,7 +47,7 @@ extern int ChatShadowColors[8];
  *   esi+0x216F4, and closes with three vftable stores - esi+0x0 (0x66C598),
  *   esi+0x444 (0x66C590) and esi+0xA14 (0x66C544). Every field in the class
  *   below is named from that front, and every BYTE_EXACT body in
- *   maininterface.cpp uses it: redraw_complete (0x0045C3A0) reaches spot_
+ *   interface.cpp uses it: redraw_complete (0x0045C3A0) reaches spot_
  *   with `lea ecx, [esi + 0x25034]`, which is exactly where the member map
  *   puts Spot.
  *
@@ -96,7 +96,7 @@ extern int ChatShadowColors[8];
 // SubInterface subobject; delete_iface_mode (0x0045D2E0) walks the table
 // zeroing the slot that matches its own `this`. The registry, the id-to-slot
 // map at 0x007AE778 and active id at 0x007D392C have source-owned storage
-// in maininterface.cpp. The registry is a typed run of real SubInterface
+// in interface.cpp. The registry is a typed run of real SubInterface
 // subobjects; no extra registry-entry wrapper owns or adjusts its callbacks.
 extern int IfaceIdToSlotStorage[30];  // 0x007AE778, before registry at 0x007AE7F0
 extern int ActiveIfaceIdStorage;      // 0x007D392C
@@ -305,7 +305,7 @@ class MainInterface : public GraphicWin, public SubInterface {
   // reaches string_box_ and the desktop's MessageWin.
   void set_message(char *text, int, int, int, int);
   // 0x0045C0B0 ?chat@MainInterface@@QAEXPADH@Z. The second int selects an
-  // item id out of ChatItemIdTable (maininterface.cpp); the text goes to the
+  // item id out of ChatItemIdTable (interface.cpp); the text goes to the
   // message pane and to the desktop's MessageWin.
   void chat(char *text, int channel);
 

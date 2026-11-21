@@ -219,7 +219,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   // WORKAROUND(decl): no definition (the hand-copied stand-in was removed;
   // garrison_click expands exit() itself). The declaration stays because the
   // BaseWin member count shifts VC6 counters in includers: dropping it changed
-  // end_of_game (0x00524870, turn.cpp) and nine other functions.
+  // end_of_game (0x00524870, control.cpp) and nine other functions.
   void dismiss_garrison_selection();
   int on_key_click(int repeat, int key) override;  // 0x0041AF50
   void draw_facilities(int a1);                            // 0x0040FCC0
@@ -715,7 +715,7 @@ inline int MapWin::tile_in_view(int x, int y, int margin) {
 // (0x0041A4C0) are expanded by basewin.cpp callers that precede their
 // out-of-line copies (farm_click, pop_click, queue_click, garrison_click,
 // base_killed, production, base_editor), so the original bodies were visible
-// as inlines; MEASURED keeps the copies that console.cpp and turn.cpp call
+// as inlines; MEASURED keeps the copies that console.cpp and control.cpp call
 // out of line (load_proc, on_key_click, center, control_turn,
 // net_end_of_turn). The ORIGINAL markers stay in basewin.cpp.
 // WORKAROUND(decl): only TUs defining BASEWIN_INLINE_BODIES see the bodies,

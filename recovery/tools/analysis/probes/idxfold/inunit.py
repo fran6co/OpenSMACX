@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """inunit.py: the idxfold question inside the real units.  Each variant replaces one source
 spelling of `Facility[FacilitySPStart + id]` in base_editor_proj (basewin.cpp) or
-process_message (netdaemon.cpp) and reports whether our compile keeps +0xd2 in the
+process_message (daemon.cpp) and reports whether our compile keeps +0xd2 in the
 `lea r,[r+r*2+K]` (INDEX, the image) or folds 0xd20 into the displacement (FOLDED), plus fe rows.
 Usage: uv run python inunit.py [variant-file.py]   (FE_PFX_BASE, default 14; 5 lanes)"""
 import sys, os, re, subprocess

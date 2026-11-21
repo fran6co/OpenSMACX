@@ -26,7 +26,7 @@
 #include "graphicwin.h"
 #include "subinterface.h"
 
-// Original 0x00583E30; production workshop and preview owner in designwin.cpp.
+// Original 0x00583E30; production workshop and preview owner in deswin.cpp.
 int __cdecl design_workshop(int faction_id, int mode);
 
  /*
@@ -132,7 +132,7 @@ class DesignWin : public GraphicWin, public SubInterface {
   void select_special(int a1);
   void select_special_2();
   void select_special_1();
-  // 0x0043C1A0, homed into designwin.cpp. desktop_close closes the
+  // 0x0043C1A0, homed into deswin.cpp. desktop_close closes the
   // process-wide design window through this member.
   void close();
   // 0x0043BF50. Rebuild the design preview after the component selection is
@@ -183,7 +183,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 
   // Slot 44 of the front vtable (0x66B148) - the catalogue's
   // ?on_button_clicked@DesignWin@@QAEXH@Z, 0x00438460, 4481 bytes,
-  // Recovered in designwin.cpp. Both interface button callbacks dispatch to it
+  // Recovered in deswin.cpp. Both interface button callbacks dispatch to it
   // with a live `call dword ptr [eax + 0xb0]`, so the entry has to be
   // DesignWin's and not Win's shared no-op.
   void on_button_clicked(int button_id);
@@ -503,7 +503,7 @@ class DesignWin : public GraphicWin, public SubInterface {
 };
 
 
-// DesignWin::select_special is owned in designwin.cpp and calls its real
+// DesignWin::select_special is owned in deswin.cpp and calls its real
 // panel methods directly. Both historical select_special_N thunks tail into
 // that complete body, whose definition stands on its own account now that
 // the class is no longer `__declspec(dllexport)`. The `H` in

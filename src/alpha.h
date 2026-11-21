@@ -713,7 +713,7 @@ static const int MaxResourceNum = 4;
 static const int MaxEnergyNum = 3;
 static const int MaxDiffNum = 6;
 // Parsed difficulty labels consumed by the FameWin score-detail painter.
-// alpha.cpp remains their sole owner and parser-population site.
+// init.cpp remains their sole owner and parser-population site.
 extern LPSTR Difficulty[MaxDiffNum];
 
 extern LPCSTR AlphaxFileID;
@@ -724,7 +724,7 @@ extern LPCSTR ScriptTxtID;
 // THE RULES OBJECTS ARE REAL STORAGE, not typed pointers into the image.
 // In the shipped binary each address below is zero-initialised data
 // (image_data.py: past the bytes the file carries) that read_rules() and
-// read_basic_rules() fill from ALPHAX.TXT/SCRIPT.TXT. Defined in alpha.cpp.
+// read_basic_rules() fill from ALPHAX.TXT/SCRIPT.TXT. Defined in init.cpp.
 extern Label Labels;  // 0x009B90F8; storage and lifecycle owned by string_table.cpp
 extern RulesResourceinfo ResourceInfo[MaxResourceInfoNum];  // 0x00945F50
 extern RulesTimeControl TimeControl[MaxTimeControlNum];     // 0x0094F1B8
@@ -787,7 +787,7 @@ int __cdecl default_warn();
 void __cdecl labels_shutdown();
 
 // Forward declarations from text.h: alpha.h is included before text.h at
-// most of its call sites (e.g. alpha.cpp itself), so tech_item below needs
+// most of its call sites (e.g. init.cpp itself), so tech_item below needs
 // these visible without pulling in the whole header.
 LPSTR __cdecl text_get();
 LPSTR __cdecl text_item();

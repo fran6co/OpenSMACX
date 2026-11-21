@@ -110,7 +110,7 @@ void ReportIfDeclFnPad9();
 // RulesOrder, RulesCitizen and Player ideology rows only 12 matches (1-11, 13,
 // 14 and 16 flip it); before those retypes the window was 6-8. spot.h's gated
 // Spot::add RECT inline moved it again. The tie-break is the front-end symbol counter modulo 64 (guide 2.5);
-// `recover canary src/reportif.cpp` computes the pad count. Re-tuned
+// `recover canary src/reports.cpp` computes the pad count. Re-tuned
 // 2026-11-19 after the header batch (fe sweep 0-63): exact at 8, 19-23 and
 // 34-61; sat_attack 0x004A0260 (not exact) keeps its 15 rows only at 35-46
 // and 56-61 (17 at 8 and 19-23), so 40, mid-window. Re-tuned again after
@@ -204,7 +204,7 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
          reverse order.
 // ORIGINAL: 0x004ACDA0 ??1ReportIf@@QAE@XZ 0x004ACDA0-0x004AD16C;0x00658D50-0x00658F74 FILE BYTE_EXACT
 // symbol    ??1ReportIF@@QAE@XZ
-// compile_context src/reportif.cpp
+// compile_context src/reports.cpp
 // TRIED: SEH frame - the image has one (flags carry `frame`) but a body
 //            built entirely from plain `->method()`/`->~T()` calls at raw
 //            offsets never triggers VC6's unwind-protection scaffolding (no
@@ -322,7 +322,7 @@ ReportIF ReportIfGlobal;  // 0x00885F38
 
 // 0x005398E0 ?pop_wait@@YAHXZ - defined in faction.cpp (BYTE_EXACT); no
 // header declares it, and the set_modal popups pass it as their wait
-// callback (the designwin.cpp spelling).
+// callback (the deswin.cpp spelling).
 int __cdecl pop_wait();
 
 // The eight menu commands all use the same already-owned report window and
@@ -503,7 +503,7 @@ ReportWin ReportWinGlobal;  // 0x00876478
 
 // 0x005398E0 ?pop_wait@@YAHXZ - defined in faction.cpp (BYTE_EXACT); no
 // header declares it, and the set_modal popups pass it as their wait
-// callback (the designwin.cpp spelling).
+// callback (the deswin.cpp spelling).
 int __cdecl pop_wait();
 
 

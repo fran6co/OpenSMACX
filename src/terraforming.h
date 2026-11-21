@@ -98,9 +98,9 @@ const uint32_t TerraformingBits[20][2] = { // terrain enhancement, incompatible 
 static const int MaxTerrainNum = 20;
 
 // Original static storage has zero names, requirements, rate and shortcuts;
-// its terrain and incompatibility bits are initialized below in alpha.cpp.
+// its terrain and incompatibility bits are initialized below in init.cpp.
 // read_rules() later fills the text-derived fields and copies those same bits.
-// Defined in alpha.cpp.
+// Defined in init.cpp.
 extern RulesTerraforming Terraforming[MaxTerrainNum]; // 0x00691878
 
 int __cdecl terraform_cost(int x, int y, int faction_id);

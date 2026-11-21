@@ -151,7 +151,7 @@ target_compile_options(zlib PRIVATE /W0 $<$<NOT:$<CONFIG:Debug>>:/Ob1>)
 set(OPENSMACX_SOURCES
     src/stringstruct.cpp
     src/alphanet_records.cpp
-    src/alphamenu.cpp
+    src/amenu.cpp
     src/alphamovie.cpp
     src/movie_decoder_idct.cpp
     src/graphicwin_events.cpp
@@ -169,7 +169,7 @@ set(OPENSMACX_SOURCES
     src/credits.cpp
     src/datalink.cpp
     src/stringbox.cpp
-    src/designwin.cpp
+    src/deswin.cpp
     src/diplopop.cpp
     src/diplowin.cpp
     src/fx.cpp
@@ -177,13 +177,13 @@ set(OPENSMACX_SOURCES
     src/help.cpp
     src/interface_assets.cpp
     src/infowin.cpp
-    src/maininterface.cpp
+    src/interface.cpp
     src/interlude.cpp
     src/main.cpp
     src/mapwin.cpp
     src/mapwin_terrain.cpp
     src/messagewin.cpp
-    src/monuwin.cpp
+    src/monument.cpp
     src/multiwin.cpp
     src/netmsg.cpp
     src/netwin.cpp
@@ -195,12 +195,12 @@ set(OPENSMACX_SOURCES
     src/prefwin.cpp
     src/prodpicker.cpp
     src/quaylewin.cpp
-    src/reportif.cpp
+    src/reports.cpp
     src/setupwin.cpp
     src/socialwin.cpp
     src/checkbutton.cpp
     src/statuswin.cpp
-    src/tutwin.cpp
+    src/tutor.cpp
     src/uv2player.cpp
     src/vehicle_render.cpp
     src/worldwin.cpp
@@ -217,15 +217,15 @@ set(OPENSMACX_SOURCES
     src/bitmask.cpp
     src/aggression.cpp
     src/console.cpp
-    src/turn.cpp
+    src/control.cpp
     src/council.cpp
-    src/netdaemon.cpp
+    src/daemon.cpp
     src/faction.cpp
     src/font_queue.cpp
     src/faction_treaty.cpp
     src/enemy.cpp
     src/veh.cpp
-    src/alpha.cpp
+    src/init.cpp
     src/lock.cpp
     src/datalink_entries.cpp
     src/map_grid.cpp
@@ -245,8 +245,8 @@ set(OPENSMACX_SOURCES
     src/replaywin.cpp
     src/setup.cpp
     src/veh_stack.cpp
-    src/technology.cpp
-    src/xpops.cpp
+    src/tech.cpp
+    src/terran.cpp
     src/veh_queries.cpp
     src/world.cpp
     src/game_calendar.cpp
@@ -335,7 +335,7 @@ set_source_files_properties(
     src/datalink.cpp
     src/help.cpp
     src/datalink_entries.cpp
-    src/maininterface.cpp
+    src/interface.cpp
     src/console.cpp
     src/console_commands.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -348,7 +348,7 @@ set_source_files_properties(
 # Keep the controlled diplomacy/network/overview owners on their measured
 # frame-preserving source profiles; application defaults and link settings stay fixed.
 set_source_files_properties(
-    src/netdaemon.cpp
+    src/daemon.cpp
     src/netdaemon_message_data.cpp
     src/diplowin.cpp
     src/diplopop.cpp
@@ -357,9 +357,9 @@ set_source_files_properties(
 # Preserve the original frame-based stack accesses in these mapped owners;
 # leave the global compiler defaults unchanged.
 set_source_files_properties(
-    src/designwin.cpp
-    src/tutwin.cpp
-    src/xpops.cpp
+    src/deswin.cpp
+    src/tutor.cpp
+    src/terran.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # The co-located Sound-family lifetimes retain the original frame-based
 # cleanup/deleting entries. Release already supplies /Ob2 for base inlining.
@@ -395,7 +395,7 @@ set_source_files_properties(
 # source profile; this does not assert the original translation-unit boundary.
 set_source_files_properties(
     src/game.cpp
-    src/turn.cpp
+    src/control.cpp
     src/setup.cpp
     src/colortables.cpp
     src/interface_assets.cpp
@@ -405,10 +405,10 @@ set_source_files_properties(
 # Preserve measured frame-based accesses across these application window owners.
 # Keep all other compiler and measurement policies unchanged.
 set_source_files_properties(
-    src/reportif.cpp
+    src/reports.cpp
     src/statuswin.cpp
     src/prodpicker.cpp
-    src/alphamenu.cpp
+    src/amenu.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the qualifying owner cohort.
 # Generic Sprite implementation and networking retain their measured default recipes.
@@ -455,7 +455,7 @@ set_source_files_properties(
     src/quaylewin.cpp
     src/battlewin.cpp
     src/lock.cpp
-    src/monuwin.cpp
+    src/monument.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve measured frame-based accesses in the core application cohort.
 # Mixed or non-improving owners retain their measured default recipes.
@@ -466,7 +466,7 @@ set_source_files_properties(
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve Alpha's measured frame-based application context.
 # Shared graphics language state and its setter have a separate library owner.
-set_source_files_properties(src/alpha.cpp src/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
+set_source_files_properties(src/init.cpp src/prefs.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the measured frame-based AlphaNet controller context. Its record
 # and lifecycle owner remains on the default application profile.
 set_source_files_properties(src/alphanet.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
@@ -478,7 +478,7 @@ set_source_files_properties(
     src/score.cpp
     src/multiwin.cpp
     src/socialwin.cpp
-    src/technology.cpp
+    src/tech.cpp
     src/uv2player.cpp
     PROPERTIES COMPILE_OPTIONS "/Oy-")
 # Preserve the original frame-based AlphaMovie owner context without changing
@@ -491,14 +491,14 @@ set_source_files_properties(src/gamma.cpp PROPERTIES COMPILE_OPTIONS "/Oy-")
 # groups. This adds observability, not a different optimization/frame policy;
 # reference checks consume each production object's own types and relocations.
 set_property(SOURCE
-    src/alpha.cpp
+    src/init.cpp
     src/prefs.cpp
     src/base.cpp
     src/base_build.cpp
     src/faction.cpp
     src/aggression.cpp
     src/score.cpp
-    src/tutwin.cpp
+    src/tutor.cpp
     src/veh.cpp
     src/orders.cpp
     src/battle.cpp
@@ -508,29 +508,29 @@ set_property(SOURCE
     src/fx.cpp
     src/sound.cpp
     src/netmsg.cpp
-    src/reportif.cpp
+    src/reports.cpp
     src/console.cpp
     src/statuswin.cpp
     src/credits.cpp
     src/game.cpp
-    src/turn.cpp
+    src/control.cpp
     src/setup.cpp
     src/colortables.cpp
     src/game_calendar.cpp
     src/interface_assets.cpp
-    src/maininterface.cpp
+    src/interface.cpp
     src/map.cpp
     src/map_grid.cpp
     src/mapwin.cpp
     src/mapwin_terrain.cpp
-    src/netdaemon.cpp
+    src/daemon.cpp
     src/prefwin.cpp
     src/newtechwin.cpp
     src/console_commands.cpp
     src/terraforming_actions.cpp
     src/world.cpp
     src/datalink.cpp
-    src/designwin.cpp
+    src/deswin.cpp
     src/diplowin.cpp
     src/win.cpp
     src/infowin.cpp

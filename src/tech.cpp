@@ -233,7 +233,7 @@ LPSTR __cdecl tech_name(int tech_id, BOOL category_lvl) {
 /*
 Purpose: Check whether faction has a particular tech or not.
 // ORIGINAL: 0x005B9F20 ?has_tech@@YA_NHH@Z 0x005B9F20-0x005B9F89 BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // LEVER: (2026-09-03, BYTE_EXACT 46/46) the pointer lever below was HALF right
 //   and the last 14 instructions were the other half: the two preq reads must
 //   be SUBSCRIPTS off the array - `Technology[tech_id].preq_tech_1` into a
@@ -300,7 +300,7 @@ Purpose: Determine technology level for tech_id.
 // The source-owned array permits direct prerequisite indexing while keeping
 // the second field read after the first recursive call.
 // ORIGINAL: 0x005B9F90 ?tech_recurse@@YAHHH@Z 0x005B9F90-0x005B9FE0 BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // LEVER: hoist-next-lvl `const int next_lvl = base_lvl + 1;` ahead of the tech
 //   pointer, passed to both recursive calls instead of writing `base_lvl + 1`
 //   twice. The image reads base_lvl at 0x005B9F9F, before the index arithmetic
@@ -526,7 +526,7 @@ Purpose: Determine if the provided faction can build a specific facility or Secr
 // flags     frame;sp_ready;purged_ok
 // calls     0x00421670 0x004E49D0 0x004F80D0 0x0050BA00 0x00645470 0x00645660
 // indirect  0x005BA213
-// LEVER: has_tech's body moved from technology.cpp to the end of
+// LEVER: has_tech's body moved from tech.cpp to the end of
 //        technology.h, and ascending's from base.cpp to the end of base.h,
 //        both as `MEASURED inline` - both already had their own bodies
 //        (`__forceinline` for has_tech, a plain out-of-line BYTE_EXACT
@@ -1456,7 +1456,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
 /*
 Purpose: Determine if preqTechID is a prerequisite of parentTechID within descending range.
 // ORIGINAL: 0x005BCB60 ?tech_is_preq@@YAHHHH@Z 0x005BCB60-0x005BCBDB BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // LEVER: guard-split, in technology.h where the body lives - the first two tests are
 //   TWO separate early returns, each with its own `xor eax,eax / pop ebx / pop ebp / ret`
 //   epilogue, not one `if (preq_tech_id < 0 || parent_tech_id < 0)`. The chained spelling
@@ -1484,7 +1484,7 @@ Status: Complete
 BOOL __cdecl tech_is_preq(int preq_tech_id, int parent_tech_id, int range) {
     // EACH of these four guards is its OWN early return with its own epilogue -
     // the image never shares the `return false` block between two tests, so the
-    // first two must not be chained with `||` (see technology.cpp's LEVER list).
+    // first two must not be chained with `||` (see tech.cpp's LEVER list).
     if (preq_tech_id < 0) {
         return false;
     }
@@ -1828,7 +1828,7 @@ int __cdecl tech_ai(int faction_id) {
 /*
 Purpose: Get power_value from technology struct for tech id.
 // ORIGINAL: 0x005BDD70 ?tech_mil@@YAHH@Z 0x005BDD70-0x005BDD8E BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // size      30 bytes
 // prototype
 // callers   1   call targets   0
@@ -1860,7 +1860,7 @@ int __cdecl tech_mil(int tech_id) {
 /*
 Purpose: Get tech_value from technology struct for tech id.
 // ORIGINAL: 0x005BDD90 ?tech_tech@@YAHH@Z 0x005BDD90-0x005BDDB1 BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // size      33 bytes
 // prototype
 // callers   1   call targets   0
@@ -1886,7 +1886,7 @@ int __cdecl tech_tech(int tech_id) {
 /*
 Purpose: Get wealth_value from technology struct for tech id.
 // ORIGINAL: 0x005BDDC0 ?tech_infra@@YAHH@Z 0x005BDDC0-0x005BDDE1 BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // LEVER: same guard-clause rewrite as tech_tech/tech_colonize - the ternary
 // spelling (`(tech_id >= Max) ? 1 : *(&Technology[tech_id].wealth_value)`)
 // was a different program, not just a different shape.
@@ -1914,7 +1914,7 @@ int __cdecl tech_infra(int tech_id) {
 /*
 Purpose: Get growth_value from technology struct for tech id.
 // ORIGINAL: 0x005BDDF0 ?tech_colonize@@YAHH@Z 0x005BDDF0-0x005BDE11 BYTE_EXACT
-// body      src/technology.cpp
+// body      src/tech.cpp
 // size      33 bytes
 // prototype
 // callers   1   call targets   0
@@ -2420,7 +2420,7 @@ int __cdecl tech_rate(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/005be940.cpp", "recovery/tasks/base-colony-economy-coverage-wave.json", "recovery/tests/test_base_colony_economy.py", "Pinned original 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; complete original extent reviewed against native instructions and measured VC6 owner layouts.", "Original5BE940..5BEB70 uses Facility33/102 prerequisites, low-byte LockEnableMask, tech_cost=-1 before recomputation, and shared945F48 phase distinct from9B2070 UI phase."], "reason": "Recover complete research accumulation, climactic prerequisite decisions, advances and selection through real faction/technology storage and shared TurnUpkeepPhase. Preserve native byte-width human mask, callback-owned selection and wrap. Seed retained; no new byte or runtime claim."}
 // symbol    ?tech_research@@YAXHH@Z
 // LEVER: same TU as has_tech (0x005BE940 inside the 0x005B9F20-0x005BEB70
-//        block), which the image inlines twice here; technology.cpp cannot
+//        block), which the image inlines twice here; tech.cpp cannot
 //        see it without valid_tech_leap (another TU) inlining it too.
 void __cdecl tech_research(int faction, int points) {
     if (points <= 0) {

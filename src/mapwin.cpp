@@ -717,7 +717,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
 void __cdecl draw_my_dest(int vehicle_id);
 
 
-// MainInterfaceGlobal now lives in src/maininterface.cpp. Keep its pinned
+// MainInterfaceGlobal now lives in src/interface.cpp. Keep its pinned
 // CRT slot 0x00682534 before FarmMapWindow at 0x00682540; requalify the
 // cross-TU compiler order after this ownership move.
 

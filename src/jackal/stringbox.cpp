@@ -18,7 +18,7 @@
 
 // ORIGINAL: 0x00432770 ??_GStringBox@@UAEPAXI@Z 0x00432770-0x00432791 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x00432770-0x00432791", "Pinned class constructor ??0StringBox@@QAE@XZ at 0x00629110 stores original class/view table VA 0x66adc8 at 0x006291E1 (mov dword ptr [esi], 0x66adc8); the current genuine owner vftable ??_7StringBox@@6BWin@@@ selects generated ??_GStringBox@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_EStringBox@@UAEPAXI@Z (mode 2).", "Pinned ??_GStringBox@@UAEPAXI@Z at 0x00432770 calls the source-mapped ??1StringBox@@QAE@XZ at 0x004325C0, then tests byte ptr [ebp + 8], 1; je 0x43278a bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/stringbox.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original StringBox scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
-// compile_context src/maininterface.cpp
+// compile_context src/interface.cpp
 // symbol    ??_GStringBox@@UAEPAXI@Z
 // kind      game
 // WORKAROUND(decl): add_fixup calls StringStruct::next_entry out of line.
@@ -28,7 +28,7 @@
 #include "scroll.h"
 #include "stringstruct.h"
 // ~StringBox 0x004325C0 and its deleting entry 0x00432770 are copies emitted
-// by /Oy- game units (datalink.cpp, maininterface.cpp: compile_context).
+// by /Oy- game units (datalink.cpp, interface.cpp: compile_context).
 #include "stringbox.h"
 #include <cstring>
 
@@ -92,7 +92,7 @@ void StringBox::on_scrolling(int code, int position) {
 Purpose: Step the receiver back to the subobject ??_GStringBox@@UAEPAXI@Z
          expects, then forward unchanged.
 // ORIGINAL: 0x00432830 ??_GStringBox@@WEEE@AEPAXI@Z 0x00432830-0x0043283B BYTE_EXACT
-// compile_context src/maininterface.cpp
+// compile_context src/interface.cpp
 // symbol    ??_EStringBox@@WEEE@AEPAXI@Z
 // CORRECTED from ??3StringBox@@SAXPAXI@Z
 //   11 bytes, `sub ecx, 0x444; jmp 0x00432770` into

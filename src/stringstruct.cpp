@@ -553,7 +553,7 @@ template class ClassList<StringStruct>;
 // source-owned ConsoleGlobal at 0x009156B0 plus member offset 0x23BD4.
 
 // The spot label is built in strings.h's StringTemp (0x009B86A0), the same
-// shared scratch the sibling alpha.cpp prefs paths fill.
+// shared scratch the sibling init.cpp prefs paths fill.
 
 
 // Buffer owns its shared surface Sprite at 0x009B3A50; this unit does not

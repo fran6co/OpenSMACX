@@ -81,7 +81,7 @@ MultiWin MultiWindow;  // 0x007FD648
 Wave g_MULTIWIN_WAVE;  // 0x007FFF00
 
 
-// Existing source-owned storage, defined in netdaemon.cpp/game.cpp. The
+// Existing source-owned storage, defined in daemon.cpp/game.cpp. The
 // original body reads the wait accumulator and turn-control word directly.
 extern int NetDaemonWaitTicks;
 extern int TurnControlWord93A954;

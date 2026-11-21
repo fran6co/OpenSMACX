@@ -90,7 +90,7 @@
       "name": "FactionMonuments",
       "start": "0x00476B30",
       "end_exclusive": "0x00477B0F",
-      "recovered_tu": "src/monuwin.cpp",
+      "recovered_tu": "src/monument.cpp",
       "reason": "Inferred complete faction-monument event-handler core. Seventeen mapped functions form a tight uninterrupted ownership neighborhood with padding-only gaps and no other mapped contribution inside the band; historical object boundaries remain unproven.",
       "evidence": [
         "The candidate report lists all 17 mapped clear_monuments/mon_* handlers in the proposed interval; it reports no foreign mapped interleavers, same-family outliers, or cold spans.",
@@ -301,12 +301,12 @@
       "name": "TutWin",
       "start": "0x004BA5C0",
       "end_exclusive": "0x004BEA2B",
-      "recovered_tu": "src/tutwin.cpp",
+      "recovered_tu": "src/tutor.cpp",
       "reason": "Inferred complete known tutorial-window contribution, including process lifetime, free checkers and renderer callbacks. The former member-only band omitted its startup entries; historical object edges remain unproven.",
       "evidence": [
         "All 34 mapped primary identities fit this band: 30 class/callback entries plus startup at0x004BA5C0, exit at0x004BA5E0, tut_check at0x004BA5F0 and tut_check2 at0x004BA650.",
         "Original CRT slot0x006825F8 selects the TutorialWindow initializer; source owns its actual object, constructor, registered destructor and class-generated receiver entries.",
-        "The eight formerly split member bodies are reunited in src/tutwin.cpp without changing their implementation or historical mappings. Prior separation was a compiler-context investigation, not historical TU evidence.",
+        "The eight formerly split member bodies are reunited in src/tutor.cpp without changing their implementation or historical mappings. Prior separation was a compiler-context investigation, not historical TU evidence.",
         "Destructor/tut_win detached spans and tour7 literal ranges remain source-owned obligations. Tutorial flags and the unresolved climate-gate extent remain data/lifetime obligations; code grouping does not prove their complete layout."
       ]
     },
@@ -399,7 +399,7 @@
       "name": "XPopupAPI",
       "start": "0x005BF310",
       "end_exclusive": "0x005BFE8E",
-      "recovered_tu": "src/xpops.cpp",
+      "recovered_tu": "src/terran.cpp",
       "reason": "Inferred complete X-prefixed popup overload-wrapper contribution core, covering all mapped X_pop/X_pops/X_pop_ask/X_pop_ask_number forms.",
       "evidence": [
         "The whole-home frontier reports 37 mapped primary identities in one band, with no foreign mapped identities and no nonpadding gaps.",
@@ -635,7 +635,7 @@
       "name": "NewGameOpening",
       "start": "0x00589870",
       "end_exclusive": "0x0058EE31",
-      "recovered_tu": "src/alpha.cpp",
+      "recovered_tu": "src/init.cpp",
       "reason": "Inferred complete known opening/setup contribution core. Reunited opening lifecycle helpers and their complete original mappings; imperfect bodies remain eligible for source correspondence, without historical object-boundary or matching proof.",
       "evidence": [
         "All twelve mapped primary identities in this interval are in newgame.cpp; change_opening and opening lifecycle functions were reunited from application loop/desktop files. crash_landing belongs outside this core and retains its full primary and detached EH mapping in game.cpp.",
@@ -647,10 +647,10 @@
       "name": "ReportInterface",
       "start": "0x00496900",
       "end_exclusive": "0x004AD87C",
-      "recovered_tu": "src/reportif.cpp",
+      "recovered_tu": "src/reports.cpp",
       "reason": "Inferred interleaved ReportIf/ReportWin contribution core, reunited in one recovered CPP with actual source-owned globals and original-order mapped definitions. Imperfect bodies remain eligible; this is not historical object or matching proof.",
       "evidence": [
-        "All92 mapped primary identities in this interval are in reportif.cpp. Three distant SubInterface methods retain complete mappings in the MainInterface provider rather than widening this bracket.",
+        "All92 mapped primary identities in this interval are in reports.cpp. Three distant SubInterface methods retain complete mappings in the MainInterface provider rather than widening this bracket.",
         "ReportIfGlobal and ReportWinGlobal are genuine objects declared in the pinned CRT order6825E8 then6825EC; initialization and cleanup remain compiler generated.",
         "Guard-derived target/selector associations account for the original switch data. Six register-preserving LEA/MOV NOP idioms remain outside those data spans; the diagnostic strict90/CC padding classifier may leave them open. Associated data does not prove matching, retained selection or runtime behavior."
       ]
@@ -671,7 +671,7 @@
       "name": "AlphaMenuCore",
       "start": "0x00402F10",
       "end_exclusive": "0x00403B94",
-      "recovered_tu": "src/alphamenu.cpp",
+      "recovered_tu": "src/amenu.cpp",
       "reason": "Inferred AlphaMenu contribution core with its genuine application Wave lifetime, not a historical TU/filename proof. Source correspondence and compiling bodies remain distinct from byte matching.",
       "evidence": [
         "The thirteen known primary identities in this interval are the AlphaMenu Wave initializer/cleanup and eleven AlphaMenu methods. Complete global source lookup has no foreign interleavers; original internal gaps are NOP padding. The following AlphaMovie function starts separately at403BA0.",
@@ -759,7 +759,7 @@
       "name": "MainInterface",
       "start": "0x00459560",
       "end_exclusive": "0x0045F1FB",
-      "recovered_tu": "src/maininterface.cpp",
+      "recovered_tu": "src/interface.cpp",
       "reason": "Inferred MainInterface contribution core: real interface and Wave storage/lifetimes, shared-message startup, class/SubInterface methods and four UI transition providers. Historical object boundaries and original filename remain unproved.",
       "evidence": [
         "All 66 mapped primaries in this core share the recovered MainInterface CPP. The four free transition providers consume its sprite resources, geometry/state and Wave; caller declarations/ABIs remain unchanged.",

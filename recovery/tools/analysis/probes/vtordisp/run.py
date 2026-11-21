@@ -58,10 +58,10 @@ def run(keys, mk):
     return [res[j] for j in range(len(keys))]
 
 
-SITES = [('designwin.cpp', 0x00438460), ('diplowin.cpp', 0x004415C0), ('console_commands.cpp', 0x004D61A0),
-         ('base.cpp', 0x004F07E0), ('netdaemon.cpp', 0x00534400), ('faction.cpp', 0x00541100),
-         ('faction.cpp', 0x00545E80), ('faction.cpp', 0x0054DCF0), ('alpha.cpp', 0x00589D30),
-         ('orders.cpp', 0x005947C0), ('technology.cpp', 0x005BB000)]
+SITES = [('deswin.cpp', 0x00438460), ('diplowin.cpp', 0x004415C0), ('console_commands.cpp', 0x004D61A0),
+         ('base.cpp', 0x004F07E0), ('daemon.cpp', 0x00534400), ('faction.cpp', 0x00541100),
+         ('faction.cpp', 0x00545E80), ('faction.cpp', 0x0054DCF0), ('init.cpp', 0x00589D30),
+         ('orders.cpp', 0x005947C0), ('tech.cpp', 0x005BB000)]
 
 
 def census():

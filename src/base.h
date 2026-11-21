@@ -621,7 +621,7 @@ static const int SP_Unbuilt = -1;
 static const int SP_Destroyed = -2;
 
 // Real storage in the image (.bss, filled by read_rules()/read_basic_rules()),
-// defined in alpha.cpp.
+// defined in init.cpp.
 extern RulesFacility Facility[MaxFacilityNum];      // 0x009A4B68
 extern RulesCitizen Citizen[MaxCitizenNum];         // 0x00946020
 extern Base Bases[MaxBaseNum];                      // 0x0097D040

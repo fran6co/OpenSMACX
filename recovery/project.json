@@ -394,7 +394,7 @@
           "-c"
         ]
       },
-      "src/netdaemon.cpp": {
+      "src/daemon.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -912,7 +912,7 @@
           "-c"
         ]
       },
-      "src/alpha.cpp": {
+      "src/init.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1198,7 +1198,7 @@
           "-c"
         ]
       },
-      "src/designwin.cpp": {
+      "src/deswin.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1495,7 +1495,7 @@
           "-c"
         ]
       },
-      "src/maininterface.cpp": {
+      "src/interface.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1634,7 +1634,7 @@
           "-c"
         ]
       },
-      "src/technology.cpp": {
+      "src/tech.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1848,7 +1848,7 @@
           "-c"
         ]
       },
-      "src/tutwin.cpp": {
+      "src/tutor.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -1883,7 +1883,7 @@
           "-c"
         ]
       },
-      "src/alphamenu.cpp": {
+      "src/amenu.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2000,7 +2000,7 @@
           "-c"
         ]
       },
-      "src/reportif.cpp": {
+      "src/reports.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2449,7 +2449,7 @@
           "-c"
         ]
       },
-      "src/turn.cpp": {
+      "src/control.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -2908,7 +2908,7 @@
           "-c"
         ]
       },
-      "src/monuwin.cpp": {
+      "src/monument.cpp": {
         "flags": [
           "/nologo",
           "/TP",
@@ -3443,7 +3443,7 @@
           "-c"
         ]
       },
-      "src/xpops.cpp": {
+      "src/terran.cpp": {
         "flags": [
           "/nologo",
           "/TP",

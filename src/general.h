@@ -183,7 +183,7 @@ MEASURED int __cdecl htoi(LPCSTR str);
 
 // LEVER: this had a `// ORIGINAL:` marker and was `__forceinline` but defined
 // in general.cpp, so it never satisfies `inline` for callers in OTHER
-// translation units (alpha.cpp) - VC6 still emits a real `call` there. Moved
+// translation units (init.cpp) - VC6 still emits a real `call` there. Moved
 // here (MEASURED inline keeps its own claim measurable) so chas_name,
 // weap_name and arm_name fold it in place, matching the image's inlined
 // four-`strlen`-call body. See general.cpp for the ORIGINAL marker.

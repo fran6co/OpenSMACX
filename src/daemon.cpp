@@ -206,7 +206,7 @@ int __cdecl next_player_turn() {
 Purpose: Determine whether the turn currently belongs to another faction in a
          networked game, which is what gates local input.
 // ORIGINAL: 0x0052DC70 ?not_my_turn@@YAHXZ 0x0052DC70-0x0052DC9C BYTE_EXACT
-// body      src/netdaemon.cpp
+// body      src/daemon.cpp
 // size      44 bytes
 // prototype
 // callers   8   call targets   0

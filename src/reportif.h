@@ -92,7 +92,7 @@ class ReportIF : public SubInterface {
   void close_score();
   // PAUGraphicWin@@HHPAURECT@@, per the catalogued mangled name.
   // 0x004A4060  ?bl_anim@ReportIF@@QAEXXZ - public, __thiscall, void(void),
-  // implemented in reportif.cpp; its bl_daemon adapter calls it.
+  // implemented in reports.cpp; its bl_daemon adapter calls it.
   void bl_anim();
   // 0x004A3950  ?report@ReportIF@@QAEXHHH@Z - public, __thiscall,
   // void(int, int, int). on_iface_left_click and ReportWin's
@@ -290,7 +290,7 @@ class ReportIF : public SubInterface {
 
 
 // The process-wide ReportIF. THE OBJECT, at 0x00885F38 in the image - REAL
-// STORAGE, defined in reportif.cpp: the original's dynamic initializer at
+// STORAGE, defined in reports.cpp: the original's dynamic initializer at
 // 0x00496900 constructs it (`mov ecx, 0x885f38; call ??0ReportIF@@QAE@XZ`,
 // followed by the atexit registration), exactly the WorldClimateWorldWin
 // shape. ReportWin::on_key_click calls SubInterface::release_iface_mode and
@@ -310,6 +310,6 @@ void __cdecl report_score(int);
 void __cdecl report_intel(int selection);
 
 
-// ReportIF::bl_anim (0x004A4060) is owned by reportif.cpp and uses the
+// ReportIF::bl_anim (0x004A4060) is owned by reports.cpp and uses the
 // declared sprite run, animation state, WorldClimateWorldWin buffer and
-// ReportWin timer storage. reportif.cpp's bl_daemon adapter calls it.
+// ReportWin timer storage. reports.cpp's bl_daemon adapter calls it.
