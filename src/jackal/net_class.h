@@ -37,28 +37,54 @@ int __cdecl internal_receive(NetThreadInfo *thread_info);
 void __cdecl do_net();
 void __cdecl check_net();
 
-// Original 0x00633180 allocates 0x60 bytes, constructs VoiceRx at +0, then
-// publishes primary table 0x670F48 and virtual-base table 0x670FE0. The latter
-// gives StringAllocationBase at +0x58. This models the observed wrapper as a
-// genuine derived object so construction and destruction own those stages.
-class JackalVoiceRx;
-class VoiceRxAllocation : public VoiceRx,
-                          public virtual StringAllocationBase {
-#ifdef NET_CLASS_VOICE_NODE_NEW
+// The Mac's JackalVoiceRx (ctor 0x24A85C, dtor 0x4FED8), the element of
+// ClassList<JackalVoiceRx>, the receiver list at Net+0xB0. Original 0x00633180
+// allocates 0x60 bytes, constructs VoiceRx at +0, then publishes primary
+// table 0x670F48 and virtual-base table 0x670FE0. The latter gives
+// StringAllocationBase at +0x58. Ring nodes are the shared StringStructEntry.
+class JackalVoiceRx : public VoiceRx,
+                      public virtual StringAllocationBase {
  public:
-  // WORKAROUND(decl): JackalVoiceRx::add_player 0x00633180 news each node
-  // twice over, `entries_heap_ ? new(entries_heap_) T : new(owner) T` (EH
-  // flag pairs 1/2, 4/8, 0x10/0x20, 0x40/0x80; both cleanups call the
-  // placement delete 0x00402320 with a Heap). Visible only in net_class.cpp.
-  static void *operator new(size_t size, Heap *owner) throw();
-  static void operator delete(void *memory, Heap *owner);
   static void operator delete(void *memory) {
     StringAllocationBase::operator delete(memory);
   }
-#endif
 };
-static_assert(sizeof(VoiceRxAllocation) == 0x60,
+static_assert(sizeof(JackalVoiceRx) == 0x60,
               "voice receiver allocation extent from 633180");
+
+// WORKAROUND(inline): ClassList<JackalVoiceRx>::remove_all (0x00538EC0) is
+// the template's walk, spelled as a for loop: the receiver list's generated
+// deleting destructor 0x004E3900 expands it, which the template's do-while
+// spelling refuses (fe 66 rows), while that spelling is the one ~SessionStruct
+// 0x00402DD0 and interlude 0x005230E0 need to call 0x00402970 out of line
+// (written as this for loop they expand it, 74 and 250 rows). One original
+// spelling serving both is not yet found. ~Net and Net::close expand it.
+// WORKAROUND(noinline): a unit defining JACKALVOICERX_CLEAR_OUT_OF_LINE sees
+// only the declaration; netdaemon.cpp does, so ~AlphaNet 0x00538B60 calls it
+// out of line as the image does (with the body visible it expands it, 97 ->
+// 139 fe rows, while ~NetDaemon still calls it). alphanet.cpp's
+// instantiation emits the out-of-line copy.
+template <>
+#ifdef JACKALVOICERX_CLEAR_OUT_OF_LINE
+void ClassList<JackalVoiceRx>::remove_all();
+#else
+inline void ClassList<JackalVoiceRx>::remove_all() {
+  if (head_) {
+    for (int removed = 0; removed < entry_count_; ++removed) {
+      current_ = head_->next;
+      JackalVoiceRx *payload = (JackalVoiceRx *)head_->payload;
+      kill_entry(payload);
+      delete payload;
+      head_->payload = 0;
+      delete head_;
+      head_ = current_;
+    }
+    head_ = 0;
+    current_position_ = 0;
+    entry_count_ = 0;
+  }
+}
+#endif
 
  /*
   * Net class
@@ -80,157 +106,7 @@ static_assert(sizeof(VoiceRxAllocation) == 0x60,
   * inventing additional Net storage. Layout checks reprove the derived array
   * position and extent; the standalone Net allocation size is not known.
   */
-// A circular-list entry, not its separately allocated voice payload.
-// Insertion 0x00633180 requests 0x1C bytes and installs vbtable 0x006693C8:
-// StringAllocationBase is at +0x14, with ID/payload/next/previous before it.
-// VoiceRx construction 0x004C8960 stages the Sound base before its own table.
-struct VoiceReceiverEntry : public virtual StringAllocationBase {
-  int id_;                       // 0x04
-  VoiceRxAllocation *payload_;   // 0x08
-  VoiceReceiverEntry *next_;     // 0x0C
-  VoiceReceiverEntry *previous_; // 0x10
-
-#ifdef NET_CLASS_VOICE_NODE_NEW
-  // WORKAROUND(decl): JackalVoiceRx::add_player 0x00633180 news each node
-  // twice over, `entries_heap_ ? new(entries_heap_) T : new(owner) T` (EH
-  // flag pairs 1/2, 4/8, 0x10/0x20, 0x40/0x80; both cleanups call the
-  // placement delete 0x00402320 with a Heap). Visible only in net_class.cpp.
-  static void *operator new(size_t size, Heap *owner) throw();
-  static void operator delete(void *memory, Heap *owner);
-#endif
-
-  // Original node deletion 0x00402C20 republishes the saved allocation
-  // owner, frees the complete node only without an owner, then clears the
-  // handoff. The inherited destructor owns publication; this deallocator
-  // owns the storage decision. Never free an individual Heap-owned block.
-  static void operator delete(void *memory) {
-    if (memory != 0) {
-      if (StringAllocationHeap == 0) {
-        ::operator delete(memory);
-      }
-      StringAllocationHeap = 0;
-    }
-  }
-};
-
 struct NetThreadInfo;
-
-// Net's receiver list at +0xB0. Original constructor 0x0062D6CE..0x0062D733
-// places the vbptr at +4, virtual StringAllocationBase at +0x1C, and clears
-// all five list-state fields. Complete extent is 0x24, not the old 0x18 hint.
-// The hooks at 0x0066EAFC dispatch to shared leaves 0x00404250 (zero, ret 4)
-// and 0x00404270 (ret 4). Insertion 0x00633180 passes the newly constructed
-// VoiceRxAllocation payload to the first hook; cleanup 0x00538EC0 passes it
-// to the second. Pointer parameter types follow those callers, not the
-// unrelated AlphaMovie catalogue labels sharing the same leaf bytes.
-class JackalVoiceRx : public virtual StringAllocationBase {
-  // Net::drop_player unlinkes one entry here directly - the image inlines the
-  // walk inside the Net member - so the receiver's fields are Net-visible.
-  friend class Net;
-  // The explicit-record receive routine owns native ring cursor updates.
-  friend int __cdecl internal_receive(NetThreadInfo *);
- public:
-  // Body assignments preserve the original table-then-state initialization
-  // order under VC6; member initializers put these stores before its vfptr.
-  inline JackalVoiceRx();
-  // Original Net teardown drains the receiver after the queues, resets its
-  // cursor index even when empty, then publishes the virtual base's owner.
-  // Member destruction owns this sequence; containing classes must not repeat it.
-  inline ~JackalVoiceRx();
-  // Same inline split as ServiceProviderList::close.
-  void close() {
-    clear();
-    cursor_index_ = 0;
-  }
-  virtual int on_insert(void *payload);
-  virtual void on_remove(void *payload);
-  // Inlined by Net::close and the generated destructors; MEASURED keeps
-  // the standalone 0x00538EC0 copy that ~AlphaNet/~NetDaemon call.
-  MEASURED void clear();
-  void remove_id(unsigned long id);
-  int add_player(int player_id); // original sub_633180
-#ifdef NET_CLASS_VOICE_NODE_NEW
-  // WORKAROUND(decl): internal_receive (0x006329B3, 0x00632A6B) expands the
-  // list's seek-by-id walk and the head-checked current payload read; the
-  // same pair as StringStruct::seek_id/current_entry. Visible only in
-  // net_class.cpp.
-  int seek_id(int id) {
-    if (head_) {
-      cursor_index_ = 0;
-      cursor_ = head_;
-      for (int traversed = 0; traversed < count_; traversed++) {
-        if (cursor_->id_ == id) {
-          return 1;
-        }
-        cursor_index_++;
-        cursor_ = cursor_->next_;
-      }
-    }
-    return 0;
-  }
-  VoiceRxAllocation *current_entry() {
-    if (head_) {
-      return cursor_->payload_;
-    }
-    return 0;
-  }
-#endif
-
- private:
-  // 0x00538EC0 advances through entry+0xC, stores the cursor, and clears
-  // head/count/index after deleting the payload and allocation-owning node.
-  // RECOVERY_MEMBER: v1 JackalVoiceRx head_ 0x08 0x0062D6A0
-  VoiceReceiverEntry *head_;    // 0x08
-  // RECOVERY_MEMBER: v1 JackalVoiceRx cursor_ 0x0C 0x0062D6A0
-  VoiceReceiverEntry *cursor_;  // 0x0C
-  // RECOVERY_MEMBER: v1 JackalVoiceRx count_ 0x10 0x0062D6A0
-  int count_;                   // 0x10
-  // RECOVERY_MEMBER: v1 JackalVoiceRx cursor_index_ 0x14 0x0062D6A0
-  int cursor_index_;            // 0x14, insertion stores the previous count
-  // 0x00633180 prefers this explicit Heap for the first 0x1C entry and for
-  // every 0x60 payload; append entries instead use the inherited saved owner.
-  // RECOVERY_MEMBER: v3 JackalVoiceRx entries_heap_ Heap* 0x18 0x0062D6A0
-  Heap *entries_heap_;          // 0x18
-};
-
-// The generated deleting and vbase destructors (0x004E3900, 0x004E3660) are
-// copies emitted by the /Oy- alphanet unit (measured there: compile_context).
-inline JackalVoiceRx::JackalVoiceRx() {
-  head_ = 0;
-  cursor_ = 0;
-  count_ = 0;
-  cursor_index_ = 0;
-  entries_heap_ = 0;
-}
-inline JackalVoiceRx::~JackalVoiceRx() {
-  close();
-}
-// Header-visible: ~Net (0x004E34D0) expands it; 0x00538EC0 is the
-// out-of-line copy ~AlphaNet/~NetDaemon call, emitted by the /Oy- netdaemon
-// unit. Measured in alphanet.cpp (/Oy-, compile_context) while the stand-in
-// below keeps netdaemon.cpp from emitting it.
-// WORKAROUND(noinline): a TU defining JACKALVOICERX_CLEAR_OUT_OF_LINE sees
-// only the declaration; netdaemon.cpp does, so ~AlphaNet calls it out of line
-// as the image does (with the body visible ~AlphaNet 0x00538B60 expands it,
-// 97 -> 139 rows, while ~NetDaemon still calls it).
-#ifndef JACKALVOICERX_CLEAR_OUT_OF_LINE
-inline void JackalVoiceRx::clear() {
-  if (head_) {
-    for (int removed = 0; removed < count_; ++removed) {
-      cursor_ = head_->next_;
-      Sound *payload = head_->payload_;
-      on_remove(payload);
-      delete payload;
-      head_->payload_ = 0;
-      delete head_;
-      head_ = cursor_;
-    }
-    head_ = 0;
-    cursor_index_ = 0;
-    count_ = 0;
-  }
-}
-#endif
 
 // The list subobject at Net+0x72C, not the receiver at Net+0xB0.
 // Net construction (0x0062D788..0x0062D7FD) installs its vbptr at +4;
@@ -631,7 +507,18 @@ class Net {
   // this replaces covered exactly 0x58 bytes, so nothing moves.
   VoiceTx voice_tx_;  // 0x58
  protected:
-  JackalVoiceRx jackal_voice_rx_;  // 0xB0 (vbase StringAllocationBase at 0xCC)
+  // The receiver list, the Mac's ClassList<JackalVoiceRx> (ctor 0x249864,
+  // dtor, close, remove_all, the default fill_entry/kill_entry, seek_id,
+  // current_entry, remove(int) 0x24A108 and add(int) 0x24A290). Original
+  // constructor 0x0062D6CE..0x0062D733 places the vbptr at +4, the virtual
+  // StringAllocationBase at +0x1C and clears the five list fields; the hooks
+  // at 0x0066EAFC are the shared defaults 0x00404250/0x00404270.
+  // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> head_ 0x08 0x0062D6A0
+  // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> current_ 0x0C 0x0062D6A0
+  // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> entry_count_ 0x10 0x0062D6A0
+  // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> current_position_ 0x14 0x0062D6A0
+  // RECOVERY_MEMBER: v3 ClassList<JackalVoiceRx> allocator_ Heap* 0x18 0x0062D6A0
+  ClassList<JackalVoiceRx> jackal_voice_rx_;  // 0xB0 (vbase StringAllocationBase at 0xCC)
  private:
   // The voice-transmitter state between the receiver and the fifos.
   uint32_t voice_key_D4_;      // 0xD4, start_voice's key

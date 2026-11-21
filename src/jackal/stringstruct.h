@@ -348,6 +348,8 @@ class ClassList : public virtual StringAllocationBase {
   // 0x00401100 appends an entry and payload, then invokes the insertion hook.
   // Allocation failures retain the original partially updated list state.
   int add(int id);
+  // The Mac's remove(int); stringstruct_inline.h.
+  void remove(int id);
 
   // Offset 0x00 is the compiler's vftable and 0x04 its vbtable - the
   // vbtable's second dword is the virtual base's displacement.

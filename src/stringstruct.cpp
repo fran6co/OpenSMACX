@@ -87,18 +87,18 @@ ClassList<T>::ClassList() {
 // their list role; the catalogue's unrelated class names are retained as seeds.
 // (ClassList<T>::fill_entry/kill_entry, stringstruct.h.)
 
-// The list-node allocation template (MATCHING_GUIDE 2.6): the Heap overload
-// is fatal when its Heap cannot satisfy the request and falls back to the
-// process heap (which may fail quietly) when it has none; the list overload
-// does the same with the list's inherited allocation owner. add() passes
-// its explicit allocator_ or, for payloads, a copy of its owner (the image's
-// session add 0x00401D80 hands that value to the cleanup at 0x0065050E;
-// the other adds expand the same null test, 0x0040114E). The chosen Heap is
-// published for the node's allocation base. The matching placement deletes
-// give each new-expression the image's cleanup flag `mov [ebp-4], ebx`
-// (0x0040110B); they are out of line, as the session add's funclets call
-// them (0x006504EB/0x00650516/0x00650544 -> 0x00402320, the folded body of
-// every such two-argument cleanup).
+// The list-node allocation template (MATCHING_GUIDE 2.6), now in
+// stringstruct_inline.h with add: the Heap overload is fatal when its Heap
+// cannot satisfy the request and falls back to the process heap (which may
+// fail quietly) when it has none. add() passes its explicit allocator_ or
+// the inherited owner (for payloads a copy of it: the image's session add
+// 0x00401D80 hands that value to the cleanup at 0x0065050E, the voice add
+// 0x00633180 to 0x006637DE/0x00663837). The chosen Heap is published for
+// the node's allocation base. The matching placement delete gives each
+// new-expression the image's cleanup flag `mov [ebp-4], ebx` (0x0040110B);
+// it is out of line, as the session and voice adds' funclets call it
+// (0x006504EB/0x00650516/0x00650544 -> 0x00402320, the folded body of every
+// such two-argument cleanup).
 // WORKAROUND(decl): the original overloads were probably class members of
 // the list nodes; these global forms stand in for them without a header
 // change.
@@ -107,48 +107,8 @@ ClassList<T>::ClassList() {
 // net_class): the image pushes 0x00682700 and 0x00682724 from all of them.
 // RECOVERY_LITERAL: v2 merged 0x00682700 0x00682722 ??_C@_0CC@JCEM@out?5of?5heap?5space?5in?5new?5functio@ 0x00401100
 // RECOVERY_LITERAL: v2 merged 0x00682724 0x0068272D ??_C@_08JLBK@Aborting?$AA@ 0x00401100
-inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
-    void *memory;
-    if (heap != 0) {
-        memory = heap->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = heap;
-            return memory;
-        }
-        MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = heap;
-    return memory;
-}
-template <class T>
-inline void *__cdecl operator new(size_t size, ClassList<T> *list) throw() {
-    void *memory;
-    Heap *owner = list->allocation_owner_;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        MessageBoxA(NULL, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
+#include "stringstruct_inline.h"  // the allocation operators and add
 void __cdecl operator delete(void *memory, Heap *) {
-    if (memory != 0) {
-        if (StringAllocationHeap == 0) free(memory);
-        StringAllocationHeap = 0;
-    }
-}
-template <class T>
-void __cdecl operator delete(void *memory, ClassList<T> *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
@@ -164,36 +124,7 @@ void __cdecl operator delete(void *memory, ClassList<T> *) {
 // ORIGINAL: 0x00401100 ?add@StringStruct@@QAEHH@Z 0x00401100-0x00401513 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 401100 selects explicit allocator then inherited allocation owner then mem_get, constructs entry size1C and payload size18 with distinct virtual-base tables. Native construction replaces seed vptr writes; source class names remain interpretations.", "Original 4013B1 publishes the entry allocation into the old tail next link before the null test; 4012D2/4014DC publish null payloads before returning4. Insertion hook result is ignored; count and position update only after it returns. Same-span legacy seed retained."], "reason": "Recover circular-list insertion with real node construction and the original partial updates on allocation failure."}
 // symbol    ?add@?$ClassList@VStringStruct@@@@QAEHH@Z
-template <class T>
-int ClassList<T>::add(int id) {
-    if (entry_count_ == 0) {
-        head_ = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
-        if (head_ == 0) return 4;
-        head_->id = id;
-        head_->next = head_;
-        head_->previous = head_;
-        if (allocator_) head_->payload = ::new(allocator_) T;
-        else { Heap *const owner = allocation_owner_; head_->payload = ::new(owner) T; }
-        if (head_->payload == 0) return 4;
-        fill_entry((T *)head_->payload);
-        current_ = head_;
-    } else {
-        head_->previous->next = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
-        if (head_->previous->next == 0) return 4;
-        head_->previous->next->previous = head_->previous;
-        head_->previous->next->next = head_;
-        head_->previous = head_->previous->next;
-        current_ = head_->previous;
-        current_->id = id;
-        if (allocator_) current_->payload = ::new(allocator_) T;
-        else { Heap *const owner = allocation_owner_; current_->payload = ::new(owner) T; }
-        if (current_->payload == 0) return 4;
-        fill_entry((T *)current_->payload);
-    }
-    current_position_ = entry_count_;
-    ++entry_count_;
-    return 0;
-}
+// body src/jackal/stringstruct_inline.h
 
 // Moved from spritebox.cpp: 0x00402550 and 0x00402BB0 lie in this unit's
 // address range (0x00401000-0x00402CB2) and, like StringStruct::add, keep
@@ -203,6 +134,7 @@ int ClassList<T>::add(int id) {
 // ORIGINAL: 0x00402550 SpriteStruct::add 0x00402550-0x00402963 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/leaf_recoveries.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_sprite_list_producer_actual_source.py"], "reason": "Recover SpriteList insertion through its sibling ring owner and distinct polymorphic string/sprite payload siblings, with compiler-owned virtual allocation-base lifetime. Combined constructor/destructor evidence supports the separate SpriteListBase owner model; the ring fields remain layout-compatible and separately owned. Historical identities, spans, claims and seed discoveries remain obligations. Producer partial-state behavior and null/error returns remain unchanged."}
 // symbol    ?add@?$ClassList@USpriteStruct@@@@QAEHH@Z
+// body src/jackal/stringstruct_inline.h
 // Historical seed finding: TRIED fallback __stdcall(int) signature; native ECX/prologue supports thiscall
 // Historical seed finding: signature divergence from ServiceStruct::add sibling begins at instruction 7
 // Historical seed finding: native body allocates the 0x1C entry and 0x20 sprite payload, with calls at 0x5D4510, 0x5D4680 and 0x644DFF
@@ -225,6 +157,7 @@ template class ClassList<SpriteStruct>;
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/00401760.cpp", "Historical seed spelling ?add@ServiceStruct@@QAEHH@Z; current source mapping ?add@ServiceStruct@@QAEHH@Z; emitted symbol ?add@ServiceProviderList@@QAEHH@Z."], "reason": "Original allocates entry1C/payload20 and invokes provider hook. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // TRIED: goto-preserving transcription of the Ghidra decompile (3-tier Heap::get/mem_get fallback, twice per node-type A/B, VCall slot0 insert callback); diverges at insn #7 in the prologue/local register allocation, not in the control-flow shape
 // symbol    ?add@?$ClassList@UServiceStruct@@@@QAEHH@Z
+// body src/jackal/stringstruct_inline.h
 */
 template class ClassList<ServiceStruct>;
 
@@ -285,6 +218,7 @@ Purpose: Build and link one selection node for the container this owns:
 // flags     frame;sp_ready;purged_ok
 // calls     0x00401B80 0x00402320 0x00402D10 0x005D4510 0x005D4680 0x00644DFF
 // symbol    ?add@?$ClassList@VSessionStruct@@@@QAEHH@Z
+// body src/jackal/stringstruct_inline.h
 // indirect  0x00401E0D 0x00401E49 0x00401F2F 0x00401F6E 0x00402017 0x0040207B 0x004020B7 0x004021DC 0x00402232 0x004022EE
 // TRIED 2026-11-21 (template add): fe 42 rows (63 with the hand copy). Up
 //        to the fourth payload site the body and the unwind actions are
@@ -293,6 +227,12 @@ Purpose: Build and link one selection node for the container this owns:
 //        while this compile calls the constructor out of line under state
 //        6. The fallback spelled as a block copy, the lvalue, a cast or
 //        new(this) in either branch does not move it (an /Ob2 budget split).
+// TRIED 2026-11-21 (voice list): the nodes' owner fallback written
+//        new(allocation_owner_) (the Heap overload; the ClassList overload
+//        is retired) makes ClassList<JackalVoiceRx>::add 0x00633180 exact
+//        and keeps the string, sprite and service adds exact; this add goes
+//        42 -> 57 fe rows (same fourth-site split). With new(this) the voice
+//        add is 41 rows; a value or lvalue payload fallback is worse for both.
 Status: The Mac's ClassList<SessionStruct>::add, the template body above.
 */
 template class ClassList<SessionStruct>;

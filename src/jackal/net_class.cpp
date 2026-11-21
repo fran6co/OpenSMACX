@@ -58,7 +58,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3660.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3660.cpp", "Historical seed spelling sub_4e3660; current source mapping sub_4e3660; emitted symbol ??_DJackalVoiceRx@@QAEXXZ."], "reason": "Complete receiver stages66EAFC/66EAF8, walk then allocation-owner publication, no delete flag/free. Already genuine Voice-associated class behavior. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // compile_context src/alphanet.cpp
 // TRIED: [ecx+N] reads with no stack args -> a thiscall receiver (Obj4e3660), not the given nullary __cdecl. 0.91 mnemonic sim; remaining diff is the prologue's `push ecx` stack-slot local vs a register-kept loop counter, and one lea/add adjustor-call addressing mode (same shape as 0x0051E480's) - not chased.
-// symbol    ??_DJackalVoiceRx@@QAEXXZ
+// symbol    ??_D?$ClassList@VJackalVoiceRx@@@@QAEXXZ
 // ORIGINAL: 0x004E38E0 sub_4e38e0 0x004E38E0-0x004E38FB FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:0x004E38E0-0x004E38FB is a complete 27-byte entry ending in RET; it adjusts to the ServiceList virtual base, calls the mapped destructor, and restores the saved allocation owner", "pinned:0x006634FF and 0x0065C630 caller-specific EH paths tail-jump to 0x004E38E0; normal paths call 0x004E3730 and restore the owner's saved virtual-base field", "COFF:src/net_class.cpp.obj and src/alphanet.cpp.obj both emit ??_DServiceList@@QAEXXZ with destructor, StringAllocationBase vftable and StringAllocationHeap relocations", "source:src/net_class.h:ServiceList/ServiceProviderList virtual StringAllocationBase hierarchy; original name remains address-derived sub_4e38e0"], "reason": "Map the complete original ServiceList cleanup entry to the actual generated COFF helper while keeping each caller's distinct EH cleanup in its parent mapping."}
 // compile_context src/alphanet.cpp
@@ -76,13 +76,15 @@
 // RECOVERY_BINDING: v1 {"evidence": ["git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3900.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the transferred historical seed findings and complete original spans.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/unrecovered/004e3900.cpp", "Historical seed spelling sub_4e3900; current source mapping sub_4e3900; emitted symbol ??_GJackalVoiceRx@@UAEPAXI@Z."], "reason": "Receiver-1C stagesVoiceRx tables, walk, allocation-owner publication and bit1/free. Not a new handwritten body. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // compile_context src/alphanet.cpp
 // TRIED: register-save push order (ebx/esi/edi prologue) drifts from a struct-model body; single-level VCall casts used for the three argument-taking slots. 207 vs 197 rebuilt bytes.
-// symbol    ??_GJackalVoiceRx@@UAEPAXI@Z
+// symbol    ??_G?$ClassList@VJackalVoiceRx@@@@UAEPAXI@Z
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00630C30 sub_630c30 0x00630C30-0x00630C7C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00630c30.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "SDK session descriptor fields populate ledger borrowed fields and call401D80; synchronous borrow target."}
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
-// WORKAROUND(decl): JackalVoiceRx::add_player node allocation (net_class.h).
-#define NET_CLASS_VOICE_NODE_NEW
+// WORKAROUND(decl): ClassList<JackalVoiceRx>::add 0x00633180 stores its
+// JackalVoiceRx element in the ring node; this unit sees the payloads'
+// direct StringAllocationBase derivation, as stringstruct.cpp does.
+#define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 // WORKAROUND(decl): the image calls ClassList<ServiceStruct>::next_entry
 // out of line (folded with 0x00402500) from choose_service and pick_service;
 // with the template body visible both expand it (fe 2026-11-21: choose_service
@@ -100,6 +102,7 @@
 #include "alphanet_inline.h"
 #include "popup.h"    // pop_caption / pop_caption_value_title, drop_player's asks
 #include "stringstruct.h"
+#include "stringstruct_inline.h"  // ClassList<T>::add/remove, the voice list's
 #include "wave.h"
 #include "wave_device.h"
 #include "sounddevice.h"
@@ -108,6 +111,21 @@
 #include "game.h"
 #include "main.h"  // legacy include; popup.h includes BasePop's hook declaration
 #include "font.h"
+
+// WORKAROUND(inline): internal_receive (0x006329B3, 0x00632A6B) expands
+// ClassList<JackalVoiceRx>::current_entry while session_picker_dialog calls
+// the session list's out of line (0x00402530). With the template body
+// visible (STRINGSTRUCT_CURRENT_ENTRY_INLINE) the picker expands it too
+// (31 -> 155 fe rows), so only the voice list's is spelled out here, as the
+// template's body.
+template <>
+inline JackalVoiceRx *ClassList<JackalVoiceRx>::current_entry() {
+    if (head_) {
+        return (JackalVoiceRx *)current_->payload;
+    }
+    return 0;
+}
+
 
 
 // The lobby probe's DirectPlay types and import. The image really does import
@@ -222,12 +240,12 @@ static const GUID KeptServiceProviderGuid = {
 
 
 
-// The receiver's no-op insertion/removal hooks have one pointer argument.
-// The other embedded list's virtual surface remains unfinished.
+// The Mac's ClassList<JackalVoiceRx>::remove_all; its hooks are the
+// template's no-op defaults.
 // ORIGINAL: 0x00538EC0 ??1JackalVoiceRx@@QAE@XZ 0x00538EC0-0x00538F2E FILE BYTE_EXACT
 // compile_context src/alphanet.cpp
 // kind      game
-// symbol    ?clear@JackalVoiceRx@@QAEXXZ
+// symbol    ?remove_all@?$ClassList@VJackalVoiceRx@@@@QAEXXZ
 // The catalogue destructor label names this shared list-clearing helper.
 // Callers stage receiver/base tables and allocation-owner handoff outside it
 // (0x00538E5A..0x00538E9E); the complete receiver destructor is separate
@@ -240,57 +258,17 @@ static const GUID KeptServiceProviderGuid = {
 // protocol and callback definitions in this recovered TU omit the frame. The
 // local settings reproduce that distinction without asserting original TU
 // boundaries; each empty-option restore returns to command-line optimization.
-// `inline` lets /Ob2 expand it in Net::close (0x0062E010) and the receiver's
-// generated destructors; MEASURED keeps the out-of-line copy emitted.
+// The explicit specialization in net_class.h (`inline`, expanded by
+// Net::close 0x0062E010 and the receiver's generated destructors);
+// alphanet.cpp's instantiation emits the out-of-line copy.
 // body src/jackal/net_class.h
 
 
-int JackalVoiceRx::on_insert(void *) { return 0; }
-void JackalVoiceRx::on_remove(void *) { }
-
-inline void *VoiceReceiverEntry::operator new(size_t size, Heap *owner) throw() {
-    void *memory;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        // Inline-function literals are VC6 COMDATs: the image keeps one copy
-        // of each (0x682700/0x682724) that every unit's inline allocator
-        // shares (StringStruct::add 0x401100, ServiceStruct::add 0x401760).
-        // RECOVERY_LITERAL: v2 merged 0x00682700 0x00682722 ??_C@_0CC@JCEM@out?5of?5heap?5space?5in?5new?5functio@ 0x00401760
-        // RECOVERY_LITERAL: v2 merged 0x00682724 0x0068272D ??_C@_08JLBK@Aborting?$AA@ 0x00401760
-        MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
-void VoiceReceiverEntry::operator delete(void *memory, Heap *) {
-    cleanup_failed_net_construction(memory);
-}
-inline void *VoiceRxAllocation::operator new(size_t size, Heap *owner) throw() {
-    void *memory;
-    if (owner != 0) {
-        memory = owner->get(size);
-        if (memory != 0) {
-            StringAllocationHeap = owner;
-            return memory;
-        }
-        MessageBoxA(0, "out of heap space in new function", "Aborting", MB_OK);
-        exit(3);
-    }
-    memory = mem_get(size);
-    if (memory == 0) return 0;
-    StringAllocationHeap = owner;
-    return memory;
-}
-void VoiceRxAllocation::operator delete(void *memory, Heap *) {
-    cleanup_failed_net_construction(memory);
-}
+// The hooks are ClassList<T>'s defaults (stringstruct.h); the node
+// allocation operators are the template's (stringstruct_inline.h). The
+// fatal-box literals this unit's add expands:
+// RECOVERY_LITERAL: v2 merged 0x00682700 0x00682722 ??_C@_0CC@JCEM@out?5of?5heap?5space?5in?5new?5functio@ 0x00401760
+// RECOVERY_LITERAL: v2 merged 0x00682724 0x0068272D ??_C@_08JLBK@Aborting?$AA@ 0x00401760
 
 
 /*
@@ -952,7 +930,7 @@ void Net::close() {
         players_[player].field_8_ = 0;
         players_[player].flags_14_ = 0;
     }
-    jackal_voice_rx_.clear();
+    jackal_voice_rx_.remove_all();
     voice_key_D4_ = 0;
     voice_flags_D8_ = 0;
     queue_e8_.close();
@@ -1058,7 +1036,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54514 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54441 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
@@ -2187,37 +2165,6 @@ uint32_t NetHostChangeSlot;
 uint32_t NetReapBusy;
 // RECOVERY_OBJECT: v2 0x009BE610 0x009BE614 ?NetKeepAliveBusy@@3IA 0x006320E0
 uint32_t NetKeepAliveBusy;
-
-// The voice receiver loses one player's entry: walk from the cursor, unlink,
-// hand the payload to the removal hook, delete it and the node. Inlined by
-// Net::drop_player (0x00632350).
-inline void JackalVoiceRx::remove_id(unsigned long id) {
-    if (head_ != 0) {
-        for (int scanned = 0; scanned < count_; ++scanned) {
-            if (cursor_->id_ == id) {
-                cursor_->next_->previous_ = cursor_->previous_;
-                cursor_->previous_->next_ = cursor_->next_;
-                VoiceReceiverEntry *const entry = cursor_;
-                if (entry == head_) {
-                    head_ = entry->next_;
-                }
-                cursor_ = entry->next_;
-                Sound *payload = entry->payload_;
-                on_remove(payload);
-                delete payload;
-                entry->payload_ = 0;
-                delete entry;
-                --count_;
-                break;
-            }
-            cursor_ = cursor_->next_;
-        }
-        if (count_ == 0) {
-            head_ = 0;
-        }
-        cursor_index_ = count_ - 1;
-    }
-}
 
 /*
 Purpose: The this-8 teardown one StringStruct-shaped container owner runs:
@@ -3446,47 +3393,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55656 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55662 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55668 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55674 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55680 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55686 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55692 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55698 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55704 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55710 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55713 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55719 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55725 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55728 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55734 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55740 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55746 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55749 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55755 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55761 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55767 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55773 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55779 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55785 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55791 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55794 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55800 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55806 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55809 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55815 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55821 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55827 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55833 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55839 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55845 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55851 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55857 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55863 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55869 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55872 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55873 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55565 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55571 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55577 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55583 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55589 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55595 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55601 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55607 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55613 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55619 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55622 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55628 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55634 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55637 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55643 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55649 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55655 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55658 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55664 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55670 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55676 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55682 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55688 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55694 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55700 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55703 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55709 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55715 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55718 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55724 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55730 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55736 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55742 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55748 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55754 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55760 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55766 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55772 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55778 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55781 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55782 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3782,15 +3729,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55953 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55954 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55966 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55967 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55973 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55974 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55976 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55987 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55988 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55862 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55863 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55875 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55876 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55882 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55883 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55885 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55896 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55897 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the
@@ -3927,7 +3874,7 @@ int Net::drop_player(unsigned long key, int reason) {
     // unlink, hand the departing payload to the removal hook, delete it through
     // Sound's own deleting destructor, and free the node through its virtual
     // base - the vbase-adjusted call the image makes.
-    jackal_voice_rx_.remove_id(key);
+    jackal_voice_rx_.remove(key);
 
     if (reason == 0) {
         // 6326F4's stack address is the original first argument, not a fresh
@@ -3983,7 +3930,7 @@ int __cdecl internal_receive(NetThreadInfo *thread_info) {
         size -= 0x0C;
         NetPacketEnvelope *const packet =
             reinterpret_cast<NetPacketEnvelope *>(bytes);
-        JackalVoiceRx &receivers = net->jackal_voice_rx_;
+        ClassList<JackalVoiceRx> &receivers = net->jackal_voice_rx_;
         int index;
         switch (packet->type_flags_ & ~4) {
         case 0x10:
@@ -4025,7 +3972,7 @@ int __cdecl internal_receive(NetThreadInfo *thread_info) {
             if (net->jackal_voice_rx_.seek_id(from)) {
                 // Original rechecks head, then still calls through a null
                 // payload if that recheck fails.
-                VoiceRxAllocation *const voice = receivers.current_entry();
+                JackalVoiceRx *const voice = receivers.current_entry();
                 const int level = voice->get_nbuffers();
                 if ((net->field_6DC_ - 1) * level < 0xC8) {
                     voice->add_buffer(&voice_packet);
@@ -4117,12 +4064,12 @@ int Net::sub_632cc0(char *text, int id, int flag) {
     // +6E9; it remains beyond the declared players_ array at that index.
     on_player_added(players_[index].name_and_tail_, players_[index].field_0_);
     // The virtual notification may have changed the ID (0x632D6E).
-    JackalVoiceRx &receivers = jackal_voice_rx_;
-    receivers.add_player(static_cast<int>(players_[index].field_0_));
+    ClassList<JackalVoiceRx> &receivers = jackal_voice_rx_;
+    receivers.add(static_cast<int>(players_[index].field_0_));
 
-    VoiceRxAllocation *voice;
+    JackalVoiceRx *voice;
     if (receivers.head_ != 0) {
-        voice = receivers.cursor_->payload_;
+        voice = (JackalVoiceRx *)receivers.current_->payload;
     } else {
         voice = 0;
     }
@@ -4308,56 +4255,22 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
 // branch keeps the native partial list mutation; do not roll it back.
 // ORIGINAL: 0x006336D0 sub_6336d0 0x006336D0-0x00633711 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:15fe30a4cf2c220f100140385fe1275979abed0b:src/recovered/006336d0.cpp; historical seed/source provenance (seed path is retired from the current working tree)", "pinned:0x670F48 primary table slot +8 at 0x670F50 selects 0x6336D0", "COFF:net_class.cpp.obj defines ??_GVoiceRxAllocation@@UAEPAXI@Z; primary vtable selects its weak-external spelling", "COFF weak-external mode 2 falls back to the class deleting destructor; retained map confirms linked same-address placement", "owner declaration:src/net_class.h:VoiceRxAllocation : VoiceRx, virtual StringAllocationBase", "strict full-span readback reports 64 emitted bytes versus 65 original bytes; this proposal does not claim exactness", "current-owner:src/net_class.cpp:0x006336D0; the live ORIGINAL marker retains name sub_6336d0, complete spans 0x006336D0-0x00633711, historical byte claim retained=True, historical semantic claim retained=False, and the complete parsed LEVER/TRIED/UNRECOVERABLE/DEFERRED lesson set (0/0/0/0); current binding is source navigation/provenance only, not a new claim or match result"], "reason": "The genuine VoiceRxAllocation virtual-base hierarchy emits this primary-table deleting destructor. Preserve the full 65-byte original identity and historical exact claim; current physical emission is 64 bytes, so byte restoration remains outstanding."}
-// symbol    ??_GVoiceRxAllocation@@UAEPAXI@Z
+// symbol    ??_GJackalVoiceRx@@UAEPAXI@Z
 // ORIGINAL: 0x00633730 sub_633730 0x00633730-0x00633738 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:15fe30a4cf2c220f100140385fe1275979abed0b:src/deleting_thunks.cpp; historical source-adapter mapping is superseded by the current owner; the source file may still exist, but this mapped entry is not the current owner", "pinned:0x670F44 entry zero selects 0x633730", "COFF:net_class.cpp.obj vtable ??_7VoiceRxAllocation@@6BStringAllocationBase@@@ selects exact generated symbol ??_EVoiceRxAllocation@@WFI@AEPAXI@Z", "COFF weak tail ??_EVoiceRxAllocation@@UAEPAXI@Z mode 2 falls back to ??_GVoiceRxAllocation@@UAEPAXI@Z; retained map confirms placement", "strict native reference-aware comparison passes complete original span 0x633730-0x633738", "current-owner:src/net_class.cpp:0x00633730; the live ORIGINAL marker retains name sub_633730, complete spans 0x00633730-0x00633738, historical byte claim retained=False, historical semantic claim retained=False, and the complete parsed LEVER/TRIED/UNRECOVERABLE/DEFERRED lesson set (0/0/0/0); current binding is source navigation/provenance only, not a new claim or match result"], "reason": "The compiler emits this StringAllocationBase virtual-base deleting adjustor from the genuine VoiceRxAllocation hierarchy; the old adapter is removed from product source in this proposal. The full eight-byte original extent/reference comparison passes."}
-// symbol    ??_EVoiceRxAllocation@@WFI@AEPAXI@Z
+// symbol    ??_EJackalVoiceRx@@WFI@AEPAXI@Z
 // ORIGINAL: 0x00633720 j_VoiceRx__VoiceRx_dt 0x00633720-0x00633725 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x006336D3 in the 0x006336D0 deleting-destructor body is the mapped sole direct call of the five-byte 0x00633720 tail entry", "pinned:0x00633720 transfers to the separately catalogued VoiceRx destruction body at 0x004C8A50", "source:src/net_class.h declares VoiceRxAllocation as a VoiceRx-derived owner with compiler-generated complete destruction", "source:src/net_class.cpp owns the VoiceRxAllocation allocation/deletion lifetime; no free-function thunk is added", "source:src/voice.cpp owns VoiceRx::~VoiceRx and its Sound-base cleanup"], "reason": "The original five-byte entry is a generated complete-destructor tail, not independent cleanup logic. Map its identity to the genuine VoiceRxAllocation complete destructor while retaining the original span and exactness obligation."}
-// symbol    ??1VoiceRxAllocation@@UAE@XZ
+// symbol    ??1JackalVoiceRx@@UAE@XZ
 // LEVER: "return foo();" tail call - matching nullary cdecl signatures let the call fold into the original's bare 5-byte jmp
 
 // ORIGINAL: 0x00633180 sub_633180 0x00633180-0x006336C2;0x006637B0-0x0066386E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00633180.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // TRIED: __stdcall(int) free function per the literal contract - ecx is read as an object throughout and only one dword is popped (ret 4), so recast as a __thiscall member (VoiceRxOwner::method) taking the real stack int; body transcribes the two heap/mem_get alloc-retry blocks (0x1c node, 0x60 VoiceRx) and list splice, but does not reproduce the original's SEH prologue (no local objects requiring an unwind frame here).
-// symbol    ?add_player@JackalVoiceRx@@QAEHH@Z
-// WORKAROUND(inline): the payload's fallback placement argument is a value,
-// not an lvalue: both cleanups at 0x006637DE/0x00663837 push the owner the
-// body spilled (0x00633344), where `new(allocation_owner_)` re-reads the
-// virtual base in the funclet. The original's spelling is not known.
-static inline Heap *voice_owner(JackalVoiceRx *list) { return list->allocation_owner_; }
-int JackalVoiceRx::add_player(int player_id) {
-    Heap *const entry_allocator = entries_heap_;
-    if (count_ == 0) {
-        head_ = entry_allocator ? new(entry_allocator) VoiceReceiverEntry
-                              : new(allocation_owner_) VoiceReceiverEntry;
-        if (head_ == 0) return 4;
-        head_->id_ = player_id;
-        head_->next_ = head_;
-        head_->previous_ = head_;
-        if (entries_heap_) head_->payload_ = new(entries_heap_) VoiceRxAllocation;
-        else head_->payload_ = new(voice_owner(this)) VoiceRxAllocation;
-        if (head_->payload_ == 0) return 4;
-        on_insert(head_->payload_);
-        cursor_ = head_;
-    } else {
-        head_->previous_->next_ = entry_allocator ? new(entry_allocator) VoiceReceiverEntry
-                                                : new(allocation_owner_) VoiceReceiverEntry;
-        if (head_->previous_->next_ == 0) return 4;
-        head_->previous_->next_->previous_ = head_->previous_;
-        head_->previous_->next_->next_ = head_;
-        head_->previous_ = head_->previous_->next_;
-        cursor_ = head_->previous_;
-        cursor_->id_ = player_id;
-        if (entries_heap_) cursor_->payload_ = new(entries_heap_) VoiceRxAllocation;
-        else cursor_->payload_ = new(voice_owner(this)) VoiceRxAllocation;
-        if (cursor_->payload_ == 0) return 4;
-        on_insert(cursor_->payload_);
-    }
-    cursor_index_ = count_;
-    ++count_;
-    return 0;
-}
+// symbol    ?add@?$ClassList@VJackalVoiceRx@@@@QAEHH@Z
+// body src/jackal/stringstruct_inline.h
+// The Mac's ClassList<JackalVoiceRx>::add(int): the template body,
+// instantiated here by Net::sub_632cc0's call.
 
 static void __cdecl net_receive_thread(void *argument);
 
@@ -4410,8 +4323,8 @@ void Net::on_host_changed() { }
 // RECOVERY_GENERATED: v1 vtable 0x006693D0 ? ??_7ServiceProviderList@@6BStringAllocationBase@@@ 0x00401660
 // RECOVERY_GENERATED: v1 vtable 0x0066EB20 ? ??_7ServiceList@@6BServiceProviderList@@@ 0x004E3730
 // RECOVERY_GENERATED: v1 vtable 0x0066EB1C ? ??_7ServiceList@@6BStringAllocationBase@@@ 0x004E3730
-// RECOVERY_GENERATED: v1 vbtable 0x00670DCC ? ??_8JackalVoiceRx@@7B@ 0x0062D6A0
-// RECOVERY_GENERATED: v1 vtable 0x0066EAFC ? ??_7JackalVoiceRx@@6B0@@ 0x0062D6A0
-// RECOVERY_GENERATED: v1 vtable 0x0066EAF8 ? ??_7JackalVoiceRx@@6BStringAllocationBase@@@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vbtable 0x00670DCC ? ??_8?$ClassList@VJackalVoiceRx@@@@7B@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vtable 0x0066EAFC ? ??_7?$ClassList@VJackalVoiceRx@@@@6B0@@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vtable 0x0066EAF8 ? ??_7?$ClassList@VJackalVoiceRx@@@@6BStringAllocationBase@@@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vbtable 0x00669430 ? ??_8SessionStruct@@7B@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vtable 0x0066942C ? ??_7SessionStruct@@6B@ 0x0062D6A0

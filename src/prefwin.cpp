@@ -50,6 +50,22 @@ void PrefWinTopPad16();
 void PrefWinTopPad17();
 void PrefWinTopPad18();
 void PrefWinTopPad19();
+void PrefWinTopPad20();
+void PrefWinTopPad21();
+void PrefWinTopPad22();
+void PrefWinTopPad23();
+void PrefWinTopPad24();
+void PrefWinTopPad25();
+void PrefWinTopPad26();
+void PrefWinTopPad27();
+void PrefWinTopPad28();
+void PrefWinTopPad29();
+void PrefWinTopPad30();
+void PrefWinTopPad31();
+void PrefWinTopPad32();
+void PrefWinTopPad33();
+void PrefWinTopPad34();
+void PrefWinTopPad35();
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "prefwin.h"
@@ -1220,17 +1236,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55915 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55937 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55916 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55938 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55917 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55939 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55919 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55941 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1387,13 +1403,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55938 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55960 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55939 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55961 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55940 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55962 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55941 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55963 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     field_A5C_ = 0;
   }

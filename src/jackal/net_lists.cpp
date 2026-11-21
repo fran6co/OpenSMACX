@@ -15,8 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(decl): same declaration context as src/jackal/net_class.cpp.
-#define NET_CLASS_VOICE_NODE_NEW
 #include "stdafx.h"
 #include "alphanet.h"
 #include "stringstruct.h"

@@ -19,6 +19,24 @@
 // symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
 // HEADER-PADS: function VehicleRenderTopPad
 void VehicleRenderTopPad0();
+void VehicleRenderTopPad1();
+void VehicleRenderTopPad2();
+void VehicleRenderTopPad3();
+void VehicleRenderTopPad4();
+void VehicleRenderTopPad5();
+void VehicleRenderTopPad6();
+void VehicleRenderTopPad7();
+void VehicleRenderTopPad8();
+void VehicleRenderTopPad9();
+void VehicleRenderTopPad10();
+void VehicleRenderTopPad11();
+void VehicleRenderTopPad12();
+void VehicleRenderTopPad13();
+void VehicleRenderTopPad14();
+void VehicleRenderTopPad15();
+void VehicleRenderTopPad16();
+void VehicleRenderTopPad17();
+void VehicleRenderTopPad18();
 #include "stdafx.h"
 // WORKAROUND(decl): vehdraw_construct_armor 0x004C3090 ties on how many declarations precede
 // caviar.h's (pads here or before stdafx.h move it; pads after the last
