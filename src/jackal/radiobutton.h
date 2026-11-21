@@ -31,6 +31,9 @@ class RadioButton : public virtual GraphicWin, public virtual Dialog {
   // Chosen current lifetime owners; these names do not prove original class names.
   static Sprite shared_sprite1_;
   static Sprite shared_sprite2_;
+  // jackal_close's class teardown of the two shared sprites (Mac
+  // RadioButton::close_class).
+  static void close_class();
 
   // Seed identity: ?draw_item@RadioButton@@QAEXHH@Z at 0x0060D750.
   // The second explicit argument is both the selected-state value and the

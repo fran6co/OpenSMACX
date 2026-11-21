@@ -41,7 +41,7 @@ class SoundDeviceBase {
  public:
   virtual int create_device(unsigned long) = 0;                         // 0
   virtual int delete_device() = 0;                                      // 1
-  virtual void unk_slot2() = 0;                                        // 2
+  virtual void timer_unhook() = 0;                                        // 2
   virtual int init(void *, unsigned long) = 0;                          // 3
   virtual int release() = 0;                                            // 4
   virtual int get_ndevices() = 0;                                       // 5
@@ -55,10 +55,11 @@ class SoundDeviceBase {
   virtual void update_sound() = 0;                                      // 13
   virtual void set_rate(unsigned int) = 0;                              // 14
   virtual int get_rate() = 0;                                           // 15
-  // ABI-only provisional names. Pinned shared targets establish thiscall
-  // cleanup/return shapes, not nominal source names or signedness.
-  virtual void unknown_operation16(int) = 0;                             // 16: ret 4
-  virtual int unknown_query17() = 0;                                     // 17: zero, no stack args
+  // Slots 2/16/17 and each device's reset_time_past carry the Mac Alien
+  // Crossfire build's names (same slot order in all three device tables).
+  // Pinned shared targets establish the thiscall shapes, not signedness.
+  virtual void add_to_time_past(int) = 0;                                // 16: ret 4
+  virtual int get_time_past() = 0;                                       // 17: zero, no stack args
   virtual void suspend() = 0;                                           // 18
   virtual void restart() = 0;                                           // 19
   SoundDeviceBase();
@@ -81,7 +82,7 @@ class Midi_Device : public SoundDeviceBase {
  public:
   virtual int create_device(unsigned long a1);
   virtual int delete_device();
-  virtual void unk_slot2();
+  virtual void timer_unhook();
   virtual int init(void *window, unsigned long backends);
   virtual int release();
   virtual int get_ndevices();
@@ -95,13 +96,13 @@ class Midi_Device : public SoundDeviceBase {
   virtual void update_sound();
   virtual void set_rate(unsigned int rate);
   virtual int get_rate();
-  virtual void unknown_operation16(int);
-  virtual int unknown_query17();
+  virtual void add_to_time_past(int);
+  virtual int get_time_past();
   virtual void suspend();
   virtual void restart();
   Midi_Device();
   ~Midi_Device();
-  virtual void unknown_operation20();
+  virtual void reset_time_past();
   virtual int enable();
   virtual int disable();
   virtual int is_disabled();
@@ -113,7 +114,7 @@ class Wave_In_Device : public SoundDeviceBase {
  public:
   virtual int create_device(unsigned long a1);
   virtual int delete_device();
-  virtual void unk_slot2();
+  virtual void timer_unhook();
   virtual int init(void *window, unsigned long backends);
   virtual int release();
   virtual int get_ndevices();
@@ -127,14 +128,14 @@ class Wave_In_Device : public SoundDeviceBase {
   virtual void update_sound();
   virtual void set_rate(unsigned int);
   virtual int get_rate();
-  virtual void unknown_operation16(int);
-  virtual int unknown_query17();
+  virtual void add_to_time_past(int);
+  virtual int get_time_past();
   virtual void suspend();
   virtual void restart();
   Wave_In_Device();
   ~Wave_In_Device();
   virtual int get_caps(unsigned int a1);
-  virtual void unknown_operation21();
+  virtual void reset_time_past();
   virtual int start_record();
   virtual int end_record();
   virtual int set_codec(unsigned long codec);

@@ -138,7 +138,6 @@ BaseButton::~BaseButton() {
     close();
 }
 
-void __cdecl base_button_timer_callback(int stage, void *context);
 
 /*
 Purpose: Close the GraphicWin base, reset BaseButton-owned state from the
@@ -601,13 +600,13 @@ void BaseButton::on_left_down(int, int) {
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         // Both group paths notify the parent in the original.
         if (group_) {
-            win_parent_->vslot_43(static_cast<int>(field_A78_));
+            win_parent_->on_button_down(static_cast<int>(field_A78_));
         } else {
-            win_parent_->vslot_43(static_cast<int>(field_A78_));
+            win_parent_->on_button_down(static_cast<int>(field_A78_));
         }
         redraw();
         if (field_A44_ != 0xFFFFFFFFU) {
-            time2_.pulse(base_button_timer_callback, 1, this, field_A44_, 5);
+            time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
         }
         return;
     }
@@ -622,12 +621,12 @@ void BaseButton::on_left_down(int, int) {
         if (group_) {
             if (win_parent_->on_button_pressed(static_cast<int>(field_A78_)) != 0 &&
                 field_A44_ != 0xFFFFFFFFU) {
-                time2_.pulse(base_button_timer_callback, 1, this, field_A44_, 5);
+                time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
             }
         } else {
             if (win_parent_->on_button_pressed(static_cast<int>(field_A78_)) != 0 &&
                 field_A44_ != 0xFFFFFFFFU) {
-                time2_.pulse(base_button_timer_callback, 1, this, field_A44_, 5);
+                time2_.pulse(timer_callback_daemon, 1, this, field_A44_, 5);
             }
         }
     }
@@ -673,9 +672,9 @@ void BaseButton::on_left_up(int, int) {
             owner->play();
         }
         if (group_) {
-            win_parent_->vslot_42(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(field_A78_));
         } else {
-            win_parent_->vslot_42(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(field_A78_));
         }
         redraw();
     }
@@ -782,9 +781,9 @@ void BaseButton::on_mouse_move(int x, int y) {
         Sound *const owner = sound_parent->legacy_sound_29();
         if (owner != 0 && owner->is_playing() == 0) owner->play();
         if (group_) {
-            win_parent_->vslot_42(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(field_A78_));
         } else {
-            win_parent_->vslot_42(static_cast<int>(field_A78_));
+            win_parent_->on_button_up(static_cast<int>(field_A78_));
         }
         redraw();
         return;
@@ -796,16 +795,16 @@ void BaseButton::on_mouse_move(int x, int y) {
             }
         } else {
             if (field_A44_ != 0xFFFFFFFFU) {
-                time2_.start(base_button_timer_callback, 1, this, field_A44_, 5);
+                time2_.start(timer_callback_daemon, 1, this, field_A44_, 5);
             }
             Win *const sound_parent = win_parent_;
             field_A9C_ = 1;
             Sound *const owner = sound_parent->legacy_sound_30();
             if (owner != 0 && owner->is_playing() == 0) owner->play();
             if (group_) {
-                win_parent_->vslot_43(static_cast<int>(field_A78_));
+                win_parent_->on_button_down(static_cast<int>(field_A78_));
             } else {
-                win_parent_->vslot_43(static_cast<int>(field_A78_));
+                win_parent_->on_button_down(static_cast<int>(field_A78_));
             }
             redraw();
         }
@@ -897,7 +896,7 @@ void BaseButton::on_dialog_focus(int) {
 
 /*
 // ORIGINAL: 0x00607B10 ?timer_callback_daemon@BaseButton@@QAAXHH@Z 0x00607B10-0x00607B23 BYTE_EXACT
-// symbol    ?base_button_timer_callback@@YAXHPAX@Z
+// symbol    ?timer_callback_daemon@BaseButton@@SAXHPAX@Z
 // size      19 bytes
 // prototype 
 // callers   0   call targets   1
@@ -907,7 +906,7 @@ void BaseButton::on_dialog_focus(int) {
 Status: Complete
 */
 // The context is borrowed from the owning button's live timer registration.
-void __cdecl base_button_timer_callback(int stage, void *context) {
+void __cdecl BaseButton::timer_callback_daemon(int stage, void *context) {
     if (context) {
         static_cast<BaseButton *>(context)->timer_callback(stage);
     }
@@ -941,7 +940,7 @@ void BaseButton::timer_callback(int stage) {
     } else if (stage == 1) {
         const uint32_t interval = field_A48_ > 0
                                       ? field_A48_ : field_A44_;
-        time2_.start(base_button_timer_callback, 2, this, interval, 5);
+        time2_.start(timer_callback_daemon, 2, this, interval, 5);
     } else {
         on_left_down(0, 0);
     }

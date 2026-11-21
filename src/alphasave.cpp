@@ -42,13 +42,14 @@ extern BoxSpriteParams InterfaceStandardPopupBoxStyle;
 AlphaSave *ActiveAlphaSave = 0;
 
 // ORIGINAL: 0x004072D0 ?filebox_draw@AlphaSave@@QAAXPAUGraphicWin@@HHHHH@Z 0x004072D0-0x00407348 BYTE_EXACT
-// symbol    ?alpha_save_filebox_draw@@YAXPAVGraphicWin@@HHHHH@Z
-// The catalogue's member spelling would push a seventh, unused receiver.
+// symbol    ?filebox_draw@AlphaSave@@SAXPAVGraphicWin@@HHHHH@Z
+// Static: the catalogue's nonstatic member spelling would push a seventh,
+// unused receiver.
 // The selected row lives in CurrentListBoxDraw's Dialog virtual base.
 // Two tile calls differing only in the mask: VC6 hoists their shared pushes
 // and branches just before the first argument, as the image does.
-void __cdecl alpha_save_filebox_draw(GraphicWin *window, int item_kind,
-                                    int item_id, int x, int y, int height) {
+void __cdecl AlphaSave::filebox_draw(GraphicWin *window, int item_kind,
+                                     int item_id, int x, int y, int height) {
     if (CurrentListBoxDraw == 0 || ActiveAlphaSave == 0) {
         return;
     }
@@ -140,7 +141,7 @@ void AlphaSave::init() {
     file_win_.list_box_.field_48_ = 0x16;
     file_win_.list_box_.set_field_4C(1);
     file_win_.list_box_.field_B4_ = 0;
-    file_win_.list_box_.set_draw_callback(alpha_save_filebox_draw);
+    file_win_.list_box_.set_draw_callback(filebox_draw);
     file_win_.list_box_.reset_report_selection();
     file_win_.list_box_.clear_style_bits(4);
     file_win_.list_box_.redraw();

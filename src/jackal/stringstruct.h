@@ -443,6 +443,13 @@ class StringList : public ClassList<StringStruct> {
   // Provisional name: 0x005E3630 returns the current StringList text.
   // Its original Buffer callers pass this list in ECX and consume a char*.
   char *current_text();
+  // The current entry's field_8_, or zero with no head: the Mac's
+  // StringList::current_flags, which CheckBox/RadioButton::draw_item call
+  // (the image expands it twice per max() there).
+  int current_flags() {
+    return head_ != 0
+        ? static_cast<int>(current_->string_payload()->field_8_) : 0;
+  }
   // Provisional name: advance the cursor and return the new entry's text.
   // The image expands it whole (head_ read once, the null-payload
   // `xor eax,eax; mov eax,[eax+4]` arm) in EditGroup's label walks and

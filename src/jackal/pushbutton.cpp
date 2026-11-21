@@ -118,8 +118,8 @@ void PushButton::close() {
 // symbol    ?on_redraw@PushButton@@UAEXXZ
 // TRIED: transcribed from Ghidra's decompile, fixing a real structural miss on the first pass - the sprite/tile draw block (0xac8!=0 branch) nests on `*(self+0xa9c)==0`, selecting between TWO parallel 9-draw sets (0xac8.. vs 0xaec..) that share one closing `tile()` call after the if/else, not one flat sequence. `this`-null guards (`-(uint)(this!=0)&buf`) are dropped in favour of `buf` directly - a member fn's `this` is never null, and the brief warns the ternary form of this idiom gets optimized away anyway. Frameless build compiles and matches through instr #2 (mov vs push) - not chased further, large member function with many null-guarded draws, landed for coverage.
 void PushButton::on_redraw() {
-    WinCallbackWindow = parent_window();
-    if (HandleMain == 0 || parent_window() == 0) return;
+    WinCallbackWindow = get_parent();
+    if (HandleMain == 0 || get_parent() == 0) return;
 
     sync_to_palette(PaletteActive);
     RECT rectangle = *buffer_working_rect();
@@ -251,7 +251,7 @@ void PushButton::on_redraw() {
             // WORKAROUND(decl): the image tests `not ecx; test ch,0x10` on the
             // parent's flags (0x0062C6D7), the form of `~iFlags_ & 0x1000`; Win
             // has no accessor for it and iFlags_ is protected.
-            if ((~parent_window()->has_dialog_focus_flag() & 0x1000) &&
+            if ((~get_parent()->has_dialog_focus_flag() & 0x1000) &&
                 is_dialog_focus() != 0) {
                 box(&rectangle, static_cast<int>(field_A94_),
                             static_cast<int>(field_A94_));

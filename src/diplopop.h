@@ -44,6 +44,10 @@
 // RECOVERY_GENERATED: v1 vtable 0x0066B470 ? ??_7DiploPop@@6BBuffer@@@ 0x0043EFF0
 class DiploPop : public GraphicWin, public SubInterface {
  public:
+  // Time invokes these as plain cdecl callbacks with a borrowed owner
+  // context (Mac DiploPop::timer_callback_daemon / timer_callback_daemon2).
+  static void __cdecl timer_callback_daemon(int unused, void *context);
+  static void __cdecl timer_callback_daemon2(int unused, void *context);
   // 0x004406D0. `poll` is the Win32 modal-pump callback Win::set_modal stores.
   int set_modal(int flag, int (__cdecl *poll)(), Win *owner);
   // 0x004406F0
@@ -155,6 +159,3 @@ static_assert(sizeof(DiploPop) == 0x433C,
 
 extern DiploPop DiplomacyPopup;
 
-// Time invokes these as plain cdecl callbacks with a borrowed owner context.
-void __cdecl diplo_bioscan_timer_callback(int unused, void *context);
-void __cdecl diplo_portrait_timer_callback(int unused, void *context);

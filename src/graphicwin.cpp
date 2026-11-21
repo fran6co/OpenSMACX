@@ -19,16 +19,16 @@
 #include "graphicwin.h"
 
 // Application-region copy of a JACKAL.LIB class member. The image places
-// GraphicWin::get_graphic_win at 0x004042B0 among the early game objects,
+// GraphicWin::is_graphicwin at 0x004042B0 among the early game objects,
 // not in GraphicWin's library member (src/jackal/graphicwin.cpp,
 // 0x005D4CF0..). The original was a header-inline COMDAT. It stays out of
 // line in this application unit until the header form is restored.
 
 // ORIGINAL: 0x004042B0 sub_4042b0 0x004042B0-0x004042B3 FILE BYTE_EXACT
-// symbol    ?get_graphic_win@GraphicWin@@UAEPAV1@XZ
+// symbol    ?is_graphicwin@GraphicWin@@UAEPAV1@XZ
 // Win slot 61 and Buffer slot 1 identify the GraphicWin owning the surface.
 // The original self-query is shared by derived windows.
-GraphicWin *GraphicWin::get_graphic_win() {
+GraphicWin *GraphicWin::is_graphicwin() {
     return this;
 }
 

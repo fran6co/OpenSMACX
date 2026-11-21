@@ -94,8 +94,8 @@ int NewTechWin::on_link_clicked(int, char *link) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00483920 ?info@NewTechWin@@QAAXPAD@Z 0x00483920-0x00483950 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original callback reads686964 and addresses811E40+2DA4+index*2BA0; exec484434 publishes the index before help dispatch"], "reason": "Genuine cdecl callback appends text to the current embedded technology box in the source-owned NewTech singleton."}
-// symbol    ?newtech_info@@YAXPAD@Z
-static void __cdecl newtech_info(char *text) {
+// symbol    ?info@NewTechWin@@SAXPAD@Z
+void __cdecl NewTechWin::info(char *text) {
     NewTechWindow.stringBoxes_[CurrentTechnologyBoxIndex].add_special(text);
 }
 
@@ -311,7 +311,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG56488 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG56494 0x00483EB0
         strcat(StringTemp, "TECH");
         _itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
@@ -320,12 +320,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG56491 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG56497 0x00483EB0
         strcat(StringTemp, "TECH");
         _itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG56493 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG56499 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:
@@ -437,7 +437,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
                              find_font(0xe, IsMultiplayerNet != 0 ? 2 : 3));
         box.Buffer::set_text_color(0xe1, -1, 1, 1);
         CurrentTechnologyBoxIndex = box_index;
-        help_tech_info(newtech_info, static_cast<int>(field_B24_),
+        help_tech_info(info, static_cast<int>(field_B24_),
                        ConsoleGlobal.faction_id_, box_index);
         box.show(0);
     }

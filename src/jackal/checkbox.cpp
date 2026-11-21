@@ -507,15 +507,6 @@ int CheckBox::calculate_dimensions() {
     return 0;
 }
 
-// WORKAROUND(decl): draw_item (0x60F030) reloads this count before each
-// text_line_height call inside max(), the shape of an inline StringStruct
-// accessor expanded twice per max() (RadioButton::draw_item has the same
-// pair). The accessor's original name and header are unknown.
-static inline int current_lines(ClassList<StringStruct> &items) {
-    return items.head_ != 0
-        ? static_cast<int>(items.current_->string_payload()->field_8_) : 0;
-}
-
 static inline char *current_text(ClassList<StringStruct> &items) {
     return items.head_ != 0 ? items.current_->string_payload()->text : 0;
 }
@@ -546,7 +537,7 @@ void CheckBox::draw_item(int position, int state, int) {
             static_cast<int>(items.current_entry()->field_8_) > 1) != 0) {
             extra_height += max(Dialog::field_68_,
                                 Buffer::text_line_height() *
-                                    current_lines(Dialog::item_list_))
+                                    Dialog::item_list_.current_flags())
                           - Dialog::field_68_;
         }
     }
@@ -564,7 +555,7 @@ void CheckBox::draw_item(int position, int state, int) {
 
     const int item_height = max(Dialog::field_68_,
                                 Buffer::text_line_height() *
-                                    current_lines(Dialog::item_list_));
+                                    Dialog::item_list_.current_flags());
 
     RECT area;
     area.left = x;
@@ -598,7 +589,7 @@ void CheckBox::draw_item(int position, int state, int) {
 
     area.top += Buffer::fonts_[0]->descent_;
     area.left += Dialog::field_34_;
-    if (current_lines(Dialog::item_list_) == 1) {
+    if (Dialog::item_list_.current_flags() == 1) {
         char *separator = strchr(current_text(Dialog::item_list_), '|');
         if (separator == 0) {
             Buffer::write_l(current_text(Dialog::item_list_), &area);
@@ -943,7 +934,7 @@ Purpose: ?close_class@CheckBox@@QAAXXZ - run 2 (ORIGINAL(s)->*teardown)() on fix
          unguarded. The last is a tail jump in the original, so its
          return goes straight to this function's caller.
 // ORIGINAL: 0x0060FD60 ?close_class@CheckBox@@QAAXXZ 0x0060FD60-0x0060FD74 BYTE_EXACT
-// symbol    ?teardown_0060fd60@@YAXXZ
+// symbol    ?close_class@CheckBox@@SAXXZ
 // size      20 bytes
 // prototype 
 // callers   1   call targets   1
@@ -953,7 +944,7 @@ Purpose: ?close_class@CheckBox@@QAAXXZ - run 2 (ORIGINAL(s)->*teardown)() on fix
 Return Value: n/a
 Status: Complete
 */
-void __cdecl teardown_0060fd60() {
+void CheckBox::close_class() {
     CheckBox::shared_sprite1_.close();
     CheckBox::shared_sprite2_.close();
 }
@@ -1036,4 +1027,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42807 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42809 0x0060FC60

@@ -47,17 +47,20 @@ class NewTechWin : public GraphicWin {
   ~NewTechWin();
 #endif
   virtual int on_link_clicked(int id, char *link);
+  // help_tech_info's cdecl text callback (Mac NewTechWin::info): static, it
+  // appends to the current technology box of the NewTechWindow singleton.
+  static void __cdecl info(char *text);
   virtual void on_redraw();  // original vtable slot 12, 0x00483950
   void on_left_click(int a1, int a2) override;
   virtual void on_button_clicked(int button_id);
   void on_group_clicked(int, int) override;
   int on_key_click(int a, int b);
-  // WORKAROUND(decl): three undefined declarations keep NewTechWin's member
-  // count at its value before field_A14_..field_A20_ became one RECT
-  // (guide 2.5, "member count counts declarations").
+  // WORKAROUND(decl): these undefined declarations (with info above, once
+  // a third stand-in) keep NewTechWin's member count at its value before
+  // field_A14_..field_A20_ became one RECT (guide 2.5, "member count counts
+  // declarations").
   void decl_count_stand_in_1();
   void decl_count_stand_in_2();
-  void decl_count_stand_in_3();
 
   // Original exec uses these rectangle words and technology/faction IDs.
   // Lifecycle accesses establish the embedded arrays and final object end.

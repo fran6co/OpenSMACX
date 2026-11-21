@@ -21,22 +21,25 @@
 #include <cstring>
 #include <new>
 
-// Provisional behavioral name for the original base published at 0x0066E444.
+// The original base published at 0x0066E444. The Mac Alien Crossfire build
+// names it Patch (Patch::Patch, ~Patch, set_fade(unsigned long) and
+// set_fade_in at slots 0/1 of every Sound-family table), as does the image
+// catalogue's ??0Patch@@QAE@XZ for its constructor at 0x004C8410.
 // Sound construction initializes this prefix before installing its own table;
 // destruction and the shared unwind cleanup restore the same two-slot table.
 // Both original slots select 0x004482F0. That method reaches fade_38_, while
 // Sound's first additional field is device_ at 0x3C.
-class SoundFadeState {
+class Patch {
  public:
-  SoundFadeState();
+  Patch();
   virtual int set_fade(unsigned long interval);           // root slot 0
-  virtual int set_fade_interval(unsigned long interval);  // root slot 1
+  virtual int set_fade_in(unsigned long interval);        // root slot 1
 
  protected:
   // Nonvirtual: the original root table has no deleting-destructor slot.
   // This real destructor lets the compiler own the final base-table store
   // and the derived constructor's exception cleanup.
-  ~SoundFadeState() {}
+  ~Patch() {}
 
   uint32_t volume_;       // 0x04
   int32_t pan_8_;         // 0x08
@@ -46,19 +49,19 @@ class SoundFadeState {
   uint32_t fade_38_;      // 0x38, remembered nonzero fade interval
 };
 
-// RECOVERY_MEMBER: v1 SoundFadeState volume_ 0x04 0x004C6080
-// RECOVERY_MEMBER: v1 SoundFadeState pan_8_ 0x08 0x004C6080
-// RECOVERY_MEMBER: v1 SoundFadeState state_C_ 0x0C 0x004C6080
-// RECOVERY_MEMBER: v1 SoundFadeState loop_flag_30_ 0x30 0x004C6080
-// RECOVERY_MEMBER: v1 SoundFadeState delay_ 0x34 0x004C6560
-// RECOVERY_MEMBER: v1 SoundFadeState fade_38_ 0x38 0x004482F0
-static_assert(sizeof(SoundFadeState) == 0x3C, "Sound fade prefix extent");
+// RECOVERY_MEMBER: v1 Patch volume_ 0x04 0x004C6080
+// RECOVERY_MEMBER: v1 Patch pan_8_ 0x08 0x004C6080
+// RECOVERY_MEMBER: v1 Patch state_C_ 0x0C 0x004C6080
+// RECOVERY_MEMBER: v1 Patch loop_flag_30_ 0x30 0x004C6080
+// RECOVERY_MEMBER: v1 Patch delay_ 0x34 0x004C6560
+// RECOVERY_MEMBER: v1 Patch fade_38_ 0x38 0x004482F0
+static_assert(sizeof(Patch) == 0x3C, "Sound fade prefix extent");
 
 // Sound owns the common 0x54-byte state inherited by the audio classes.
 // The compiler owns its primary virtual table; incomplete method contracts
 // below remain recovery obligations, not an opaque substitute for that table.
-// RECOVERY_BASE: v1 Sound SoundFadeState 0x00 0x004C6080
-class Sound : public SoundFadeState {
+// RECOVERY_BASE: v1 Sound Patch 0x00 0x004C6080
+class Sound : public Patch {
   friend int __cdecl release_sound();
   // Both consumers rethread these common links in the original: Wave's
   // destruction and Wave_Device::select (0x004C5030). Friendship is this
@@ -72,7 +75,7 @@ class Sound : public SoundFadeState {
   // longer carries a hand-rolled table. Slots 15, 27 and 28 remain pure
   // here and are supplied by real derived owners.
   virtual int set_fade(unsigned long fade);        // slot 0 (0x4C6580)
-  // Slot 1 is inherited from SoundFadeState (0x4482F0).
+  // Slot 1 is inherited from Patch (0x4482F0).
   virtual ~Sound();                                // slot 2 (0x4C92D0 ??_GSound)
   virtual int UNK1(int a1);                        // slot 3 (0x4C6430)
   virtual int load(const char *fname);             // slot 4 (0x4C6280)
@@ -97,7 +100,7 @@ class Sound : public SoundFadeState {
   virtual int set_fade_in(unsigned int fade_in);   // slot 21 (0x4C65B0)
   virtual int is_looping();                        // slot 22 (0x4C6690)
   virtual int is_playing();                        // slot 23 (0x4C64C0)
-  virtual int unk_slot24();                        // slot 24 (0x448380)
+  virtual int is_loaded();                        // slot 24 (0x448380)
   virtual Sound *get_next();                       // slot 25 (0x448310)
   virtual Sound *get_prev();                       // slot 26 (0x448320)
   // Pure in the original base; Wave/Effect select 0x004C6F20, whose
@@ -270,7 +273,7 @@ int __cdecl unload_active_sound_chain();
 extern int WaveDeviceReleaseGuard;
 inline Sound::~Sound() {
     // The original closes with the root table at 0x004C61C1 and has an
-    // exception cleanup at 0x004C8450. SoundFadeState owns both lifetime
+    // exception cleanup at 0x004C8450. Patch owns both lifetime
     // effects; do not install a table by hand or flatten this base to alter
     // the destructor's code shape. Remaining hooks/chain globals still need
     // independent recovery before the whole sound lifetime is accepted.

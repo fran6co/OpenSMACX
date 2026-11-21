@@ -287,17 +287,17 @@ void ListBox::set_selected_pos(int position, int notify) {
             selection_callback_(Dialog::get_selected_id());
         }
         if (notify != 0) {
-            Win *parent = parent_window();
+            Win *parent = get_parent();
             if (parent != 0) {
                 parent->on_selected(Dialog::pos_to_id(position));
             }
 
-            parent = parent_window();
+            parent = get_parent();
             if (parent != 0) {
                 parent->on_selected(Dialog::pos_to_id(position), 0);
             }
 
-            parent = parent_window();
+            parent = get_parent();
             if (parent != 0) {
                 Sound *child = parent->legacy_sound_36();
                 if (child != 0 && child->is_playing() == 0) {
@@ -699,7 +699,7 @@ static inline char *listbox_current_text(ClassList<StringStruct> *list) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060aa60.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // symbol    ?on_left_down@ListBox@@UAEXHH@Z
 void ListBox::on_left_down(int x, int y) {
-    WinCallbackWindow = parent_window();
+    WinCallbackWindow = get_parent();
     if (Dialog::item_list_.entry_count_ == 0) return;
     y -= Dialog::field_38_;
     if (y < 0) return;
@@ -780,8 +780,8 @@ void ListBox::on_left_down(int x, int y) {
         }
     }
     set_selected_pos(clicked, 1);
-    if ((Dialog::field_20_ & 4) != 0 && parent_window() != 0) {
-        parent_window()->on_button_clicked(-1);
+    if ((Dialog::field_20_ & 4) != 0 && get_parent() != 0) {
+        get_parent()->on_button_clicked(-1);
     }
 }
 
@@ -800,7 +800,7 @@ void ListBox::on_left_down(int x, int y) {
 // symbol    ?on_key_down@ListBox@@UAEHH@Z
 int ListBox::on_key_down(int key) {
     const int count = Dialog::item_list_.entry_count_;
-    WinCallbackWindow = parent_window();
+    WinCallbackWindow = get_parent();
     // Columns needed for every entry: the row count rounded up.
     int columns_needed = count / Dialog::row_count_;
     if (Dialog::row_count_ * columns_needed < count) {
@@ -931,11 +931,11 @@ int ListBox::on_key_down(int key) {
     if (selection_callback_ != 0) {
         selection_callback_(Dialog::get_selected_id());
     }
-    Win *parent = parent_window();
+    Win *parent = get_parent();
     if (parent != 0) {
         parent->on_selected(Dialog::get_selected_id());
     }
-    parent = parent_window();
+    parent = get_parent();
     if (parent != 0) {
         Sound *child = parent->legacy_sound_36();
         if (child != 0 && child->is_playing() == 0) {
@@ -1094,7 +1094,7 @@ void ListBox::draw_item(int index) {
     // 60BAFC resolves the row ID before parent callbacks and retains it.
     const int item_id = Dialog::pos_to_id(index);
     if (callback_result == 0) {
-        Win *const parent = Win::parent_window();
+        Win *const parent = Win::get_parent();
         if (parent != 0) {
             int state;
             if (selected != 0) {
@@ -1108,7 +1108,7 @@ void ListBox::draw_item(int index) {
             if (callback_result == 0) {
                 GraphicWin *live_parent;
                 if ((iFlags_ & 0x80000) != 0
-                    && (live_parent = static_cast<GraphicWin *>(Win::parent_window())) != 0) {
+                    && (live_parent = static_cast<GraphicWin *>(Win::get_parent())) != 0) {
                     live_parent->copy(this, Dialog::window_x_, Dialog::window_y_, 0, 0,
                                       Buffer::pixel_width(), Buffer::pixel_height());
                 } else {
@@ -1297,14 +1297,14 @@ void ListBox::UNK1(int direction) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060c350.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // symbol    ?on_redraw@ListBox@@UAEXXZ
 void ListBox::on_redraw() {
-    Win *parent = parent_window();
+    Win *parent = get_parent();
     if (parent == 0) return;
     WinCallbackWindow = parent;
     Buffer::restore_clip();
 
     if ((fill_callback_ == 0 || fill_callback_(this, 0, 0, 0) == 0)
         && parent->on_dialog_back_draw(this) == 0) {
-        if ((iFlags_ & 0x80000u) != 0 && (parent = parent_window()) != 0) {
+        if ((iFlags_ & 0x80000u) != 0 && (parent = get_parent()) != 0) {
             static_cast<GraphicWin *>(parent)->copy(this,
                 Dialog::window_x_, Dialog::window_y_, 0, 0,
                 pixel_width(), pixel_height());
@@ -1372,7 +1372,7 @@ Purpose: Apply one WM_VSCROLL step to the list: publish the parent window
 Status: Typed ListBox scroll handler; exactness and runtime acceptance remain unmeasured.
 */
 void ListBox::on_scrolling(int a, int b) {
-    WinCallbackWindow = parent_window();
+    WinCallbackWindow = get_parent();
 
     const int top_entry = Dialog::selected_position_;
     const int old_position = field_18_;
@@ -1466,21 +1466,21 @@ Purpose: Run the double-click notification: remember the hovered window,
 // indirect  0x0060C73B 0x0060C761 0x0060C789 0x0060C7A8 0x0060C7B3
 */
 void ListBox::on_left_double_click(int, int) {
-    Win *target = parent_window();
+    Win *target = get_parent();
     WinCallbackWindow = target;
 
     if (double_click_callback_ != 0) {
         double_click_callback_(Dialog::get_selected_id());
     }
 
-    target = parent_window();
+    target = get_parent();
     if (target == 0) return;
     target->on_double_clicked(Dialog::get_selected_id());
 
-    target = parent_window();
+    target = get_parent();
     target->on_double_clicked(Dialog::get_selected_id(), ListBoxClickGuard);
 
-    target = parent_window();
+    target = get_parent();
     Sound *child = target->legacy_sound_37();
     if (child != 0) {
         if (child->is_playing() == 0) {
@@ -1627,7 +1627,7 @@ int ListBox::update_changes() {
 
     if (old_child_count != field_C_) {
         int flags = static_cast<int>(iFlags_);
-        GraphicWin *parent = static_cast<GraphicWin *>(parent_window());
+        GraphicWin *parent = static_cast<GraphicWin *>(get_parent());
         int result = this->ListBox::attach(
             parent, Dialog::window_x_, Dialog::window_y_, flags);
         if (result != 0) {
@@ -1663,14 +1663,14 @@ int ListBox::update_changes() {
     }
 
     {
-        Win *target = parent_window();
+        Win *target = get_parent();
         if (target != 0) {
             target->on_selected(Dialog::get_selected_id());
         }
     }
 
     {
-        Win *target = parent_window();
+        Win *target = get_parent();
         if (target != 0) {
             // The pinned child sequence is Sound slots 23/7 at AutoSound
             // offset 0x90; Win slot 23 has a different coordinate signature.

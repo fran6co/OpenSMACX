@@ -81,10 +81,10 @@ class Midi : public Sound {
   virtual int set_active_range_hi(unsigned int, unsigned int);// 41
   virtual int remove_active_trackset(unsigned int);           // 42
   virtual int unmute_track(unsigned long);                    // 43
-  virtual int sub_4c7f70(int, int);                            // 44
-  virtual bool sub_4c7fa0(unsigned int);                       // 45
-  virtual int sub_4c7ff0(int, int);                            // 46
-  virtual int sub_4c7fc0(int, int);                            // 47
+  virtual int set_track_loop_state(int, int);                            // 44
+  virtual bool get_track_loop_state(unsigned int);                       // 45
+  virtual int set_track_velocity_offset(int, int);                            // 46
+  virtual int get_track_velocity_offset(int, int);                            // 47
   virtual int set_track_ctrl(TrackCtrl *);                    // 48
   virtual int get_ntracks();                                  // 49
   virtual int reset();                                        // 50
@@ -100,7 +100,7 @@ class Midi : public Sound {
   virtual int set_channel_ctrl(ChannelCtrl *);                // 57
   virtual int set_program_ctrl(ProgramCtrl *);                // 58
   virtual int set_base_path(const char *);                    // 59
-  virtual int sub_4c8020(int);                                // 60
+  virtual int add_keymap(int);                                // 60
   virtual int get_control_track();                           // 61
   virtual int get_total_track_ticks(unsigned long);           // 62
   virtual int switch_state(bool);                            // 63

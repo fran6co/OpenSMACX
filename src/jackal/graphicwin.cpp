@@ -60,7 +60,7 @@ GraphicWinFrameDefaults GraphicWinInitDefaults;
 
 // ORIGINAL: 0x00404420 sub_404420 0x00404420-0x0040442B FILE BYTE_EXACT
 // compile_context src/popup.cpp
-// symbol    ?get_graphic_win@GraphicWin@@WEEE@AEPAV1@XZ
+// symbol    ?is_graphicwin@GraphicWin@@WEEE@AEPAV1@XZ
 // Compiler-owned secondary-base entry: Buffer lies at GraphicWin +0x444.
 // Original Buffer-side slot 1 at 0x00670C5C points here; this entry forwards
 // to the self-query at 0x004042B0. There is no handwritten C++ thunk body.
@@ -542,7 +542,7 @@ void GraphicWin::fill(int color) {
     // exist and expose a GraphicWin through Win's slot 0xF4. A plain Win
     // returns null; GraphicWin returns itself.
     if ((iFlags_ & 0x80000) != 0 && win_parent_ != nullptr &&
-        win_parent_->get_graphic_win() != nullptr) {
+        win_parent_->is_graphicwin() != nullptr) {
     // The blit origin is where the window sits in its parent (outer_rect_)
     // plus where the draw area sits in the window (client_rect_).
     RECT scratch = client_rect_;
@@ -585,7 +585,7 @@ void GraphicWin::fill(int color) {
 int GraphicWin::fill(RECT *area, int color) {
     if ((iFlags_ & 0x80000) == 0 ||
         win_parent_ == nullptr ||
-        win_parent_->get_graphic_win() == nullptr) {
+        win_parent_->is_graphicwin() == nullptr) {
         return Buffer::fill(area, color);
     }
 
@@ -1153,7 +1153,7 @@ void GraphicWin::on_redraw_nc(RECT *area, int side) {
                 if (field_A0C_ != 0) {
                     field_A0C_(this, field_E0_, buffer1_);
                 }
-                on_draw_caption(field_E0_, buffer1_);
+                on_caption_draw(field_E0_, buffer1_);
             }
             on_post_redraw_nc_buffer(buffer1_, 0);
         }
@@ -1447,7 +1447,7 @@ void GraphicWin::load_all_nc_sprites_from_defs() {
     if (0 < WinZOrderCount) {
         Win **cursor = WinZOrderArray;
         do {
-            if ((*cursor)->get_graphic_win() != nullptr) {
+            if ((*cursor)->is_graphicwin() != nullptr) {
                 // A callback can replace the entry; the receiver is reloaded
                 // and load_nc_sprites_from_defs tests its style bits itself.
                 static_cast<GraphicWin *>(*cursor)->load_nc_sprites_from_defs();

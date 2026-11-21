@@ -1753,9 +1753,9 @@ void TutWin::draw_arrow() {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004BDF20 ?terrain_draw@TutWin@@QAAXPAUSprite@@PAUGraphicWin@@HHH@Z 0x004BDF20-0x004BDF66 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004BDF20-0x004BDF66; seed:src/recovered/004bdf20.cpp; source:src/mapwin.h:gen_terrain_poly; source:src/tutwin.h:TutorialWindow"], "reason": "The draw callback takes no receiver and reads the singleton tutorial tile state while invoking the typed terrain renderer."}
-// symbol    ?tut_terrain_draw@@YAXPAVSprite@@PAVGraphicWin@@HHH@Z
-void __cdecl tut_terrain_draw(Sprite *, GraphicWin *window, int,
-                              int pixel_x, int pixel_y) {
+// symbol    ?terrain_draw@TutWin@@SAXPAVSprite@@PAVGraphicWin@@HHH@Z
+void __cdecl TutWin::terrain_draw(Sprite *, GraphicWin *window, int,
+                                  int pixel_x, int pixel_y) {
     Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
     gen_terrain_poly(canvas, 0, 0, ConsoleGlobal.faction_id_, -1, 0x621,
                      TutorialWindow.field_537C_, TutorialWindow.field_5380_,
@@ -1765,11 +1765,11 @@ void __cdecl tut_terrain_draw(Sprite *, GraphicWin *window, int,
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004BDF70 ?veh_draw@TutWin@@QAAXPAUSprite@@PAUGraphicWin@@HHH@Z 0x004BDF70-0x004BDFA0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004BDF70-0x004BDFA0; seed:src/recovered/004bdf70.cpp; source:src/veh.h:veh_draw; source:src/graphicwin.h:Buffer base"], "reason": "The tutorial vehicle draw callback has no receiver and forwards a typed GraphicWin canvas to the recovered renderer."}
-// symbol    ?tut_veh_draw@@YAXPAVSprite@@PAVGraphicWin@@HHH@Z
-void __cdecl tut_veh_draw(Sprite *, GraphicWin *window, int vehicle,
-                          int pixel_x, int pixel_y) {
+// symbol    ?veh_draw@TutWin@@SAXPAVSprite@@PAVGraphicWin@@HHH@Z
+void __cdecl TutWin::veh_draw(Sprite *, GraphicWin *window, int vehicle,
+                              int pixel_x, int pixel_y) {
     Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
-    veh_draw(canvas, vehicle, pixel_x, pixel_y, 0, 0, 0);
+    ::veh_draw(canvas, vehicle, pixel_x, pixel_y, 0, 0, 0);
 }
 
 // The original inline teardown is exactly Popup::close followed by the
@@ -1853,13 +1853,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         set_picture(picture, 0, 0);
     } else if (field_53AC_ >= 0) {
         set_picture(&g_VEH_SPRITES[0], 0, 0);
-        set_redraw_callback(tut_veh_draw);
+        set_redraw_callback(veh_draw);
     } else if (field_53AC_ < -1) {
         set_picture(&g_VEH_SPRITES[0], 0, 0);
         set_redraw_callback(TutWin::base_draw);
     } else if (field_537C_ >= 0) {
         set_picture(&g_TER1_TUT_BLANK_SPRITE, 0, 0);
-        set_redraw_callback(tut_terrain_draw);
+        set_redraw_callback(terrain_draw);
     }
 
     exec(1, 0);
@@ -1927,13 +1927,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         set_picture(picture, 0, 0);
     } else if (field_53AC_ >= 0) {
         set_picture(&local_sprite, static_cast<int>(field_53AC_), 0);
-        set_redraw_callback(tut_veh_draw);
+        set_redraw_callback(veh_draw);
     } else if (field_53AC_ < -1) {
         set_picture(&local_sprite, static_cast<int>(field_53AC_), 0);
         set_redraw_callback(TutWin::base_draw);
     } else if (field_537C_ >= 0) {
         set_picture(&local_sprite, 0, 0);
-        set_redraw_callback(tut_terrain_draw);
+        set_redraw_callback(terrain_draw);
     }
 
     exec(0, 0);

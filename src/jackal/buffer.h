@@ -309,7 +309,7 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
   virtual ~Buffer();
   // Slot 1 queries the owning GraphicWin, or null for a plain Buffer.
   // load_pcx dispatches resize through the returned window's slot 3.
-  virtual GraphicWin *get_graphic_win();
+  virtual GraphicWin *is_graphicwin();
   void resize(int width, int height);
 
   void clear_links();

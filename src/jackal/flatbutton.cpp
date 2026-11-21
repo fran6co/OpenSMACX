@@ -355,8 +355,8 @@ static inline int flatbutton_text_fits(FlatButton *button, char *text, int width
 // symbol    ?on_redraw@FlatButton@@UAEXXZ
 // TRIED: faithful port of the 4-way fill/box_sprite/8-tile/bevel-box draw dispatch (indexed by the clamped 0/1/2 state, using the FlatButton pseudo-arrays at 0xAD4/AC8/B10/B1C/B28/B34/AE0/AEC/AF8/B04/B40 via raw offset casts) plus the trailing text layout; verified Buffer.width_/ height_ land at 0x4C4/0x4C8 (buffer_ embedded at 0x444, matching Win's real size) and Sprite.iWidth_/iHeight_/cTransparentIndex_ against the disassembly's +0x18/+0x1c/+8. The tail's Ghidra "unaff_EBX"/"unaff_EBP" are mistraced [esp+0x14]/[esp+0x1c] RECT slots, not live registers; rebuilt from raw asm as rectLeft/rectRight instead. The final two-string fallback clip-rect arithmetic (stack-slot reuse interacting with a push) was approximated rather than traced exactly. Compiles and matches through instr #14; not chased further given the size.
 void FlatButton::on_redraw() {
-  WinCallbackWindow = parent_window();
-  if (HandleMain == 0 || parent_window() == 0) {
+  WinCallbackWindow = get_parent();
+  if (HandleMain == 0 || get_parent() == 0) {
     return;
   }
 
@@ -447,7 +447,7 @@ void FlatButton::on_redraw() {
       // WORKAROUND(decl): the image tests `not edx; test dh,0x10` on the
       // parent's flags (0x00608238), the form of `~iFlags_ & 0x1000`; Win
       // has no accessor for it and iFlags_ is protected.
-      if ((~parent_window()->has_dialog_focus_flag() & 0x1000) && is_dialog_focus() != 0) {
+      if ((~get_parent()->has_dialog_focus_flag() & 0x1000) && is_dialog_focus() != 0) {
         box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
         expand_rect(&rectangle, -1, -1);
         count = 1;
@@ -474,8 +474,8 @@ void FlatButton::on_redraw() {
     if (text_color >= 0) {
       set_text_color(text_color, -1, 1, 1);
     }
-    if (parent_window() != 0
-        && parent_window()->on_button_text_draw(this, name_,
+    if (get_parent() != 0
+        && get_parent()->on_button_text_draw(this, name_,
                                                 static_cast<int>(field_A78_)) == 0) {
       const int shift = wrap_height(name_, rect_width(&rectangle) - 6)
           - text_line_height() + text_height();
@@ -541,7 +541,7 @@ void FlatButton::on_mouse_move(int x, int y) {
             win_parent_->on_button_passover(static_cast<int>(field_A78_), 1);
         }
         if (bubble_text_ != 0) {
-            time1_.init(base_button_timer_callback, 0,
+            time1_.init(timer_callback_daemon, 0,
                         static_cast<BaseButton *>(this), 1000, 5);
             time1_.pulse();
         }

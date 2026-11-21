@@ -175,11 +175,35 @@ def _member_control_edit(text, candidate, name):
     if candidate.form == 'qualified':
         if _mask_non_code(text)[first:end].lstrip().startswith('#'):
             raise ValueError('macro-contained definition heads are unsupported for attribution')
+        if '<' in name.partition('::')[0] and candidate.line > 1:
+            # A template member's definition starts at its own `template <...>`
+            # head; deleting the body alone would attach that head to the next
+            # declaration.
+            head = _mask_non_code(text)[sum(map(len, lines[:candidate.line - 2])):first]
+            if re.fullmatch(r"\s*template\s*<[^<>]*>\s*", head):
+                first = sum(map(len, lines[:candidate.line - 2]))
         # Special members and ordinary out-of-class members alike: the class
         # keeps its declaration, so deleting the definition must compile.
         return text[:first] + text[end:]
     raise ValueError('compiler body attribution supports ordinary free functions, '
                      'members, constructors, destructors and implicit destructors only')
+
+
+def _explicitly_instantiates(text, template, symbol):
+    """The unit explicitly instantiates the template class the symbol names.
+
+    `template class ClassList<SessionStruct>;` emits every member as a
+    pick-any COMDAT whether or not anything calls it, so deleting the generic
+    member definition is the cause of the symbol's disappearance. The
+    argument spelling is matched against the symbol's first template
+    argument (`?$ClassList@VSessionStruct@@`).
+    """
+    from .source_quality import _mask_non_code
+    match = re.search(r"\?\$" + re.escape(template) + r"@[UV]([A-Za-z_]\w*)@@", symbol or "")
+    if match is None:
+        return False
+    return re.search(r"\btemplate\s+(?:class|struct)\s+" + re.escape(template) + r"\s*<\s*"
+                     + re.escape(match[1]) + r"\s*>\s*;", _mask_non_code(text)) is not None
 
 
 def _strong_definition(obj, symbol):
@@ -279,6 +303,13 @@ class BodyAttribution:
         if (name and '::' in name and candidate.form == 'qualified'
                 and all(part.isidentifier() for part in name.split('::'))):
             return candidate, name
+        if not name and self.symbol_format == 'msvc' and candidate.form == 'qualified':
+            # A class-template member: the generic out-of-class definition in
+            # the declared body file. Deleting it must drop the instantiation.
+            from .source.body import _template_member_spelling
+            spelling = _template_member_spelling(symbol, self.texts.get(candidate.path, ''))
+            if spelling:
+                return candidate, spelling
         if not name or not name.isidentifier():
             raise ValueError('compiler body attribution currently supports ordinary free functions '
                              'and member definitions only')
@@ -381,7 +412,9 @@ class BodyAttribution:
         key = (unit, tuple(arguments), tuple(flags), hashlib.sha256(obj.raw_data).hexdigest())
         if '::' in name:
             ordinary = candidate.form == 'qualified' and not _special_member(name)
-            if ordinary and not _strong_definition(obj, symbol):
+            template = name.partition('::')[0].partition('<')[0] if '<' in name.partition('::')[0] else ''
+            explicit = bool(template) and _explicitly_instantiates(self.texts.get(unit, ''), template, symbol)
+            if ordinary and not explicit and not _strong_definition(obj, symbol):
                 # An on-demand (inline/template) symbol could vanish because
                 # the removed text merely called it, e.g. a same-named
                 # in-class overload. Only a strong definition is causal.

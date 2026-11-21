@@ -57,9 +57,6 @@
   */
 class TutWin : public Popup {
  public:
-  // These draw callbacks have no TutWin receiver in the original call ABI;
-  // they read tutorial tile state from the process-wide window instead.
-  friend void __cdecl tut_terrain_draw(Sprite *, GraphicWin *, int, int, int);
   // The callout is hosted by the primary MapWin's virtual GraphicWin base.
   int tut_win(GraphicWin *owner, const char *text, int a3, int a4,
               Sprite *sprite, int a6, int a7, int a8);
@@ -74,6 +71,13 @@ class TutWin : public Popup {
   // Console::turn_hints tests the existing tutorial guard before any callout.
   bool tutorial_blocked() const { return field_53A8_ != 0; }
   void on_button_clicked(int button_id);
+  // Static draw callbacks (Mac TutWin::terrain_draw / veh_draw): no TutWin
+  // receiver in the original call ABI; they read tutorial tile state from
+  // the process-wide window instead.
+  static void __cdecl terrain_draw(Sprite *sprite, GraphicWin *window,
+                                   int unused, int pixel_x, int pixel_y);
+  static void __cdecl veh_draw(Sprite *sprite, GraphicWin *window,
+                               int vehicle, int pixel_x, int pixel_y);
   static void __cdecl base_draw(Sprite *unused_sprite, GraphicWin *window,
                                 int mode, int pixel_x, int pixel_y);
   void on_move(int x, int y);
@@ -137,11 +141,6 @@ class TutWin : public Popup {
   // it is. Pointer = pointer: no layout change.
   Win *field_53D4_;
 };
-
-void __cdecl tut_terrain_draw(Sprite *sprite, GraphicWin *window,
-                              int unused, int pixel_x, int pixel_y);
-void __cdecl tut_veh_draw(Sprite *sprite, GraphicWin *window,
-                          int vehicle, int pixel_x, int pixel_y);
 
 static_assert(sizeof(TutWin) == 0x53D8,
               "TutWin layout must match the original executable");

@@ -54,6 +54,9 @@ class CheckBox : public virtual GraphicWin, public virtual Dialog {
   // Chosen current lifetime owners; these names do not prove original class names.
   static Sprite shared_sprite1_;
   static Sprite shared_sprite2_;
+  // jackal_close's class teardown of the two shared sprites (Mac
+  // CheckBox::close_class).
+  static void close_class();
 
   // BasePop's state read follows this widget's virtual Dialog base. The
   // accessor name is reconstructed; no standalone original entry is known.

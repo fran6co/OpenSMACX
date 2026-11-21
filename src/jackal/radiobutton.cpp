@@ -411,15 +411,6 @@ int RadioButton::calculate_dimensions() {
     return 0;
 }
 
-// WORKAROUND(decl): draw_item (0x60D750) spills this count to a temporary
-// before each text_line_height call inside max(), the shape of an inline
-// StringStruct accessor expanded twice per max(). The accessor's original
-// name and header are unknown.
-static inline int current_lines(ClassList<StringStruct> &items) {
-    return items.head_ != 0
-        ? static_cast<int>(items.current_->string_payload()->field_8_) : 0;
-}
-
 static inline char *current_text(ClassList<StringStruct> &items) {
     return items.head_ != 0 ? items.current_->string_payload()->text : 0;
 }
@@ -450,7 +441,7 @@ void RadioButton::draw_item(int position, int state) {
             static_cast<int>(items.current_entry()->field_8_) > 1) != 0) {
             extra_height += max(Dialog::field_68_,
                                 Buffer::text_line_height() *
-                                    current_lines(Dialog::item_list_))
+                                    Dialog::item_list_.current_flags())
                           - Dialog::field_68_;
         }
     }
@@ -468,7 +459,7 @@ void RadioButton::draw_item(int position, int state) {
 
     const int item_height = max(Dialog::field_68_,
                                 Buffer::text_line_height() *
-                                    current_lines(Dialog::item_list_));
+                                    Dialog::item_list_.current_flags());
 
     RECT area;
     area.left = x;
@@ -501,7 +492,7 @@ void RadioButton::draw_item(int position, int state) {
     }
 
     area.left += Dialog::field_34_;
-    if (current_lines(Dialog::item_list_) == 1) {
+    if (Dialog::item_list_.current_flags() == 1) {
         char *separator = strchr(current_text(Dialog::item_list_), '|');
         if (separator == 0) {
             Buffer::write_l(current_text(Dialog::item_list_), &area);
@@ -878,7 +869,7 @@ Purpose: ?close_class@RadioButton@@QAAXXZ - run 2 (ORIGINAL(s)->*teardown)() on 
          unguarded. The last is a tail jump in the original, so its
          return goes straight to this function's caller.
 // ORIGINAL: 0x0060E5D0 ?close_class@RadioButton@@QAAXXZ 0x0060E5D0-0x0060E5E4 BYTE_EXACT
-// symbol    ?teardown_0060e5d0@@YAXXZ
+// symbol    ?close_class@RadioButton@@SAXXZ
 // size      20 bytes
 // prototype 
 // callers   1   call targets   1
@@ -888,7 +879,7 @@ Purpose: ?close_class@RadioButton@@QAAXXZ - run 2 (ORIGINAL(s)->*teardown)() on 
 Return Value: n/a
 Status: Complete
 */
-void __cdecl teardown_0060e5d0() {
+void RadioButton::close_class() {
     RadioButton::shared_sprite2_.close();
     RadioButton::shared_sprite1_.close();
 }
@@ -904,4 +895,4 @@ void __cdecl teardown_0060e5d0() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42625 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42626 0x0060E4D0

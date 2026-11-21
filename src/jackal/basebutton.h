@@ -24,8 +24,6 @@ class ButtonGroup; // forward declaration
 class Scroll; // forward declaration
 class BaseButton;
 
-// Shared borrowed-owner callback used by BaseButton and FlatButton timers.
-void __cdecl base_button_timer_callback(int stage, void *context);
 
  /*
   * BaseButton class
@@ -48,9 +46,12 @@ class BaseButton : public GraphicWin {
   void on_mouse_move(int x, int y);
   void on_right_click(int a, int b) override;
   // 0x00607B30  ?timer_callback@BaseButton@@QAEXH@Z - public, __thiscall,
-  // void(int). The free timer callback receives this button as borrowed
+  // void(int). The static timer callback receives this button as borrowed
   // void* context and dispatches its stage here.
   void timer_callback(int a1);
+  // 0x00607B10, shared by BaseButton and FlatButton timers (Mac
+  // BaseButton::timer_callback_daemon): static, borrowed-owner context.
+  static void __cdecl timer_callback_daemon(int stage, void *context);
   // These return `int`, not `void`. Each body is `xor eax, eax; ret N`, and
   // the sibling class BasePop declares the same three handlers `int`. The
   // catalogued mangled names spelled `X` and are corrected in

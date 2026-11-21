@@ -186,9 +186,6 @@ int __cdecl jackal_init_real(Palette *palette, Font *font, LPSTR window_name,
 // These three pinned lifecycle/version functions establish the current Jackal
 // boundary. Called subsystems remain separately owned; their archive membership
 // and the original translation-unit boundaries are not inferred from these calls.
-// close_class methods, homed to checkbox.cpp / radiobutton.cpp
-void __cdecl teardown_0060fd60();
-void __cdecl teardown_0060e5d0();
 
 /*
 Purpose: Tear down every subsystem jackal_init_real brought up, in the
@@ -212,8 +209,8 @@ void __cdecl jackal_close() {
     WinDisplayInit.teardown();
     CheckButton::close_class();
     Buffer::close_class();
-    teardown_0060fd60();
-    teardown_0060e5d0();
+    CheckBox::close_class();
+    RadioButton::close_class();
     Font::close_font_class();
     Sprite::close_class();
     FileWin::close_class();
@@ -225,9 +222,9 @@ void __cdecl jackal_close() {
     JackalInitFlags &= ~1;
 }
 
-// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG44805 0x0062D570
-// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG44806 0x0062D570
-// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG44807 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG44809 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG44810 0x0062D570
+// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG44811 0x0062D570
 /*
 Purpose: Checks to see if the JACKAL library version is up to date. Pretty pointless but might add
          an OpenSMACX check in the future.

@@ -35,7 +35,7 @@
 // symbol    ?on_link_clicked@StringBox@@UAEHHPAD@Z
 int StringBox::on_link_clicked(int id, char *link) {
     Win *parent = win_parent_;
-    if (parent == 0 || parent->get_graphic_win() == 0) {
+    if (parent == 0 || parent->is_graphicwin() == 0) {
         return 1;
     }
     return static_cast<GraphicWin *>(win_parent_)->on_link_clicked(id, link);

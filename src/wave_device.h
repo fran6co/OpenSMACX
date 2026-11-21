@@ -99,7 +99,7 @@ class Wave_Device : public SoundDeviceBase {
   ~Wave_Device();
   virtual int create_device(unsigned long a1);                         // 0
   virtual int delete_device();                                         // 1
-  virtual void unk_slot2();                                            // 2
+  virtual void timer_unhook();                                            // 2
   virtual int init(void *group_id, unsigned long flags);               // 3
   virtual int release();                                               // 4
   virtual int get_ndevices();                                          // 5
@@ -113,15 +113,15 @@ class Wave_Device : public SoundDeviceBase {
   virtual void update_sound();                                         // 13
   virtual void set_rate(unsigned int rate);                            // 14
   virtual int get_rate();                                              // 15
-  virtual void unknown_operation16(int);                                // 16: ABI-only provisional name
-  virtual int unknown_query17();                                        // 17: ABI-only provisional name
+  virtual void add_to_time_past(int);                                // 16 (Mac name)
+  virtual int get_time_past();                                        // 17 (Mac name)
   virtual void suspend();                                              // 18
   virtual void restart();                                               // 19
   virtual int start_raw_dump(char *path);                              // 20
   virtual int stop_raw_dump();                                          // 21
   virtual int get_hw_mem_size();                                        // 22
   // Pinned 0x404280 bare-ret entry; neutral provisional operation name.
-  virtual void unknown_operation23();                                   // 23
+  virtual void reset_time_past();                                   // 23
   virtual int enable();                                                 // 24
   virtual int disable();                                                // 25
   virtual int is_disabled();                                            // 26

@@ -326,7 +326,7 @@ class Net {
   // Slot 0's two stack words are known; their meaning/types remain provisional.
   // Shared no-op code addresses do not make these AlphaMovie methods.
   // RECOVERY_GENERATED: v1 vtable 0x0066EB04 0x0066EB1C ??_7Net@@6B@ 0x0062D6A0
-  virtual void on_net_event_0(int, int);
+  virtual void on_send_failed(int, int);
   virtual void on_player_added(char *name, unsigned long id);
   // 0x0062E420 is the non-virtual session enumeration operation. The former
   // on_player_added(char *, unsigned int) interpretation is superseded:
@@ -334,9 +334,9 @@ class Net {
   // The distinct inherited virtual slot above and six-slot table remain.
   int enumerate_sessions(SessionList *ledger, const char *password);
   virtual void on_player_deleted(char *name, unsigned long id);
-  virtual void on_player_name_changed(char *name, unsigned long id);
+  virtual void on_name_changed(char *name, unsigned long id);
   virtual void on_session_lost();
-  virtual void on_host_changed();
+  virtual void on_host_inherited();
 
   // ?start_voice@Net@@QAEHK@Z at 0x0062DF20. `K`, not `I` - the image spells
   // the argument `unsigned long`, and the wrong spelling stops the symbol

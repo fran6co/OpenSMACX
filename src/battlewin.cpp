@@ -92,12 +92,10 @@ void BattleWin::init() {
     InterfaceRegistry[10] = this;
 }
 
-void __cdecl teardown_00422ec0(int);
-
 // ORIGINAL: 0x00421B20 ?pulse_timer@BattleWin@@QAEXXZ 0x00421B20-0x00421B37 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["The image's 0x00421B20 adds eight to the BattleWin receiver before calling Time::pulse at 0x006164D0, with callback 0x00422EC0, zero parameter, period 0x1388 and resolution 5.", "BattleWin's constructor and destructor establish a real Time member at +8; 0x00422EC0 is the existing source-owned teardown callback."], "reason": "Home the timer pulse through BattleWin's typed Time member and existing callback."}
 void BattleWin::pulse_timer() {
-    time_.pulse(&teardown_00422ec0, 0, 0x1388, 5);
+    time_.pulse(&timer_callback_daemon, 0, 0x1388, 5);
 }
 
 // ORIGINAL: 0x00421B40 ?stop_timer@BattleWin@@QAEXXZ 0x00421B40-0x00421B48 BYTE_EXACT
@@ -464,7 +462,7 @@ again:
     MainInterfaceGlobal.restore_clip();
     MainInterfaceGlobal.update(0);
     do_non_input();
-    time_.pulse(&teardown_00422ec0, 0, 0x1388, 5);
+    time_.pulse(&timer_callback_daemon, 0, 0x1388, 5);
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -785,7 +783,7 @@ Purpose: ?timer_callback_daemon@BattleWin@@QAAXH@Z - run 1 (ORIGINAL(s)->*teardo
          unguarded. The last is a tail jump in the original, so its
          return goes straight to this function's caller.
 // ORIGINAL: 0x00422EC0 ?timer_callback_daemon@BattleWin@@QAAXH@Z 0x00422EC0-0x00422ECA BYTE_EXACT
-// symbol    ?teardown_00422ec0@@YAXH@Z
+// symbol    ?timer_callback_daemon@BattleWin@@SAXH@Z
 // size      10 bytes
 // prototype 
 // callers   0   call targets   0
@@ -795,7 +793,7 @@ Purpose: ?timer_callback_daemon@BattleWin@@QAAXH@Z - run 1 (ORIGINAL(s)->*teardo
 Return Value: n/a
 Status: Complete
 */
-void __cdecl teardown_00422ec0(int) {
+void __cdecl BattleWin::timer_callback_daemon(int) {
     g_BattleWin.release_iface_mode();
 }
 

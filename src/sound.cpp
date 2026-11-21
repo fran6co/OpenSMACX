@@ -144,7 +144,7 @@ public:
 
 
 // Keep the real base-to-derived lifecycle definitions visible together.
-// Original constructors publish the SoundFadeState, Sound and derived tables
+// Original constructors publish the Patch, Sound and derived tables
 // around real memset calls; derived destruction contains the Sound stage inline.
 // These are ordinary class lifetimes, not manual table or unwind substitutes.
 // Standalone identities and shared unwind obligations remain mapped below.
@@ -172,8 +172,8 @@ static inline Sound *sound_device(Sound *device) {
 
 // Root slot 0 has the same original body as root slot 1. Sound overrides
 // only this slot to notify its wrapped device; the root only remembers it.
-// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@SoundFadeState@@UAEHK@Z 0x004C6080
-int SoundFadeState::set_fade(unsigned long interval) {
+// RECOVERY_SHARED: v1 0x004482F0 0x0044830C ?set_fade@Patch@@UAEHK@Z 0x004C6080
+int Patch::set_fade(unsigned long interval) {
     if (interval == 0) {
         return 10;
     }
@@ -503,7 +503,7 @@ extern "C" void * __cdecl memset(void *, int, size_t) throw();
 // The first table publication in 0x004C6080 and final publication in
 // 0x004C6120 identify the base table. Its complete original extent remains
 // unclaimed; two observed slots are not a full linked-table proof.
-// RECOVERY_GENERATED: v1 vtable 0x0066E444 ? ??_7SoundFadeState@@6B@ 0x004C6080
+// RECOVERY_GENERATED: v1 vtable 0x0066E444 ? ??_7Patch@@6B@ 0x004C6080
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
 // Historical SHARED_TAIL observation below predates the independent source identity for 0x004C8450; retain it as prior trial context, not a current span classification.
@@ -635,7 +635,7 @@ int Sound::load(const char *fname) {
             return created;
         }
     } else {
-        if (sound_device(device_)->unk_slot24()) {
+        if (sound_device(device_)->is_loaded()) {
             return 0xF;
         }
     }
@@ -1306,7 +1306,7 @@ Purpose: Destroy the sound. This is exactly the body ~Wave inlines as its
          the game heap (cleared only when there was one), put the wrapped
          device through the guarded release hook and forget it, unlink from
          the sound chain, and publish the ultimate base's vtable on the way
-         out through its real SoundFadeState base. The compiler owns the
+         out through its real Patch base. The compiler owns the
          exception cleanup; remaining external hooks are not lifetime proof.
 // ORIGINAL: 0x004C6120 ??1Sound@@QAE@XZ 0x004C6120-0x004C61D4;0x00659EE2-0x00659EF4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:Sound destructor at 0x004C6120 has main body 0x004C6120..0x004C61D3, base-stage helper 0x004C8450..0x004C8456, and EH continuation 0x00659EE2..0x00659EF3", "the original Sound destructor marker retains BYTE_EXACT; removing the helper span from this mapping does not withdraw or grant that claim", "the helper now has its own original source identity at 0x004C8450 as sub_4c8450"], "reason": "Preserve the historical complete Sound destructor byte claim as a restoration obligation: its former compound span included the independent SoundFadeState unwind entry, now mapped separately."}
@@ -1366,7 +1366,7 @@ Status: Complete
 // memset, then the FINAL vtable write (0x66E44C) ahead of the flags_54_
 // memset.
 Wave::Wave() {
-    // Sound and SoundFadeState construct their own fields exactly once.
+    // Sound and Patch construct their own fields exactly once.
     // The original's `memset(this + 0x54, 0, 4)` at 0x004C6774 - same lever
     // as set_fname's own `memset(&flags_54_, 0, 4)` below.
     memset(&flags_54_, 0, sizeof(flags_54_));
@@ -1398,7 +1398,7 @@ Purpose: Destroy the wave. The original is a three-stage teardown of an
          destructor owns the later filename/device/chain cleanup. The real
          Sound base performs that stage once, with Sound virtual dispatch
          already active. The compiler owns the exception cleanup and final
-         SoundFadeState destruction; do not duplicate those stages here.
+         Patch destruction; do not duplicate those stages here.
 // ORIGINAL: 0x004C67C0 ??1Wave@@QAE@XZ 0x004C67C0-0x004C68EC;0x00659F06-0x00659F20 BYTE_EXACT
 // symbol    ??1Wave@@UAE@XZ
 // LEVER: plain member access, not the `Wave volatile *const self` view. The
@@ -4036,42 +4036,42 @@ int Midi::set_track_ctrl(TrackCtrl *a1) {
 
 // ORIGINAL: 0x004C7F70 sub_4c7f70 0x004C7F70-0x004C7F97 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7f70.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
-// symbol    ?sub_4c7f70@Midi@@UAEHHH@Z
-int Midi::sub_4c7f70(int a1, int a2) {
+// symbol    ?set_track_loop_state@Midi@@UAEHHH@Z
+int Midi::set_track_loop_state(int a1, int a2) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->sub_4c7f70(a1, a2);
+    if (delegate) return delegate->set_track_loop_state(a1, a2);
     return 0x14;
 }
 // ORIGINAL: 0x004C7FA0 sub_4c7fa0 0x004C7FA0-0x004C7FC0 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fa0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
-// symbol    ?sub_4c7fa0@Midi@@UAE_NI@Z
-bool Midi::sub_4c7fa0(unsigned int a1) {
+// symbol    ?get_track_loop_state@Midi@@UAE_NI@Z
+bool Midi::get_track_loop_state(unsigned int a1) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->sub_4c7fa0(a1);
+    if (delegate) return delegate->get_track_loop_state(a1);
     return false;
 }
 // ORIGINAL: 0x004C7FC0 sub_4c7fc0 0x004C7FC0-0x004C7FE7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7fc0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
-// symbol    ?sub_4c7fc0@Midi@@UAEHHH@Z
-int Midi::sub_4c7fc0(int a1, int a2) {
+// symbol    ?get_track_velocity_offset@Midi@@UAEHHH@Z
+int Midi::get_track_velocity_offset(int a1, int a2) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->sub_4c7fc0(a1, a2);
+    if (delegate) return delegate->get_track_velocity_offset(a1, a2);
     return 0x14;
 }
 // ORIGINAL: 0x004C7FF0 sub_4c7ff0 0x004C7FF0-0x004C8017 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/004c7ff0.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
-// symbol    ?sub_4c7ff0@Midi@@UAEHHH@Z
-int Midi::sub_4c7ff0(int a1, int a2) {
+// symbol    ?set_track_velocity_offset@Midi@@UAEHHH@Z
+int Midi::set_track_velocity_offset(int a1, int a2) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->sub_4c7ff0(a1, a2);
+    if (delegate) return delegate->set_track_velocity_offset(a1, a2);
     return 0x14;
 }
 // ORIGINAL: 0x004C8020 sub_4c8020 0x004C8020-0x004C8043 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/004c8020.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
-// symbol    ?sub_4c8020@Midi@@UAEHH@Z
-int Midi::sub_4c8020(int a1) {
+// symbol    ?add_keymap@Midi@@UAEHH@Z
+int Midi::add_keymap(int a1) {
     Midi *const delegate = static_cast<Midi *>(device_);
-    if (delegate) return delegate->sub_4c8020(a1);
+    if (delegate) return delegate->add_keymap(a1);
     return 0x14;
 }
 
@@ -4461,8 +4461,8 @@ int __cdecl unload_active_sound_chain() {
 }
 // ORIGINAL: 0x004C8410 ??0Patch@@QAE@XZ 0x004C8410-0x004C8442 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:4C8410..4C8442: stores root table66E444, volume+4=7F, pan+8=0, zeroes+C..+2F and clears+30; +34/+38 remain untouched", "pinned:Sound constructor4C6080 publishes66E444 before Sound table66E3C0; Sound destructor4C6120 and shared unwind path4C8450 restore the same root; Ambience/Wave/Voice constructors stage the same prefix", "src/sound.h SoundFadeState actual members and RECOVERY_MEMBER bindings account for fields+4..+38; the root's two fade slots select the shared typed SoundFadeState behavior", "promoted historical seed src/recovered/units/004c8410.cpp retains original catalog name ??0Patch@@QAE@XZ, full50-byte span, and BYTE_EXACT claim"], "reason": "Own the complete initialized 0x3C SoundFadeState prefix through its existing real base class. The old Patch catalog name is retained only as historical function identity; it does not establish a Patch class or hierarchy. Leave delay_ and fade_38_ untouched. Externalizing this formerly inline constructor changes compiler call placement, so native matching/restoration across Sound-derived constructors remains required."}
-// symbol    ??0SoundFadeState@@QAE@XZ
-SoundFadeState::SoundFadeState() {
+// symbol    ??0Patch@@QAE@XZ
+Patch::Patch() {
   volume_ = 0x7F;
   pan_8_ = 0;
   memset(state_C_, 0, sizeof(state_C_));
@@ -4472,7 +4472,7 @@ SoundFadeState::SoundFadeState() {
 }
 // ORIGINAL: 0x004C8450 sub_4c8450 0x004C8450-0x004C8457 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x004C8450..0x004C8456 stores root table 0x0066E444 through ECX and returns; the next NOP at 0x004C8457 is outside the mapped span", "pinned constructor EH continuations load saved receiver into ECX and tail-jump to 0x004C8450; the helper has its own entry and RET", "src/sound.h declares the genuine protected nonvirtual SoundFadeState destructor; SoundFadeState root table 0x0066E444 is staged by its real constructor", "historical Sound destructor mapping at 0x004C6120 included 0x004C8450..0x004C8457 and retains its BYTE_EXACT token as an obligation after this span is independently mapped"], "reason": "Bind the pinned independent ECX SoundFadeState base-stage unwind entry to the genuine protected nonvirtual SoundFadeState destructor; keep the full historical Sound destructor claim as a restoration obligation after separating this generated entry."}
-// symbol    ??1SoundFadeState@@IAE@XZ
+// symbol    ??1Patch@@IAE@XZ
 
 // RECOVERY_GENERATED: v1 vtable 0x66e790 0x66e82c ??_7VideoSoundState@@6B@ 0x004c8620
 // Video playback, composed resources and Sound-derived audio ownership.
@@ -4750,7 +4750,7 @@ int VideoSoundState::get_time() {
   return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63192 0x004C8960
+// RECOVERY_LITERAL: v1 0x00687B24 0x00687B2D $SG63198 0x004C8960
 // ORIGINAL: 0x004C8960 ??0VoiceRx@@QAE@XZ 0x004C8960-0x004C8A43;0x00659F8A-0x00659FA4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 4C8960/4C8CC0 constructors, 4C8A50/4C8DB0 destructors and 66E82C/66E8C4 tables; native VC6 emits Sound base at0, Rx extent54, Tx extent58 and own flag54.", "631A60 consumes record18/20 and returns the same record; soundx.dll kind7 slots34/35 allocate MMIOINFO48 and enforce pointer identity. Shared cleanup/EH spans remain historical obligations."], "reason": "Voice Rx and Tx genuinely derive from Sound; natural lifecycle stages and typed DLL device contracts replace raw wrappers. Tx returns and consumes the exact borrowed SDK MMIOINFO pointer, not an integer handle."}
 // symbol    ??0VoiceRx@@QAE@XZ
@@ -4935,7 +4935,7 @@ int VoiceRx::get_buffer_size() {
     return 0;
 }
 
-// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63260 0x004C8CC0
+// RECOVERY_LITERAL: v1 0x00687B30 0x00687B39 $SG63266 0x004C8CC0
 /*
 Purpose: Build a VoiceTx: full volume, centred pan, cleared regions, a
          1000ms default fade, the "Voice Tx" name on the CRT heap, and

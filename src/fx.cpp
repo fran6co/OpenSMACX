@@ -2682,7 +2682,7 @@ finish_phase:
         stop_trackset(15);
         stop_trackset(16);
         AAmbiencePhase = 2;
-        sub_4c7f70(14, 0);
+        set_track_loop_state(14, 0);
         AAmbiencePass = 0;
         return;
     }
@@ -2697,7 +2697,7 @@ finish_phase:
         stop_trackset(25);
         stop_trackset(26);
         stop_trackset(27);
-        sub_4c7f70(14, 1);
+        set_track_loop_state(14, 1);
         play_trackset(3);
         AAmbiencePhase = 3;
         AAmbiencePass = 0;
@@ -2891,10 +2891,10 @@ Status: Complete
 
 // Original family tables share slot 1 at 0x004482F0. Unlike set_fade,
 // this changes the remembered interval without notifying the wrapped device.
-// The behavioral name is provisional; zero refuses without changing state.
+// Mac name Patch::set_fade_in (root slot 1); zero refuses without changing state.
 // ORIGINAL: 0x004482F0 sub_4482f0 0x004482F0-0x0044830C BYTE_EXACT
-// symbol    ?set_fade_interval@SoundFadeState@@UAEHK@Z
-int SoundFadeState::set_fade_interval(unsigned long interval) {
+// symbol    ?set_fade_in@Patch@@UAEHK@Z
+int Patch::set_fade_in(unsigned long interval) {
     if (interval == 0) {
         return 10;
     }
@@ -2955,10 +2955,10 @@ uint32_t Sound::get_type() {
 // Historical seed catalog (inactive): unrecoverable=()
 // Historical seed catalog (inactive): deferred=()
 // ORIGINAL: 0x00448340 sub_448340 0x00448340-0x0044834F BYTE_EXACT
-// symbol    ?unk_slot24@Wave@@UAEHXZ
-int Wave::unk_slot24() {
+// symbol    ?is_loaded@Wave@@UAEHXZ
+int Wave::is_loaded() {
     if (device_ != 0) {
-        return device_->unk_slot24();
+        return device_->is_loaded();
     }
     return 0;
 }
@@ -3000,10 +3000,11 @@ int Wave::unk_slot24() {
 // Historical seed catalog (inactive): unrecoverable=()
 // Historical seed catalog (inactive): deferred=()
 // ORIGINAL: 0x00448380 sub_448380 0x00448380-0x0044838A BYTE_EXACT
-// symbol    ?unk_slot24@Sound@@UAEHXZ
-// The original Sound table selects 0x00448380 at slot 24. This
+// symbol    ?is_loaded@Sound@@UAEHXZ
+// The original Sound table selects 0x00448380 at slot 24 (Mac Sound::is_loaded,
+// the same bit-0 sign extension). This
 // inherited integer contract sign-extends flags_40_ bit zero.
-int Sound::unk_slot24() {
+int Sound::is_loaded() {
     return static_cast<int>(flags_40_ << 31) >> 31;
 }
 

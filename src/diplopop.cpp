@@ -165,16 +165,16 @@ void DiploPop::bioscan_anim() {
 // ORIGINAL: 0x0043F200 ?timer_callback_daemon@DiploPop@@QAAXHH@Z 0x0043F200-0x0043F245 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Disassembly reads the popup pointer from the second cdecl stack argument ([ebp+0xC]); it does not use ECX as a hidden DiploPop receiver.", "The callback's Flic2 decode, animation counter increment, and update rectangle are exactly the work owned by DiploPop::bioscan_anim.", "git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/0043f200.cpp"], "reason": "Keep the timer entry a real two-argument cdecl callback and route its explicit popup parameter into the typed owner method. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
 // kind      game
-// symbol    ?diplo_bioscan_timer_callback@@YAXHPAX@Z
-void __cdecl diplo_bioscan_timer_callback(int, void *context) {
+// symbol    ?timer_callback_daemon@DiploPop@@SAXHPAX@Z
+void __cdecl DiploPop::timer_callback_daemon(int, void *context) {
     if (!context) return;
     static_cast<DiploPop *>(context)->bioscan_anim();
 }
 
 // ORIGINAL: 0x0043F250 ?timer_callback_daemon2@DiploPop@@QAAXHH@Z 0x0043F250-0x0043F288 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Disassembly reads the popup pointer from the second cdecl stack argument ([ebp+0xC]); this is a free callback, not a DiploPop member entry despite the historical catalog symbol spelling.", "The callback's Flic1 decode and update rectangle are the work owned by DiploPop::portrait_anim."], "reason": "Preserve the timer callback's actual cdecl stack ABI and use the typed portrait animation implementation."}
-// symbol    ?diplo_portrait_timer_callback@@YAXHPAX@Z
-void __cdecl diplo_portrait_timer_callback(int, void *context) {
+// symbol    ?timer_callback_daemon2@DiploPop@@SAXHPAX@Z
+void __cdecl DiploPop::timer_callback_daemon2(int, void *context) {
     if (!context) return;
     static_cast<DiploPop *>(context)->portrait_anim();
 }
@@ -249,11 +249,11 @@ void DiploPop::start(int faction_id) {
                 return;
             }
         }
-        time2_.init(diplo_portrait_timer_callback, 0, this, 2000, 5);
+        time2_.init(timer_callback_daemon2, 0, this, 2000, 5);
         uint32_t interval = flic2_.header_interval();
         if (interval > 5) {
             if (interval <= 0) interval = 100;
-            time1_.init(diplo_bioscan_timer_callback, 0, this, interval, 5);
+            time1_.init(timer_callback_daemon, 0, this, interval, 5);
         }
     } else {
         set_iface_mode();

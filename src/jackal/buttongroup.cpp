@@ -206,11 +206,11 @@ int ButtonGroup::button_click(int clicked_id) {
             // Original 0x62B9CE follows buttons_[0] to its inherited Win
             // parent member (+0xC4). The public accessor owns that read;
             // preserve the original direct dereference without a null guard.
-            buttons_[0]->parent_window()->on_group_clicked(
+            buttons_[0]->get_parent()->on_group_clicked(
                 found_active ? static_cast<int>(buttons_[active_index]->field_A78_) : -1,
                 found_clicked ? static_cast<int>(buttons_[clicked_index]->field_A78_) : -1);
             if (count_ != 0) {
-                buttons_[0]->parent_window()->on_group_clicked(
+                buttons_[0]->get_parent()->on_group_clicked(
                     static_cast<int>(field_8C_),
                     found_active ? static_cast<int>(buttons_[active_index]->field_A78_) : -1,
                     found_clicked ? static_cast<int>(buttons_[clicked_index]->field_A78_) : -1);

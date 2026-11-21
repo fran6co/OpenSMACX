@@ -99,6 +99,9 @@ class EditBox : public GraphicWin {
   void close();
 
  public:
+  // Timer callback at 0x00615E40 (Mac EditBox::caret_callback). Static: the
+  // image takes an integer pointer payload from the stack, no receiver.
+  static void __cdecl caret_callback(int edit_box_address);
   // 614E94 initializes only the first byte; 615630 inserts into the bounded
   // 256-byte string and B14 holds its length limit.
   // RECOVERY_MEMBER: v1 EditBox text_ 0xA14 0x00614E50
@@ -120,10 +123,6 @@ class EditBox : public GraphicWin {
   // RECOVERY_MEMBER: v2 EditBox time_ Time 0xB4C 0x00614E50
   Time time_;  // 0xB4C, the IDB's trailing member; the class ends at 0xB74
 };
-
-// Timer callback at 0x00615E40. The image takes an integer pointer payload
-// from the stack; this is not an EditBox member despite its catalogue label.
-void __cdecl edit_box_caret_callback(int edit_box_address);
 
 
 static_assert(sizeof(EditBox) == 0xb74,

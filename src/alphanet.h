@@ -149,10 +149,10 @@ class AlphaNet : public Net {
   // Primary overrides from 0x0066EACC; slots 1/2 remain Net's defaults.
   // The six-slot bound follows the original primary chain described in Net.
   // RECOVERY_GENERATED: v1 vtable 0x0066EACC 0x0066EAE4 ??_7AlphaNet@@6B@ 0x004E2490
-  virtual void on_net_event_0(int, int);
-  virtual void on_player_name_changed(char *name, unsigned long id);
+  virtual void on_send_failed(int, int);
+  virtual void on_name_changed(char *name, unsigned long id);
   virtual void on_session_lost();
-  virtual void on_host_changed();
+  virtual void on_host_inherited();
   AlphaNet();   // 0x004E2490, defined in alphanet.cpp
   ~AlphaNet();  // 0x00538B60; owns close before member/base destruction
   int pid_2_idx(uint32_t process_id);
@@ -166,8 +166,9 @@ class AlphaNet : public Net {
   int setup(int option);
   int pick_service(int *allow_pbem);
   int do_join_or_create();
-  int create();
-  int join();
+  // Mac names: AlphaNet::do_create / do_join (both called from setup).
+  int do_create();
+  int do_join();
 
  public:
   // RECOVERY_MEMBER: v1 AlphaNet player_count_ 0x768 0x004E2490

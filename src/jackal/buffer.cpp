@@ -911,7 +911,7 @@ values, so their order is genuinely not observable.
 // the Win-owned folded leaf at 0x00406B30 does not prove this receiver's identity.
 // GraphicWin's typed self-query and its Buffer-secondary-base adjustor at
 // 0x00404420 are independently mapped in graphicwin.cpp.
-GraphicWin *Buffer::get_graphic_win() { return nullptr; }
+GraphicWin *Buffer::is_graphicwin() { return nullptr; }
 
 /*
 Purpose: Acquire the buffer's pixel data, locking the DirectDraw surface on the
@@ -1429,8 +1429,8 @@ int Buffer::load_pcx(BYTE *data, DWORD size, Palette *palette,
     const int height = header.y_max - header.y_min + 1;
 
     // The owner is fetched twice: once for the test, again for the call.
-    const int sized = (get_graphic_win() != 0)
-        ? get_graphic_win()->resize(width, height, 1)
+    const int sized = (is_graphicwin() != 0)
+        ? is_graphicwin()->resize(width, height, 1)
         : init(width, height, static_cast<int>(init_flags_), nullptr);
     if (sized != 0) {
         return sized;
@@ -1715,7 +1715,7 @@ int Buffer::init(int width, int height, int tgl, ExtDirectDraw *direct_draw) {
         const int remaining = --hdc_lock_count_;
         if (hdc2_ != nullptr && remaining <= 0) {
             if (surface_->ReleaseDC(hdc2_) != 0) {
-                get_graphic_win();
+                is_graphicwin();
             }
             hdc_lock_count_ = 0;
             hdc2_ = nullptr;
@@ -2129,7 +2129,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43411 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43415 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2246,7 +2246,7 @@ void Buffer::close() {
                 const int remaining = --hdc_lock_count_;
                 if (hdc2_ != nullptr && remaining <= 0) {
                     if (surface_->ReleaseDC(hdc2_) != 0) {
-                        get_graphic_win();
+                        is_graphicwin();
                     }
                     hdc_lock_count_ = 0;
                     hdc2_ = nullptr;
@@ -2390,7 +2390,7 @@ Status: Complete
 
 HDC Buffer::get_hdc() {
       if (locked_bits_ != 0) {
-          get_graphic_win();
+          is_graphicwin();
       }
       IDirectDrawSurface2 *const surface = surface_;
       // Without a surface the buffer owns its context directly, so acquiring is
@@ -2405,7 +2405,7 @@ HDC Buffer::get_hdc() {
           return hdc2_;
       }
       if (surface->GetDC(&hdc2_) != 0) {
-          get_graphic_win();
+          is_graphicwin();
       }
       ++hdc_lock_count_;
       return hdc2_;
@@ -2447,7 +2447,7 @@ MEASURED void Buffer::release_hdc(int count) {
     }
     if (hdc_lock_count_ <= 0) {
         if (surface_->ReleaseDC(hdc2_) != 0) {
-            get_graphic_win();
+            is_graphicwin();
         }
         hdc_lock_count_ = 0;
         hdc2_ = nullptr;
@@ -5086,11 +5086,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44366 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44370 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44368 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44372 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44370 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44374 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7444,11 +7444,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45204 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45208 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45206 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45210 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45208 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45212 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -7465,8 +7465,8 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
 // its GraphicWin. The original queries the owner twice before resizing.
 // calls     0x005D7670
 void Buffer::resize(int width, int height) {
-    if (get_graphic_win() != nullptr) {
-        get_graphic_win()->resize(width, height, 1);
+    if (is_graphicwin() != nullptr) {
+        is_graphicwin()->resize(width, height, 1);
         return;
     }
     init(width, height, init_flags_, nullptr);

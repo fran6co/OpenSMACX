@@ -43,6 +43,10 @@ class AlphaSave : public GraphicWin {
   void init();
   int set_default_filename(char *name);
   int add_default_extension(char *extension);
+  // Image 0x004072D0 takes six stack arguments, not a hidden AlphaSave
+  // receiver: a static list-box draw callback (Mac AlphaSave::filebox_draw).
+  static void __cdecl filebox_draw(GraphicWin *window, int item_kind,
+                                   int item_id, int x, int y, int height);
 
   // load_game closes the embedded FileWin directly (0x005AB04C).
   FileWin file_win_;             // 0x0A14
@@ -70,10 +74,6 @@ inline int AlphaSave::set_default_filename(char *name) {
 // The file-box draw/show/hide/save/load paths share this process-wide active
 // owner pointer. Its image slot is 0x006A7524; it is not a FileWin member.
 extern AlphaSave *ActiveAlphaSave;
-
-// Image 0x004072D0 takes six stack arguments, not a hidden AlphaSave receiver.
-void __cdecl alpha_save_filebox_draw(GraphicWin *window, int item_kind,
-                                    int item_id, int x, int y, int height);
 
 static_assert(sizeof(AlphaSave) == 0x6058,
               "AlphaSave ownership layout must match the image");

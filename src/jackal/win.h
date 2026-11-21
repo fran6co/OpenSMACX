@@ -407,7 +407,9 @@ class Win : public AutoSound {
   static HDC get_hdc();
   static void release_hdc();
   void client_to_screen(int *x, int *y);
-  Win *parent_window() const { return win_parent_; }
+  // Mac name Win::get_parent (client_to_screen/screen_to_client call it;
+  // spelling those bodies with it changes their /Ob2 expansion in callers).
+  Win *get_parent() const { return win_parent_; }
   // Drops pointer ownership held by this window.
   void release_pointer();
   // Takes pointer ownership; callers test that no window holds it.
@@ -699,30 +701,30 @@ class Win : public AutoSound {
   virtual void vslot_30(int = 0) {}  // 0x00404270
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_mouse_move@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_nc_mouse_move(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_32@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_32(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_left_click@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_left_click(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_left_down@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_nc_left_down(int = 0, int = 0) {}  // slot 33, 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_left_up@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_nc_left_up(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_35@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_35(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_36@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_36(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_37@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_37(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_38@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_38(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?vslot_39@Win@@UAEXHH@Z 0x005D4CF0
-  virtual void vslot_39(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_right_click@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_right_click(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_right_down@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_right_down(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_right_up@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_right_up(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_left_double_click@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_left_double_click(int = 0, int = 0) {}  // 0x00404260
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_nc_right_double_click@Win@@UAEXHH@Z 0x005D4CF0
+  virtual void on_nc_right_double_click(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_button_passover@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_button_passover(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_button_pressed@Win@@UAEHH@Z 0x005D4CF0
   virtual int on_button_pressed(int = 0) { return 0; }  // 0x00404250
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?vslot_42@Win@@UAEXH@Z 0x005D4CF0
-  virtual void vslot_42(int = 0) {}  // 0x00404270
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?vslot_43@Win@@UAEXH@Z 0x005D4CF0
-  virtual void vslot_43(int = 0) {}  // 0x00404270
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_up@Win@@UAEXH@Z 0x005D4CF0
+  virtual void on_button_up(int = 0) {}  // 0x00404270
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_button_down@Win@@UAEXH@Z 0x005D4CF0
+  virtual void on_button_down(int = 0) {}  // 0x00404270
   // SLOTS 44 AND 45 HAVE NAMES. BaseWin's front table holds 0x0041D500 and
   // 0x0041B4E0 at 0x66A4BC/0x66A4C0 and MainInterface's holds 0x0045C800 and
   // 0x0045C870 at 0x66C648/0x66C64C - and every one of those four catalogue
@@ -747,12 +749,12 @@ class Win : public AutoSound {
   virtual void on_scrolled(int = 0, int = 0) {}  // 0x00404260
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_scrolling@Win@@UAEXHH@Z 0x005D4CF0
   virtual void on_scrolling(int = 0, int = 0) {}  // 0x00404260
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?vslot_50@Win@@UAEXH@Z 0x005D4CF0
-  virtual void vslot_50(int = 0) {}  // 0x00404270
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_menu@Win@@UAEXH@Z 0x005D4CF0
+  virtual void on_menu(int = 0) {}  // 0x00404270
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_dialog_focus@Win@@UAEXH@Z 0x005D4CF0
   virtual void on_dialog_focus(int = 0) {}  // 0x00404270
-// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?vslot_52@Win@@UAEXXZ 0x005D4CF0
-  virtual void vslot_52() {}  // 0x00404280
+// RECOVERY_SHARED: v1 0x00404280 0x00404281 ?on_closebox@Win@@UAEXXZ 0x005D4CF0
+  virtual void on_closebox() {}  // 0x00404280
   // VC6 reverses this overload group: two arguments occupy slot53,
   // one argument slot54. ListBox dispatches each notification separately.
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_selected@Win@@UAEXH@Z 0x005D4CF0
@@ -775,7 +777,7 @@ class Win : public AutoSound {
 // RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_post_redraw_nc_buffer@Win@@UAEXPAVBuffer@@H@Z 0x005D4CF0
   virtual void on_post_redraw_nc_buffer(Buffer * = 0, int = 0) {}  // 0x00404260
   // Slot 61 (0xF4): ordinary windows have no GraphicWin surface.
-  virtual GraphicWin *get_graphic_win();  // original shared no-op target
+  virtual GraphicWin *is_graphicwin();  // original shared no-op target
   // Slot 62: plain Win has no surface; GraphicWin supplies the redraw.
 // RECOVERY_SHARED: v1 0x00404280 0x00404281 ?redraw@Win@@UAEXXZ 0x005EB3D0
   virtual void redraw() {}  // 0x00404280

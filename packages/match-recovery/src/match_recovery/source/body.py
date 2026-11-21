@@ -61,6 +61,23 @@ def _canonical(path: str) -> str:
     return path
 
 
+def _template_member_spelling(symbol: str, text: str) -> str:
+    """``ClassList<T>::add`` for ``?add@?$ClassList@VSessionStruct@@@@QAEHH@Z``.
+
+    A member of a class-template instantiation is defined once, generically,
+    in the declared body file. Only the plain ``?member@?$Template@<args>@@``
+    shape is read; the generic spelling is taken from the file, and the
+    definition must still be unique there (function_line), so this neither
+    proves the instantiation's arguments nor its emitted signature.
+    """
+    match = re.fullmatch(r"\?([A-Za-z_]\w*)@\?\$([A-Za-z_]\w*)@.*", symbol or "")
+    if match is None:
+        return ""
+    member, template = match.groups()
+    spellings = set(re.findall(rf"(?<![\w:])({re.escape(template)}<[^<>()]*>::{re.escape(member)})\s*\(", text))
+    return spellings.pop() if len(spellings) == 1 else ""
+
+
 def resolve_body(record, *, marker_path: str,
                  source_texts: Mapping[str, str],
                  symbol_format: str = "msvc") -> BodyResolution:
@@ -96,6 +113,8 @@ def resolve_body(record, *, marker_path: str,
         name = identifier(symbol) or (symbol if symbol.isidentifier() else "")
     else:
         name = ""
+    if not name and symbol_format == "msvc":
+        name = _template_member_spelling(symbol, text)
     if not name:
         return BodyResolution("unresolved", target, None, None, "", "unproven",
                               "unproven", "mapping symbol has no supported source spelling")

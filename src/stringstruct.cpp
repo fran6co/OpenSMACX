@@ -162,6 +162,17 @@ template class ClassList<SpriteStruct>;
 */
 template class ClassList<ServiceStruct>;
 
+// ClassList<PlayerStruct>'s ctor 0x00401B80 and dtor 0x00401BE0 sit here in
+// this run, between the provider and session lists, so this unit
+// instantiated it. With the class explicitly instantiated here, the session
+// add's fourth payload site (PlayerList() expanded, 0x00401B80 called at
+// 0x00402296) has no unwind state, as in the image; implicitly instantiated,
+// it keeps the vbase flag and state 8 (fe 2026-11-21: 0x00401D80 57 -> 0
+// rows; placing this line after the session list measures the same, so it
+// is the explicit instantiation, not its position). alphanet_records.cpp
+// still instantiates it too (COMDAT), for its 0x00401BE0 marker.
+template class ClassList<PlayerStruct>;
+
 #include "alphanet_inline.h"  // SessionStruct's allocation operators and constructors
 
 // The session list's constructor and add (Mac ClassList<SessionStruct>),
@@ -188,7 +199,7 @@ Purpose: Build and link one selection node for the container this owns:
          installs, the 0x401b80/0x402d10 list hooks, and the finished node
          handed to this's slot 0.
 
-// ORIGINAL: 0x00401D80 sub_401d80 0x00401D80-0x0040230F;0x006504E0-0x00650571 FILE
+// ORIGINAL: 0x00401D80 sub_401d80 0x00401D80-0x0040230F;0x006504E0-0x00650571 FILE BYTE_EXACT
 // LEVER  2026-11-19: EH states. The image's unwind map has six states, three
 //        payload sites of two (placement delete, then the node's virtual
 //        base under its construction flag 4 / 8 / 0x40). State 2's delete
