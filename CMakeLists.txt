@@ -221,10 +221,12 @@ set(OPENSMACX_SOURCES
     src/council.cpp
     src/daemon.cpp
     src/faction.cpp
+    src/danger.cpp
     src/draw.cpp
     src/faction_treaty.cpp
     src/enemy.cpp
     src/veh.cpp
+    src/goals.cpp
     src/init.cpp
     src/lock.cpp
     src/lookup.cpp
@@ -244,6 +246,7 @@ set(OPENSMACX_SOURCES
     src/score.cpp
     src/replaywin.cpp
     src/setup.cpp
+    src/social.cpp
     src/veh_stack.cpp
     src/tech.cpp
     src/terran.cpp
@@ -373,9 +376,11 @@ set_source_files_properties(
     src/map_grid.cpp
     src/world.cpp
     src/faction.cpp
+    src/danger.cpp
     src/faction_treaty.cpp
     src/aggression.cpp
     src/veh.cpp
+    src/goals.cpp
     src/orders.cpp
     src/battle.cpp
     src/veh_stack.cpp
@@ -397,6 +402,7 @@ set_source_files_properties(
     src/game.cpp
     src/control.cpp
     src/setup.cpp
+    src/social.cpp
     src/colortables.cpp
     src/icons.cpp
     src/game_calendar.cpp
@@ -496,10 +502,12 @@ set_property(SOURCE
     src/base.cpp
     src/base_build.cpp
     src/faction.cpp
+    src/danger.cpp
     src/aggression.cpp
     src/score.cpp
     src/tutor.cpp
     src/veh.cpp
+    src/goals.cpp
     src/orders.cpp
     src/battle.cpp
     src/veh_stack.cpp
@@ -515,6 +523,7 @@ set_property(SOURCE
     src/game.cpp
     src/control.cpp
     src/setup.cpp
+    src/social.cpp
     src/colortables.cpp
     src/game_calendar.cpp
     src/icons.cpp

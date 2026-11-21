@@ -51,9 +51,213 @@ TutWin TutorialWindow;
 #include "technology.h"
 #include "worldwin.h"
 #include "multiwin.h"
+#include "interface_palette.h"  // textcolor_init (moved from statwin.cpp)
 #include "random.h"
 #include "text.h"
 #include "alpha.h"      // Labels and the typed tutorial-label table
+
+
+
+// Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
+extern int TextColourTable[195];
+
+// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55525 0x004BA220
+/*
+Purpose: Build the interface's text colours: load text.pcx into a scratch
+         buffer, publish its palette as the process palette, then sample the
+         swatch rows out of it two pixels at a time into TextColourTable.
+         Each colour lands as a pair - the pixel and, when that pixel is
+         palette index 9 (the transparent one), -1 in its place - and the
+         eleven groups cover the run from [1] to the end. The last group
+         samples three pixels a row and does no index-9 substitution.
+// ORIGINAL: 0x004BA220 ?textcolor_init@@YAXXZ 0x004BA220-0x004BA5B3;0x00659BD0-0x00659BE5 BYTE_EXACT
+// size      915 bytes
+// prototype void (__cdecl ?textcolor_init@@YAXXZ)(void)
+// callers   1   call targets   5
+// kind      game
+// flags     frame;hidden;sp_ready;purged_ok
+// calls     0x005D7210 0x005D7410 0x005D7DE0 0x005E2210 0x005FE460
+// LEVER: byte-exact, promoted from the src/recovered/units/004ba220.cpp
+//   archive unit. The bound is compared as an INT - `(int)p < (int)&...` -
+//   because a pointer comparison renders unsigned and VC6 emits `jb` where
+//   the image has `jl`. Every loop is a do-while, not a for: the image tests
+//   at the bottom with no guard jump in front of the first iteration. And the
+//   swatch is one array, not the archive's twelve separate symbols: a real
+//   array keeps both ends of every walk as `offset` relocations, where a
+//   `static int *const` spelling folds the address into the store and turns
+//   `mov [esi-4], eax` into `mov dword ptr [0x8c6b8c], eax`.
+// LEVER: the verdict is at /c /O2 /Ob0 /Gy /GR- /Oy- /GX, the one set of the
+//   twenty the ladder searches that reproduces the teardown. buffer.h defines
+//   `~Buffer()` in the class - MEASURED there, on ??1Buffer's own claim - so
+//   the /O2 sets expand it into four teardown instructions, `mov
+//   [ebp-0x594], 0` ahead of the `call 0x5d7410` the image makes, and 232/242
+//   agreeing is where that leaves an /O2 run. The image's compiler called the
+//   destructor out of line; ours, given the same header, does not.
+Return Value: n/a
+Status: homed on this pass; its forwarder and its archive unit are gone.
+*/
+void __cdecl textcolor_init() {
+    Buffer buf;
+    int c;
+    int *p;
+    int y;
+
+    buf.load_pcx("text.pcx", 0, 0xa, 0xec);
+    g_PALETTE1.set();
+
+    y = 0x15;
+    p = &TextColourTable[13];
+    do {
+        c = buf.get_pixel(8, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x12, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[31]);
+
+    y = 0x24;
+    p = &TextColourTable[83];
+    do {
+        c = buf.get_pixel(0xcd, y);
+        p[-1] = c;
+        c = buf.get_pixel(0xd7, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[141]);
+
+    y = 0x24;
+    p = &TextColourTable[141];
+    do {
+        c = buf.get_pixel(0x173, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x17d, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[163]);
+
+    y = 0x24;
+    p = &TextColourTable[181];
+    do {
+        c = buf.get_pixel(0x234, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x23e, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[195]);
+
+    y = 0xb0;
+    p = &TextColourTable[69];
+    do {
+        c = buf.get_pixel(0x232, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x23c, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[83]);
+
+    y = 0x25;
+    p = &TextColourTable[163];
+    do {
+        c = buf.get_pixel(0x2ce, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x2d8, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[171]);
+
+    y = 0xbe;
+    p = &TextColourTable[31];
+    do {
+        c = buf.get_pixel(7, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x11, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[39]);
+
+    y = 0x126;
+    p = &TextColourTable[39];
+    do {
+        c = buf.get_pixel(6, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x10, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[51]);
+
+    y = 0x11e;
+    p = &TextColourTable[171];
+    do {
+        c = buf.get_pixel(0x175, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x17f, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[181]);
+
+    y = 0x19e;
+    p = &TextColourTable[1];
+    do {
+        c = buf.get_pixel(0x175, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x17f, y);
+        p[0] = c;
+        if (c == 9) {
+            p[0] = -1;
+        }
+        p += 2;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[13]);
+
+    y = 0x1a4;
+    p = &TextColourTable[51];
+    do {
+        c = buf.get_pixel(8, y);
+        p[-1] = c;
+        c = buf.get_pixel(0x12, y);
+        p[0] = c;
+        c = buf.get_pixel(0x1c, y);
+        p[1] = c;
+        p += 3;
+        y += 0x10;
+    } while ((int)p < (int)&TextColourTable[69]);
+}
 
 // Defined beside tut_win below: its callers (tour6, tour1) precede it in
 // address order, and defined after them it still expands at every site.
@@ -448,23 +652,23 @@ void TutWin::tour6() {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55690 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55639 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55664 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55679 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55634 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55654 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55628 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55659 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55684 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55696 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55687 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55669 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55698 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55693 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55649 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55674 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55644 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55766 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55715 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55740 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55755 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55710 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55730 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55704 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55735 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55760 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55772 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55763 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55745 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55774 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55769 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55725 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55750 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55720 0x004BAF20
 // ORIGINAL: 0x004BAF20 ?tour7@TutWin@@QAEXXZ 0x004BAF20-0x004BB373 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004baf20.cpp", "image:0x004baf20; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 void TutWin::tour7() {
@@ -879,7 +1083,7 @@ void TutWin::tour1() {
     // tutor.txt names this final OK-button card independently of the emitted
     // literal. Its pinned NUL-terminated storage is 68790C..687913; the final
     // original do_base gate must succeed before the farm view is restored.
-    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55888 0x004BB7A0
+    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55964 0x004BB7A0
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }

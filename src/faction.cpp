@@ -115,214 +115,6 @@ void FactionDeclFnPad29();
 void FactionDeclFnPad30();
 void FactionDeclFnPad31();
 
-// From src/danger.cpp (unit prelude):
-// The pinned diagnostic wrapper calls the parsing helpers out of line.
-// This separate recovery owner preserves that boundary; its historical TU name is unknown.
-// Its two literals sit in ordinary .data between netdaemon's and my_srand's
-// ("Reseed to", 0x0068D430), followed by the diplomacy unit's: under /Ob2 VC6
-// keeps them in the unit's ordinary .data, under /Ob1 it moves them into a
-// COMDAT .data section, so the unit is compiled /Ob2 like its neighbours.
-
-/*
-Purpose: Create a debug error pop-up then write all the parameters to the log file.
-// ORIGINAL: 0x00538F30 ?danger@@YAXPADPADHHH@Z 0x00538F30-0x00538FAA BYTE_EXACT
-// symbol    ?danger@@YAXPBD0HHH@Z
-// size      122 bytes
-// prototype 
-// callers   3   call targets   4
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     0x0048C0A0 0x00625E30 0x00625EC0 0x00626250
-Return Value: n/a
-Status: Complete
-*/
-void __cdecl danger(LPCSTR msg1, LPCSTR msg2, int num1, int num2, int num3) {
-    parse_says(0, msg1, -1, -1);
-    parse_says(1, msg2, -1, -1);
-    parse_num(0, num1);
-    parse_num(1, num2);
-    parse_num(2, num3);
-    log_say(msg1, msg2, num1, num2, num3);
-    // The original immediates at 0x00538F90 and 0x00538F97 point to the
-    // independently bounded DANGER and hasty_sm.pcx literals below.
-// RECOVERY_LITERAL: v1 0x0068D428 0x0068D42F $SG62494 0x00538F30
-// RECOVERY_LITERAL: v1 0x0068D418 0x0068D425 $SG62493 0x00538F30
-    popp(ScriptPopupFile, "DANGER", 0, "hasty_sm.pcx", 0);
-}
-
-/*
-Purpose: Initialize the pseudo-random number generator.
-// ORIGINAL: 0x00538FB0 ?my_srand@@YAHH@Z 0x00538FB0-0x00538FD2 BYTE_EXACT
-// symbol    ?my_srand@@YAXH@Z
-// size      34 bytes
-// prototype int (__cdecl ?my_srand@@YAHH@Z)(int reseed)
-// callers   6   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x006262F0 0x00646010
-Return Value: n/a
-Status: Complete
-*/
-// Pinned arguments identify these NUL-terminated keys in the original;
-// the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068D430 0x0068D43A $SG62498 0x00538FB0
-void __cdecl my_srand(int reseed) {
-    // ONE `srand`, not two. The image's `add esp, 0x14` accounts for exactly
-    // log_say's four arguments and one seed; ours was `add esp, 0x18`, four
-    // bytes and one `push`/`call` more. Seeding twice with the same value is
-    // the same as seeding once, so nothing about the game changes.
-    log_say("Reseed to", reseed, 0, 0);
-    srand(reseed);
-}
-
-
-
-
-
-
-
-
-// SDK imports, never raw IAT pointers.
-// ===== MANAGED GLOBALS - real objects, homed to their domain =====
-// In the shipped image these live at fixed data addresses and are
-// constructed before WinMain by the CRT's dynamic-initializer walk
-// (winedbg-confirmed: walker return 0x00644EEB, table at 0x682568..).
-// Here the same recovered constructors run through this build's own
-// startup, and the matching destructors close them at exit.
-// Faction artwork is owned by the genuine FactionArt array in faction.cpp;
-// its Sprite members now participate in C++ construction and destruction.
-
-
-
-
-
-
-
-
-// ORIGINAL: 0x00538FE0 ?checksum_file@@YAEPAD@Z 0x00538FE0-0x0053908F;0x0065E450-0x0065E462 FILE BYTE_EXACT
-// working copy - scaffold materialised by --work
-// size      193 bytes
-// prototype 
-// callers   2   call targets   4
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x00628380 0x006283E0 0x00628430 0x006287C0
-// indirect  0x0053904A
-
-// GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?checksum_file@@YAEPAD@Z  at 0x00538FE0  (193 bytes)
-//
-// A VERIFICATION ARTIFACT, not product source: classes are opaque and
-// globals are bound to fixed addresses, because both are byte-visible
-// and both differ from the style src/ is written in.
-//
-// The VC6 dialect limits and the source-form rules used to live here.
-// They are knowledge, not scaffolding, so they now live in the agent
-// system prompt (mizuchi.yaml, plugins.claude-runner.systemPrompt),
-// where they can be edited without regenerating anything and are in
-// context from the first token rather than behind a file read. This
-// emitter computes declarations; it does not carry lessons.
-
-unsigned char __cdecl checksum_file(char *file_path) {
-    Filemap fm;
-    unsigned char sum = 0;
-    char *data = (char *)fm.open_read(file_path, 1);
-    if (data == 0) {
-        return 0;
-    }
-    unsigned int file_size = GetFileSize(fm.get_handle(), 0);
-    // Hand-written assembly: lodsb/xor ah,al/loop XOR scan with explicit esi save.
-    __asm {
-        push esi
-        mov esi, data
-        mov ecx, file_size
-        mov ah, sum
-    sum_loop:
-        lodsb
-        xor ah, al
-        loop sum_loop
-        mov sum, ah
-        pop esi
-    }
-    fm.close();
-    return sum;
-}
-
-
-
-
-
-/*
-Purpose: Calculate a basic XOR checksum for the data buffer.
-// The pinned body uses forward LODSB and a 32-bit ECX LOOP counter.
-// Investigated VC6 C++ recipes emit a different loop; matching remains open.
-// Preserve the original traversal/count semantics in ordinary C++, without
-// inline assembly or source changes made solely to imitate instruction length.
-// ORIGINAL: 0x00539090 ?checksum@@YAEPADHE@Z 0x00539090-0x005390B4 BYTE_EXACT
-// size      36 bytes
-// prototype
-// callers   2   call targets   0
-// kind      game
-// flags     frame;sp_ready;purged_ok
-// calls     (none)
-// TRIED: byte-exact is unreachable (hand-written `loop`/`lodsb`, above);
-//   ceiling here is semantic equivalence, currently MISMATCH 4/19.
-Return Value: the XOR checksum of the buffer, seeded
-Status: Complete
-*/
-// Hand-written assembly: lodsb/xor ah,al/loop XOR scan with explicit esi save.
-uint8_t __cdecl checksum(char *buffer, int buffer_size, uint8_t seed) {
-    if (!buffer_size) {
-        return seed;
-    }
-    __asm {
-        push esi
-        mov esi, buffer
-        mov ecx, buffer_size
-        mov ah, seed
-    sum_loop:
-        lodsb
-        xor ah, al
-        loop sum_loop
-        mov seed, ah
-        pop esi
-    }
-    return seed;
-}
-
-/*
-Purpose: Calculate a basic XOR checksum for a password string.
-// The pinned body uses forward LODSB and a 32-bit ECX LOOP counter.
-// Investigated VC6 C++ recipes emit a different loop; matching remains open.
-// Preserve the original traversal/count semantics in ordinary C++, without
-// inline assembly or source changes made solely to imitate instruction length.
-// ORIGINAL: 0x005390C0 ?checksum_password@@YAHPAD@Z 0x005390C0-0x00539157 BYTE_EXACT
-// symbol    ?checksum_password@@YAIPBD@Z
-// size      151 bytes
-// prototype
-// callers   2   call targets   2
-// kind      game
-// flags     frame;hidden;sp_ready;purged_ok
-// calls     0x006453E0 0x00645460
-// indirect  0x005390F6
-// TRIED: byte-exact is unreachable (hand-written `loop`/`lodsb` inside
-//   the `checksum` call it makes, above); ceiling here is semantic
-//   equivalence, currently MISMATCH 22/58.
-Return Value: Checksum
-Status: Complete
-*/
-// The image calls strcpy out of line here.
-uint32_t __cdecl checksum_password(LPCSTR password) {
-    if (!strlen(password)) {
-        return 0;
-    }
-    char buffer[256];
-    strcpy(buffer, password);
-    CharUpper(buffer); // incorrect results for Turkish/Azerbaijani 'i'
-    uint8_t chksum = checksum(buffer, strlen(buffer), 0);
-    return chksum + 1;
-}
-
 
 
 
@@ -3802,7 +3594,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
 
 // The pact, transferred-map and tutorial paths select distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63764 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5D4 0x0068D5DD $SG63726 0x0053CAF0
     X_pops("MAKEPACT", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     if (IsMultiplayerNet != 0) {
@@ -3814,7 +3606,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
     }
 
     parse_says(0, get_pact(faction_id), -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63767 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5E0 0x0068D5EC $SG63729 0x0053CAF0
     X_pops("HERESTHEMAP", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
     scan_prototypes(faction_id, faction_id_with);
@@ -3832,7 +3624,7 @@ void __cdecl pact_of_brotherhood(int faction_id, int faction_id_with) {
         PluralityDefault = 0;
         parse_says(2, Players[faction_id_with].name_leader, -1, -1);
         parse_says(3, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63770 0x0053CAF0
+// RECOVERY_LITERAL: v1 0x0068D5EC 0x0068D5F1 $SG63732 0x0053CAF0
         X_pop(TutorialPopupCaption, "PACT", nullptr);
     }
 }
@@ -3885,7 +3677,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
     StringTemp[0] = 0;
 // Treaty, commerce and withdrawal notifications retain their script-topic identities.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63777 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D5F4 0x0068D5FF $SG63739 0x0053CE10
     strcat(StringTemp, "MAKETREATY");
     char number[80];
     const int choice = static_cast<int>(random(0, 2));
@@ -3899,7 +3691,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
             GenderDefault = Players[faction_id_with].noun_gender;
             PluralityDefault = Players[faction_id_with].is_noun_plural;
             parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63784 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D600 0x0068D609 $SG63746 0x0053CE10
             X_pop(TutorialPopupCaption, "COMMERCE", nullptr);
         }
     }
@@ -3909,7 +3701,7 @@ void __cdecl make_treaty(int faction_id, int faction_id_with) {
         PluralityDefault = Players[faction_id_with].is_noun_plural;
         parse_says(0, Players[faction_id_with].noun_faction, -1, -1);
         parse_says(1, Players[faction_id_with].adj_name_faction, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63786 0x0053CE10
+// RECOVERY_LITERAL: v1 0x0068D60C 0x0068D618 $SG63748 0x0053CE10
         NetMsgPrimary.pop("TIMETOLEAVE", 5000, 0, nullptr);
     }
 }
@@ -5041,13 +4833,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64215 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64177 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64216 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64178 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -5082,17 +4874,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64230 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64192 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64232 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64194 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64234 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64196 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -7771,11 +7563,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65317 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65319 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65348 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65353 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65357 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65279 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65281 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65310 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65315 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65319 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
