@@ -194,8 +194,22 @@ def _slotted(args):
         return _dispatch(args)
 
 
+def _parallel_environment(args):
+    """Fill the project's "parallel" environment defaults for a resource lease."""
+    root = getattr(args, "root", None)
+    if root is None or getattr(args, "resources", None) is None and args.command not in SLOTTED_COMMANDS:
+        return
+    project = Path(root).resolve() / "recovery/project.json"
+    config = read_json(project).get("parallel") if project.is_file() else None
+    if isinstance(config, dict):
+        for name, value in (config.get("environment") or {}).items():
+            if not os.environ.get(name):
+                os.environ[name] = str((Path(root).resolve() / value).resolve())
+
+
 def _main(args):
     try:
+        _parallel_environment(args)
         if args.command in SLOTTED_COMMANDS:
             return _slotted(args)
         if args.command == "permute" and args.resources is not None and args.jobs > 1:
