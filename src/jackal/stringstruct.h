@@ -376,12 +376,14 @@ static_assert(sizeof(ClassList<StringStruct>) == 0x24,
 // The default element hooks (0x00404250 `return 0` / 0x00404270 `ret`, both
 // shared with other identical one-liners): the Mac's
 // ClassList<T>::fill_entry/kill_entry. Every unit that constructs a list
-// emits the template's vtable and so needs these bodies.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?fill_entry@?$ClassList@VStringStruct@@@@UAEHPAVStringStruct@@@Z 0x006086F0
+// emits the template's vtable and so needs these bodies. The evidence anchor
+// is the list constructor 0x00401000, which installs this table; its unit
+// (stringstruct.cpp, the explicit instantiation) emits both hooks.
 template <class T>
+// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?fill_entry@?$ClassList@VStringStruct@@@@UAEHPAVStringStruct@@@Z 0x00401000
 int ClassList<T>::fill_entry(T *) { return 0; }
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?kill_entry@?$ClassList@VStringStruct@@@@UAEXPAVStringStruct@@@Z 0x006086F0
 template <class T>
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?kill_entry@?$ClassList@VStringStruct@@@@UAEXPAVStringStruct@@@Z 0x00401000
 void ClassList<T>::kill_entry(T *) { }
 
 // Shared by the standalone mapped entry and callers whose original
