@@ -795,37 +795,24 @@ L_595083:
             }
         }
 
-        // 595422
-        if (!(NetDaemonNet.action_mode_ & 2))
-            goto L_59512c;
-            if (get_triad(veh_id) != TRIAD_AIR) {
-            if (target_veh >= 0)
-                goto L_595137;
-            if (faction == 0)
-                goto L_59512c;
-            {
-                // Native life may spawn on a fungus tile the unit enters.
-                Map *tile = map_loc(dest_x, dest_y);
-                if (!(tile->bit & BIT_FUNGUS))
-                    goto L_59512c;
-                if ((tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF)
-                    goto L_59512c;
-                if (tile->bit & BIT_MAGTUBE)
-                    goto L_59512c;
-            }
-            if ((Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0
-                 || Vehs[veh_id].order == ORDER_MOVE_TO)
-                && has_project(SP_XENOEMPATYH_DOME, faction))
-                goto L_59512c;
-            if (src_ocean != dest_ocean)
-                goto L_59512c;
-            if (goody_at(dest_x, dest_y))
-                goto L_59512c;
-            if (GameDataStateStorage.fields_.game_rules_ & 0x200000)
-                goto L_59512c;
+        // 595422: native life may spawn on a fungus tile the unit enters.
+        // One condition chain in the Mac build; every failure falls to the
+        // target test below.
+        if ((NetDaemonNet.action_mode_ & 2)
+            && get_triad(veh_id) != TRIAD_AIR
+            && target_veh < 0
+            && faction != 0
+            && (map_loc(dest_x, dest_y)->bit & BIT_FUNGUS)
+            && (map_loc(dest_x, dest_y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+            && !(map_loc(dest_x, dest_y)->bit & BIT_MAGTUBE)
+            && !((Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating == 0
+                  || Vehs[veh_id].order == ORDER_MOVE_TO)
+                 && has_project(SP_XENOEMPATYH_DOME, faction))
+            && src_ocean == dest_ocean
+            && !goody_at(dest_x, dest_y)
+            && !(GameDataStateStorage.fields_.game_rules_ & 0x200000)) {
             base_find(dest_x, dest_y);
-            if (BaseFindDist <= 1)
-                goto L_59512c;
+            if (BaseFindDist > 1) {
             {
                 int chance = range(BaseFindDist, 0, 32) + MapNativeLifeForms * 10;
                 if (map_loc(dest_x, dest_y)->bit & BIT_SUPPLY_REMOVE) {
@@ -855,14 +842,10 @@ L_595083:
                     }
                 }
                 if ((int)rnd(100, "WORMSHIDING") < chance) {
-                    int spawn_proto;
-                    if (dest_ocean)
-                        spawn_proto = BSC_ISLE_OF_THE_DEEP;
-                    else if (rand() % 5 == 0 && ExpansionEnabled)
-                        spawn_proto = BSC_SPORE_LAUNCHER;
-                    else
-                        spawn_proto = BSC_MIND_WORMS;
-                    target_veh = veh_init(spawn_proto, 0, dest_x, dest_y);
+                    target_veh = veh_init(dest_ocean ? BSC_ISLE_OF_THE_DEEP
+                                              : (rand() % 5 == 0 && ExpansionEnabled
+                                                     ? BSC_SPORE_LAUNCHER : BSC_MIND_WORMS),
+                                          0, dest_x, dest_y);
                     if (target_veh >= 0) {
                         // WORKAROUND(inline): dead budget spend (supply_options' probe, see
                         // its declaration). Without it the final teardown is 16 deep
@@ -892,11 +875,11 @@ L_595083:
                     goto L_596052;
                 }
             }
+            }
         }
 L_59512c:
         if (target_veh < 0)
             goto L_596052;
-L_595137:
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (faction == owner)
                 goto L_596052;
@@ -921,20 +904,18 @@ L_595137:
             if ((Vehs[target_veh].faction_id != faction
                  || (Vehs[target_veh].flags & 0x440) == 0x440)
                 && !(faction_bit & Vehs[target_veh].visibility)
-                && is_human(faction)) {
-                if (base_id >= 0)
-                    goto L_595734;
-                if ((NetDaemonNet.action_mode_ & 1)
-                    && faction == ConsoleGlobal.faction_id_) {
-                    Vehs[veh_id].order = ORDER_NONE;
-                    spot_stack(target_veh, faction);
-                    draw_tile(dest_x, dest_y, 2);
-                    g_FX.play(13);
-                    parse_says(0, get_adjective(owner), -1, -1);
-                    parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
-                    NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
-                    goto done;
-                }
+                && is_human(faction)
+                && base_id < 0
+                && (NetDaemonNet.action_mode_ & 1)
+                && faction == ConsoleGlobal.faction_id_) {
+                Vehs[veh_id].order = ORDER_NONE;
+                spot_stack(target_veh, faction);
+                draw_tile(dest_x, dest_y, 2);
+                g_FX.play(13);
+                parse_says(0, get_adjective(owner), -1, -1);
+                parse_says(1, VehPrototypes[Vehs[target_veh].proto_id].veh_name, -1, -1);
+                NetMsgPrimary.pop(owner ? "SPOTTED" : "SPOTTED0", 5000, 0, NULL);
+                goto done;
             }
             // 59521f
             if (base_id >= 0)
@@ -1801,15 +1782,17 @@ L_598cb9:
                                 if (static_cast<uint8_t>(faction_bit)
                                         & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
                                     if (!stranded
-                                            && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range != 1
-                                                || !veh_moves(veh_id) || !flag_74)
-                                            && (!veh_moves(veh_id)
-                                                || ((veh_moves(veh_id) <= Rules.move_rate_roads
-                                                     || Vehs[veh_id].terraforming_turns + 1
-                                                        >= Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range)
-                                                    && !zoc_veh(dest_x, dest_y, faction))))
-                                        goto L_599121;
-                                } else if (!stranded)
+                                            && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1
+                                            && veh_moves(veh_id) && flag_74)
+                                        stranded = 1;
+                                    if (!stranded && veh_moves(veh_id)
+                                            && ((veh_moves(veh_id) > Rules.move_rate_roads
+                                                 && Vehs[veh_id].terraforming_turns + 1
+                                                    < Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range)
+                                                || zoc_veh(dest_x, dest_y, faction)))
+                                        stranded = 1;
+                                }
+                                if (!stranded)
                                     goto L_599121;
 
                                 // 598f9e

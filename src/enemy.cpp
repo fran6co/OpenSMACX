@@ -3818,9 +3818,9 @@ base_attack:
                 if (!has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {
                     flag = 1;
                 }
-                if (flag) {
-                    val /= 8;
-                }
+            }
+            if (flag) {
+                val /= 8;
             }
             if (Bases[i].event & (1 << faction_id)) {
                 val *= 4;

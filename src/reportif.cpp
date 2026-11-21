@@ -3078,8 +3078,10 @@ void ReportWin::draw_energy() {
     strcat(StringTemp, "}");
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
-    // Default selection: the first owned base.
-    if (field_59AC_ == -1) {
+    // Default selection: the first owned base. Both tests are `x + 1 == 0`:
+    // the image's `mov; inc; jne` (0x49CBA5, 0x49CBEE) and the Mac's
+    // `addic.` (+0xdfc, +0xe54) agree; `== -1` gives `cmp [mem], -1`.
+    if (field_59AC_ + 1 == 0) {
         field_59B0_ = 0;
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; ++i) {
             if (Bases[i].faction_id_current == ReportIfGlobal.report_faction_id_) {
@@ -3089,7 +3091,7 @@ void ReportWin::draw_energy() {
             }
         }
     }
-    if (field_59AC_ == -1) return;
+    if (field_59AC_ + 1 == 0) return;
 
     rect1_.left = list_body.left + 6;
     rect1_.top = list_body.top + 6;
@@ -3302,21 +3304,28 @@ void ReportWin::draw_ops() {
     // The rectangles chain: lower starts below upper, icon below lower.top,
     // text right of icon (image: icon.top = lower.top + 3, text.left =
     // icon.right + 2 from registers, 0x49D61D..0x49D62C). upper goes through
-    // set_rect before the 59A0/59A4 stores; this homes faction at [ebp-0x74]
-    // and title at [ebp-0x6c] as in the image.
+    // set_rect; faction stays at [ebp-0x74] and title at [ebp-0x6c].
+    // Mac witness (draw_ops__9ReportWinFv +0x68): the two field stores come
+    // before the upper rectangle (the image stores 40 twice at 0x49D595
+    // before reading the panel rectangle).
+    field_59A0_ = 40;
+    field_59A4_ = 40;
     RECT upper;                                                  // [ebp-0x94]
     set_rect(&upper, energy_panel_rect_.left, energy_panel_rect_.top,
         energy_panel_rect_.right, energy_panel_rect_.top + field_E268_ + 34);
-    field_59A0_ = 40;
-    field_59A4_ = 40;
-    RECT title = {energy_panel_rect_.left + 3, energy_panel_rect_.top + 3,   // [ebp-0x6c]
-        energy_panel_rect_.right - 3, energy_panel_rect_.top + field_E268_ + 9};
-    RECT lower = {energy_panel_rect_.left, upper.bottom + 2,                 // [ebp-0x84]
-        energy_panel_rect_.right, energy_panel_rect_.bottom};
-    RECT icon = {energy_panel_rect_.left + 3, lower.top + 3,                 // [ebp-0x34]
-        energy_panel_rect_.left + 43, lower.top + 43};
+    // Mac witness: title and lower are built from upper, icon from lower
+    // and the two cell fields.
+    RECT title = {upper.left + 3, upper.top + 3,                             // [ebp-0x6c]
+        upper.right - 3, upper.top + field_E268_ + 9};
+    RECT lower = {upper.left, upper.bottom + 2,                              // [ebp-0x84]
+        upper.right, energy_panel_rect_.bottom};
+    RECT icon;                                                               // [ebp-0x34]
+    icon.left = lower.left + 3;
+    icon.top = lower.top + 3;
+    icon.right = icon.left + field_59A0_;
+    icon.bottom = icon.top + field_59A4_;
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
-        energy_panel_rect_.right - 3, icon.bottom};
+        lower.right - 3, icon.bottom};
     Buffer::box_sprite(&upper, &InterfaceBoxStyles[0]);
     Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
     Buffer::box_sprite(&lower, &InterfaceBoxStyles[0]);
@@ -4431,13 +4440,13 @@ void ReportWin::draw_score() {
                 say_num(own);
                 space();
                 strcat(StringTemp, label_get(0xE0C / 4));
-                report_topic_line(this, rect1_, rect1_.left);
+                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += field_E268_;
                 StringTemp[0] = 0;
                 say_num(total - own);
                 space();
                 strcat(StringTemp, label_get(0x1030 / 4));
-                report_topic_line(this, rect1_, rect1_.left);
+                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += field_E268_ * 3 / 2;
                 StringTemp[0] = 0;
             } else {
@@ -4458,7 +4467,7 @@ void ReportWin::draw_score() {
         } else {
             strcat(StringTemp, TextBufferGetPtr);
         }
-        report_topic_line(this, rect1_, rect1_.left);
+        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
         StringTemp[0] = 0;
         if (PlayersData[faction].score_items_[item] >= 0) strcat(StringTemp, "+ ");
         else strcat(StringTemp, "- ");
@@ -4479,7 +4488,7 @@ void ReportWin::draw_score() {
             space();
             strcat(StringTemp, "-25%");
         }
-        report_topic_line(this, rect1_, rect1_.left);
+        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
         StringTemp[0] = 0;
         if (PlayersData[faction].score_items_[5] >= 0) strcat(StringTemp, "+ ");
         else strcat(StringTemp, "- ");
@@ -4494,7 +4503,7 @@ void ReportWin::draw_score() {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x1044 / 4));
         CharUpperA(StringTemp);
-        report_topic_line(this, rect1_, rect1_.left);
+        Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
         StringTemp[0] = 0;
         strcat(StringTemp, "+100%");
         Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
@@ -4505,7 +4514,7 @@ void ReportWin::draw_score() {
     strcat(StringTemp, "{");
     strcat(StringTemp, label_get(0x6C0 / 4));
     strcat(StringTemp, "}");
-    report_topic_line(this, rect1_, rect1_.left);
+    Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
     if (PlayersData[faction].unk_109 < 0) strcat(StringTemp, "- ");
@@ -4538,7 +4547,7 @@ void ReportWin::draw_score() {
                 }
                 CharUpperA(StringTemp);
                 strcat(StringTemp, "!");
-                report_topic_line(this, rect1_, rect1_.left);
+                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += field_E268_ * 2;
             }
         } else if (!(GameDataStateStorage.fields_.game_state_ & 0x602000)
@@ -4582,7 +4591,7 @@ void ReportWin::draw_score() {
             // PlayerData byte offset, selecting DRAWSTRING below.
             CharUpperA(StringTemp);
             strcat(StringTemp, "!");
-            report_topic_line(this, rect1_, rect1_.left);
+            Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
             rect1_.top += field_E268_ * 2;
             for (int other = 1; other < 8; ++other) {
                 if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << other))
@@ -4612,7 +4621,7 @@ void ReportWin::draw_score() {
                 parse_says(3, StringTemp, -1, -1);
                 StringTemp[0] = 0;
                 parse_string(TextBufferGetPtr, StringTemp);
-                report_topic_line(this, rect1_, rect1_.left);
+                Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
                 rect1_.top += field_E268_;
             }
         }
@@ -5946,9 +5955,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63300 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63315 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63326 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63316 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63331 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63342 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6200,27 +6209,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63441 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63442 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63443 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63452 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63453 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63456 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63465 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63466 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63469 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63497 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63498 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63499 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63502 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63503 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63504 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63507 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63508 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63509 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63512 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63513 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63514 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63457 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63458 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63459 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63468 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63469 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63472 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63481 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63482 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63485 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63513 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63514 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63515 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63518 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63519 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63520 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63523 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63524 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63525 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63530 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

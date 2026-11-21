@@ -1097,6 +1097,8 @@ L_4f9e89:
         base_build_budget_probe(2);  // WORKAROUND(inline)
         base_build_budget_probe(0);  // WORKAROUND(inline)
         l_18 = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
+        base_build_budget_probe(1);  // WORKAROUND(inline)
+        base_build_budget_probe(2);  // WORKAROUND(inline)
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
                            / (range(BaseCurrent->mineral_surplus, 1, 999) * 15),

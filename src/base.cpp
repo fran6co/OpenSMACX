@@ -51,40 +51,6 @@ void BaseTopPad20();
 void BaseTopPad21();
 void BaseTopPad22();
 void BaseTopPad23();
-void BaseTopPad24();
-void BaseTopPad25();
-void BaseTopPad26();
-void BaseTopPad27();
-void BaseTopPad28();
-void BaseTopPad29();
-void BaseTopPad30();
-void BaseTopPad31();
-void BaseTopPad32();
-void BaseTopPad33();
-void BaseTopPad34();
-void BaseTopPad35();
-void BaseTopPad36();
-void BaseTopPad37();
-void BaseTopPad38();
-void BaseTopPad39();
-void BaseTopPad40();
-void BaseTopPad41();
-void BaseTopPad42();
-void BaseTopPad43();
-void BaseTopPad44();
-void BaseTopPad45();
-void BaseTopPad46();
-void BaseTopPad47();
-void BaseTopPad48();
-void BaseTopPad49();
-void BaseTopPad50();
-void BaseTopPad51();
-void BaseTopPad52();
-void BaseTopPad53();
-void BaseTopPad54();
-void BaseTopPad55();
-void BaseTopPad56();
-void BaseTopPad57();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -344,7 +310,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61974 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61956 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -359,7 +325,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61978 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61960 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1366,30 +1332,9 @@ void __cdecl base_kill(int base_id) {
             }
         }
     }
-    StringList &messages = InterfaceMessageWin.listBox_.item_list_;
-    const int message_id = base_id | 0x40000000;
-    if (messages.head_) {
-        for (int index = 0; index < messages.entry_count_; ++index) {
-            LinkListEntry *entry = messages.current_;
-            if (entry->id == message_id) {
-                entry->next->previous = entry->previous;
-                entry->previous->next = entry->next;
-                if (entry == messages.head_) messages.head_ = entry->next;
-                messages.current_ = entry->next;
-                messages.kill_entry(entry->string_payload());
-                delete entry->string_payload();
-                entry->payload = 0;
-                delete entry;
-                --messages.entry_count_;
-                --index;
-            } else {
-                if (entry->id > message_id) --entry->id;
-                messages.current_ = entry->next;
-            }
-        }
-        if (!messages.entry_count_) messages.head_ = 0;
-        messages.current_position_ = messages.entry_count_ - 1;
-    }
+    // The Mac calls ClassList<StringStruct>::kill(int) here (0x6E780); VC6
+    // expands it.
+    InterfaceMessageWin.listBox_.item_list_.kill(base_id | 0x40000000);
     InterfaceMessageWin.listBox_.update_changes();
     for (i = 0; i < MaxSecretProjectNum; i++) {
         if (GameDataStateStorage.fields_.secret_project_.project_base[i] == base_id) {
@@ -8526,7 +8471,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65463 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65428 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

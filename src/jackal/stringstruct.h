@@ -336,6 +336,9 @@ class ClassList : public virtual HeapNew {
 #endif
   int seek_pos(int a1);
   int current_id();
+  // The Mac's ClassList<T>::kill(int) (0x6E780): drop the entries with this
+  // id and renumber the higher ids down by one (base_kill expands it).
+  void kill(int id);
   // Both return the entry's element - for StringStruct, the payload node
   // whose +4 is the string the entry carries. The catalogue spelled both
   // returns H (int); this tree's emitted names are carried by `// symbol`
@@ -591,6 +594,34 @@ inline void ClassList<T>::remove_all() {
     entry_count_ = 0;
 }
 #endif
+
+template <class T>
+inline void ClassList<T>::kill(int id) {
+    if (head_) {
+        for (int index = 0; index < entry_count_; ++index) {
+            if (current_->id == id) {
+                // The Mac re-reads current_ for every unlink step.
+                current_->next->previous = current_->previous;
+                current_->previous->next = current_->next;
+                LinkListEntry *const entry = current_;
+                if (entry == head_) head_ = entry->next;
+                current_ = current_->next;
+                T *payload = (T *)entry->payload;
+                kill_entry(payload);
+                delete payload;
+                entry->payload = 0;
+                delete entry;
+                --entry_count_;
+                --index;
+            } else {
+                if (current_->id > id) --current_->id;
+                current_ = current_->next;
+            }
+        }
+        if (!entry_count_) head_ = 0;
+        current_position_ = entry_count_ - 1;
+    }
+}
 
 // WORKAROUND(decl): a TU that defines STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
 // sees only the declaration and calls 0x00402500 (StringBox::add_fixup at

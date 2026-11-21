@@ -3393,7 +3393,45 @@ L_50835D:
             if (marine &&
                 veh_health(def_id) != 0) {
                 marine -= def_step;
-                if (marine <= 0 && (int)rnd(100, "DETACHMENT") < 50) goto L_50973a;
+                if (marine <= 0 && (int)rnd(100, "DETACHMENT") < 50) {
+                    // 0x50973A: the marine detachment captures the defender's stack
+                    old_def_faction = Vehs[def_id].faction_id;
+                    captor = Vehs[veh_id].faction_id;
+                    if (def_id >= 0) {
+                        for (int c = veh_top(def_id); c >= 0; c = veh_next_stack_id(c)) {   // edi
+                            Vehs[c].faction_id = Vehs[veh_id].faction_id;
+                            parse_says(0, VehPrototypes[Vehs[c].proto_id].veh_name, -1, -1);
+                            int home = base_find(target_x, target_y);
+                            // Unguarded: Bases[-1] is read when base_find finds none
+                            if (Bases[home].faction_id_current == Vehs[veh_id].faction_id
+                                && Bases[home].population_size >= 3) {
+                                Vehs[c].home_base_id = static_cast<int16_t>(home);
+                            } else {
+                                Vehs[c].home_base_id = -1;
+                            }
+                            veh_skip(c);
+                        }
+                    }
+                    // 0x509827
+                    bit_set(target_x, target_y, BIT_SUPPLY_REMOVE, 1);
+                    owner_set(target_x, target_y, Vehs[veh_id].faction_id);
+                    if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) {
+                        draw_tile_fixup(target_x, target_y, 1, 2);
+                    } else {
+                        draw_tile(target_x, target_y, 2);
+                    }
+                    if (captor == ConsoleGlobal.faction_id_) {
+                        parse_says(1, get_adjective(old_def_faction), -1, -1);
+                        popp(ScriptPopupFile, "WEMARINEDETACH", 0, "navun_sm.pcx", 0);
+                    }
+                    if (old_def_faction == ConsoleGlobal.faction_id_) {
+                        parse_says(1, get_adjective(captor), -1, -1);
+                        popp(ScriptPopupFile, "THEYMARINEDETACH", 0, "navun_sm.pcx", 0);
+                    }
+                    log_say("Detachment", 0, 0, 0);
+                    captured = 1;   // 0x50991A
+                    break;
+                }
             }
             // 0x50936C: withdrawal (the defender's HP, [ebp-0x08])
             if (move_charge == 0) continue;
@@ -3439,7 +3477,14 @@ L_50835D:
                 }
             }
             // 0x509612
-            if (best_dir >= 0) goto L_509923;
+            if (best_dir >= 0) {
+                // 0x509923: the defender withdraws to best_dir
+                rx = wrap_map_x(VehMoveDeltaX[best_dir] + target_x);
+                ry = VehMoveDeltaY[best_dir] + target_y;
+                stack_put(stack_veh(def_id, 1), rx, ry);
+                disengaged = 1;
+                break;
+            }
             move_charge = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
@@ -3458,56 +3503,8 @@ L_50835D:
             if (single) break;   // 0x50972F -> 0x509980
         }
     }
-    goto L_509980;
-
-    // ---- 0x50973A: the marine detachment captures the defender's stack -------
-L_50973a:
-    old_def_faction = Vehs[def_id].faction_id;
-    captor = Vehs[veh_id].faction_id;
-    if (def_id >= 0) {
-        for (int c = veh_top(def_id); c >= 0; c = veh_next_stack_id(c)) {   // edi
-            Vehs[c].faction_id = Vehs[veh_id].faction_id;
-            parse_says(0, VehPrototypes[Vehs[c].proto_id].veh_name, -1, -1);
-            int home = base_find(target_x, target_y);
-            // Unguarded: Bases[-1] is read when base_find finds none
-            if (Bases[home].faction_id_current == Vehs[veh_id].faction_id
-                && Bases[home].population_size >= 3) {
-                Vehs[c].home_base_id = static_cast<int16_t>(home);
-            } else {
-                Vehs[c].home_base_id = -1;
-            }
-            veh_skip(c);
-        }
-    }
-    // 0x509827
-    bit_set(target_x, target_y, BIT_SUPPLY_REMOVE, 1);
-    owner_set(target_x, target_y, Vehs[veh_id].faction_id);
-    if (Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_) {
-        draw_tile_fixup(target_x, target_y, 1, 2);
-    } else {
-        draw_tile(target_x, target_y, 2);
-    }
-    if (captor == ConsoleGlobal.faction_id_) {
-        parse_says(1, get_adjective(old_def_faction), -1, -1);
-        popp(ScriptPopupFile, "WEMARINEDETACH", 0, "navun_sm.pcx", 0);
-    }
-    if (old_def_faction == ConsoleGlobal.faction_id_) {
-        parse_says(1, get_adjective(captor), -1, -1);
-        popp(ScriptPopupFile, "THEYMARINEDETACH", 0, "navun_sm.pcx", 0);
-    }
-    log_say("Detachment", 0, 0, 0);
-    captured = 1;   // 0x50991A
-    goto L_509980;
-
-    // ---- 0x509923: the defender withdraws to best_dir ------------------------
-L_509923:
-    rx = wrap_map_x(VehMoveDeltaX[best_dir] + target_x);
-    ry = VehMoveDeltaY[best_dir] + target_y;
-    stack_put(stack_veh(def_id, 1), rx, ry);
-    disengaged = 1;
 
     // ---- 0x509980: outcome display -------------------------------------------
-L_509980:
     atk_left = veh_health(veh_id);
     if (display || any_visible) {
         draw_tile_fixup(src_x, src_y, target_x, target_y, 2, 2);   // 0x46B040

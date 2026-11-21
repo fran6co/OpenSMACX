@@ -10006,6 +10006,36 @@ through `this`+0x220C in the image and through `list` here;
 `list_box_.Dialog::field_B4_` fixes that base but loses the vbptr read
 through ebx (15 rows).
 
+### 4.0b Round 3, large functions from the Mac witness (2026-11-21)
+
+Four workers on the functions over 100 fe rows. No function became exact;
+kept: base_kill 166 -> 82 (the Mac's ClassList::kill re-reads current_, now
+the template member), order_veh 1978 -> 1737, battle_fight / communicate /
+base_build call multisets equal to the image (rung 2 -> 4), draw_energy
+rung 4 -> 5, draw_score 221 -> 190, draw_ops and Path::find loop structure.
+Rules:
+- A CodeWarrior `addic. rX,rY,1; beq/bne` is a source `x + 1 == 0` / `!= 0`
+  test (`== -1` compiles to `cmpwi -1`); it settles VC6's `inc`/`lea+1;
+  test` against `cmp -1`.
+- A static helper taking a coordinate as a parameter (`f(win, rect,
+  rect.left)` reading rect.top inside) reverses the image's argument load
+  order; VC6 evaluates a direct call's arguments right to left. Inline the
+  direct call where the image loads the later argument first.
+- When the Mac calls a list method VC6 expanded, copy the Mac's field
+  re-reads rather than a cached local.
+- The greedy-sweep `(A && B) != 0` value forms (d0d4d88122, 4022d7c834,
+  consider_designs) stop VC6 rotating the loop or branch they sit on; they
+  mark a register or frame problem nearby, not original spelling.
+- VC6 threads a branch past a test it has just decided: a Mac jump of every
+  failure to one shared label can be the image's direct jump past it from a
+  single condition chain (order_veh `jge 0x595137`).
+- Where the Mac's form differs from the 1999 image (world_rivers loop top,
+  write_pcx arms, find_line_break_l re-reads, draw_nutrients read order,
+  pulse_timer per arm in battle_fight), the image wins.
+Leads: draw_labs `tech + 1 != 0` (image and Mac agree; costs a slot swap
+658 -> 867 until slot weights are fixed); give_hints needs a header-inline
+hypothesis for tile_in_view / on_map.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

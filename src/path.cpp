@@ -418,8 +418,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             for (int i = 0; i < 9; i++) {
                 int x_threat = xrange_inline(x_dst + RadiusOffsetX[i]);
                 int y_threat = y_dst + RadiusOffsetY[i];
-                if ((on_map(x_threat, y_threat) && (!i || i & 1)
-                    && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) != 0) {
+                if (on_map(x_threat, y_threat) && (!i || i & 1)
+                    && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
                     dst_threat_mode = (i != 0) + 1;
                     break;
                 }
@@ -484,8 +484,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             for (int j = 0; j < 9; j++) {
                 int x_threat = wrap_map_x(x_cur + RadiusOffsetX[j]);
                 int y_threat = y_cur + RadiusOffsetY[j];
-                if ((on_map(x_threat, y_threat) && (!j || j & 1)
-                    && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) != 0) {
+                if (on_map(x_threat, y_threat) && (!j || j & 1)
+                    && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
                     cur_threat_mode = (j != 0) + 1;
                     break;
                 }
