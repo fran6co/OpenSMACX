@@ -122,7 +122,7 @@ def register(commands):
     matches = commands.add_parser("check-matches", help="Remeasure all current source claims and product candidates; not full acceptance")
     matches.add_argument("--root", type=Path, default=Path.cwd())
     matches.add_argument("--image", type=Path, required=True)
-    matches.add_argument("--jobs", type=int, default=1, help="Concurrent TUs; must fit isolated compiler capacity")
+    matches.add_argument("--jobs", type=int, default=None, help="Concurrent TUs, each on its own leased compiler slot; default: the project's parallel pool, else 1")
     matches.add_argument("--since", help="Measure only TUs a change since this revision can affect; never a full pass")
     matches.add_argument("--unit", dest="units", action="append", help="Measure this TU too (repeatable); never a full pass")
     matches.add_argument("--baseline", type=Path, help="Saved full report to diff against (display only)")
@@ -155,7 +155,7 @@ def register(commands):
     recording.add_argument("--in", dest="in_file", help="Exact project-relative source mapping host")
     recording.add_argument("--arguments", dest="arguments_file", type=Path,
                            help="Project-relative JSON compiler argv array; default uses configured compiler recipes")
-    recording.add_argument("--jobs", type=int, default=1, help="Concurrent TUs; caller must provide isolated compiler capacity")
+    recording.add_argument("--jobs", type=int, default=None, help="Concurrent TUs, each on its own leased compiler slot; default: the project's parallel pool, else 1")
     claims = commands.add_parser("check-claims", help="Check source-owned obligation identities against history; not current matching")
     claims.add_argument("--root", type=Path, default=Path.cwd())
     claims.add_argument("--summary", action="store_true")
@@ -194,7 +194,7 @@ def register(commands):
     measure.add_argument("--root", type=Path, default=Path.cwd())
     measure.add_argument("--image", type=Path, required=True)
     measure.add_argument("--in", dest="in_file", help="Exact project-relative annotation host")
-    measure.add_argument("--jobs", type=int, default=1, help="Concurrent TUs; must fit isolated compiler capacity")
+    measure.add_argument("--jobs", type=int, default=None, help="Concurrent TUs, each on its own leased compiler slot; default: the project's parallel pool, else 1")
     measure.add_argument("--linked-current", action="store_true",
                          help="Also compare selected originals against receipt-bound objects in a fresh live application build")
     diff = commands.add_parser("diff", help="Recompile one mapping and generate a source-linked assembly HTML diff")
@@ -389,10 +389,11 @@ def invoke_project(root: Path, arguments: dict) -> tuple[int, object]:
     if arguments.get("command") == "record":
         from .recording import record
         return record(root, arguments["targets"], image=arguments["image"], in_file=arguments.get("in_file"),
-                      arguments_file=arguments.get("arguments_file"), jobs=arguments.get("jobs", 1))
+                      arguments_file=arguments.get("arguments_file"), jobs=arguments.get("jobs") or 1,
+                      slots=arguments.get("leased_slots"))
     root = root.resolve()
     configuration = read_json(root / "recovery/project.json")
-    if (configuration.keys() - {"schema_version", "source", "source_history", "compiler", "toolchain", "measurement", "audits", "build", "mappings", "gate", "preparation", "acceptance", "initializers", "layout", "references", "components"}
+    if (configuration.keys() - {"schema_version", "source", "source_history", "compiler", "toolchain", "measurement", "audits", "build", "mappings", "gate", "preparation", "acceptance", "initializers", "layout", "references", "components", "parallel"}
             or type(configuration.get("schema_version")) is not int or configuration["schema_version"] != 1):
         raise ValueError("invalid local project command configuration")
     if arguments.get("command") == "units":
@@ -543,8 +544,9 @@ def invoke_project(root: Path, arguments: dict) -> tuple[int, object]:
     if arguments.get("command") == "measure":
         from .source_measure import measure_source
         output = measure_source(root, arguments["targets"], image=arguments["image"],
-                                in_file=arguments.get("in_file"), jobs=arguments.get("jobs", 1),
-                                linked_current=arguments.get("linked_current", False))
+                                in_file=arguments.get("in_file"), jobs=arguments.get("jobs") or 1,
+                                linked_current=arguments.get("linked_current", False),
+                                slots=arguments.get("leased_slots"))
         return {"pass": 0, "fail": 1, "unknown": 3}[output["result"]], output
     if arguments.get("command") == "inspect":
         from .inspection import inspect_source
@@ -589,7 +591,8 @@ def invoke_project(root: Path, arguments: dict) -> tuple[int, object]:
                     units.update(affected["units"])
             if units is not None:
                 units.update(Path(name).as_posix() for name in arguments.get("units") or [])
-        output = check_matches(root, arguments["image"], jobs=arguments.get("jobs", 1), units=units, scope=scope)
+        output = check_matches(root, arguments["image"], jobs=arguments.get("jobs") or 1, units=units, scope=scope,
+                               slots=arguments.get("leased_slots"))
         if units is None and scope is not None:
             output["scope"] = {**scope, "complete": True}
         if arguments.get("baseline"):

@@ -7,7 +7,6 @@ Nothing here banks, demotes, edits, or reuses a previous invocation's verdicts.
 """
 
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 import hashlib
 from pathlib import Path
 
@@ -102,7 +101,7 @@ def _observation(root, record, observed, *, built, source):
     return row
 
 
-def check_matches(root: Path, image: Path, *, jobs: int = 1, units=None, scope=None) -> dict:
+def check_matches(root: Path, image: Path, *, jobs: int = 1, units=None, scope=None, slots=None) -> dict:
     """Ask every current claim and discover unclaimed matches in product TUs.
 
     Compiler recipe selection stays behind the configured compiler boundary.
@@ -233,13 +232,8 @@ def check_matches(root: Path, image: Path, *, jobs: int = 1, units=None, scope=N
             for unit_path, _marker_path in (group_key,)]
     if inputs() != before:
         raise ValueError("match inputs changed before compilation")
-    if jobs == 1 or len(work) < 2:
-        measurements = [_unit(job) for job in work]
-    else:
-        from .framework_runtime import export_binding, initialize_worker
-        with ProcessPoolExecutor(max_workers=min(jobs, len(work)), initializer=initialize_worker,
-                                 initargs=(export_binding(),)) as pool:
-            measurements = list(pool.map(_unit, work))
+    from .source_permute import run_units
+    measurements = run_units(_unit, work, root=root, profile=settings.compiler_profile, jobs=jobs, slots=slots)
     if inputs() != before or database.read_bytes() != database_bytes:
         raise ValueError("source, image, history or compiler inputs changed during match checking")
     component_functions, component_checks = component_function_observations(

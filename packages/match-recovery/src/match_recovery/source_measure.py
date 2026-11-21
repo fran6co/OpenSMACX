@@ -7,7 +7,6 @@ currently satisfied before investigating a structural regression.
 
 from collections import Counter, defaultdict
 import base64
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from hashlib import file_digest, sha256
 from pathlib import Path
@@ -40,7 +39,7 @@ def _unit(job):
                         diagnostics=True)
 
 
-def measure_source(root: Path, targets, *, image: Path, in_file=None, jobs=1, linked_current=False):
+def measure_source(root: Path, targets, *, image: Path, in_file=None, jobs=1, linked_current=False, slots=None):
     root = root.resolve()
     if not isinstance(targets, (list, tuple)) or not targets:
         raise ValueError("measurement requires explicit nonempty targets")
@@ -148,13 +147,8 @@ def measure_source(root: Path, targets, *, image: Path, in_file=None, jobs=1, li
             for context_path, _marker_path in (group_key,)]
     if inputs() != before:
         raise ValueError("measurement inputs changed before compilation")
-    if jobs == 1 or len(work) < 2:
-        units = [_unit(job) for job in work]
-    else:
-        from .framework_runtime import export_binding, initialize_worker
-        with ProcessPoolExecutor(max_workers=min(jobs, len(work)), initializer=initialize_worker,
-                                 initargs=(export_binding(),)) as pool:
-            units = list(pool.map(_unit, work))
+    from .source_permute import run_units
+    units = run_units(_unit, work, root=root, profile=settings.compiler_profile, jobs=jobs, slots=slots)
     if inputs() != before:
         raise ValueError("source, original, history or compiler inputs changed during measurement")
     results = list(unavailable)

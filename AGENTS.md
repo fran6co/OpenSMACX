@@ -101,7 +101,12 @@ compile-and-diff evaluator, a 17 s whole-tree pass, a deck/permutation runner
 and single-site rewrite sweeps. They are screens; `recover measure` and
 `recover record` remain the authority for claims.
 
-Loop tools: `recover measure` takes about 4.7 s. `recover check-matches --unit
+Loop tools: `recover check-matches`, `measure` and `record` run 8 TUs at once
+by default, each on its own leased compiler slot (`"parallel"` in
+`recovery/project.json`, pool `recovery/resources.json`; a full check-matches
+pass takes about 10 minutes). Do not pass `--jobs 1` (user decision,
+2026-11-21), and do not edit source, packages or recovery config while a check
+runs: the framework is a measured input and the run aborts. `recover measure` takes about 4.7 s. `recover check-matches --unit
 <tu>` or `--since <rev>` measures only the affected TUs (never a full pass;
 `--baseline <report>` lists what moved, `--output <ignored path>` keeps the
 report). `recover permute <addr> --jobs N` searches body spellings without a

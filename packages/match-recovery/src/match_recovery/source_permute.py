@@ -226,6 +226,29 @@ class SlotPool:
             executor.shutdown(wait=not cancel, cancel_futures=cancel)
 
 
+def run_units(function, work, *, root: Path, profile: str, jobs: int = 1, slots=None) -> list:
+    """``function(job)`` for each job, in order.
+
+    With ``slots`` (``[(name, environment)]`` leased distinct compiler slots)
+    each job runs in a process bound to one slot, so concurrent compiles never
+    share a compiler prefix. Without slots, ``jobs`` above one keeps the
+    legacy shared-environment process pool.
+    """
+    if slots and len(work) > 1:
+        pool = SlotPool(root, profile, _checked_slots(root, slots))
+        try:
+            return pool.run(function, [(job,) for job in work])
+        finally:
+            pool.close()
+    if jobs == 1 or len(work) < 2:
+        return [function(job) for job in work]
+    from concurrent.futures import ProcessPoolExecutor
+    from .framework_runtime import export_binding, initialize_worker
+    with ProcessPoolExecutor(max_workers=min(jobs, len(work)), initializer=initialize_worker,
+                             initargs=(export_binding(),)) as pool:
+        return list(pool.map(function, work))
+
+
 def _checked_slots(root: Path, slots) -> list:
     if not slots:
         return []

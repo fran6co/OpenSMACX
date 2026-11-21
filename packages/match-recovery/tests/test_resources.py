@@ -275,3 +275,53 @@ def test_cli_busy_pool_never_dispatches_and_timeout_requires_pool(pool, monkeypa
         (Path(slot["directory"]) / ACTIVE).write_text("interrupted")
     assert cli.main([*command, "--root", str(root), "--resources", "recovery/resources.json"]) == 3
     assert "busy or interrupted" in capsys.readouterr().err
+
+
+def _slotted_args(root, jobs=None, resources=None):
+    import argparse
+    return argparse.Namespace(command="check-matches", root=root, jobs=jobs, resources=resources,
+                              resource_timeout=0)
+
+
+def test_measurement_commands_default_to_the_project_parallel_pool(pool, monkeypatch):
+    root, config = pool
+    project = json.loads((root / "recovery/project.json").read_text())
+    project["parallel"] = {"resources": "recovery/resources.json", "jobs": 2}
+    (root / "recovery/project.json").write_text(json.dumps(project))
+    seen = []
+    monkeypatch.setattr(cli, "_dispatch", lambda args: seen.append((args.jobs, getattr(args, "leased_slots", None))) or 0)
+    assert cli._slotted(_slotted_args(root)) == 0
+    jobs, leased = seen[0]
+    assert jobs == 2 and [name for name, _ in leased] == ["slot-0", "slot-1"]
+    assert len({environment["TEST_COMPILER_SLOT"] for _, environment in leased}) == 2
+    assert not any((Path(slot["directory"]) / ACTIVE).exists() for slot in config["slots"])
+
+
+def test_default_pool_falls_back_serially_but_an_explicit_request_refuses(pool, monkeypatch):
+    root, config = pool
+    project = json.loads((root / "recovery/project.json").read_text())
+    project["parallel"] = {"resources": "recovery/resources.json", "jobs": 2}
+    (root / "recovery/project.json").write_text(json.dumps(project))
+    (Path(config["slots"][0]["directory"]) / ACTIVE).write_text("")  # quarantined
+    seen = []
+    monkeypatch.setattr(cli, "_dispatch", lambda args: seen.append((args.jobs, getattr(args, "leased_slots", None))) or 0)
+    assert cli._slotted(_slotted_args(root)) == 0
+    assert seen == [(1, None)]
+    with pytest.raises(ValueError, match="busy or interrupted"):
+        cli._slotted(_slotted_args(root, jobs=2))
+
+
+def test_parallel_environment_fills_only_unset_variables(pool, monkeypatch, tmp_path):
+    root, config = pool
+    for slot in config["slots"]:
+        slot["directory"] = "{env:TEST_POOL}/" + Path(slot["directory"]).name
+    (root / "recovery/resources.json").write_text(json.dumps(config))
+    project = json.loads((root / "recovery/project.json").read_text())
+    project["parallel"] = {"resources": "recovery/resources.json", "jobs": 2,
+                           "environment": {"TEST_POOL": "../"}}
+    (root / "recovery/project.json").write_text(json.dumps(project))
+    monkeypatch.delenv("TEST_POOL", raising=False)
+    seen = []
+    monkeypatch.setattr(cli, "_dispatch", lambda args: seen.append(args.jobs) or 0)
+    assert cli._slotted(_slotted_args(root)) == 0
+    assert seen == [2] and os.environ["TEST_POOL"] == str(tmp_path)

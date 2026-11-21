@@ -3499,5 +3499,12 @@
       "pyproject.toml",
       "uv.lock"
     ]
+  },
+  "parallel": {
+    "resources": "recovery/resources.json",
+    "jobs": 8,
+    "environment": {
+      "OPENSMACX_COMPILER_POOL": ".opensmacx/wine"
+    }
   }
 }

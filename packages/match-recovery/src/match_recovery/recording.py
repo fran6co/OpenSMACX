@@ -5,7 +5,6 @@ Compiler commands/recipes stay behind the project's compiler protocol. No report
 or object from an earlier invocation can be submitted as recording evidence.
 """
 
-from concurrent.futures import ProcessPoolExecutor
 import hashlib
 from pathlib import Path
 import subprocess
@@ -35,7 +34,7 @@ def _unit(job):
 
 
 def record(root: Path, targets, *, image: Path, in_file: str | None = None,
-           arguments_file: Path | None = None, jobs: int = 1) -> tuple[int, dict]:
+           arguments_file: Path | None = None, jobs: int = 1, slots=None) -> tuple[int, dict]:
     """Measure selected existing annotations and publish only byte-exact tokens.
 
     The PE/COFF backend currently uses the historical relocation-masked comparer.
@@ -165,13 +164,9 @@ def record(root: Path, targets, *, image: Path, in_file: str | None = None,
             raise ValueError("compiler arguments input is aliased")
 
     def measure():
-        if jobs == 1 or len(work) == 1:
-            measurements.extend(_unit(job) for job in work)
-        else:
-            from .framework_runtime import export_binding, initialize_worker
-            with ProcessPoolExecutor(max_workers=min(jobs, len(work)), initializer=initialize_worker,
-                                     initargs=(export_binding(),)) as pool:
-                measurements.extend(pool.map(_unit, work))
+        from .source_permute import run_units
+        measurements.extend(run_units(_unit, work, root=root, profile=settings.compiler_profile,
+                                      jobs=jobs, slots=slots))
         return [row for unit in measurements for row in unit.results]
 
     publication = record_claims(selected, measure=measure, validate=validate, staging_directory=staging)

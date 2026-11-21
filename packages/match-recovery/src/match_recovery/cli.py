@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -119,7 +120,8 @@ def parser() -> argparse.ArgumentParser:
     from .project_commands import register
     register(commands)
     for command in (run, start, publish, worker_tree, commands.choices["prepare"], commands.choices["diff"],
-                    commands.choices["permute"]):
+                    commands.choices["permute"], commands.choices["check-matches"], commands.choices["measure"],
+                    commands.choices["record"]):
         command.add_argument("--resources", type=Path, help="Project-defined compiler resource pool, relative to --root")
         command.add_argument("--resource-timeout", type=float, default=0,
                              help="Wait at most this many seconds for a slot (default: refuse immediately)")
@@ -141,8 +143,61 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
 
+# Measurement commands that compile one TU per job: each concurrent job gets its
+# own leased compiler slot, from --resources or the project's "parallel" pool.
+SLOTTED_COMMANDS = ("check-matches", "measure", "record")
+
+
+def _slotted(args):
+    """Resolve jobs and lease one distinct compiler slot per concurrent TU.
+
+    recovery/project.json may declare ``"parallel": {"resources": <pool file>,
+    "jobs": N, "environment": {VAR: <checkout-relative path>}}``; the
+    environment entries only fill variables the caller left unset. Without an
+    explicit --jobs, a pool that cannot supply the slots now falls back to one
+    serial job with a note; an explicit request refuses instead.
+    """
+    from contextlib import ExitStack
+    from .resources import resource_environments
+    root = args.root.resolve()
+    project = root / "recovery/project.json"
+    config = read_json(project).get("parallel") if project.is_file() else None
+    if config is not None and (not isinstance(config, dict) or not set(config) <= {"resources", "jobs", "environment"}):
+        raise ValueError('project "parallel" requires only resources, jobs and environment')
+    explicit_jobs = args.jobs is not None
+    resources = args.resources
+    defaulted = resources is None and config is not None and (args.jobs is None or args.jobs > 1)
+    if defaulted:
+        resources = Path(config["resources"])
+        for name, value in (config.get("environment") or {}).items():
+            if not os.environ.get(name):
+                os.environ[name] = str((root / value).resolve())
+    jobs = args.jobs if explicit_jobs else (int(config.get("jobs", 1)) if defaulted else 1)
+    if type(jobs) is not int or jobs < 1:
+        raise ValueError("--jobs must be a positive integer")
+    args.jobs = jobs
+    if resources is None or jobs == 1:
+        if args.resource_timeout != 0 and resources is None:
+            raise ValueError("--resource-timeout requires --resources")
+        return _dispatch(args)
+    path = resources if resources.is_absolute() else root / resources
+    with ExitStack() as stack:
+        try:
+            args.leased_slots = stack.enter_context(
+                resource_environments(read_json(path), [root], jobs, timeout=args.resource_timeout))
+        except (TimeoutError, ValueError) as error:
+            if explicit_jobs or not defaulted:
+                raise ValueError(str(error)) from error
+            print(f"recover: parallel pool unavailable ({error}); measuring serially", file=sys.stderr)
+            args.jobs = 1
+            return _dispatch(args)
+        return _dispatch(args)
+
+
 def _main(args):
     try:
+        if args.command in SLOTTED_COMMANDS:
+            return _slotted(args)
         if args.command == "permute" and args.resources is not None and args.jobs > 1:
             # One owner leases distinct slots; each concurrent compile child gets one.
             from .resources import resource_environments
