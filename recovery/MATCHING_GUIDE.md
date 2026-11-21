@@ -9976,6 +9976,36 @@ image's and our expression trees and spills can be compared directly).
 
 ## 4. Measured and neutral (do not retry without new evidence)
 
+### 4.0a Near-exact residue pass (2026-11-21, the 79 functions within 12 fe rows)
+
+One worker, 2h20m, fe screens on scratch copies; nothing became exact. Flat
+(do not retry without new evidence):
+- 0..63 declaration pads before the marker; `this`/parameter/member/global
+  self-assignment stand-ins (1-4 copies) at entry and before the differing
+  site; dead blocks at entry: repair_phase 0x00526030 (base/index order in
+  the expanded has_fac: not the member-reference counter, likely a has_fac
+  header hypothesis), CouncWin::set_vote 0x00424720, load_voxels 0x00451030,
+  Net::join_session 0x0062E540, setup_sound_device 0x005CE340,
+  ReplayWin::init 0x005AD720, compute_odds 0x00565F20, design_workshop
+  0x00583E30, FileWin::init 0x006139B0.
+- Spelling decks (operand order, pointer/index forms, ternary/if, signed and
+  width casts, named locals): base_hurry 0x004F3FE0 (the image hoists `xor
+  ebx,ebx` before the ternary), encrypt_read 0x005A67B0 (`inc esi` pair vs
+  `add esi,2`), battle_kill 0x00505D80 (split `++*active`), Buffer::text_width
+  0x005DC7C0, StatusWin::on_right_click 0x004B9010 (explicit `neg` of the
+  facility index), scenario_setup 0x005B0A30 (`movsx` of MapIsFlat survives
+  only as the current stand-in), Win::redo_caption_buttons 0x005F2760,
+  PullDown::on_key_click 0x005F9640 (per-arm stores tail-merged),
+  Sprite::load 0x005EB0BF (2 rows with a reload variant, not the image's
+  copy), SpriteBox/Popup/EditGroup::calculate_dimensions (register choice of
+  one load), mon_facility_built 0x00476FE0 (zero web lost by 64e8dbede7's
+  structural fix).
+- `analysis/locpad.py` (0-7 dead named locals) moves only inline budgets.
+Open lead: QuayleWin::on_redraw 0x004956D0 (9 rows): its last store goes
+through `this`+0x220C in the image and through `list` here;
+`list_box_.Dialog::field_B4_` fixes that base but loses the vbptr read
+through ebx (15 rows).
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with
