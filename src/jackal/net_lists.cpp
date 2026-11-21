@@ -143,7 +143,7 @@ Purpose: Sort one pass of the string list: walk the ring from the current
          into the walk position.
 // ORIGINAL: 0x005D49D0 sub_5d49d0 0x005D49D0-0x005D4BA7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 5D49D0-5D4BA7 and retained seed/history preserve the same identity and spans.", "The Alpha join call chain 4E2E50 uses session ledger enumeration 62E420 and comparator 5D4BB0 on payload GUID at +0xC. Circular receiver fields +8/+C/+10/+14 and entry next/previous +0xC/+0x10 establish a list protocol, not StringStruct nominal identity.", "Original winning-entry exchange swaps entry id +4 and payload pointer +8, not text/metadata inside a payload. Reviewed source uses AlphaNetLedgerEntry and SessionStruct::instance_guid_; count is reread each scan iteration."], "reason": "Recover the session-ledger GUID selection pass on SessionList, keeping entry ID and payload ownership paired."}
-// Historical superseded binding interpretation: {"evidence": ["Original5D49D0..5D4BA7; retired seed git:da8a4b7f:src/unrecovered/005d49d0.cpp records the same identity and spans.", "The receiver fields at +8/+C/+10/+14 are StringStruct's own head_/current_/entry_count_/current_position_ and the body calls StringStruct::seek_pos, so the receiver is typed as the list itself; the comparator is sub_5d4bb0 above, and the node walks use StringStructEntry's next(+0xC)/previous(+0x10) exactly as StringStruct::add installs them.", "The swapped payload words at +4/+8 are the payload's text pointer and first metadata word; the walk re-reads entry_count_ every iteration exactly as the seed measured."], "reason": "Coverage transcription of the list's selection pass on the typed StringStruct receiver; the payload internals stay documented offsets."}
+// Historical superseded binding interpretation: {"evidence": ["Original5D49D0..5D4BA7; retired seed git:da8a4b7f:src/unrecovered/005d49d0.cpp records the same identity and spans.", "The receiver fields at +8/+C/+10/+14 are StringStruct's own head_/current_/entry_count_/current_position_ and the body calls StringStruct::seek_pos, so the receiver is typed as the list itself; the comparator is sub_5d4bb0 above, and the node walks use LinkListEntry's next(+0xC)/previous(+0x10) exactly as StringStruct::add installs them.", "The swapped payload words at +4/+8 are the payload's text pointer and first metadata word; the walk re-reads entry_count_ every iteration exactly as the seed measured."], "reason": "Coverage transcription of the list's selection pass on the typed StringStruct receiver; the payload internals stay documented offsets."}
 // symbol    ?sort_sessions@SessionList@@QAEXXZ
 Status: Coverage transcription - unclaimed body
 */
@@ -216,9 +216,9 @@ void SessionList::sort_sessions() {
         }
         if (best_index != walk_index) {
             if (seek_pos(best_index)) {
-                StringStructEntry *winner = current_;
+                LinkListEntry *winner = current_;
                 if (seek_pos(walk_index)) {
-                    StringStructEntry *walked = current_;
+                    LinkListEntry *walked = current_;
                     // The image exchanges the ids with three XORs.
                     winner->id ^= walked->id;
                     walked->id ^= winner->id;

@@ -20,7 +20,7 @@
 struct IDirectPlay2;
 
 #include "sound.h"          // VoiceTx's base
-#include "stringstruct.h"      // StringAllocationBase - the virtual base of Net's subobjects
+#include "stringstruct.h"      // HeapNew - the virtual base of Net's subobjects
 #include "net_fifo.h"
 // DPNAME names the player-callback record enum_players reads; the typedef
 // has no struct tag, so the DirectPlay header is what makes the parameter
@@ -41,12 +41,12 @@ void __cdecl check_net();
 // ClassList<JackalVoiceRx>, the receiver list at Net+0xB0. Original 0x00633180
 // allocates 0x60 bytes, constructs VoiceRx at +0, then publishes primary
 // table 0x670F48 and virtual-base table 0x670FE0. The latter gives
-// StringAllocationBase at +0x58. Ring nodes are the shared StringStructEntry.
+// HeapNew at +0x58. Ring nodes are the shared LinkListEntry.
 class JackalVoiceRx : public VoiceRx,
-                      public virtual StringAllocationBase {
+                      public virtual HeapNew {
  public:
   static void operator delete(void *memory) {
-    StringAllocationBase::operator delete(memory);
+    HeapNew::operator delete(memory);
   }
 };
 static_assert(sizeof(JackalVoiceRx) == 0x60,
@@ -115,9 +115,9 @@ struct NetThreadInfo;
 // The Mac's PlayerStruct, the element of ClassList<PlayerStruct> (Mac Alien
 // Crossfire build: ClassList<PlayerStruct> ctor, dtor, close, fill_entry,
 // kill_entry, remove_all; PlayerList with its own dtor, fill_entry and
-// kill_entry). Ring nodes are the shared StringStructEntry.
+// kill_entry). Ring nodes are the shared LinkListEntry.
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class PlayerStruct : public virtual StringAllocationBase {
+class PlayerStruct : public virtual HeapNew {
 #else
 class PlayerStruct : public ListPayloadBase {
 #endif
@@ -148,7 +148,7 @@ inline PlayerList::~PlayerList() {
 
 // Provisional name for the distinct allocation-owning node at Net+0x700.
 // Original construction at 0x0062D763 installs a vbptr at relative zero:
-// vbtable 0x00669430 locates StringAllocationBase at +0x58. Construction
+// vbtable 0x00669430 locates HeapNew at +0x58. Construction
 // captures that base's owner before constructing the list at +0x2C;
 // destruction through 0x00402CC0 adjusts the base receiver back by 0x58
 // and delegates the list teardown to 0x00402DD0. The separate allocator
@@ -162,11 +162,11 @@ inline PlayerList::~PlayerList() {
 // Alien Crossfire build: ClassList<SessionStruct> ctor, dtor, close,
 // fill_entry, kill_entry, remove_all; SessionList with its own dtor,
 // fill_entry and kill_entry; SessionStruct's dtor). Ring nodes are the
-// shared StringStructEntry. It derives the allocation base directly in
+// shared LinkListEntry. It derives the allocation base directly in
 // every unit: Net's member copy (allocation_node_) has no intermediate
 // base stage to unwind (~Net 0x004E34D0, six states), so the invented
 // ListPayloadBase is not used here and readers cast the ring payload.
-class SessionStruct : public virtual StringAllocationBase {
+class SessionStruct : public virtual HeapNew {
   // Consumer access to the measured nested entry list; no parallel storage.
   friend class NetSessionPickerWin;
  public:
@@ -195,7 +195,7 @@ class SessionStruct : public virtual StringAllocationBase {
   // remaining caller (removal is a separate header change).
   static void *operator new(size_t size, Heap *owner) throw();
   static void *operator new(size_t size, ClassList<SessionStruct> *list) throw();
-  static void *operator new(size_t size, StringAllocationBase *base) throw();
+  static void *operator new(size_t size, HeapNew *base) throw();
   static void operator delete(void *memory, Heap *owner);
   static void operator delete(void *memory, ClassList<SessionStruct> *list);
   // Expanded in the deleting destructor 0x00402CC0, as ServiceStruct's and
@@ -269,10 +269,10 @@ static_assert(sizeof(NetThreadInfo) == 0x40,
 // build: ClassList<ServiceStruct> ctor, dtor, add, close, current_entry,
 // fill_entry, kill_entry, next_entry, num, remove_all, seek_pos; ServiceList
 // with its own dtor, fill_entry and kill_entry). Its ring nodes are the
-// shared StringStructEntry (the Mac's LinkListEntry): add 0x00401760
+// shared LinkListEntry (the Mac's LinkListEntry): add 0x00401760
 // installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-struct ServiceStruct : public virtual StringAllocationBase {
+struct ServiceStruct : public virtual HeapNew {
 #else
 struct ServiceStruct : public ListPayloadBase {
 #endif
@@ -511,14 +511,14 @@ class Net {
   // dtor, close, remove_all, the default fill_entry/kill_entry, seek_id,
   // current_entry, remove(int) 0x24A108 and add(int) 0x24A290). Original
   // constructor 0x0062D6CE..0x0062D733 places the vbptr at +4, the virtual
-  // StringAllocationBase at +0x1C and clears the five list fields; the hooks
+  // HeapNew at +0x1C and clears the five list fields; the hooks
   // at 0x0066EAFC are the shared defaults 0x00404250/0x00404270.
   // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> head_ 0x08 0x0062D6A0
   // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> current_ 0x0C 0x0062D6A0
   // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> entry_count_ 0x10 0x0062D6A0
   // RECOVERY_MEMBER: v1 ClassList<JackalVoiceRx> current_position_ 0x14 0x0062D6A0
   // RECOVERY_MEMBER: v3 ClassList<JackalVoiceRx> allocator_ Heap* 0x18 0x0062D6A0
-  ClassList<JackalVoiceRx> jackal_voice_rx_;  // 0xB0 (vbase StringAllocationBase at 0xCC)
+  ClassList<JackalVoiceRx> jackal_voice_rx_;  // 0xB0 (vbase HeapNew at 0xCC)
  private:
   // The voice-transmitter state between the receiver and the fifos.
   uint32_t voice_key_D4_;      // 0xD4, start_voice's key

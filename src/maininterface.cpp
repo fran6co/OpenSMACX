@@ -2898,7 +2898,7 @@ int MainInterface::on_iface_dialog_item_back_draw(GraphicWin *, int, int,
 // RECOVERY_GENERATED: v1 vtable 0x0066C598 ? ??_7MainInterface@@6BWin@@@ 0x0045EF10
 
 // These SubInterface mode-stack methods use the shared registry and mode
-// storage declared with MainInterface. ReportIf::done calls the shared
+// storage declared with MainInterface. ReportIF::done calls the shared
 // declaration, preserving its out-of-line release boundary.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x0045D2E0 ?delete_iface_mode@SubInterface@@QAEXXZ 0x0045D2E0-0x0045D303 BYTE_EXACT

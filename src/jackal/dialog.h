@@ -353,7 +353,7 @@ extern uint32_t DialogFieldB8Default;  // 0x009B8ED8
 // item_list_ destructor chain, which stages the same tables (0x006698C4/
 // 0x006698C0 derived, 0x006693A4/0x006693A0 base) from the StringList
 // declarations. The virtual base's final table and the owner publish are
-// ~StringAllocationBase's own body (stringstruct.cpp).
+// ~HeapNew's own body (stringstruct.cpp).
 
 // ?init@Dialog@@QAEHH@Z (0x006095F0), the one-int init overload. Unrecovered;
 // SpriteBox forwards to it, so its definition is a seam into the original.

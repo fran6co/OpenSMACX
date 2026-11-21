@@ -27,7 +27,7 @@ extern uint32_t SpriteBoxDefaultField8;
 // come from 0x5EB29F and 0x402550; the unknown trailing words stay unnamed.
 struct Sprite;
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-struct SpriteStruct : public virtual StringAllocationBase {
+struct SpriteStruct : public virtual HeapNew {
 #else
 struct SpriteStruct : public ListPayloadBase {
 #endif
@@ -48,10 +48,10 @@ struct SpriteStruct : public ListPayloadBase {
 };
 static_assert(sizeof(SpriteStruct) == 0x20,
               "sprite payload layout must match the original executable");
-inline SpriteStruct *StringStructEntry::sprite_payload() {
+inline SpriteStruct *LinkListEntry::sprite_payload() {
   return static_cast<SpriteStruct *>(payload);
 }
-inline const SpriteStruct *StringStructEntry::sprite_payload() const {
+inline const SpriteStruct *LinkListEntry::sprite_payload() const {
   return static_cast<const SpriteStruct *>(payload);
 }
 

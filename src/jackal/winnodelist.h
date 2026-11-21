@@ -25,7 +25,7 @@ class Heap; // allocator borrowed by the list
 // (mem_get or Heap::get, no constructor); only the four fields below are
 // observed. Keep the leading and trailing storage opaque and untouched.
 // The Mac build allocates 0x24 bytes here, the same size its ClassList<T>
-// entry has there (and 0x1C is StringStructEntry's size on Windows), with
+// entry has there (and 0x1C is LinkListEntry's size on Windows), with
 // the same id/payload/next/previous offsets: possibly one shared entry type,
 // not established.
 struct PointerListEntry {

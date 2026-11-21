@@ -511,7 +511,7 @@ int Dialog::init(int left, int top, int right, int bottom, Heap *heap) {
                     delete payload;
                 }
                 list.head_->payload = 0;
-                StringStructEntry *const head = list.head_;
+                LinkListEntry *const head = list.head_;
                 if (head != 0) {
                     delete head;
                 }
@@ -598,7 +598,7 @@ int Dialog::init(Heap *heap) {
                     delete payload;
                 }
                 list.head_->payload = 0;
-                StringStructEntry *const head = list.head_;
+                LinkListEntry *const head = list.head_;
                 if (head != 0) {
                     delete head;
                 }
@@ -796,7 +796,7 @@ int Dialog::id_to_pos(int id) {
         item_list_.current_position_ = 0;
         item_list_.current_ = item_list_.head_;
         for (int traversed = 0; traversed < count; traversed++) {
-            StringStructEntry *entry = item_list_.current_;
+            LinkListEntry *entry = item_list_.current_;
             if (entry->id == id) {
                 goto found;
             }

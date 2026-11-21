@@ -1370,7 +1370,7 @@ void __cdecl base_kill(int base_id) {
     const int message_id = base_id | 0x40000000;
     if (messages.head_) {
         for (int index = 0; index < messages.entry_count_; ++index) {
-            StringStructEntry *entry = messages.current_;
+            LinkListEntry *entry = messages.current_;
             if (entry->id == message_id) {
                 entry->next->previous = entry->previous;
                 entry->previous->next = entry->next;

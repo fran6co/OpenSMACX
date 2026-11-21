@@ -22,7 +22,7 @@ class StringStruct;
 #ifndef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 class ListPayloadBase;
 #endif
-struct StringStructEntry;
+struct LinkListEntry;
 struct SpriteStruct;
 class Popup;
 
@@ -40,7 +40,7 @@ class Popup;
  * and republishes the allocation owner the constructor captured.
  *
  * MSVC virtual inheritance, DECLARED FOR REAL. The eight-byte
- * allocation-tracking virtual base is StringAllocationBase, inherited
+ * allocation-tracking virtual base is HeapNew, inherited
  * virtually through StringStruct, exactly as the image's vbtables say: the
  * derived vbtable at 0x04 (0x0066B0EC = { -4, 0x24 }) names it at 0x28. The
  * old by-layout spelling (two raw members at 0x28) could not reproduce
@@ -65,7 +65,7 @@ class Popup;
  *         the inlined destructors 0x00406540 / 0x00406585
  *
  * Original StringBox construction inlines this chain: vbtable, then
- * StringAllocationBase's vtable and owner capture, StringStruct's table stage
+ * HeapNew's vtable and owner capture, StringStruct's table stage
  * and field zeroing, then StringList's own stage. The genuine C++ constructor
  * body is header-visible so those cross-TU callers can inline the five stores;
  * the mapped standalone identity remains owned by the stringstruct.cpp
@@ -85,12 +85,12 @@ class Heap;  // defined in heap.h; the owner slot carries one
 
 // THE ALLOCATOR HAND-OFF SLOT, the image's 0x009B3374 .bss: a Heap*. The
 // allocation wrapper publishes its selected Heap after a successful allocation;
-// the StringAllocationBase
+// the HeapNew
 // constructed on that block captures it and clears the slot.
 extern Heap *StringAllocationHeap;
 
-// RECOVERY_GENERATED: v1 vtable 0x006693AC 0x006693B0 ??_7StringAllocationBase@@6B@ 0x00402313
-class StringAllocationBase {
+// RECOVERY_GENERATED: v1 vtable 0x006693AC 0x006693B0 ??_7HeapNew@@6B@ 0x00402313
+class HeapNew {
  public:
   // Inline so it inlines into the implicit StringStruct/StringList
   // construction chain: the image's inlined StringList block captures the
@@ -106,7 +106,7 @@ class StringAllocationBase {
   // Original construction evidence at 0x00401100:
   // `call Heap::get; mov [0x9B3374], edi; ... mov ecx, [0x9B3374];
   // mov [obj+0x18], ecx; mov [0x9B3374], 0`.
-  StringAllocationBase() {
+  HeapNew() {
     allocation_owner_ = StringAllocationHeap;
     StringAllocationHeap = 0;
   }
@@ -114,7 +114,7 @@ class StringAllocationBase {
   // base its own one-slot vftable (0x006693AC), and without the virtual the
   // vbtables that name this base do not exist - VC6 drops the vbptr and the
   // StringStruct layout loses its 0x04 slot.
-  virtual ~StringAllocationBase() {
+  virtual ~HeapNew() {
     StringAllocationHeap = allocation_owner_;
   }
   // Scalar deleting entries 401520/4029F0/406670 and the Net-family
@@ -132,7 +132,7 @@ class StringAllocationBase {
   Heap *allocation_owner_;
 };
 
-// The payload classes derive StringAllocationBase directly: the image's
+// The payload classes derive HeapNew directly: the image's
 // payload construction (0x00401209, 0x00402659) stores one derived vftable
 // (0x006693B8, 0x00669444) after the base's, with no intermediate stage, and
 // StringStructPayload's deleting destructor 0x00402C70 has no destructor
@@ -143,23 +143,23 @@ class StringAllocationBase {
 // functions (faction_upkeep, corner_the_market, action_give lost exactness
 // in three whole-tree trials); the layout and every emitted call are the same.
 #ifndef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class ListPayloadBase : public virtual StringAllocationBase {};
+class ListPayloadBase : public virtual HeapNew {};
 #endif
 
 // REAL VIRTUAL INHERITANCE, like StringStructPayload below it: the word
 // add's construction installs at +0 is the VBTABLE 0x006693C8, whose two
-// entries read {0, 0x14} - self displacement zero, the StringAllocationBase
+// entries read {0, 0x14} - self displacement zero, the HeapNew
 // virtual base at +0x14 - and the base's vftable (0x006693AC, then the
 // derived 0x006693C4 through the vbtable walk) plus the owner capture live
 // inside that subobject. The declaration owns the vbptr and the vbase pair;
 // the raw tearing-down walk (spritebox.cpp) indexes the
 // words numerically and are untouched by the spelling.
-struct StringStructEntry : public virtual StringAllocationBase {
-  // RECOVERY_MEMBER: v1 StringStructEntry id 0x04 0x00402550
+struct LinkListEntry : public virtual HeapNew {
+  // RECOVERY_MEMBER: v1 LinkListEntry id 0x04 0x00402550
   int id;                        // 0x04
-  // StringStructEntry is shared by independent string and sprite lists.
+  // LinkListEntry is shared by independent string and sprite lists.
   // The allocation owner supplies the concrete payload interpretation.
-  // RECOVERY_MEMBER: v3 StringStructEntry payload ListPayloadBase* 0x08 0x00402550
+  // RECOVERY_MEMBER: v3 LinkListEntry payload ListPayloadBase* 0x08 0x00402550
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
   void *payload;  // 0x08
 #else
@@ -169,10 +169,10 @@ struct StringStructEntry : public virtual StringAllocationBase {
   const StringStruct *string_payload() const;
   SpriteStruct *sprite_payload();
   const SpriteStruct *sprite_payload() const;
-  // RECOVERY_MEMBER: v3 StringStructEntry next StringStructEntry* 0x0C 0x00402550
-  StringStructEntry *next;       // 0x0C
-  // RECOVERY_MEMBER: v3 StringStructEntry previous StringStructEntry* 0x10 0x00402550
-  StringStructEntry *previous;   // 0x10
+  // RECOVERY_MEMBER: v3 LinkListEntry next LinkListEntry* 0x0C 0x00402550
+  LinkListEntry *next;       // 0x0C
+  // RECOVERY_MEMBER: v3 LinkListEntry previous LinkListEntry* 0x10 0x00402550
+  LinkListEntry *previous;   // 0x10
 
   // Original deleting destructor 0x00402C20 releases the complete allocation,
   // not the virtual-base address at +0x14. The compiler owns that adjustment;
@@ -188,18 +188,18 @@ struct StringStructEntry : public virtual StringAllocationBase {
 };
 
 
-static_assert(sizeof(StringStructEntry) == 0x1C,
-              "StringStructEntry layout must match the original executable");
-static_assert(offsetof(StringStructEntry, id) == 0x4,
-              "StringStructEntry ID offset must match the original executable");
-static_assert(offsetof(StringStructEntry, payload) == 0x8,
-              "StringStructEntry payload offset must match the original executable");
+static_assert(sizeof(LinkListEntry) == 0x1C,
+              "LinkListEntry layout must match the original executable");
+static_assert(offsetof(LinkListEntry, id) == 0x4,
+              "LinkListEntry ID offset must match the original executable");
+static_assert(offsetof(LinkListEntry, payload) == 0x8,
+              "LinkListEntry payload offset must match the original executable");
 
 // THE ENTRY PAYLOAD NODE StringStruct::add allocates: what
 // current_entry()/next_entry() hand back. REAL VIRTUAL INHERITANCE, the
 // same shape StringStruct itself has: add's construction stores the vbtable
 // 0x006693BC at +0 - whose two entries read {0, 0x10}, placing the
-// StringAllocationBase virtual base at +0x10 - installs the base's vftable
+// HeapNew virtual base at +0x10 - installs the base's vftable
 // there (0x006693AC, then the derived 0x006693B8 through the vbtable walk)
 // and captures the owner at +0x14, all of which the declaration below makes
 // the compiler's rather than words spelled by hand. THE STRING IS AT +4:
@@ -207,7 +207,7 @@ static_assert(offsetof(StringStructEntry, payload) == 0x8,
 // unit-list walk indexes payload[1] for the display name), which is the
 // string-related type the accessor family is named for.
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class StringStruct : public virtual StringAllocationBase {
+class StringStruct : public virtual HeapNew {
 #else
 class StringStruct : public ListPayloadBase {
 #endif
@@ -231,10 +231,10 @@ class StringStruct : public ListPayloadBase {
 static_assert(sizeof(StringStruct) == 0x18,
               "payload node must match the 0x18 allocation add makes");
 
-inline StringStruct *StringStructEntry::string_payload() {
+inline StringStruct *LinkListEntry::string_payload() {
   return static_cast<StringStruct *>(payload);
 }
-inline const StringStruct *StringStructEntry::string_payload() const {
+inline const StringStruct *LinkListEntry::string_payload() const {
   return static_cast<const StringStruct *>(payload);
 }
 
@@ -244,7 +244,7 @@ inline const StringStruct *StringStructEntry::string_payload() const {
 // ClassList<PlayerStruct>, ClassList<ServiceStruct>, ClassList<SessionStruct>
 // and ClassList<JackalVoiceRx>; its ClassList<StringStruct> constructor
 // (0xBCF08) stores the vbtable at +0, the vftable at +4 and zeroes +8..+18,
-// with the HeapNew virtual base (our StringAllocationBase) at +0x1C - the
+// with the HeapNew virtual base (our HeapNew) at +0x1C - the
 // layout below. Its out-of-line members are add, clip_ids, close,
 // current_entry, current_id, init, kill, next_entry, num, prev_entry,
 // remove_all, remove_current, seek_id, seek_pos, swap, and the two virtual
@@ -252,14 +252,14 @@ inline const StringStruct *StringStructEntry::string_payload() const {
 // copies at 0x00401000.. are this template's instantiations in the first
 // object that used them (build/recovery/w4/DESIGN.md).
 template <class T>
-class ClassList : public virtual StringAllocationBase {
+class ClassList : public virtual HeapNew {
  public:
   // Insertion 0x004012F2 passes the newly allocated 0x18-byte element to
   // primary slot 0 (fill_entry). Removal 0x00402992 calls slot 1
   // (kill_entry) before destroying it. The primary table ends where the
   // separate allocation-base table begins at 0x006693AC; that table's
   // destructor is not a third primary slot.
-  // RECOVERY_GENERATED: v1 vtable 0x006693A0 0x006693A4 ??_7?$ClassList@VStringStruct@@@@6BStringAllocationBase@@@ 0x0040103B
+  // RECOVERY_GENERATED: v1 vtable 0x006693A0 0x006693A4 ??_7?$ClassList@VStringStruct@@@@6BHeapNew@@@ 0x0040103B
   // RECOVERY_GENERATED: v1 vtable 0x006693A4 0x006693AC ??_7?$ClassList@VStringStruct@@@@6B0@@ 0x006086F0
 // RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
   virtual int fill_entry(T *entry);
@@ -318,7 +318,7 @@ class ClassList : public virtual StringAllocationBase {
     int index = 0;
     if (entry_count_ > 0) {
       do {
-        StringStructEntry *const entry = head_;
+        LinkListEntry *const entry = head_;
         current_ = entry->next;
         T *const payload = (T *)entry->payload;
         kill_entry(payload);
@@ -353,15 +353,15 @@ class ClassList : public virtual StringAllocationBase {
 
   // Offset 0x00 is the compiler's vftable and 0x04 its vbtable - the
   // vbtable's second dword is the virtual base's displacement.
-  // StringStructEntry *head_ lands at 0x08, where the image's list head
+  // LinkListEntry *head_ lands at 0x08, where the image's list head
   // lives.
   //
   // PUBLIC, not private: the image pokes these fields directly from outside
   // the class - Caviar::init_class (0x006185A0) walks head_/current_/
   // entry_count_/current_position_ of the BasePop member at +0x2180 inline,
   // reading the count as its loop bound and advancing the cursor by hand.
-  StringStructEntry *head_;      // 0x08
-  StringStructEntry *current_;   // 0x0C
+  LinkListEntry *head_;      // 0x08
+  LinkListEntry *current_;   // 0x0C
   int entry_count_;              // 0x10
   int current_position_;         // 0x14
   // The insertion hook passes this receiver to Heap::get at 0x00608714.
@@ -397,14 +397,14 @@ void ClassList<T>::kill_entry(T *) { }
 // draw_reactor, draw_weapon, draw_defense, draw_ability (0x0042CA13 ..
 // 0x0042EE83), MonuWin::on_redraw (0x00473733), NetWin::draw_session_info
 // (0x00480956), PickTech::draw_tech (0x00485361), QuayleWin::on_redraw
-// (0x00495723), ReportIf::draw_projects (0x004AA103) and
+// (0x00495723), ReportIF::draw_projects (0x004AA103) and
 // UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). In
 // datalink, picktech and uv2player (the units that define the macro) the
 // visible body is expanded instead (measured 2026-11-20 without the macro:
 // draw_reactor exact -> 154 rows, draw_tech 290 -> 389,
 // show_post_movie_text exact -> 157); a call at depth 2 (StringList's
 // constructor expanded, its base constructor refused) is a budget effect not
-// yet reproduced. MonuWin, NetWin, QuayleWin and ReportIf call it out of line
+// yet reproduced. MonuWin, NetWin, QuayleWin and ReportIF call it out of line
 // with the body visible; they needed the macro only while the out-of-line
 // copy was a plain definition (LNK2005), which the template's COMDAT
 // instantiation removed (w4, 0 functions changed).
@@ -434,7 +434,7 @@ class StringList : public ClassList<StringStruct> {
   // constructor (0x00600860) installs this table in both embedded lists;
   // the next table at 0x006698CC belongs to BasePop's Buffer subobject.
   // Its 0x004070B0 deleting-destructor thunk adjusts that receiver by -0x444.
-  // RECOVERY_GENERATED: v1 vtable 0x006698C0 0x006698C4 ??_7StringList@@6BStringAllocationBase@@@ 0x0044510E
+  // RECOVERY_GENERATED: v1 vtable 0x006698C0 0x006698C4 ??_7StringList@@6BHeapNew@@@ 0x0044510E
   // RECOVERY_GENERATED: v1 vtable 0x006698C4 0x006698CC ??_7StringList@@6B?$ClassList@VStringStruct@@@@@ 0x006086F0
   // The Mac's StringList::fill_entry/kill_entry (0x26A0EC/0x26A1DC).
   virtual int fill_entry(StringStruct *payload);
@@ -482,7 +482,7 @@ class StringList : public ClassList<StringStruct> {
   char *pending_text_;  // 0x1C
   uint32_t field_20_;  // 0x20
   uint32_t field_24_;  // 0x24
-  // 0x28..0x30 is the inherited StringAllocationBase.
+  // 0x28..0x30 is the inherited HeapNew.
 };
 
 static_assert(sizeof(StringList) == 0x30,
@@ -566,7 +566,7 @@ inline void ClassList<T>::remove_all() {
     int index = 0;
     if (entry_count_ > 0) {
       do {
-        StringStructEntry *const entry = head_;
+        LinkListEntry *const entry = head_;
         current_ = entry->next;
         T *const payload = (T *)entry->payload;
         kill_entry(payload);
@@ -728,6 +728,6 @@ static_assert(sizeof(PathRecord) == 0x28, "Original path record footprint");
 void __cdecl tech_wizard_unk1(Popup *, Popup *, int, int, int);
 
 // Original StringList virtual-base offsets: the vbptr is at +4; its
-// second word places StringAllocationBase at complete-object +0x28.
+// second word places HeapNew at complete-object +0x28.
 // Original slot reads and the next DesignWin table bound these eight bytes.
 // RECOVERY_GENERATED: v1 vbtable 0x0066B0EC 0x0066B0F4 ??_8StringList@@7B@ 0x00629110

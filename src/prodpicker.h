@@ -116,7 +116,7 @@ class ProdPicker : public GraphicWin {
   // dwords field_A780_..field_A80C_: three consecutive StringLists (3 * 0x30),
   // proven by prod_picker_unknown_a7_block's own store sequence - vbptr
   // ({-4, +0x24}, BasePop's copy of StringList's vbtable), the
-  // StringAllocationBase capture at +0x28/+0x2C, the primary vptr, the five
+  // HeapNew capture at +0x28/+0x2C, the primary vptr, the five
   // list-field zeros, then the derived-table refresh - exactly the
   // compiler-emitted StringList construction the declaration below now owns.
   // Real members: their construction/destruction follows C++ declaration

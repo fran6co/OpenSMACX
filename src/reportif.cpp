@@ -57,7 +57,7 @@ void ReportIfTopPad20();
 // unit stays exact at 6-9, 19, 29-33 and 50-55, so 19.
 // After draw_labs' goto-target rewrite (f734a4927b): every fe-exact function of the unit stays exact at
 // 6-9, 30-34 and 50-55, so 31.
-// CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIf@@UAEXH@Z residues 1,7-10,21-27,38
+// CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIF@@UAEXH@Z residues 1,7-10,21-27,38
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -131,7 +131,7 @@ void ReportIfDeclFnPad9();
 extern char *DatalinkHelpFile;
 // Every report renderer pushes these shared separator objects (0x00682820
 // " ", 0x00682E90 ", ", 0x00682E94 ": ") instead of unit literals; only
-// ReportIf::draw_sat's two paragraph spaces are unit literals.
+// ReportIF::draw_sat's two paragraph spaces are unit literals.
 // The observed report scratch inputs are six immediate char-addresses, not
 // pointer cells. Their original extent/owner is unknown; represent only the
 // observed empty NUL-terminated contents, without asserting a larger bound.
@@ -203,6 +203,7 @@ int ReportInterfaceStatusReentry = 0;
 Purpose: Tear down every sub-object the constructor built, in exactly the
          reverse order.
 // ORIGINAL: 0x004ACDA0 ??1ReportIf@@QAE@XZ 0x004ACDA0-0x004AD16C;0x00658D50-0x00658F74 FILE BYTE_EXACT
+// symbol    ??1ReportIF@@QAE@XZ
 // compile_context src/reportif.cpp
 // TRIED: SEH frame - the image has one (flags carry `frame`) but a body
 //            built entirely from plain `->method()`/`->~T()` calls at raw
@@ -214,14 +215,14 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 //            MISMATCH, 4/235 instructions agree; not chased further given
 //            the family-wide cap this batch's brief already names.
 // size      1520 bytes
-// prototype void (__thiscall ??1ReportIf@@QAE@XZ)(ReportIf* this)
+// prototype void (__thiscall ??1ReportIF@@QAE@XZ)(ReportIF* this)
 // callers   0   call targets   8
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x005D4DD0 0x005FA870 0x00607040 0x00607DA0 0x00608E10 0x00609EC0 0x0062B7F0 0x006456E4
 */
 // The implicit destructor owns reverse declaration-order member teardown.
-// Original 0x4ACDA0 never installs ReportIf's own interface table; its
+// Original 0x4ACDA0 never installs ReportIF's own interface table; its
 // member and base destruction, including unwind cleanup, remains automatic.
 
 
@@ -242,14 +243,14 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 
 
 // The original range normalization and merge algorithm operate on a fixed
-// 0x200-row workspace inside ReportIf. Keys are ordered descending; each
+// 0x200-row workspace inside ReportIF. Keys are ordered descending; each
 // merge writes the scratch pair, then publishes it back to the primary pair.
 
 
 
 
 // Close the project page's global map overlay and the two project-selector
-// buttons owned by MainInterface, not by ReportIf.
+// buttons owned by MainInterface, not by ReportIF.
 
 
 
@@ -266,18 +267,18 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
-// The three FlatButtons are genuine ReportIf members. The seed
+// The three FlatButtons are genuine ReportIF members. The seed
 // calls Win slot 2 on them in this order; keep the original object identities
 // while using the source-owned virtual method instead of a vtable shim.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 
 
 // ReportWin owns these three controls as members; close_ops clears
-// each ungrouped state word before hiding it. ReportIf's own controls and the
+// each ungrouped state word before hiding it. ReportIF's own controls and the
 // final MainInterface pair remain their respective typed owners.
 
 
-// Animation storage is the ReportIf sprite run; the destination is the
+// Animation storage is the ReportIF sprite run; the destination is the
 // Buffer base of the global WorldClimateWorldWin. Its timeout lives in the
 // genuine ReportWin-owned Time member.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -290,7 +291,7 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 // Research state87BE24/885F30 is ReportWinGlobal+59AC/+FAB8.
 // The energy list87BE84 is ReportWinGlobal+5A0C. No duplicate storage.
 
-// The process-wide ReportIf itself, 0x00885F38 - see reportif.h. The
+// The process-wide ReportIF itself, 0x00885F38 - see reportif.h. The
 // image's dynamic initializer at 0x00496900 constructs it through the real
 // recovered constructor above, so the storage sits here.
 // Original constructor 0x004AD170 initializes this singleton; its two list
@@ -298,8 +299,8 @@ Purpose: Tear down every sub-object the constructor built, in exactly the
 // This start-only binding does not infer a complete original allocation.
 // The 0x20304-byte object ends four bytes before ReportInterfaceStatusReentry
 // at 0x008A6240.
-// RECOVERY_OBJECT: v2 0x00885F38 0x008A623C ?ReportIfGlobal@@3VReportIf@@A 0x004989F0
-ReportIf ReportIfGlobal;  // 0x00885F38
+// RECOVERY_OBJECT: v2 0x00885F38 0x008A623C ?ReportIfGlobal@@3VReportIF@@A 0x004989F0
+ReportIF ReportIfGlobal;  // 0x00885F38
 
 /*
  * Panel drawing uses the shared mutable InterfaceBoxStyles records and the
@@ -359,7 +360,7 @@ int __cdecl pop_wait();
 
 
 
-// These panel renderers belong to report()'s ReportIf owner. The retained
+// These panel renderers belong to report()'s ReportIF owner. The retained
 // seeds provide their original identities and cross-function evidence.
 
 
@@ -376,24 +377,24 @@ int __cdecl pop_wait();
 
 
 // Original interface table 0x0066D700 slot 1 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@ReportIf@@UAEXHH@Z 0x004A41D0
-void ReportIf::on_iface_scrolled(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolled@ReportIF@@UAEXHH@Z 0x004A41D0
+void ReportIF::on_iface_scrolled(int, int) {}
 // Original interface table 0x0066D700 slot 2 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@ReportIf@@UAEXHH@Z 0x004A41D0
-void ReportIf::on_iface_scrolling(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_scrolling@ReportIF@@UAEXHH@Z 0x004A41D0
+void ReportIF::on_iface_scrolling(int, int) {}
 // Original interface table 0x0066D700 slot 6 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@ReportIf@@UAEXHH@Z 0x004A41D0
-void ReportIf::on_iface_left_up(int, int) {}
+// RECOVERY_SHARED: v1 0x00404260 0x00404263 ?on_iface_left_up@ReportIF@@UAEXHH@Z 0x004A41D0
+void ReportIF::on_iface_left_up(int, int) {}
 
 // Original interface table 0x0066D700 slot 14 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@ReportIf@@UAEHH@Z 0x004A41D0
-int ReportIf::on_iface_button_pressed(int) {
+// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_button_pressed@ReportIF@@UAEHH@Z 0x004A41D0
+int ReportIF::on_iface_button_pressed(int) {
     return 0;
 }
 
 // Original interface table 0x0066D700 slot 17 targets this shared complete body.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@ReportIf@@UAEHPAVGraphicWin@@@Z 0x004A41D0
-int ReportIf::on_iface_dialog_back_draw(::GraphicWin *) {
+// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_iface_dialog_back_draw@ReportIF@@UAEHPAVGraphicWin@@@Z 0x004A41D0
+int ReportIF::on_iface_dialog_back_draw(::GraphicWin *) {
     return 0;
 }
 
@@ -449,7 +450,7 @@ static_assert(sizeof(((ReportWin *)0)->field_F934_) == 4,
               "ReportWin explosion frame width");
 
 // Shared dependencies identified by the original animation calls. The daemon
-// implementations live in this ReportIf/ReportWin owner; action_sat_attack is implemented in
+// implementations live in this ReportIF/ReportWin owner; action_sat_attack is implemented in
 // veh.cpp. The colour table remains an external dependency.
 void __cdecl sat_anim_daemon(int context);
 void __cdecl sat_expl_daemon(int context);
@@ -474,7 +475,7 @@ void __cdecl diplo_unlock();
 // 0 intel; 1 no drawer; 2 labs; 3 energy; 4 ops; 5 projects; 6 satellites;
 // 7 security; 8 score. The retired explicit-receiver helper shifted these
 // categories and forwarded to original addresses. This is Win's genuine
-// slot-12 override, with the owned Buffer and ReportIf's category state.
+// slot-12 override, with the owned Buffer and ReportIF's category state.
 
 
 static bool reportwin_input_blocked() {
@@ -488,7 +489,7 @@ static bool reportwin_input_blocked() {
 
 // The process-wide report window, 0x00876478 - see reportwin.h. The image's
 // dynamic initializer at 0x00496930 constructs it through the real recovered
-// constructor below. The fixed list/timer receivers used by ReportIf are
+// constructor below. The fixed list/timer receivers used by ReportIF are
 // members of this object, not separate global storage.
 // Bound: last dword member +0xFAB8 is stored at 0x00496EDC and read as 0x00885F30; ReportIfGlobal follows.
 // RECOVERY_OBJECT: v2 0x00876478 0x00885F34 ?ReportWinGlobal@@3VReportWin@@A 0x00496EDC
@@ -1397,7 +1398,7 @@ Purpose: The report window's keyboard handler. Always answers 1.
              F2-F8 (0x71-0x77)                 - switch to report 2..8 unless
                                                  that report is already up;
                                                  then re-report it on the
-                                                 ReportIf singleton when the
+                                                 ReportIF singleton when the
                                                  active interface is the
                                                  world map's slot 5, or
                                                  set_modal(0, pop_wait,
@@ -4833,7 +4834,8 @@ void ReportWin::draw_intel() {
 
 // ORIGINAL: 0x004A3460 ?init@ReportIf@@QAEXXZ 0x004A3460-0x004A3927;0x00659580-0x00659595 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: src/recovered/units/004a3460.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a3460 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf initialization from the retained original behavior and the genuine ReportWin control storage; its non-virtual source identity remains distinct from ReportIf's historical virtual callbacks."}
-void ReportIf::init() {
+// symbol    ?init@ReportIF@@QAEXXZ
+void ReportIF::init() {
     Buffer image;
     field_1E240_ = 0;
     field_1E244_ = 4;
@@ -4931,21 +4933,22 @@ void ReportIf::init() {
 
 /*
 // ORIGINAL: 0x004A3930 ?done@ReportIf@@QAEXXZ 0x004A3930-0x004A3946 BYTE_EXACT
+// symbol    ?done@ReportIF@@QAEXXZ
 // size      22 bytes
-// prototype void (__thiscall ?done@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?done@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   2   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x0045D380 0x005EE280
 Status: Complete
 */
-// The window whose modal ReportIf::done releases, 0x00876478 - now IDENTIFIED
+// The window whose modal ReportIF::done releases, 0x00876478 - now IDENTIFIED
 // as the process-wide ReportWin singleton defined here: the original
 // dynamic initializer at 0x00496930 constructs it (`mov ecx, 0x876478; call
 // ??0ReportWin@@QAE@XZ`, followed by the atexit registration), and
 // ReportWin::on_key_click closes the same object with Win::release_modal.
 // done() releases its modal loop and gives up the active interface mode.
-void ReportIf::done() {
+void ReportIF::done() {
     ReportWinGlobal.Win::release_modal();
     SubInterface::release_iface_mode();
 }
@@ -4956,8 +4959,9 @@ void ReportIf::done() {
 Purpose: Switch report pages using the existing interface and window owners,
          preserving the original research-selection transition and redraw.
 // ORIGINAL: 0x004A3950 ?report@ReportIf@@QAEXHHH@Z 0x004A3950-0x004A3CD3 FILE BYTE_EXACT
+// symbol    ?report@ReportIF@@QAEXHHH@Z
 // size      899 bytes
-// prototype void (__thiscall ?report@ReportIf@@QAEXHHH@Z)(ReportIf* this, int, int, int)
+// prototype void (__thiscall ?report@ReportIF@@QAEXHHH@Z)(ReportIF* this, int, int, int)
 // callers   12   call targets   18
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -4966,7 +4970,7 @@ Status: Report dispatch and state transition recovered; the referenced page
         renderers have source-owned implementations below. Matching and game
         acceptance remain separate obligations.
 */
-void ReportIf::report(int report_id, int faction_id, int selection) {
+void ReportIF::report(int report_id, int faction_id, int selection) {
     switch (report_page_history_[0]) {
     case 2: close_labs(); break;
     case 3: close_energy(); break;
@@ -5060,8 +5064,9 @@ void ReportIf::report(int report_id, int faction_id, int selection) {
 
 // ORIGINAL: 0x004A3D20 ?reset@ReportIf@@QAEXXZ 0x004A3D20-0x004A3FBF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/maininterface.h:MainInterfaceGlobal", "source:src/graphicwin.h:GraphicWin::buffer_working_rect", "source:src/datalink.cpp:1933", "docs/recovery/member-accesses.csv:ReportIf offsets 0x20, 0x30, 0x40, 0x50"], "reason": "Draw through the MainInterfaceGlobal Buffer base and its owned working clip rectangle, with typed ReportIf panel rectangles."}
+// symbol    ?reset@ReportIF@@QAEXXZ
 // size      671 bytes
-// prototype void (__thiscall ?reset@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?reset@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   5   call targets   7
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -5086,7 +5091,7 @@ void ReportIf::report(int report_id, int faction_id, int selection) {
 //   build/byte-match/004a3d20/unit.cpp
 // and score it with tools/agent_brief.py.
 // GENERATED SKELETON - tools/emit_translation_unit.py
-// subject: ?reset@ReportIf@@QAEXXZ  at 0x004A3D20  (671 bytes)
+// subject: ?reset@ReportIF@@QAEXXZ  at 0x004A3D20  (671 bytes)
 //
 // A VERIFICATION ARTIFACT, not product source: classes are opaque and
 // globals are bound to fixed addresses, because both are byte-visible
@@ -5100,7 +5105,7 @@ void ReportIf::report(int report_id, int faction_id, int selection) {
 // emitter computes declarations; it does not carry lessons.
 
 
-void ReportIf::reset() {
+void ReportIF::reset() {
     MainInterfaceGlobal.Buffer::box_sprite(&field_20_, &InterfaceBoxStyles[33]);
     MainInterfaceGlobal.Buffer::box_sprite(&field_30_, &InterfaceBoxStyles[33]);
     MainInterfaceGlobal.Buffer::box_sprite(&field_50_, &InterfaceBoxStyles[33]);
@@ -5141,7 +5146,8 @@ void ReportIf::reset() {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A3FC0 0x004A4020 0x004A4044 0x004A3FD0
 // ORIGINAL: 0x004A3FC0 ?on_redraw@ReportIf@@QAEXXZ 0x004A3FC0-0x004A401F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:649230f6:src/recovered/units/004a3fc0.cpp", "image:0x004A3FC0-0x004A401F and dispatch table0x004A4020", "source:src/reportif.h"], "reason": "Recover the report-interface redraw operation through its real category member, reset and owned drawing methods. Original direct calls and nine-entry dispatch preserve the default/no-draw category without vtable or executable-address dispatch."}
-void ReportIf::on_redraw() {
+// symbol    ?on_redraw@ReportIF@@QAEXXZ
+void ReportIF::on_redraw() {
     reset();
     switch (field_8_) {
     case 2: draw_labs(); break;
@@ -5168,14 +5174,15 @@ void ReportIf::on_redraw() {
 Status: Complete
 */
 void __cdecl bl_daemon(int context) {
-    ReportIf *const report = reinterpret_cast<ReportIf *>(context);
+    ReportIF *const report = reinterpret_cast<ReportIF *>(context);
     report->bl_anim();
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A4060 0x004A4194 0x004A41C4 0x004A407D
 // ORIGINAL: 0x004A4060 ?bl_anim@ReportIf@@QAEXXZ 0x004A4060-0x004A4191 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: source:src/recovered/units/004a4060.cpp", "source:src/reportif.h", "source:src/worldwin.h", "source:src/reportwin.h", "source:src/sprite.h"], "reason": "Advance ReportIf animation with the declared sprite run and coordinate state, drawing to the WorldClimateWorldWin Buffer base and stopping the ReportWin-owned Time at terminal frame 10."}
-void ReportIf::bl_anim() {
+// symbol    ?bl_anim@ReportIF@@QAEXXZ
+void ReportIF::bl_anim() {
     WorldClimateWorldWin.redraw();
     switch (animation_state_) {
     case -1:
@@ -5228,8 +5235,8 @@ void ReportIf::bl_anim() {
 // ORIGINAL: 0x004A41D0 ?on_status@ReportIf@@QAEXH@Z 0x004A41D0-0x004A5ED2 FILE
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a41d0.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a41d0 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's status transition through its genuine SubInterface owner and ReportWin's embedded controls, following the retained original behavior. The source's emitted virtual symbol is recorded separately from the historical catalogue spelling."}
 // TRIED: full hand transcription from raw disassembly (not Ghidra, whose &DAT_x+idx*N pseudocode over-scales by 4x on 0x96cdac/0x96c9f8 - fixed here against the raw asm multiply chain and byte tests); covers close path (switch+jump table+loops), init path (7-button report loop, 4 button groups, single-column cef..cf8, has_tech/ bitmask channel grid, spying flags, 4-way spy-report geometry, scroll/report/slide tail). First divergence is instruction #3 (prologue 'mov'/'push' scheduling) - approximate throughout, not byte-verified block by block beyond the ones cited above.
-// symbol    ?on_status@ReportIf@@UAEXH@Z
-void ReportIf::on_status(int mode) {
+// symbol    ?on_status@ReportIF@@UAEXH@Z
+void ReportIF::on_status(int mode) {
     ReportWin &window = ReportWinGlobal;
     if (mode) {
         if (ReportInterfaceStatusReentry) {
@@ -5663,7 +5670,7 @@ void ReportIf::on_status(int mode) {
 /*
 Purpose: Enter or leave the report interface mode only when its window changes
          visibility. The visibility check belongs to the inherited Win base;
-         mode ownership belongs to the process-wide ReportIf subinterface.
+         mode ownership belongs to the process-wide ReportIF subinterface.
 */
 void ReportWin::show(int) {
     if (!is_visible()) {
@@ -5700,9 +5707,9 @@ Purpose: Show the report window modally with pop_wait as its poll callback,
              set_modal(0, pop_wait, MainInterfaceGlobal) - slot 0xE4
              report(7, report_faction_id_, 0) on the 0x00885F38 singleton
 // ORIGINAL: 0x004A5F40 ?on_iface_left_click@ReportIf@@QAEXHH@Z 0x004A5F40-0x004A5FD6 BYTE_EXACT
-// symbol    ?on_iface_left_click@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_left_click@ReportIF@@UAEXHH@Z
 // size      150 bytes
-// prototype void (__thiscall ?on_iface_left_click@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_left_click@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   2
 // kind      game
 // flags     frame;hidden;sp_ready;purged_ok
@@ -5710,7 +5717,7 @@ Purpose: Show the report window modally with pop_wait as its poll callback,
 // indirect  0x004A5FB1
 // Homed from src/unrecovered/004a5f40.cpp.
 */
-void ReportIf::on_iface_left_click(int x_coord, int y_coord) {
+void ReportIF::on_iface_left_click(int x_coord, int y_coord) {
     if (field_8_ != 7) {
         return;
     }
@@ -5730,9 +5737,9 @@ void ReportIf::on_iface_left_click(int x_coord, int y_coord) {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A5FE0 ?on_iface_right_click@ReportIf@@QAEXHH@Z 0x004A5FE0-0x004A5FE3 BYTE_EXACT
-// symbol    ?on_iface_right_click@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_right_click@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_right_click@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_right_click@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5740,15 +5747,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_right_click(int, int) {
+void ReportIF::on_iface_right_click(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A5FF0 ?on_iface_left_double_click@ReportIf@@QAEXHH@Z 0x004A5FF0-0x004A5FF3 BYTE_EXACT
-// symbol    ?on_iface_left_double_click@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_left_double_click@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_left_double_click@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_left_double_click@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5756,15 +5763,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_left_double_click(int, int) {
+void ReportIF::on_iface_left_double_click(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6000 ?on_iface_right_double_click@ReportIf@@QAEXHH@Z 0x004A6000-0x004A6003 BYTE_EXACT
-// symbol    ?on_iface_right_double_click@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_right_double_click@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_right_double_click@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_right_double_click@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5772,15 +5779,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_right_double_click(int, int) {
+void ReportIF::on_iface_right_double_click(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6010 ?on_iface_left_down@ReportIf@@QAEXHH@Z 0x004A6010-0x004A6013 BYTE_EXACT
-// symbol    ?on_iface_left_down@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_left_down@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_left_down@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_left_down@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5788,15 +5795,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_left_down(int, int) {
+void ReportIF::on_iface_left_down(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6020 ?on_iface_right_down@ReportIf@@QAEXHH@Z 0x004A6020-0x004A6023 BYTE_EXACT
-// symbol    ?on_iface_right_down@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_right_down@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_right_down@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_right_down@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5804,15 +5811,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_right_down(int, int) {
+void ReportIF::on_iface_right_down(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6030 ?on_iface_mouse_move@ReportIf@@QAEXHH@Z 0x004A6030-0x004A6033 BYTE_EXACT
-// symbol    ?on_iface_mouse_move@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_mouse_move@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_mouse_move@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_mouse_move@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5820,15 +5827,15 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_mouse_move(int, int) {
+void ReportIF::on_iface_mouse_move(int, int) {
 }
 
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6040 ?on_iface_mouse_leave@ReportIf@@QAEXHH@Z 0x004A6040-0x004A6043 BYTE_EXACT
-// symbol    ?on_iface_mouse_leave@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_mouse_leave@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_mouse_leave@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_mouse_leave@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5836,14 +5843,14 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_mouse_leave(int, int) {
+void ReportIF::on_iface_mouse_leave(int, int) {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A6050 0x004A62F4 0x004A6314 0x004A60DB
 // ORIGINAL: 0x004A6050 ?on_iface_selected@ReportIf@@QAEXHH@Z 0x004A6050-0x004A62F3 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: src/recovered/units/004a6050.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a6050 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's selection callback from the retained seed through its genuine SubInterface owner and ReportWin controls. Its current emitted virtual symbol is recorded separately from the historical catalogue spelling."}
-// symbol    ?on_iface_selected@ReportIf@@UAEXHH@Z
-void ReportIf::on_iface_selected(int item, int) {
+// symbol    ?on_iface_selected@ReportIF@@UAEXHH@Z
+void ReportIF::on_iface_selected(int item, int) {
     switch (ReportIfGlobal.field_8_) {
     case 4:
         if (item >= 1 && item <= 8) {
@@ -5916,9 +5923,9 @@ void ReportIf::on_iface_selected(int item, int) {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns 1.
 // ORIGINAL: 0x004A6320 ?on_iface_dialog_item_back_draw@ReportIf@@QAEHPAUGraphicWin@@HHPAURECT@@@Z 0x004A6320-0x004A6328 BYTE_EXACT
-// symbol    ?on_iface_dialog_item_back_draw@ReportIf@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
+// symbol    ?on_iface_dialog_item_back_draw@ReportIF@@UAEHPAVGraphicWin@@HHPAUtagRECT@@@Z
 // size      8 bytes
-// prototype int (__thiscall ?on_iface_dialog_item_back_draw@ReportIf@@QAEHPAUGraphicWin@@HHPAURECT@@@Z)(ReportIf* this, GraphicWin*, int, int, RECT*)
+// prototype int (__thiscall ?on_iface_dialog_item_back_draw@ReportIF@@QAEHPAUGraphicWin@@HHPAURECT@@@Z)(ReportIF* this, GraphicWin*, int, int, RECT*)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -5926,7 +5933,7 @@ Purpose: Unknown; the legacy implementation is a constant return that returns 1.
 Return Value: 1
 Status: Complete
 */
-int ReportIf::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
+int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
     return 1;
 }
 
@@ -5935,15 +5942,15 @@ int ReportIf::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A6330 0x004A6D3C 0x004A6D58 0x004A6B41
 // ORIGINAL: 0x004A6330 ?on_iface_button_clicked@ReportIf@@QAEXH@Z 0x004A6330-0x004A6D10 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a6330.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a6330 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's button callback from the retained seed through its genuine SubInterface owner and ReportWin controls. Its current emitted virtual symbol is recorded separately from the historical catalogue spelling."}
-// TRIED: full transcription landed (MISMATCH #3). Used the brief's resolved jump tables directly (three switches, cases 0xcef-0xcf5, 0xcf0-0xcf3, and 2-8) rather than the raw `ja`+`jmp [eax*4+addr]` ranges alone. Caught a real Ghidra error via the raw bytes: every `*(uint*)(DAT_0090ea30+0x1c)` Ghidra prints is actually `[eax+0x38]` in the disassembly (`mov eax,[0x90ea30]; mov ecx,[eax+0x38]`), confirmed at both call sites that touch it. ReportIf/BaseWin/NetDaemon fields are all raw self+offset casts, not src/reportif.h's hypothesised layout, per the brief's warning.
+// TRIED: full transcription landed (MISMATCH #3). Used the brief's resolved jump tables directly (three switches, cases 0xcef-0xcf5, 0xcf0-0xcf3, and 2-8) rather than the raw `ja`+`jmp [eax*4+addr]` ranges alone. Caught a real Ghidra error via the raw bytes: every `*(uint*)(DAT_0090ea30+0x1c)` Ghidra prints is actually `[eax+0x38]` in the disassembly (`mov eax,[0x90ea30]; mov ecx,[eax+0x38]`), confirmed at both call sites that touch it. ReportIF/BaseWin/NetDaemon fields are all raw self+offset casts, not src/reportif.h's hypothesised layout, per the brief's warning.
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
 // RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63300 0x004A6330
 // RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63315 0x004A6330
 // RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63326 0x004A6330
-// symbol    ?on_iface_button_clicked@ReportIf@@UAEXH@Z
-void ReportIf::on_iface_button_clicked(int button) {
+// symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
+void ReportIF::on_iface_button_clicked(int button) {
     int row;
     if (button > 9999) {
         report_topic_changed_ = 1;
@@ -6124,9 +6131,9 @@ void ReportIf::on_iface_button_clicked(int button) {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004A6D60 ?on_iface_button_toggled@ReportIf@@QAEXHH@Z 0x004A6D60-0x004A6D63 BYTE_EXACT
-// symbol    ?on_iface_button_toggled@ReportIf@@UAEXHH@Z
+// symbol    ?on_iface_button_toggled@ReportIF@@UAEXHH@Z
 // size      3 bytes
-// prototype void (__thiscall ?on_iface_button_toggled@ReportIf@@QAEXHH@Z)(ReportIf* this, int, int)
+// prototype void (__thiscall ?on_iface_button_toggled@ReportIF@@QAEXHH@Z)(ReportIF* this, int, int)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -6134,14 +6141,14 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::on_iface_button_toggled(int, int) {
+void ReportIF::on_iface_button_toggled(int, int) {
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A6D70 0x004A6FD8 0x004A6FFC 0x004A6F18
 // ORIGINAL: 0x004A6D70 ?on_iface_group_clicked@ReportIf@@QAEXHHH@Z 0x004A6D70-0x004A6FD7 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: src/recovered/units/004a6d70.cpp retained original identity, full spans and seed history", "recovery/tasks/interface-contract-report-closure.json authorized coupled owner recovery", "original:0x4a6d70 complete control/data-access audit; ReportIf declarations and genuine ReportWin control storage"], "reason": "Recover ReportIf's group callback from the retained seed through its genuine SubInterface owner and ReportWin controls. Its current emitted virtual symbol is recorded separately from the historical catalogue spelling."}
-// symbol    ?on_iface_group_clicked@ReportIf@@UAEXHHH@Z
-void ReportIf::on_iface_group_clicked(int group, int, int item) {
+// symbol    ?on_iface_group_clicked@ReportIF@@UAEXHHH@Z
+void ReportIF::on_iface_group_clicked(int group, int, int item) {
     if (group == 2) {
         switch (item) {
         case 0x92:
@@ -6178,6 +6185,7 @@ void ReportIf::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004A7000 0x004A8430 0x004A8440 0x004A7D12
 // ORIGINAL: 0x004A7000 ?draw_labs@ReportIf@@QAEXXZ 0x004A7000-0x004A842F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a7000.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/tech.h"], "reason": "Original panel identity and accesses identify ReportIf's laboratory renderer, using its lists and selection state, source-owned base rows and technology records; preserve the seed's row IDs and technology sentinel rather than substitute a different panel."}
+// symbol    ?draw_labs@ReportIF@@QAEXXZ
 // TRIED: MISMATCH #0, sim ~0.58 (best of /O1 framed). Full structural transcription (all branches, both list modes, all 4 category bars). Approximated: the ListBox virtual-base (GraphicWin) adjustment at self+0xa384/+0x24/+0x28 uses the flattened `virtual_base_` member instead of the runtime vtable+8 lookup the original performs, so that handful of instructions differ in shape though not in intent.
 // The 21 one-character marker literals ("|", "[", "]", "+", ".", "%") are this function's own unpooled
 // copies in the pinned image, 0x6872CC..0x68731E in source order.
@@ -6213,7 +6221,7 @@ void ReportIf::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63512 0x004A7000
 // RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63513 0x004A7000
 // RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63514 0x004A7000
-void ReportIf::draw_labs() {
+void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
     int tech;
@@ -6553,7 +6561,8 @@ int __cdecl labs_write(GraphicWin *window, int technology, int, RECT *, char *) 
 
 // ORIGINAL: 0x004A8470 ?close_labs@ReportIf@@QAEXXZ 0x004A8470-0x004A849E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/004a8470.cpp", "source:src/reportif.h", "source:src/flatbutton.h", "source:src/listbox.h"], "reason": "Close the ReportIf lab list and hide its two placement-constructed FlatButtons through their typed Win virtual method."}
-void ReportIf::close_labs() {
+// symbol    ?close_labs@ReportIF@@QAEXXZ
+void ReportIF::close_labs() {
     listBox1_.close();
     flatButton1_.hide();
     flatButton2_.hide();
@@ -6561,8 +6570,9 @@ void ReportIf::close_labs() {
 
 // ORIGINAL: 0x004A84A0 ?draw_energy@ReportIf@@QAEXXZ 0x004A84A0-0x004A9017 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a84a0.cpp", "source:src/reportif.h", "image:0x004A84AE-0x004A84BC pushes mode zero then report faction for the cdecl energy_compute call"], "reason": "Original energy-panel identity maps to ReportIf's list, selection, frame and facility rows. The original cdecl push order establishes energy_compute(report_faction_id_, 0), correcting the seed's reversed displayed arguments without changing the calculation owner."}
+// symbol    ?draw_energy@ReportIF@@QAEXXZ
 // TRIED: raw self+offset transcription with manual ListBox/Dialog virtual-base adjustor arithmetic (vtable[+8]/[+4] thunks) for both energy-facility and support-facility ListBox blocks diverges at instr #8 (mov vs lea); not chased further given the 2935-byte, dual-listbox scope.
-void ReportIf::draw_energy() {
+void ReportIF::draw_energy() {
     char text_a[80];
     energy_compute(report_faction_id_, 0);
     MainInterfaceGlobal.Buffer::set_clip(&field_20_);
@@ -6746,8 +6756,9 @@ Purpose: Close the energy report's three list boxes.
          Its construction and teardown belong to ReportWin, not an
          independent global allocation.
 // ORIGINAL: 0x004A9020 ?close_energy@ReportIf@@QAEXXZ 0x004A9020-0x004A9045 BYTE_EXACT
+// symbol    ?close_energy@ReportIF@@QAEXXZ
 // size      37 bytes
-// prototype void (__thiscall ?close_energy@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?close_energy@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   0   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -6755,7 +6766,7 @@ Purpose: Close the energy report's three list boxes.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::close_energy() {
+void ReportIF::close_energy() {
     ReportWinGlobal.listBox_.close();
     listBox1_.close();
     listBox2_.close();
@@ -6763,8 +6774,9 @@ void ReportIf::close_energy() {
 
 // ORIGINAL: 0x004A9050 ?draw_ops@ReportIf@@QAEXXZ 0x004A9050-0x004A9F85
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a9050.cpp", "source:src/reportif.h", "source:src/veh.h"], "reason": "Original operations-panel identity belongs to ReportIf's selection and list state; original indexed accesses select source-owned vehicle and prototype records, with the same row filtering and interface controls rather than a frame-only substitute."}
-// TRIED: mechanical transcription of the Ghidra decompilation with fields reached by raw `(char*)this+OFFSET` casts (ReportIf's 165-member header is not pinned against this image, so no named struct is used). All ~26 unresolved-by-name FUN_ calls were re-derived from the disassembly's own `; ?mangled@Class` comments (set_clip/box_sprite/set_font/set_text_color/ write_cent_l on the fixed Buffer at 0x7aec64, close/init/ item/attach/set_selected_id/set_dialog_font/set_dialog_text_ color[23] on the ListBox+Dialog virtual-base pair at this+0xa2d0 via the scaffold's own `dialog_`/adjustor fields, Strings::get on the fixed 0x9b90d8, set_base/base_compute/ say_base/say_year/veh_at/scroll_normal/scroll_small already declared) rather than guessed. The ten `(**(code**)(EXPR+4)) (0)` vtable dispatches were rewritten as `reinterpret_cast<VCall*>(ADDR)->slot001(0)` per the brief's one-level-cast rule, where ADDR is the object whose first 4 bytes equal Ghidra's EXPR (confirmed against the raw `mov eax,[obj]; call [eax+4]` shape at several call sites). Did not chase the prologue-class mismatch (#0, push-vs-sub) given the size of this function.
-void ReportIf::draw_ops() {
+// symbol    ?draw_ops@ReportIF@@QAEXXZ
+// TRIED: mechanical transcription of the Ghidra decompilation with fields reached by raw `(char*)this+OFFSET` casts (ReportIF's 165-member header is not pinned against this image, so no named struct is used). All ~26 unresolved-by-name FUN_ calls were re-derived from the disassembly's own `; ?mangled@Class` comments (set_clip/box_sprite/set_font/set_text_color/ write_cent_l on the fixed Buffer at 0x7aec64, close/init/ item/attach/set_selected_id/set_dialog_font/set_dialog_text_ color[23] on the ListBox+Dialog virtual-base pair at this+0xa2d0 via the scaffold's own `dialog_`/adjustor fields, Strings::get on the fixed 0x9b90d8, set_base/base_compute/ say_base/say_year/veh_at/scroll_normal/scroll_small already declared) rather than guessed. The ten `(**(code**)(EXPR+4)) (0)` vtable dispatches were rewritten as `reinterpret_cast<VCall*>(ADDR)->slot001(0)` per the brief's one-level-cast rule, where ADDR is the object whose first 4 bytes equal Ghidra's EXPR (confirmed against the raw `mov eax,[obj]; call [eax+4]` shape at several call sites). Did not chase the prologue-class mismatch (#0, push-vs-sub) given the size of this function.
+void ReportIF::draw_ops() {
     if (report_page_history_[1] != 4 && report_page_history_[1] != 5) {
         WorldClimateWorldWin.show_all();
         for (int button = 6; button <= 7; ++button) {
@@ -7054,8 +7066,9 @@ void ReportIf::draw_ops() {
 
 // ORIGINAL: 0x004A9F90 ?close_ops@ReportIf@@QAEXXZ 0x004A9F90-0x004AA0AF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/recovered/units/004a9f90.cpp", "source:src/reportif.h", "source:src/reportwin.h", "source:src/basebutton.h"], "reason": "Close the ReportIf and ReportWin operation controls through their named owners, preserve conditional map cleanup, and clear only ungrouped ReportWin BaseButton state through an encapsulated helper. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?close_ops@ReportIF@@QAEXXZ
 // kind      game
-void ReportIf::close_ops() {
+void ReportIF::close_ops() {
     listBox1_.close();
     flatButton3_.hide();
     flatButton4_.hide();
@@ -7082,8 +7095,9 @@ void ReportIf::close_ops() {
 
 // ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
+// symbol    ?draw_projects@ReportIF@@QAEXXZ
 // TRIED: full transcription landed (MISMATCH #0: original has an SEH frame - push -1/handler/fs:[0] - that this body does not reproduce). A local `StringStruct localList(0);` reproduces the constructor call, but StringStruct has no declared destructor here so no unwind funclet gets generated; the two inlined "walk head_/entry_count_, adjustor-thunk release each entry" blocks are called as `localList.remove_all()` instead of reproduced byte-for-byte. Caught one real Ghidra error: find_font is `int find_font(int,int)` (2 args, per its mangled name @@YAHHH@Z has only two H's after the this-less Y); Ghidra printed it with 3 args by misattributing an outer accumulated push meant for the following set_font call.
-void ReportIf::draw_projects() {
+void ReportIF::draw_projects() {
     StringList description;
     if (report_page_history_[1] != 4 && report_page_history_[1] != 5) {
         WorldClimateWorldWin.show_all();
@@ -7201,7 +7215,8 @@ void ReportIf::draw_projects() {
 
 // ORIGINAL: 0x004AA930 ?close_projects@ReportIf@@QAEXXZ 0x004AA930-0x004AA964 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f3a5011d:src/recovered/004aa930.cpp;source:src/reportif.h;source:src/worldwin.h;source:src/maininterface.h;source:src/flatbutton.h"], "reason": "Close the project report overlay by its real WorldWin and MainInterface owners when the active report is not one of the two map categories."}
-void ReportIf::close_projects() {
+// symbol    ?close_projects@ReportIF@@QAEXXZ
+void ReportIF::close_projects() {
     const int state = field_8_;
     if (state != 4 && state != 5) {
         WorldClimateWorldWin.hide_all();
@@ -7213,8 +7228,9 @@ void ReportIf::close_projects() {
 
 // ORIGINAL: 0x004AA970 ?draw_sat@ReportIf@@QAEXXZ 0x004AA970-0x004AB54B
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa970.cpp", "source:src/reportif.h", "source:src/reportwin.h"], "reason": "Retained original identity maps to ReportIf's satellite panel, including its member rectangles and ReportWin help-selection control. Original scratch addresses are empty-string source starts, not writable destination arrays with inferred bounds."}
-// TRIED: raw offset casts on `this` (opaque ReportIf class, no fields declared) mirroring the two near-identical D3C-mode/else-mode text panels and the button-creation loop; matches 10 instructions before diverging. The per-faction Players-array index scaling (idx*0x167 for byte-offset 0x304, matching src/faction.h's adj_name_faction) reused from 0x0053D360's introduce().
-void ReportIf::draw_sat() {
+// symbol    ?draw_sat@ReportIF@@QAEXXZ
+// TRIED: raw offset casts on `this` (opaque ReportIF class, no fields declared) mirroring the two near-identical D3C-mode/else-mode text panels and the button-creation loop; matches 10 instructions before diverging. The per-faction Players-array index scaling (idx*0x167 for byte-offset 0x304, matching src/faction.h's adj_name_faction) reused from 0x0053D360's introduce().
+void ReportIF::draw_sat() {
     char paragraph[1024];
     char line[256];
     int base;
@@ -7455,8 +7471,9 @@ Purpose: Close the satellite report: hide every faction's panel button
              Time::stop on 0x00884738 and 0x00884760
 // ORIGINAL: 0x004AB550 ?close_sat@ReportIf@@QAEXXZ 0x004AB550-0x004AB5F9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004ab550.cpp"], "reason": "Retain the existing source implementation and complete original mapping. Superseded scaffold retired at user request; historical claims and seed findings are transferred, not freshly granted. Current matching/restoration and any documented unfinished stages remain obligations."}
+// symbol    ?close_sat@ReportIF@@QAEXXZ
 // size      169 bytes
-// prototype void (__thiscall ?close_sat@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?close_sat@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   2   call targets   2
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -7464,10 +7481,10 @@ Purpose: Close the satellite report: hide every faction's panel button
 // indirect  0x004AB56C 0x004AB58A
 // Homed from src/unrecovered/004ab550.cpp. The seed carried FILE
 // BYTE_EXACT; the token is the recorder's to re-bank on this body once
-// this file's link-only placeholder (ReportIf::report) is implemented, so
+// this file's link-only placeholder (ReportIF::report) is implemented, so
 // it is not hand-carried here.
 */
-void ReportIf::close_sat() {
+void ReportIF::close_sat() {
     // Both runs are the image's do/while over a walking pointer: the first
     // steps flatButtonsC_ (esi = 1, 0xB4C strides, `cmp esi, 8` at the
     // bottom), keeping the local player's own faction button; the second
@@ -7502,8 +7519,9 @@ void ReportIf::close_sat() {
 
 // ORIGINAL: 0x004AB600 ?draw_security@ReportIf@@QAEXXZ 0x004AB600-0x004ABE24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ab600.cpp", "source:src/reportif.h", "source:src/spot.h"], "reason": "Retained identity and indexed accesses identify ReportIf's five-category security panel. Its source-owned lists and Spot rows express the original filters, count caps and lost totals; the final frame uses the first panel's bottom edge as in the original, not a geometrically normalized replacement."}
+// symbol    ?draw_security@ReportIF@@QAEXXZ
 // TRIED: literal register-transliteration (eax/ecx/edx/ebx/edi locals) compiles and is a faithful line-by-line transcription (verified box_sprite/set_font/write_* arg order and the 0x9ab898 flag-byte stride=0x34 against raw disasm, not Ghidra which mis-scaled it to 0x1a); compiler emits a frameless prologue (sub) where original is framed (push ebp/mov ebp,esp) - #0 divergence. Not chased further given size (2084 bytes).
-void ReportIf::draw_security() {
+void ReportIF::draw_security() {
     // WORKAROUND(decl): five dead locals. The inset block's `right - inset -
     // left` order (0x004ABAE8) is a tie VC6 breaks by the function's count
     // of referenced locals mod 8 (781bedc58e, draw_intel); with the width
@@ -7644,18 +7662,20 @@ void ReportIf::draw_security() {
 
 // ORIGINAL: 0x004ABE30 ?close_security@ReportIf@@QAEXXZ 0x004ABE30-0x004ABE62 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/004abe30.cpp", "source:src/reportif.h", "source:src/flatbutton.h", "source:src/win.h"], "reason": "Hide the three ReportIf security FlatButtons through Win slot 2 in retained-seed order."}
-void ReportIf::close_security() {
+// symbol    ?close_security@ReportIF@@QAEXXZ
+void ReportIF::close_security() {
     flatButton12_.hide();
     flatButton14_.hide();
     flatButton13_.hide();
 }
 
 // ORIGINAL: 0x004ABE70 ?draw_score@ReportIf@@QAEXXZ 0x004ABE70-0x004AC127 BYTE_EXACT
-// The report renderer uses the ReportIf-owned panel rectangles and fonts,
+// symbol    ?draw_score@ReportIF@@QAEXXZ
+// The report renderer uses the ReportIF-owned panel rectangles and fonts,
 // MainInterfaceGlobal's Buffer base, and the source-owned faction/string
 // tables. Its two separators are the shared objects BufferJoinSpace
 // (0x00682820, " ") and SocialWinCommaSpaceText (0x00682E90, ", ").
-void ReportIf::draw_score() {
+void ReportIF::draw_score() {
     MainInterfaceGlobal.Buffer::set_clip(&field_20_);
     field_C_ = field_20_.left + 6;
     field_10_ = field_20_.top + 6;
@@ -7710,8 +7730,9 @@ void ReportIf::draw_score() {
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004AC130 ?close_score@ReportIf@@QAEXXZ 0x004AC130-0x004AC131 BYTE_EXACT
+// symbol    ?close_score@ReportIF@@QAEXXZ
 // size      1 bytes
-// prototype void (__thiscall ?close_score@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?close_score@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   0   call targets   0
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -7719,13 +7740,14 @@ Purpose: Unknown; the legacy implementation is a constant return that returns.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::close_score() {
+void ReportIF::close_score() {
 }
 
 // ORIGINAL: 0x004AC140 ?draw_intel@ReportIf@@QAEXXZ 0x004AC140-0x004AC977 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ac140.cpp", "source:src/reportif.h", "source:src/faction.h", "source:src/tech.h"], "reason": "Retained identity identifies ReportIf's intelligence panel. Original faction-indexed treaty accesses and technology iteration map to source-owned player data and technology records; the informed-view conditions select the same information rather than treating the panel as a link-only placeholder."}
+// symbol    ?draw_intel@ReportIF@@QAEXXZ
 // TRIED: full field-offset transcription off `self`, with the two embedded ListBox virtual-base dispatches done as explicit two-step vbtable-pointer/displacement reads (not flattened pointer arithmetic) and the vtable slot1 call retyped to take an int; compiles, MISMATCH #3 (early - likely the spy-flag bool-to-int store or the `test ecx,ecx` on a provably-nonzero fixed global getting folded away).
-void ReportIf::draw_intel() {
+void ReportIF::draw_intel() {
     // One index, one ListBox pointer and no inset local: the order VC6 gives `right - left - inset`
     // (0x004AC4D3 subtracts the inset first) follows the number of referenced locals of the function
     // mod 8 (an array counts two). Three fewer than the earlier eight-local spelling is the image's order.
@@ -7863,8 +7885,9 @@ Purpose: Close the two intel list boxes.
          run time, so each member's own ListBox subobject and virtual-base
          table remain intact.
 // ORIGINAL: 0x004AC980 ?close_intel@ReportIf@@QAEXXZ 0x004AC980-0x004AC99B BYTE_EXACT
+// symbol    ?close_intel@ReportIF@@QAEXXZ
 // size      27 bytes
-// prototype void (__thiscall ?close_intel@ReportIf@@QAEXXZ)(ReportIf* this)
+// prototype void (__thiscall ?close_intel@ReportIF@@QAEXXZ)(ReportIF* this)
 // callers   0   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
@@ -7872,7 +7895,7 @@ Purpose: Close the two intel list boxes.
 Return Value: n/a
 Status: Complete
 */
-void ReportIf::close_intel() {
+void ReportIF::close_intel() {
     listBox1_.close();
     listBox2_.close();
 }
@@ -7984,7 +8007,8 @@ void __cdecl report_intel(int selection) {
 
 // ORIGINAL: 0x004ACC30 ?merge_sort@ReportIf@@QAEXHH@Z 0x004ACC30-0x004ACD98 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired recovered seed provenance: git:f3a5011d:src/recovered/units/004acc30.cpp;source:src/reportif.h;source:src/base.h:BaseCurrentCount;source:src/general.h:swap"], "reason": "Recover the ReportIf base-ranking merge sort over its measured 0x200-entry, 16-byte scratch workspace, using the source-owned BaseCurrentCount bound and preserving original range normalization and key-prefetch order."}
-void ReportIf::merge_sort(int first, int last) {
+// symbol    ?merge_sort@ReportIF@@QAEXHH@Z
+void ReportIF::merge_sort(int first, int last) {
     const int maximum = GameDataStateStorage.fields_.base_current_count_ - 1;
     int low;
     if (first < 0 || maximum < 0) {
@@ -8048,8 +8072,9 @@ void ReportIf::merge_sort(int first, int last) {
 Purpose: Construct the SubInterface base, then every
          sub-object in image order - seven FlatButton runs, three Sprite
          runs, two ListBoxes, four ButtonGroups and fourteen individual
-         FlatButtons, and a Spot - before installing ReportIf's own vftable.
+         FlatButtons, and a Spot - before installing ReportIF's own vftable.
 // ORIGINAL: 0x004AD170 ??0ReportIf@@QAE@XZ 0x004AD170-0x004AD3AA;0x00658F80-0x00659134 BYTE_EXACT
+// symbol    ??0ReportIF@@QAE@XZ
 // TRIED: register allocation - the SEH prologue agrees (7/7) then the
 //            compiled body reserves an extra `sub esp, 8` the image does
 //            not. MISMATCH, 34/132 instructions agree - the best of this
@@ -8066,13 +8091,13 @@ Purpose: Construct the SubInterface base, then every
 //            real members push that store after all three instead of ahead
 //            of them, unlike the image. Reverted.
 // size      1006 bytes
-// prototype void (__thiscall ??0ReportIf@@QAE@XZ)(ReportIf* this)
+// prototype void (__thiscall ??0ReportIF@@QAE@XZ)(ReportIF* this)
 // callers   1   call targets   6
 // kind      game
 // flags     frame;sp_ready;purged_ok
 // calls     0x005FA860 0x00607CF0 0x00609DB0 0x0062B7C0 0x006456E4 0x006457C2
 */
-ReportIf::ReportIf() {
+ReportIF::ReportIF() {
     // Declaration-order construction / reverse-order teardown is automatic.
 }
 

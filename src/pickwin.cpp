@@ -74,7 +74,7 @@ char PickWinCaptionBuffer[1] = { 0 };
 //        the whole prefix before the irreducible listBox_ - converted to
 //        real declared members, built implicitly. 16/101 -> 21/101; still
 //        MISMATCH but a real improvement, unlike the same lever tried on
-//        ProdPicker and ReportIf in this batch (both went WORSE - see their
+//        ProdPicker and ReportIF in this batch (both went WORSE - see their
 //        own files). listBox_ and everything from flatButton4_ onward stay
 //        raw/explicit: listBox_ has no declared one-argument constructor
 //        (out of this batch's scope), and real members declared after it

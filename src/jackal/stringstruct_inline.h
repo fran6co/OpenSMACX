@@ -47,7 +47,7 @@ void __cdecl operator delete(void *memory, Heap *);
 template <class T>
 int ClassList<T>::add(int id) {
     if (entry_count_ == 0) {
-        head_ = allocator_ ? ::new(allocator_) StringStructEntry : ::new(allocation_owner_) StringStructEntry;
+        head_ = allocator_ ? ::new(allocator_) LinkListEntry : ::new(allocation_owner_) LinkListEntry;
         if (head_ == 0) return 4;
         head_->id = id;
         head_->next = head_;
@@ -58,7 +58,7 @@ int ClassList<T>::add(int id) {
         fill_entry((T *)head_->payload);
         current_ = head_;
     } else {
-        head_->previous->next = allocator_ ? ::new(allocator_) StringStructEntry : ::new(allocation_owner_) StringStructEntry;
+        head_->previous->next = allocator_ ? ::new(allocator_) LinkListEntry : ::new(allocation_owner_) LinkListEntry;
         if (head_->previous->next == 0) return 4;
         head_->previous->next->previous = head_->previous;
         head_->previous->next->next = head_;
@@ -86,7 +86,7 @@ inline void ClassList<T>::remove(int id) {
             if (current_->id == id) {
                 current_->next->previous = current_->previous;
                 current_->previous->next = current_->next;
-                StringStructEntry *const entry = current_;
+                LinkListEntry *const entry = current_;
                 if (entry == head_) {
                     head_ = entry->next;
                 }

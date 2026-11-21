@@ -3150,7 +3150,7 @@ int BasePop::UNK2() {
     StringList *list = &item_ids_;
     for (int i = 0; i < item_ids_.entry_count_; ++i) {
         if (list->head_ != 0) {
-            StringStructEntry *next = list->current_->next;
+            LinkListEntry *next = list->current_->next;
             int count = list->entry_count_;
             list->current_ = next;
             if (++list->current_position_ == count) {

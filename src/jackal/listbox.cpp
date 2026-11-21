@@ -224,7 +224,7 @@ void ListBox::set_selected_id(int id) {
         items.current_position_ = 0;
         items.current_ = items.head_;
         for (int index = 0; index < count; index++) {
-            StringStructEntry *entry = items.current_;
+            LinkListEntry *entry = items.current_;
             if (entry->id == id) {
                 goto found;
             }
@@ -351,7 +351,7 @@ int ListBox::calculate_dimensions() {
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
         char *name;
         StringList *const list = &this->Dialog::item_list_;
-        StringStructEntry *head = list->head_;
+        LinkListEntry *head = list->head_;
         if (head != 0) {
             list->current_ = list->current_->next;
             if (++list->current_position_ == list->entry_count_)
@@ -993,7 +993,7 @@ void ListBox::draw_item(int index) {
         const int steps = index - field_18_;
         for (int i = 0; i < steps; ++i) {
             StringList *const list = &this->Dialog::item_list_;
-            StringStructEntry *const head = list->head_;
+            LinkListEntry *const head = list->head_;
             if (head != 0) {
                 list->current_ = list->current_->next;
                 if (++list->current_position_ == list->entry_count_)
@@ -1008,9 +1008,9 @@ void ListBox::draw_item(int index) {
         row.top += offset;
         row.bottom += offset;
         StringList *const list = &this->Dialog::item_list_;
-        StringStructEntry *const head = list->head_;
+        LinkListEntry *const head = list->head_;
         if (head != 0) {
-            StringStructEntry *const next = list->current_->next;
+            LinkListEntry *const next = list->current_->next;
             const int count = list->entry_count_;
             list->current_ = next;
             if (++list->current_position_ == count)
@@ -1537,7 +1537,7 @@ int ListBox::UNK2(char *text) {
     int position = Dialog::item_list_.current_position_;
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
         StringList &items = Dialog::item_list_;
-        StringStructEntry *head = items.head_;
+        LinkListEntry *head = items.head_;
         if (head != 0) {
             items.current_ = items.current_->next;
             if (++items.current_position_ == items.entry_count_) {
@@ -1757,7 +1757,7 @@ void ListBox::on_mouse_move(int x, int y) {
         for (int rows = Dialog::item_list_.entry_count_; rows > 0 && y >= 0; --rows) {
             ++position;
             StringList *const list = &this->Dialog::item_list_;
-            StringStructEntry *const head = list->head_;
+            LinkListEntry *const head = list->head_;
             if (head != 0) {
                 list->current_ = list->current_->next;
                 if (++list->current_position_ == list->entry_count_)

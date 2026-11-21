@@ -83,7 +83,7 @@
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
 // WORKAROUND(decl): ClassList<JackalVoiceRx>::add 0x00633180 stores its
 // JackalVoiceRx element in the ring node; this unit sees the payloads'
-// direct StringAllocationBase derivation, as stringstruct.cpp does.
+// direct HeapNew derivation, as stringstruct.cpp does.
 #define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 // WORKAROUND(decl): the image calls ClassList<ServiceStruct>::next_entry
 // out of line (folded with 0x00402500) from choose_service and pick_service;
@@ -1103,7 +1103,7 @@ int Net::join_service(ServiceStruct *service) {
 static inline int seek_ledger_pos(ClassList<SessionStruct> *list, int position) {
     AbsFnT abs_fn = &abs;
     if (position > list->entry_count_ - 1) return 0;
-    StringStructEntry *head = *(StringStructEntry *volatile *)&list->head_;
+    LinkListEntry *head = *(LinkListEntry *volatile *)&list->head_;
     const int count = *(volatile int *)&list->entry_count_;
     list->current_ = head;
     if (position < 0) {
@@ -1488,7 +1488,7 @@ int Net::join_session(SessionStruct *session, char *player_name,
 
 
 
-// ServiceProviderList::~ServiceProviderList: body in alphanet_inline.h.
+// ~ClassList<ServiceStruct>: the template destructor (stringstruct.h).
 
 
 // ServiceList::~ServiceList lives in alphanet.cpp: choose_service (0x00630D70)
@@ -3074,7 +3074,7 @@ static inline void picker_spend(int x) {
 // symbol    ?session_picker_dialog@Net@@QAEHXZ
 // TRIED: no ESP-relative frame (raw buffer + manual calls, not a real frame pointer omission); the entry receiver (`mov edi,ecx`) and Ghidra's `param_2` are not recoverable under the mandated 0-arg `__cdecl` signature, so both are read from placeholder storage instead of a real caller-supplied value; sub_63bb20/ sub_63bd10/sub_4e34b0/sub_4e3350/sub_4080b0/fn_00401c80/ fn_00401ce0/fn_00402970 called with no receiver/args since their declared prototypes are 0-arg extern "C" and changing them would break linkage to the real symbol.
 int Net::session_picker_dialog() {
-  // The ledger's virtual StringAllocationBase captures and clears the
+  // The ledger's virtual HeapNew captures and clears the
   // pending allocation owner (image 0x63106F-0x63109D) and republishes it on
   // every exit; no separate handoff object exists in the image.
   SessionList sessions;
@@ -3751,7 +3751,7 @@ Purpose: Cut one player out of the session by id, or everyone when the caller
          on_host_changed when it was the polling target, counts 0x6DC down,
          raises on_player_deleted with the kept name, and unlinkes the
          player's voice-receiver entry - payload deleted, node freed through
-         its StringAllocationBase. A reason-0 cut then announces itself with
+         its HeapNew. A reason-0 cut then announces itself with
          a mode-4 0x80-byte packet whose body is the frame slot the image
          passes through unwritten.
 // ORIGINAL: 0x00632350 ?drop_player@Net@@QAEHKH@Z 0x00632350-0x00632716 FILE BYTE_EXACT
@@ -4251,7 +4251,7 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
 }
 
 // Original 633180's two allocations each publish the chosen owner for the
-// real StringAllocationBase constructor to capture. Its allocation-failure
+// real HeapNew constructor to capture. Its allocation-failure
 // branch keeps the native partial list mutation; do not roll it back.
 // ORIGINAL: 0x006336D0 sub_6336d0 0x006336D0-0x00633711 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:15fe30a4cf2c220f100140385fe1275979abed0b:src/recovered/006336d0.cpp; historical seed/source provenance (seed path is retired from the current working tree)", "pinned:0x670F48 primary table slot +8 at 0x670F50 selects 0x6336D0", "COFF:net_class.cpp.obj defines ??_GVoiceRxAllocation@@UAEPAXI@Z; primary vtable selects its weak-external spelling", "COFF weak-external mode 2 falls back to the class deleting destructor; retained map confirms linked same-address placement", "owner declaration:src/net_class.h:VoiceRxAllocation : VoiceRx, virtual StringAllocationBase", "strict full-span readback reports 64 emitted bytes versus 65 original bytes; this proposal does not claim exactness", "current-owner:src/net_class.cpp:0x006336D0; the live ORIGINAL marker retains name sub_6336d0, complete spans 0x006336D0-0x00633711, historical byte claim retained=True, historical semantic claim retained=False, and the complete parsed LEVER/TRIED/UNRECOVERABLE/DEFERRED lesson set (0/0/0/0); current binding is source navigation/provenance only, not a new claim or match result"], "reason": "The genuine VoiceRxAllocation virtual-base hierarchy emits this primary-table deleting destructor. Preserve the full 65-byte original identity and historical exact claim; current physical emission is 64 bytes, so byte restoration remains outstanding."}
@@ -4312,19 +4312,19 @@ void Net::on_host_changed() { }
 // compile_context src/alphanet.cpp
 // kind game
 // symbol    ??_DSessionStruct@@QAEXXZ
-// RECOVERY_GENERATED: v1 vbtable 0x006693DC 0x006693E4 ??_8ServiceProviderList@@7B@ 0x00401660
+// RECOVERY_GENERATED: v1 vbtable 0x006693DC 0x006693E4 ??_8?$ClassList@UServiceStruct@@@@7B@ 0x00401660
 // RECOVERY_GENERATED: v1 vbtable 0x006693FC 0x00669404 ??_8?$ClassList@VPlayerStruct@@@@7B@ 0x00401B80
 // RECOVERY_GENERATED: v1 vbtable 0x00669424 0x0066942C ??_8PlayerList@@7B@ 0x00402D10
-// RECOVERY_GENERATED: v1 vtable 0x006693F0 ? ??_7?$ClassList@VPlayerStruct@@@@6BStringAllocationBase@@@ 0x00401B80
+// RECOVERY_GENERATED: v1 vtable 0x006693F0 ? ??_7?$ClassList@VPlayerStruct@@@@6BHeapNew@@@ 0x00401B80
 // RECOVERY_GENERATED: v1 vtable 0x006693F4 ? ??_7?$ClassList@VPlayerStruct@@@@6B0@@ 0x00401B80
-// RECOVERY_GENERATED: v1 vtable 0x00669418 ? ??_7PlayerList@@6BStringAllocationBase@@@ 0x00402D10
+// RECOVERY_GENERATED: v1 vtable 0x00669418 ? ??_7PlayerList@@6BHeapNew@@@ 0x00402D10
 // RECOVERY_GENERATED: v1 vtable 0x0066941C ? ??_7PlayerList@@6B?$ClassList@VPlayerStruct@@@@@ 0x00402D10
-// RECOVERY_GENERATED: v1 vtable 0x006693D4 ? ??_7ServiceProviderList@@6B0@@ 0x00401660
-// RECOVERY_GENERATED: v1 vtable 0x006693D0 ? ??_7ServiceProviderList@@6BStringAllocationBase@@@ 0x00401660
-// RECOVERY_GENERATED: v1 vtable 0x0066EB20 ? ??_7ServiceList@@6BServiceProviderList@@@ 0x004E3730
-// RECOVERY_GENERATED: v1 vtable 0x0066EB1C ? ??_7ServiceList@@6BStringAllocationBase@@@ 0x004E3730
+// RECOVERY_GENERATED: v1 vtable 0x006693D4 ? ??_7?$ClassList@UServiceStruct@@@@6B0@@ 0x00401660
+// RECOVERY_GENERATED: v1 vtable 0x006693D0 ? ??_7?$ClassList@UServiceStruct@@@@6BHeapNew@@@ 0x00401660
+// RECOVERY_GENERATED: v1 vtable 0x0066EB20 ? ??_7ServiceList@@6B?$ClassList@UServiceStruct@@@@@ 0x004E3730
+// RECOVERY_GENERATED: v1 vtable 0x0066EB1C ? ??_7ServiceList@@6BHeapNew@@@ 0x004E3730
 // RECOVERY_GENERATED: v1 vbtable 0x00670DCC ? ??_8?$ClassList@VJackalVoiceRx@@@@7B@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vtable 0x0066EAFC ? ??_7?$ClassList@VJackalVoiceRx@@@@6B0@@ 0x0062D6A0
-// RECOVERY_GENERATED: v1 vtable 0x0066EAF8 ? ??_7?$ClassList@VJackalVoiceRx@@@@6BStringAllocationBase@@@ 0x0062D6A0
+// RECOVERY_GENERATED: v1 vtable 0x0066EAF8 ? ??_7?$ClassList@VJackalVoiceRx@@@@6BHeapNew@@@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vbtable 0x00669430 ? ??_8SessionStruct@@7B@ 0x0062D6A0
 // RECOVERY_GENERATED: v1 vtable 0x0066942C ? ??_7SessionStruct@@6B@ 0x0062D6A0

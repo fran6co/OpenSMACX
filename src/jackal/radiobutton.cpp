@@ -556,7 +556,7 @@ void RadioButton::on_left_down(int x, int y) {
         first = 0;
         ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
-            StringStructEntry *const next = items.current_->next;
+            LinkListEntry *const next = items.current_->next;
             const int count = items.entry_count_;
             items.current_ = next;
             ++items.current_position_;
@@ -769,7 +769,7 @@ void RadioButton::on_mouse_move(int x, int y) {
         first = 0;
         ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
-            StringStructEntry *const next = items.current_->next;
+            LinkListEntry *const next = items.current_->next;
             const int count = items.entry_count_;
             items.current_ = next;
             ++items.current_position_;

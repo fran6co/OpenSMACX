@@ -114,7 +114,7 @@ class Dialogs : public ListBox,
   // the copy the dialogs.cpp marker measures.
   // WORKAROUND(decl): only TUs defining DIALOGS_DTOR_INLINE see the body;
   // making it visible everywhere flips ties in pattern-260 canaries
-  // (ReportIf::on_iface_button_clicked) and expands it where the image calls.
+  // (ReportIF::on_iface_button_clicked) and expands it where the image calls.
   // Body below the class.
   MEASURED virtual ~Dialogs();
   void close();  // hides ListBox::close; the image's body is one `ret`

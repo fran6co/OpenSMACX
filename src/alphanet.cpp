@@ -40,7 +40,7 @@
 #include "spritebox.h"
 #include "net_class.h"
 
-#include "stringstruct.h"  // StringAllocationBase, the ledger's virtual base
+#include "stringstruct.h"  // HeapNew, the ledger's virtual base
 #include "heap.h"
 #include "general.h"  // mem_get, the fallback when the ledger has no Heap
 

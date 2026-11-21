@@ -46,17 +46,17 @@
 // base 0x669408 -> {0x404250,0x404270}, vbtable {-4,0x18}; derived
 // 0x66EAE8 -> {0x5D4890,0x5D4990}, vbtable {-4,0x34}. Thus the base's
 // own storage ends at +0x1C, while the derived fields move its virtual
-// StringAllocationBase to +0x38 (whole AlphaNet owner capture at +0x1488).
+// HeapNew to +0x38 (whole AlphaNet owner capture at +0x1488).
 // Insertion 0x00401D80 calls slot 0 with the newly allocated SessionStruct;
 // remove_all 0x00402970 calls slot 1 before virtual payload/node destruction.
 //
 // The base is ClassList<SessionStruct> (Mac Alien Crossfire build:
 // ClassList<SessionStruct> ctor, dtor, close, fill_entry, kill_entry,
 // remove_all; SessionList with its own dtor, fill_entry and kill_entry),
-// its ring nodes the shared StringStructEntry. Its pinned constructor
+// its ring nodes the shared LinkListEntry. Its pinned constructor
 // installs the virtual allocation-base view, the primary table and the
 // adjacent two-word vbtable {-4, +0x18}.
-// RECOVERY_GENERATED: v1 vtable 0x00669404 0x00669408 ??_7?$ClassList@VSessionStruct@@@@6BStringAllocationBase@@@ 0x00401C80
+// RECOVERY_GENERATED: v1 vtable 0x00669404 0x00669408 ??_7?$ClassList@VSessionStruct@@@@6BHeapNew@@@ 0x00401C80
 // RECOVERY_GENERATED: v1 vtable 0x00669408 0x00669410 ??_7?$ClassList@VSessionStruct@@@@6B0@@ 0x004E2490
 // RECOVERY_GENERATED: v1 vbtable 0x00669410 0x00669418 ??_8?$ClassList@VSessionStruct@@@@7B@ 0x00401C80
 // SessionList derives ClassList<SessionStruct> at +0 (0x004E2490).

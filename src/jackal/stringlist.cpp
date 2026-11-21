@@ -117,9 +117,9 @@ void StringList::sort(int) {
 
         if (smallest_position != position) {
             if (seek_pos(smallest_position) != 0) {
-                StringStructEntry *const selected = current_;
+                LinkListEntry *const selected = current_;
                 if (seek_pos(position) != 0) {
-                    StringStructEntry *const selected_position = current_;
+                    LinkListEntry *const selected_position = current_;
                     selected->id ^= selected_position->id;
                     selected_position->id ^= selected->id;
                     selected->id ^= selected_position->id;

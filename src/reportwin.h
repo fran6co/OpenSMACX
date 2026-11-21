@@ -36,7 +36,7 @@
   * follows the constructor and reverse destructor calls in the original.
   */
 class ReportWin : public GraphicWin {
-  friend class ReportIf;
+  friend class ReportIF;
  public:
   // The report interface and Datalink borrow this window's research selection.
   // Original singleton876478+FAB8=885F30; not independent process storage.
@@ -48,7 +48,7 @@ class ReportWin : public GraphicWin {
   void select_intel_topic() { field_E270_ = 1; }
   ReportWin();
   void init();
-  // Win slot 12: reset and repaint the active ReportIf category.
+  // Win slot 12: reset and repaint the active ReportIF category.
   virtual void on_redraw();
   void on_left_click(int x, int y) override;
   void right_menu(int x, int y, int base_id);
@@ -148,7 +148,7 @@ class ReportWin : public GraphicWin {
   uint32_t selected_prototypes_[4];  // 0x59F4, original 128-row selection bitmap
   uint32_t field_5A04_;  // 0x5A04
   uint32_t field_5A08_;  // 0x5A08
-  // Original87BE84=ReportWinGlobal876478+5A0C. ReportIf borrows this member.
+  // Original87BE84=ReportWinGlobal876478+5A0C. ReportIF borrows this member.
   ListBox listBox_;  // 0x5A0C
   FlatButton flatButton2_;  // 0x6560
   FlatButton flatButton3_;  // 0x70AC

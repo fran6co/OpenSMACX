@@ -121,8 +121,8 @@ Purpose: Construct a StringBox: run the GraphicWin base construction, build
 //        two-slot frame is what VC6 emits only when the constructed hierarchy
 //        really derives virtually - measured against cl 12.00.8168 in
 //        isolation (2026-08-29), and landed here by making StringStruct
-//        `: public virtual StringAllocationBase` (stringstruct.h) with the
-//        owner capture in StringAllocationBase's inline ctor and the field
+//        `: public virtual HeapNew` (stringstruct.h) with the
+//        owner capture in HeapNew's inline ctor and the field
 //        zeroing in StringStruct's. The whole 0x2B70 block - vbtable, vbase
 //        vtable, owner capture, both vtable stages, the five zeroes - is then
 //        COMPILER-GENERATED, inlined in the image's exact store order, with
@@ -222,7 +222,7 @@ void StringBox::add_fixup() {
             if (list->head_ != 0) {
                 list->current_->next->previous = list->current_->previous;
                 list->current_->previous->next = list->current_->next;
-                StringStructEntry *const entry = list->current_;
+                LinkListEntry *const entry = list->current_;
                 if (entry == list->head_) {
                     list->head_ = entry->next;
                 }
@@ -347,7 +347,7 @@ void StringBox::UNK1(int id) {
                 if (list.current_->id == id) {
                     list.current_->next->previous = list.current_->previous;
                     list.current_->previous->next = list.current_->next;
-                    StringStructEntry *const entry = list.current_;
+                    LinkListEntry *const entry = list.current_;
                     if (entry == list.head_) {
                         list.head_ = entry->next;
                     }
@@ -360,7 +360,7 @@ void StringBox::UNK1(int id) {
                     --list.entry_count_;
                     break;
                 }
-                StringStructEntry *const next_entry = list.current_->next;
+                LinkListEntry *const next_entry = list.current_->next;
                 ++visited;
                 list.current_ = next_entry;
             }
@@ -392,7 +392,7 @@ void StringBox::UNK2(int first_bound, int second_bound) {
                 } else {
                     list.current_->next->previous = list.current_->previous;
                     list.current_->previous->next = list.current_->next;
-                    StringStructEntry *const entry = list.current_;
+                    LinkListEntry *const entry = list.current_;
                     if (entry == list.head_) {
                         list.head_ = entry->next;
                     }
@@ -435,7 +435,7 @@ void StringBox::clip_ids(unsigned long count) {
                     removed = 1;
                     list.current_->next->previous = list.current_->previous;
                     list.current_->previous->next = list.current_->next;
-                    StringStructEntry *const entry = list.current_;
+                    LinkListEntry *const entry = list.current_;
                     if (entry == list.head_) {
                         list.head_ = entry->next;
                     }

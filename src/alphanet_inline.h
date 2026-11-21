@@ -30,7 +30,7 @@ inline void *SessionStruct::operator new(size_t size, Heap *owner) throw() {
     return memory;
 }
 
-inline void *SessionStruct::operator new(size_t size, StringAllocationBase *base) throw() {
+inline void *SessionStruct::operator new(size_t size, HeapNew *base) throw() {
     Heap *owner = base->allocation_owner_;
     void *memory;
     if (owner != 0) {

@@ -181,7 +181,7 @@ Status: Complete
 // Original 0x6101AC enters the list at GraphicWin-view this-0x68: with that
 // view at complete+0x8C this is list_ at complete+0x24, not a separate vector.
 // Normal member destruction runs list_ before spots_. SpriteListBase owns
-// the list's sole base-hook cleanup stage; its StringAllocationBase virtual
+// the list's sole base-hook cleanup stage; its HeapNew virtual
 // subobject republishes the saved allocator before Spot destruction. Do not add a
 // second manual traversal or explicitly destroy either member here.
 SpriteBox::~SpriteBox() {
@@ -988,7 +988,7 @@ uint32_t SpriteBox::id_to_pos(int id) {
         list_.current_position_ = 0;
         list_.current_ = list_.head_;
         for (int32_t examined = 0; examined < list_.entry_count_; ++examined) {
-            StringStructEntry *const entry = list_.current_;
+            LinkListEntry *const entry = list_.current_;
             if (entry->id == id) {
                 break;
             }
@@ -1067,9 +1067,9 @@ int SpriteBox::pos_to_id(int position) {
 // RECOVERY_GENERATED: v1 vbtable 0x006708B4 ? ??_8SpriteBox@@7B@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vbtable 0x006708AC ? ??_8SpriteList@@7B@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x0066943C ? ??_7?$ClassList@USpriteStruct@@@@6B0@@ 0x0060FF00
-// RECOVERY_GENERATED: v1 vtable 0x00669438 ? ??_7?$ClassList@USpriteStruct@@@@6BStringAllocationBase@@@ 0x0060FF00
+// RECOVERY_GENERATED: v1 vtable 0x00669438 ? ??_7?$ClassList@USpriteStruct@@@@6BHeapNew@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x006708A4 ? ??_7SpriteList@@6B?$ClassList@USpriteStruct@@@@@ 0x0060FF00
-// RECOVERY_GENERATED: v1 vtable 0x006708A0 ? ??_7SpriteList@@6BStringAllocationBase@@@ 0x0060FF00
+// RECOVERY_GENERATED: v1 vtable 0x006708A0 ? ??_7SpriteList@@6BHeapNew@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x00670738 ? ??_7SpriteBox@@6BWin@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x00670730 ? ??_7SpriteBox@@6BBuffer@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x00670724 ? ??_7SpriteBox@@6B@ 0x0060FF00

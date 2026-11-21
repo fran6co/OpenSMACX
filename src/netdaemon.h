@@ -102,7 +102,7 @@ static_assert(offsetof(PrimaryLockStateTail, trailing_words_) == 0x14,
 // holds it as channels_, in an anonymous union with the flat members; only
 // reset's WORKAROUND(type) stores use it. The unit's declaration counters
 // depend on this declaration and its static_asserts (buy_council_vote
-// 0x0053EB50, faction_upkeep 0x00527290, ReportIf::on_iface_button_clicked
+// 0x0053EB50, faction_upkeep 0x00527290, ReportIF::on_iface_button_clicked
 // 0x004A6330 are count-sensitive).
 struct LockStateEntry {
   uint32_t leading_words_[4];

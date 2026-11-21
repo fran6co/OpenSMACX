@@ -58,7 +58,7 @@ class FlatButton : public BaseButton {
   void on_redraw() override;
   void on_mouse_move(int, int);
   void on_mouse_leave(int, int) override;
-  // ReportIf::report writes the per-page state at FlatButton+0xAB8 before
+  // ReportIF::report writes the per-page state at FlatButton+0xAB8 before
   // redrawing its seven category controls (original 0x004A3950).
   void set_report_page_state(int state) {
     field_AB8_ = static_cast<uint32_t>(state);
@@ -71,7 +71,7 @@ class FlatButton : public BaseButton {
     field_AD4_[1] = hover;
     field_AD4_[2] = pressed;
   }
-  // ReportIf and Scroll both use this real borrowed-sprite run.
+  // ReportIF and Scroll both use this real borrowed-sprite run.
   void set_report_icons(Sprite *normal, Sprite *hover, Sprite *pressed) {
     field_AD4_[0] = normal;
     field_AD4_[1] = hover;

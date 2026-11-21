@@ -2,7 +2,7 @@
 // body that Datalink calls (0x00401000); see datalink.cpp.
 #define STRINGSTRUCT_CTOR_OUT_OF_LINE
 // WORKAROUND(decl): only this unit sees the payloads' direct
-// StringAllocationBase derivation (stringstruct.h explains the gate).
+// HeapNew derivation (stringstruct.h explains the gate).
 #define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
@@ -18,6 +18,7 @@
 
 // ORIGINAL: 0x00402C20 ??_GStringStructEntry@@UAEPAXI@Z 0x00402C20-0x00402C62 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original table installed by 401100 construction dispatches deletion through StringStructEntry allocation base at +0x14. This original body publishes saved Heap owner, conditionally frees the complete allocation and clears owner on deleting paths. Same-span seed retired; the complete original identity and spans remain on this compiled owner.", "Original construction at 401100 and typed deletion at 402970 establish the owning node lifecycle. The canonical source host is stringstruct.cpp; the compiler owns the virtual-base adjustment and deleting-flag entry.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/00402c20.cpp", "Historical seed spelling sub_402c20; current source mapping ??_GStringStructEntry@@UAEPAXI@Z; emitted symbol ??_GStringStructEntry@@UAEPAXI@Z."], "reason": "Map the compiler-generated scalar deleting destructor emitted by actual list-node construction, not a handwritten wrapper. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
+// symbol    ??_GLinkListEntry@@UAEPAXI@Z
 // ORIGINAL: 0x00402C70 ??_GStringStructPayload@@UAEPAXI@Z 0x00402C70-0x00402CB2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original table installed by 401100 construction dispatches deletion through StringStructPayload allocation base at +0x10. This original body publishes saved Heap owner, conditionally frees the complete allocation and clears owner on deleting paths. Same-span seed retired; the complete original identity and spans remain on this compiled owner.", "Original construction at 401100 and typed deletion at 402970 establish the owning node lifecycle. The canonical source host is stringstruct.cpp; the compiler owns the virtual-base adjustment and deleting-flag entry.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/00402c70.cpp", "Historical seed spelling sub_402c70; current source mapping ??_GStringStructPayload@@UAEPAXI@Z; emitted symbol ??_GStringStructPayload@@UAEPAXI@Z."], "reason": "Map the compiler-generated scalar deleting destructor emitted by actual list-node construction, not a handwritten wrapper. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // symbol    ??_GStringStruct@@UAEPAXI@Z
@@ -50,7 +51,7 @@
 // the original identity is retained from the retired handwritten wrapper.
 /*
 // ORIGINAL: 0x00401520 sub_401520 0x00401520-0x0040155E FILE BYTE_EXACT
-// symbol    ??_GStringAllocationBase@@UAEPAXI@Z
+// symbol    ??_GHeapNew@@UAEPAXI@Z
 // size      62 bytes
 // prototype
 // callers   0   call targets   1
@@ -69,7 +70,7 @@
 // RECOVERY_BINDING: v1 {"evidence": ["task:allocation-base-destructor-owner", "Original 0x00402310..0x0040231F reads the captured Heap at this+4, stages allocation-base table 0x006693AC and publishes owner 0x009B3374; StringAllocationBase and StringAllocationHeap own these relationships.", "historical seed:src/recovered/00402310.cpp"], "reason": "The retained synthetic owner-publication seed is the existing genuine allocation-base destructor. Real member/global and compiler-owned destructor table stage replace fixed executable addresses; retain original identity and historical exact obligation."}
 // compile_context src/alphanet.cpp
 // body src/jackal/stringstruct.h
-// symbol    ??1StringAllocationBase@@UAE@XZ
+// symbol    ??1HeapNew@@UAE@XZ
 
 // ORIGINAL: 0x00401000 ??0StringStruct@@QAE@H@Z 0x00401000-0x00401058 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x401000", "historical seed:src/recovered/00401000.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original constructor initializes five list fields after genuine virtual-base owner capture and table staging. The seed explicit integer is the compiler-supplied most-derived flag, not a source parameter. Real out-of-line constructor owns this entry; retain historical matching obligation."}
@@ -243,7 +244,7 @@ template class ClassList<SessionStruct>;
 // after caller/layout review. C++ owns all vptr/vbtable staging.
 // Pinned 0x00402BB0 receiver is the allocation virtual-base view (+0x1C);
 // it adjusts to this list, clears through the shared 0x00402970 ring walker,
-// restores the StringAllocationBase table/owner, then honors deleting bit 0.
+// restores the HeapNew table/owner, then honors deleting bit 0.
 // The 0x66943C/0x669438 primary/vbase stage is distinct from StringStruct's
 // 0x6693A4/0x6693A0 stage; shared ring layout does not imply inheritance.
 // 0x00611730 is the SpriteList lifecycle's expanded ring-cleanup body.
@@ -258,7 +259,7 @@ template class ClassList<SessionStruct>;
 // Historical seed fact (inactive): calls     0x00402970 0x00644EF2
 // Historical seed fact (inactive): PRESERVED UNIT - measured MNEMONIC_ONLY.
 // Historical seed fact (inactive): Historical seed mode (inactive): the artifact record was FILE; this proposal uses BODY because the identity is transferred to a genuine C++ method owner.
-// Historical seed fact (inactive): Historical owner evidence: receiver is the StringAllocationBase virtual view +0x1C.
+// Historical seed fact (inactive): Historical owner evidence: receiver is the HeapNew virtual view +0x1C.
 // Historical seed fact (inactive): Historical owner evidence: restores the 0x669438/0x66943C list stage, calls 0x402970, clears +0x14, restores 0x6693AC/owner, then tests deleting bit 0 and conditionally frees.
 // Historical seed fact (inactive): Historical measurement note: the seed reported MNEMONIC_ONLY; no BYTE_EXACT or SEMANTIC claim is transferred.
 SpriteList::SpriteList() {}

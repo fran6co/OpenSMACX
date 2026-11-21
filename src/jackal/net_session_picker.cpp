@@ -628,7 +628,7 @@ void NetSessionPickerWin::draw_frame() {
   }
 }
 // RECOVERY_GENERATED: v1 vbtable 0x0066EAF0 ? ??_8SessionList@@7B@ 0x0063BB20
-// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 ? ??_7SessionList@@6BStringAllocationBase@@@ 0x0063BB20
+// RECOVERY_GENERATED: v1 vtable 0x0066EAE4 ? ??_7SessionList@@6BHeapNew@@@ 0x0063BB20
 // RECOVERY_GENERATED: v1 vtable 0x00670DDC ? ??_7NetSessionPickerWin@@6BWin@@@ 0x0063BB20
 // RECOVERY_GENERATED: v1 vtable 0x00670DD4 ? ??_7NetSessionPickerWin@@6BBuffer@@@ 0x0063BB20
 

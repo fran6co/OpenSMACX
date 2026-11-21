@@ -432,7 +432,7 @@ class Win : public AutoSound {
 
   // Three base handlers the derived windows reach with a direct `call rel32`,
   // never through a vtable slot - PullDown::hide, DiploPop::hide,
-  // Popup::on_nc_hittest and ReportIf::done all encode one - so they are
+  // Popup::on_nc_hittest and ReportIF::done all encode one - so they are
   // declared non-virtual on purpose. All three are unrecovered.
  // PROTECTED, NOT PRIVATE: GraphicWin derives from Win and the homed window
  // bodies read these directly - which is what the image does, since they are

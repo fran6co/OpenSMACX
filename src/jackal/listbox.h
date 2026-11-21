@@ -140,18 +140,18 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
     fill_callback_ = fill;
   }
   void set_draw_callback(DrawCallback draw) { draw_callback_ = draw; }
-  // ReportIf 0x004AC140 sets the text palette before inserting rows, then
+  // ReportIF 0x004AC140 sets the text palette before inserting rows, then
   // clears selection/row state afterwards. Keep those two effects separate.
   void set_report_text_color(int color) { field_10_ = color; }
   void reset_report_selection() {
     field_2C_ = 0;
     field_14_ = static_cast<uint32_t>(-1);
   }
-  // ReportIf::draw_intel 0x004AC140 stores the selection index through the
+  // ReportIF::draw_intel 0x004AC140 stores the selection index through the
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
   void clear_selection_index() { field_14_ = static_cast<uint32_t>(-1); }
-  // ReportIf's lab color callback does not replace drawing/filling hooks.
+  // ReportIF's lab color callback does not replace drawing/filling hooks.
   void set_write_callback(WriteCallback callback) { write_callback_ = callback; }
   void set_selection_callback(WinNotificationCallback callback) {
     selection_callback_ = callback;
@@ -212,7 +212,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // 077d6845^:src/unrecovered/0060b530.cpp for restoration work.
   void draw_item(int index);
   // 0x0060C7D0 ?UNK2@ListBox@@QAEHPAD@Z (336 bytes), implemented in
-  // listbox.cpp using Dialog::item_list_ and StringStructEntry's real links.
+  // listbox.cpp using Dialog::item_list_ and LinkListEntry's real links.
   // Its malformed head-null/current-nonnull arm retains the pinned [4] read.
   int UNK2(char *text);
   // 0x0060C1E0, implemented in listbox.cpp. Direction 0..3 selects the

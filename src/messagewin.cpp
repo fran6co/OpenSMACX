@@ -143,7 +143,7 @@ inline void MessageWin::remove_selected_message() {
     if (items.head_ != 0) {
         items.current_->next->previous = items.current_->previous;
         items.current_->previous->next = items.current_->next;
-        StringStructEntry *entry = items.current_;
+        LinkListEntry *entry = items.current_;
         if (entry == items.head_) {
             items.head_ = entry->next;
         }
@@ -194,7 +194,7 @@ void MessageWin::add_message(char *text, int item_id) {
         if (items.head_ != 0) {
             items.current_->next->previous = items.current_->previous;
             items.current_->previous->next = items.current_->next;
-            StringStructEntry *entry = items.current_;
+            LinkListEntry *entry = items.current_;
             if (entry == items.head_) {
                 items.head_ = entry->next;
             }

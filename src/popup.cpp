@@ -896,7 +896,7 @@ int Popup::on_exec() {
             space();
         }
 
-        StringStructEntry *const head = unit_ids_.head_;
+        LinkListEntry *const head = unit_ids_.head_;
         if (head != 0) {
             unit_ids_.current_ = unit_ids_.current_->next;
             const int next = unit_ids_.current_position_ + 1;
@@ -906,7 +906,7 @@ int Popup::on_exec() {
             }
         }
 
-        StringStructEntry *const entry = unit_ids_.current_;
+        LinkListEntry *const entry = unit_ids_.current_;
         const char *msg;
         if (entry != 0) {
             // A cursor without a list head reads the text of a null

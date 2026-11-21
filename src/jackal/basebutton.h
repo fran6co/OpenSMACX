@@ -79,7 +79,7 @@ class BaseButton : public GraphicWin {
            Win *parent, int style_flag);
   // Header inline: the button placed on a RECT. Spelling the call through
   // this overload (one inline level) instead of the five edge expressions
-  // reproduces ReportIf::on_status's jump tables and RECT reads (82 -> 63
+  // reproduces ReportIF::on_status's jump tables and RECT reads (82 -> 63
   // rows), DesignWin::init (195 -> 107), PickWin::init (92 -> 74) and
   // MainInterface::init (382 -> 372); FileWin::init's caption-first load
   // order (0x6139B0+0xE3) comes from its parameter being copied first.
@@ -103,7 +103,7 @@ class BaseButton : public GraphicWin {
   void set_pressed_visual(int value) { field_A9C_ = static_cast<uint32_t>(value); }
   // Header inline: a single-font setup followed by a repaint. Where the
   // image forms the Buffer base from the register that already holds the
-  // button (lea ecx,[edi+0x444] at MonuWin::init 0x473535, ReportIf::on_status's
+  // button (lea ecx,[edi+0x444] at MonuWin::init 0x473535, ReportIF::on_status's
   // fixed buttons) this is the inline's `this`, used twice; at sites where the
   // button has no register of its own the offset still folds into the
   // owner's `this`, so the call is neutral there (PrefWin, FameWin, DiploPop).
@@ -119,7 +119,7 @@ class BaseButton : public GraphicWin {
   void set_field_A44(int value) { field_A44_ = static_cast<uint32_t>(value); }
   // Original BaseWin init41FB4B writes this still-unnamed button state.
   void set_field_A14(int value) { field_A14_ = static_cast<uint32_t>(value); }
-  // ReportIf::close_ops (0x004A9F90) clears this established state word
+  // ReportIF::close_ops (0x004A9F90) clears this established state word
   // only when the button is not attached to a ButtonGroup. Keep both fields
   // encapsulated here rather than exposing their legacy storage offsets.
   void reset_field_A9C_if_ungrouped() {

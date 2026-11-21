@@ -29,10 +29,10 @@ struct ReportSortEntry {
   int32_t sorted_value;
 };
 static_assert(sizeof(ReportSortEntry) == 0x10,
-              "ReportIf merge-sort row must match the original 16-byte stride");
+              "ReportIF merge-sort row must match the original 16-byte stride");
 
  /*
-  * ReportIf class
+  * ReportIF class
   *
   * The constructor's own disassembly (0x004AD170) and the destructor's
   * (0x004ACDA0) between them place every sub-object below at an exact,
@@ -40,13 +40,13 @@ static_assert(sizeof(ReportSortEntry) == 0x10,
   * order, the destructor tears the same run down in reverse, and the two
   * agree on every boundary. The object's own last construction reaches
   * 0x20304 (a Sprite[4] ending there); nothing past it is established, so
-  * there is no static_assert on sizeof(ReportIf).
+  * there is no static_assert on sizeof(ReportIF).
   */
-// RECOVERY_BASE: v1 ReportIf SubInterface 0x0 0x004AD170
+// RECOVERY_BASE: v1 ReportIF SubInterface 0x0 0x004AD170
 // Constructor installs this original interface table at the declared base.
 // Its nineteen observed slots do not independently establish its end bound.
-// RECOVERY_GENERATED: v1 vtable 0x0066D700 ? ??_7ReportIf@@6B@ 0x004AD170
-class ReportIf : public SubInterface {
+// RECOVERY_GENERATED: v1 vtable 0x0066D700 ? ??_7ReportIF@@6B@ 0x004AD170
+class ReportIF : public SubInterface {
   // Native MonuWin reads the owned font/fullscreen configuration.
   friend class MonuWin;
   friend class ReportWin;
@@ -66,7 +66,7 @@ class ReportIf : public SubInterface {
 
  public:
   void done();
-  ReportIf();
+  ReportIF();
   void close_labs();
   void close_ops();
   void close_energy();
@@ -91,10 +91,10 @@ class ReportIf : public SubInterface {
   void merge_sort(int first, int last);
   void close_score();
   // PAUGraphicWin@@HHPAURECT@@, per the catalogued mangled name.
-  // 0x004A4060  ?bl_anim@ReportIf@@QAEXXZ - public, __thiscall, void(void),
+  // 0x004A4060  ?bl_anim@ReportIF@@QAEXXZ - public, __thiscall, void(void),
   // implemented in reportif.cpp; its bl_daemon adapter calls it.
   void bl_anim();
-  // 0x004A3950  ?report@ReportIf@@QAEXHHH@Z - public, __thiscall,
+  // 0x004A3950  ?report@ReportIF@@QAEXHHH@Z - public, __thiscall,
   // void(int, int, int). on_iface_left_click and ReportWin's
   // on_key_click reach it on the singleton below; the retained unit's own
   // prototype names the second argument factionID (it feeds has_tech and the
@@ -121,37 +121,37 @@ class ReportIf : public SubInterface {
   // 0x8 - the ACTIVE REPORT CATEGORY of the singleton below, not private
   // state: ReportWin's on_redraw seed switches its 0..8 range to pick the
   // panel it redraws, and ReportWin::on_key_click and
-  // ReportIf::on_iface_left_click both write 2..8 into it (0x00885F40 -
+  // ReportIF::on_iface_left_click both write 2..8 into it (0x00885F40 -
   // 0x00885F38 == 8, and the retained report unit re-reads the same dword as
   // `self + 8`), so it is spelled public for those cross-class sites like
   // the rest of the layout block.
   int field_8_;  // 0x8
 
  private:
-  // ??0ReportIf@@QAE@XZ installs the SubInterface vftable 0x0066A6E4 into
+  // ??0ReportIF@@QAE@XZ installs the SubInterface vftable 0x0066A6E4 into
   // [this + 0] at 0x004AD1A7, before it constructs anything else - the same
   // table seven window classes store at their own +0xA14. The IDB agrees
-  // (`ReportIf,0x0,subIFace,8`); SubInterface is ReportIf's real first base,
+  // (`ReportIF,0x0,subIFace,8`); SubInterface is ReportIF's real first base,
   // so source methods use its inherited operations directly at offset 0.
-  // Shared drawing cursor/extent written by the ReportIf panel renderers.
-  // RECOVERY_MEMBER: v1 ReportIf field_C_ 0xC 0x004A7027
+  // Shared drawing cursor/extent written by the ReportIF panel renderers.
+  // RECOVERY_MEMBER: v1 ReportIF field_C_ 0xC 0x004A7027
   uint32_t field_C_;  // 0xC
-  // RECOVERY_MEMBER: v1 ReportIf field_10_ 0x10 0x004A702A
+  // RECOVERY_MEMBER: v1 ReportIF field_10_ 0x10 0x004A702A
   uint32_t field_10_;  // 0x10
-  // RECOVERY_MEMBER: v1 ReportIf field_14_ 0x14 0x004A7039
+  // RECOVERY_MEMBER: v1 ReportIF field_14_ 0x14 0x004A7039
   int field_14_;  // 0x14
-  // RECOVERY_MEMBER: v1 ReportIf field_18_ 0x18 0x004A7053
+  // RECOVERY_MEMBER: v1 ReportIF field_18_ 0x18 0x004A7053
   uint32_t field_18_;  // 0x18
   uint32_t field_1C_;  // 0x1C
   // init copies four coordinates from the shared report panel definition;
   // the adjacent draws pass the complete 16-byte regions to Buffer::set_clip.
-  // RECOVERY_MEMBER: v2 ReportIf field_20_ tagRECT 0x20 0x004A35F6
+  // RECOVERY_MEMBER: v2 ReportIF field_20_ tagRECT 0x20 0x004A35F6
   RECT field_20_;  // 0x20
-  // RECOVERY_MEMBER: v2 ReportIf field_30_ tagRECT 0x30 0x004A361B
+  // RECOVERY_MEMBER: v2 ReportIF field_30_ tagRECT 0x30 0x004A361B
   RECT field_30_;  // 0x30
-  // RECOVERY_MEMBER: v2 ReportIf field_40_ tagRECT 0x40 0x004A3640
+  // RECOVERY_MEMBER: v2 ReportIF field_40_ tagRECT 0x40 0x004A3640
   RECT field_40_;  // 0x40
-  // RECOVERY_MEMBER: v2 ReportIf field_50_ tagRECT 0x50 0x004A3667
+  // RECOVERY_MEMBER: v2 ReportIF field_50_ tagRECT 0x50 0x004A3667
   RECT field_50_;  // 0x50
   // init4A37C7 walks eight adjacent positions; the final slot is then
   // replaced by the panel bottom minus40 at4A37FB.
@@ -182,7 +182,7 @@ class ReportIf : public SubInterface {
   // Singleton885F38+A2D0=890208 and+AE24=890D5C: ReportWin borrows these
   // genuine owned members through its existing friendship, not global copies.
   // Their separate ListBox lifetimes follow declaration order here and
-  // reverse order during ReportIf destruction.
+  // reverse order during ReportIF destruction.
   ListBox listBox1_;  // 0xA2D0, sizeof(ListBox)
   ListBox listBox2_;  // 0xAE24, sizeof(ListBox)
   ButtonGroup buttonGroup1_;  // 0xB978, sizeof(ButtonGroup)
@@ -208,97 +208,97 @@ class ReportIf : public SubInterface {
   // init fills this run with find_font results; draw_score passes its relevant
   // entries directly to Buffer::set_font. Names stay neutral because their
   // per-panel roles are not established across all renderers.
-  // RECOVERY_MEMBER: v3 ReportIf field_1E180_ Font* 0x1E180 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E180_ Font* 0x1E180 0x004A3807
   Font *field_1E180_;  // 0x1E180
-  // RECOVERY_MEMBER: v3 ReportIf field_1E184_ Font* 0x1E184 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E184_ Font* 0x1E184 0x004A3807
   Font *field_1E184_;  // 0x1E184
-  // RECOVERY_MEMBER: v3 ReportIf field_1E188_ Font* 0x1E188 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E188_ Font* 0x1E188 0x004A3807
   Font *field_1E188_;  // 0x1E188
-  // RECOVERY_MEMBER: v3 ReportIf field_1E18C_ Font* 0x1E18C 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E18C_ Font* 0x1E18C 0x004A3807
   Font *field_1E18C_;  // 0x1E18C
-  // RECOVERY_MEMBER: v3 ReportIf field_1E190_ Font* 0x1E190 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E190_ Font* 0x1E190 0x004A3807
   Font *field_1E190_;  // 0x1E190
-  // RECOVERY_MEMBER: v3 ReportIf field_1E194_ Font* 0x1E194 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E194_ Font* 0x1E194 0x004A3807
   Font *field_1E194_;  // 0x1E194
-  // RECOVERY_MEMBER: v3 ReportIf field_1E198_ Font* 0x1E198 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E198_ Font* 0x1E198 0x004A3807
   Font *field_1E198_;  // 0x1E198
-  // RECOVERY_MEMBER: v3 ReportIf field_1E19C_ Font* 0x1E19C 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E19C_ Font* 0x1E19C 0x004A3807
   Font *field_1E19C_;  // 0x1E19C
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1A0_ Font* 0x1E1A0 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1A0_ Font* 0x1E1A0 0x004A3807
   Font *field_1E1A0_;  // 0x1E1A0
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1A4_ Font* 0x1E1A4 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1A4_ Font* 0x1E1A4 0x004A3807
   Font *field_1E1A4_;  // 0x1E1A4
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1A8_ Font* 0x1E1A8 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1A8_ Font* 0x1E1A8 0x004A3807
   Font *field_1E1A8_;  // 0x1E1A8
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1AC_ Font* 0x1E1AC 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1AC_ Font* 0x1E1AC 0x004A3807
   Font *field_1E1AC_;  // 0x1E1AC
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1B0_ Font* 0x1E1B0 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1B0_ Font* 0x1E1B0 0x004A3807
   Font *field_1E1B0_;  // 0x1E1B0
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1B4_ Font* 0x1E1B4 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1B4_ Font* 0x1E1B4 0x004A3807
   Font *field_1E1B4_;  // 0x1E1B4
-  // RECOVERY_MEMBER: v3 ReportIf field_1E1B8_ Font* 0x1E1B8 0x004A3807
+  // RECOVERY_MEMBER: v3 ReportIF field_1E1B8_ Font* 0x1E1B8 0x004A3807
   Font *field_1E1B8_;  // 0x1E1B8
   Spot spot_;  // 0x1E1BC, sizeof(Spot)
   // draw_labs and draw_score both populate/pass this 16-byte rectangle to
   // Buffer::box_sprite. Keep the following bytes opaque; other fields in this
   // workspace have not been interpreted.
-  // RECOVERY_MEMBER: v2 ReportIf draw_workspace_rect_ tagRECT 0x1E1C8 0x004A707F
+  // RECOVERY_MEMBER: v2 ReportIF draw_workspace_rect_ tagRECT 0x1E1C8 0x004A707F
   RECT draw_workspace_rect_;  // 0x1E1C8
   uint32_t field_1E1D8_;  // 0x1E1D8
   // report() shifts this 19-entry page history right before drawing a new
   // faction. The first entry is the currently drawn report category.
   int32_t report_page_history_[19];  // 0x1E1DC..0x1E227
-  // ReportIf::report stores its faction and selection arguments here; the
+  // ReportIF::report stores its faction and selection arguments here; the
   // singleton's 0x008A4160 address is this + 0x1E228, not separate storage.
-  // RECOVERY_MEMBER: v1 ReportIf report_faction_id_ 0x1E228 0x004A3950
+  // RECOVERY_MEMBER: v1 ReportIF report_faction_id_ 0x1E228 0x004A3950
   int32_t report_faction_id_;  // 0x1E228
-  // RECOVERY_MEMBER: v1 ReportIf report_selection_ 0x1E22C 0x004A3950
+  // RECOVERY_MEMBER: v1 ReportIF report_selection_ 0x1E22C 0x004A3950
   int32_t report_selection_;  // 0x1E22C
   // draw_score tests this dword to select its extended report heading.
-  // RECOVERY_MEMBER: v1 ReportIf field_1E230_ 0x1E230 0x004ABE70
+  // RECOVERY_MEMBER: v1 ReportIF field_1E230_ 0x1E230 0x004ABE70
   uint32_t field_1E230_;  // 0x1E230
   uint32_t field_1E234_;  // 0x1E234
   int32_t report_scroll_blocked_;  // 0x1E238
   int32_t report_topic_changed_;  // 0x1E23C
-  // ReportIf::init writes 0 and 4 to these adjacent dwords at +0x1E240
+  // ReportIF::init writes 0 and 4 to these adjacent dwords at +0x1E240
   // and +0x1E244. ReportWin::on_group_clicked writes its third argument
   // to the first when the clicked group id is 4. Their meanings remain
   // unresolved; retain neutral names until the shared state is understood.
-  // RECOVERY_MEMBER: v1 ReportIf field_1E240_ 0x1E240 0x004A3494
+  // RECOVERY_MEMBER: v1 ReportIF field_1E240_ 0x1E240 0x004A3494
   int32_t field_1E240_;  // 0x1E240
-  // RECOVERY_MEMBER: v1 ReportIf field_1E244_ 0x1E244 0x004A3494
+  // RECOVERY_MEMBER: v1 ReportIF field_1E244_ 0x1E244 0x004A3494
   int32_t field_1E244_;  // 0x1E244
-  // RECOVERY_MEMBER: v1 ReportIf animation_state_ 0x1E248 0x004A4060
+  // RECOVERY_MEMBER: v1 ReportIF animation_state_ 0x1E248 0x004A4060
   int32_t animation_state_;  // 0x1E248; seed compares it with signed -1
-  // RECOVERY_MEMBER: v1 ReportIf animation_x_ 0x1E24C 0x004A4060
+  // RECOVERY_MEMBER: v1 ReportIF animation_x_ 0x1E24C 0x004A4060
   int32_t animation_x_;       // 0x1E24C
-  // RECOVERY_MEMBER: v1 ReportIf animation_y_ 0x1E250 0x004A4060
+  // RECOVERY_MEMBER: v1 ReportIF animation_y_ 0x1E250 0x004A4060
   int32_t animation_y_;       // 0x1E250
   // The image's merge_sort addresses four dwords per row, 0x10 bytes apart,
   // from 0x1E254 through the Sprite run at 0x20254 (512 rows total).
-  // RECOVERY_MEMBER: v1 ReportIf sort_entries_ 0x1E254 0x004ACC30
+  // RECOVERY_MEMBER: v1 ReportIF sort_entries_ 0x1E254 0x004ACC30
   ReportSortEntry sort_entries_[0x200];  // 0x1E254
   Sprite spritesB_[4];  // 0x20254, 4 * sizeof(Sprite), vector ctor iterator
 };
 
 // The constructor's own last store reaches 0x20254 + 0xB0 == 0x20304; there
-// is no static_assert on sizeof(ReportIf) because nothing establishes where
+// is no static_assert on sizeof(ReportIF) because nothing establishes where
 // the object actually ends past that.
 
 // The energy renderer also borrows ReportWinGlobal.listBox_: original
 // 87BE84=876478+5A0C. It is constructed/destroyed only by ReportWin.
 
 
-// The process-wide ReportIf. THE OBJECT, at 0x00885F38 in the image - REAL
+// The process-wide ReportIF. THE OBJECT, at 0x00885F38 in the image - REAL
 // STORAGE, defined in reportif.cpp: the original's dynamic initializer at
-// 0x00496900 constructs it (`mov ecx, 0x885f38; call ??0ReportIf@@QAE@XZ`,
+// 0x00496900 constructs it (`mov ecx, 0x885f38; call ??0ReportIF@@QAE@XZ`,
 // followed by the atexit registration), exactly the WorldClimateWorldWin
 // shape. ReportWin::on_key_click calls SubInterface::release_iface_mode and
 // report() on it through `mov ecx, 0x885f38`, and the +8 category above is
 // its field_8_ (0x00885F40).
-extern ReportIf ReportIfGlobal;  // 0x00885F38
+extern ReportIF ReportIfGlobal;  // 0x00885F38
 
-// Report menu commands. The original free functions share ReportIf's page
+// Report menu commands. The original free functions share ReportIF's page
 // state and either open ReportWin modally or refresh the active map report.
 void __cdecl report_labs();
 void __cdecl report_energy();
@@ -310,6 +310,6 @@ void __cdecl report_score(int);
 void __cdecl report_intel(int selection);
 
 
-// ReportIf::bl_anim (0x004A4060) is owned by reportif.cpp and uses the
+// ReportIF::bl_anim (0x004A4060) is owned by reportif.cpp and uses the
 // declared sprite run, animation state, WorldClimateWorldWin buffer and
 // ReportWin timer storage. reportif.cpp's bl_daemon adapter calls it.
