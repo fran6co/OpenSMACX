@@ -303,7 +303,7 @@ class BodyAttribution:
         if (name and '::' in name and candidate.form == 'qualified'
                 and all(part.isidentifier() for part in name.split('::'))):
             return candidate, name
-        if not name and self.symbol_format == 'msvc' and candidate.form == 'qualified':
+        if self.symbol_format == 'msvc' and candidate.form == 'qualified':
             # A class-template member: the generic out-of-class definition in
             # the declared body file. Deleting it must drop the instantiation.
             from .source.body import _template_member_spelling

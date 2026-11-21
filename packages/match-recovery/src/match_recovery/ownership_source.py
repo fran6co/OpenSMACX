@@ -24,6 +24,8 @@ def class_hint(symbol: str) -> str | None:
     # Deleting entries (including their adjusted entries) encode their class,
     # not a separate source-level thunk class. Keep this a name hint: it says
     # nothing about whether the candidate hierarchy or lifetime is correct.
+    if "?$" in symbol:
+        return None  # a template instantiation's scope is not a plain class owner
     if symbol.startswith(("??_G", "??_E")):
         owner, _, operation = qualified_name(symbol).rpartition("::")
         if (operation in ("`scalar deleting destructor'", "`vector deleting destructor'")

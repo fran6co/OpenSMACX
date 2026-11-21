@@ -65,16 +65,20 @@ def _template_member_spelling(symbol: str, text: str) -> str:
     """``ClassList<T>::add`` for ``?add@?$ClassList@VSessionStruct@@@@QAEHH@Z``.
 
     A member of a class-template instantiation is defined once, generically,
-    in the declared body file. Only the plain ``?member@?$Template@<args>@@``
-    shape is read; the generic spelling is taken from the file, and the
-    definition must still be unique there (function_line), so this neither
-    proves the instantiation's arguments nor its emitted signature.
+    in the declared body file. The template scope comes from qualified_name;
+    the generic spelling is taken from the file, and the definition must
+    still be unique there (function_line), so this neither proves the
+    instantiation's arguments nor its emitted signature. Returns "" when the
+    symbol has no template scope or the file has no such spelling.
     """
-    match = re.fullmatch(r"\?([A-Za-z_]\w*)@\?\$([A-Za-z_]\w*)@.*", symbol or "")
-    if match is None:
+    if "?$" not in (symbol or ""):
         return ""
-    member, template = match.groups()
-    spellings = set(re.findall(rf"(?<![\w:])({re.escape(template)}<[^<>()]*>::{re.escape(member)})\s*\(", text))
+    qualified = qualified_name(symbol)
+    if "::" not in qualified:
+        return ""
+    scope, member = qualified.rsplit("::", 1)
+    pattern = rf"(?<![\w:])({re.escape(scope)}<[^<>()]*>::{re.escape(member)})\s*\("
+    spellings = set(re.findall(pattern, text))
     return spellings.pop() if len(spellings) == 1 else ""
 
 
@@ -113,8 +117,8 @@ def resolve_body(record, *, marker_path: str,
         name = identifier(symbol) or (symbol if symbol.isidentifier() else "")
     else:
         name = ""
-    if not name and symbol_format == "msvc":
-        name = _template_member_spelling(symbol, text)
+    if symbol_format == "msvc":
+        name = _template_member_spelling(symbol, text) or name
     if not name:
         return BodyResolution("unresolved", target, None, None, "", "unproven",
                               "unproven", "mapping symbol has no supported source spelling")

@@ -56,9 +56,11 @@ def test_measurement_pools_explicitly_supply_runtime_initializer(project, monkey
             assert len(work) == 2
             raise PoolObserved("Runtime was explicitly supplied before dispatch")
 
-    module = {"record": recording, "match": match_check, "measure": source_measure}[operation]
+    from match_recovery import source_permute
+    # All three dispatch through source_permute.run_units (the shared pool
+    # without leased slots).
     monkeypatch.setattr(runtime, "export_binding", export)
-    monkeypatch.setattr(module, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(source_permute, "ProcessPoolExecutor", Pool)
     with pytest.raises(PoolObserved):
         if operation == "record":
             run(project, jobs=2)

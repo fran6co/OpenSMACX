@@ -10,6 +10,7 @@ one. Nothing is recorded, banked or published.
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 import base64
 import difflib
 import json
@@ -242,7 +243,6 @@ def run_units(function, work, *, root: Path, profile: str, jobs: int = 1, slots=
             pool.close()
     if jobs == 1 or len(work) < 2:
         return [function(job) for job in work]
-    from concurrent.futures import ProcessPoolExecutor
     from .framework_runtime import export_binding, initialize_worker
     with ProcessPoolExecutor(max_workers=min(jobs, len(work)), initializer=initialize_worker,
                              initargs=(export_binding(),)) as pool:

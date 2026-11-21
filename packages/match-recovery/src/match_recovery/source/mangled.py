@@ -135,16 +135,48 @@ _VC6_MEMBER_LOCAL_ARRAY = re.compile(
 _VC6_REAL_DATA = re.compile(r"__real@8@[0-9a-f]{20}", re.ASCII)
 # Once a name is followed by the local-scope introducer, malformed encodings
 # must not fall through to `_components` and become a partial ordinary name.
-_LOCAL_SCOPE_HEAD = re.compile(r"^_?\?[A-Za-z_]\w*@\?", re.ASCII)
+_LOCAL_SCOPE_HEAD = re.compile(r"^_?\?[A-Za-z_]\w*@\?(?!\$)", re.ASCII)
+
+
+def _drop_template_arguments(text: str) -> str | None:
+    """`ClassList@@QAE...` for `?$ClassList@VSessionStruct@@@@QAE...`.
+
+    A class-template scope `?$Name@<argument types>@` names the template, not
+    an instantiation spelling the source can show; its arguments are skipped
+    with the type reader. Unreadable arguments return None.
+    """
+    out, index = [], 0
+    while True:
+        start = text.find("?$", index)
+        if start < 0:
+            out.append(text[index:])
+            return "".join(out)
+        name_end = text.find("@", start + 2)
+        if name_end < 0:
+            return None
+        out.append(text[index:start] + text[start + 2:name_end + 1])
+        cursor = name_end + 1
+        while cursor < len(text) and text[cursor] != "@":
+            after = _end_of_type(text, cursor)
+            if after is None or after <= cursor:
+                return None
+            cursor = after
+        if cursor >= len(text):
+            return None
+        index = cursor + 1
 
 
 def _components(text: str) -> list[str] | None:
     """The `@`-separated name pieces before the `@@` that closes them.
 
     A DIGIT IS A BACK-REFERENCE to a piece already seen, which is how MSVC
-    spells a repeated scope. Anything else unrecognised returns None rather
-    than a guess.
+    spells a repeated scope. A class-template scope contributes its template
+    name. Anything else unrecognised returns None rather than a guess.
     """
+    if "?$" in text:
+        text = _drop_template_arguments(text)
+        if text is None:
+            return None
     out: list[str] = []
     for piece in text.split("@"):
         if piece == "":
