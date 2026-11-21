@@ -209,7 +209,7 @@ void SpriteBox::close() {
     double_click_callback_ = 0;
     right_double_click_callback_ = 0;
 
-    list_.clear();
+    list_.close();
 
     spots_.shutdown();
     field_8_ = SpriteBoxDefaultField8;
@@ -1069,33 +1069,6 @@ int SpriteBox::pos_to_id(int position) {
 
 
 
-// SpriteListBase::seek_pos supplies the cursor contract on its own ring; it
-// has StringStruct-compatible fields but does not inherit StringStruct.
-// Ordinary list clear is distinct and has no proposed original identity.
-void SpriteList::close() {
-    if (head_ != 0) {
-        int index = 0;
-        if (entry_count_ > 0) {
-            do {
-                StringStructEntry *const entry = head_;
-                current_ = entry->next;
-                SpriteStruct *const payload = entry->sprite_payload();
-                on_remove(payload);
-                if (payload != 0) delete payload;
-                entry->payload = 0;
-                delete entry;
-                ++index;
-                head_ = current_;
-            } while (index < entry_count_);
-        }
-        current_position_ = 0;
-        head_ = 0;
-        entry_count_ = 0;
-        current_position_ = 0;
-    } else {
-        current_position_ = 0;
-    }
-}
 
 // ORIGINAL: 0x006118D0 ?on_right_double_click@thunk1_SpriteBox@@QAEXHH@Z 0x006118D0-0x006118D8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned image 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: SpriteBox constructor span contains the store of table 0x00670738; the pinned dword at 0x006707AC is 0x006118D0.", "The original 8-byte receiver thunk at 0x006118D0 tail-jumps to 0x00611330, mapped as ?on_right_double_click@SpriteBox@@QAEXHH@Z in this class owner.", "The actual class owner is src/spritebox.cpp; its current owner object vftable relocation at byte offset 0x74 names the generated thunk, whose terminal relocation targets ?on_right_double_click@SpriteBox@@UAEXHH@Z.", "The source identity retains its exact historical kind fact `game`; its full original spans, claims, lessons, and findings are checked unchanged by the writer readback."], "reason": "The pinned SpriteBox constructor at 0x0060FF00 installs its Win view at 0x00670738; the original slot cell at +0x74 selects this full identity. The real SpriteBox virtual member and owner-TU vftable are already source-owned; current owner COFF evidence binds this FILE identity to the compiler-emitted receiver adjustor tailing to ?on_right_double_click@SpriteBox@@UAEXHH@Z."}
@@ -1107,9 +1080,9 @@ void SpriteList::close() {
 // symbol    ??_DSpriteList@@QAEXXZ
 // RECOVERY_GENERATED: v1 vbtable 0x006708B4 ? ??_8SpriteBox@@7B@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vbtable 0x006708AC ? ??_8SpriteList@@7B@ 0x0060FF00
-// RECOVERY_GENERATED: v1 vtable 0x0066943C ? ??_7SpriteListBase@@6B0@@ 0x0060FF00
-// RECOVERY_GENERATED: v1 vtable 0x00669438 ? ??_7SpriteListBase@@6BStringAllocationBase@@@ 0x0060FF00
-// RECOVERY_GENERATED: v1 vtable 0x006708A4 ? ??_7SpriteList@@6BSpriteListBase@@@ 0x0060FF00
+// RECOVERY_GENERATED: v1 vtable 0x0066943C ? ??_7?$ClassList@USpriteStruct@@@@6B0@@ 0x0060FF00
+// RECOVERY_GENERATED: v1 vtable 0x00669438 ? ??_7?$ClassList@USpriteStruct@@@@6BStringAllocationBase@@@ 0x0060FF00
+// RECOVERY_GENERATED: v1 vtable 0x006708A4 ? ??_7SpriteList@@6B?$ClassList@USpriteStruct@@@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x006708A0 ? ??_7SpriteList@@6BStringAllocationBase@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x00670738 ? ??_7SpriteBox@@6BWin@@@ 0x0060FF00
 // RECOVERY_GENERATED: v1 vtable 0x00670730 ? ??_7SpriteBox@@6BBuffer@@@ 0x0060FF00

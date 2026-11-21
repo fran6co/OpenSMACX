@@ -186,10 +186,10 @@ int ClassList<T>::add(int id) {
 // Moved from spritebox.cpp: 0x00402550 and 0x00402BB0 lie in this unit's
 // address range (0x00401000-0x00402CB2) and, like StringStruct::add, keep
 // the frame pointer this unit's /Oy- recipe gives.
-// SpriteList's half of the list-node allocation template: the explicit-Heap
+// ClassList<SpriteStruct>'s half of the list-node allocation template: the explicit-Heap
 // overload above serves its allocator_, this one its inherited allocation
 // owner and then mem_get (0x0040259E..0x004025E6).
-inline void *__cdecl operator new(size_t size, SpriteListBase *list) throw() {
+inline void *__cdecl operator new(size_t size, ClassList<SpriteStruct> *list) throw() {
     void *memory;
     Heap *owner = list->allocation_owner_;
     if (owner != 0) {
@@ -206,7 +206,7 @@ inline void *__cdecl operator new(size_t size, SpriteListBase *list) throw() {
     StringAllocationHeap = owner;
     return memory;
 }
-inline void __cdecl operator delete(void *memory, SpriteListBase *) {
+inline void __cdecl operator delete(void *memory, ClassList<SpriteStruct> *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
@@ -215,41 +215,16 @@ inline void __cdecl operator delete(void *memory, SpriteListBase *) {
 
 // ORIGINAL: 0x00402550 SpriteStruct::add 0x00402550-0x00402963 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:1240d9eead700ef28006f35018fca68d1123defd:src/leaf_recoveries.cpp", "pinned:SpriteList tables6708A0/6708A4;6116E0 calls611730 with virtual-baseview+28", "pinned:SpriteListBase tables66943C/669438 and list fields +8..+18; StringStruct independently uses 6693A4/6693A0", "source:src/spritebox.h;source:src/stringstruct.h", "source:recovery/tests/test_sprite_list_producer_actual_source.py"], "reason": "Recover SpriteList insertion through its sibling ring owner and distinct polymorphic string/sprite payload siblings, with compiler-owned virtual allocation-base lifetime. Combined constructor/destructor evidence supports the separate SpriteListBase owner model; the ring fields remain layout-compatible and separately owned. Historical identities, spans, claims and seed discoveries remain obligations. Producer partial-state behavior and null/error returns remain unchanged."}
-// symbol    ?add@SpriteList@@QAEHH@Z
+// symbol    ?add@?$ClassList@USpriteStruct@@@@QAEHH@Z
 // Historical seed finding: TRIED fallback __stdcall(int) signature; native ECX/prologue supports thiscall
 // Historical seed finding: signature divergence from ServiceStruct::add sibling begins at instruction 7
 // Historical seed finding: native body allocates the 0x1C entry and 0x20 sprite payload, with calls at 0x5D4510, 0x5D4680 and 0x644DFF
 // Historical seed finding: old fixed-image seam/class attribution was provisional; retain as history, not current hierarchy proof
 // TRIED: fallback __stdcall(int) signature - disasm has `mov esi,ecx` in the prologue (this-in-ecx), matched as __thiscall SpriteStruct::add per the ServiceStruct::add sibling shape; diverges at insn #7, same prologue-order divergence as 0x00401760
-int SpriteList::add(int id) {
-    if (entry_count_ == 0) {
-        head_ = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
-        if (head_ == 0) return 4;
-        head_->id = id;
-        head_->next = head_;
-        head_->previous = head_;
-        if (allocator_) head_->payload = ::new(allocator_) SpriteStruct;
-        else head_->payload = ::new(this) SpriteStruct;
-        if (head_->payload == 0) return 4;
-        on_insert(head_->payload);
-        current_ = head_;
-    } else {
-        head_->previous->next = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
-        if (head_->previous->next == 0) return 4;
-        head_->previous->next->previous = head_->previous;
-        head_->previous->next->next = head_;
-        head_->previous = head_->previous->next;
-        current_ = head_->previous;
-        current_->id = id;
-        if (allocator_) current_->payload = ::new(allocator_) SpriteStruct;
-        else current_->payload = ::new(this) SpriteStruct;
-        if (current_->payload == 0) return 4;
-        on_insert(current_->payload);
-    }
-    current_position_ = entry_count_;
-    ++entry_count_;
-    return 0;
-}
+// The Mac's ClassList<SpriteStruct>::add: the template body above, here
+// instantiated after the sprite list's allocation overloads it selects (VC6
+// ignores an explicit instantiation of the one member, so the class).
+template class ClassList<SpriteStruct>;
 
 // SpriteList owns the sprite-specific payload lifecycle. Ordinary close is a
 // separate list clear with no original identity; 0x611730 is associated with
@@ -263,7 +238,7 @@ int SpriteList::add(int id) {
 // 0x00611730 is the SpriteList lifecycle's expanded ring-cleanup body.
 // ORIGINAL: 0x00402BB0 sub_402bb0 0x00402BB0-0x00402C16 FILE BYTE_EXACT
 // kind game
-// symbol    ??_GSpriteListBase@@UAEPAXI@Z
+// symbol    ??_G?$ClassList@USpriteStruct@@@@UAEPAXI@Z
 // Historical seed fact (inactive): size      102 bytes
 // Historical seed fact (inactive): prototype
 // Historical seed fact (inactive): callers   0   call targets   2
@@ -320,7 +295,7 @@ Status: Complete
 template <class T>
 inline T *ClassList<T>::current_entry() {
     if (head_) {
-        return current_->string_payload();
+        return static_cast<T *>(current_->payload);
     }
     return 0;
 }
