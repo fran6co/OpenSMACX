@@ -18,7 +18,7 @@
 #endif
 
 
-class StringStructPayload;
+class StringStruct;
 #ifndef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 class ListPayloadBase;
 #endif
@@ -165,8 +165,8 @@ struct StringStructEntry : public virtual StringAllocationBase {
 #else
   ListPayloadBase *payload;  // 0x08
 #endif
-  StringStructPayload *string_payload();
-  const StringStructPayload *string_payload() const;
+  StringStruct *string_payload();
+  const StringStruct *string_payload() const;
   SpriteStruct *sprite_payload();
   const SpriteStruct *sprite_payload() const;
   // RECOVERY_MEMBER: v3 StringStructEntry next StringStructEntry* 0x0C 0x00402550
@@ -207,9 +207,9 @@ static_assert(offsetof(StringStructEntry, payload) == 0x8,
 // unit-list walk indexes payload[1] for the display name), which is the
 // string-related type the accessor family is named for.
 #ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class StringStructPayload : public virtual StringAllocationBase {
+class StringStruct : public virtual StringAllocationBase {
 #else
-class StringStructPayload : public ListPayloadBase {
+class StringStruct : public ListPayloadBase {
 #endif
  public:
   char *text;      // 0x04 - the string this entry carries
@@ -228,55 +228,79 @@ class StringStructPayload : public ListPayloadBase {
   }
 };
 
-static_assert(sizeof(StringStructPayload) == 0x18,
+static_assert(sizeof(StringStruct) == 0x18,
               "payload node must match the 0x18 allocation add makes");
 
-inline StringStructPayload *StringStructEntry::string_payload() {
-  return static_cast<StringStructPayload *>(payload);
+inline StringStruct *StringStructEntry::string_payload() {
+  return static_cast<StringStruct *>(payload);
 }
-inline const StringStructPayload *StringStructEntry::string_payload() const {
-  return static_cast<const StringStructPayload *>(payload);
+inline const StringStruct *StringStructEntry::string_payload() const {
+  return static_cast<const StringStruct *>(payload);
 }
 
-class StringStruct : public virtual StringAllocationBase {
+// THE LIST IS A TEMPLATE: ClassList<T>, T the element (payload) type. The
+// Mac Alien Crossfire build (CodeWarrior, 2000-05-03, every function named)
+// carries ClassList<StringStruct>, ClassList<SpriteStruct>,
+// ClassList<PlayerStruct>, ClassList<ServiceStruct>, ClassList<SessionStruct>
+// and ClassList<JackalVoiceRx>; its ClassList<StringStruct> constructor
+// (0xBCF08) stores the vbtable at +0, the vftable at +4 and zeroes +8..+18,
+// with the HeapNew virtual base (our StringAllocationBase) at +0x1C - the
+// layout below. Its out-of-line members are add, clip_ids, close,
+// current_entry, current_id, init, kill, next_entry, num, prev_entry,
+// remove_all, remove_current, seek_id, seek_pos, swap, and the two virtual
+// element hooks fill_entry(T *) / kill_entry(T *). The Windows image's
+// copies at 0x00401000.. are this template's instantiations in the first
+// object that used them (build/recovery/w4/DESIGN.md).
+template <class T>
+class ClassList : public virtual StringAllocationBase {
  public:
-  // Insertion 0x004012F2 passes the newly allocated 0x18-byte payload to
-  // primary slot 0. Removal 0x00402992 calls slot 1 before destroying it.
-  // The primary table ends where the separate allocation-base table begins
-  // at 0x006693AC; that table's destructor is not a third primary slot.
-  // RECOVERY_GENERATED: v1 vtable 0x006693A0 0x006693A4 ??_7StringStruct@@6BStringAllocationBase@@@ 0x0040103B
-  // RECOVERY_GENERATED: v1 vtable 0x006693A4 0x006693AC ??_7StringStruct@@6B0@@ 0x006086F0
-// RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8StringStruct@@7B@ 0x00401000
-  virtual int on_insert(void *payload);
-  virtual void on_remove(void *payload);
-  // Zeroes the five list fields between StringStruct's vtable stage and
+  // Insertion 0x004012F2 passes the newly allocated 0x18-byte element to
+  // primary slot 0 (fill_entry). Removal 0x00402992 calls slot 1
+  // (kill_entry) before destroying it. The primary table ends where the
+  // separate allocation-base table begins at 0x006693AC; that table's
+  // destructor is not a third primary slot.
+  // RECOVERY_GENERATED: v1 vtable 0x006693A0 0x006693A4 ??_7?$ClassList@VStringStruct@@@@6BStringAllocationBase@@@ 0x0040103B
+  // RECOVERY_GENERATED: v1 vtable 0x006693A4 0x006693AC ??_7?$ClassList@VStringStruct@@@@6B0@@ 0x006086F0
+// RECOVERY_GENERATED: v1 vbtable 0x006693B0 ? ??_8?$ClassList@VStringStruct@@@@7B@ 0x00401000
+  virtual int fill_entry(T *entry);
+  virtual void kill_entry(T *entry);
+  // Zeroes the five list fields between the list's vtable stage and
   // StringList's stage, in the image's order. The ordinary inline definition
   // below makes this initialization available to the original cross-TU
   // construction chains; the virtual-base initialization flag remains
   // compiler-owned, not an explicit source integer parameter.
-  StringStruct();
+  ClassList();
   // The compiler stages the base tables before this cleanup. StringList's
   // destructor owns the earlier derived stage, where its text-removal hook
   // must still be active. These are real C++ destructor transitions, not
   // hand-written table installs.
-  ~StringStruct() { close(); }
+  ~ClassList() { close(); }
   // Drain the list and reset the cursor; the destructor runs exactly this.
-  void close() {
+  int close() {
 #ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
     remove_all_walk();
 #else
     remove_all();
 #endif
     current_position_ = 0;
+    return 0;
   }
-  // WORKAROUND(decl): the name is descriptive. Explicit list clears drain
-  // and then store +0x14 and +0x18 through the one receiver register that
-  // carried the drain call (ProdPicker::calculate 0x00492FBB..0x00492FF1,
-  // NetSessionPickerWin 0x0063C874): one inline member body.
-  void reset() {
+  // The Mac's ClassList<T>::init(Heap *) (0xBCCB4): close(), then the new
+  // allocator. Explicit list clears drain and then store +0x14 and +0x18
+  // through the one receiver register that carried the drain call
+  // (ProdPicker::calculate 0x00492FBB..0x00492FF1, NetSessionPickerWin
+  // 0x0063C874): init(0) expanded.
+  void init(Heap *heap) {
+#ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
+    // WORKAROUND(inline): under the Datalink gate close() names the
+    // destructor's expanded walk, while the drawers' explicit init(0) calls
+    // 0x00402970 (0x0042CB5F); write close() out so the call stays.
     remove_all();
     current_position_ = 0;
-    allocator_ = 0;
+#else
+    close();
+#endif
+    allocator_ = heap;
   }
 #ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
   // WORKAROUND(inline): Datalink's drawers call 0x00402970 out of line for
@@ -286,7 +310,7 @@ class StringStruct : public virtual StringAllocationBase {
   // Where the walk is not expanded (draw_terraform's teardown, 0x00431BD1
   // and 0x00431C04), the image calls 0x00402970, so the twin's out-of-line
   // copy is that same original body.
-  // RECOVERY_SHARED: v1 0x00402970 0x004029E3 ?remove_all_walk@StringStruct@@QAEXXZ 0x00431180
+  // RECOVERY_SHARED: v1 0x00402970 0x004029E3 ?remove_all_walk@?$ClassList@VStringStruct@@@@QAEXXZ 0x00431180
   void remove_all_walk() {
     if (!head_) {
       return;
@@ -296,12 +320,8 @@ class StringStruct : public virtual StringAllocationBase {
       do {
         StringStructEntry *const entry = head_;
         current_ = entry->next;
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-        StringStructPayload *const payload = (StringStructPayload *)entry->payload;
-#else
-        ListPayloadBase *const payload = entry->payload;
-#endif
-        on_remove(payload);
+        T *const payload = (T *)entry->payload;
+        kill_entry(payload);
         delete payload;
         head_->payload = nullptr;
         delete head_;
@@ -314,47 +334,55 @@ class StringStruct : public virtual StringAllocationBase {
     entry_count_ = 0;
   }
 #endif
-  MEASURED int seek_pos(int a1);
-  MEASURED int current_id();
-  // Both return the entry's payload node - StringStructPayload, whose +4 is
-  // the string the entry carries. The catalogue spelled both returns H (int)
-  // and the image's own symbols spell them PAX (void *); this tree's emitted
-  // names are carried by `// symbol` facts under the markers, which is what
-  // resolves the claims.
-  MEASURED StringStructPayload *current_entry();
-  MEASURED StringStructPayload *next_entry();
-  MEASURED int seek_id(int id);
-  MEASURED void remove_all();
+  int seek_pos(int a1);
+  int current_id();
+  // Both return the entry's element - for StringStruct, the payload node
+  // whose +4 is the string the entry carries. The catalogue spelled both
+  // returns H (int); this tree's emitted names are carried by `// symbol`
+  // facts under the markers, which is what resolves the claims.
+  T *current_entry();
+  T *next_entry();
+  int seek_id(int id);
+  void remove_all();
 
   // 0x00401100 appends an entry and payload, then invokes the insertion hook.
   // Allocation failures retain the original partially updated list state.
   int add(int id);
 
   // Offset 0x00 is the compiler's vftable and 0x04 its vbtable - the
-  // vbtable's second dword is the virtual base's displacement, which
-  // close_with_tables reads back at runtime. StringStructEntry *head_ lands
-  // at 0x08, where the image's list head lives.
+  // vbtable's second dword is the virtual base's displacement.
+  // StringStructEntry *head_ lands at 0x08, where the image's list head
+  // lives.
   //
   // PUBLIC, not private: the image pokes these fields directly from outside
   // the class - Caviar::init_class (0x006185A0) walks head_/current_/
   // entry_count_/current_position_ of the BasePop member at +0x2180 inline,
   // reading the count as its loop bound and advancing the cursor by hand.
-  // No layout change: the members keep their declaration order and offsets
-  // (0x08, 0x0C, 0x10, 0x14, 0x18); only the access label moved.
   StringStructEntry *head_;      // 0x08
   StringStructEntry *current_;   // 0x0C
   int entry_count_;              // 0x10
   int current_position_;         // 0x14
   // The insertion hook passes this receiver to Heap::get at 0x00608714.
-  // RECOVERY_MEMBER: v3 StringStruct allocator_ Heap* 0x18 0x006086F0
+  // RECOVERY_MEMBER: v3 ClassList<StringStruct> allocator_ Heap* 0x18 0x006086F0
   Heap *allocator_;              // 0x18
   // 0x1C..0x24 is the virtual base: its vtable slot (compiler-managed) and
   // the inherited allocation_owner_.
 
 };
 
-static_assert(sizeof(StringStruct) == 0x24,
-              "StringStruct layout must match the original executable");
+static_assert(sizeof(ClassList<StringStruct>) == 0x24,
+              "ClassList<StringStruct> layout must match the original executable");
+
+// The default element hooks (0x00404250 `return 0` / 0x00404270 `ret`, both
+// shared with other identical one-liners): the Mac's
+// ClassList<T>::fill_entry/kill_entry. Every unit that constructs a list
+// emits the template's vtable and so needs these bodies.
+// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?fill_entry@?$ClassList@VStringStruct@@@@UAEHPAVStringStruct@@@Z 0x006086F0
+template <class T>
+int ClassList<T>::fill_entry(T *) { return 0; }
+// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?kill_entry@?$ClassList@VStringStruct@@@@UAEXPAVStringStruct@@@Z 0x006086F0
+template <class T>
+void ClassList<T>::kill_entry(T *) { }
 
 // Shared by the standalone mapped entry and callers whose original
 // construction sequence contains these five stores inline. A TU that defines
@@ -366,18 +394,19 @@ static_assert(sizeof(StringStruct) == 0x24,
 // 0x0042EE83), MonuWin::on_redraw (0x00473733), NetWin::draw_session_info
 // (0x00480956), PickTech::draw_tech (0x00485361), QuayleWin::on_redraw
 // (0x00495723), ReportIf::draw_projects (0x004AA103) and
-// UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). Their
-// seven units define the macro. In datalink, picktech and uv2player the
+// UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). In
+// datalink, picktech and uv2player (the units that define the macro) the
 // visible body is expanded instead (measured 2026-11-20 without the macro:
 // draw_reactor exact -> 154 rows, draw_tech 290 -> 389,
 // show_post_movie_text exact -> 157); a call at depth 2 (StringList's
 // constructor expanded, its base constructor refused) is a budget effect not
 // yet reproduced. MonuWin, NetWin, QuayleWin and ReportIf call it out of line
-// with the body visible too, but there the called copy of the visible inline
-// is a pick-any COMDAT that collides with stringstruct.cpp's plain
-// definition (LNK2005), so the macro stays for the link.
+// with the body visible; they needed the macro only while the out-of-line
+// copy was a plain definition (LNK2005), which the template's COMDAT
+// instantiation removed (w4, 0 functions changed).
 #ifndef STRINGSTRUCT_CTOR_OUT_OF_LINE
-inline StringStruct::StringStruct() {
+template <class T>
+inline ClassList<T>::ClassList() {
     head_ = 0;
     current_ = 0;
     entry_count_ = 0;
@@ -386,23 +415,26 @@ inline StringStruct::StringStruct() {
 }
 #endif
 
-class StringList : public StringStruct {
+class StringList : public ClassList<StringStruct> {
  public:
   // 0x004066C0 removes entries while StringList's text hook is still active,
-  // before the compiler enters StringStruct's base cleanup stage.
+  // before the compiler enters the ClassList base cleanup stage. The Mac's
+  // ~StringList (0x3CF2C) is the same: close(), then ~ClassList, whose own
+  // close() runs again.
   ~StringList() {
     close();
   }
-  // remove_all() is inherited: the image has one body, StringStruct's
+  // remove_all() is inherited: the image has one body, ClassList's
   // 0x00402970, which every StringList caller reaches (called or expanded).
   // Original primary slots name 0x006086F0 and 0x00608770. BasePop's
   // constructor (0x00600860) installs this table in both embedded lists;
   // the next table at 0x006698CC belongs to BasePop's Buffer subobject.
   // Its 0x004070B0 deleting-destructor thunk adjusts that receiver by -0x444.
   // RECOVERY_GENERATED: v1 vtable 0x006698C0 0x006698C4 ??_7StringList@@6BStringAllocationBase@@@ 0x0044510E
-  // RECOVERY_GENERATED: v1 vtable 0x006698C4 0x006698CC ??_7StringList@@6BStringStruct@@@ 0x006086F0
-  virtual int on_insert(void *payload);
-  virtual void on_remove(void *payload);
+  // RECOVERY_GENERATED: v1 vtable 0x006698C4 0x006698CC ??_7StringList@@6B?$ClassList@VStringStruct@@@@@ 0x006086F0
+  // The Mac's StringList::fill_entry/kill_entry (0x26A0EC/0x26A1DC).
+  virtual int fill_entry(StringStruct *payload);
+  virtual void kill_entry(StringStruct *payload);
 
   // Provisional name: 0x005E3630 returns the current StringList text.
   // Its original Buffer callers pass this list in ECX and consume a char*.
@@ -426,7 +458,7 @@ class StringList : public StringStruct {
   // 0x006087A0 is the source-owned StringList::sort body in stringlist.cpp.
   void sort(int key);
   // 0x00608BA0 parses the caret prefix into pending-text metadata and inserts
-  // ID zero through the inherited StringStruct::add operation.
+  // ID zero through the inherited ClassList::add operation.
   int add_special(char *text);
   // Load a text section into this list. The callback remains part of the
   // original interface; the original body does not invoke it.
@@ -471,9 +503,10 @@ static_assert(sizeof(StringList) == 0x30,
 // BasePop::exec inlines both (0x00602FC5 and 0x0060305C), Caviar::init_class
 // inlines the pair into its own list walk. A .cpp definition can only ever be
 // one of those, which is why they live here: `inline` is what lets VC6 expand
-// them, `MEASURED` is what keeps the out-of-line COMDAT emitted so their own
-// claims stay measurable. Markers stay in stringstruct.cpp - decomp's reader
-// globs only *.cpp.
+// them; stringstruct.cpp's explicit instantiation of ClassList<StringStruct>
+// keeps the out-of-line COMDATs emitted so their own claims stay
+// measurable. Markers stay in stringstruct.cpp - decomp's reader globs only
+// *.cpp.
 //
 // `seek_pos` calls abs() through a pointer for the same reason vector_dist
 // spells its own two: `abs` of a variable is a real call here and the image
@@ -487,7 +520,8 @@ static_assert(sizeof(StringList) == 0x30,
 
 typedef int (__cdecl *AbsFnT)(int);
 
-MEASURED inline int StringStruct::seek_pos(int a1) {
+template <class T>
+inline int ClassList<T>::seek_pos(int a1) {
     AbsFnT abs_fn = reinterpret_cast<AbsFnT>(&abs);
     if (a1 > entry_count_ - 1) {
         return 0;
@@ -515,11 +549,12 @@ MEASURED inline int StringStruct::seek_pos(int a1) {
 }
 
 // 0x00402970 is both called and expanded inline (StringList's destructor
-// walks the list twice); MEASURED keeps the out-of-line copy emitted.
+// walks the list twice); stringstruct.cpp's instantiation emits the copy.
 // A TU that defines STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE sees only the
 // declaration and calls 0x00402970 (NetSessionPickerWin 0x0063C7C0).
 #if !defined(STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE) && !defined(STRINGSTRUCT_REMOVE_ALL_CALLED)
-MEASURED inline void StringStruct::remove_all() {
+template <class T>
+inline void ClassList<T>::remove_all() {
     if (!head_) {
       return;
     }
@@ -529,12 +564,8 @@ MEASURED inline void StringStruct::remove_all() {
       do {
         StringStructEntry *const entry = head_;
         current_ = entry->next;
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-        StringStructPayload *const payload = (StringStructPayload *)entry->payload;
-#else
-        ListPayloadBase *const payload = entry->payload;
-#endif
-        on_remove(payload);
+        T *const payload = (T *)entry->payload;
+        kill_entry(payload);
         delete payload;
         head_->payload = nullptr;
         delete head_;
@@ -558,7 +589,8 @@ MEASURED inline void StringStruct::remove_all() {
 // pick_service/join, both Buffer string writers, add_fixup, two Net
 // helpers): a budget split, not a declaration-count effect.
 #ifndef STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
-MEASURED inline StringStructPayload *StringStruct::next_entry() {
+template <class T>
+inline T *ClassList<T>::next_entry() {
     if (!head_) {
         return 0;
     }
@@ -576,8 +608,10 @@ MEASURED inline StringStructPayload *StringStruct::next_entry() {
 // elsewhere: sub_441040's `mov eax,[eax+8]; mov edx,[eax+4]` chase at
 // 0x004410AF and StringList::current_text 0x005E3630. stringstruct.cpp keeps
 // the out-of-line copy, defined `inline` there (pick-any COMDAT) so that
-// buffer.cpp, which both expands it and calls it, can see this body; the
-// declaration is MEASURED so every unit with the body keeps its copy.
+// buffer.cpp, which both expands it and calls it, can see this body.
+// Measured 2026-11-21 (w4): as a non-inline template member visible in every
+// unit it expands at the same sites as the explicit inline, so neither the
+// template nor auto-inlining explains the split.
 // WORKAROUND(decl): the body is visible only in TUs that define
 // STRINGSTRUCT_CURRENT_ENTRY_INLINE. Measured 2026-11-19: with the body
 // visible everywhere, ListBox::on_left_down (0x0060AA60, 49 rows),
@@ -587,7 +621,8 @@ MEASURED inline StringStructPayload *StringStruct::next_entry() {
 // that gives it (budget, or a plain function in the 0x00401000 unit with
 // written-out expansions elsewhere) is not yet found.
 #ifdef STRINGSTRUCT_CURRENT_ENTRY_INLINE
-inline StringStructPayload *StringStruct::current_entry() {
+template <class T>
+inline T *ClassList<T>::current_entry() {
     if (head_) {
         return current_->string_payload();
     }
@@ -610,11 +645,12 @@ inline char *StringList::current_text() {
 // arm, 0x005DB3B6) and is expanded everywhere else with the receiver formed
 // first (`lea eax,[list]` before the head test, game_data 0x005A885A;
 // ProdPicker, PopMenu::exec, both Buffer string writers). Every unit sees
-// this body; the MEASURED declaration keeps stringstruct.cpp's copy emitted.
+// this body; stringstruct.cpp's instantiation keeps its copy emitted.
 // Measured 2026-11-19: no caller's call/expand decision depends on the former
 // per-unit gate (nine units use it, none changes); the only movement is the
 // front-end counter in non-using units (count canaries).
-inline int StringStruct::current_id() {
+template <class T>
+inline int ClassList<T>::current_id() {
     if (head_) {
         return current_->id;
     }
@@ -623,11 +659,12 @@ inline int StringStruct::current_id() {
 
 
 // 0x00401560 is called by CheckBox::on_left_down and expanded inline by
-// Datalink::draw_concept/draw_adv_concept; MEASURED keeps the copy emitted.
+// Datalink::draw_concept/draw_adv_concept; stringstruct.cpp emits the copy.
 // CheckBox::on_left_down's two calls are level-3 sites inside its inline
 // flip_state_id -> get_state_id/set_state_id, refused for budget because the
 // later get_state_id in its final draw_item holds a reservation (guide 2.8).
-MEASURED inline int StringStruct::seek_id(int id) {
+template <class T>
+inline int ClassList<T>::seek_id(int id) {
     if (head_) {
         current_position_ = 0;
         current_ = head_;

@@ -227,8 +227,8 @@ void StringBox::add_fixup() {
                     list->head_ = entry->next;
                 }
                 list->current_ = list->current_->next;
-                ListPayloadBase *const payload = entry->payload;
-                list->on_remove(payload);
+                StringStruct *const payload = (StringStruct *)entry->payload;
+                list->kill_entry(payload);
                 delete payload;
                 entry->payload = 0;
                 delete entry;
@@ -352,8 +352,8 @@ void StringBox::UNK1(int id) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStructPayload *const payload = entry->string_payload();
-                    list.on_remove(payload);
+                    StringStruct *const payload = entry->string_payload();
+                    list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;
                     delete entry;
@@ -397,8 +397,8 @@ void StringBox::UNK2(int first_bound, int second_bound) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStructPayload *const payload = entry->string_payload();
-                    list.on_remove(payload);
+                    StringStruct *const payload = entry->string_payload();
+                    list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;
                     delete entry;
@@ -440,8 +440,8 @@ void StringBox::clip_ids(unsigned long count) {
                         list.head_ = entry->next;
                     }
                     list.current_ = entry->next;
-                    StringStructPayload *const payload = entry->string_payload();
-                    list.on_remove(payload);
+                    StringStruct *const payload = entry->string_payload();
+                    list.kill_entry(payload);
                     delete payload;
                     entry->payload = 0;
                     delete entry;
@@ -464,7 +464,7 @@ void StringBox::clip_ids(unsigned long count) {
 // (0x00402500). on_redraw expands it, while add_fixup in this same TU calls
 // 0x00402500 out of line, so the TU sees only the declaration
 // (STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE; VC6 has no noinline).
-static inline StringStructPayload *stringbox_next_entry(StringStruct *list) {
+static inline StringStruct *stringbox_next_entry(ClassList<StringStruct> *list) {
     if (!list->head_) {
         return 0;
     }

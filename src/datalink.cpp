@@ -2177,7 +2177,7 @@ void Datalink::draw_unit() {
     CharUpperA(StringTemp);
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
-    description.reset();
+    description.init(0);
     StringTemp[0] = 0;
     const uint8_t mode = Weapon[VehPrototypes[id].weapon_id].mode;
     if (mode < 3) {
@@ -2356,7 +2356,7 @@ void Datalink::draw_chassis() {
     write_cent_l(StringTemp, &title_rect_);
     rect.left += illustration_rect_.right - illustration_rect_.left + 3;
     char number[80];
-    description.reset();
+    description.init(0);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x1C / 4));
     say_colon();
@@ -2495,7 +2495,7 @@ void Datalink::draw_reactor() {
     parse_says(1, tech_name(tech, 0), -1, -1);
     const int link = tech + 140000;
     parse_num(1, link);
-    description.reset();
+    description.init(0);
     description.load(DatalinkHelpFile, "HELPREACTOR", 1, 0);
     set_font(&body_font_, 0, 0, tech >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
@@ -2632,7 +2632,7 @@ void Datalink::draw_defense() {
     parse_says(2, tech_name(technology, 0), -1, -1);
     const int link = technology + 140000;
     parse_num(2, link);
-    help.reset();
+    help.init(0);
     help.load(DatalinkHelpFile,
               Armor[armor_id].defense_rating < 0 ? "HELPDEFENSE2" : "HELPDEFENSE", 1, 0);
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);
@@ -2719,7 +2719,7 @@ void Datalink::draw_ability() {
     parse_say(2, Ability[ability_id].description, -1, -1);
     parse_says(3, StringTemp, -1, -1);
     parse_num(0, technology + 140000);
-    help.reset();
+    help.init(0);
     help.load(DatalinkHelpFile, "HELPABIL", 1, 0);
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
@@ -2982,7 +2982,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55609 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55585 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3173,7 +3173,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55681 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55657 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3182,10 +3182,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55682 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55658 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55683 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55684 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55659 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55660 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);

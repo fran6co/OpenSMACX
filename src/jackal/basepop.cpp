@@ -3162,7 +3162,7 @@ int BasePop::UNK2() {
         // the list head is absent (current_entry, open-coded).
         char *text = list->current_ != 0
                    ? (list->head_ != 0 ? list->current_->string_payload()
-                                       : static_cast<StringStructPayload *>(0))
+                                       : static_cast<StringStruct *>(0))
                          ->text
                    : static_cast<char *>(0);
         int width = button_font1_->width(text);

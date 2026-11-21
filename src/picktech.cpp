@@ -10,10 +10,6 @@
 // StringStruct::StringStruct (0x00401000) out of line (0x00485361), giving
 // its three-state EH layout; see stringstruct.h.
 #define STRINGSTRUCT_CTOR_OUT_OF_LINE
-// WORKAROUND(noinline): draw_tech's explicit clear calls StringStruct::remove_all
-// (0x00402970) out of line (0x00485403) while its closing destructor walk
-// expands the same body inline (0x00485EB0); see stringstruct.h.
-#define STRINGSTRUCT_REMOVE_ALL_CALLED
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "picktech.h"
@@ -414,10 +410,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         if (loaded == 0) {
             page_pen_y_ = Buffer::write_strings(&technology_notes, page_x_ + 4,
                                                  page_pen_y_, page_width_ - 8, 0);
-            technology_notes.remove_all();
-            // Native485408 resets the cursor even when remove_all's head
-            // guard returns without clearing it.
-            technology_notes.current_position_ = 0;
+            technology_notes.close();
         }
     page_state_ = 1;
 

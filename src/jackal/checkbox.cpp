@@ -461,7 +461,7 @@ int CheckBox::calculate_dimensions() {
     Dialog::row_count_ = Dialog::item_list_.entry_count_;
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.entry_count_; ++i) {
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
             ++items.current_position_;
@@ -471,7 +471,7 @@ int CheckBox::calculate_dimensions() {
         }
         char *text;
         if (items.current_ != 0) {
-            StringStructPayload *const payload = items.head_ != 0
+            StringStruct *const payload = items.head_ != 0
                 ? items.current_->string_payload() : 0;
             text = payload->text;
         } else {
@@ -511,12 +511,12 @@ int CheckBox::calculate_dimensions() {
 // text_line_height call inside max(), the shape of an inline StringStruct
 // accessor expanded twice per max() (RadioButton::draw_item has the same
 // pair). The accessor's original name and header are unknown.
-static inline int current_lines(StringStruct &items) {
+static inline int current_lines(ClassList<StringStruct> &items) {
     return items.head_ != 0
         ? static_cast<int>(items.current_->string_payload()->field_8_) : 0;
 }
 
-static inline char *current_text(StringStruct &items) {
+static inline char *current_text(ClassList<StringStruct> &items) {
     return items.head_ != 0 ? items.current_->string_payload()->text : 0;
 }
 
@@ -537,7 +537,7 @@ void CheckBox::draw_item(int position, int state, int) {
     int extra_height = 0;
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
             if (++items.current_position_ == items.entry_count_) items.current_position_ = 0;
@@ -1036,4 +1036,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42806 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42777 0x0060FC60

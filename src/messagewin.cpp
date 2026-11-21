@@ -148,8 +148,8 @@ inline void MessageWin::remove_selected_message() {
             items.head_ = entry->next;
         }
         items.current_ = entry->next;
-        StringStructPayload *payload = entry->string_payload();
-        items.on_remove(payload);
+        StringStruct *payload = entry->string_payload();
+        items.kill_entry(payload);
         delete payload;
         entry->payload = 0;
         delete entry;
@@ -199,8 +199,8 @@ void MessageWin::add_message(char *text, int item_id) {
                 items.head_ = entry->next;
             }
             items.current_ = entry->next; // Original singleton removal leaves this dangling.
-            StringStructPayload *payload = entry->string_payload();
-            items.on_remove(payload);
+            StringStruct *payload = entry->string_payload();
+            items.kill_entry(payload);
             if (payload != 0) {
                 delete payload;
             }

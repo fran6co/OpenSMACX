@@ -528,9 +528,9 @@ void ProdPicker::calculate() {
     char active[80];
     char queued[80];
 
-    prod_a_.reset();
-    prod_b_.reset();
-    prod_c_.reset();
+    prod_a_.init(0);
+    prod_b_.init(0);
+    prod_c_.init(0);
     field_A818_ = 0;
     field_A774_ = -1;
     field_A77C_ = 0;

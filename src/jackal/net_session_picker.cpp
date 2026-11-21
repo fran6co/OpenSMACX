@@ -478,7 +478,7 @@ void NetSessionPickerWin::refresh_player_list() {
   // Native63C874 reloads the virtual Dialog view between the two clears.
   // Each call's following stores use that call's captured list receiver.
   StringList &items = sessions_view_.item_list_;
-  items.reset();
+  items.init(0);
 
   if (sessions_.entry_count_ == 0) {
     view->item("NO SESSIONS (Translate this)", 0);
@@ -743,7 +743,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49933 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49918 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

@@ -20,10 +20,11 @@
 // RECOVERY_BINDING: v1 {"evidence": ["Original table installed by 401100 construction dispatches deletion through StringStructEntry allocation base at +0x14. This original body publishes saved Heap owner, conditionally frees the complete allocation and clears owner on deleting paths. Same-span seed retired; the complete original identity and spans remain on this compiled owner.", "Original construction at 401100 and typed deletion at 402970 establish the owning node lifecycle. The canonical source host is stringstruct.cpp; the compiler owns the virtual-base adjustment and deleting-flag entry.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/00402c20.cpp", "Historical seed spelling sub_402c20; current source mapping ??_GStringStructEntry@@UAEPAXI@Z; emitted symbol ??_GStringStructEntry@@UAEPAXI@Z."], "reason": "Map the compiler-generated scalar deleting destructor emitted by actual list-node construction, not a handwritten wrapper. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // ORIGINAL: 0x00402C70 ??_GStringStructPayload@@UAEPAXI@Z 0x00402C70-0x00402CB2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original table installed by 401100 construction dispatches deletion through StringStructPayload allocation base at +0x10. This original body publishes saved Heap owner, conditionally frees the complete allocation and clears owner on deleting paths. Same-span seed retired; the complete original identity and spans remain on this compiled owner.", "Original construction at 401100 and typed deletion at 402970 establish the owning node lifecycle. The canonical source host is stringstruct.cpp; the compiler owns the virtual-base adjustment and deleting-flag entry.", "git:0e184947304cbb843b26264d5145e9b9b452cf16:src/recovered/units/00402c70.cpp", "Historical seed spelling sub_402c70; current source mapping ??_GStringStructPayload@@UAEPAXI@Z; emitted symbol ??_GStringStructPayload@@UAEPAXI@Z."], "reason": "Map the compiler-generated scalar deleting destructor emitted by actual list-node construction, not a handwritten wrapper. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
+// symbol    ??_GStringStruct@@UAEPAXI@Z
 // ORIGINAL: 0x004029F0 ??1StringStruct@@QAE@H@Z 0x004029F0-0x00402A56 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x4029f0", "historical seed:src/recovered/units/004029f0.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original allocation-base receiver adjustment, list teardown and owner-aware conditional deallocation belong to the real compiler-generated scalar deleting destructor. Source virtual inheritance, destructor and inherited operator delete supply lifetime; catalogue destructor spelling remains historical. No handwritten adjustment or assembly."}
 // compile_context src/alphanet.cpp
-// symbol    ??_GStringStruct@@UAEPAXI@Z
+// symbol    ??_G?$ClassList@VStringStruct@@@@UAEPAXI@Z
 #include "stringstruct.h"
 #include "spritebox.h"
 #include "net_class.h"
@@ -72,8 +73,9 @@
 
 // ORIGINAL: 0x00401000 ??0StringStruct@@QAE@H@Z 0x00401000-0x00401058 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x401000", "historical seed:src/recovered/00401000.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original constructor initializes five list fields after genuine virtual-base owner capture and table staging. The seed explicit integer is the compiler-supplied most-derived flag, not a source parameter. Real out-of-line constructor owns this entry; retain historical matching obligation."}
-// symbol    ??0StringStruct@@QAE@XZ
-StringStruct::StringStruct() {
+// symbol    ??0?$ClassList@VStringStruct@@@@QAE@XZ
+template <class T>
+ClassList<T>::ClassList() {
     head_ = 0;
     current_ = 0;
     entry_count_ = 0;
@@ -83,10 +85,7 @@ StringStruct::StringStruct() {
 
 // The original primary table uses these shared defaults. Hook names describe
 // their list role; the catalogue's unrelated class names are retained as seeds.
-// RECOVERY_SHARED: v1 0x00404250 0x00404255 ?on_insert@StringStruct@@UAEHPAX@Z 0x006086F0
-int StringStruct::on_insert(void *) { return 0; }
-// RECOVERY_SHARED: v1 0x00404270 0x00404273 ?on_remove@StringStruct@@UAEXPAX@Z 0x006086F0
-void StringStruct::on_remove(void *) { }
+// (ClassList<T>::fill_entry/kill_entry, stringstruct.h.)
 
 // The list-node allocation template (MATCHING_GUIDE 2.6), the same pair as
 // ServiceListEntry/ServiceStruct in net_class.cpp: the list's explicit Heap
@@ -114,7 +113,7 @@ inline void *__cdecl operator new(size_t size, Heap *heap) throw() {
     exit(3);
     return 0;
 }
-inline void *__cdecl operator new(size_t size, StringStruct *list) throw() {
+inline void *__cdecl operator new(size_t size, ClassList<StringStruct> *list) throw() {
     void *memory;
     Heap *owner = list->allocation_owner_;
     if (owner != 0) {
@@ -137,7 +136,7 @@ inline void __cdecl operator delete(void *memory, Heap *) {
         StringAllocationHeap = 0;
     }
 }
-inline void __cdecl operator delete(void *memory, StringStruct *) {
+inline void __cdecl operator delete(void *memory, ClassList<StringStruct> *) {
     if (memory != 0) {
         if (StringAllocationHeap == 0) free(memory);
         StringAllocationHeap = 0;
@@ -152,17 +151,19 @@ inline void __cdecl operator delete(void *memory, StringStruct *) {
 // TRIED: alloc_entry_node/alloc_id_node/report_fatal helper functions factoring the repeated Heap::get-or-mem_get pattern; introduces real CALLs the inlined original does not have, diverges at insn #4
 // ORIGINAL: 0x00401100 ?add@StringStruct@@QAEHH@Z 0x00401100-0x00401513 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 401100 selects explicit allocator then inherited allocation owner then mem_get, constructs entry size1C and payload size18 with distinct virtual-base tables. Native construction replaces seed vptr writes; source class names remain interpretations.", "Original 4013B1 publishes the entry allocation into the old tail next link before the null test; 4012D2/4014DC publish null payloads before returning4. Insertion hook result is ignored; count and position update only after it returns. Same-span legacy seed retained."], "reason": "Recover circular-list insertion with real node construction and the original partial updates on allocation failure."}
-int StringStruct::add(int id) {
+// symbol    ?add@?$ClassList@VStringStruct@@@@QAEHH@Z
+template <class T>
+int ClassList<T>::add(int id) {
     if (entry_count_ == 0) {
         head_ = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
         if (head_ == 0) return 4;
         head_->id = id;
         head_->next = head_;
         head_->previous = head_;
-        if (allocator_) head_->payload = ::new(allocator_) StringStructPayload;
-        else head_->payload = ::new(this) StringStructPayload;
+        if (allocator_) head_->payload = ::new(allocator_) T;
+        else head_->payload = ::new(this) T;
         if (head_->payload == 0) return 4;
-        on_insert(head_->payload);
+        fill_entry((T *)head_->payload);
         current_ = head_;
     } else {
         head_->previous->next = allocator_ ? ::new(allocator_) StringStructEntry : ::new(this) StringStructEntry;
@@ -172,10 +173,10 @@ int StringStruct::add(int id) {
         head_->previous = head_->previous->next;
         current_ = head_->previous;
         current_->id = id;
-        if (allocator_) current_->payload = ::new(allocator_) StringStructPayload;
-        else current_->payload = ::new(this) StringStructPayload;
+        if (allocator_) current_->payload = ::new(allocator_) T;
+        else current_->payload = ::new(this) T;
         if (current_->payload == 0) return 4;
-        on_insert(current_->payload);
+        fill_entry((T *)current_->payload);
     }
     current_position_ = entry_count_;
     ++entry_count_;
@@ -279,6 +280,7 @@ SpriteList::SpriteList() {}
 /*
 Purpose: Return the current string-list item ID.
 // ORIGINAL: 0x00401640 ?current_id@StringStruct@@QAEHXZ 0x00401640-0x00401651 BYTE_EXACT
+// symbol    ?current_id@?$ClassList@VStringStruct@@@@QAEHXZ
 // size      17 bytes
 // prototype int (__thiscall ?current_id@StringStruct@@QAEHXZ)(StringStruct* this)
 // callers   1   call targets   0
@@ -290,13 +292,13 @@ Purpose: Return the current string-list item ID.
 Return Value: Current ID, or zero when the list is empty
 Status: Complete
 */
-// Defined inline in stringstruct.h; every unit sees the body and the MEASURED
-// declaration keeps this unit's copy emitted.
+// Defined inline in stringstruct.h; every unit sees the body and the explicit
+// instantiation at the end of this unit keeps this copy emitted.
 
 /*
 Purpose: Return the current string-list payload.
 // ORIGINAL: 0x00402530 ?current_entry@StringStruct@@QAEHXZ 0x00402530-0x00402541 BYTE_EXACT
-// symbol    ?current_entry@StringStruct@@QAEPAVStringStructPayload@@XZ
+// symbol    ?current_entry@?$ClassList@VStringStruct@@@@QAEPAVStringStruct@@XZ
 //   the image's own symbol spells the return PAX (void *); this tree types
 //   it StringStructPayload * for the string at +4, and the fact above is
 //   what our object emits for it now.
@@ -313,9 +315,10 @@ Status: Complete
 // WORKAROUND(inline): the original header defined current_entry inline in
 // every unit; 0x00402530 is a pick-any copy, and buffer.cpp both expands it
 // (current_text 0x005E3637) and calls it (0x005DAE38, 0x005DB118), so its
-// own copy is a COMDAT too. The MEASURED declaration in stringstruct.h keeps
+// own copy is a COMDAT too. The explicit instantiation below keeps
 // this unit's copy emitted without a caller.
-inline StringStructPayload *StringStruct::current_entry() {
+template <class T>
+inline T *ClassList<T>::current_entry() {
     if (head_) {
         return current_->string_payload();
     }
@@ -326,7 +329,7 @@ inline StringStructPayload *StringStruct::current_entry() {
 Purpose: Advance the current string-list entry and return its payload.
 // ORIGINAL: 0x00402500 ?next_entry@StringStruct@@QAEHXZ 0x00402500-0x0040252F BYTE_EXACT
 // body      src/jackal/stringstruct.h
-// symbol    ?next_entry@StringStruct@@QAEPAVStringStructPayload@@XZ
+// symbol    ?next_entry@?$ClassList@VStringStruct@@@@QAEPAVStringStruct@@XZ
 //   as current_entry above: typed for the string, resolved through this
 //   emitted name.
 // size      47 bytes
@@ -340,13 +343,14 @@ Return Value: New current payload, or zero when the list is empty
 Status: Complete
 */
 
-// MEASURED inline, defined at the end of stringstruct.h: the image both
+// Inline template member, defined at the end of stringstruct.h: the image both
 // calls this (9 callers) and inlines it whole (BasePop::exec 0x0060305C,
 // Caviar::init_class). The definition moved; the claim is unchanged.
 
 /*
 Purpose: Position the string-list cursor at the first matching item ID.
 // ORIGINAL: 0x00401560 ?seek_id@StringStruct@@QAEHH@Z 0x00401560-0x004015AE BYTE_EXACT
+// symbol    ?seek_id@?$ClassList@VStringStruct@@@@QAEHH@Z
 // body src/jackal/stringstruct.h
 // size      78 bytes
 // prototype int (__thiscall ?seek_id@StringStruct@@QAEHH@Z)(StringStruct* this, int)
@@ -358,12 +362,12 @@ Purpose: Position the string-list cursor at the first matching item ID.
 Return Value: One when found, otherwise zero
 Status: Complete
 */
-// MEASURED inline, defined in stringstruct.h: the image calls this from
+// Inline template member, defined in stringstruct.h: the image calls this from
 // CheckBox::on_left_down and inlines it in Datalink::draw_concept and
 // draw_adv_concept. The definition moved; the claim is unchanged.
 
 
-extern "C" int __cdecl string_struct_seek_id_source(StringStruct *self, int id) {
+extern "C" int __cdecl string_struct_seek_id_source(ClassList<StringStruct> *self, int id) {
     return self->seek_id(id);
 }
 
@@ -373,7 +377,7 @@ Purpose: Release every entry in the list, notifying the owner about each
          payload before destroying the payload and its entry.
 // ORIGINAL: 0x00402970 StringStruct::remove_all 0x00402970-0x004029E3 FILE BYTE_EXACT
 // compile_context src/stringstruct.cpp
-// symbol    ?remove_all@StringStruct@@QAEXXZ
+// symbol    ?remove_all@?$ClassList@VStringStruct@@@@QAEXXZ
 // body      src/jackal/stringstruct.h
 // size      115 bytes
 // prototype 
@@ -404,7 +408,7 @@ Purpose: Release every entry in the list, notifying the owner about each
 //            rebuilding reports the identical 2 against 0.
 Status: Complete
 */
-// MEASURED inline, defined in stringstruct.h: the image both calls this
+// Inline template member, defined in stringstruct.h: the image both calls this
 // out of line and expands it inside StringList's destructor.
 
 // StringStructVtable / StringStructVirtualBaseVtable (0x006693A4/0x006693A0)
@@ -417,7 +421,7 @@ Purpose: Destroy the StringStruct subobject, releasing entries under the base
          the compiler, not a handwritten close wrapper, owns that adjustment.
 // ORIGINAL: 0x00401060 ?close@StringStruct@@QAEXXZ 0x00401060-0x004010F9 FILE BYTE_EXACT
 // compile_context src/alphanet.cpp
-// symbol    ??1StringStruct@@UAE@XZ
+// symbol    ??1?$ClassList@VStringStruct@@@@UAE@XZ
 // body      src/jackal/stringstruct.h
 // size      153 bytes
 // prototype void (__thiscall ?close@StringStruct@@QAEXXZ)(StringStruct* this)
@@ -479,6 +483,7 @@ Status: Genuine destructor; original inlining and strict matching remain unprove
 
 /*
 // ORIGINAL: 0x004015B0 ?seek_pos@StringStruct@@QAEHH@Z 0x004015B0-0x00401636 BYTE_EXACT
+// symbol    ?seek_pos@?$ClassList@VStringStruct@@@@QAEHH@Z
 // body      src/jackal/stringstruct.h
 // size      134 bytes
 // prototype int (__thiscall ?seek_pos@StringStruct@@QAEHH@Z)(StringStruct* this, int)
@@ -489,9 +494,15 @@ Status: Genuine destructor; original inlining and strict matching remain unprove
 Status: Complete
 */
 
-// MEASURED inline, defined at the end of stringstruct.h: the image both
+// Inline template member, defined at the end of stringstruct.h: the image both
 // calls this (2 callers) and inlines it whole (BasePop::exec 0x00602FC5, abs
 // calls and all). The definition moved; the claim is unchanged.
+
+// WORKAROUND(decl): emits every ClassList<StringStruct> member this unit can
+// see, for the markers above (the MEASURED declarations' role for the
+// former plain class). In the original each copy came from the first object
+// that called it out of line (0x00401000..0x00402CB2).
+template class ClassList<StringStruct>;
 
 // ===========================================================================
 // Coverage-first transcriptions (wave 1, journal 137/138). Each entry below

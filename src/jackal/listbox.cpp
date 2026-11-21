@@ -656,14 +656,14 @@ void ListBox::on_right_down(int a1, int a2) {
 
 
 // The current payload, or null when the list head is null.
-static inline StringStructPayload *listbox_current_payload(StringStruct *list) {
+static inline StringStruct *listbox_current_payload(ClassList<StringStruct> *list) {
     return list->head_ != 0 ? list->current_->string_payload() : 0;
 }
 
 // WORKAROUND(decl): StringStruct::current_entry's body (0x00402530); a
 // visible header body (STRINGSTRUCT_CURRENT_ENTRY_INLINE) also expands it in
 // on_left_down, which the image calls out of line.
-static inline StringStructPayload *listbox_current_entry(StringStruct *list) {
+static inline StringStruct *listbox_current_entry(ClassList<StringStruct> *list) {
     if (list->head_) {
         return list->current_->string_payload();
     }
@@ -671,7 +671,7 @@ static inline StringStructPayload *listbox_current_entry(StringStruct *list) {
 }
 
 // The current entry's line count, or zero when the list head is null.
-static inline int listbox_current_lines(StringStruct *list) {
+static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     if (list->head_) {
         return static_cast<int32_t>(listbox_current_entry(list)->field_C_);
     }
@@ -679,7 +679,7 @@ static inline int listbox_current_lines(StringStruct *list) {
 }
 
 // The current entry's text, or null when the list head is null.
-static inline char *listbox_current_text(StringStruct *list) {
+static inline char *listbox_current_text(ClassList<StringStruct> *list) {
     if (list->head_) {
         return listbox_current_entry(list)->text;
     }
@@ -755,7 +755,7 @@ void ListBox::on_left_down(int x, int y) {
                     // compares entry_count_ from memory and keeps 0 in a
                     // register), so next_entry() is open-coded here.
                     StringList *const list = &this->Dialog::item_list_;
-                    StringStructPayload *p;
+                    StringStruct *p;
                     if (list->head_ == 0) {
                         p = 0;
                     } else {

@@ -362,7 +362,7 @@ int RadioButton::calculate_dimensions() {
     }
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.entry_count_; ++i) {
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
             ++items.current_position_;
@@ -372,7 +372,7 @@ int RadioButton::calculate_dimensions() {
         }
         char *text;
         if (items.current_ != 0) {
-            StringStructPayload *const payload = items.head_ != 0
+            StringStruct *const payload = items.head_ != 0
                 ? items.current_->string_payload() : 0;
             text = payload->text;
         } else {
@@ -382,8 +382,8 @@ int RadioButton::calculate_dimensions() {
         if (width > max_text_width) {
             max_text_width = width;
         }
-        StringStruct &list = Dialog::item_list_;
-        StringStructPayload *const payload = list.head_ != 0
+        ClassList<StringStruct> &list = Dialog::item_list_;
+        StringStruct *const payload = list.head_ != 0
             ? list.current_->string_payload() : 0;
         payload->field_8_ = width / max_wrap_width + 1;
     }
@@ -415,12 +415,12 @@ int RadioButton::calculate_dimensions() {
 // before each text_line_height call inside max(), the shape of an inline
 // StringStruct accessor expanded twice per max(). The accessor's original
 // name and header are unknown.
-static inline int current_lines(StringStruct &items) {
+static inline int current_lines(ClassList<StringStruct> &items) {
     return items.head_ != 0
         ? static_cast<int>(items.current_->string_payload()->field_8_) : 0;
 }
 
-static inline char *current_text(StringStruct &items) {
+static inline char *current_text(ClassList<StringStruct> &items) {
     return items.head_ != 0 ? items.current_->string_payload()->text : 0;
 }
 
@@ -441,7 +441,7 @@ void RadioButton::draw_item(int position, int state) {
     int extra_height = 0;
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
             if (++items.current_position_ == items.entry_count_) items.current_position_ = 0;
@@ -554,7 +554,7 @@ void RadioButton::on_left_down(int x, int y) {
             return;
         }
         first = 0;
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             StringStructEntry *const next = items.current_->next;
             const int count = items.entry_count_;
@@ -564,7 +564,7 @@ void RadioButton::on_left_down(int x, int y) {
         }
         int lines;
         if (items.current_ != 0) {
-            StringStructPayload *const payload = items.head_ != 0
+            StringStruct *const payload = items.head_ != 0
                 ? items.current_->string_payload() : 0;
             lines = static_cast<int>(payload->field_8_);
         } else {
@@ -767,7 +767,7 @@ void RadioButton::on_mouse_move(int x, int y) {
             return;
         }
         first = 0;
-        StringStruct &items = Dialog::item_list_;
+        ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             StringStructEntry *const next = items.current_->next;
             const int count = items.entry_count_;
@@ -777,7 +777,7 @@ void RadioButton::on_mouse_move(int x, int y) {
         }
         int lines;
         if (items.current_ != 0) {
-            StringStructPayload *const payload = items.head_ != 0
+            StringStruct *const payload = items.head_ != 0
                 ? items.current_->string_payload() : 0;
             lines = static_cast<int>(payload->field_8_);
         } else {
@@ -904,4 +904,4 @@ void __cdecl teardown_0060e5d0() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42624 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42595 0x0060E4D0
