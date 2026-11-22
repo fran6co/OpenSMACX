@@ -4578,7 +4578,7 @@ void __cdecl load_flags() {
 
 
 
-// ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182
+// ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
     // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69101 0x00454270
@@ -4606,20 +4606,20 @@ void __cdecl load_vehicles() {
     // (x += 45, x += 102, ...) beside a separate down-counted loop index.
     // The column loops run on variant: the image stores its exit value
     // (8) to variant's home ahead of the XF loop (loopexitscan).
-    for (x = 2, y = 2, row = 0; row < 9; y += 49, ++row, x = 2) {
+    for (x = 2, source_y = 2, row = 0; row < 9; source_y += 49, ++row, x = 2) {
         for (variant = 0; variant < 16; x += 45, ++variant) {
             g_XI_BOOM_VEH_SPRITES[row * 16 + variant].extract(
-                &sheet, 255, x, y, 43, 47, 0);
+                &sheet, 255, x, source_y, 43, 47, 0);
         }
     }
     sheet.load_pcx("XF.PCX", 0, 0, 18);
     sheet.change_color(253, 255);
-    for (x = 2, y = 2, row = 0; row < 4; y += 304, ++row, x = 2) {
+    for (x = 2, source_y = 2, row = 0; row < 4; source_y += 304, ++row, x = 2) {
         for (variant = 0; variant < 8; x += 102, ++variant) {
             g_XF_BOOM_VEH_SPRITES[row * 16 + variant].extract(
-                &sheet, 255, x, y, 100, 150, 0);
+                &sheet, 255, x, source_y, 100, 150, 0);
             g_XF_BOOM_VEH_SPRITES[row * 16 + variant + 8].extract(
-                &sheet, 255, x, y + 152, 100, 150, 0);
+                &sheet, 255, x, source_y + 152, 100, 150, 0);
         }
     }
     sheet.load_pcx("PALETTE.PCX", 0, 10, 236);
@@ -4659,12 +4659,13 @@ void __cdecl load_vehicles() {
             count = 3;
         }
         for (variant = 0; variant < count; ++variant) {
-            int sheet_x = 2 + variant * 102;
+            // The sheet x reuses the palette loop's local (one frame web).
+            faction = 2 + variant * 102;
             if (row == 9) {
-                sheet_x = 716;
+                faction = 716;
                 source_y = 233;
             }
-            sub_450e80(&g_VEH_SPRITES[chassis * 8 + variant], sheet_x, source_y);
+            sub_450e80(&g_VEH_SPRITES[chassis * 8 + variant], faction, source_y);
             Chassis[chassis].sprite_flag_y_off[variant] = 0;
             Chassis[chassis].sprite_flag_x_off[variant] = 0;
             Chassis[chassis].sprite_unk1_y_off[variant] = 0;
@@ -4676,15 +4677,15 @@ void __cdecl load_vehicles() {
             for (x = 0; x < 100; ++x) {
                 for (marker_y = source_y - 2; marker_y <= source_y - 1; ++marker_y) {
                     // The first probe's result is ignored, but its call is real.
-                    sheet.get_pixel(sheet_x + x, marker_y - 1);
-                    if (sheet.get_pixel(sheet_x + x, marker_y) == 5)
+                    sheet.get_pixel(faction + x, marker_y - 1);
+                    if (sheet.get_pixel(faction + x, marker_y) == 5)
                         Chassis[chassis].sprite_flag_x_off[variant] = static_cast<unsigned char>(x);
-                    if (sheet.get_pixel(sheet_x + x, marker_y) == 2)
+                    if (sheet.get_pixel(faction + x, marker_y) == 2)
                         Chassis[chassis].sprite_unk1_x_off[variant] = static_cast<unsigned char>(x);
                 }
             }
             for (y = 0; y < 75; ++y) {
-                for (marker_x = sheet_x - 2; marker_x <= sheet_x - 1; ++marker_x) {
+                for (marker_x = faction - 2; marker_x <= faction - 1; ++marker_x) {
                     if (sheet.get_pixel(marker_x, source_y + y) == 5)
                         Chassis[chassis].sprite_flag_y_off[variant] = static_cast<unsigned char>(y);
                     if (sheet.get_pixel(marker_x, source_y + y) == 2)
