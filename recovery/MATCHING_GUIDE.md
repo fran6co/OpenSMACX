@@ -11053,6 +11053,35 @@ Rules measured this round:
 - Mac per-arm `li r3,0; b exit` blocks are CodeWarrior tail duplication; a
   repeated Mac compare of one constant is evidence of two statements.
 
+### 4.0y Round 23 (2026-11-22)
+
+Exact: interceptor, battle_kill, MapWin::init, ~PullDown,
+NetWin::draw_player_names, ReplayWin::init, load_voxels. Near:
+draw_factions 33 -> 22, draw_ops 4 -> 2, battle_compute 27 -> 25.
+Rules measured this round:
+- **Mac call first, conditional value joined at the operation**: write the
+  call first and the value as a ternary at the use; the condition sense
+  matters (`offense < 1 ? 1 : offense`, interceptor).
+- **Counter updates before the record's field stores** in Mac order, even
+  where the image interleaves them (battle_kill; retires a pointer stand-in).
+- **A Mac double null test** (`cmplwi; beq; beq`) around a free is an inline
+  null-testing free helper inside the field test (~PullDown).
+- **`mov ecx, &NetDaemonNet` before the `pid_2_idx` argument load** means
+  the argument is `NetDaemonNet.local_player_id()` (draw_player_names,
+  draw_factions; not pick_map).
+- **The label rule works both ways**: image loads label before
+  `ecx = &StringTable` -> named written-out LPSTR; image shows label_get's
+  order where ours is written out -> back to `label_get(k)`.
+- **Screen pairs**: a whole-struct copy and a nearby label spelling can each
+  be worse alone and exact together (MapWin::init).
+- **A user-written row pointer gives the image's `[index + pointer]` order**
+  where every subscript spelling resists; a signed image test needs an
+  `(int)` cast on the pointer compare (load_voxels, WORKAROUND(type)).
+- **icons.cpp has a unit-wide count tie** moved by dead reads (`(void)x;`)
+  and initialised dead locals, not by prototype pads: it cycles
+  load_vehicles and load_interface (load_interface 5 -> 10 accepted for
+  load_voxels; two WORKAROUND(decl) dead reads keep load_vehicles).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

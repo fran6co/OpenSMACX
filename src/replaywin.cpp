@@ -372,7 +372,7 @@ void ReplayWin::on_redraw() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x005AD720 ?init@ReplayWin@@QAEXXZ 0x005AD720-0x005AD99A
+// ORIGINAL: 0x005AD720 ?init@ReplayWin@@QAEXXZ 0x005AD720-0x005AD99A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:823b6fba:src/recovered/units/005ad720.cpp", "src/replaywin.h owns GraphicWin, MapWin, FlatButton and Time at the original offsets", "src/console.h ConsoleGlobal cursor history occupies 0x009392B8/0x009392C0/0x00939340"], "reason": "Initialize the real replay window and its owned controls, using Console cursor history and typed shared styles instead of fixed addresses and vtable arithmetic; retain the seed for byte restoration."}
 // symbol    ?init@ReplayWin@@QAEXXZ
 void ReplayWin::init() {
@@ -410,7 +410,10 @@ void ReplayWin::init() {
 
     rect.top = rect.bottom + 3;
     rect.bottom = rect.top + 0x14;
-    flat_button_.BaseButton::init(label_get(0xDB), -1, rect.left, rect.top,
+    // Named written-out label (MATCHING_GUIDE 4.0x): the image loads the
+    // label into edx before ecx = &StringTable (2 -> 0 rows).
+    LPSTR caption = StringTable.get(Labels.strings_ptr[0xDB]);
+    flat_button_.BaseButton::init(caption, -1, rect.left, rect.top,
                                   rect.right - rect.left,
                                   rect.bottom - rect.top, this, 0);
     flat_button_.set_text_color(0x41, -1, 1, 1);
@@ -483,7 +486,7 @@ void ReplayWin::timer_callback() {
     }
 
     year_label_[0] = 0;
-// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49728 0x005AD9E0
+// RECOVERY_LITERAL: v1 0x006913FC 0x00691405 $SG49729 0x005AD9E0
     strcat(year_label_, Language == 0 ? "Replay: " : ReplayLocalizedPrefix);
     char year[80];
     _itoa_s(game_year(replay_turn_), year, sizeof(year), 10);
@@ -547,9 +550,9 @@ void __cdecl show_replay() {
 // ORIGINAL: 0x005ADE80 ?replay_base@@YAXHHHH@Z 0x005ADE80-0x005ADF03 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x005ADE80-0x005ADF03 logs Replay Base and Replay Base Info, packs four arguments and TurnCurrentNum into eight bytes at 0x00950324 plus the byte counter at 0x009469F8, then adds eight", "git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b3920.cpp clears 0x800 dwords of that buffer; ReplayWin timer_callback reads the same eight-byte records"], "reason": "Own replay-event storage and byte-length accounting in the replay subsystem, replacing fixed-address writes with a typed event record."}
 void __cdecl replay_base(int type, int x, int y, int faction_id) {
-// RECOVERY_LITERAL: v1 0x00691444 0x00691450 $SG49747 0x005ADE80
+// RECOVERY_LITERAL: v1 0x00691444 0x00691450 $SG49748 0x005ADE80
     log_say("Replay Base", x, y, faction_id);
-// RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49748 0x005ADE80
+// RECOVERY_LITERAL: v1 0x00691450 0x00691461 $SG49749 0x005ADE80
     log_say("Replay Base Info", GameDataStateStorage.fields_.turn_current_num_, type, ReplayEventBytes);
     ReplayEventRecord event;
     event.turn = static_cast<int16_t>(GameDataStateStorage.fields_.turn_current_num_);

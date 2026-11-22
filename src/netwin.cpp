@@ -1825,7 +1825,10 @@ void NetWin::draw_factions() {
 
         int mode = NetWinLobbyRows.rows_[index + 1].faction_or_color_;
         RECT field = setup_rects_[13 + index];
-        if (index + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_)
+        // The image sets ecx to NetDaemonNet before loading the argument:
+        // the id is read through the Net::local_player_id() inline accessor
+        // (33 -> 22 rows).
+        if (index + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id())
             || (NetDaemonNet.local_player_id_ == NetDaemonNet.host_player_id_
                 && NetWinLobbyRows.rows_[index + 1].prefix_ == -1)) {
             Sprite &arrow = g_IFACE_MP_COMBO_ARROW_SPRITES[0];
@@ -1953,7 +1956,7 @@ Purpose: Paint the player rows: the panel and title frames, the centred
          row, colour and name rectangles handed to the spot list as type-2
          and type-5 icons. Ends by renaming the left flat button for the
          unconnected case.
-// ORIGINAL: 0x00480370 ?draw_player_names@NetWin@@QAEXXZ 0x00480370-0x004808F2 FILE
+// ORIGINAL: 0x00480370 ?draw_player_names@NetWin@@QAEXXZ 0x00480370-0x004808F2 FILE BYTE_EXACT
 // size      1410 bytes
 // prototype void (__thiscall ?draw_player_names@NetWin@@QAEXXZ)(NetWin* this)
 // callers   1   call targets   21
@@ -1968,15 +1971,17 @@ Status: Coverage transcription - unclaimed body
 void NetWin::draw_player_names() {
     spot_.kill_type(2);
     spot_.kill_type(5);
-    int pid_idx = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_);
+    // Both pid_2_idx arguments go through Net::local_player_id() and the
+    // title through label_get: the image loads ecx = &NetDaemonNet before
+    // the id and the label before ecx = &StringTable (31 -> 0 rows).
+    int pid_idx = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     Buffer::box_sprite(&setup_rects_[5],
                        &InterfaceBoxStyles[3]);
     RECT *title_rect = &setup_rects_[4];
     Buffer::box_sprite(title_rect, &InterfaceBoxStyles[6]);
 
     StringTemp[0] = 0;
-    strcat(StringTemp,
-           StringTable.get(Labels.strings_ptr[0x414 / 4]));
+    strcat(StringTemp, label_get(0x414 / 4));
     CharUpperA(StringTemp);
     Buffer::set_font(find_font(0xE, 1), 0, 0, 0);
     Buffer::set_text_color(0xE1, -1, 1, 1);
@@ -2027,7 +2032,7 @@ void NetWin::draw_player_names() {
 
         RECT field = setup_rects_[row + 6];
         if (NetWinSessionData.fields_.mode_ == 0 || NetWinSessionData.fields_.mode_ == 1) {
-            if (row + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_)) {
+            if (row + 1 == NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id())) {
                 Sprite &arrow = g_IFACE_MP_COMBO_ARROW_SPRITES[0];
                 arrow.draw(this, arrow.transparent_index(),
                            field.right - 0xA,

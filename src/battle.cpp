@@ -935,6 +935,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                             int combat_type) {
     int offense = 8;
     int defense = 8;
+    int i;
     battle_init();
     BOOL is_artillery = combat_type & 1;
     // Native non-artillery selection reads this row even for a negative attacker.
@@ -1294,7 +1295,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
             }
             if (Vehs[veh_id_def].faction_id && veh_id_atk >= 0
                 && is_proto_missile(Vehs[veh_id_atk].proto_id)) {
-                for (int i = 0; i < 25; i++) {
+                for (i = 0; i < 25; i++) {
                     int x_radius = wrap_map_x(x_def + RadiusOffsetX[i]);
                     int y_radius = y_def + RadiusOffsetY[i];
                     if (on_map(x_radius, y_radius)) {
@@ -1312,7 +1313,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
             if (!is_ocean(x_def, y_def)) {
                 int sensor_def = 0;
                 if (Vehs[veh_id_def].faction_id) {
-                    for (int i = 0; i < 25; i++) {
+                    for (i = 0; i < 25; i++) {
                         int x_radius = wrap_map_x(x_def + RadiusOffsetX[i]);
                         int y_radius = y_def + RadiusOffsetY[i];
                         if (on_map(x_radius, y_radius) && is_sensor(x_radius, y_radius)) {
@@ -2064,7 +2065,7 @@ int __cdecl boom(int x, int y, int flags) {
     return 1;
 }
 
-// ORIGINAL: 0x00505D80 ?battle_kill@@YAHHPAHPAHPAHHH@Z 0x00505D80-0x0050612A
+// ORIGINAL: 0x00505D80 ?battle_kill@@YAHHPAHPAHPAHHH@Z 0x00505D80-0x0050612A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6e78872480ef8b4a486516e322f23e9f8652665d:src/unrecovered/00505d80.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; preserve original extents and historical seed lessons. Ordinary owned literals have pinned content provenance, not exact original data-allocation claims."], "reason": "Recover complete destruction/artifact-capture lifetime behavior through real vehicles, prototypes, player counters and UI. Preserve native captured-vehicle state clear between active-count updates and live reads after callbacks."}
 // symbol    ?battle_kill@@YAHHPAH00HH@Z
 // TRIED: unit records are 0x34 bytes (0x952800 area); byte-offset casts on the declared g_* globals reproduce the (bVar1*0x20cc+sVar3)-style table indexing and the terrain-base indirection through g_0094a30c/g_0068faf0.
@@ -2086,15 +2087,13 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
             veh_lift(vehicle_id);
             const int captured_faction = Vehs[killer_id].faction_id;
             const int prototype_id = Vehs[vehicle_id].proto_id;
+            // Mac order: both active counters first, then the vehicle's fields.
+            PlayersData[faction_id].proto_id_active[prototype_id]--;
+            PlayersData[captured_faction].proto_id_active[prototype_id]++;
             Vehs[vehicle_id].dmg_incurred = 0;
             Vehs[vehicle_id].faction_id = static_cast<uint8_t>(captured_faction);
             Vehs[vehicle_id].order = 0;
-            // A pointer local: the image keeps its dead `lea` after the decrement (0x505F02).
-            uint8_t *active = &PlayersData[faction_id].proto_id_active[prototype_id];
-            --*active;
-            active = &PlayersData[captured_faction].proto_id_active[prototype_id];
             Vehs[vehicle_id].state &= 0xFCFFBDFFU;
-            ++*active;
             veh_drop(vehicle_id, Vehs[killer_id].x, Vehs[killer_id].y);
             veh_skip(vehicle_id);
             if (defender_count_out) {
@@ -2398,16 +2397,14 @@ static inline BOOL interceptor_ready(int veh_id, int faction_id, int x, int y) {
         && map_range(Vehs[veh_id].x, Vehs[veh_id].y, x, y) <= 2;
 }
 
+// Mac interceptor: health first, then the offense floor as one value
+// (`li r3,1` arm joining at the multiply); the image seeds 1 before the test.
 static inline int interceptor_score(int veh_id) {
-    int weight = 1;
     const int8_t offense = get_proto_offense_rating(Vehs[veh_id].proto_id);
-    if (offense >= 1) {
-        weight = offense;
-    }
-    return weight * veh_health(veh_id);
+    return veh_health(veh_id) * (offense < 1 ? 1 : offense);
 }
 
-// ORIGINAL: 0x00506650 ?interceptor@@YAHHHHH@Z 0x00506650-0x00506A53
+// ORIGINAL: 0x00506650 ?interceptor@@YAHHHHH@Z 0x00506650-0x00506A53 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:6e78872480ef8b4a486516e322f23e9f8652665d:src/unrecovered/00506650.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; preserve original extents and historical seed lessons. Ordinary owned literals have pinned content provenance, not exact original data-allocation claims."], "reason": "Recover full interception selection, tie-breaking, callback-bearing presentation and motion through genuine vehicles, rules, base lookup, Console and NetMsg owners."}
 // TRIED: local var/register order (early prologue push/xor order diverges at insn #5); structure and calls match Ghidra decompile faithfully
 int __cdecl interceptor(int faction_id, int opposing_faction,

@@ -89,7 +89,7 @@ PullDown::PullDown() {
 Purpose: Destroy a PullDown by releasing every item's text pair, resetting
          the trailing fields from their global defaults, and delegating to
          the GraphicWin destructor.
-// ORIGINAL: 0x005F88A0 ??1PullDown@@QAE@XZ 0x005F88A0-0x005F891B
+// ORIGINAL: 0x005F88A0 ??1PullDown@@QAE@XZ 0x005F88A0-0x005F891B BYTE_EXACT
 // symbol    ??1PullDown@@UAE@XZ
 // size      123 bytes
 // prototype void (__thiscall ??1PullDown@@QAE@XZ)(PullDown* this)
@@ -100,16 +100,24 @@ Purpose: Destroy a PullDown by releasing every item's text pair, resetting
 The compiler owns table staging and base teardown. Earlier destroy()-helper
 experiments are retained in Git; they do not describe this real destructor.
 */
+// Mac witness (__dt__8PullDownFv): each release tests the pointer twice
+// (`cmplwi; beq; beq`), an inline null-testing free inside the field test.
+// The inline's parameter is the register candidate that leaves edi unused
+// and gives `this` ebx in the image (14 -> 0 rows).
+static inline void free_if_set(void *memory) {
+    if (memory != 0) free(memory);
+}
+
 PullDown::~PullDown() {
     // Sixty-four items with two owned strings each, released directly
     // through items_'s own named fields.
     for (size_t index = 0; index < 64; ++index) {
         if (items_[index].text != nullptr) {
-            free(items_[index].text);
+            free_if_set(items_[index].text);
             items_[index].text = nullptr;
         }
         if (items_[index].right_text != nullptr) {
-            free(items_[index].right_text);
+            free_if_set(items_[index].right_text);
             items_[index].right_text = nullptr;
         }
     }
