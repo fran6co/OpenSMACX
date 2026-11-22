@@ -1135,7 +1135,7 @@ Purpose: Resolve width_ to the widest item string, measuring the mnemonically
          stripped text plus twice the two-space separator plus the right half.
          A null text re-measures the whole table; a named text measures only
          that one.
-// ORIGINAL: 0x005F9D30 ?compute_length@PullDown@@QAEHPAD@Z 0x005F9D30-0x005F9F34
+// ORIGINAL: 0x005F9D30 ?compute_length@PullDown@@QAEHPAD@Z 0x005F9D30-0x005F9F34 BYTE_EXACT
 // size      516 bytes
 // prototype int (__thiscall ?compute_length@PullDown@@QAEHPAD@Z)(PullDown* this, int8*)
 // callers   2   call targets   3
@@ -1160,7 +1160,8 @@ Purpose: Resolve width_ to the widest item string, measuring the mnemonically
 //          `this` in ebp for the whole body and never spills, so it is 18
 //          instructions short and the accumulator lands in ebx instead.
 // TRIED: `PullDownItem *item = &items_[i]` in the loop -> `items_[i].field`
-//          (the add_item lesson), 5/162 -> 9/162.
+//          (the add_item lesson), 5/162 -> 9/162. Round 22: one pointer
+//          stepped with the counter (`++i, ++item`) is fe-exact.
 // TRIED: hoisting `width_` into `const int current` before the width() calls
 //          in both arms, matching the image's `mov edi,[ebp+0xf24]` before the
 //          call rather than a folded `cmp [ebp+0xf24],eax` - moved the loop
@@ -1192,15 +1193,18 @@ int PullDown::compute_length(char *text) {
         }
     } else {
         width_ = 0;
-        for (int i = 0; i < 64; ++i) {
-            if (items_[i].text != nullptr) {
-                if (items_[i].right_text != nullptr) {
+        // One item pointer stepped beside the counter (Mac r27 += 0x14):
+        // `this` then loses the loop's register pressure and is spilled.
+        PullDownItem *item = items_;
+        for (int i = 0; i < 64; ++i, ++item) {
+            if (item->text != nullptr) {
+                if (item->right_text != nullptr) {
                     width_ = max(width_,
                                  2 * PullDownDefaultFont->width("  ")
-                                 + PullDownDefaultFont->width(items_[i].text)
-                                 + PullDownDefaultFont->width(items_[i].right_text));
+                                 + PullDownDefaultFont->width(item->text)
+                                 + PullDownDefaultFont->width(item->right_text));
                 } else {
-                    width_ = max(width_, PullDownDefaultFont->width(items_[i].text));
+                    width_ = max(width_, PullDownDefaultFont->width(item->text));
                 }
             }
         }

@@ -1211,7 +1211,7 @@ void DiploWin::draw_offers() {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004436C0 ?on_redraw@DiploWin@@QAEXXZ 0x004436C0-0x00443C25
+// ORIGINAL: 0x004436C0 ?on_redraw@DiploWin@@QAEXXZ 0x004436C0-0x00443C25 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original constructor444FC0 establishes GraphicWin+0, SubInterface+A14 and member construction order; secondary table66B5E0 gives nineteen callback slots and adjusted receivers.", "Redraw4436C0, status443C70 and painter443E50 inspected over declared original spans; source rectangle/control owners preserve native offsets. Palette colors reuse TextColourTable[80-2*item]/[81-2*item]. Localized title producer and full extents remain unknown.", "recovery/tasks/interface-contract-report-closure.json; root coordinator owns import and independent compilation; no current byte, structural or runtime acceptance is implied."], "reason": "Recover the genuine DiploWin GraphicWin/SubInterface owner with typed callbacks and automatic base/member lifetimes; retain independent seed history and restoration obligations."}
 // symbol ?on_redraw@DiploWin@@UAEXXZ
 void DiploWin::on_redraw() {
@@ -1282,7 +1282,10 @@ void DiploWin::on_redraw() {
   expand_rect(&area, -3, -3);
 
   StringTemp[0] = 0;
-  strcat(StringTemp, label_get(0x748 / 4));
+  // A named, written-out label: the image loads it before `mov ecx` and
+  // rotates the scratch registers of the label_get site after it.
+  title = StringTable.get(Labels.strings_ptr[0x748 / 4]);
+  strcat(StringTemp, title);
   space();
   space();
   say_open_paren();

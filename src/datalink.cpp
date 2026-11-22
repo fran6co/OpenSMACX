@@ -446,7 +446,7 @@ void Datalink::exec(unsigned int topic, int index) {
 
 
 
-// ORIGINAL: 0x00429300 ?init@Datalink@@QAEXXZ 0x00429300-0x0042A012;0x00653579-0x0065358E
+// ORIGINAL: 0x00429300 ?init@Datalink@@QAEXXZ 0x00429300-0x0042A012;0x00653579-0x0065358E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:datalink-initializer-owner", "Pinned429300..42A012 establishes18RECT rows, typed UI receivers and distinct box bounds/fonts;653579..65358E cleans the local Buffer.", "historical seed:src/unrecovered/00429300.cpp"], "reason": "Recover Datalink initialization through real UI members, panel geometry, renderer camera and local Buffer lifetime; native call arguments supersede the retained seed approximations. Original spans and historical findings are retained without a matching or runtime claim."}
 // TRIED: huge UI-construction initializer (fonts, rects, a 16-entry facility-button loop at self+0x2a3c stride 0xb4c, 3 more BaseButtons, 4 StringBoxes) mostly transcribed from Ghidra (reliable for the field writes) plus raw-disasm-derived `this` pointers for every dropped-this call (Buffer at self+0x444, Caviar at self+0x150c, per-Font self+offset table, ListBox/ Dialog at self+0xf628 through a virtual-base-offset chase). The two uncatalogued quaternion helpers (sub_627d00/sub_6280e0) and the two extra StringBox instances' rect math are best-effort approximations, not individually verified against raw bytes.
 void Datalink::init() {
@@ -669,7 +669,13 @@ void Datalink::init() {
 
     listBox_.init(&rect, static_cast<Heap *>(0));
     listBox_.field_8_ = 1;
-    listBox_.field_2C_ = 0;
+    // WORKAROUND(decl): the image reloads the ListBox vbptr for field_44_
+    // only after this store (0x00429BAA) and addresses the store from
+    // `this`, as through an inline ListBox setter of unknown name
+    // (FileWin::init, DipEdit::init). A member store lets VC6 hoist the
+    // vbptr load above it; a `ListBox *` store addresses it from edi.
+    uint32_t *const selection = &listBox_.field_2C_;
+    *selection = 0;
     listBox_.set_field_44(0);
     listBox_.field_B4_ = 0;
     listBox_.set_dialog_font(&font2_, 0, 0);
@@ -679,7 +685,10 @@ void Datalink::init() {
 
     for (i = 0; i < 16; ++i) {
         const RECT &row = topic_button_bounds_[i];
-        topic_buttons_[i].init(label_get(0xb20 / 4 + i), i,
+        // A named label written out: the image loads it before ecx is set
+        // (label_get or the call-argument form load it after).
+        LPSTR label = StringTable.get(Labels.strings_ptr[0xb20 / 4 + i]);
+        topic_buttons_[i].init(label, i,
                                row.left, row.top, row.right - row.left,
                                row.bottom - row.top,
                                static_cast<Win *>(&MainInterfaceGlobal), 0);
@@ -3036,7 +3045,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55647 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55649 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3227,7 +3236,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55719 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55721 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3236,10 +3245,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55720 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55722 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55721 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55722 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55723 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55724 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);

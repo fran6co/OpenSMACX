@@ -620,9 +620,14 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
             && !has_project(SP_CITIZENS_DEFENSE_FORCE, faction_id)) {
             return false; // Cumulative
         }
+        // Mac build: two statements (it compares facility_id with 11 twice);
+        // VC6 threads the decided second test, same bytes as the `||` form.
         if (facility_id == FAC_HOLOGRAM_THEATRE
-            && (!has_fac(FAC_RECREATION_COMMONS, base_id, queue_count) // not documented in manual
-                || has_project(SP_VIRTUAL_WORLD, faction_id))) {
+            && !has_fac(FAC_RECREATION_COMMONS, base_id, queue_count)) { // not documented in manual
+            return false;
+        }
+        if (facility_id == FAC_HOLOGRAM_THEATRE
+            && has_project(SP_VIRTUAL_WORLD, faction_id)) {
             return false; // Network Nodes replaces Theater
         }
         if (facility_id == FAC_HYBRID_FOREST

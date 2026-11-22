@@ -1743,7 +1743,7 @@ void NetWin::draw_custom_rules() {
             } else {
                 Buffer::set_text_color(0xE4, -1, 1, 1);
             }
-            Buffer::write_l(line, &rect, strlen(line));
+            Buffer::write_l(line, &rect);
         }
         rect.left -= 0x19;
         if (top == 7) {
@@ -2740,7 +2740,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57826 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57835 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2805,7 +2805,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57841 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57850 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2834,7 +2834,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57854 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57863 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2847,7 +2847,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57861 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57870 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2856,7 +2856,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57866 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57875 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2889,7 +2889,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57877 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57886 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
@@ -2918,7 +2918,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     memcpy(faction_records_copy_, faction_records_, record_size);
 }
 
-// ORIGINAL: 0x00482490 ?exec@NetWin@@QAEHXZ 0x00482490-0x00482D84
+// ORIGINAL: 0x00482490 ?exec@NetWin@@QAEHXZ 0x00482490-0x00482D84 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00482490.cpp; original identity and primary482490..482D84 span retained", "Pinned original 0x004824C2 pushes callback 0x00483820, count 7, stride 0x17C and the stack array at EBP-0xAB0 before calling 0x00402EE0; originally the helper calls the callback with each element as ECX. Current source uses a seven-element array of constructed payload wrappers; VC6 supplies its non-EH ??_H iterator and the wrapper constructor returns the receiver, matching the original 0x483820 ABI. 0x00483820 writes offsets 0, 1, 2, 3, 4 and 0x178, matching the constructed row payload. Global wire rows remain passive; this composition does not assert an original class hierarchy.", "recovery/tasks/netwin-owner-coverage.json; revisions1-3 authorize coupled ownership and consumer changes; no matching or runtime acceptance implied."], "reason": "Recover the complete lobby window lifecycle with typed setup rectangles, existing controls, stack-local lobby rows and real receiver-free callbacks."}
 // TRIED: full transcription treating `self` as `int *` (matches the original's word-indexed field layout exactly); vtable slot057 retyped to (int,int,int) in this file's VCall, verified against raw disasm; UnionRect/CharUpperA reached via the IAT slot pattern. Reaches MISMATCH #6 'xor' vs 'mov' (register allocation), not chased further given size (2292 bytes).
 // WORKAROUND(inline): the image calls the ??_H vector constructor iterator
@@ -2994,10 +2994,13 @@ int NetWin::exec() {
     // Native setup rectangle span [this+0xA14,this+0xD34): 50 RECTs.
     // Header proposal replaces its existing 200 dwords with setup_rects_[50]
     // and migrates existing field_A14_ painter access to setup_rects_[0].
-    RECT rect = Buffer::rect2_;
-    rect.left += 3;
-    rect.top += 3;
-    rect.right -= 3;
+    // WORKAROUND(decl): 0x482610..0x482620 forms &rect2_ in ecx and copies it
+    // to esi with the field_16C_ store between: the copy reads through a
+    // pointer (likely an inline Buffer rect accessor; name unknown).
+    const RECT *source = &this->rect2_;
+    RECT rect = *source;
+    // Mac build: left, right, top, bottom edge adjustments (expand_rect).
+    expand_rect(&rect, -3, -3);
     rect.bottom = rect.top + 0x1A;
     // 0x482622: the title rect's address is formed before the edges (edi)
     // and the scratch RECT keeps all four edges in its frame slots: a copy
@@ -3071,13 +3074,16 @@ int NetWin::exec() {
 
     // Existing EditBox members preserve the native field stores; window
     // flags belong to its actual Win base, not the separate CheckBox.
-    editBox_.add_window_flags(0x01000100);
+    // The image ORs [this+0x3978] in place (no &editBox_ register): a direct
+    // member store, not the add_window_flags setter. B14 goes through its
+    // setter like B1C/B20/B24 (store scheduled before show's vtable load).
+    editBox_.iFlags_ |= 0x01000100;
     editBox_.set_field_B1C(9);
     editBox_.field_B30_ = 0;
     editBox_.Buffer::set_text_color(0xE1, -1, 1, 1);
     editBox_.set_field_B20(0x41);
     editBox_.set_field_B24(0xE1);
-    editBox_.field_B14_ = 0x80;
+    editBox_.set_field_B14(0x80);
     editBox_.show(0);
 
     // Mac build (2000-05-03): one StringTable.get per arm; VC6 cross-jumps

@@ -11022,6 +11022,37 @@ Rules measured this round:
   spilled to its home, text_width's kept dead store (memory-resident, not
   volatile).
 
+### 4.0x Round 22 (2026-11-22)
+
+Exact: EditBox::on_key_down, Datalink::init, DiploWin::on_redraw,
+PullDown::compute_length, NetWin::exec.
+Rules measured this round:
+- **Strict "selected evidence unknown" with a masked BYTE_EXACT body**: look
+  for an unbound import (`__imp__X` with no RECOVERY_IMPORT marker); add
+  `// RECOVERY_IMPORT: v1 __imp__X@N DLL name:X` (EditBox::on_key_down,
+  MessageBeep). The earlier case was a past-the-end object (RECOVERY_OBJECT
+  extent, MapWin::click).
+- **A label loaded before `mov ecx, StringTable`** (ours sets ecx first): a
+  named written-out `LPSTR x = StringTable.get(Labels.strings_ptr[k]);`;
+  an existing LPSTR local can be reused (Datalink::init, DiploWin::on_redraw).
+- **Field-pointer alias barrier**: where a `ListBox *` stand-in addresses
+  the store from the member's register but the image addresses it from
+  `this`, use `T *const f = &member.field; *f = v;` (Datalink::init).
+- **Split a variable to fix a pointer-difference operand order**:
+  `&arr[v] - p` where v is also the result: separate position and result
+  (EditBox::on_key_down).
+- **A stack-homed `this` with a register-heavy loop**: one element pointer
+  stepped beside the counter (`T *p = arr; ...; ++i, ++p`), as the Mac
+  does; `&arr[i]` each iteration does not (PullDown::compute_length).
+- **An inline setter keeps `&member` in a register**; where the image folds
+  the offset (`or [this+off]`) the original wrote the field directly
+  (NetWin::exec `editBox_.iFlags_ |=`; Win::iFlags_ made public).
+- **A struct copy from a base member read through a separate pointer
+  register** (`lea ecx`, unrelated store, `mov esi,ecx`): copy through a
+  named `const T *source` (WORKAROUND(decl), NetWin::exec).
+- Mac per-arm `li r3,0; b exit` blocks are CodeWarrior tail duplication; a
+  repeated Mac compare of one constant is evidence of two statements.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

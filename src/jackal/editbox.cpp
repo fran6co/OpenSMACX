@@ -23,6 +23,7 @@
 
 // The original SDK import directory identifies this key-state dependency.
 // RECOVERY_IMPORT: v1 __imp__GetAsyncKeyState@4 USER32.dll name:GetAsyncKeyState
+// RECOVERY_IMPORT: v1 __imp__MessageBeep@4 USER32.dll name:MessageBeep
 
 // Keep the original out-of-line stop boundary here. Other timer owners rely
 // on the inline definition in time.h for their own cleanup chains.
@@ -396,7 +397,7 @@ int EditBox::on_key_click(int character, int) {
 // original Home/End, arrow, Backspace and Delete branches.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00615840 0x00615D74 0x00615D90 0x00615896
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00615840 0x00615D90 0x00615DEF 0x00615890
-// ORIGINAL: 0x00615840 ?on_key_down@EditBox@@QAEHH@Z 0x00615840-0x00615D73
+// ORIGINAL: 0x00615840 ?on_key_down@EditBox@@QAEHH@Z 0x00615840-0x00615D73 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00615840.cpp", "Pinned original EditBox table66A038 and direct call/branch evidence"], "reason": "EditBox owns this table override or its direct text helper: pinned primary table66A038 slots12,17,20,21,25,26,51,64 and original direct-call receivers establish ownership. Use existing Win slot signatures without changing their order; text_position returns the EAX index consumed by callers despite the catalogue void label."}
 // Deleted seed provenance: git:b5a8554e33a26faf238f51538994e24a254783a3:src/unrecovered/00615840.cpp
 // symbol    ?on_key_down@EditBox@@UAEHH@Z
@@ -438,8 +439,11 @@ int EditBox::on_key_down(int key) {
     }
     case 0x25:
     case 0x64: {
-        int delta = field_B44_;
-        if (!delta) {
+        // The cursor position and the step are separate variables: with one
+        // variable VC6 forms `text_ - p` first; 0x615A24 forms `pos - p`.
+        int pos = field_B44_;
+        int delta = pos;
+        if (!pos) {
             if (!(field_B38_ & 1)) {
                 field_B40_ = 0;
                 redraw();
@@ -452,12 +456,12 @@ int EditBox::on_key_down(int key) {
         if (!(flags & 2)) {
             delta = 1;
         } else {
-            char *p = &text_[delta - 1];
+            char *p = &text_[pos - 1];
             if (*p == ' ') {
                 delta = 1;
             } else {
                 while (p > text_ && *p != ' ') --p;
-                if (p) delta = &text_[delta] - p;
+                if (p) delta = &text_[pos] - p;
             }
         }
         field_B44_ -= delta;

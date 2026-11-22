@@ -442,8 +442,12 @@ class Win : public AutoSound {
  // `private` modelled a containment that the inheritance edge replaced.
  // Access to a member affects no offset and no emitted byte, so the layout
  // and every claim are untouched.
- protected:
+ // iFlags_ is public: NetWin::exec ORs flags into its editBox_ member
+ // directly (0x482A63..0x482A73, member offset folded, no member pointer),
+ // which an inline setter does not reproduce (it keeps &editBox_ in edi).
+ public:
   uint32_t iFlags_;         // 0x98, immediately after AutoSound's 0x98 bytes
+ protected:
   uint32_t iSomeFlag_;
   unsigned char *color_table_;     // +0xA0, single-destination remap table
   ColorTable *multi_color_tables_; // +0xA4, source/destination table rows
