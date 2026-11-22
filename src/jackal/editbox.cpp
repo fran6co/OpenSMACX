@@ -457,7 +457,7 @@ int EditBox::on_key_down(int key) {
                 delta = 1;
             } else {
                 while (p > text_ && *p != ' ') --p;
-                if (p) delta -= static_cast<int>(p - text_);
+                if (p) delta = &text_[delta] - p;
             }
         }
         field_B44_ -= delta;

@@ -1279,10 +1279,7 @@ void DiploWin::on_redraw() {
 
   area = rect_F4C_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
-  area.left += 3;
-  area.right -= 3;
-  area.top += 3;
-  area.bottom -= 3;
+  expand_rect(&area, -3, -3);
 
   StringTemp[0] = 0;
   strcat(StringTemp, label_get(0x748 / 4));

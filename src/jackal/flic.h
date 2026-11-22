@@ -134,10 +134,14 @@ class Flic {
   // init copies the 16-bit header dimensions here; fill and the decoders
   // consume them as the destination buffer's dimensions. Original accesses
   // are dword-wide; retain storage type without asserting original signedness.
+  // Public: ReportWin::draw_sat (0x0049FB00) reads them as plain members; the
+  // accessors' inline `this` adds an alias barrier the image does not have.
+public:
   // RECOVERY_MEMBER: v1 Flic decoded_width_ 0x59C 0x00629E50
   uint32_t decoded_width_;
   // RECOVERY_MEMBER: v1 Flic decoded_height_ 0x5A0 0x00629E50
   int decoded_height_;
+private:
   // MonuWin sets this palette-index offset. Decoders retain their original
   // per-format truncation and signed-byte behavior when applying it.
   uint32_t palette_offset_;

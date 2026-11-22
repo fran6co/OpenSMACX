@@ -10966,6 +10966,30 @@ Rules measured this round:
   shows label_get's load order** is compensating for an earlier scratch
   rotation: fix that first (ReportIF::draw_projects 0x4AA4F7).
 
+### 4.0v Round 20 (2026-11-22)
+
+No new exact. Near: ReportWin::draw_sat 25 -> 8, load_interface 18 -> 5,
+Datalink::init 19 -> 10, colortables_init 16 -> 14.
+Rules measured this round:
+- **An inline accessor on a member object is an alias barrier**
+  (`flic_.decoded_width()`): VC6 orders its load after nearby stores to
+  `this` and reloads it. Where the image hoists the load above those stores
+  and reuses it, the original read the field directly (flic.h fields made
+  public for draw_sat).
+- **Write the Mac's grouped store order, not the image's interleaving**:
+  VC6 schedules hoisted loads and stores back into the image's order itself
+  (load_interface).
+- **An `init(x, y, w, h, ...)` call that subtracts w and h between its first
+  pushes** takes per-call named `const` width/height locals computed before
+  the call (Datalink::init; one shared pair is worse).
+- **An inline that reuses loaded values in one host and re-reads after every
+  store in another** points to aliasing in the second host, not the header
+  (StringBox::add_fixup vs MessageWin::add_message).
+- The extern-declaration pad count does not move every Caviar function
+  (VOX_GetSceneBoundBox: 0-256 identical).
+- In wants_prototype both operand orders call `armor_val(proto_id)` first:
+  call order there is not set by operand order.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

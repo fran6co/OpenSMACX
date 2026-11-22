@@ -1139,10 +1139,10 @@ Sprite g_UNUSED_SPRITE_VAR83;  // 0x007ACC20
 // RECOVERY_OBJECT: v2 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90
 Sprite g_BASEWIN_SPRITES[27];
 
-// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69319 0x00455400
-// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69333 0x00455400
-// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69263 0x00454FC0
-// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69303 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69331 0x00455400
+// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69345 0x00455400
+// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69275 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69315 0x00454FC0
 // Equal filename contents retain separate original source-owned storage.
 // RECOVERY_OBJECT: v2 0x00685064 0x00685071 _InterfaceIconSheetName 0x004547E0
 static char InterfaceIconSheetName[] = "NEWICONS.PCX";
@@ -4042,7 +4042,7 @@ void __cdecl load_terrain() {
     unsigned char remap[256];
 
     TextureRasterKey = 9;
-    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68841 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68854 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
     g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
@@ -4133,7 +4133,7 @@ void __cdecl load_terrain() {
         }
     }
 
-    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68926 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68939 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
     sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
     remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
@@ -4167,7 +4167,7 @@ void __cdecl load_terrain() {
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
     g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
 
-    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68951 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68964 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
     sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
     sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
@@ -4197,7 +4197,7 @@ void __cdecl load_terrain() {
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
-    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68952 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68965 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
@@ -4414,7 +4414,7 @@ void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
-    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG69018 0x00453A70
+    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG69031 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
@@ -4531,7 +4531,7 @@ static const char FlagUnitSheet[] = "UNITS.PCX";
 static const char VehicleUnitSheet[] = "UNITS.PCX";
 
 void __cdecl load_flags() {
-    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69077 0x00453F70
+    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69090 0x00453F70
     Sprite source[7][2];
     Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
     sheet.load_pcx(FlagUnitSheet, 0, 10, 236);
@@ -4581,9 +4581,9 @@ void __cdecl load_flags() {
 // ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
-    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69101 0x00454270
-    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69119 0x00454270
-    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69126 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69114 0x00454270
+    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69132 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69139 0x00454270
     // These apparently unused objects are real original lifetimes: two array
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
@@ -4767,7 +4767,7 @@ void __cdecl load_icons() {
     buffer.load_pcx(IconWreckSheetName, 0, 10, 236);
     sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
 
-    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69210 0x004547E0
+    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69222 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
     sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
 
@@ -5187,27 +5187,17 @@ void __cdecl load_interface(int mode) {
     PushButtonDefaults[10] = 0;
     PushButtonDefaults[8] = 0;
     PushButtonDefaults[17] = 0;
+    // Mac witness order: the FlatButton defaults as one block, then the three
+    // constant metrics, then the sprite-derived ones (18 -> 5 fe rows).
     FlatButtonDefaultTopLeft[0] = &g_BASEWIN_SPRITES[18];
     FlatButtonDefaultTopLeft[1] = &g_BASEWIN_SPRITES[21];
     FlatButtonDefaultTopLeft[2] = &g_BASEWIN_SPRITES[24];
     FlatButtonDefaultTopTiles[0] = &g_BASEWIN_SPRITES[19];
-    FlatButtonDefaultTopRight[2] = &g_BASEWIN_SPRITES[26];
-    FlatButtonDefaultTopTiles[2] = &g_BASEWIN_SPRITES[25];
-
-    InterfaceAltCaptionHeight = g_UNUSED_SPRITE_VAR29.source_height() + g_UNUSED_SPRITE_VAR29.top_offset();
-    InterfaceAltBorderThickness = g_UNUSED_SPRITE_VAR27.source_width() + g_UNUSED_SPRITE_VAR27.left_offset();
-    InterfaceAltBottomBorderThickness = g_UNUSED_SPRITE_VAR30.height() - g_UNUSED_SPRITE_VAR30.top_offset();
-    InterfaceCaptionHeight = g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.source_height()
-        + g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.top_offset();
-    InterfaceBorderThickness = g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.source_width()
-        + g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.left_offset();
-    InterfaceBottomBorderThickness = g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.height()
-        - g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.top_offset();
-    InterfaceThirdCaptionHeight = g_UNUSED_SPRITE_VAR08.source_height() + g_UNUSED_SPRITE_VAR08.top_offset();
-    InterfaceThirdBottomBorderThickness = g_UNUSED_SPRITE_VAR04.height() - g_UNUSED_SPRITE_VAR04.top_offset();
-    FlatButtonDefaultTopRight[0] = &g_BASEWIN_SPRITES[20];
     FlatButtonDefaultTopTiles[1] = &g_BASEWIN_SPRITES[22];
+    FlatButtonDefaultTopTiles[2] = &g_BASEWIN_SPRITES[25];
+    FlatButtonDefaultTopRight[0] = &g_BASEWIN_SPRITES[20];
     FlatButtonDefaultTopRight[1] = &g_BASEWIN_SPRITES[23];
+    FlatButtonDefaultTopRight[2] = &g_BASEWIN_SPRITES[26];
     FlatButtonDefaultBottomLeft[0] = 0;
     FlatButtonDefaultBottomLeft[1] = 0;
     FlatButtonDefaultBottomLeft[2] = 0;
@@ -5229,7 +5219,18 @@ void __cdecl load_interface(int mode) {
     InterfaceDefaultMetric = 45;
     InterfaceTopLeftMetric = 10;
     InterfaceMidRightMetric = 10;
+    InterfaceAltCaptionHeight = g_UNUSED_SPRITE_VAR29.source_height() + g_UNUSED_SPRITE_VAR29.top_offset();
+    InterfaceAltBorderThickness = g_UNUSED_SPRITE_VAR27.source_width() + g_UNUSED_SPRITE_VAR27.left_offset();
+    InterfaceAltBottomBorderThickness = g_UNUSED_SPRITE_VAR30.height() - g_UNUSED_SPRITE_VAR30.top_offset();
+    InterfaceCaptionHeight = g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.source_height()
+        + g_IFACE_GENERAL_WINDOWS_TOP_MID_SPRITE.top_offset();
+    InterfaceBorderThickness = g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.source_width()
+        + g_IFACE_GENERAL_WINDOWS_MID_LEFT_SPRITE.left_offset();
+    InterfaceBottomBorderThickness = g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.height()
+        - g_IFACE_GENERAL_WINDOWS_BOT_MID_SPRITE.top_offset();
+    InterfaceThirdCaptionHeight = g_UNUSED_SPRITE_VAR08.source_height() + g_UNUSED_SPRITE_VAR08.top_offset();
     InterfaceFourthBorderThickness = g_UNUSED_SPRITE_VAR16.source_width() + g_UNUSED_SPRITE_VAR16.left_offset();
+    InterfaceThirdBottomBorderThickness = g_UNUSED_SPRITE_VAR04.height() - g_UNUSED_SPRITE_VAR04.top_offset();
     InterfaceFourthBottomBorderThickness = g_UNUSED_SPRITE_VAR13.height() - g_UNUSED_SPRITE_VAR13.top_offset();
     for (int window_id = 1; window_id < 8; ++window_id) {
         MapWin *window = MapWinTable[window_id];

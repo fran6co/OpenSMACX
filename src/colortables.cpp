@@ -333,6 +333,11 @@ void __cdecl colortables_init() {
     int i;
     int j;
     int regenerate;
+    // Mac witness: one tint, one HSV and one entry home serve both the body
+    // and the armor tint passes (function scope, not per-loop locals).
+    PALETTEENTRY tint;
+    HSV hsv;
+    PALETTEENTRY entry;
 
     int palette_changed = compare_palettes();
     if (palette_changed) {
@@ -521,13 +526,12 @@ make_territory:
     if (regenerate) {
         for (i = 0; i < 8; ++i) {
             const int body = body_colors[i];
-            PALETTEENTRY tint = g_PALETTE1.entries()[body];
-            HSV hsv;
+            tint = g_PALETTE1.entries()[body];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
                 const unsigned char *source = g_VBP_CAVIARDATA.record()->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
-                    PALETTEENTRY entry = g_PALETTE1.entries()[source[color]];
+                    entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));
@@ -548,13 +552,12 @@ make_territory:
 make_armor:
         for (i = 0; i < 4; ++i) {
             const int armor = armor_colors[i];
-            PALETTEENTRY tint = g_PALETTE1.entries()[armor];
-            HSV hsv;
+            tint = g_PALETTE1.entries()[armor];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
                 const unsigned char *source = g_VBP_CAVIARDATA.record()->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
-                    PALETTEENTRY entry = g_PALETTE1.entries()[source[color]];
+                    entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
                     entry.peGreen = (unsigned char)(int)((float)entry.peGreen * tint.peGreen * (1.0f / 255.0f));
                     entry.peBlue = (unsigned char)(int)((float)entry.peBlue * tint.peBlue * (1.0f / 255.0f));

@@ -725,14 +725,19 @@ void Datalink::init() {
 
     // [H] 0x00429E26/0x00429EC2/0x00429F65: each StringBox rect is a whole
     // copy of its source rect adjusted in place; the image loads bottom,
-    // top, right, left and adjusts bottom, right, top, left.
+    // top, right, left and adjusts bottom, right, top, left. Height and
+    // width are named values computed before the pushes (Mac: height, then
+    // width, then the call; the image subtracts both between the -1 and 0
+    // pushes).
     rect = interface_update_rect_;
     rect.left += 3;
     rect.right -= 3;
     rect.top += 3;
     rect.bottom -= 3;
-    blurb_box_.init(rect.left, rect.top, rect.right - rect.left,
-                    rect.bottom - rect.top,
+    const int h1 = rect.bottom - rect.top;
+    const int w1 = rect.right - rect.left;
+    blurb_box_.init(rect.left, rect.top, w1,
+                    h1,
                     static_cast<Win *>(&MainInterfaceGlobal), 0, -1);
     blurb_box_.Buffer::set_font(&auxiliary_font8_, 0, 0, 0);
     blurb_box_.Buffer::set_text_color(0x98, -1, 1, 1);
@@ -745,8 +750,10 @@ void Datalink::init() {
     rect.right -= 3;
     rect.top += 3;
     rect.bottom -= 3;
-    concept_box_.init(rect.left, rect.top, rect.right - rect.left,
-                      rect.bottom - rect.top,
+    const int h2 = rect.bottom - rect.top;
+    const int w2 = rect.right - rect.left;
+    concept_box_.init(rect.left, rect.top, w2,
+                      h2,
                       static_cast<Win *>(this), 0, -1);
     concept_box_.Buffer::set_font(&body_font_, 0, 0, &link_font_);
     concept_box_.Buffer::set_text_color(0x98, -1, 1, 1);
@@ -759,8 +766,10 @@ void Datalink::init() {
     rect.right -= 6;
     rect.top += 6;
     rect.bottom -= 6;
-    detail_box_.init(rect.left, rect.top, rect.right - rect.left,
-                     rect.bottom - rect.top,
+    const int h3 = rect.bottom - rect.top;
+    const int w3 = rect.right - rect.left;
+    detail_box_.init(rect.left, rect.top, w3,
+                     h3,
                      static_cast<Win *>(this), 0, -1);
     detail_box_.Buffer::set_font(&body_font_, 0, 0, &link_font_);
     detail_box_.Buffer::set_text_color(0x98, -1, 1, 1);
@@ -3027,7 +3036,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55641 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55647 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3218,7 +3227,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55713 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55719 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3227,10 +3236,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55714 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55720 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55715 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55716 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55721 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55722 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);
