@@ -120,6 +120,14 @@ static inline int base_build_budget_probe(int x) {
     return x;
 }
 
+// WORKAROUND(inline): a one-branch dead probe. The reconnaissance arm's single
+// `l_78 = 1` test (the Mac's form, which fixes that arm's layout) spends less
+// than the old nested ifs; a full probe is then one too many and is refused.
+static inline int base_build_budget_probe_small(int x) {
+    if (x == 0) x = 1;
+    return x;
+}
+
 // Complete base_build was moved here from its retired seed:
 // src/unrecovered/004f81a0.cpp. Its original findings remain below.
 // The independent base_change seed remains retained at
@@ -249,8 +257,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_1c = 1 << l_8;
 
     // AI priorities, or the governor's priorities for a human base under governor control.
-    if (((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-        && ((gov = BaseCurrent->governor) & 0x80000000)) != 0) {
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
+        && ((gov = BaseCurrent->governor) & 0x80000000)) {
         if (!(gov & 0xF200000) && BaseIDCurrentSelected >= 8) {
             if (PlayersData[l_8].region_base_plan[l_10] <= 2) {
                 gov |= 0x8000000;
@@ -280,7 +288,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_3c = l_58;
         l_40 = l_98;
         l_30 = l_60;
-        if ((l_a4 && l_58 && l_98 && l_60) != 0) {
+        if (l_a4 && l_58 && l_98 && l_60) {
             l_64 = l_3c = l_40 = l_30 = 0;
         }
     } else {
@@ -318,12 +326,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     for (int z_a_3c4 = 0; z_a_3c4 < 54; z_a_3c4++) {
         a_3c4[z_a_3c4] = 0;
     }
-    a_1dc[2] = 0;
-    a_1dc[0] = 0;
-    a_1dc[1] = 0;
     for (int z_a_76c = 0; z_a_76c < 54; z_a_76c++) {
         a_76c[z_a_76c] = 0;
     }
+    a_1dc[2] = 0;
+    a_1dc[0] = 0;
+    a_1dc[1] = 0;
     l_14c = 0;
     l_134 = 0;
     l_11c = 0;
@@ -377,8 +385,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_9c = base_id & 0x10;
         if (l_9c || (is_human(i) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
-                if ((Bases[j].faction_id_current == l_8
-                    && (Bases[j].faction_id_current == i || (Bases[j].visibility & (1 << i)))) != 0) {
+                if (Bases[j].faction_id_current == l_8
+                    && (Bases[j].faction_id_current == i || (Bases[j].visibility & (1 << i)))) {
                     l_f4 = 1;
                     break;
                 }
@@ -664,12 +672,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         int def;
         int t = stack_check(veh, 2, 2, l_8, -1);
         if (t >= 0 && l_c8 >= 0) {
-            def = min(l_c8, t);  // the image takes the result and its l_c8 arm in different registers
-            if (def && l_5c) {
-                def++;
-            }
+            def = t > l_c8 ? l_c8 : t;
         } else {
             def = 0;
+        }
+        if (def && l_5c) {
+            def++;
         }
         if (PlayersData[l_8].region_base_plan[l_10] == 2
             || PlayersData[l_8].region_base_plan[l_10] == 8) {
@@ -701,7 +709,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (def < l_f0) {
             // The image loads the production item once, before the l_5c test.
             int prod = Bases[base_id].queue_production_id[0];
-            if (!(!l_5c && l_f0 != l_c8)) {
+            if (l_5c || l_f0 == l_c8) {
                 if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_f0) {
                     continue;
                 }
@@ -823,12 +831,12 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         int t = stack_check(l_4c, 2, 2, l_8, -1);
         if (t >= 0 && l_c8 >= 0) {
             l_88 = (t > l_c8) ? l_c8 : t;  // one store: the image computes it in a register
-            if (l_88 && l_5c) {
-                l_88++;
-            }
         } else {
             l_88 = 0;
         }
+    }
+    if (l_88 && l_5c) {
+        l_88++;
     }
     if ((BaseCurrent->state & 0x4000000) && PlayersData[l_8].region_base_plan[l_10] > 2) {
         l_88++;
@@ -1041,7 +1049,10 @@ L_4f9e89:
                     lim = 1;
                 }
             }
-            int extra = (l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x400)) ? a_594[l_2c * 3] : 0;
+            int extra = 0;
+            if (l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x400)) {
+                extra = a_594[l_2c * 3];
+            }
             l_18 = (a_f6c[l_14]
                     + range(a_176c[l_14] + a_3c4[l_2c * 3] + a_4bc[l_2c * 3], 0, lim)
                     + extra + 1) / 2;
@@ -1095,6 +1106,8 @@ L_4f9e89:
         base_build_budget_probe(0);  // WORKAROUND(inline)
         base_build_budget_probe(1);  // WORKAROUND(inline)
         base_build_budget_probe(2);  // WORKAROUND(inline)
+        base_build_budget_probe_small(0);  // WORKAROUND(inline)
+        base_build_budget_probe_small(0);  // WORKAROUND(inline)
         base_build_budget_probe(0);  // WORKAROUND(inline)
         l_18 = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
@@ -1211,11 +1224,7 @@ L_4f9e89:
         l_48 = has_abil(l_14, 0x40000);
         if (!l_28 && (l_e4 || !l_48)) {
             int lim;
-            if (l_64 || l_c) {
-                if (l_c == 2) {
-                    l_78 = 1;
-                }
-            } else if (a_176c[l_14] || a_f6c[l_14]) {
+            if ((!l_64 && !l_c && (a_176c[l_14] || a_f6c[l_14])) || l_c == 2) {
                 l_78 = 1;
             }
             if (l_c == 7) {
@@ -1238,20 +1247,16 @@ L_4f9e89:
             w *= 16;
         } else if (l_48 && !l_e4) {
             w *= 32;
-            if (BaseCurrent->eco_damage) {
-                if (l_c != 2) {
-                    w /= 2;
-                    if (l_c > 2) {
-                        w /= 2;
-                    }
-                }
-            } else if (l_c > 2) {
+            if (BaseCurrent->eco_damage && l_c != 2) {
+                w /= 2;
+            }
+            if (l_c > 2) {
                 w /= 2;
             }
         } else {
             w = ((!l_28 && !l_64 && PlayersData[l_8].best_armor_value >= 2) ? 0x80 : 0x20) * w;
         }
-        if ((l_30 && PlayersData[l_8].best_armor_value < 2 && !l_38) != 0) {
+        if (l_30 && PlayersData[l_8].best_armor_value < 2 && !l_38) {
             w /= 2;
         }
         goto L_4fc68f;
@@ -1529,9 +1534,9 @@ L_4fb650:
                 || BaseCurrent->nutrient_surplus < 1)) {
             w *= 2;
         } else if (l_c > 2 && !(BaseCurrent->state & 0x1000000)) {
-            if ((!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) || l_c != 7
+            if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) || l_c != 7
                 || PlayersData[l_8].current_num_bases < GameDataStateStorage.fields_.base_current_count_ / 5
-                || PlayersData[l_8].current_num_bases < 10) != 0) {
+                || PlayersData[l_8].current_num_bases < 10) {
                 if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                     && (BaseCurrent->governor & 0x80000000)) {
                     if (l_64) {
@@ -1990,7 +1995,7 @@ L_4fc68f:
                 w = w * 2 / 3;
                 l_80 = 1;
             }
-        } else if ((l_2c <= 1 && wv > l_a0 + ((l_c == 7 && l_f4) ? 0 : 1)) != 0) {
+        } else if (l_2c <= 1 && wv > l_a0 + ((l_c == 7 && l_f4) ? 0 : 1)) {
                 l_80 = 1;
             }
         if (sp > a_1ec[Chassis[VehPrototypes[l_14].chassis_id].triad]) {
@@ -2035,7 +2040,7 @@ L_4fc68f:
             if (PlayersData[l_8].unk_28 - 1 < lim) {
                 lim = PlayersData[l_8].unk_28 - 1;
             }
-            if ((l_e0 >= lim && BaseCurrent->queue_production_id[0] > -70 && !l_124) != 0) {
+            if (l_e0 >= lim && BaseCurrent->queue_production_id[0] > -70 && !l_124) {
                 if (l_ec < 2) {
                     w /= 2;
                 }
@@ -2110,29 +2115,23 @@ L_4fc68f:
     // Defense needs (prio capped by the need), or the cost of supporting one more unit.
     // if (l_28) { ... } else { L_4fce99 (chunk 3) } ; join at L_4fcf6d (chunk 3)
     if (l_28) {
-    if (l_2c != 2) {
-        if (l_2c != 3) {
-            // One test chain in the image (0x4fcc96): plan 0 needs the ability and the
-            // base flag, plan 1 the guard condition, any other plan passes.
-            if (l_2c == 0
-                    ? (has_abil(l_14, 0x8000) && (BaseCurrent->state & 0x200000))
-                    : (l_2c != 1
-                       || ((l_28 == 3
-                            || (l_5c + l_c8 >= l_f0
-                                && PlayersData[l_8].region_total_offensive_vehs[l_10] >= guard_check(l_8, l_10)))
-                           && (!l_c || l_c == 7) && l_5c + l_c8 >= l_f0))) {
-                if (l_28 == 3
-                    && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                        || (BaseCurrent->governor & 0x1000))) {
-                    l_78 = 1;
-                }
-                goto L_4fcf6d;
-            }
-        } else {
-            if (PlayersData[l_8].best_armor_value > 1 && l_28 < 3) {
-                w *= 2;
-            }
+    // Mac witness: one test chain; plan 0 needs the ability and the base flag,
+    // plan 1 the guard condition, then the plan-3 armor test is a separate if.
+    if (l_2c != 2 && l_2c != 3
+        && (l_2c != 0 || (has_abil(l_14, 0x8000) && (BaseCurrent->state & 0x200000)))
+        && (l_2c != 1 || l_28 == 3
+            || (l_5c + l_c8 >= l_f0
+                && PlayersData[l_8].region_total_offensive_vehs[l_10] >= guard_check(l_8, l_10)))
+        && (l_2c != 1 || ((!l_c || l_c == 7) && l_5c + l_c8 >= l_f0))) {
+        if (l_28 == 3
+            && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
+                || (BaseCurrent->governor & 0x1000))) {
+            l_78 = 1;
         }
+        goto L_4fcf6d;
+    }
+    if (l_2c == 3 && PlayersData[l_8].best_armor_value > 1 && l_28 < 3) {
+        w *= 2;
     }
     if (!l_5c && l_c8 < l_f0 && VehPrototypes[l_14].plan > 1) {
         w *= 2;
@@ -2171,12 +2170,14 @@ L_4fc68f:
         } else if (support <= -4) {
             free_units = 0;
             extra = 2;
+        } else if (support <= -3) {
+            free_units = 0;
+            extra = 1;
+        } else if (support == -2) {
+            free_units = 1;
+            extra = 1;
         } else {
-            if (support <= -3) {
-                free_units = 0;
-            } else {
-                free_units = (support == -2) ? 1 : support + 2;
-            }
+            free_units = support + 2;
             extra = 1;
         }
         if (BaseCurrentForcesSupported >= free_units) {
@@ -2370,13 +2371,7 @@ L_4fcf70:
         }
     }
     l_18 *= w;
-    if (!(!l_78)) {
-        l_90 = 0;
-        if ((a_130[1] < 90000 && l_2c != 9 && l_2c != 8) || !VehPrototypes[l_14].plan
-            || l_2c == 4 || l_2c == 6) {
-            goto L_4fd8f6;
-        }
-    } else {
+    if (!l_78) {
         int s = l_18;
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
             // Governor permission the unit's plan needs (jump table 0x500018).
@@ -2436,6 +2431,12 @@ L_4fcf70:
                 a_114[0] = s;
                 a_130[0] = l_14;
             }
+        }
+    } else {
+        l_90 = 0;
+        if ((a_130[1] < 90000 && l_2c != 9 && l_2c != 8) || !VehPrototypes[l_14].plan
+            || l_2c == 4 || l_2c == 6) {
+            goto L_4fd8f6;
         }
     }
     if (l_18 <= a_114[(l_90 != 0) + 1]) {
@@ -2761,8 +2762,8 @@ L_4fd912:
             value = (mor - 1) / 2 + value / 2;
             l_14 = l_70;
         }
-        if ((l_3c
-            || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x4000))) != 0) {
+        if (l_3c
+            || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x4000))) {
             goto L_4fef0c;  // shared `bonus = 1` (chunk 4)
         }
     }
@@ -2891,12 +2892,7 @@ L_4fd912:
                 value /= 3;
             }
         }
-        // Image: merged into chunk 4's identical tail at 0x4feef7 (spelled the same).
-        if (!l_30 || l_c != 7) {
-            goto L_4fe410;
-        }
-        bonus = 1;
-        break;
+        goto L_4feef7;  // chunk 4's identical tail at 0x4feef7
 
     case FAC_AEROSPACE_COMPLEX: {
         l_24 = 0x10800;
@@ -3229,7 +3225,7 @@ L_4ff11f:
         if (l_3c) {
             l_108 = 2;
         }
-        if ((base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) != 0) {
+        if (base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) {
             if (l_c == 8) {
                 weight = 0xAA;
             }
@@ -3542,11 +3538,10 @@ L_4ffea4:
             }
         }
     }
-    base_id = a_130[0];
     if (out_score) {
         *out_score = a_114[0];
     }
-    return base_id;
+    return a_130[0];
 }
 
 // Clear the first character without disturbing the reusable buffer storage.

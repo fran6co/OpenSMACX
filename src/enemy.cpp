@@ -4335,7 +4335,11 @@ int __cdecl enemy_move(int veh_id) {
             }
         }
         if (Vehs[veh_id].state & 0x200) {
-            goto L_56c9bf; // image jumps to 0x56c9c2, one register reload past it
+            // Mac: the clear is written out here (cross-jumped into
+            // L_56c9bf's block past its reload, image 0x56BBC5 -> 0x56C9C2).
+            Vehs[veh_id].order = ORDER_NONE;
+            Vehs[veh_id].state &= ~0x200;
+            return 0;
         }
     }
     if (zoc_owner > 1 && assault
@@ -4792,10 +4796,16 @@ L_56cf7a:
                     if (!has_fac(FAC_NETWORK_NODE, base_id, 0)) {
                         sc += 1000;
                     }
-                    if ((Bases[base_id].state & 0x400)
-                        || stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 0xC, -1, -1)
-                           > (x == Bases[base_id].x && y == Bases[base_id].y)) {
+                    // Mac: `sc += 2000` per arm; the image calls stack_check
+                    // before it tests the base square (named result).
+                    if (Bases[base_id].state & 0x400) {
                         sc += 2000;
+                    } else {
+                        int stack_count
+                            = stack_check(veh_at(Bases[base_id].x, Bases[base_id].y), 2, 0xC, -1, -1);
+                        if (stack_count > (x == Bases[base_id].x && y == Bases[base_id].y)) {
+                            sc += 2000;
+                        }
                     }
                 }
                 if (sc < best_score) {
@@ -6383,15 +6393,17 @@ L_571982:
                 if (r != region &&
                     (PlayersData[faction_id].region_base_plan[r] == plan ||
                      (plan <= 2 && PlayersData[faction_id].region_base_plan[r] <= 2))) {
-                    // Image places both exits out of line at 0x5721de/0x5721fa.
-                    if (!remote_own) {
+                    // Mac if/else; the image places both exits out of line
+                    // at 0x5721de/0x5721fa.
+                    if (remote_own) {
+                        if (!NetDaemonNet.add_lock(0, Bases[base_id].x, Bases[base_id].y)) {
+                            message_veh(0x2410, veh_id, base_id, 0);
+                            NetDaemonNet.await_exec(1);
+                            return 1;
+                        }
+                    } else {
                         log_say("Enemy doing GATE", veh_id, base_id, 0);
                         action_gate(veh_id, base_id);
-                        return 1;
-                    }
-                    if (!NetDaemonNet.add_lock(0, Bases[base_id].x, Bases[base_id].y)) {
-                        message_veh(0x2410, veh_id, base_id, 0);
-                        NetDaemonNet.await_exec(1);
                         return 1;
                     }
                 }

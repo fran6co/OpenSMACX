@@ -3262,7 +3262,7 @@ L_50835D:
 
         // 0x508A29: kill the units the bombardment left without HP
         for (int k = stack_fix(veh_at(target_x, target_y)); k >= 0; ) {   // esi
-            if (veh_health(k) < 1) {   // 0x508A81 calls range
+            if (veh_health(k) <= 0) {   // 0x508A81 calls range; `test; jg` is `<= 0`
                 stack_veh(k, 2);
                 stack_kill(k);
                 k = stack_fix(veh_at(target_x, target_y));

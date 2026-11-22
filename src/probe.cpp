@@ -371,9 +371,10 @@ static inline DWORD probe_time() { return timeGetTime(); }
 // (0x005A2F2B, 0x005A2FBE) and then calls parse_set, get_name,
 // BasePop::item and BasePop::exec in the accomplice loop (0x005A302B..
 // 0x005A30A4) and NetMsg::pop(label, pcx) at six later sites (L1506-1551);
-// ours expanded all of them. Three branchy expansions right after the first
-// item spend what the original spent there (named calls 59 -> 52); the
-// original's spend is not identified. With them the first amphibious test's
+// ours expanded all of them. Two branchy expansions right after the first
+// item spend what the original spent there (named calls 59 -> 52; a third
+// is refused and called, 2026-11-22); the original's spend is not
+// identified. With them the first amphibious test's
 // is_human stand-in measured identical to HUMAN_BIT and was retired.
 static inline int probe_frame_budget_probe(int x) {
     if (x == 0) x = 1;
@@ -1340,11 +1341,11 @@ L_5a2dcd:
         if (!is_human(faction)) {
             if (morale_veh(veh_id, 1, 0) >= 5 && !diff_modifier && !is_human(faction_tgt)) {
                 for (mode = 1; mode < MaxPlayerNum; mode++) {
-                    if ((mode != faction && mode != faction_tgt
+                    if (mode != faction && mode != faction_tgt
                         && is_human(mode) && is_alive(mode)
                         && mode == GameDataStateStorage.fields_.ranking_faction_id_unk1_
                         && !(has_treaty(faction_tgt, mode, 0x10))
-                        && (has_treaty(faction_tgt, mode, 8))) != 0) {
+                        && (has_treaty(faction_tgt, mode, 8))) {
                         break;
                     }
                 }
@@ -1366,7 +1367,6 @@ L_5a2dcd:
                     popup.item(StringTemp, 0);
                     probe_frame_budget_probe(0);  // WORKAROUND(inline)
                     probe_frame_budget_probe(1);  // WORKAROUND(inline)
-                    probe_frame_budget_probe(2);  // WORKAROUND(inline)
                     text_get();
                     mode = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {
@@ -1448,6 +1448,10 @@ L_5a2dcd:
     }
 
     // ---- 5a329d: action dispatch (chunk D supplies the final -1 arm) ----
+    // Independent `if (action == N)` statements, not an else-if chain: the
+    // Mac tests each value after the previous arm (an arm's exit branches to
+    // the next test), and VC6 threads the decided tests into the image's
+    // per-arm `jmp` exits (each NetMsg::pop tail keeps its own copy).
     if (action == 1) {
         PlayersData[faction_tgt].stolen_data_count[faction]++;
         if (tech_id < 0) {
@@ -1471,7 +1475,8 @@ L_5a2dcd:
             tech_achieved(faction, tech_id, faction_tgt, 0);
         }
         Bases[base_id].state |= 0x40;
-    } else if (action == 2) {
+    }
+    if (action == 2) {
         if (sabotage_id == 99) {
             NetMsgPrimary.pop("VIRUSABORT", NULL);
             return 1;
@@ -1526,7 +1531,8 @@ L_5a2dcd:
         }
         TutWinBaseWindow.check_base(base_id);
         draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
-    } else if (action == 3) {
+    }
+    if (action == 3) {
         int energy = steal_energy(base_id);
         morale = morale_veh(veh_id, 1, 0) * energy / 6;
         energy = range(morale + (int)rnd(energy - morale, "PROBEENERGY") / 2, 0,
@@ -1551,7 +1557,8 @@ L_5a2dcd:
             NetMsgPrimary.pop(energy ? "TOOKENERGY" : "TOOKNOENERGY",
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
-    } else if (action == 4) {
+    }
+    if (action == 4) {
         // image: max(assim, pop*10/4) computed first (pushed as the 3rd arg)
         int limit = Bases[base_id].population_size * 10 / 4;
         if (Bases[base_id].assimilation_turns_left > limit) {
@@ -1585,7 +1592,8 @@ L_5a2dcd:
                 }
             }
         }
-    } else if (action == 5) {
+    }
+    if (action == 5) {
         int stolen = rnd(PlayersData[faction_tgt].tech_accumulated, "PROBEASSASSIN");
         PlayersData[faction_tgt].tech_accumulated -= stolen;
         if (faction == ConsoleGlobal.faction_id_ || faction_tgt == ConsoleGlobal.faction_id_) {
@@ -1594,7 +1602,8 @@ L_5a2dcd:
             parse_says(1, get_adjective(faction_tgt), -1, -1);
             NetMsgPrimary.pop("ASSASSINATED", is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
-    } else if (action == 8) {
+    }
+    if (action == 8) {
         if (HUMAN_BIT(faction) && faction == ConsoleGlobal.faction_id_) {
             parse_says(1, get_adjective(faction_tgt), -1, -1);
             popup.start("FREEWHO", 0x40);
@@ -1666,7 +1675,8 @@ L_5a2dcd:
             PlayersData[faction].global_reputation++;
             PlayersData[local_64].global_reputation++;
         }
-    } else if (action == 7) {
+    }
+    if (action == 7) {
         atrocity(faction, faction_tgt, 1, 0);
         if (flag20_count < 1) {
             flag20_count++;
@@ -1725,7 +1735,8 @@ L_5a2dcd:
             }
             popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", NULL);
         }
-    } else if (action == -1) {  // L_5a4101
+    }
+    if (action == -1) {  // L_5a4101
         PlayersData[faction_tgt].proto_id_active[Vehs[veh_id_tgt].proto_id]--;
         if (Vehs[veh_id_tgt].proto_id > 0x40) {
             int proto_id = Vehs[veh_id_tgt].proto_id;

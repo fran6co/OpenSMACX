@@ -471,7 +471,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             continue;
         }
         if ((unk1 & 0x40) && faction_id > 0 && cur_cost > 1) {
-            if (altitude_at(x_cur, y_cur) < ALT_BIT_SHORE_LINE) {
+            if (is_ocean(x_cur, y_cur)) {
                 zoc = 0;
             } else {
                 zoc = zoc_path(x_cur, y_cur, faction_id);

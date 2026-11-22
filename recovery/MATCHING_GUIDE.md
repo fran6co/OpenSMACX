@@ -10776,6 +10776,52 @@ in edi; ListBox::on_key_down `old_top + row_count` stores (frame drops);
 editBox_.iFlags_ direct `|=` (Win::iFlags_ is protected); set_ai's
 read-back (image loads the byte once into cl).
 
+### 4.0p Round 15 (2026-11-22): the giants
+
+Six workers, one or two giants each, first divergence downward. No function
+became exact; every giant moved down a rung or lost large row counts:
+enemy_move 4282 -> 3965, base_build 3603 -> 2995 (jseq hunks 45 -> 15),
+spot_all 1630 -> 1426 (calls rung fixed), communicate 1423 -> 1242, probe
+854 -> 697 (calls rung fixed), order_veh EH rung fixed (pad window drifted
+24-26 -> 27-29), gen_terrain_poly jcc now equal (507), draw_map 213 -> 208.
+
+Behaviour corrected against the image (communicate): 0x555893 `jne` sends
+a treaty/truce straight to the bully path (the vendetta, F7E4 and 0x2000
+gates apply only without one); 0x556E2F `jne` gives the +2 late-offer bonus
+to the Gaians, not to everyone else.
+
+Rules:
+- **Greedy `(...) != 0` value forms block loop rotation** in giants too:
+  removing nine took base_build 3603 -> 3160 with calls unchanged.
+- **A Mac dispatch with a value test after every arm** is independent
+  `if (x == K)` statements; VC6 threads the decided tests and each arm keeps
+  its own exit jmp (probe's NetMsg::pop tails 17 -> 23/23).
+- **Per-site inline decisions monotone in source order** are pinned with
+  empty free inline sites (`static inline void pad() {}`) right after the
+  last site that must refuse (spot_all), finer than a forced-call twin.
+- **Pad windows in ceiling-bound giants drift with header changes**:
+  re-sweep before other work. A one-branch dead probe gives finer /Ob2
+  steps than the three-way one (base_build).
+- **Mac-form conditions that remove nesting free /Ob2 budget** and can
+  expand a later call site: re-check the call multiset after every edit.
+- **Image keeps the later copy of a duplicate tail**: `goto` the later label.
+- **Mac per-arm adds beside a call-vs-`&&` compare**: if/else with a named
+  call result (VC6 otherwise evaluates the `&&` first).
+- **A literal `?:` argument with per-arm pushes and one call** is per-arm
+  calls cross-jumped (says, X_pops). A switch case threaded past a range
+  test can be the Mac's duplicated cases.
+- **A local index variable lets VC6 strength-reduce subscripts to
+  pointers**; `[i*3 + j]` at each use keeps a counter plus lea.
+- **An image test kept after a call that ours threads** means the variable
+  lives in memory (shared or address-taken home); volatile is a stand-in.
+- `!(a || b) || !c` is the Mac's `if (a||b) { if (!c) X; } else X;`.
+
+Open leads: enemy_move return blocks A/B (34 vs 33 tails); enemy_strategy
+frame +4 (`sites` uint8_t spill; global register plan); battle_fight's Mac
+goto-free GOODIDEA/BADIDEA (blocked by faction_id cached in esi);
+base_build `bonus` in ebx and a_130[0] in esi; diplomacy_check's extra CSE
+slot (`other*0x59c`); gen_terrain_poly's radius-scan wrap store join.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

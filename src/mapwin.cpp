@@ -1895,10 +1895,16 @@ void MapWin::draw_map(int draw_type) {
             // 46A693..46A6D7: the flat flag is a named local (spilled to
             // [ebp-0x14]); the first wrap lays its flat arm out first
             // (je to the wrap code), the second tests the flag with jne.
+            // Both wraps are statement ifs (the image stores x1 per arm).
             const int flat = MapIsFlat & 1;
-            const int x1 = flat ? left
-                : left < 0 ? left + (int)MapLongitudeBounds
-                : left >= (int)MapLongitudeBounds ? left - (int)MapLongitudeBounds : left;
+            int x1 = left;
+            if (!flat) {
+                if (left < 0) {
+                    x1 = left + MapLongitudeBounds;
+                } else if (left >= (int)MapLongitudeBounds) {
+                    x1 = left - MapLongitudeBounds;
+                }
+            }
             int x2 = right;
             if (!flat) {
                 if (right < 0) {
@@ -3471,6 +3477,12 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     int local_14;
     uint32_t local_48b;
     int local_30b;
+    // WORKAROUND(volatile): the image keeps the a6 & 0x20 flag in memory
+    // ([ebp-0x2c], shared with the radius scan's has_fac mask) and re-tests it
+    // after the road pass (0x465DA9) and between the two improvement blocks
+    // (0x465F14); a plain local is threaded past both tests. The original's
+    // reason for the memory home (an address-taken variable?) is unknown.
+    volatile int road_pass;
     uint32_t local_34b;
     Random local_rand;
     // Not zeroed at entry: the image's only entry store is result's.
@@ -3835,25 +3847,22 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     // of the shared diamond.
     for (tri = 0; tri < 4; ++tri) {
         for (int corner = 0; corner < 3; ++corner) {
-            const int vertex = tri * 3 + corner;
-            if ((int)local_8c >= 3) {
-                if (window != 0) {
-                    land_vertices[vertex].y -=
-                        window->get_alt(a7, a8, LandCornerId[vertex]);
-                }
-                // 0x464115 re-tests the window after get_alt.
-                if (window != 0) {
-                    if (local_1c != 0) {
-                        triangle_light[corner] =
-                            window->get_point_light(a7, a8, LandCornerId[vertex]);
-                    } else {
-                        triangle_light[corner] = UnworkedCornerLight;
-                    }
+            if ((int)local_8c >= 3 && window != 0) {
+                land_vertices[tri * 3 + corner].y -=
+                    window->get_alt(a7, a8, LandCornerId[tri * 3 + corner]);
+            }
+            // 0x464115 re-tests the window after get_alt (Mac: two ifs).
+            if ((int)local_8c < 3) {
+                triangle_light[corner] = tri;
+            } else if (window != 0) {
+                if (local_1c != 0) {
+                    triangle_light[corner] =
+                        window->get_point_light(a7, a8, LandCornerId[tri * 3 + corner]);
                 } else {
-                    triangle_light[corner] = 0;
+                    triangle_light[corner] = UnworkedCornerLight;
                 }
             } else {
-                triangle_light[corner] = tri;
+                triangle_light[corner] = 0;
             }
         }
         MapCornerScratch[tri] = land_vertices[tri * 3 + 1];
@@ -4519,8 +4528,8 @@ LAB_00465605:;
     // THE BASE/ROAD/MAGTUBE PASS (sites 18-20 and the sensor-array
     // highlight): base_at's visibility first, then the eight neighbours'
     // road bits pick the edge receivers.
-    local_30b = a6 & 0x20;
-    if (local_30b != 0) {
+    road_pass = a6 & 0x20;
+    if (road_pass != 0) {
         local_88 = base_at(a7, a8);
         if (local_88 >= 0 && a4 >= 0 &&
             Bases[local_88].faction_id_current != a4 &&
@@ -4608,7 +4617,7 @@ LAB_00465605:;
             }
         }
     }
-    if ((local_30b != 0 && (local_24 & 0x8000) != 0 && -8 < a3) ||
+    if ((road_pass != 0 && (local_24 & 0x8000) != 0 && -8 < a3) ||
         (a6 & 0x1000) != 0) {
         crop_diff = crop_yield(territory_faction, 0xffffffff, a7, a8, 0);
     }
@@ -4638,8 +4647,8 @@ LAB_00465605:;
     }
     // THE IMPROVEMENT SPRITES (sites 25-35), each gated by its tile flag;
     // receivers are the g_TER1_* band in flag order. Two blocks: the image
-    // re-tests local_30b at 0x465F14.
-    if (local_30b != 0) {
+    // re-tests the flag at 0x465F14.
+    if (road_pass != 0) {
         if ((local_24 & 0x800) != 0 && -8 < a3 && local_18 == 0) {
             g_TER1_BUNKER_SPRITE.draw(
                 buffer, a9, a10);
@@ -4655,7 +4664,7 @@ LAB_00465605:;
                 a9, a10, ShadowColorTable);
         }
     }
-    if (local_30b != 0) {
+    if (road_pass != 0) {
         // 0x465F29: the farm flag is kept ([ebp+0x14]) for the enricher
         // overlay test at 0x46610C.
         local_9c = local_24 & 0x8000;
@@ -5064,37 +5073,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62566 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62569 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62568 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62571 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62570 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62573 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62572 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62575 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62574 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62577 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62576 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62579 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62578 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62581 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5872,11 +5881,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62923 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62926 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62942 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62945 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {

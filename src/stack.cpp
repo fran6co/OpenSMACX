@@ -450,29 +450,22 @@ MEASURED inline int __cdecl veh_can_leave_stack(int veh_id) {
 
 
 
-// WORKAROUND(noinline): spot_stack as spot_all expands it at its first three
-// sites, where the image keeps spot_tile a real call (0x5B6E6E, 0x5B6FF5,
-// 0x5B730F) and inlines veh_top; the later sites inline spot_tile instead.
-// MEASURED 2026-11-19 (par-1), plain spot_stack at all three sites: spot_tile then
-// expands at every spot_stack site (synch_bit 12, veh_top 6 calls). Nesting
-// spot_tile's dirty-tile test into 3-4 ifs (exact out of line) or adding
-// 3-5 dead 4-if probes refuses it at S2/S3/S5 as in the image, but never
-// gives the image's S6 (0x5B74B9: spot_tile expanded, veh_top called):
-// ours always refuses S6 before S3, the reverse of guide 2.8 rule 4, so it
-// is not caller budget alone. K/B spellings, on_map for the raw bounds test
-// and veh_can_leave_stack plain were neutral or worse. Kept.
-inline void __cdecl spot_stack_tile_call(int veh_id, int faction_id) {
-    void (__cdecl *const tile_fn)(int, int, int) = spot_tile;
-    if (veh_id >= 0 && on_map(Vehs[veh_id].x, Vehs[veh_id].y)) {
-        tile_fn(Vehs[veh_id].x, Vehs[veh_id].y, faction_id);
-    }
-    for (int id = veh_top(veh_id); id >= 0; id = Vehs[id].next_veh_id_stack) {
-        Vehs[id].visibility |= (uint8_t)(1 << faction_id);
-        if (faction_id) {
-            Vehs[id].flags &= ~(VFLAG_LURKER | VFLAG_INVISIBLE);
-        }
-    }
-}
+// WORKAROUND(inline): free later /Ob2 sites for spot_all (empty bodies, no
+// code). spot_all's spot_stack and spot_base expansions take equal shares of
+// what is left (MATCHING_GUIDE 2.8 rule 8), and the image's decisions are
+// monotone in source order: S1-S3 call spot_tile and expand veh_top, the two
+// first spot_base copies call their spot_tile's on_map, S4-S5 expand
+// spot_tile and call veh_top, S6-S7 call on_map and expand veh_top, the
+// last copies expand everything. Plain spot_stack calls give that sequence
+// (named call multiset equal to the image) with 18 of these sites after the
+// base arm's spot_stack (0x5B737F; 14..20 work), exactly 3 after the second
+// loop's spot_stack(stack_id) (0x5B8403), and 2..5 dead caller-size blocks
+// (spot_all_size_pad, 3 used) before the presentation tail; they stand for
+// sites and statements of the original that ours lacks. Before round 15
+// S1-S3 were forced through a function-pointer spot_tile twin and three
+// on_map sites stayed expanded.
+static inline void spot_all_pad() {}
+static int spot_all_size_pad; // WORKAROUND(inline): never stored, see above.
 
 
 // Transcribed from the image in its block order (2026-11-12): the faction's
@@ -683,7 +676,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     for (int v = veh_top(veh_id); v >= 0; v = Vehs[v].next_veh_id_stack) {
         int owner = Vehs[v].faction_id;
         if (owner != faction_id) {
-            spot_stack_tile_call(v, owner);
+            spot_stack(v, owner);
         }
     }
     // spot_all first contact loop, image 0x5B6EE2 (i = 0) .. 0x5B7CEC (inc/test).
@@ -712,7 +705,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 && base_who(x, y) < 0) {
                 // 0x5B6FC2: spot_stack inlined (spot_tile call 0x5B5700, veh_top inlined;
                 // the `if (faction_id)` guard folded away because sensor_faction > 0)
-                spot_stack_tile_call(veh_id, sensor_faction);
+                spot_stack(veh_id, sensor_faction);
                 // 0x5B7056
                 if (!(PlayersData[faction_id].diplo_treaties[sensor_faction] & 7) && toggle) {
                     if (triad == TRIAD_LAND) {
@@ -733,12 +726,11 @@ void __cdecl spot_all(int veh_id, int toggle) {
             // 0x5B70FD
             if (triad != TRIAD_AIR
                 || !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {
-                // ? 0x5B7134: two copies of the or-body (0x5B7162, 0x5B716E) => if/else, not one ||
-                if (low_terrain || leave) {
-                    if (!(PlayersData[faction_id].diplo_treaties[Bases[v_30].faction_id_current] & 8)) {
-                        encounter_mask |= 1 << Bases[v_30].faction_id_current;
-                    }
-                } else {
+                // One condition (Mac: low_terrain || leave tests the treaty, else straight to
+                // the shared body); the image's two or-body copies (0x5B7162, 0x5B716E) are
+                // VC6's tail copy of it, the if/else spelling laid the else arm first.
+                if (!(low_terrain || leave)
+                    || !(PlayersData[faction_id].diplo_treaties[Bases[v_30].faction_id_current] & 8)) {
                     encounter_mask |= 1 << Bases[v_30].faction_id_current;
                 }
             }
@@ -758,8 +750,12 @@ void __cdecl spot_all(int veh_id, int toggle) {
             if (!leave
                 || !(PlayersData[faction_id].diplo_treaties[Bases[v_30].faction_id_current] & 8)) {
                 // 0x5B72CE: spot_stack inlined (spot_tile call, veh_top inlined)
-                spot_stack_tile_call(veh_id, Bases[v_30].faction_id_current);
+                spot_stack(veh_id, Bases[v_30].faction_id_current);
             }
+            // WORKAROUND(inline): see spot_all_pad.
+            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
+            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
+            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
             // 0x5B737F
             if (triad == TRIAD_LAND
                 && !(PlayersData[Bases[v_30].faction_id_current].diplo_treaties[faction_id] & 7)
@@ -944,6 +940,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 }
             }
         }
+        spot_all_pad(); spot_all_pad(); spot_all_pad(); // WORKAROUND(inline): see spot_all_pad.
         // 5B8403: a deep-radar stack sees the moving unit.
         if (stack_id >= 0 && !leave
             && has_abil(Vehs[stack_id].proto_id, ABL_DEEP_RADAR)
@@ -994,6 +991,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
     }
 
+    // WORKAROUND(inline): caller size, see spot_all_pad.
+    if (0) { spot_all_size_pad = 0; } if (0) { spot_all_size_pad = 1; } if (0) { spot_all_size_pad = 2; }
     if (GameDataStateStorage.fields_.turn_current_num_) {
         draw_radius(x0, y0, faction_id == ConsoleGlobal.faction_id_ ? radius_tier : 0, 2);
         if (faction_id == ConsoleGlobal.faction_id_ && radius_tier) {
