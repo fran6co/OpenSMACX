@@ -140,18 +140,10 @@ char InvertEntries[8][32];
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
-        int count = text_item_number();
-        int i = 0;
-        InvertEntryCount = count;
-        if (count > 0) {
-            char *dest = InvertEntries[0];
-            do {
-                text_get();
-                strcpy(dest, TextBufferGetPtr);
-                count = InvertEntryCount;
-                i++;
-                dest += 0x20;
-            } while (i < count);
+        InvertEntryCount = text_item_number();
+        for (int i = 0; i < InvertEntryCount; i++) {
+            text_get();
+            strcpy(InvertEntries[i], TextBufferGetPtr);
         }
         text_close();
     }
@@ -992,12 +984,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62724 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62721 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62728 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62725 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1025,12 +1017,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62739 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62736 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62743 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62740 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1041,7 +1033,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62751 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62748 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1422,16 +1414,13 @@ void BaseWin::draw_flash(int redraw_mode) {
     style.corner3_ = 0;
     area = queue_help_rect_;
     MainInterfaceGlobal.box_sprite(&area, &style);
-    style.corner0_ = 0;
-    style.edge0_ = 0;
     area = queue_outer_rect_;
-    style.corner1_ = 0;
-    area.left -= 5;
-    area.top -= 5;
-    area.right += 5;
-    area.bottom += 5;
+    expand_rect(&area, 5, 5);
     area.top += 10;
     area.right -= 10;
+    style.corner0_ = 0;
+    style.edge0_ = 0;
+    style.corner1_ = 0;
     MainInterfaceGlobal.box_sprite(&area, &style);
     UnionRect(&area, &flash_rect_a_, &flash_rect_b_);
     area.left -= 3;
@@ -4898,7 +4887,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64303 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64300 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
