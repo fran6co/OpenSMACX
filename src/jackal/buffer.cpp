@@ -3872,7 +3872,7 @@ int Buffer::write_cent_l(LPSTR text, int x_coord, int y_coord, int width,
 /*
 Purpose: Draw at most `len` characters of a string centred both horizontally
          and vertically inside a rectangle.
-// ORIGINAL: 0x005DD130 ?write_cent_l@Buffer@@QAEHPADPAURECT@@H@Z 0x005DD130-0x005DD24A
+// ORIGINAL: 0x005DD130 ?write_cent_l@Buffer@@QAEHPADPAURECT@@H@Z 0x005DD130-0x005DD24A BYTE_EXACT
 // TRIED: close in shape and count (109 compiled against the image's
 //            106) but low `agreeing` - the remainder is a consistent
 //            ebx/ebp/edi/ecx register permutation through the whole body,
@@ -3951,9 +3951,10 @@ int Buffer::write_cent_l(LPSTR text, RECT *rect, int len) {
     if (len == 0) {
         return 0;
     }
-    // THE WHOLE STRING, not the clamped count: a fresh strlen, as in the image.
-    const int drawn = text_width(text, static_cast<int>(strlen(text)));
-    const int x_coord = area.left + (area.right - drawn - area.left) / 2;
+    // THE WHOLE STRING, not the clamped count: the one-argument text_width
+    // (the Mac expands its null test; VC6 folds it after the guard above),
+    // called inside the expression, not through a named width.
+    const int x_coord = area.left + (area.right - text_width(text) - area.left) / 2;
     // text_height() re-tests font1_ and rebinds FontDefault (0x005DD1F6).
     const int y_coord = area.top + (area.bottom - text_height() - area.top) / 2;
     return write_multi_font_raw_l(text, x_coord, y_coord, len);
@@ -5094,11 +5095,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44372 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44370 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44374 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44372 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44376 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44374 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7452,11 +7453,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45210 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45208 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45212 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45210 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45214 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45212 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

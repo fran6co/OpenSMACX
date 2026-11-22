@@ -496,8 +496,10 @@ void __cdecl alt_set(int x, int y, int altitude) {
             }
         }
     }
-    map_loc(x, y)->climate = static_cast<uint8_t>((map_loc(x, y)->climate & 0x1F) |
-                                                  (altitude << 5));
+    // Mac 2000-05-03: clear the altitude bits, then or the new value in.
+    Map *tile = map_loc(x, y);
+    tile->climate &= 0x1F;
+    tile->climate |= altitude << 5;
     WorldClimateWorldWin.field_239BC_ |= 4;
 }
 // Semantic owner for shared altitude operations: current world-generation

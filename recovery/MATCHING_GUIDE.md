@@ -10285,6 +10285,28 @@ Rules:
   lanes) have returned each other's results; run --src screens one at a time
   or confirm a gain with a lone rerun (strict measure is unaffected).
 
+### 4.0k Round 11 (2026-11-22): saturation
+
+Exact and recorded: Buffer::write_cent_l(char *, RECT *, int) 0x005DD130
+(the Mac's extra null test marks the one-argument text_width(LPSTR)
+overload; call it inside the expression, no named width local). Cut:
+alt_set 80 -> 78 (the Mac's two-statement climate update);
+Console::editor_natural access order (cursor_history_y_ before _x_).
+Two of four workers kept nothing: the remaining functions of at most 600
+fe rows are register/slot ties (rows that vanish with register names
+masked), teardown /Ob2 budget sites, or block placement driven by register
+state at joins. Further rounds of the 4.0d-4.0j statement-order rules
+yield about one function per 35 targets.
+Rules:
+- An extra Mac null test around a call the image folds marks a convenience
+  overload (text_width(LPSTR)), not the written-out two-argument form.
+- Naming the first call result of `f(a) < f(b)` fixes VC6's call order but
+  gives the local a callee-saved register; the original used an unnamed
+  temporary ordered by something else (wants_prototype, open).
+- sub_5cd560's fill loops are compiler output (the fourth loop's register
+  plan differs once chroma is dead), not __asm: the packed word lives in ebx
+  with 16-bit partial writes; the C spelling is open.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

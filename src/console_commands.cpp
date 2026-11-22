@@ -6661,8 +6661,9 @@ void Console::editor_natural(int place) {
         return;
     }
 
-    int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    // The image loads the cursor's y (0x4E15FB) before its x.
     int y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+    int x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
     if (place != 0) {
         switch (selected) {
         case 0: world_crater(x, y); break;
