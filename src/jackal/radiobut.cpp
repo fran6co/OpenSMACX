@@ -30,6 +30,7 @@
 #include "stdafx.h"
 #include "radiobutton.h"
 #include "win.h"  // WinCallbackWindow
+#include "rectangle_operations.h"
 
 
 // The constructor loads these rebindable pointer cells, not sprite contents.
@@ -462,11 +463,7 @@ void RadioButton::draw_item(int position, int state) {
                                     Dialog::item_list_.current_flags());
 
     RECT area;
-    area.left = x;
-    area.top = y;
-    area.right = Dialog::field_64_ + x;
-    const int bottom = item_height + y;
-    area.bottom = bottom;
+    set_rectangle_dimensions(&area, x, y, Dialog::field_64_, item_height);
 
     if (parent->on_dialog_item_back_draw(
             static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
@@ -518,15 +515,8 @@ void RadioButton::draw_item(int position, int state) {
 
     if (Dialog::field_B8_ != static_cast<uint32_t>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
-        const int width = area.right - area.left;
-        area.left = 0;
-        area.top = 0;
-        area.right = width;
-        area.bottom = item_height;
-        area.left = Dialog::field_34_;
-        area.top = y;
-        area.right = Dialog::field_34_ + width;
-        area.bottom = bottom;
+        set_rectangle_dimensions(&area, 0, 0, area.right - area.left, item_height);
+        offset_rect(&area, Dialog::field_34_, y);
         Buffer::dotted_box(&area, Dialog::field_B8_);
     }
 }
@@ -895,4 +885,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42632 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42651 0x0060E4D0

@@ -3313,17 +3313,15 @@ void ReportWin::draw_ops() {
     RECT upper;                                                  // [ebp-0x94]
     set_rect(&upper, energy_panel_rect_.left, energy_panel_rect_.top,
         energy_panel_rect_.right, energy_panel_rect_.top + field_E268_ + 34);
-    // Mac witness: title and lower are built from upper, icon from lower
-    // and the two cell fields.
-    RECT title = {upper.left + 3, upper.top + 3,                             // [ebp-0x6c]
-        upper.right - 3, upper.top + field_E268_ + 9};
-    RECT lower = {upper.left, upper.bottom + 2,                              // [ebp-0x84]
-        upper.right, energy_panel_rect_.bottom};
+    // Mac witness (+0x74..+0x13c): title and lower go through set_rect and
+    // icon through set_rectangle_dimensions (the last argument is read
+    // first in each); text is four plain edge stores.
+    RECT title;                                                              // [ebp-0x6c]
+    set_rect(&title, upper.left + 3, upper.top + 3, upper.right - 3, upper.top + field_E268_ + 9);
+    RECT lower;                                                              // [ebp-0x84]
+    set_rect(&lower, upper.left, upper.bottom + 2, upper.right, energy_panel_rect_.bottom);
     RECT icon;                                                               // [ebp-0x34]
-    icon.left = lower.left + 3;
-    icon.top = lower.top + 3;
-    icon.right = icon.left + field_59A0_;
-    icon.bottom = icon.top + field_59A4_;
+    set_rectangle_dimensions(&icon, lower.left + 3, lower.top + 3, field_59A0_, field_59A4_);
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
         lower.right - 3, icon.bottom};
     Buffer::box_sprite(&upper, &InterfaceBoxStyles[0]);
@@ -3425,12 +3423,10 @@ void ReportWin::draw_ops() {
             icon.top += pitch;
             icon.bottom += pitch;
         }
-        // UNSURE: the image computes right as
-        //   ((text.right - text.left) - icon.left) + icon.right + 3 + icon.left
-        // (sub, sub, lea [edx+edi+3], add). Alternative width spelling:
-        //   rect_width(&text) + rect_width(&icon) + 3.
+        // Mac witness (+0x634): width = rect_width(&text) + (rect_width(&icon) + 3);
+        // VC6 emits every grouping of this sum identically.
         set_rectangle_dimensions(&report_work_rect_, icon.left, text.top,
-            text.right - text.left - icon.left + icon.right + 3, text.bottom - text.top);
+            rect_width(&text) + (rect_width(&icon) + 3), text.bottom - text.top);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0x400, 0, &report_work_rect_);
         spot_.add(ReportIfGlobal.sort_entries_[list_index].base_id + 0xC00, 0, &icon);
         if (selected_bases_[ReportIfGlobal.sort_entries_[list_index].base_id / 32] & (1 << (ReportIfGlobal.sort_entries_[list_index].base_id % 32))) {
@@ -3740,9 +3736,16 @@ void ReportWin::draw_projects() {
             }
             for (;;) {
                 if (mode < 2) {
-                    if ((mode == 0 && Bases[base_id].faction_id_current != viewer)
-                        || (mode != 0 && Bases[base_id].faction_id_current == viewer)
-                        || Bases[base_id].queue_production_id[0] != -facility) {
+                    if (mode == 0) {
+                        if (Bases[base_id].faction_id_current != viewer) {
+                            if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
+                            continue;
+                        }
+                    } else if (Bases[base_id].faction_id_current == viewer) {
+                        if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
+                        continue;
+                    }
+                    if (Bases[base_id].queue_production_id[0] != -facility) {
                         if (++base_id >= GameDataStateStorage.fields_.base_current_count_) goto next_project;
                         continue;
                     }
@@ -3771,10 +3774,10 @@ void ReportWin::draw_projects() {
                     g_SECRET_PROJECT_ICON_SPRITES[project].draw_mono(this,
                         rect1_.left + 2, rect1_.top + 1, mandate_color(1),
                         field_59A4_ - 2, g_SECRET_PROJECT_ICON_SPRITES[0].height());
-                    rect1_.top += 5;
                     rect1_.left += (field_59A4_ - 2)
                         * g_SECRET_PROJECT_ICON_SPRITES[0].width()
                         / g_SECRET_PROJECT_ICON_SPRITES[0].height() + 7;
+                    rect1_.top += 5;
                     if (mode == 2) base_id = GameDataStateStorage.fields_.secret_project_.project_base[project];
                     // A destroyed project (-2) reads Bases[-2] as the image does.
                     Buffer::set_text_color(ChatItemIdTable[Bases[base_id].faction_id_current], -1, 1, 1);
@@ -3787,9 +3790,13 @@ void ReportWin::draw_projects() {
                     rect1_.top += field_E268_;
                     StringTemp[0] = 0;
                     if (mode == 2) strcat(StringTemp, "[");
+                    // The image tests the negated-facility induction slot
+                    // (`cmp [ebp-0x18], -0x66`, 0x0049F124); the Mac tests
+                    // project == 32. The negated form keeps the project
+                    // counter's weight, and so the frame slot map, as the image.
                     if (Bases[base_id].faction_id_current == viewer
                         || spying(Bases[base_id].faction_id_current)
-                        || facility == 102 || mode == 2) {
+                        || -facility == -FAC_ASCENT_TO_TRANSCENDENCE || mode == 2) {
                         say_base(StringTemp, base_id);
                     } else {
                         parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
@@ -3803,7 +3810,7 @@ void ReportWin::draw_projects() {
                     if (mode < 2) {
                         Buffer::set_text_color(0xF9, -1, 1, 1);
                         Buffer::set_text_color3(0xF9, -1, 1, 1);
-                        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x6BC / 4]));
+                        strcat(StringTemp, label_get(0x6BC / 4));
                     } else {
                         parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
                                   Players[Bases[base_id].faction_id_current].is_noun_plural);
@@ -3960,9 +3967,11 @@ void ReportWin::draw_sat() {
     float phase_y[16];
     field_59A0_ = 576;
     field_59A4_ = 210;
-    rect1_.left = (energy_panel_rect_.left + energy_panel_rect_.right - 576) / 2;
-    rect1_.top = (energy_panel_rect_.top + energy_panel_rect_.bottom - 210) / 2 + 20;
-    set_rectangle_dimensions(&satellite_rect_, rect1_.left, rect1_.top, 576, 210);
+    // Mac witness (draw_sat__9ReportWinFv +0x790): the extents are read back
+    // from the two fields; VC6 propagates the stored constants.
+    rect1_.left = (energy_panel_rect_.left + energy_panel_rect_.right - field_59A0_) / 2;
+    rect1_.top = (energy_panel_rect_.top + energy_panel_rect_.bottom - field_59A4_) / 2 + 20;
+    set_rectangle_dimensions(&satellite_rect_, rect1_.left, rect1_.top, field_59A0_, field_59A4_);
     flic_.init(this, "satellite.flc", 0, 0, 0);
     field_E2A8_ = (satellite_rect_.right + satellite_rect_.left) / 2;
     field_E2AC_ = (satellite_rect_.bottom + satellite_rect_.top) / 2;
@@ -5955,9 +5964,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63316 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63331 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63342 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63321 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63336 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63347 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6209,27 +6218,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63457 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63458 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63459 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63468 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63469 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63472 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63481 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63482 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63485 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63513 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63514 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63515 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63518 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63519 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63520 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63523 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63524 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63525 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63528 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63462 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63463 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63464 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63473 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63474 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63477 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63486 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63487 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63490 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63518 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63519 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63520 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63523 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63524 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63525 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63533 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63534 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63535 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

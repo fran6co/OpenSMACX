@@ -971,7 +971,7 @@ int PullDown::on_key_click(int key_input, int key) {
   }
 }
 
-// ORIGINAL: 0x005F98B0 ?on_redraw@PullDown@@QAEXXZ 0x005F98B0-0x005F9CFF
+// ORIGINAL: 0x005F98B0 ?on_redraw@PullDown@@QAEXXZ 0x005F98B0-0x005F9CFF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:pulldown-flatbutton-renderer-and-sprite-ownership", "historical seed:src/recovered/units/005f98b0.cpp", "Pinned original005F98B0; full native instructions, current class and producer/consumer closure."], "reason": "Recover the complete redraw in its genuine virtual C++ owner using real source-owned members, callbacks, sprites and Buffer operations; pointer configuration is borrowed, not owned."}
 // symbol    ?on_redraw@PullDown@@UAEXXZ
 void PullDown::on_redraw() {
@@ -1004,13 +1004,17 @@ void PullDown::on_redraw() {
   // The width is taken before the line-height call (0x005F99BD..0x005F99C7);
   // every store into the row rectangle comes after it (0x005F99DA on), and
   // the inset's top store at 0x005F99B5 survives because of that call.
+  // The row rectangle follows the Mac build's sequence: a zero-based
+  // width x line-height rectangle, the horizontal inset, then the offset
+  // down by the border.
   int width = rect.right - rect.left;
   int line_height = text_line_height();
   rect.left = 0;
-  rect.top = PullDownBorderPadding;
+  rect.top = 0;
   rect.right = width;
-  rect.bottom = PullDownBorderPadding + line_height;
+  rect.bottom = line_height;
   expand_rect(&rect, -(PullDownTextPadding + PullDownBorderPadding), 0);
+  offset_rect(&rect, 0, PullDownBorderPadding);
 
   for (int index = 0; index < item_count_; ++index) {
     uint32_t flags = items_[index].flags;
@@ -1035,13 +1039,13 @@ void PullDown::on_redraw() {
         int line_width = pixel_width() - 2 * PullDownBorderPadding;
         int line_color = PullDownDefaultDisabledTextColor;
         int line_y = text_line_height() / 2 + rect.top;
-        hline(PullDownBorderPadding, PullDownBorderPadding + line_width,
-              line_y, line_color);
+        int x1 = PullDownBorderPadding;
+        hline(x1, x1 + line_width, line_y, line_color);
         line_width = pixel_width() - 2 * PullDownBorderPadding;
         line_color = PullDownDefaultSelectedTextShadow;
         line_y = text_line_height() / 2 + rect.top + 1;
-        hline(PullDownBorderPadding, PullDownBorderPadding + line_width,
-              line_y, line_color);
+        x1 = PullDownBorderPadding;
+        hline(x1, x1 + line_width, line_y, line_color);
       } else {
         // Four separate set_text_color calls: the image pushes 1, 1, -1
         // ahead of each flag test, pushes the colour in each arm and
@@ -1232,13 +1236,13 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
   // border + text padding (neg eax at 0x005F9F8B), then copied per row.
   const int width = pixel_width();
   const int height = text_line_height();
-  int top = PullDownBorderPadding;
   RECT base;
   base.left = 0;
-  base.top = top;
+  base.top = 0;
   base.right = width;
-  base.bottom = top + height;
+  base.bottom = height;
   expand_rect(&base, -(PullDownTextPadding + PullDownBorderPadding), 0);
+  offset_rect(&base, 0, PullDownBorderPadding);
   RECT row;
   uint32_t flags;
 

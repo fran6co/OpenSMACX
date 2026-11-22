@@ -360,10 +360,10 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         expand_rect(&title_rect, -4, -2);
         Buffer::write_cent_l(token, &title_rect);
         --row_count_;
-        expand_rect(&title_rect, 4, 0);
+        expand_rect(&title_rect, 4, 2);
+        title_rect.top = 0;
         title_rect.bottom = buffer2_.pixel_height();
-        title_rect.top = buffer2_.pixel_height() + 0x14;
-        title_rect.bottom += title_rect.top;
+        offset_rect(&title_rect, 0, buffer2_.pixel_height() + 0x14);
     }
 
     for (int spot_row = 0; spot_row < row_count_; ++spot_row) {

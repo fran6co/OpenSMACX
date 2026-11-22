@@ -3154,23 +3154,21 @@ void Win::on_paint(RECT *area) {
         if (source == nullptr) {
             FillRect(hdc, area, brush);
         } else {
-            width = source->dib_.bmiHeader.biWidth;
             frame = outer_rect_;
-            x = (frame.right - frame.left - width) / 2;
+            width = source->dib_.bmiHeader.biWidth;
             // `biHeight` is stored negative for a top-down DIB.
             height = -source->dib_.bmiHeader.biHeight;
+            x = (frame.right - frame.left - width) / 2;
             y = (frame.bottom - frame.top - height) / 2;
 
             if (field_130_ == 0) {
                 // Tile the whole area, wrapping the origin into the first
                 // tile; `abs` really is called (0x00644F3A).
-                x = x > 0 ? width - abs(x) % width : -x;
-                y = y > 0 ? height - abs(y) % height : -y;
-                y = -y;
-                x = -x;
-                for (int py = y; py < area->bottom; py += height) {
-                    for (int px = x; px < area->right; px += width) {
-                        source->copy_to_window(this, 0, 0, px, py,
+                int sx = -(x > 0 ? width - abs(x) % width : -x);
+                int sy = -(y > 0 ? height - abs(y) % height : -y);
+                for (y = sy; y < area->bottom; y += height) {
+                    for (x = sx; x < area->right; x += width) {
+                        source->copy_to_window(this, 0, 0, x, y,
                             source->pixel_width(),
                             source->pixel_height());
                     }
@@ -4436,21 +4434,14 @@ void Win::add_child(Win* child) {
         return;
     }
     if (child->iFlags_ & 0x2000000) {
-        int count = child_count_;
-        children_[count] = child;
-        child_count_ = child_count_ + 1;
-        return;
+        children_[child_count_] = child;
+    } else {
+        for (int i = child_count_; i > 0; i--) {
+            children_[i] = children_[i - 1];
+        }
+        children_[0] = child;
     }
-    int count = child_count_;
-    if (count > 0) {
-        Win **slot = &children_[count];
-        do {
-            *slot = *(slot - 1);
-            --slot;
-        } while (--count);
-    }
-    children_[0] = child;
-    child_count_ = child_count_ + 1;
+    child_count_++;
 }
 
 // ===== homed from src/recovered/units/005f50e0.cpp =====
@@ -5479,7 +5470,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50558 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50556 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9299,7 +9290,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51965 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51963 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

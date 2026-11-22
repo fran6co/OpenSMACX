@@ -10103,6 +10103,42 @@ Mac's `while (*p)` loop gives the image's body but moves `this` to ebx);
 save_game / tech_achieved (destructor sequences point at popup.h); Win::init
 (the expanded add_child loads child_count_ once).
 
+### 4.0e Round 5, rect geometry from the Mac (2026-11-22)
+
+Four workers on the 92 non-exact functions that build RECT geometry. Exact
+and recorded: slide_show 0x0045D440 (105 -> 0), slide_hide 0x0045D970
+(59 -> 0), PullDown::on_redraw 0x005F98B0 (24 -> 0), ListBox::draw_item
+0x0060B530 (16 -> 0). SocialWin::draw_info 0x004AFB60 is fe-exact but
+strict SHAPE_EXACT: the image loads se_alloc_psych (+0x324) before
+se_alloc_labs (+0x328) at 0x004B007A for `10 - psych - labs != 0`; operand
+order, `10 - (psych + labs)` and compare forms do not move it (fe masks
+relocated field addresses, so it cannot see this). Cut: draw_projects 143
+-> 40, draw_ops 111 -> 50, Win::on_paint 86 -> 19, SetupWin::
+do_menu_rightside 40 -> 3, RadioButton::draw_item 107 -> 80, MonuWin::init
+110 -> 102, pulldown_update 206 -> 179, Win::init 48 -> 40.
+Rules:
+- The Mac's zero-based set_rectangle_dimensions / expand_rect / offset_rect
+  sequence gives the image's store order even where it looks reordered
+  (right before left/top); several rects may have to change together
+  (draw_ops: each alone is worse).
+- Plain statement position matters: a RECT copy or a global flag store
+  between two computations changes the register plan (slide_show/hide).
+- A slot holding a negated induction variable compared with a constant
+  (`cmp [iv], -K`) means the comparison is written against that variable.
+- Per-arm failing-test tails in a filter loop (`++i; if (i >= n) goto out;
+  continue;`) give VC6's head-merged index computation.
+- Where the Mac negates in place after a sign test and the image shows
+  `neg reg; mov eax, reg`, an inline that negates its parameter in place
+  reproduces it.
+- Separate loop start variables (`sx = -(...)`) feeding loops that reuse
+  x/y reproduce a start value held in a stack slot (Win::on_paint).
+- Not every Mac rect form holds: VC6 does not fold `top + (bottom - top)`,
+  so an image plain `bottom` rules the Mac form out.
+Leads: BaseWin::draw_expenses (image frame 0x128 vs 0x124: one more local
+near [ebp-0x30]); NetSessionPickerWin::initialize (one image slot at
+-0xa8); NetWin::draw_factions (arm 2's noun in ecx would merge the tails);
+MultiWin::draw_player (faction already in ecx at 0x478B26).
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

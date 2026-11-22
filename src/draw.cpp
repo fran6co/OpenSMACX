@@ -260,13 +260,17 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     int variation = 0;
     if (category == 12) {
         variation = morale;
-    } else if (category == 10) {
+    }
+    if (category == 10) {
         variation = morale;
-    } else if (category == 13) {
+    }
+    if (category == 13) {
         variation = morale;
-    } else if (category == 14) {
+    }
+    if (category == 14) {
         variation = morale;
-    } else if (category == 15) {
+    }
+    if (category == 15) {
         if (Vehs[veh_id].proto_id == 17) variation = 1;
         if (Vehs[veh_id].proto_id == 18) variation = 2;
     }

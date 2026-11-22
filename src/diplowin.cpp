@@ -1232,8 +1232,7 @@ void DiploWin::on_redraw() {
   MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   UnionRect(&area, &portrait_rect_[0], &portrait_rect_[1]);
-  RECT *f4c = &rect_F4C_;
-  UnionRect(&area, &area, f4c);
+  UnionRect(&area, &area, &rect_F4C_);
   area.left -= 3;
   area.right += 3;
   area.top -= 3;
@@ -1278,10 +1277,7 @@ void DiploWin::on_redraw() {
   area = rect_FCC_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
-  area.left = f4c->left;
-  area.top = f4c->top;
-  area.right = f4c->right;
-  area.bottom = f4c->bottom;
+  area = rect_F4C_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
   area.left += 3;
   area.right -= 3;

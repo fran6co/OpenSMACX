@@ -65,14 +65,11 @@ int MonuWin::init() {
   spot_.init(0x40);
   field_A48_ = ReportIfGlobal.field_1E230_;
   if (!field_A48_) {
-    const int width = window_width_;
     const int height = window_height_;
+    const int width = window_width_;
     origin_x_ = 0;
     origin_y_ = 0;
-    client_rect_.left = 0;
-    client_rect_.top = 0;
-    client_rect_.right = width;
-    client_rect_.bottom = height;
+    set_rectangle_dimensions(&client_rect_, 0, 0, width, height);
     GraphicWin::init(0, 0, 0x320, 0x258, MonuWinWindowedTitle, 0x1000000, 0, 0, 0);
   } else {
     const int width = window_width_;
@@ -81,10 +78,7 @@ int MonuWin::init() {
     const int y = (0x300 - height) / 2;
     origin_x_ = x;
     origin_y_ = y;
-    client_rect_.left = x;
-    client_rect_.top = y;
-    client_rect_.right = x + width;
-    client_rect_.bottom = y + height;
+    set_rectangle_dimensions(&client_rect_, x, y, width, height);
     GraphicWin::init((WinScreenWidth - 0x400) / 2, WinScreenHeight - 0x300, 0x400, 0x300,
                      MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
   }

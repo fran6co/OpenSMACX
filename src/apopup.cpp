@@ -1394,15 +1394,14 @@ int Popup::on_draw_background() {
   int x = field_30F0_ + field_30D8_ + field_21C8_ + field_30E0_;
   int y = field_30E8_ + field_30E0_;
   anchor.left = x;
-  anchor.right = outer.right - 10;
-  anchor.bottom = field_30D4_ + y;
   anchor.top = y;
+  anchor.right = outer.right - 10;
+  anchor.bottom = y + field_30D4_;
   if (type == 6 || type == 2) {
     anchor.right -= 9;
   }
-  anchor.left -= 3;
-  anchor.right += 3;
-  anchor.top -= 3;
+  expand_rect(&anchor, 3, 3);
+  anchor.bottom -= 3;
   if (field_30D4_ != 0) {
     box_sprite(&anchor, &InterfaceBoxStyles[0]);
     y += field_30E4_ + field_30D4_;
@@ -1419,6 +1418,8 @@ int Popup::on_draw_background() {
     set_rectangle_dimensions(&description, x, y, dialogs_.Dialog::field_5C_,
                              dialogs_.Dialog::field_60_);
     if (field_30D4_ != 0) {
+      description.left -= 3;
+      description.right += 3;
       description.left = anchor.left;
       description.right = anchor.right;
     }

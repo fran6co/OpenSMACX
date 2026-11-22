@@ -2980,7 +2980,7 @@ void SubInterface::release_iface_mode() {
     }
 }
 
-// ORIGINAL: 0x0045D440 ?slide_show@@YAXPAUGraphicWin@@H@Z 0x0045D440-0x0045D966;0x00655757-0x00655777
+// ORIGINAL: 0x0045D440 ?slide_show@@YAXPAUGraphicWin@@H@Z 0x0045D440-0x0045D966;0x00655757-0x00655777 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b5de4871:src/recovered/units/0045d440.cpp complete original identity/spans and historical discoveries", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x45d440 full native stack/register/call/lifetime audit.", "source:src/maininterface.h existing Sprite arrays; src/buffer.h source-receiver copy and signed DIB height; src/console.h real virtual GraphicWin base, no raw-offset alias.", "source:src/maininterface.cpp: the helper uses MainInterfaceGlobal-owned slide/scroll sprites, interface geometry and shared transition state; its Wave configuration belongs to MainInterface::init.", "pinned:Pinned cold unwind regions remain consecutive with MainInterface dtor/ctor/init/set_message: 0x6552C0-0x65552F, 0x655530-0x655723, 0x655730-0x655745, 0x655745-0x655757, followed by these four helper spans 0x655757-0x655777, 0x655777-0x6557A2, 0x6557A2-0x6557CD, and 0x6557CD-0x6557F8; no other mapped span intersects this detached range."], "reason": "Keep this free ?slide_show UI transition helper with the MainInterface resource and lifetime provider while preserving its existing __cdecl signature and external window callers. This is an inferred source correspondence, not proof of an original filename or historical TU boundary."}
 // symbol    ?slide_show@@YAXPAVGraphicWin@@H@Z
 void __cdecl slide_show(GraphicWin *window, int mode) {
@@ -3030,11 +3030,11 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
         frame_x[0] = area.left;
         frame_x[1] = frame_x[0] + left_outer.width();
         frame_x[2] = area.left + frame_buffer.pixel_width()
-            - right_outer.width()
-            - right_inner.width() - 0x20;
-        RECT flip_rect = area;
+            - right_inner.width()
+            - right_outer.width() - 0x20;
         frame_x[3] = area.left + frame_buffer.pixel_width()
             - right_outer.width() - 0x20;
+        RECT flip_rect = area;
 
         if ((GameDataStateStorage.fields_.game_preferences_ & PREF_AV_SLIDING_WINDOWS) != 0
             && IsMultiplayerNet == 0) {
@@ -3095,7 +3095,7 @@ void __cdecl slide_show(GraphicWin *window, int mode) {
     }
     WinFlipClipped = 0;
 }
-// ORIGINAL: 0x0045D970 ?slide_hide@@YAXPAUGraphicWin@@H@Z 0x0045D970-0x0045DEA0;0x00655777-0x006557A2
+// ORIGINAL: 0x0045D970 ?slide_hide@@YAXPAUGraphicWin@@H@Z 0x0045D970-0x0045DEA0;0x00655777-0x006557A2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:c0b358f0:src/recovered/units/0045d970.cpp original hot/cold spans and retained seed findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x45d970 full native register, rectangle mutation, receiver, call and lifetime audit.", "source:src/console.h virtual GraphicWin base; src/maininterface.h existing Sprite arrays and interface-up member; src/buffer.h source-receiver copy, full bounds and DIB geometry.", "source:src/maininterface.cpp: the helper uses MainInterfaceGlobal-owned slide/scroll sprites, interface geometry and shared transition state; its Wave configuration belongs to MainInterface::init.", "pinned:Pinned cold unwind regions remain consecutive with MainInterface dtor/ctor/init/set_message: 0x6552C0-0x65552F, 0x655530-0x655723, 0x655730-0x655745, 0x655745-0x655757, followed by these four helper spans 0x655757-0x655777, 0x655777-0x6557A2, 0x6557A2-0x6557CD, and 0x6557CD-0x6557F8; no other mapped span intersects this detached range."], "reason": "Keep this free ?slide_hide UI transition helper with the MainInterface resource and lifetime provider while preserving its existing __cdecl signature and external window callers. This is an inferred source correspondence, not proof of an original filename or historical TU boundary."}
 // symbol    ?slide_hide@@YAXPAVGraphicWin@@H@Z
 void __cdecl slide_hide(GraphicWin *window, int mode) {
@@ -3162,10 +3162,10 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         frame_x[2] = area.left + window_frame.pixel_width()
             - right_inner.width()
             - right_outer.width() - 0x20;
-        WinFlipClipped = 1;
-        flip_rect = area;
         frame_x[3] = area.left + window_frame.pixel_width()
             - right_outer.width() - 0x20;
+        flip_rect = area;
+        WinFlipClipped = 1;
         frame_y += frame_count;
         // Native stores frame_divisor into its reused [ebp+8] scratch slot at
         // 0x45DA52; incoming mode at [ebp+0xC] is only tested for bit 2.

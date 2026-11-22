@@ -961,7 +961,7 @@ Purpose: Draw one list row: the highlighted/normal text-draw tails over the
          style-descriptor fields, reached by on_scrolling for the row the
          scroll left and the row it landed on.
 
-// ORIGINAL: 0x0060B530 ?draw_item@ListBox@@QAEXH@Z 0x0060B530-0x0060C1D8
+// ORIGINAL: 0x0060B530 ?draw_item@ListBox@@QAEXH@Z 0x0060B530-0x0060C1D8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["retired seed git:077d6845^:src/unrecovered/0060b530.cpp preserves the 3240-byte raw-offset transcription and VC6 prologue mismatch", "ListBox::on_scrolling at 0x0060C5D0 calls this row renderer twice by name; source draw callbacks at 0x004072D0 and 0x00614C50 need its draw-context write"], "reason": "Replace the empty linked placeholder with typed ListBox/Dialog/StringList row rendering while preserving historical restoration evidence."}
 // size      3240 bytes
 // prototype void (__thiscall ?draw_item@ListBox@@QAEXH@Z)(ListBox* this, int)
@@ -1023,18 +1023,12 @@ void ListBox::draw_item(int index) {
             - Dialog::field_44_ + row.top;
     } else {
         // 0x0060B71C..0x0060B775 applies the column offset before it divides
-        // again for the row offset.
-        const int relative = index - field_18_;
-        const int along = (static_cast<int>(Dialog::field_64_)
-                           + Dialog::field_44_)
-            * (relative / Dialog::row_count_);
-        row.left += along;
-        row.right += along;
-        const int across = (static_cast<int>(Dialog::field_68_)
-                            + Dialog::field_44_)
-            * (relative % Dialog::row_count_);
-        row.top += across;
-        row.bottom += across;
+        // again for the row offset: two offset_rect calls, each recomputing
+        // index - field_18_, as the Mac build does.
+        offset_rect(&row, (index - field_18_) / Dialog::row_count_
+                * (static_cast<int>(Dialog::field_64_) + Dialog::field_44_), 0);
+        offset_rect(&row, 0, (index - field_18_) % Dialog::row_count_
+                * (static_cast<int>(Dialog::field_68_) + Dialog::field_44_));
     }
 
     if (index >= Dialog::item_list_.entry_count_) {
