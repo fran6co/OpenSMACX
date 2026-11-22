@@ -263,7 +263,9 @@ void __cdecl crash_landing(int faction_id) {
     previous_rect.left = static_cast<int>(x);
     previous_rect.right = previous_rect.left + 0x15f;
     previous_rect.bottom = previous_rect.top + 0x197;
-    tile_y = timeGetTime();
+    // Mac witness: the frame timer is its own local, not tile_y (the image
+    // homes tile_y in the dead parameter slot).
+    int last_tick = timeGetTime();
 
     for (int frame = 0; frame < 0x1e; ++frame) {
         captured_screen.copy(MapWinTable[0], &previous_rect);
@@ -300,8 +302,8 @@ void __cdecl crash_landing(int faction_id) {
         int tick;
         do {
             tick = timeGetTime();
-        } while (tick - tile_y < frame_delay && !ConsoleNoMapOverrideLatch);
-        tile_y = tick;
+        } while (tick - last_tick < frame_delay && !ConsoleNoMapOverrideLatch);
+        last_tick = tick;
     }
     }
 
@@ -769,14 +771,18 @@ void __cdecl balance() {
         }
     }
 
+    // x/y are shared by both passes (image slot weights); the score is its own
+    // variable, not nearest (Mac witness r27 vs r31).
+    int x;
+    int y;
     int best_score = 0;
     for (faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
         const int vehicle_id = vehicles_by_faction[faction_id];
         if (vehicle_id < 0) {
             continue;
         }
-        const int x = Vehs[vehicle_id].x;
-        const int y = Vehs[vehicle_id].y;
+        x = Vehs[vehicle_id].x;
+        y = Vehs[vehicle_id].y;
         const int region = map_loc(x, y)->region;
         int nearest = 9999;
         for (int other_id = 1; other_id < MaxPlayerNum; ++other_id) {
@@ -797,6 +803,7 @@ void __cdecl balance() {
                 nearest = dist;
             }
         }
+        int score;
         if (nearest >= 1000) {
             int size_score = (Continents[region].tile_count + 31) / 32;
             if (size_score >= 1) {
@@ -806,9 +813,9 @@ void __cdecl balance() {
             } else {
                 size_score = 1;
             }
-            nearest = size_score;
+            score = size_score;
         } else {
-            nearest = nearest / 5 - 3;
+            score = nearest / 5 - 3;
         }
 
         int land_count = 0;
@@ -837,11 +844,11 @@ void __cdecl balance() {
 
         // Image 0x005B0748..0x005B0790: half the land count clamped to 0..8,
         // plus tile_count / 64 (no rounding) clamped to 0..3.
-        nearest += range(land_count / 2, 0, 8) + range(Continents[region].tile_count / 64, 0, 3);
-        if (nearest > best_score) {
-            best_score = nearest;
+        score += range(land_count / 2, 0, 8) + range(Continents[region].tile_count / 64, 0, 3);
+        if (score > best_score) {
+            best_score = score;
         }
-        faction_scores[faction_id] = nearest;
+        faction_scores[faction_id] = score;
     }
 
     for (faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
@@ -849,8 +856,8 @@ void __cdecl balance() {
         if (vehicle_id < 0) {
             continue;
         }
-        const int x = Vehs[vehicle_id].x;
-        const int y = Vehs[vehicle_id].y;
+        x = Vehs[vehicle_id].x;
+        y = Vehs[vehicle_id].y;
         const int seed = rnd(16, "SETUPRAD");
         int placed = 0;
         int deficit = best_score - faction_scores[faction_id];

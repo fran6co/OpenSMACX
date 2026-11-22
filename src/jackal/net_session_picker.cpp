@@ -545,7 +545,7 @@ void NetSessionPickerWin::on_redraw() {
   draw_frame();
 }
 
-// ORIGINAL: 0x0063CAA0 sub_63caa0 0x0063CAA0-0x0063CD4E FILE
+// ORIGINAL: 0x0063CAA0 sub_63caa0 0x0063CAA0-0x0063CD4E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?draw_selected_rows@NetSessionPickerWin@@QAEXXZ
 // TRIED: `this` is GraphicWin* (esi passed straight to ?fill@GraphicWin@@ with no offset, and buffer_ member at self+0x444 matches every Buffer:: call site's `lea ecx,[esi+0x444]`), reading a RECT from self+0x374c and driving a nested box()-drawing loop, then (if Dialog::get_selected_id() is nonzero) reinterpreting that int return as a pointer into an unrelated list-cursor structure (+0x20/+0x34/+0x38/+0x3c/+0x40) to walk entries and write_l() their text - transcribed as raw offset arithmetic since that structure does not match the catalogued Dialog field layout at those offsets. Compiles and matches the first 6 instructions; diverges at #6 (original hoists `ebx = esi+0x374c` once and reuses it for all three RECT reads for the whole function, rebuilt recomputes the offset at each use) - register allocation, not source form.
@@ -592,7 +592,7 @@ void NetSessionPickerWin::draw_selected_rows() {
                          tail_.selected_text_color_c_,
                          tail_.selected_text_color_d_, tail_.field_3794_);
 
-  for (int i = 0; i < list.entry_count_; i++) {
+  for (int i = 0; i < selected->entries_.entry_count_; i++) {
     list.next_entry();
     if (list.current_ != 0) {
       PlayerStruct *payload = list.head_ ? static_cast<PlayerStruct *>(list.current_->payload) : 0;

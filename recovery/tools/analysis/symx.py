@@ -1,4 +1,4 @@
-# symbolic executor for caviar_build_projection_tables: image and ours
+# symbolic executor for fill_delta_tab_ex (was caviar_build_projection_tables): image and ours
 import sys,os,re,struct
 W='/home/fran6co/code/OpenSMACX/.opensmacx/worktrees/par-5'
 sys.path.insert(0,W+'/recovery/tools'); import fe
@@ -63,7 +63,7 @@ def image():
 def ours(src,pfx='32'):
     c,err=fe.compile_unit('src/caviar/caviar_raster.cpp',src,pfx)
     if c is None: raise SystemExit(err)
-    s=c.function('?caviar_build_projection_tables@@YAXXZ'); sec=c.sections[s.section-1]
+    s=c.function('?fill_delta_tab_ex@@YAXXZ'); sec=c.sections[s.section-1]
     rm={r[0]:r for r in sec.relocations}
     def absaddr(ins,d):
         for off in range(ins.address,ins.address+ins.size):

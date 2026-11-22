@@ -42,7 +42,7 @@
 #include "general.h"    // mem_get
 #include "stringstruct.h"
 #include "strings.h"    // StringTemp
-#include "vector.h"     // vector_add - the engine's geometry accumulator
+#include "vector.h"     // VOX_VectAdd - the engine's geometry accumulator
 #include "table_storage.h"  // PointerTripletTable, released at 0x00616B40
 
 #include <io.h>        // _read/_write/_lseek/_tell - the vx_* IO shims
@@ -741,7 +741,7 @@ CaviarSceneBufferLifetime<2> CaviarSceneBufferB;  // 0x009B96B0
 // RECOVERY_OBJECT: v1 0x009B9690 ?CaviarViewportState@?%src/caviar.cpp@@3UtagRECT@@A
 RECT CaviarViewportState;
 
-// 0x009B9C38. Passed twice to vox_create_record, which reads it as the
+// 0x009B9C38. Passed twice to VOX_NewScnRenderHnd, which reads it as the
 // colour-table source (0x1800 bytes for pixel size 1) and the shadow-table
 // source (0x100 bytes) - the old "record's name" reading was the binding's,
 // not the body's. render_mono (0x00617620) fills the complete 0x1800-byte
@@ -758,7 +758,7 @@ uint8_t CaviarColourSource[0x1800];
 
 // ---------------------------------------------------------------------------
 // THE ENGINE'S PER-DRAW SCRATCH. Every one of these is written at the top of
-// the engine's own draw (vox_draw_scene, homed at the foot of this file) from
+// the engine's own draw (VOX_RenderScene, homed at the foot of this file) from
 // the render record and the descriptor block it is handed, and read back by
 // that draw and by the helpers it calls. Their image addresses are named on
 // each; the rebuilt program gives them its own, which is what every other
@@ -798,7 +798,7 @@ int32_t vox_clip_left_minus_one_ = 0;
 namespace {
 
 
-// The scene render record this function fills and hands to vox_create_record;
+// The scene render record this function fills and hands to VOX_NewScnRenderHnd;
 // the created handle lands at the tail (+0x40, 0x009BB478).
 struct CaviarSceneRecord {
   RECT scene_rect_;        // 0x9BB438, accumulated scene bounds
@@ -1148,7 +1148,7 @@ int Caviar::init() {
 // The five engine helpers the scene draw reaches that are not recovered yet.
 // Their argument counts are read off the draw's own pushes and stack cleans
 // (0x639E97 `call 0x6396a0` / `add esp, 0x18` and so on); the stand-ins keep
-// the draw's calls `call rel32`, the same device vox_draw_scene uses.
+// the draw's calls `call rel32`, the same device VOX_RenderScene uses.
 // ---------------------------------------------------------------------------
 
 
@@ -1206,7 +1206,7 @@ int Caviar::render_scene(Buffer *buffer, int flags) {
     if (flags & 2) scene_context_.shadow_enabled_ = 0;
     else scene_context_.shadow_enabled_ = 1;
     CaviarScene.renderer_ = this;
-    vox_draw_scene(CaviarScene.created_, &scene_context_, &camera_view_, 0);
+    VOX_RenderScene(CaviarScene.created_, &scene_context_, &camera_view_, 0);
     CaviarScene.renderer_ = 0;
     RECT drawn;
     drawn.left = CaviarScene.created_->primary_clip_.left_;
@@ -1371,7 +1371,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
             scene_context_.state_.scene_rotation_.values[2][1] = 0.0f;
             scene_context_.state_.scene_rotation_.values[2][2] = 1.0f;
         }
-        vox_transform_camera(&scene_context_.state_, 0,
+        VOX_GetSceneBoundBox(&scene_context_.state_, 0,
                              &position, &extent);
         scene_context_.state_.scene_rotation_ = saved;
         position.values[0] = (position.values[0] + extent.values[0]) * 0.5f;
@@ -1383,7 +1383,7 @@ int Caviar::render(Buffer *buffer, int centre_x, int centre_y, int flags) {
     }
 
     CaviarScene.renderer_ = this;
-    vox_draw_scene(CaviarScene.created_, &scene_context_, &camera_view_, 0);
+    VOX_RenderScene(CaviarScene.created_, &scene_context_, &camera_view_, 0);
     record = CaviarScene.created_;
     CaviarScene.renderer_ = 0;
 
@@ -1451,7 +1451,7 @@ Purpose: Render with the engine's flat monochrome table: fill the shared
 //
 // Return type is inferred from the preserved render result in EAX; the pinned PE has no symbol/debug record for this method. The original decorated label above remains a catalogued identity, not return-type proof.
 // The colour source it fills is this file's CaviarColourSource (0x009B9C38),
-// the same 0x1800 bytes init_class hands vox_create_record as the record's
+// the same 0x1800 bytes init_class hands VOX_NewScnRenderHnd as the record's
 // colour table - so the "monochrome" draw is the ordinary draw with every
 // palette entry forced to one value.
 // LEVER: scoped VC6 `#pragma function(memset)` keeps the direct call; forwarding
@@ -1573,7 +1573,7 @@ int Caviar::add_object(CaviarData *definition, CaviarData *geometry,
         if (field_13CC_ == 200) {
             return 1;
         }
-        vector_add(geometry->record_->parts_[index].vectors_[step].values,
+        VOX_VectAdd(geometry->record_->parts_[index].vectors_[step].values,
                    offset->values, slots_[field_13CC_].instance_vector_->values);
         instance_palettes_[field_13CC_] = definition->record_->palette_ + 0x302;
         instance_steps_[field_13CC_] = definition->record_->steps_[index];
@@ -1619,7 +1619,7 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object,
         if (field_13CC_ == 200) {
             return 1;
         }
-        vector_add(geometry->record_->parts_[index].vectors_[step].values,
+        VOX_VectAdd(geometry->record_->parts_[index].vectors_[step].values,
                    offset->values, slots_[field_13CC_].instance_vector_->values);
         instance_palettes_[field_13CC_] = object;
         instance_steps_[field_13CC_] = definition->record_->steps_[index];
@@ -1661,7 +1661,7 @@ int Caviar::add_object(CaviarData *definition, VOX_Vect *offset, int step) {
             return 1;
         }
         *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
-        vector_add(definition->record_->parts_[index].vectors_[step].values, offset->values,
+        VOX_VectAdd(definition->record_->parts_[index].vectors_[step].values, offset->values,
                    slots_[field_13CC_].instance_vector_->values);
         *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
 
@@ -1718,7 +1718,7 @@ int Caviar::add_object(CaviarData *definition, uint8_t *object,
             return 1;
         }
         *slots_[field_13CC_].instance_colour_ = definition->record_->parts_[index].colours_[step];
-        vector_add(definition->record_->parts_[index].vectors_[step].values, offset->values,
+        VOX_VectAdd(definition->record_->parts_[index].vectors_[step].values, offset->values,
                    slots_[field_13CC_].instance_vector_->values);
         *slots_[field_13CC_].instance_matrix_ = definition->record_->parts_[index].matrices_[step];
         instance_palettes_[field_13CC_] = object;
@@ -2012,7 +2012,7 @@ Return Value: 0 on success, 7 without a record, 0x10 without a shadow table.
 // TRIED: the image CALLS memcpy here (0x645930) rather than letting it expand, so
 // this one pragma turns the intrinsic back into a call for the rest of the
 // file - which is this body alone, every earlier one being above it. The
-// mirror of vox_stage_error's `#pragma intrinsic(strcpy)` at the foot, which
+// mirror of VOX_SetErrorMessage's `#pragma intrinsic(strcpy)` at the foot, which
 // works the other way round.
 int Caviar::set_shadow_table(unsigned char *table) {
     if (CaviarScene.created_ == 0) {
@@ -2376,7 +2376,7 @@ int Caviar::init_class() {
     CaviarScene.setup_.shadow_row_step_ = CaviarSceneBufferB.buffer().stride();
     CaviarScene.setup_.depth_row_step_ = 0x100;
 
-    CaviarScene.created_ = vox_create_record(
+    CaviarScene.created_ = VOX_NewScnRenderHnd(
         0, CaviarColourSource, CaviarColourSource,
         &CaviarScene.setup_, 0x80);
     if (CaviarScene.created_ == 0) {
@@ -2419,7 +2419,7 @@ int Caviar::init_class() {
     return 0;
 }
 
-void __cdecl vox_release_record(VoxRenderRecord *record);
+void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record);
 
 /*
 Purpose: Tear the scene down: close the two scene surfaces, release the shared
@@ -2441,7 +2441,7 @@ Purpose: Tear the scene down: close the two scene surfaces, release the shared
 //
 // HOMED 2026-09-05 from the pending_bodies forwarder, whose definition this
 // one replaces. Everything it touches is a real body here: Buffer::close for
-// the two scene surfaces, free for the shared scene memory, vox_release_record
+// the two scene surfaces, free for the shared scene memory, VOX_DeleteScnRenderHnd
 // for the record the scene's created_ slot points at. The engine's shutdown
 // hook at 0x00639380 is a nullsub - a function whose whole body is a `ret` -
 // so a local empty function stands in for it and the call keeps the shape.
@@ -2464,7 +2464,7 @@ void Caviar::close_class() {
         CaviarScene.created_->setup_block_->colour_buffer_ = 0;
         CaviarScene.created_->setup_block_->depth_buffer_ = 0;
         CaviarScene.created_->setup_block_->shadow_buffer_ = 0;
-        vox_release_record(CaviarScene.created_);
+        VOX_DeleteScnRenderHnd(CaviarScene.created_);
         CaviarScene.created_ = 0;
     }
     vox_engine_close();

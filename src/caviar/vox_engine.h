@@ -63,9 +63,9 @@ static_assert(offsetof(VoxIoCallbacks, allocate) == 0 &&
 // The three engine callees, all HOMED to the foot of this file. The forward
 // declarations keep the call sites above them compiling; being same-file
 // definitions, the calls stay `call rel32` like the image.
-extern "C" void __cdecl vox_stage_error(const char *message);  // stage a message string
-extern "C" void __cdecl sub_63ad60(VoxRenderRecord *record);
-extern "C" char __cdecl sub_63f9b0(VoxRenderRecord *record);
+extern "C" void __cdecl VOX_SetErrorMessage(const char *message);  // stage a message string
+extern "C" void __cdecl set_pentium_callbacks(VoxRenderRecord *record);
+extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record);
 
 // The CVR loader, homed below (0x006385D0..0x00638720, 0x00638CC0, 0x00638DE0,
 // 0x0063B072). Declarations first so the loader's own call graph - which is
@@ -86,7 +86,7 @@ int __cdecl vox_expand_palette(int fd, uint8_t *palette);
 
 
 // Defined at the foot of this file, promoted from its artifact.
-void __cdecl sub_63ae20(VoxRenderRecord *record);
+void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record);
 
 
 
@@ -122,7 +122,7 @@ void __cdecl caviar_original_63af40();
 
 
 // 0x0063A280. Four arguments, the draw's four.
-void __cdecl caviar_clip_shape(
+void __cdecl VXR_GetObjectDirtyRect(
     VoxRenderRecord *, const CvrShape *, const VOX_Vect *,
     const VOX_Matrix *, const CaviarRenderClipWindowCandidate *, int[6]);
 
@@ -130,8 +130,8 @@ void __cdecl caviar_clip_shape(
 
 // Candidate source body for 0x63F5E0. Uses the real record/shape/vector
 // owners plus a non-owning variable-tail view; not product source yet.
-extern "C" void __cdecl sub_63fa80(const VOX_Matrix *);
-extern "C" void __cdecl sub_6401b0(const short *, const short *, int *);
+extern "C" void __cdecl set_transform(const VOX_Matrix *);
+extern "C" void __cdecl find_box_ex(const short *, const short *, int *);
 
 
 
@@ -260,19 +260,19 @@ extern uint32_t vox_clip_rect[4];
 
 // Scene/raster entry points called across the library's units and by
 // src/caviar.cpp's Caviar::render and render_scene.
-void __cdecl vox_draw_scene(VoxRenderRecord *record, CaviarSceneContext *context,
+void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *context,
                             VoxCameraBlock *view, int step);
-void __cdecl vox_load_scene_view(VoxRenderRecord *record, CaviarSceneContext *context,
+void __cdecl VOX_GetSceneDirtyRect(VoxRenderRecord *record, CaviarSceneContext *context,
                                  VoxCameraBlock *camera, int step);
-void __cdecl vox_draw_part(
+void __cdecl VXR_RenderPartDirect(
     VoxRenderRecord *record, const CvrShape *shape,
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     VOX_Matrix *camera_rotation, const VOX_Vect *state_direction,
     float shape_scale, int visible);
-void __cdecl vox_draw_shadow(
+void __cdecl VXR_RenderShadowDirect(
     VoxRenderRecord *record, const CvrShape *shape,
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     int visible);
-extern "C" void __cdecl sub_63a9d0(VOX_Vect *origin, VOX_Vect *edge_b,
+extern "C" void __cdecl vxs_get_box(VOX_Vect *origin, VOX_Vect *edge_b,
                                    VOX_Vect *edge_c, VOX_Vect *edge_d,
                                    VOX_Vect *min_out, VOX_Vect *max_out);

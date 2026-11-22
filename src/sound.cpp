@@ -701,7 +701,7 @@ Purpose: Join the sound chain at the tail. A sound with either neighbour
 //   all): now MEASURABLE, this body shows the image's persistent zero
 //   register - `xor edx,edx` materialised once, then `cmp eax,edx` and
 //   `cmp [ecx+0x44],edx` - where every source spelling emits `test`. Same
-//   wall class as sub_63f9b0 (vox2 batch): 5/28, the virtualization made it
+//   wall class as VOX_MakeBufStrAddrTab (vox2 batch): 5/28, the virtualization made it
 //   measurable, the zero-register plan awaits the flag-axis/emitter-level
 //   investigation.
 // size      81 bytes

@@ -464,7 +464,7 @@ struct CaviarSceneContext {
   // RECOVERY_MEMBER: v1 CaviarSceneContext shadow_scale_y_ 0x88 0x006396A0
   float shadow_scale_y_;           // context+0x88
   // RECOVERY_MEMBER: v1 CaviarSceneContext shadow_enabled_ 0x8C 0x006396A0
-  // Also controls preservation of the scene rectangle in vox_draw_scene.
+  // Also controls preservation of the scene rectangle in VOX_RenderScene.
   uint8_t shadow_enabled_;         // context+0x8C
 };
 #pragma pack(pop)
@@ -494,11 +494,11 @@ extern const float CaviarProjectionRoundBelow;
 extern const float CaviarProjectionRoundAbove;
 extern const float CaviarBoundsRadiusScale;
 
-bool __cdecl vox_part_behind(const VOX_Vect *position, float extent,
+bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
                              const VoxCameraBlock *view);
-void __cdecl vox_direction_to_octant(const VoxRenderRecord *render_record);
-void __cdecl vox_inverse_direction_to_octant(const VOX_Matrix *source);
-void __cdecl caviar_build_projection_tables();
+void __cdecl set_dir(const VoxRenderRecord *render_record);
+void __cdecl set_dir_shadow(const VOX_Matrix *source);
+void __cdecl fill_delta_tab_ex();
 
 static_assert(offsetof(VoxCameraBlock, bounds_) == 0x34,
               "VoxCameraBlock must reach the channel bounds at +0x34");
@@ -800,8 +800,8 @@ void __cdecl caviar_free_record(CvrRecord *record);
 
 // Shared voxel geometry uses the matrices' real three-float row bounds.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix);
-void __cdecl vox_matrix_vector_mul(const float (*)[3], const float *, float *);
-void __cdecl vox_matrix_matrix_mul(const float (*)[3], const float (*)[3],
+void __cdecl VOX_MatVect(const float (*)[3], const float *, float *);
+void __cdecl VOX_MatMult(const float (*)[3], const float (*)[3],
                                   float (*)[3]);
 void __cdecl vox_matrix_inverse(const float (*)[3], float (*)[3]);
 void __cdecl vox_cross_product(const float *, const float *, float *);
@@ -829,11 +829,11 @@ void __cdecl vox_fill_colour_table(void *table, unsigned long value,
 
 // 0x006393C0. Creates the scene render record from the descriptor block
 // init_class fills at 0x009BB438; the created handle lands at 0x009BB478.
-// The renderer record vox_create_record builds. 0x80 bytes are allocated and
+// The renderer record VOX_NewScnRenderHnd builds. 0x80 bytes are allocated and
 // all of them are zeroed. Historical tail-as-padding interpretation is
 // superseded by the dispatch/callsite evidence for five nonvirtual callbacks.
 // The record holds three six-dword windows of one type (caviar_render_types.h):
-// the two accumulated bounds vox_draw_scene copies in whole (signed compares,
+// the two accumulated bounds VOX_RenderScene copies in whole (signed compares,
 // 0x0063A280) and the draw rectangle the part drawers copy out whole
 // (rep movsd, ecx=6, from +0x38: 0x0063E994, 0x0063F029, 0x0063F61E).
 
@@ -851,7 +851,7 @@ struct VoxRenderRecord {
     void *colour_table_;       // 0x50
     void *shadow_table_;       // 0x54
     // 0x58: six-argument per-instance callback installed by init_class.
-    // 0x5C: post-part callback; vox_draw_scene reloads it after vox_draw_part
+    // 0x5C: post-part callback; VOX_RenderScene reloads it after VXR_RenderPartDirect
     // and calls it with this record and the same instance index.
     typedef void (__cdecl *ObjectStartCallback)(VoxRenderRecord *, long,
         VOX_Vect *, VOX_Matrix *, int32_t *, VOX_Vect *);
@@ -859,7 +859,7 @@ struct VoxRenderRecord {
     ObjectStartCallback object_start_callback_; // +0x58
     PostPartCallback post_part_callback_;       // +0x5C
     // +0x60 is an array of depth-row pointers. +0x64 is an array of signed
-    // relative row offsets, not pointers. sub_63f9b0 frees/reallocates both
+    // relative row offsets, not pointers. VOX_MakeBufStrAddrTab frees/reallocates both
     // arrays and preserves the descriptor's live rereads while filling them.
     uint16_t **ramp_a_ptr_; // 0x60 depth-row pointers
     int32_t *ramp_b_ptr_;   // 0x64 relative row offsets
@@ -901,7 +901,7 @@ static_assert(offsetof(VoxRenderRecord, post_part_callback_) == 0x5C,
               "the post-part callback slot is at +0x5C");
 #endif
 
-VoxRenderRecord *__cdecl vox_create_record(
+VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     int setup_id, void *setup_data, void *shadow_data,
     CaviarSceneSetupDescriptorCandidate *setup_block, int size_code);
 
@@ -909,7 +909,7 @@ VoxRenderRecord *__cdecl vox_create_record(
 // renderer's own state block (Caviar::scene_state_, which is what the image's
 // call site passes as `this + 0x18`), the step index, and the two vectors the
 // union of everything drawn is accumulated into.
-void __cdecl vox_transform_camera(VoxSceneState *state, int step,
+void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
                                   VOX_Vect *position, VOX_Vect *extent);
 
 extern Caviar g_VEHDRAW_CAVIAR;

@@ -2050,13 +2050,10 @@ terraform.txt gives Remove Fungus the same technology for both, so it is invisib
 game and visible in a mod that splits them. Transcribed as written.
 */
 int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int base_id) {
-    Map *tile = map_loc(x, y);
-    if (map_loc(x, y)->bit & BIT_BASE_IN_TILE) {
-        int owner = (int)owner_at(x, y);
-        if (owner < 8 && owner >= 0) {
-            return ORDER_NONE;
-        }
+    if (base_who(x, y) >= 0) {
+        return ORDER_NONE;
     }
+    Map *tile = map_loc(x, y);
     uint32_t bit = tile->bit;
     // Fungus in deep water does not count: the altitude is the tile's own.
     BOOL has_fungus = (bit & BIT_FUNGUS)
@@ -2140,28 +2137,28 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                     && Rules.tgl_nutrient_effect_with_mine < 0) {
                     return ORDER_SOLAR_COLLECTOR;
                 }
+            }
+            // Mac twin: a second base test for the census (VC6 threads the decided test).
+            if (base_id >= 0) {
                 // Census the base's own radius for water improvements already standing.
                 int mine_count = 0;
                 int solar_count = 0;
                 if (Rules.tgl_nutrient_effect_with_mine < 0) {
                     mine_count = 1;
                 }
-                int base_x = Bases[base_id].x;
-                int base_y = Bases[base_id].y;
                 for (int i = 0; i < 21; i++) {
-                    int x_radius = wrap_map_x(base_x + RadiusOffsetX[i]);
-                    int y_radius = base_y + RadiusOffsetY[i];
+                    int x_radius = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+                    int y_radius = Bases[base_id].y + RadiusOffsetY[i];
                     if (!on_map(x_radius, y_radius)) {
                         continue;
                     }
-                    Map *radius_tile = map_loc(x_radius, y_radius);
-                    if ((radius_tile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
+                    if (!is_ocean(x_radius, y_radius)) {
                         continue;   // land
                     }
-                    if (radius_tile->bit & BIT_MINE) {
+                    if (map_loc(x_radius, y_radius)->bit & BIT_MINE) {
                         mine_count++;
                     }
-                    if (radius_tile->bit & BIT_SOLAR_TIDAL) {
+                    if (map_loc(x_radius, y_radius)->bit & BIT_SOLAR_TIDAL) {
                         solar_count++;
                     }
                 }
@@ -2186,10 +2183,11 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         return ORDER_NONE;
     }
     // ---- land --------------------------------------------------------------
+    // Mac twin order: order, rockiness, rainfall, crop.
+    int order = ORDER_NONE;
+    int rockiness = terrain_tile->val3 >> 6;           // ROCKINESS_FLAT / ROLLING / ROCKY
     // Rainfall runs arid, moist, rainy.
     int rainfall = (terrain_climate >> 3) & 3;
-    int rockiness = terrain_tile->val3 >> 6;           // ROCKINESS_FLAT / ROLLING / ROCKY
-    int order = ORDER_NONE;
     int crop = crop_yield(faction_id, -1, x, y, 0);
     // 565872/565880: elevation retains the same pre-crop climate snapshot.
     int alt = terrain_climate >> 5;

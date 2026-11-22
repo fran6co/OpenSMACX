@@ -624,7 +624,7 @@ void Datalink::init() {
     vector.values[1] = 0.0f;
     vector.values[2] = 1.0f;
     float transformed_forward[3];
-    vox_matrix_vector_mul(camera_rotation.values, vector.values,
+    VOX_MatVect(camera_rotation.values, vector.values,
                           transformed_forward);
     caviar_.shadow_vector() = vector;
     caviar_.light_vector() = vector;

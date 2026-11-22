@@ -2454,7 +2454,7 @@ finish:
 }
 
 
-// ORIGINAL: 0x00630080 ?send@Net@@QAEHPAXHKH@Z 0x00630080-0x00630978
+// ORIGINAL: 0x00630080 ?send@Net@@QAEHPAXHKH@Z 0x00630080-0x00630978 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:net-transport-owner", "pinned:terranx_original.exe:00630080 complete direct/reliable targeted/broadcast control flow", "source:src/net_class.h:NetPlayer acknowledgement +8 and RTT +C; existing FIFO and thread event owners", "historical seed:src/unrecovered/00630080.cpp"], "reason": "Recover the complete sender through genuine Net peer state, queues, event handles, SDK DirectPlay and allocator ownership; preserve native timeout error behavior and all original seed obligations without a new byte claim."}
 // TRIED: Ghidra-structure translation with the parameter mapping re-derived from raw ESP tracking (Ghidra's param_2..5 are thiscall's stack args a1..a4, one off from its own printed __thiscall param_1), COM-style vtable slot 26 dispatch retyped to 6 args per the scaffold's ComSlot026 note, and Net::close/check_polling/handle_sys_msg and NetFifo::add receivers fixed (Ghidra flattened those away too); compiles, MISMATCH #3 (early - likely the this->ebp store-back-for-stashed-handles at the very top).
 int Net::send(void *data, int data_size, unsigned long target, int flags) {
@@ -2463,6 +2463,8 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
     DWORD retry_delay[16];
     int pending[16];
     int index;
+    // One flag for every pass (the Mac keeps it in r7 throughout).
+    int found;
     // Native snapshots the wait array at function entry.
     wait_handles[0] = thread_info_.events_[0];
     wait_handles[1] = thread_info_.events_[1];
@@ -2509,7 +2511,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
         DWORD wait_timeout;
         DWORD interval_start;
         if (target != 0) {
-            int found = 0;
+            found = 0;
             int selected;
             for (index = 0; index < 16; ++index) {
                 if (players_[index].field_0_ == target &&
@@ -2594,7 +2596,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
             }
         }
 
-        int any_pending = 0;
+        found = 0;
         wait_timeout = 0xFFFFFFFFU;
         for (index = 0; index < 16; ++index) {
             if (players_[index].field_0_ != 0 &&
@@ -2603,7 +2605,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 players_[index].field_8_ = 1;
                 pending[index] = 1;
                 retry_delay[index] = players_[index].field_C_;
-                any_pending = 1;
+                found = 1;
                 if (players_[index].field_C_ < wait_timeout)
                     wait_timeout = players_[index].field_C_;
             } else {
@@ -2611,7 +2613,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 pending[index] = 0;
             }
         }
-        if (any_pending == 0) {
+        if (found == 0) {
             goto done;
         }
 
@@ -2637,7 +2639,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                                            wait_timeout) == WAIT_OBJECT_0 + 1)
                     handle_sys_msg();
                 const DWORD now = timeGetTime();
-                int still_pending = 0;
+                found = 0;
                 for (index = 0; index < 16; ++index) {
                     if (pending[index] == 0) continue;
                     if (players_[index].field_0_ == 0) {
@@ -2663,10 +2665,10 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                                 return 0;
                             }
                         }
-                        still_pending = 1;
+                        found = 1;
                     }
                 }
-                if (still_pending == 0) {
+                if (found == 0) {
                     goto done;
                 }
             }
@@ -3393,47 +3395,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55594 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55600 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55606 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55612 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55618 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55624 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55630 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55636 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55642 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55648 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55651 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55657 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55663 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55666 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55672 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55678 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55684 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55687 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55693 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55699 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55705 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55711 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55717 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55723 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55729 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55732 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55738 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55744 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55747 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55753 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55759 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55765 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55771 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55777 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55783 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55789 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55795 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55801 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55807 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55810 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55811 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55592 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55598 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55604 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55610 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55616 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55622 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55628 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55634 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55640 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55646 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55649 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55655 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55661 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55664 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55670 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55676 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55682 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55685 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55691 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55697 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55703 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55709 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55715 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55721 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55727 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55730 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55736 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55742 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55745 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55751 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55757 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55763 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55769 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55775 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55781 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55787 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55793 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55799 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55805 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55808 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55809 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3729,15 +3731,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55891 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55892 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55904 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55905 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55911 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55912 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55914 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55925 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55926 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55889 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55890 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55902 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55903 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55909 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55910 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55912 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55923 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55924 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the

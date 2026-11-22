@@ -516,9 +516,17 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00492FA0 0x00493A70 0x00493A94 0x004934B8
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00492FA0 0x00493A94 0x00493AA4 0x0049389C
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00492FA0 0x00493AA4 0x00493AE6 0x00493896
-// ORIGINAL: 0x00492FA0 ?calculate@ProdPicker@@QAEXXZ 0x00492FA0-0x00493A6D FILE
+// ORIGINAL: 0x00492FA0 ?calculate@ProdPicker@@QAEXXZ 0x00492FA0-0x00493A6D FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
+// RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60113 0x00492FA0
+// RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60117 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60118 0x00492FA0
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60151 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60152 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -681,17 +689,19 @@ void ProdPicker::calculate() {
             strcat(stats, label_get(36));
             strcat_space(stats);
             strcat(stats, label_get(153));
-        } else if (BaseCurrent->mineral_surplus <= 0) {
-            strcat(stats, "-");
-            strcat(stats, label_get(67));
-            strcat(stats, "-");
         } else {
-            char turns[80];
-            _itoa((BaseCurrent->mineral_surplus + cost - 1) / BaseCurrent->mineral_surplus,
-                  turns, 10);
-            strcat(stats, turns);
-            strcat_space(stats);
-            strcat(stats, label_get(49));
+            const int surplus = BaseCurrent->mineral_surplus;
+            if (surplus <= 0) {
+                strcat(stats, "-");
+                strcat(stats, label_get(67));
+                strcat(stats, "-");
+            } else {
+                char turns[80];
+                _itoa((cost + surplus - 1) / surplus, turns, 10);
+                strcat(stats, turns);
+                strcat_space(stats);
+                strcat(stats, label_get(49));
+            }
         }
 
         effect[0] = 0;
@@ -727,9 +737,9 @@ void ProdPicker::calculate() {
     if (field_A818_) {
         field_A824_ = TutWinBaseWindow.pixel_width();
         field_A828_ = TutWinBaseWindow.pixel_height();
+        const int avail = field_A824_ - 0x51;
         column_count_ = 5;
         field_A814_ = (WinScreenWidth > 800) + 3;
-        const int avail = field_A824_ - 0x51;
         cell_width_ = avail / column_count_;
         row_height_ = field_A838_;
         column_count_ = avail / cell_width_;
@@ -808,15 +818,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
             if (TutWinBaseWindow.is_visible()) {
                 init(0, 0, static_cast<int>(field_A824_),
-                     static_cast<int>(field_A828_), 0, 0x1004020,
-                     &TutWinBaseWindow, 0, 0);
+                     static_cast<int>(field_A828_), 0x1004020,
+                     &TutWinBaseWindow);
             } else {
                 const RECT &baseRect = TutWinBaseWindow.outer_rect();
                 Win *const consoleWindow = static_cast<Win *>(
                     static_cast<GraphicWin *>(&ConsoleGlobal));
                 init(baseRect.left, baseRect.top, static_cast<int>(field_A824_),
-                     static_cast<int>(field_A828_), 0, 0x1000020,
-                     consoleWindow, 0, 0);
+                     static_cast<int>(field_A828_), 0x1000020, consoleWindow);
             }
 
             fill(9);
@@ -860,8 +869,8 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             }
         }
 
-        int y = static_cast<int>(field_B70_);
         const int yFixed = static_cast<int>(row_height_ * field_A814_) + 8;
+        int y = static_cast<int>(field_B70_);
         int x = ((pixel_width()
                   - (y + 3) * static_cast<int>(field_B6C_)) - 0x20) / 2
             + (static_cast<int>(field_B6C_) - 1) * (y + 3);

@@ -63,7 +63,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-#include "vector.h"  // vector_add operates on actual three-float arrays.
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
 /*
 Purpose: Add the specific goal to the faction's goals for the specified tile. Optional base param.

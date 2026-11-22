@@ -5851,6 +5851,8 @@ void MapWin::draw_wars() {
 // spelling for that spend has been found yet. 2026-11-20: seven calls give
 // the image's EH map and call multiset at the current head (nine left the
 // base-zoom return's ~FlatButton, site 42 at 0x0046EAAA, out of line).
+// 2026-11-22: eight since the triad route took the Mac's `ok` flag (seven
+// duplicate the final teardown at 0x0046EAC2).
 static inline int click_probe(int x) {
     if (x == 0) x = 7;
     if (x == 1) x = 8;
@@ -5870,6 +5872,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62918 0x0046D5D0
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
+// RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
+// RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62937 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {
@@ -5942,7 +5949,10 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             says(table_text(Triad[triad]));
             space();
             say_open_paren();
-            say_base(StringTemp, Bases[editor_tool].auto_forward_slots[triad]);
+            // WORKAROUND(decl): the named slot gives the image's `movsx eax`
+            // (0x0046DBC0); the direct argument loads it into ecx.
+            int slot_base = Bases[editor_tool].auto_forward_slots[triad];
+            say_base(StringTemp, slot_base);
             say_close_paren();
             popup.item(StringTemp, triad);
         }
@@ -5951,26 +5961,27 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             // 0x0046DC1A reads both bases' regions before any test.
             int source_region = region_at(Bases[editor_tool].x, Bases[editor_tool].y);
             int target_region = region_at(Bases[target_base].x, Bases[target_base].y);
-            // 0x0046DC70: the same-base test jumps straight to
-            // `or edi,-1` + store; a ferry or region failure shares one
-            // DESTNO block (0x0046DC9C) that falls into the unlock.
+            // The Mac's `ok` flag (set before the tests, cleared on a ferry
+            // or region failure); VC6 threads it into direct jumps: the
+            // DESTNO block (0x0046DC9C) falls into the unlock and the
+            // same-base store `or edi,-1` sits at 0x0046DD64. The slot write
+            // has no bounds check.
+            int ok = 1;
             if (editor_tool != target_base) {
                 if (selected_triad == 1) {
-                    if (port_to_port(editor_tool, target_base) != 0)
-                        goto accepted;
-                } else if (selected_triad != 0 ||
-                           target_region == source_region) {
-                    goto accepted;
+                    if (!port_to_port(editor_tool, target_base)) {
+                        ok = 0;
+                    }
+                } else if (selected_triad == 0 && target_region != source_region) {
+                    ok = 0;
                 }
+            }
+            if (ok) {
+                Bases[editor_tool].auto_forward_slots[selected_triad] =
+                    static_cast<int16_t>(editor_tool == target_base ? -1 : target_base);
+            } else {
                 parse_say(2, Triad[selected_triad], -1, -1);
                 NetMsgPrimary.pop("DESTNO", 0x1388, 0, nullptr);
-            } else {
-                target_base = -1;
-            accepted:
-                // 0x0046DD67..76 writes Base + 0x110 + 2*selected_triad
-                // without a bounds check.
-                Bases[editor_tool].auto_forward_slots[selected_triad] =
-                    static_cast<int16_t>(target_base);
             }
         }
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -6101,7 +6112,7 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
         }
         // WORKAROUND(inline): budget probe, see click_probe.
         click_probe(1000); click_probe(1001); click_probe(1002); click_probe(1003);
-        click_probe(1004); click_probe(1005); click_probe(1006);
+        click_probe(1004); click_probe(1005); click_probe(1006); click_probe(1007);
     }
 
     if (map_view_index_ == 0) {

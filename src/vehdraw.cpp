@@ -220,7 +220,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     VOX_Matrix second_rotation;
     VOX_Vect rotated;
     caviar_apply_rotation(angles.values, &first_rotation);
-    vox_matrix_vector_mul(first_rotation.values, normal->values, rotated.values);
+    VOX_MatVect(first_rotation.values, normal->values, rotated.values);
     // The image copies the whole result here and rebuilds it below.
     VOX_Vect projected = rotated;
 
@@ -251,7 +251,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
     angles.values[0] = 0.0f;
     angles.values[1] = 0.0f;
     caviar_apply_rotation(angles.values, &second_rotation);
-    vox_matrix_matrix_mul(first_rotation.values, second_rotation.values, matrix->values);
+    VOX_MatMult(first_rotation.values, second_rotation.values, matrix->values);
     matrix->values[2][0] = -matrix->values[2][0];
     matrix->values[2][1] = -matrix->values[2][1];
     matrix->values[2][2] = -matrix->values[2][2];
@@ -289,9 +289,9 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        vector_add(vector.values, n1.values, normal.values);
-        vector_add(normal.values, n2.values, normal.values);
-        vector_add(normal.values, n3.values, normal.values);
+        VOX_VectAdd(vector.values, n1.values, normal.values);
+        VOX_VectAdd(normal.values, n2.values, normal.values);
+        VOX_VectAdd(normal.values, n3.values, normal.values);
         vox_normalise_vector(normal.values, normal.values);
     } else {
         normal.values[0] = 0.0f;
@@ -304,7 +304,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     g_VEHDRAW_CAVIAR.light_vector() = light;
     VOX_Matrix inverse;
     vox_matrix_inverse(camera.values, inverse.values);
-    vox_matrix_vector_mul(inverse.values, shadow_direction.values, vector.values);
+    VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
     g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
     vector.values[0] = camera.values[2][0] * -10000.0f;
@@ -384,9 +384,9 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
         c = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
         d = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-        vector_add(a.values, b.values, start.values);
-        vector_add(start.values, c.values, start.values);
-        vector_add(start.values, d.values, start.values);
+        VOX_VectAdd(a.values, b.values, start.values);
+        VOX_VectAdd(start.values, c.values, start.values);
+        VOX_VectAdd(start.values, d.values, start.values);
         vox_normalise_vector(start.values, start.values);
     } else {
         start.values[0] = 0.0f;
@@ -404,9 +404,9 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         b = VehDrawFacetNormals[1][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
         c = VehDrawFacetNormals[2][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
         d = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-        vector_add(a.values, b.values, end.values);
-        vector_add(end.values, c.values, end.values);
-        vector_add(end.values, d.values, end.values);
+        VOX_VectAdd(a.values, b.values, end.values);
+        VOX_VectAdd(end.values, c.values, end.values);
+        VOX_VectAdd(end.values, d.values, end.values);
         vox_normalise_vector(end.values, end.values);
     } else {
         end.values[0] = 0.0f;
@@ -427,7 +427,7 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         case 0:
             a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
             b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            vector_add(a.values, b.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 1:
             a = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
@@ -438,18 +438,18 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             f = VehDrawFacetNormals[0][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
             g = VehDrawFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
             h = VehDrawFacetNormals[1][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
-            vector_add(a.values, b.values, midpoint.values);
-            vector_add(midpoint.values, c.values, midpoint.values);
-            vector_add(midpoint.values, d.values, midpoint.values);
-            vector_add(midpoint.values, e.values, midpoint.values);
-            vector_add(midpoint.values, f.values, midpoint.values);
-            vector_add(midpoint.values, g.values, midpoint.values);
-            vector_add(midpoint.values, h.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, c.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, d.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, e.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, f.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, g.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 2:
             a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
             b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            vector_add(a.values, b.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 3:
             a = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
@@ -460,18 +460,18 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             f = VehDrawFacetNormals[1][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
             g = VehDrawFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
             h = VehDrawFacetNormals[2][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
-            vector_add(a.values, b.values, midpoint.values);
-            vector_add(midpoint.values, c.values, midpoint.values);
-            vector_add(midpoint.values, d.values, midpoint.values);
-            vector_add(midpoint.values, e.values, midpoint.values);
-            vector_add(midpoint.values, f.values, midpoint.values);
-            vector_add(midpoint.values, g.values, midpoint.values);
-            vector_add(midpoint.values, h.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, c.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, d.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, e.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, f.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, g.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 4:
             a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
             b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            vector_add(a.values, b.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 5:
             a = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
@@ -482,18 +482,18 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             f = VehDrawFacetNormals[2][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
             g = VehDrawFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
             h = VehDrawFacetNormals[3][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
-            vector_add(a.values, b.values, midpoint.values);
-            vector_add(midpoint.values, c.values, midpoint.values);
-            vector_add(midpoint.values, d.values, midpoint.values);
-            vector_add(midpoint.values, e.values, midpoint.values);
-            vector_add(midpoint.values, f.values, midpoint.values);
-            vector_add(midpoint.values, g.values, midpoint.values);
-            vector_add(midpoint.values, h.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, c.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, d.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, e.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, f.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, g.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         case 6:
             a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
             b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
-            vector_add(a.values, b.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 7:
             a = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
@@ -504,13 +504,13 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             f = VehDrawFacetNormals[3][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
             g = VehDrawFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
             h = VehDrawFacetNormals[0][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
-            vector_add(a.values, b.values, midpoint.values);
-            vector_add(midpoint.values, c.values, midpoint.values);
-            vector_add(midpoint.values, d.values, midpoint.values);
-            vector_add(midpoint.values, e.values, midpoint.values);
-            vector_add(midpoint.values, f.values, midpoint.values);
-            vector_add(midpoint.values, g.values, midpoint.values);
-            vector_add(midpoint.values, h.values, midpoint.values);
+            VOX_VectAdd(a.values, b.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, c.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, d.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, e.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, f.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, g.values, midpoint.values);
+            VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         }
     } else {
@@ -551,12 +551,12 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
         increment = VehDrawScootFirstIncrement;
     }
     vec3_scale(increment.values, (float)frame, increment.values);
-    vector_add(increment.values, scratch.values, normal.values);
+    VOX_VectAdd(increment.values, scratch.values, normal.values);
     vox_normalise_vector(normal.values, normal.values);
     compute_camera(&normal, &camera);
     g_VEHDRAW_CAVIAR.light_vector() = light;
     vox_matrix_inverse(camera.values, inverse.values);
-    vox_matrix_vector_mul(inverse.values, shadow_direction.values, scratch.values);
+    VOX_MatVect(inverse.values, shadow_direction.values, scratch.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = scratch;
     g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
     scratch.values[0] = camera.values[2][0] * -10000.0f;
@@ -610,9 +610,9 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
         const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
-        vector_add(vector.values, n1.values, normal.values);
-        vector_add(normal.values, n2.values, normal.values);
-        vector_add(normal.values, n3.values, normal.values);
+        VOX_VectAdd(vector.values, n1.values, normal.values);
+        VOX_VectAdd(normal.values, n2.values, normal.values);
+        VOX_VectAdd(normal.values, n3.values, normal.values);
         vox_normalise_vector(normal.values, normal.values);
     } else {
         normal.values[0] = 0.0f;
@@ -623,7 +623,7 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     compute_camera(&normal, &camera);
     g_VEHDRAW_CAVIAR.light_vector() = light;
     vox_matrix_inverse(camera.values, inverse.values);
-    vox_matrix_vector_mul(inverse.values, shadow_direction.values, vector.values);
+    VOX_MatVect(inverse.values, shadow_direction.values, vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
     g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);
     vector.values[0] = camera.values[2][0] * -10000.0f;
@@ -682,9 +682,9 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
         const VOX_Vect n1 = VehDrawFacetNormals[1][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
         const VOX_Vect n2 = VehDrawFacetNormals[2][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
         const VOX_Vect n3 = VehDrawFacetNormals[3][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
-        vector_add(vector.values, n1.values, light.values);
-        vector_add(light.values, n2.values, light.values);
-        vector_add(light.values, n3.values, light.values);
+        VOX_VectAdd(vector.values, n1.values, light.values);
+        VOX_VectAdd(light.values, n2.values, light.values);
+        VOX_VectAdd(light.values, n3.values, light.values);
         vox_normalise_vector(light.values, light.values);
     } else {
         light.values[0] = 0.0f;
@@ -698,7 +698,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 
     VOX_Matrix inverse_camera;
     vox_matrix_inverse(camera.values, inverse_camera.values);
-    vox_matrix_vector_mul(inverse_camera.values, camera_position.values,
+    VOX_MatVect(inverse_camera.values, camera_position.values,
                           vector.values);
     g_VEHDRAW_CAVIAR.shadow_vector() = vector;
     g_VEHDRAW_CAVIAR.set_shadow_table(ShadowColorTable);

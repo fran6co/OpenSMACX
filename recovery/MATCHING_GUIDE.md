@@ -10605,6 +10605,80 @@ the raw loop slightly too cheap.
   (-0x64, -0x50) and (-0x50, -0x64); ours with three locals rotates the
   same way. Not probed.
 
+### 4.0m Round 12 (2026-11-22): data-flow levers from the Mac witness
+
+Eleven workers on named leads and the units with most non-exact functions;
+a 118-function permute batch (300 s each) ran alongside and found nothing
+exact (13 moved its distance, none fixed a rung): permute is exhausted for
+the small residue. Six recorded exact (base_draw, Buffer::box_sprite,
+Net::send, NetSessionPickerWin::draw_selected_rows,
+Win::redo_caption_buttons, ProdPicker::calculate); MapWin::click is
+masked-exact but strict "selected evidence unknown" (open). Large moves:
+draw_expenses 961 -> 683, balance 106 -> 39, action_terraform 113 -> 65,
+ProdPicker::exec 29 -> 7. action_airdrop (count canary) lost.
+
+Rules (each paid at least once):
+- **Assignment in the test.** A Mac load-copy-test of one register is
+  `if ((p = s->f) != 0)` with `p` at function scope; per-arm
+  `T *const p = ...` or a separate assignment keeps the dead parameter home
+  as the spill slot (box_sprite).
+- **Read the field in the expression** where the Mac does; a cached local
+  changes VC6's subtraction-chain order (`slwi` = `<< 1`;
+  redo_caption_buttons). For all-add/sub chains VC6's reassociation follows
+  the LEADING operand, not the grouping (base_draw trim).
+- **Copy Mac success flags** (set to 1 before a test chain, cleared on
+  failure) instead of gotos; VC6 threads them into the image's jumps
+  (MapWin::click). Then re-size the unit's budget probe (7 -> 8).
+- **Slot weights follow variable identity.** One variable shared across
+  exclusive passes (balance x/y; Net::send found/any_pending/still_pending)
+  or split where the Mac uses two registers (balance score vs nearest)
+  moves the whole slot map. The Mac's ORDER of field reads into locals does
+  too (draw_expenses: one moved read, 278 rows).
+- **Update globals in place** (`G |= bit; G &= ~bit`) where the Mac does;
+  a `seen = G` snapshot holds a callee-saved register across the tail
+  (action_terraform).
+- **A loop bound read through another access path** than an expanded inline
+  method's read of the same field is not merged with it
+  (draw_selected_rows: `owner->member.count` in the bound, the alias for
+  next_entry()).
+- **Fewer-parameter inline wrappers**: all call arguments loaded into
+  registers before the pushes, ecx last, means a header inline forwarding
+  to the full call (ProdPicker::exec, GraphicWin 6-argument init).
+- **Else-if test value reused in the arm** => block-local const read inside
+  the else (ProdPicker::calculate); it also stops VC6 hoisting the load.
+- **Repeated Mac tests are real**: a second `if (base_id >= 0)` reads as one
+  test in the image because VC6 threads the decided test (can_terraform).
+- **An identical unmerged tail with an independent push scheduled above its
+  store** means ours merges it before scheduling (IR), not by cross-jump
+  (Console::menu_proc, open).
+- **VC5 (Caviar) orders same-size aggregate locals by reference count**;
+  declaration order and pads do not move them (vox_transform_camera, open).
+- Behaviour found wrong by matching: base_draw sent a unit-occupied base to
+  the plain box arm; the image (jne 0x55B422) and the Mac take the shadow arm.
+
+Dead ends this round: wants_prototype call order (cand++ folds back),
+sub_5cd560 (enregistered 4-byte union; no VC6 spelling, /TC, register or
+pragma), QuayleWin::on_redraw 9, ReportIF::draw_ops 4, draw_pie, polygon,
+interceptor, get_basic_defense, alien_fauna (imul order is VC6's),
+update_cursor, ~PullDown (saves ebx/ebp/esi; the phantom-edi note is stale),
+naval_base, double_cross, pact_ends (mod-3 scratch rotation in expanded
+teardowns), battle_plans, propose_attack. Open leads: veh_draw reads the x
+table entry once before the scale test (zoom_scale form, 59 -> 165 when
+applied wholesale); NetSessionPickerWin::initialize reloads
+tail_.client_height_ twice (the -0xa8 slot was a framescan artefact);
+MultiWin::draw_player icon_rect.right store; base_connect's three Mac
+add_goal arms; draw_labs Mac host-in-own-if is net zero but flips the
+reports.cpp canary (any extra `if` does): canary re-tune batch.
+
+Names (W3 by file order, 2026-11-22): of 161 real sub_* functions, 153 have
+no witness (unreferenced in the image, so absent from the Mac link; uV,
+DirectDraw, MCI and net are Windows-only). farm_yield/farm_unyield came from
+ACX; the SMAC 1.5.2 Mac build links the Caviar VOX library with names, which
+renamed 24 caviar functions (VOX_RenderScene, VOX_MatVect, set_transform,
+...). The four vox_render_setup_* (0x63AEE0..0x63AF40) are unassigned.
+`recover correct-symbol` refuses files whose multi-line #define contains
+`?` or `/`: join the macro onto one line first.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

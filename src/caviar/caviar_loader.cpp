@@ -56,8 +56,8 @@ uint32_t vox_unk_9c0b78 = 0;    // 0x009C0B78, zeroed on accepted CPU report
 // RECOVERY_OBJECT: v2 0x009BE69C 0x009BE6A0 ?vox_record_count@@3IA 0x006395EC
 uint32_t vox_record_count = 0;  // 0x009BE69C, records created, bumped per create
 
-// The pixel-size dispatch tables the engine's two dispatchers (sub_63ad60
-// for CPU ranks 1/2/4, sub_63ae20 for ranks 3/5) store into the record's
+// The pixel-size dispatch tables the engine's two dispatchers (set_pentium_callbacks
+// for CPU ranks 1/2/4, set_pentmmx_callbacks for ranks 3/5) store into the record's
 // five slots (+0x6c, +0x70, +0x74, +0x78, +0x7c), selected by pixel size
 // and the record's alignment flag byte. Carried as address integers named by
 // slot until the engine's behaviour names the tables themselves. The two
@@ -65,7 +65,7 @@ uint32_t vox_record_count = 0;  // 0x009BE69C, records created, bumped per creat
 // store the SAME five tables.
 
 // The engine's message strings. Real literals now - the image keeps them in
-// .rdata at the addresses each name carried, and vox_stage_error copies from the
+// .rdata at the addresses each name carried, and VOX_SetErrorMessage copies from the
 // pointer it is handed, so a raw binding dereferenced unmapped memory the
 // moment any error arm ran. "Unsupported pixel size" is different in the
 // image: a data SLOT at 0x00698A9C holds the string's pointer and the body
@@ -95,7 +95,7 @@ static const char *vox_msg_unsupported_pixel_slot = vox_msg_unsupported_pixel; /
 // pointer table: 0x006989CC..0x006989E0 is ONE run of six message slots -
 // "File seeking", "Bad file format", "Reading file", "No room", "Invalid
 // color buffer depth", "Error reading user data chunk" - and the CVR loader
-// (0x00638620..0x00638DE0) hands the last five of them to vox_stage_error.
+// (0x00638620..0x00638DE0) hands the last five of them to VOX_SetErrorMessage.
 // The parser retains these message pointers; the exact-reader and allocator
 // messages sit between them, beside their shared callback operations below.
 // The eight engine messages above stay literals because their callers push
@@ -117,7 +117,7 @@ static const char *const vox_msg_user_chunk = "Error reading user data chunk"; /
 // These operations share the configured Caviar callback table, not its
 // storage. Error staging stays in the engine owner. This source grouping
 // does not assert a recovered historical translation-unit boundary.
-extern "C" void __cdecl vox_stage_error(const char *message);
+extern "C" void __cdecl VOX_SetErrorMessage(const char *message);
 
 
 // The loader's two float constants, .rdata 0x00670FE8 and 0x00670FEC. The
@@ -140,7 +140,7 @@ CvrRecord *__cdecl vox_load_record(int fd) {
     CvrChunkHeader header;
     if (vox_read_exact(fd, &header, sizeof(header)) != 0) return 0;
     if (header.tag != 0x00525643) {
-        vox_stage_error(vox_msg_bad_file_format);
+        VOX_SetErrorMessage(vox_msg_bad_file_format);
         return 0;
     }
     int remaining = header.length - 8;
@@ -151,7 +151,7 @@ CvrRecord *__cdecl vox_load_record(int fd) {
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return 0;
         remaining -= header.length;
         if (remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return 0;
         }
         switch (header.tag) {
@@ -172,12 +172,12 @@ CvrRecord *__cdecl vox_load_record(int fd) {
             CaviarOutputMessageWindow.message_[0] = 0;
             if (callback == 0) {
                 if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                    vox_stage_error(vox_msg_bad_file_format);
+                    VOX_SetErrorMessage(vox_msg_bad_file_format);
                     return 0;
                 }
             } else {
                 if (callback(fd, record, &header) != 0) {
-                    if (strlen(CaviarOutputMessageWindow.message_) == 0) vox_stage_error(vox_msg_user_chunk);
+                    if (strlen(CaviarOutputMessageWindow.message_) == 0) VOX_SetErrorMessage(vox_msg_user_chunk);
                     return 0;
                 }
                 // The callback may rewrite the header; remaining was already
@@ -188,7 +188,7 @@ CvrRecord *__cdecl vox_load_record(int fd) {
         }
         default:
             if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return 0;
             }
             break;
@@ -415,7 +415,7 @@ extern "C" int __cdecl vox_alloc_block(int size, void *out_storage) {
     // Publish before staging failure, exactly like the original entry point.
     memcpy(out_storage, &block, sizeof(block));
     if (block == 0) {
-        vox_stage_error(vox_msg_no_room);
+        VOX_SetErrorMessage(vox_msg_no_room);
         return -1;
     }
     return 0;
@@ -455,7 +455,7 @@ extern "C" int __cdecl vox_read_exact(int fd, void *buffer, int count) {
         int read = vox_read_slot((unsigned long)fd,
                                  (char *)buffer + total, count - total);
         if (read < 0) {
-            vox_stage_error(vox_msg_reading_file);
+            VOX_SetErrorMessage(vox_msg_reading_file);
             return -1;
         }
         total += read;
@@ -563,7 +563,7 @@ extern "C" int __cdecl vox_read_chunks(int fd, CvrRecord *record, int size) {
         }
         remaining -= header.length;
         if (remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
@@ -611,7 +611,7 @@ extern "C" int __cdecl vox_read_chunks(int fd, CvrRecord *record, int size) {
         }
         default:
             if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -634,7 +634,7 @@ int __cdecl vox_read_parts(int fd, CvrRecord *record, int size) {
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
         remaining -= (uint32_t)header.length;
         if ((int32_t)remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
@@ -669,14 +669,14 @@ int __cdecl vox_read_parts(int fd, CvrRecord *record, int size) {
             break;
         default:
             if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
         }
     }
     if (expected_count != index) {
-        vox_stage_error("Number of objects mismatch");
+        VOX_SetErrorMessage("Number of objects mismatch");
         return -1;
     }
     return 0;
@@ -692,7 +692,7 @@ int __cdecl vox_read_part(int fd, CvrRecord *record, int index, int size) {
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
         remaining -= (uint32_t)header.length;
         if ((int32_t)remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
@@ -725,7 +725,7 @@ int __cdecl vox_read_part(int fd, CvrRecord *record, int index, int size) {
             break;
         default:
             if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -779,7 +779,7 @@ extern "C" int __cdecl vox_read_colour_chunks(int fd, CvrStep *out, int size) {
         remaining -= header.length;
         const int payload = header.length - 8;
         if (remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
@@ -804,7 +804,7 @@ extern "C" int __cdecl vox_read_colour_chunks(int fd, CvrStep *out, int size) {
             break;
         default:
             if (vox_seek_slot((unsigned long)fd, payload, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -855,7 +855,7 @@ extern "C" int __cdecl vox_read_geometry_chunks(int fd, CvrPart *slots, int size
         }
         remaining -= header.length;
         if (remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         switch (header.tag) {
@@ -885,7 +885,7 @@ extern "C" int __cdecl vox_read_geometry_chunks(int fd, CvrPart *slots, int size
             break;
         default:
             if (vox_seek_slot((unsigned long)fd, header.length - 8, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -908,7 +908,7 @@ int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size) {
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
         remaining -= (uint32_t)header.length;
         if ((int32_t)remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         int payload = header.length - 8;
@@ -926,7 +926,7 @@ int __cdecl vox_read_shadow(int fd, CvrRecord *record, int index, int size) {
             break;
         default:
             if (vox_seek_slot((unsigned long)fd, payload, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -948,7 +948,7 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
         if (vox_read_exact(fd, &header, sizeof(header)) != 0) return -1;
         remaining -= (uint32_t)header.length;
         if ((int32_t)remaining < 0) {
-            vox_stage_error(vox_msg_bad_file_format);
+            VOX_SetErrorMessage(vox_msg_bad_file_format);
             return -1;
         }
         const int payload = header.length - 8;
@@ -978,7 +978,7 @@ int __cdecl vox_read_shape_patches(int fd, CvrRecord *record, int size) {
         }
         default:
             if (vox_seek_slot((unsigned long)fd, payload, 1) < 0) {
-                vox_stage_error(vox_msg_bad_file_format);
+                VOX_SetErrorMessage(vox_msg_bad_file_format);
                 return -1;
             }
             break;
@@ -1042,7 +1042,7 @@ Purpose: Install the six vx_* file-IO callbacks and vet the machine's CPU rank.
 */
 char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
     if (callbacks == 0) {
-        vox_stage_error(vox_msg_no_setup);
+        VOX_SetErrorMessage(vox_msg_no_setup);
         return 1;
     }
     if (callbacks->allocate != 0 && callbacks->release != 0 &&
@@ -1055,14 +1055,14 @@ char __cdecl vox_init_callbacks(const VoxIoCallbacks *callbacks, int flag) {
         // comparison, not an equality test. Spelled `== 0`, VC6 emits `je`
         // and the byte differs.
         if (CaviarVoxelAlgoFlag <= 0 || 5 < CaviarVoxelAlgoFlag) {
-            vox_stage_error(vox_msg_cpu_unsupported);
+            VOX_SetErrorMessage(vox_msg_cpu_unsupported);
             return 1;
         }
         vox_user_chunk = 0;
         vox_unk_9c0b78 = 0;
         return 0;
     }
-    vox_stage_error(vox_msg_setup_empty);
+    VOX_SetErrorMessage(vox_msg_setup_empty);
     return 1;
 }
 
@@ -1108,7 +1108,7 @@ VOX_Matrix CaviarProjectionShadowBasis = {
 /*
 Purpose: Stage the engine's ERROR MESSAGE: copy the caller's string into
          the shared buffer vox_message_buffer (0x9C0D60). Named
-         vox_stage_error 2026-08-30 from the buffer's readers - the engine
+         VOX_SetErrorMessage 2026-08-30 from the buffer's readers - the engine
          clears it to NUL before each use (0x0063830E), strlen-tests it and
          stages a default when empty (0x006383F1, "Error reading user data
          chunk"), and copies a staged default out of it wholesale
@@ -1118,7 +1118,7 @@ Purpose: Stage the engine's ERROR MESSAGE: copy the caller's string into
          reads a real stack argument, and `return 0;` would insert an
          `xor eax,eax` ahead of the expansion's `and ecx,3`.
 // ORIGINAL: 0x00639390 sub_639390 0x00639390-0x006393B9 FILE BYTE_EXACT
-// symbol    _vox_stage_error
+// symbol    _VOX_SetErrorMessage
 // size      41 bytes
 // callers   12   call targets   0
 // kind      game
@@ -1148,12 +1148,12 @@ Return Value: n/a
 #pragma intrinsic(strcpy)
 #endif
 // The engine's staged-message slot, 0x009C0D60 in the image - real storage
-// now. Every error arm writes it via vox_stage_error; the engine clears it,
+// now. Every error arm writes it via VOX_SetErrorMessage; the engine clears it,
 // strlen-tests it and reads it back (0x0063830E/0x006383F1/0x0063FA61 - the
 // last copies 27 bytes, so the slot holds at least that; the image's extent
 // is unpinned, 0x100 is comfortable).
 
-extern "C" void __cdecl vox_stage_error(const char *message) {
+extern "C" void __cdecl VOX_SetErrorMessage(const char *message) {
     strcpy(CaviarOutputMessageWindow.message_, message);
 }
 // Restore stdafx.h's out-of-line strcpy for the bodies that follow.
@@ -1168,7 +1168,7 @@ Purpose: Create the scene render record: allocate it, copy the colour and
          and viewport extents, then run the per-CPU-rank init handler. The
          record pointer, or 0 on any failure.
 // ORIGINAL: 0x006393C0 sub_6393c0 0x006393C0-0x00639612 FILE BYTE_EXACT
-// symbol    ?vox_create_record@@YAPAUVoxRenderRecord@@HPAX0PAUCaviarSceneSetupDescriptorCandidate@@H@Z
+// symbol    ?VOX_NewScnRenderHnd@@YAPAUVoxRenderRecord@@HPAX0PAUCaviarSceneSetupDescriptorCandidate@@H@Z
 // NAMED RETURN 2026-08-30: the catalogue's K (unsigned long) decorates a
 // pointer - the body allocates a VoxRenderRecord and every caller stores it
 // as one; the return register carries the same dword either way.
@@ -1193,16 +1193,16 @@ Purpose: Create the scene render record: allocate it, copy the colour and
 //        reads the byte straight into al, the image widens through edx
 //        (xor edx,edx / mov dl,[eax+0x20] / mov eax,edx).
 */
-VoxRenderRecord *__cdecl vox_create_record(
+VoxRenderRecord *__cdecl VOX_NewScnRenderHnd(
     int setup_id, void *setup_data, void *shadow_data,
     CaviarSceneSetupDescriptorCandidate *setup_block, int size_code) {
     if (setup_data == 0) {
-        vox_stage_error(vox_msg_no_colortab);
+        VOX_SetErrorMessage(vox_msg_no_colortab);
         return 0;
     }
     VoxRenderRecord *record = (VoxRenderRecord *)vox_alloc_slot(0x80);
     if (record == 0) {
-        vox_stage_error(vox_msg_no_handler);
+        VOX_SetErrorMessage(vox_msg_no_handler);
         return 0;
     }
     memset(record, 0, sizeof(VoxRenderRecord));
@@ -1218,14 +1218,14 @@ VoxRenderRecord *__cdecl vox_create_record(
     case 1:
         record->colour_table_ = (void *)vox_alloc_slot(0x1800);
         if (record->colour_table_ == 0) {
-            vox_stage_error(vox_msg_no_colour);
+            VOX_SetErrorMessage(vox_msg_no_colour);
             return 0;
         }
         memcpy(record->colour_table_, setup_data, 0x1800);
         if (shadow_data != 0) {
             record->shadow_table_ = (void *)vox_alloc_slot(0x100);
             if (record->shadow_table_ == 0) {
-                vox_stage_error(vox_msg_no_shadow);
+                VOX_SetErrorMessage(vox_msg_no_shadow);
                 vox_free_slot(record->colour_table_);
                 return 0;
             }
@@ -1235,14 +1235,14 @@ VoxRenderRecord *__cdecl vox_create_record(
     case 2:
         record->colour_table_ = (void *)vox_alloc_slot(0x3000);
         if (record->colour_table_ == 0) {
-            vox_stage_error(vox_msg_no_colour);
+            VOX_SetErrorMessage(vox_msg_no_colour);
             return 0;
         }
         memcpy(record->colour_table_, setup_data, 0x3000);
         if (shadow_data != 0) {
             record->shadow_table_ = (void *)vox_alloc_slot(0x20000);
             if (record->shadow_table_ == 0) {
-                vox_stage_error(vox_msg_no_shadow);
+                VOX_SetErrorMessage(vox_msg_no_shadow);
                 vox_free_slot(record->colour_table_);
                 return 0;
             }
@@ -1250,7 +1250,7 @@ VoxRenderRecord *__cdecl vox_create_record(
         }
         break;
     default:
-        vox_stage_error(vox_msg_unsupported_pixel_slot);
+        VOX_SetErrorMessage(vox_msg_unsupported_pixel_slot);
         return 0;
     }
 
@@ -1291,20 +1291,20 @@ VoxRenderRecord *__cdecl vox_create_record(
     case 1:
     case 2:
     case 4:
-        sub_63ad60(record);
+        set_pentium_callbacks(record);
         break;
     case 3:
     case 5:
-        sub_63ae20(record);
+        set_pentmmx_callbacks(record);
         break;
     default:
-        vox_stage_error(vox_msg_cpu_unsupported);
+        VOX_SetErrorMessage(vox_msg_cpu_unsupported);
         return 0;
     }
     record->ramp_a_ptr_ = 0;
     record->ramp_b_ptr_ = 0;
     if (setup_block->colour_width_ != 0 && setup_block->height_ != 0 &&
-        sub_63f9b0(record) != 0) {
+        VOX_MakeBufStrAddrTab(record) != 0) {
         return 0;
     }
     vox_record_count += 1;
@@ -1318,7 +1318,7 @@ Purpose: Release a render record and the four tables it owns, then drop the
          two ramp pointer arrays are each freed only when non-null; the record
          itself is freed whatever it holds.
 // ORIGINAL: 0x00639630 sub_639630 0x00639630-0x00639694 BYTE_EXACT
-// symbol    ?vox_release_record@@YAXPAUVoxRenderRecord@@@Z
+// symbol    ?VOX_DeleteScnRenderHnd@@YAXPAUVoxRenderRecord@@@Z
 // size      100 bytes
 // prototype void (__cdecl sub_639630)(int param_1)
 // callers   1   call targets   0
@@ -1332,7 +1332,7 @@ Purpose: Release a render record and the four tables it owns, then drop the
 Return Value: n/a
 Status: Complete
 */
-void __cdecl vox_release_record(VoxRenderRecord *record) {
+void __cdecl VOX_DeleteScnRenderHnd(VoxRenderRecord *record) {
     if (record->colour_table_ != 0) {
         CaviarOutputMessageWindow.io_release_(record->colour_table_);
     }

@@ -2573,14 +2573,17 @@ void BaseWin::draw_nutrients(int update_mode) {
     RECT cell;
     cell.left = (width - cell_width * columns) / 2 + rect.left;
     cell.top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
+    // Mac sequence (2000-05-03): full cell edges first, then the inset.
+    cell.right = cell.left + cell_width;
+    cell.bottom = cell.top + cell_height;
     if (cell_height < 8) {
-        cell.right = cell.left + cell_width - 1;
-        cell.bottom = cell.top + cell_height - 1;
+        cell.right--;
+        cell.bottom--;
     } else {
         cell.left++;
-        cell.right = cell.left + cell_width - 2;
+        cell.right--;
         cell.top++;
-        cell.bottom = cell.top + cell_height - 2;
+        cell.bottom--;
     }
     RECT row_rect = cell;
     int index = 0;
@@ -3037,9 +3040,10 @@ void BaseWin::draw_expenses(int update_mode) {
     energy_ineff = BaseCurrent->energy_inefficiency;
     energy_cost = BaseCurrent->energy_consumption + energy_ineff;
     energy = BaseCurrent->energy_surplus;
-    nutrient = BaseCurrent->nutrient_surplus;
+    // Mac order (2000-05-03): the nutrient cost pair is read before the surplus.
     nutrient_cons = BaseCurrent->nutrient_consumption;
     count = nutrient_cons + BaseCurrent->nutrient_inefficiency;
+    nutrient = BaseCurrent->nutrient_surplus;
     mineral_cons = BaseCurrent->mineral_consumption;
     mineral_cost = BaseCurrent->mineral_inefficiency + mineral_cons;
     mineral = BaseCurrent->mineral_surplus;

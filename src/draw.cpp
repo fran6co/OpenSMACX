@@ -673,7 +673,7 @@ Font *BaseDrawFont;
 // Historical seed observations (not fresh measurements or acceptance):
 // TRIED: full line-by-line translation compiles and matches control flow, call args verified against raw disasm (bitmask/box/fill/draw_dest/ get_zoom/set_font/set_text_color/write_l/width/itoa/strcat all cross-checked); prologue register allocation differs (#0 push/sub).
 
-// ORIGINAL: 0x0055AF20 ?base_draw@@YAXPAUBuffer@@HHHHH@Z 0x0055AF20-0x0055B739
+// ORIGINAL: 0x0055AF20 ?base_draw@@YAXPAUBuffer@@HHHHH@Z 0x0055AF20-0x0055B739 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/0055af20.cpp retains the 2073-byte transcription and original span; the seed's Base, Map, Sprite, FontQueue and Buffer dependencies have typed product owners."], "reason": "Recover the base renderer's distant zoom badge, faction sprite, population caption, visibility check and riot marker through typed objects; compiler and runtime verification remain separate."}
 // symbol    ?base_draw@@YAXPAVBuffer@@HHHHH@Z
 void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
@@ -693,7 +693,10 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         } else {
             base_draw_shrink_rect(&rect, -2, -2);
         }
-        int trim = (rect.right - rect.bottom - rect.left + rect.top) / 2;
+        // The Mac groups this as (right - left) - (bottom - top); VC6 only
+        // reassociates it into the image's right - bottom - left + top
+        // (0x55B05E) from this operand order.
+        int trim = (rect.top + rect.right - rect.left - rect.bottom) / 2;
         rect.left += trim;
         rect.right -= trim;
         const int inset = outline ? 2 : zoom_scale(4, style);
@@ -761,31 +764,39 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         if (Bases[base_id].population_size >= 10) {
             strcat(measure, "8");
         }
-        set_rectangle_dimensions(&rect, pixel_x, pixel_y,
-                                 BaseDrawFont->width(measure) + 5,
-                                 BaseDrawFont->pixel_height() + 4);
+        set_rect(&rect, 0, 0, BaseDrawFont->width(measure) + 5,
+                 BaseDrawFont->pixel_height() + 4);
+        rect.left += pixel_x;
+        rect.right += pixel_x;
+        rect.top += pixel_y;
+        rect.bottom += pixel_y;
 
-        int revealed = veh_who(x, y) >= 0;
-        if (!revealed) {
-            if ((PlayersData[Bases[base_id].faction_id_current]
+        // A unit on the base tile hides the caption's faction colors; the
+        // Mac evaluates the visibility chain as one value (0x55B417).
+        int hidden = veh_who(x, y) >= 0;
+        if (!hidden) {
+            int visible =
+                (PlayersData[Bases[base_id].faction_id_current]
                      .diplo_treaties[ConsoleGlobal.faction_id_] & 1)
                 || spying(Bases[base_id].faction_id_current)
                 || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                 || (PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED)
-                || faction == ConsoleGlobal.faction_id_) {
-                revealed = 1;
-            } else {
+                || faction == ConsoleGlobal.faction_id_;
+            if (!visible) {
                 for (int i = 0; i < 8; i++) {
                     int nx = wrap_map_x(Bases[base_id].x + VehMoveDeltaX[i]);
                     int ny = Bases[base_id].y + VehMoveDeltaY[i];
                     if (on_map(nx, ny) && veh_who(nx, ny) == ConsoleGlobal.faction_id_) {
-                        revealed = 1;
+                        visible = 1;
                         break;
                     }
                 }
             }
+            if (!visible) {
+                hidden = 1;
+            }
         }
-        if (!revealed) {
+        if (hidden) {
             int border = strcmp(Players[faction].search_key, "SPARTANS") == 0
                 ? InfoFactionShadowColors[faction] : 0;
             target->box(&rect, border, border);
@@ -798,6 +809,10 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             target->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0
                                        ? 44 : 0, -1, 1, 1);
             target->write_l(caption, rect.left + 2, rect.top + 1);
+            --rect.left;
+            ++rect.right;
+            --rect.top;
+            ++rect.bottom;
         } else {
             target->box(&rect, 0, 0);
             ++rect.left;
@@ -807,21 +822,21 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             target->set_font(BaseDrawFont, 0, 0, 0);
             target->set_text_color(ChatItemIdTable[faction], -1, 1, 1);
             target->write_l(caption, rect.left + 2, rect.top + 1);
+            --rect.left;
+            ++rect.right;
+            --rect.top;
+            ++rect.bottom;
         }
-        --rect.left;
-        ++rect.right;
-        --rect.top;
-        ++rect.bottom;
         if (Bases[base_id].state & BSTATE_DRONE_RIOTS_ACTIVE) {
-            int icon_x = pixel_x + (rect.right - rect.left) + 2;
+            pixel_x += rect.right - rect.left + 2;
             if (Players[Bases[base_id].faction_id_current].rule_flags & RFLAG_ALIEN) {
                 g_RED_ALIEN_HEAD_ICON_SPRITE.draw(
                     target, g_RED_ALIEN_HEAD_ICON_SPRITE.transparent_index(),
-                    icon_x + 2, pixel_y - 6);
+                    pixel_x + 2, pixel_y - 6);
             } else {
                 g_RED_MALE_HEAD_ICON_SPRITE.draw(
                     target, g_RED_MALE_HEAD_ICON_SPRITE.transparent_index(),
-                    icon_x, pixel_y);
+                    pixel_x, pixel_y);
             }
         }
     }

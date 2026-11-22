@@ -65,7 +65,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-#include "vector.h"  // vector_add operates on actual three-float arrays.
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
 
 /*
@@ -1183,11 +1183,11 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     say_open_paren();
                     says(StringTable.get(VehBattleDisplayTerrain));
                     say_close_paren();
-                    add_bat(1, 10 * (5 * terrain_def - 10), StringTemp);
+                    add_bat(1, (terrain_def - 2) * 50, StringTemp);
                 }
                 // Raw label pointers: StringTable.get runs once, at the add_bat.
-                LPSTR display_def = 0; // only one is displayed
                 terrain_def = 2;
+                LPSTR display_def = 0; // only one is displayed
                 if (bit_at(x_def, y_def) & BIT_BUNKER && (veh_id_atk < 0
                     || get_triad(veh_id_atk) != TRIAD_AIR)) {
                     terrain_def = 3;
@@ -1283,7 +1283,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 }
                 defense *= terrain_def;
                 if (terrain_def > 2) {
-                    add_bat(1, 10 * (5 * terrain_def - 10), StringTable.get(display_def));
+                    add_bat(1, (terrain_def - 2) * 50, StringTable.get(display_def));
                 }
             } else {
                 if (base_id_def >= 0 && Rules.combat_pct_base_def) {

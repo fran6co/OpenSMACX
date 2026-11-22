@@ -18,13 +18,13 @@
 // inline block copies, fsqrt/fsin/fcos here): undo stdafx.h's game-wide list.
 #pragma intrinsic(memcpy, memset, sqrt, atan, atan2, pow, fabs, labs, exp, log, log10, tan, acos, asin, cosh, sinh, tanh, fmod)
 // VC5 orders commutative x87 operands by translation-unit symbol state.
-// With float.h included, vox_matrix_vector_mul and vox_cross_product take the
+// With float.h included, VOX_MatVect and vox_cross_product take the
 // image's operand order; the library's real include set is not known.
 #include <float.h>
 
 // ---------------------------------------------------------------------------
 // The VOX library's vector/matrix math, 0x00627D00..0x00628377 in the image,
-// in address order (vector_add and the vec3_* helpers moved here from
+// in address order (VOX_VectAdd and the vec3_* helpers moved here from
 // vector.cpp: they sit inside this run, not beside the Vector class).
 // Geometry shared by scene drawing and camera transformation. Matrix inputs
 // use their real row bounds; output stores are sequential, with fresh input
@@ -45,8 +45,8 @@
 // variants too, no order reaches the image's 0x14 frame); it is not
 // otherwise evidenced. Left: VC5 spills the shared cz*sy product to a frame
 // slot where the image keeps it on the FPU stack. Spelling the walk's start
-// `matrix->values[0]` (or `&matrix->values[0][0]`) flips vox_matrix_vector_mul
-// and vector_add to MNEMONIC_ONLY; the cast keeps them exact.
+// `matrix->values[0]` (or `&matrix->values[0][0]`) flips VOX_MatVect
+// and VOX_VectAdd to MNEMONIC_ONLY; the cast keeps them exact.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
     float sz = (float)sin(angles[2]);
     float sx = (float)sin(angles[0]);
@@ -73,6 +73,7 @@ void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
 // rows the vector multiply walks.
 // ORIGINAL: 0x00627E20 ?vox_matrix_matrix_mul@@YAXPAY02$$CBM0PAY02M@Z 0x00627E20-0x00627F4F
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x00627E20-0x00627F4F computes nine dot products and stores row-major components one at a time; the x87 stack empties at each store and later products reload input memory. Complete extent agrees with src/unrecovered/00627e20.cpp.", "Existing scene and camera callers own VOX_Matrix records with float values[3][3]. Both input and output matrix parameters therefore point to rows; callers pass values rather than escaping the first three-element row."], "reason": "Multiply two row-major VOX matrices with their genuine three-float row bounds; retain per-cell original expression grouping and row-major sequential output stores, including input/output overlap behavior."}
+// symbol    ?VOX_MatMult@@YAXPAY02$$CBM0PAY02M@Z
 // WORKAROUND(decl): VC5 orders x87 operands and these parameters' registers by
 // a symbol key that moves in bands of earlier declarations (MATCHING_GUIDE
 // 3.8). Eight unused declarations here give the image's eax=left/ecx=right
@@ -86,7 +87,7 @@ extern int vox_mm_pad_4(int);
 extern int vox_mm_pad_5(int);
 extern int vox_mm_pad_6(int);
 extern int vox_mm_pad_7(int);
-void __cdecl vox_matrix_matrix_mul(const float (*left)[3], const float (*right)[3],
+void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
                                   float (*out)[3]) {
     // Parentheses retain each original x87 dot-product grouping. Do not
     // precompute a whole row or matrix: out may alias either input.
@@ -145,7 +146,7 @@ void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
 }
 
 // WORKAROUND(decl): three unused declarations restore the front-end symbol
-// state vector_add, vox_matrix_vector_mul and vox_cross_product need for
+// state VOX_VectAdd, VOX_MatVect and vox_cross_product need for
 // their x87 operand order after vox_matrix_inverse's cofactor array.
 // Re-tuned 2026-11-19 after caviar.h's `friend class StatusWin;` (fe sweep,
 // this block 0-23 x caviar_symbol_pad_ 0-7): all three exact only at
@@ -192,7 +193,8 @@ extern float vox_geometry_pad_33;
 // store, 107 bytes, no calls of its own.
 // ORIGINAL: 0x006280E0 ?vox_matrix_vector_mul@@YAXPAY02$$CBMPBMPAM@Z 0x006280E0-0x0062814B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x006280E0-0x0062814B loads three matrix rows, computes each dot product with its distinct x87 grouping, and stores output components at0x00628108,0x00628127,0x00628147 before reading the next row. Complete extent agrees with src/unrecovered/006280e0.cpp.", "Existing vox_draw_scene and vox_transform_camera call sites supply VOX_Matrix::values, a float[3][3], not a nine-element inner row. Pointer-to-row parameters preserve that C++ object boundary without changing pointer ABI."], "reason": "Multiply a VOX matrix by a three-float vector using actual row ownership, original dot-product grouping and sequential stores. Reload inputs between results to preserve observed overlap behavior."}
-void __cdecl vox_matrix_vector_mul(const float (*matrix)[3], const float *vector,
+// symbol    ?VOX_MatVect@@YAXPAY02$$CBMPBMPAM@Z
+void __cdecl VOX_MatVect(const float (*matrix)[3], const float *vector,
                                   float *out) {
     out[0] = (matrix[0][1] * vector[1] + matrix[0][2] * vector[2])
         + vector[0] * matrix[0][0];
@@ -205,7 +207,7 @@ void __cdecl vox_matrix_vector_mul(const float (*matrix)[3], const float *vector
 /*
 Purpose: Add two vectors component-wise into an output vector.
 // ORIGINAL: 0x00628150 sub_628150 0x00628150-0x00628175 BYTE_EXACT
-// symbol    ?vector_add@@YAXPBM0PAM@Z
+// symbol    ?VOX_VectAdd@@YAXPBM0PAM@Z
 // size      37 bytes
 // prototype 
 // callers   17   call targets   0
@@ -215,7 +217,7 @@ Purpose: Add two vectors component-wise into an output vector.
 // notes     Runtime redirect installed by DllMain after byte-signature validation
 Status: Complete
 */
-void __cdecl vector_add(const float *left, const float *right, float *output) {
+void __cdecl VOX_VectAdd(const float *left, const float *right, float *output) {
     float rx = right[0];
     output[0] = rx + left[0];
     output[1] = left[1] + right[1];
@@ -273,7 +275,7 @@ float __cdecl vec3_length(const float *vector) {
 /*
 Purpose: Normalise a vector in place: divide each component by the vector's
          length. The engine's own normaliser, in the Vector family - its
-         neighbours are vector_add (0x00628150) and the scale helper at
+         neighbours are VOX_VectAdd (0x00628150) and the scale helper at
          0x006281B0 - and six game bodies call it besides Caviar::init, which
          normalises the scene's down vector with it.
 // ORIGINAL: 0x00628220 sub_628220 0x00628220-0x0062828B FILE BYTE_EXACT
@@ -368,8 +370,8 @@ OPENSMACX_NOINLINE
 // matching the Ghidra hint's arity.
 // symbol    ?vox_part_behind@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
 // ORIGINAL: 0x006282E0 sub_6282e0 0x006282E0-0x00628377 BYTE_EXACT
-// symbol    ?vox_part_behind@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
-bool __cdecl vox_part_behind(const VOX_Vect *position, float extent,
+// symbol    ?VOX_ObjectOutView@@YA_NPBUVOX_Vect@@MPBUVoxCameraBlock@@@Z
+bool __cdecl VOX_ObjectOutView(const VOX_Vect *position, float extent,
                              const VoxCameraBlock *view) {
     if (position->values[2] < view->bounds_.lead_[3]) return true;
     if (position->values[2] > view->bounds_.lead_[4]) return true;

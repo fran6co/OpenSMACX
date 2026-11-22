@@ -4829,7 +4829,7 @@ int Buffer::tile(Sprite *sprite, int src_x, int src_y, int x, int y, int w,
 Purpose: Draw one framed panel: four corner sprites, four tiled edge strips
          and a tiled centre, every element optionally masked through the
          params' pattern buffer.
-// ORIGINAL: 0x005E2DD3 ?box_sprite@Buffer@@QAEHPAURECT@@PAUBoxSpriteParams@@@Z 0x005E2DD3-0x005E3188
+// ORIGINAL: 0x005E2DD3 ?box_sprite@Buffer@@QAEHPAURECT@@PAUBoxSpriteParams@@@Z 0x005E2DD3-0x005E3188 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x5E2DD3..0x5E3188 guards skip to the same epilogue without setting EAX; the final tile call also naturally leaves incidental EAX for a void operation.", "The stripped original has no COFF symbols or debug directory; the QAEH catalog spelling does not prove int. The retained generated Kuna header declares void.", "All 380 mapped direct call sites across 127 callers, including both successors of 12 conditional barriers, show no EAX result reads before clobber or call. Indirect/unmapped caller completeness and the original nominal type remain unknown.", "The genuine BoxSpriteParams and Buffer owners retain their fields, every corner/edge/mask operation and original spans."], "reason": "Model the panel drawer as a void operation: its original guard/no-mask paths establish no defined result, and no covered original direct caller consumes its EAX. Preserve all drawing and unchecked parameter behavior; the historical int-decorated identity is an analysis hypothesis, not an original PE symbol."}
 // symbol    ?box_sprite@Buffer@@QAEXPAUtagRECT@@PAUBoxSpriteParams@@@Z
 // size      949 bytes
@@ -4867,18 +4867,23 @@ Purpose: Draw one framed panel: four corner sprites, four tiled edge strips
 //        allocator's slot preference, not a source relationship, and it
 //        costs one displacement on each of the two stores and their two
 //        reloads.
-Status: SHAPE_EXACT 402/406 - the instruction count matches at 406, and the
-        four that disagree are the corner1/corner2 spill-slot choice above.
+// LEVER: one function-scope `Sprite *sprite` assigned inside each test,
+//        `if ((sprite = params->corner1_) != 0)` (the Mac loads, copies and
+//        tests the same register), moves the corner1/corner2 spill from the
+//        dead `params` home into the reserved frame slot: fe-exact
+//        (2026-11-22 round 12b). A block-scoped `Sprite *const` per arm, or a
+//        function-scope one assigned on its own line, keeps the param home.
+Status: fe-exact 406/406 (2026-11-22); strict measure/record pending.
 */
 void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
     if (rect != 0 && params != 0) {
         int x;
         int y;
+        Sprite *sprite;
 
         // The corners, drawn 1:1. Top-left, top-right, bottom-left, bottom-right:
         // the order of the four tests is the order the image draws them in.
-        if (params->corner0_ != 0) {
-            Sprite *const sprite = params->corner0_;
+        if ((sprite = params->corner0_) != 0) {
             x = rect->left;
             y = rect->top;
             sprite->draw(this, sprite->cTransparentIndex_, x, y, 1, 1);
@@ -4888,8 +4893,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->corner1_ != 0) {
-            Sprite *const sprite = params->corner1_;
+        if ((sprite = params->corner1_) != 0) {
             x = rect->right - sprite->iWidth_;
             y = rect->top;
             sprite->draw(this, sprite->cTransparentIndex_, x, y, 1, 1);
@@ -4899,8 +4903,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->corner2_ != 0) {
-            Sprite *const sprite = params->corner2_;
+        if ((sprite = params->corner2_) != 0) {
             x = rect->left;
             y = rect->bottom - sprite->iHeight_;
             sprite->draw(this, sprite->cTransparentIndex_, x, y, 1, 1);
@@ -4910,8 +4913,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->corner3_ != 0) {
-            Sprite *const sprite = params->corner3_;
+        if ((sprite = params->corner3_) != 0) {
             x = rect->right - sprite->iWidth_;
             y = rect->bottom - sprite->iHeight_;
             sprite->draw(this, sprite->cTransparentIndex_, x, y, 1, 1);
@@ -4925,8 +4927,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
         // strip is inset by the two corners that stand on it. THE INSET ORDER
         // IS MEASURED - edge1 trims its width before it moves x, the other
         // three move first, and swapping them costs four instructions.
-        if (params->edge0_ != 0) {
-            Sprite *const sprite = params->edge0_;
+        if ((sprite = params->edge0_) != 0) {
             x = rect->left;
             y = rect->top;
             int w = rect->right - x;
@@ -4944,8 +4945,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->edge1_ != 0) {
-            Sprite *const sprite = params->edge1_;
+        if ((sprite = params->edge1_) != 0) {
             x = rect->left;
             y = rect->bottom - sprite->iHeight_;
             int w = rect->right - x;
@@ -4963,8 +4963,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->edge2_ != 0) {
-            Sprite *const sprite = params->edge2_;
+        if ((sprite = params->edge2_) != 0) {
             x = rect->left;
             y = rect->top;
             const int w = sprite->iWidth_;
@@ -4982,8 +4981,7 @@ void Buffer::box_sprite(RECT *rect, BoxSpriteParams *params) {
             }
         }
 
-        if (params->edge3_ != 0) {
-            Sprite *const sprite = params->edge3_;
+        if ((sprite = params->edge3_) != 0) {
             x = rect->right - sprite->iWidth_;
             y = rect->top;
             const int w = sprite->iWidth_;

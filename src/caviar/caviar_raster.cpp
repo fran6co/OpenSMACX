@@ -33,10 +33,7 @@ static const char vox_msg_no_address_tables[] = "No room for address tables";
 // per item or a byte extent stored at the payload start. That dword remains
 // part of the callback payload and need not be aligned. No padding is added.
 // The image computes it in line at each site (the library is /Ob1).
-#define VOX_PAYLOAD_EXTENT(item) \
-    (((item)->flags_ & 1) \
-         ? *(const uint32_t *)(item)->inline_payload_ \
-         : (item)->item_count_ * 3u)
+#define VOX_PAYLOAD_EXTENT(item) (((item)->flags_ & 1) ? *(const uint32_t *)(item)->inline_payload_ : (item)->item_count_ * 3u)
 
 
 #include "caviar_raster_kernels.inc"
@@ -51,11 +48,7 @@ static const char vox_msg_no_address_tables[] = "No room for address tables";
 // Scaled projection coordinate rounded half away from the threshold, written
 // out in line at every site in the image (the library is /Ob1). Same shape as
 // ROUND_VIEW_SCALED further down the file, applied to a scaled value.
-#define VOX_ROUND_PROJECTED(v) \
-    ((int)((v) * CaviarProjectionDirectionScale + \
-           ((v) * CaviarProjectionDirectionScale < CaviarProjectionRoundThreshold \
-                ? CaviarProjectionRoundBelow \
-                : CaviarProjectionRoundAbove)))
+#define VOX_ROUND_PROJECTED(v) ((int)((v) * CaviarProjectionDirectionScale + ((v) * CaviarProjectionDirectionScale < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)))
 
 // 0x0063E950. Eight arguments: the record, the walked node, the part's
 // position and its scaled matrix, camera rotation, state direction, shape scale
@@ -64,10 +57,10 @@ static const char vox_msg_no_address_tables[] = "No room for address tables";
 OPENSMACX_NOINLINE
 // SEED HISTORY: archived draw seed mapping used FILE mode; current source ownership is a BODY mapping.
 // ORIGINAL: 0x0063E950 sub_63e950 0x0063E950-0x0063EFFF BYTE_EXACT
-// symbol    ?vox_draw_part@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PAUVOX_Matrix@@32MH@Z
+// symbol    ?VXR_RenderPartDirect@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PAUVOX_Matrix@@32MH@Z
 // kind      game
 // TRIED: 8-int __cdecl signature transcribed faithfully from both branches (bit2==0 single-shot with nested bit4 split vs bit2-set do/while loop over pbVar7), following the sibling 0x0063F000's shape; prologue diverges at instr #11 (sub esp/push framing) - not chased further, large FP-heavy function, landed for coverage.
-void __cdecl vox_draw_part(
+void __cdecl VXR_RenderPartDirect(
     VoxRenderRecord *record, const CvrShape *shape,
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     VOX_Matrix *camera_rotation, const VOX_Vect *state_direction,
@@ -82,8 +75,8 @@ void __cdecl vox_draw_part(
     int px, py, pz;
     int ox, oy;
 
-    sub_63fa80(part_matrix);
-    caviar_direction_to_projection_index(part_matrix, state_direction,
+    set_transform(part_matrix);
+    set_light(part_matrix, state_direction,
                                          shape_scale, camera_rotation);
 
     // 63E994: the record's draw rectangle and extents, six dwords from +0x38.
@@ -102,7 +95,7 @@ void __cdecl vox_draw_part(
         clip[5] = 0;
     }
 
-    caviar_build_projection_tables();
+    fill_delta_tab_ex();
     flags = visible != 0;
     vox_projection_prepared_ = 0;
 
@@ -122,12 +115,12 @@ void __cdecl vox_draw_part(
             point[0] = static_cast<float>(item->endpoint_[0] + item->base_[0]);
             point[1] = static_cast<float>(item->endpoint_[1] + item->base_[1]);
             point[2] = static_cast<float>(item->endpoint_[2] + item->base_[2]);
-            vox_matrix_vector_mul(part_matrix->values, point, transformed);
-            vector_add(position->values, transformed, point);
+            VOX_MatVect(part_matrix->values, point, transformed);
+            VOX_VectAdd(position->values, transformed, point);
             delta[0] = item->endpoint_[3] - item->base_[0];
             delta[1] = item->endpoint_[4] - item->base_[1];
             delta[2] = item->endpoint_[5] - item->base_[2];
-            sub_6401b0(delta, item->extent_, box);
+            find_box_ex(delta, item->extent_, box);
             px = VOX_ROUND_PROJECTED(point[0]);
             py = VOX_ROUND_PROJECTED(point[1]);
             pz = VOX_ROUND_PROJECTED(point[2]);
@@ -140,7 +133,7 @@ void __cdecl vox_draw_part(
                 box[3] += oy;
             }
             if (item->flags_ & 1) {
-                if (vox_projection_prepared_ == 0) vox_direction_to_octant(record);
+                if (vox_projection_prepared_ == 0) set_dir(record);
                 flags |= 0x10;
             } else {
                 flags &= ~0x10;
@@ -177,8 +170,8 @@ void __cdecl vox_draw_part(
             point[0] = static_cast<float>(shape->raster_origin_[0]);
             point[1] = static_cast<float>(shape->raster_origin_[1]);
             point[2] = static_cast<float>(shape->raster_origin_[2]);
-            vox_matrix_vector_mul(part_matrix->values, point, transformed);
-            vector_add(position->values, transformed, point);
+            VOX_MatVect(part_matrix->values, point, transformed);
+            VOX_VectAdd(position->values, transformed, point);
             px = VOX_ROUND_PROJECTED(point[0]);
             py = VOX_ROUND_PROJECTED(point[1]);
             pz = VOX_ROUND_PROJECTED(point[2]);
@@ -186,7 +179,7 @@ void __cdecl vox_draw_part(
         // 63EEB5: the flat box offset is the untransformed position.
         ox = static_cast<int>(position->values[0]);
         oy = static_cast<int>(position->values[1]);
-        sub_6401b0(&shape->offset_x_, &shape->axis_x_, box);
+        find_box_ex(&shape->offset_x_, &shape->axis_x_, box);
         if (box[4] != 0 && box[5] != 0) {
             box[0] += ox;
             box[1] += oy;
@@ -194,7 +187,7 @@ void __cdecl vox_draw_part(
             box[3] += oy;
         }
         if (shape->field_0_ & 4) {
-            vox_direction_to_octant(record);
+            set_dir(record);
             flags |= 0x10;
         } else {
             flags &= ~0x10;
@@ -221,23 +214,17 @@ extern void *vox_active_shadow_table_;
 // Scale a projected coordinate by 256 and round half away from zero
 // (image 0x63F1CF..0x63F200 and each sibling: fmul 671038, fcom 67103C,
 // fld 671040/671044, fadd, _ftol). Written out at every site in the image.
-#define VOX_PROJECT_ROUND(dst, value) \
-    { \
-        float scaled_ = (value) * CaviarProjectionDirectionScale; \
-        (dst) = (int)(scaled_ + (scaled_ < CaviarProjectionRoundThreshold \
-                                     ? CaviarProjectionRoundBelow \
-                                     : CaviarProjectionRoundAbove)); \
-    }
+#define VOX_PROJECT_ROUND(dst, value) { float scaled_ = (value) * CaviarProjectionDirectionScale; (dst) = (int)(scaled_ + (scaled_ < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)); }
 
 // 0x0063F000. Five arguments: the shadow branch's counterpart of the above.
 OPENSMACX_NOINLINE
 // SEED HISTORY: archived draw seed mapping used FILE mode; current source ownership is a BODY mapping.
 // ORIGINAL: 0x0063F000 sub_63f000 0x0063F000-0x0063F5D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x0063F000 reserves 0x58 bytes and saves four registers; after helper-argument cleanup at 0x0063F026, load 0x0063F0C1 from ESP+0x7C is entry ESP+0x14, the fifth cdecl argument. XOR EDI,EDI at 0x0063F02B and CMP ESI,EDI / SETNE BL at 0x0063F0CB / 0x0063F0D5 establish 0/1 normalization.", "The original caller supplies its scalar LOD local, not camera bounds. Flat/tiled and contained/clipped paths preserve this low bit while independently setting 0x10/0x20 flags. This corrects a source type/value interpretation without changing original identities, layout or quirks."], "reason": "Interpret the fifth shadow argument as scalar visibility and normalize its nonzero value into the dispatch low bit."}
-// symbol    ?vox_draw_shadow@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PAUVOX_Matrix@@H@Z
+// symbol    ?VXR_RenderShadowDirect@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PAUVOX_Matrix@@H@Z
 // kind      game
 // TRIED: 5-int __cdecl signature transcribed faithfully from the two branches (bit2==0 single-shot vs bit2-set do/while loop over pbVar6); prologue diverges at instr #0 (sub esp,0x58 vs push) - not chased further, large FP-heavy function, landed for coverage.
-void __cdecl vox_draw_shadow(
+void __cdecl VXR_RenderShadowDirect(
     VoxRenderRecord *record, const CvrShape *shape,
     const VOX_Vect *position, VOX_Matrix *part_matrix,
     int visible) {
@@ -256,7 +243,7 @@ void __cdecl vox_draw_shadow(
     int flags;                            // the dead `visible` slot
     const CvrRasterItemHeaderCandidate *item;
 
-    sub_63fa80(part_matrix);
+    set_transform(part_matrix);
     clip = record->draw_;
     if (CaviarSceneProjectionScratch.shadow_clip_.width_ != 0 &&
         CaviarSceneProjectionScratch.shadow_clip_.height_ != 0) {
@@ -277,7 +264,7 @@ void __cdecl vox_draw_shadow(
         clip.height_ = 0;
     }
     vox_active_shadow_table_ = record->shadow_table_;
-    caviar_build_projection_tables();
+    fill_delta_tab_ex();
     flags = visible != 0;
     vox_projection_prepared_ = 0;
 
@@ -294,12 +281,12 @@ void __cdecl vox_draw_shadow(
             point[0] = (float)(item->endpoint_[0] + item->base_[0]);
             point[1] = (float)(item->endpoint_[1] + item->base_[1]);
             point[2] = (float)(item->endpoint_[2] + item->base_[2]);
-            vox_matrix_vector_mul(part_matrix->values, point, rotated);
-            vector_add(position->values, rotated, point);
+            VOX_MatVect(part_matrix->values, point, rotated);
+            VOX_VectAdd(position->values, rotated, point);
             delta[0] = item->endpoint_[3] - item->base_[0];
             delta[1] = item->endpoint_[4] - item->base_[1];
             delta[2] = item->endpoint_[5] - item->base_[2];
-            sub_6401b0(delta, item->extent_, box);
+            find_box_ex(delta, item->extent_, box);
             VOX_PROJECT_ROUND(px, point[0]);
             VOX_PROJECT_ROUND(py, point[1]);
             ox = (int)point[0];
@@ -312,7 +299,7 @@ void __cdecl vox_draw_shadow(
             }
             if (item->flags_ & 1) {
                 if (vox_projection_prepared_ == 0)
-                    vox_inverse_direction_to_octant(part_matrix);
+                    set_dir_shadow(part_matrix);
                 flags |= 0x10;
             } else {
                 flags &= ~0x10;
@@ -349,8 +336,8 @@ void __cdecl vox_draw_shadow(
             point[0] = (float)shape->raster_origin_[0];
             point[1] = (float)shape->raster_origin_[1];
             point[2] = (float)shape->raster_origin_[2];
-            vox_matrix_vector_mul(part_matrix->values, point, rotated);
-            vector_add(position->values, rotated, point);
+            VOX_MatVect(part_matrix->values, point, rotated);
+            VOX_VectAdd(position->values, rotated, point);
             VOX_PROJECT_ROUND(px, point[0]);
             VOX_PROJECT_ROUND(py, point[1]);
         }
@@ -358,7 +345,7 @@ void __cdecl vox_draw_shadow(
         // (0x63F49E/0x63F4A7 read [edi], [edi+4] with edi = position).
         ox = (int)position->values[0];
         oy = (int)position->values[1];
-        sub_6401b0(&shape->offset_x_, &shape->axis_x_, box);
+        find_box_ex(&shape->offset_x_, &shape->axis_x_, box);
         if (box[4] != 0 && box[5] != 0) {
             box[0] += ox;
             box[1] += oy;
@@ -366,7 +353,7 @@ void __cdecl vox_draw_shadow(
             box[3] += oy;
         }
         if (shape->field_0_ & 4) {
-            vox_inverse_direction_to_octant(part_matrix);
+            set_dir_shadow(part_matrix);
             flags |= 0x10;
         } else {
             flags &= ~0x10;
@@ -395,9 +382,9 @@ void __cdecl vox_draw_shadow(
 
 // ORIGINAL: 0x0063F5E0 sub_63f5e0 0x0063F5E0-0x0063F9A8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
-// symbol    ?caviar_clip_shape@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PBUVOX_Matrix@@PBUCaviarRenderClipWindowCandidate@@QAH@Z
-// TRIED: 6-arg __cdecl signature derived from esp+N reads at the anchor (post-prologue esp) rather than IDA's untyped guess; the per-vertex bbox loop, sub_6280e0/sub_628150/sub_6401b0 arg order, and the final outBox/localBox clamp (which Ghidra's pseudocode also shows) are transcribed from the raw asm since Ghidra's __ftol() calls hide their FPU source operands.
-void __cdecl caviar_clip_shape(VoxRenderRecord *record,
+// symbol    ?VXR_GetObjectDirtyRect@@YAXPAUVoxRenderRecord@@PBUCvrShape@@PBUVOX_Vect@@PBUVOX_Matrix@@PBUCaviarRenderClipWindowCandidate@@QAH@Z
+// TRIED: 6-arg __cdecl signature derived from esp+N reads at the anchor (post-prologue esp) rather than IDA's untyped guess; the per-vertex bbox loop, sub_6280e0/sub_628150/find_box_ex arg order, and the final outBox/localBox clamp (which Ghidra's pseudocode also shows) are transcribed from the raw asm since Ghidra's __ftol() calls hide their FPU source operands.
+void __cdecl VXR_GetObjectDirtyRect(VoxRenderRecord *record,
                                const CvrShape *shape,
                                const VOX_Vect *position,
                                const VOX_Matrix *orientation,
@@ -420,7 +407,7 @@ void __cdecl caviar_clip_shape(VoxRenderRecord *record,
     output[2] = -0x7fff;
     output[3] = -0x7fff;
 
-    sub_63fa80(orientation);
+    set_transform(orientation);
     // 63F61E: the record's draw rectangle and extents, six dwords from +0x38
     // (rep movsd, ecx=6). Unlike the draw siblings, width/height are not
     // recomputed after the clamp.
@@ -445,12 +432,12 @@ void __cdecl caviar_clip_shape(VoxRenderRecord *record,
             point[0] = (float)(item->endpoint_[0] + item->base_[0]);
             point[1] = (float)(item->endpoint_[1] + item->base_[1]);
             point[2] = (float)(item->endpoint_[2] + item->base_[2]);
-            vox_matrix_vector_mul(orientation->values, point, transformed);
-            vector_add(position->values, transformed, point);
+            VOX_MatVect(orientation->values, point, transformed);
+            VOX_VectAdd(position->values, transformed, point);
             delta[0] = item->endpoint_[3] - item->base_[0];
             delta[1] = item->endpoint_[4] - item->base_[1];
             delta[2] = item->endpoint_[5] - item->base_[2];
-            sub_6401b0(delta, item->extent_, box);
+            find_box_ex(delta, item->extent_, box);
             // 63F75D: the offset is the translated point, not `transformed`.
             ox = (int)point[0];
             oy = (int)point[1];
@@ -491,7 +478,7 @@ void __cdecl caviar_clip_shape(VoxRenderRecord *record,
     } else {
         ox = (int)position->values[0];
         oy = (int)position->values[1];
-        sub_6401b0(&shape->offset_x_, &shape->axis_x_, output);
+        find_box_ex(&shape->offset_x_, &shape->axis_x_, output);
         if (output[4] != 0 && output[5] != 0) {
             output[0] += ox;
             output[1] += oy;
@@ -531,9 +518,9 @@ Purpose: Allocate a render record's two per-entry ramps. Frees whatever the
          them: ramp A with base stepped by the descriptor's step, ramp B with
          a running accumulation of its delta. On either allocation failing,
          stages the engine's 27-byte failure message into the shared buffer
-         and reports failure to vox_create_record.
+         and reports failure to VOX_NewScnRenderHnd.
 // ORIGINAL: 0x0063F9B0 sub_63f9b0 0x0063F9B0-0x0063FA72 BYTE_EXACT
-// symbol    _sub_63f9b0
+// symbol    _VOX_MakeBufStrAddrTab
 // size      194 bytes
 // callers   1   call targets   0
 // kind      game
@@ -569,7 +556,7 @@ Purpose: Allocate a render record's two per-entry ramps. Frees whatever the
 //        edi=base, ebx=step, ebp=scratch), only its placement differs.
 Return Value: 0 when both ramps are filled, 1 on failure.
 */
-extern "C" char __cdecl sub_63f9b0(VoxRenderRecord *record) {
+extern "C" char __cdecl VOX_MakeBufStrAddrTab(VoxRenderRecord *record) {
     VoxRenderRecord *const typed = record;
     if (typed->ramp_a_ptr_ != 0) {
         vox_free_slot(typed->ramp_a_ptr_);
@@ -626,7 +613,7 @@ Purpose: The isometric view-matrix builder: take the caller's nine source
 // 63F00C. Native x87 exceptional conversion behavior and complete executable
 // caller/reference qualification remain explicit fidelity obligations.
 // ORIGINAL: 0x0063FA80 sub_63fa80 0x0063FA80-0x0063FC92 BYTE_EXACT
-// symbol    _sub_63fa80
+// symbol    _set_transform
 // size      530 bytes
 // Deleted seed provenance: git:123267b4afb63f4fd3396772db0fcf89d35259c9:src/unrecovered/0063fa80.cpp
 Status: the four .rdata words stay bindings rather than literals. The
@@ -641,12 +628,9 @@ Status: the four .rdata words stay bindings rather than literals. The
 // two names/polarities reversed; this follows the pinned instruction edges.
 // The image rounds each word in line (the library is /Ob1), so this is a
 // macro rather than a function.
-#define ROUND_VIEW_SCALED(value) \
-    ((int)((value) + ((value) < CaviarProjectionRoundThreshold \
-                          ? CaviarProjectionRoundBelow \
-                          : CaviarProjectionRoundAbove)))
+#define ROUND_VIEW_SCALED(value) ((int)((value) + ((value) < CaviarProjectionRoundThreshold ? CaviarProjectionRoundBelow : CaviarProjectionRoundAbove)))
 
-extern "C" void __cdecl sub_63fa80(const VOX_Matrix *sources) {
+extern "C" void __cdecl set_transform(const VOX_Matrix *sources) {
     // Two walking pointers; VC5 itself forms the image's one moving pointer
     // plus fixed delta.
     const float *cursor = &sources->values[0][0];
@@ -682,9 +666,9 @@ extern "C" void __cdecl sub_63fa80(const VOX_Matrix *sources) {
 // configure-time terrain-data initializer hook.
 // ORIGINAL: 0x0063FCA0 sub_63fca0 0x0063FCA0-0x0063FDF6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
-// symbol    ?caviar_direction_to_projection_index@@YAXPBUVOX_Matrix@@PBUVOX_Vect@@M0@Z
+// symbol    ?set_light@@YAXPBUVOX_Matrix@@PBUVOX_Vect@@M0@Z
 // TRIED: FPU scheduling of the two-argument sub_627f50 call push sequence (register-save push esi + call-arg pushes) does not reproduce exactly; landed at 0.77 mnemonic similarity. The logic itself (spherical-to-index trig via acos/atan2/table lookup) is transcribed directly from the disassembly.
-void __cdecl caviar_direction_to_projection_index(
+void __cdecl set_light(
     const VOX_Matrix *part_matrix, const VOX_Vect *direction,
     float shape_scale, const VOX_Matrix *camera_rotation) {
     VOX_Vect camera_direction;
@@ -694,13 +678,13 @@ void __cdecl caviar_direction_to_projection_index(
     vox_matrix_inverse(part_matrix->values, vox_projection_matrix_.values);
     vox_projection_render_stage_ = 1;
 
-    vox_matrix_vector_mul(camera_rotation->values, direction->values,
+    VOX_MatVect(camera_rotation->values, direction->values,
                           camera_direction.values);
     camera_direction.values[0] *= xy_scale;
     camera_direction.values[1] *= xy_scale;
     camera_direction.values[2] *= z_scale;
 
-    vox_matrix_vector_mul(vox_projection_matrix_.values, camera_direction.values,
+    VOX_MatVect(vox_projection_matrix_.values, camera_direction.values,
                           CaviarProjectionDirectionCandidate.values);
     if (!(CaviarProjectionDirectionCandidate.values[2] >=
           CaviarProjectionRoundThreshold)) {
@@ -747,14 +731,14 @@ void __cdecl caviar_direction_to_projection_index(
 //           before `ret` (see the sibling 0x0063FFE0's identical tail).
 // ORIGINAL: 0x0063FE00 sub_63fe00 0x0063FE00-0x0063FFDD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
-// symbol    ?vox_direction_to_octant@@YAXPBUVoxRenderRecord@@@Z
+// symbol    ?set_dir@@YAXPBUVoxRenderRecord@@@Z
 // TRIED: near-duplicate of 0x0063FFE0 past the preamble (same 628220/6281b0/round-to-nearest/octant/ratio tail) - only the first block differs, negating all three floats when `*param_1 & 1` instead of calling sub_627f50. The three round-to-nearest computations are inlined at each call site rather than factored into a shared helper: a free-function helper ahead of the definition compiles to zero external .text symbols in body-mode extraction (only a helper CLASS is special-cased). Landing the closest control-flow-faithful form (divergence starts at instruction #2, on the flag test).
 #if defined(_MSC_VER) && _MSC_VER <= 1200
 // Reconstruction control: stdafx forces CRT abs; these two original bodies
 // use inline integer absolute values. This does not recover an original pragma.
 #pragma intrinsic(abs)
 #endif
-void __cdecl vox_direction_to_octant(const VoxRenderRecord *render_record) {
+void __cdecl set_dir(const VoxRenderRecord *render_record) {
     const VOX_Matrix &matrix = vox_projection_matrix_;
     float vector[3];
     if ((render_record->setup_id_ & 1) != 0) {
@@ -827,9 +811,9 @@ void __cdecl vox_direction_to_octant(const VoxRenderRecord *render_record) {
 //           result incidentally, not a deliberate return.
 // ORIGINAL: 0x0063FFE0 sub_63ffe0 0x0063FFE0-0x006401A8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
-// symbol    ?vox_inverse_direction_to_octant@@YAXPBUVOX_Matrix@@@Z
+// symbol    ?set_dir_shadow@@YAXPBUVOX_Matrix@@@Z
 // TRIED: the three callees (sub_627f50/sub_628220/sub_6281b0) are catalogued nullary, so they are reached through explicit cdecl function-pointer casts rather than by name. The first round-to-nearest computation tests the sign of localC[0] (the sub_628220 output) but rounds local18 (the sub_6281b0 output) - an asymmetry the disassembly shows plainly and this keeps, even though axes 1 and 2 are self-referential. A shared `round_nearest` free-function helper ahead of the definition compiled to zero external .text symbols (body-mode extraction only special-cases a helper CLASS, not a helper free function) - inlined the three round computations instead. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the float-copy preamble).
-void __cdecl vox_inverse_direction_to_octant(const VOX_Matrix *source) {
+void __cdecl set_dir_shadow(const VOX_Matrix *source) {
     vox_matrix_inverse(source->values, vox_projection_matrix_.values);
     float vector[3];
     vector[0] = vox_projection_matrix_.values[0][2];
@@ -909,9 +893,9 @@ void __cdecl vox_inverse_direction_to_octant(const VOX_Matrix *source) {
 
 // ORIGINAL: 0x006404F0 sub_6404f0 0x006404F0-0x00640A42
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
-// symbol    ?caviar_build_projection_tables@@YAXXZ
+// symbol    ?fill_delta_tab_ex@@YAXXZ
 // TRIED: this is SMACX's own isometric-tile offset-table builder, not zlib/CRT - checked, no recognisable library algorithm. Read a 6-short/3-int source record at 0x9C0A40, fanned it out formula- for-formula (per the Ghidra decomp, cross-checked against the disassembly's add/sub/shl/neg chains) into ~80 fixed-address cells declared by the scaffold, then transcribed the closing 26-iteration (0x1A) table walk with raw int*/uint* pointer arithmetic over 0x9C0840/0x9C0BA8. Compiles and is formula- faithful but MISMATCHES at instruction #0 (`sub esp,0x34` vs a `push`-first prologue) - at this size (~200 instructions, 79 scratch cells) the compiler's register/stack-slot allocation diverges from the first instruction, and chasing it further is a search this pass's budget does not cover.
-void __cdecl caviar_build_projection_tables() {
+void __cdecl fill_delta_tab_ex() {
     int i;
 
     // Cell (a,b,c) = a*basis0 + b*basis1 + c*basis2, a,b,c in {-1,0,1},
@@ -1052,7 +1036,7 @@ void __cdecl caviar_build_projection_tables() {
 /*
 Purpose: The isometric box-projector: project the caller's centre and
          half-extent vectors through the fixed-point view matrix
-         (0x009C0A40..0x4A, the words sub_63fa80 builds) and accumulate the
+         (0x009C0A40..0x4A, the words set_transform builds) and accumulate the
          eight corner combinations into an integer rect - left/top/right/
          bottom in [0..3], inset by two pixels on each side, with the width
          and height in [4..5] once the box lands on screen, or zeroes when
@@ -1065,7 +1049,7 @@ Ownership: Global three-pointer __cdecl helper, not an invented class method.
            signed-short centres/extents and six-int result storage; the
            source-owned projection matrix supplies its six coefficients.
 // ORIGINAL: 0x006401B0 sub_6401b0 0x006401B0-0x006404E2
-// symbol    _sub_6401b0
+// symbol    _find_box_ex
 // size      818 bytes
 // Deleted seed provenance: git:123267b4afb63f4fd3396772db0fcf89d35259c9:src/unrecovered/006401b0.cpp
 Status: Coverage transcription of the retained seed (src/unrecovered/006401b0.cpp,
@@ -1078,7 +1062,7 @@ Status: Coverage transcription of the retained seed (src/unrecovered/006401b0.cp
         on. The
         parameter reading is the seed's (three short/short/int pointers,
         Ghidra's own), the matrix words are the CaviarFixedPointProjection binding
-        beside sub_63fa80, and the corner walk is the seed's incremental
+        beside set_transform, and the corner walk is the seed's incremental
         add/subtract order. Matrix row 0 lands on the rect's x axis and
         row 1 on its y axis, so the extent products are named per axis
         (extentN_x for the row-0 product, extentN_y for the row-1 one).
@@ -1087,13 +1071,9 @@ Status: Coverage transcription of the retained seed (src/unrecovered/006401b0.cp
 // from zero: SETNS/SETGE, DEC and a clear-low-byte select +0x80 or -0x80.
 // The extents narrow to signed short before the corner walk.
 #define VOX_FIX8(v) ((((v) < 0 ? -0x80 : 0x80) + (v)) >> 8)
-#define VOX_GROW(x, y) \
-    if ((x) < out_rect[0]) out_rect[0] = (x); \
-    if ((x) > out_rect[2]) out_rect[2] = (x); \
-    if ((y) < out_rect[1]) out_rect[1] = (y); \
-    if ((y) > out_rect[3]) out_rect[3] = (y)
+#define VOX_GROW(x, y) if ((x) < out_rect[0]) out_rect[0] = (x); if ((x) > out_rect[2]) out_rect[2] = (x); if ((y) < out_rect[1]) out_rect[1] = (y); if ((y) > out_rect[3]) out_rect[3] = (y)
 
-extern "C" void __cdecl sub_6401b0(const short *centre, const short *extent,
+extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
                                    int *out_rect) {
     int x, y, t;
     short a[3], b[3], c[3];

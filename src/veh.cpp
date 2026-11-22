@@ -65,7 +65,7 @@
 #include "fx.h"
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
-#include "vector.h"  // vector_add operates on actual three-float arrays.
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
 
 int __cdecl popp(const char *title, const char *label, int channel,

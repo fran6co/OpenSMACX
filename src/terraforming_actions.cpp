@@ -180,7 +180,7 @@ extern int TerraformingActionsExternPad50;
 extern int TerraformingActionsExternPad51;
 extern int TerraformingActionsExternPad52;
 extern int TerraformingActionsExternPad53;
-#include "vector.h"  // vector_add operates on actual three-float arrays.
+#include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
 
 extern void __cdecl unspot_stack(int veh_id);
 
@@ -747,10 +747,8 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         if (Vehs[veh_id].state & VSTATE_UNK_200
             && GameDataStateStorage.fields_.game_preferences_ & 0x20 && !IsMultiplayerNet) {
             const uint32_t bit = 1 << action;
-            uint32_t seen = GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean];
-            if (!(bit & seen)) {
-                seen |= bit;
-                GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] = seen;
+            if (!(bit & GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean])) {
+                GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] |= bit;
                 if (!is_ocean) {
                     switch (action) {
                     case TERRA_FARM:
@@ -798,7 +796,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                         TutorialWindow.tut_map("MADEBOREHOLE", x, y, veh_id, 0, 1, -1, -1);
                         break;
                     default:
-                        GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] = seen & ~bit;
+                        GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] &= ~bit;
                         break;
                     }
                 } else {
@@ -816,7 +814,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
                         TutorialWindow.tut_map("MADESEASOLAR", x, y, -1, &g_TER1_SOLAR_COLLECTOR_SPRITE, 1, -1, -1);
                         break;
                     default:
-                        GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] = seen & ~bit;
+                        GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean] &= ~bit;
                         break;
                     }
                 }

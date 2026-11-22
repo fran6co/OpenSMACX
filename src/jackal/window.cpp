@@ -2313,9 +2313,11 @@ int Win::init(int x, int y, int width, int height, char * caption,
             if (this->scroll_horz_ == 0) return 4;
             Scroll *sc = this->scroll_horz_;
             int nc = this->outer_rect_.bottom - ScrollDefaultThickness;
+            // The Mac's written-out width: right is read through `this`
+            // (0x005EC353), not through the rect_width pointer.
             int arg2 = ((this->iFlags_ & 8) != 0)
-                           ? rect_width(&this->outer_rect_) - ScrollDefaultThickness
-                           : rect_width(&this->outer_rect_);
+                           ? this->outer_rect_.right - this->outer_rect_.left - ScrollDefaultThickness
+                           : this->outer_rect_.right - this->outer_rect_.left;
             sc->init_horz_nc(0, nc, arg2, this, -2);
             this->scroll_horz_->show(0);
         }
@@ -3289,7 +3291,7 @@ void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
 // +0xAB8 field, keyed by `IsZoomed()`. INFERRED names: the icon shown when
 // NOT zoomed is the action still available (maximize), and vice versa.
 
-// ORIGINAL: 0x005F2760 ?redo_caption_buttons@Win@@QAEXXZ 0x005F2760-0x005F2822 FILE
+// ORIGINAL: 0x005F2760 ?redo_caption_buttons@Win@@QAEXXZ 0x005F2760-0x005F2822 FILE BYTE_EXACT
 // LEVER: the image's `call rel32` to `Win::move` takes its RECEIVER from
 // `[edi+0xe4/0xe8/0xec]` (the button pointer), not `edi` (`this`) - the
 // scaffold's bare `move(w, y)` called this window's own move instead of
@@ -3333,9 +3335,11 @@ void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
 // (`WinMaximizeIcon`), so the test is plain `IsZoomed(...)` with the restore
 // icon first, not `== 0` with the maximise icon first.
 void Win::redo_caption_buttons() {
+    // The Mac's order: the field is read in the expression (`slwi` is
+    // `<< 1`) and copied into the button size after it.
+    int x = client_rect_.right - client_rect_.left - caption_height_ -
+            (field_128_ << 1) - 2 - border_thickness_;
     int w = field_128_;
-    int x = client_rect_.right - 2 * w - client_rect_.left -
-            border_thickness_ - caption_height_ - 2;
     if (close_button_ != 0) {
         close_button_->move(x, w);
         x += -3 - close_button_->dib_.bmiHeader.biWidth;
