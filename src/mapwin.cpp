@@ -5865,7 +5865,7 @@ static inline int click_probe(int x) {
 // cursor mode is captured before Console::selected clears it; this is also
 // the value consumed by the order dispatch near the end of the original.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0046D5D0 0x0046EB68 0x0046EB90 0x0046E1B7
-// ORIGINAL: 0x0046D5D0 ?click@MapWin@@QAEXHHH@Z 0x0046D5D0-0x0046EB68;0x00655959-0x00655E92 FILE
+// ORIGINAL: 0x0046D5D0 ?click@MapWin@@QAEXHHH@Z 0x0046D5D0-0x0046EB68;0x00655959-0x00655E92 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046d5d0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance.", "Pinned 0x0046DB35..48 dereferences base_find's result without a sign/range check; pinned 0x0046DC14 tests only negative dialog results; 0x0046DD67..76 writes Base + 0x110 + 2*selected_triad without a bounds check. src/base.h owns auto-forward words at 0x110, 0x112, 0x114 and padding_0 at 0x116."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; preserve unchecked original lookup/index paths and retain seed/historical obligations."}
 // Historical seed status only: the following TRIED text describes the old
 // 0x0046D5D0 leaf transcription, which ended at 0x0046DD86. It is not a claim

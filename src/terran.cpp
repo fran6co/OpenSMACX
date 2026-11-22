@@ -583,6 +583,7 @@ LPSTR Repute[MaxReputeNum];                                 // 0x00946A30
 RulesEnergy Energy[MaxEnergyNum];                   // 0x0094A318
 RulesMight Might[MaxMightNum];                              // 0x0094C558
 LPSTR Mood[MaxMoodNum];                                     // 0x0094C9E4
+// RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
 LPSTR Triad[MaxTriadNum];  // 0x0094F1A8
 LPSTR PlansFullName[MaxPlanNum];  // 0x00952360
 LPSTR Difficulty[MaxDiffNum];      // 0x0096C85C
