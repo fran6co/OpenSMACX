@@ -1816,16 +1816,16 @@ void Scroll::compute_thumb_rect(RECT *rect) {
         if (border_color_ != -1) {
             adjustment -= 2;
         }
-        if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
+        if (pixel_width() > pixel_height()) {
             if (range_maximum_ != range_minimum_) {
                 thumb_offset += (position_ - range_minimum_)
-                    * (dib_.bmiHeader.biWidth + adjustment) / (range_maximum_ - range_minimum_);
+                    * (pixel_width() + adjustment) / (range_maximum_ - range_minimum_);
             }
             offset_rect(rect, thumb_offset, 0);
         } else {
             if (range_maximum_ != range_minimum_) {
                 thumb_offset += (position_ - range_minimum_)
-                    * (-dib_.bmiHeader.biHeight + adjustment) / (range_maximum_ - range_minimum_);
+                    * (pixel_height() + adjustment) / (range_maximum_ - range_minimum_);
             }
             offset_rect(rect, 0, thumb_offset);
         }
@@ -1835,21 +1835,21 @@ void Scroll::compute_thumb_rect(RECT *rect) {
         if ((field_A14_ & 2) != 0) {
             const LONG far_edge = rect->left + extent;
             field_A3C_ += extent >> 1;
-            if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
-                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), dib_.bmiHeader.biWidth - far_edge));
+            if (pixel_width() > pixel_height()) {
+                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), pixel_width() - far_edge));
                 offset_rect(rect, static_cast<LONG>(field_A3C_), 0);
             } else {
-                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), -dib_.bmiHeader.biHeight - far_edge));
+                field_A3C_ = max(0, min(static_cast<LONG>(field_A3C_), pixel_height() - far_edge));
                 offset_rect(rect, 0, static_cast<LONG>(field_A3C_));
             }
         } else {
             const LONG far_edge = rect->left + extent;
             field_A3C_ += extent >> 1;
-            if (dib_.bmiHeader.biWidth > -dib_.bmiHeader.biHeight) {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), dib_.bmiHeader.biWidth - far_edge * 2));
+            if (pixel_width() > pixel_height()) {
+                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_width() - far_edge * 2));
                 offset_rect(rect, static_cast<LONG>(field_A3C_), 0);
             } else {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), -dib_.bmiHeader.biHeight - far_edge * 2));
+                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_height() - far_edge * 2));
                 offset_rect(rect, 0, static_cast<LONG>(field_A3C_));
             }
         }

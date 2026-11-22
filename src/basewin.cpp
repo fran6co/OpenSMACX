@@ -1651,10 +1651,7 @@ void BaseWin::draw_production(int update_mode) {
     content = *help;
     MainInterfaceGlobal.box_sprite(&content, &style);
     content = queue_outer_rect_;
-    content.left -= 5;
-    content.top -= 5;
-    content.right += 5;
-    content.bottom += 5;
+    expand_rect(&content, 5, 5);
     content.top += 10;
     content.right -= 10;
     style.corner0_ = 0;
@@ -3608,11 +3605,8 @@ void BaseWin::draw_pop(int update_mode) {
     font.init(DefaultFontFace, 9, 1);
     spot1_.kill_type(1);
 
-    RECT panel;
-    panel.left = population_rect_.left + 3;
-    panel.top = population_rect_.top + 3;
-    panel.right = population_rect_.right - 3;
-    panel.bottom = population_rect_.bottom - 3;
+    RECT panel = population_rect_;
+    expand_rect(&panel, -3, -3);
     MainInterfaceGlobal.set_clip(&panel);
 
     int height = panel.bottom - panel.top;
@@ -3621,21 +3615,14 @@ void BaseWin::draw_pop(int update_mode) {
     if (population <= 1) {
         spacing = height;
     } else {
-        int step = (panel.right - panel.left - height) / (population - 1);
-        if (step < 1 || height < 1) {
-            spacing = 1;
-        } else if (step > height) {
-            spacing = height;
-        } else {
-            spacing = step;
-        }
+        spacing = range((panel.right - panel.left - height) / (population - 1), 1, height);
     }
 
     RECT cell;
     cell.left = panel.left;
     cell.top = panel.top;
-    cell.bottom = cell.top + height;
     cell.right = cell.left + height;
+    cell.bottom = cell.top + height;
     int i;
     int mood;
     int specialist;
@@ -4985,7 +4972,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64335 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64329 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

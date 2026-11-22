@@ -1079,8 +1079,9 @@ inline void Win::release_pointer() {
 }
 
 inline void Win::take_pointer() {
-  WinPointerOwner3 = 0;
+  // Mac order (owner 4 first); gives Console::on_nc_left_down 0x0050FB10.
   WinPointerOwner4 = this;
+  WinPointerOwner3 = 0;
 }
 
 int __cdecl do_char();

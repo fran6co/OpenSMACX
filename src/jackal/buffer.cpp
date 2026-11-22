@@ -3431,7 +3431,7 @@ void Buffer::clear_links() {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DCAE0 0x005DCE40 0x005DCE9A 0x005DCBCA
 /*
 Purpose: Draw a string, switching fonts on markup and recording link regions.
-// ORIGINAL: 0x005DCAE0 ?write_multi_font_raw_l@Buffer@@QAEHPADHHH@Z 0x005DCAE0-0x005DCE23
+// ORIGINAL: 0x005DCAE0 ?write_multi_font_raw_l@Buffer@@QAEHPADHHH@Z 0x005DCAE0-0x005DCE23 BYTE_EXACT
 // TRIED: 3/288 - one extra local dword (`sub esp, 0xc` here against
 //            the image's `sub esp, 8`) throws off the whole frame from
 //            instruction 2 on. `text_width`'s own twin (same file) has an
@@ -3498,10 +3498,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43867 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43869 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43870 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -3599,20 +3602,21 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
         --len;
     }
 
-    const int opened_at = x;
-    const int reached = write_raw_l(str, x, y_coord,
-                                    static_cast<int>(stop - str));
+    // The tail reuses the loop's run_x and x (one frame slot, [ebp-4],
+    // holds run_x in both; the Mac's tail has the same shape).
+    run_x = x;
+    x = write_raw_l(str, x, y_coord, static_cast<int>(stop - str));
     if (write_font_slot_ == 3 && link_count_ < 20) {
         Font *const link_font = fonts_[3] ? fonts_[3] : fonts_[0];
         if (link_font) {
             const int height = link_font->unk_1_ >= 0
                 ? link_font->height_ + link_font->unk_1_
                 : link_font->line_height_;
-            spot_.add(link_count_ - 1, 0, opened_at, y_coord,
-                      reached - opened_at, height);
+            spot_.add(link_count_ - 1, 0, run_x, y_coord,
+                      x - run_x, height);
         }
     }
-    return reached;
+    return x;
 }
 
 /*
@@ -3939,12 +3943,11 @@ int Buffer::write_cent_l(LPSTR text, RECT *rect, int len) {
         return 3;
     }
     // FIVE STRLEN CALLS: the `MIN` macro used twice, plus the measurement.
-    if (BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0) {
-        goto no_text;
-    }
-    len = BUFFER_MIN(static_cast<int>(strlen(text)), len);
+    // The Mac clamps into `len` (0 when negative) and tests it once; VC6
+    // threads the negative arm straight to the zero return.
+    len = BUFFER_MIN(static_cast<int>(strlen(text)), len) < 0
+        ? 0 : BUFFER_MIN(static_cast<int>(strlen(text)), len);
     if (len == 0) {
-    no_text:
         return 0;
     }
     // THE WHOLE STRING, not the clamped count: a fresh strlen, as in the image.
@@ -5086,11 +5089,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44376 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44371 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44378 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44373 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44380 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44375 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7444,11 +7447,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45214 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45209 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45216 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45211 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45218 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45213 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

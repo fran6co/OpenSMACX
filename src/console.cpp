@@ -1187,7 +1187,7 @@ Purpose: A non-client left press on the console frame: the minimize and
          nearer of its two drag slots) and the bottom-edge splitter, each
          claiming the shared input-focus pair when nothing owns it yet.
 
-// ORIGINAL: 0x0050FB10 ?on_nc_left_down@Console@@QAEXHH@Z 0x0050FB10-0x0050FE69 FILE
+// ORIGINAL: 0x0050FB10 ?on_nc_left_down@Console@@QAEXHH@Z 0x0050FB10-0x0050FE69 FILE BYTE_EXACT
 // symbol    ?on_nc_left_down@Console@@UAEXHH@Z
 // size      857 bytes
 // prototype void (__thiscall ?on_nc_left_down@Console@@QAEXHH@Z)(Console* this, int, int)

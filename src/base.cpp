@@ -3044,7 +3044,7 @@ assign_specialists:
 Purpose: Tally what the current base's forces cost it: the resources its supply
          convoys move in and out, the units it supports, the minerals their
          maintenance takes, and the pacifism drones they cause.
-// ORIGINAL: 0x004E9550 ?base_support@@YAXXZ 0x004E9550-0x004E9B4A
+// ORIGINAL: 0x004E9550 ?base_support@@YAXXZ 0x004E9550-0x004E9B4A BYTE_EXACT
 // LEVER: the FAC_BROOD_PIT police-modifier check was `has_fac_built(...)`,
 //        which constant-folds to a bit test here (same systemic gap as
 //        has_fac/base_nutrient/base_minerals - see their notes). Swapping it
@@ -3097,8 +3097,8 @@ therefore observable.
 void __cdecl base_support() {
     int faction_id = BaseCurrent->faction_id_current;
     for (int rsc = 0; rsc < 4; rsc++) {
-        BaseCurrentConvoyTo[rsc] = 0;
         BaseCurrentConvoyFrom[rsc] = 0;
+        BaseCurrentConvoyTo[rsc] = 0;
     }
     BaseCurrentVehPacifismCount = 0;
     BaseCurrentForcesMaintCount = 0;
@@ -3194,11 +3194,22 @@ void __cdecl base_support() {
                     || (tile->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
                     BaseCurrentForcesSupported++;
                     int support = PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::SUPPORT];
-                    if (BaseCurrentForcesSupported > free_support[range(support + 4, 0, 7)]
-                        && !has_abil(Vehs[veh_id].proto_id, ABL_CLEAN_REACTOR)) {
-                        BaseCurrentForcesMaintCost += (support <= -4) + 1;
-                        BaseCurrentForcesMaintCount++;
-                        Vehs[veh_id].state |= VSTATE_REQUIRES_SUPPORT;
+                    if (BaseCurrentForcesSupported > free_support[range(support + 4, 0, 7)]) {
+                        // The Mac's cost (0 for a clean reactor) tested `> 0`; VC6 threads
+                        // the test through the constant arms.
+                        int cost;
+                        if (has_abil(Vehs[veh_id].proto_id, ABL_CLEAN_REACTOR)) {
+                            cost = 0;
+                        } else if (support <= -4) {
+                            cost = 2;
+                        } else {
+                            cost = 1;
+                        }
+                        if (cost > 0) {
+                            BaseCurrentForcesMaintCount++;
+                            Vehs[veh_id].state |= VSTATE_REQUIRES_SUPPORT;
+                            BaseCurrentForcesMaintCost += cost;
+                        }
                     }
                 }
                 // Cost of this unit at each of the eight SUPPORT ratings, for social_ai.
@@ -7165,7 +7176,7 @@ void __cdecl base_hurry() {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004F4830 ?base_check_support@@YAXXZ 0x004F4830-0x004F4DBB
+// ORIGINAL: 0x004F4830 ?base_check_support@@YAXXZ 0x004F4830-0x004F4DBB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004f4830.cpp", "recovery/tasks/base-colony-economy-coverage-wave.json", "recovery/tests/test_base_colony_economy.py", "Pinned original 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; complete original extent reviewed against native instructions and measured VC6 owner layouts.", "Native facility35 uses selected-base record; riot score reads prototype.cost(+29), not carry_capacity(+28); first distance scan reapplies abs after wrap, second does not."], "reason": "Recover the complete support deficit and pacifism selection through typed Base/Vehicle/faction owners, preserving original AI double-decrement and selected-base facility semantics. Seed retained; no new byte or runtime claim."}
 // symbol    ?base_check_support@@YAXXZ
 void __cdecl base_check_support() {
@@ -7221,10 +7232,21 @@ void __cdecl base_check_support() {
                 ? 0 : (support <= -4 ? 2 : 1);
         }
         int support = PlayersData[faction].soc_effect_pending.values_[SocialEffect::SUPPORT];
+        // The Mac computes the support cost (0 for a clean reactor) and breaks
+        // on `cost <= 0`; VC6 threads that test through the three constant
+        // arms, so the image has no test after the setle.
+        int cost;
         if (has_abil(Vehs[best_veh].proto_id, ABL_CLEAN_REACTOR)) {
+            cost = 0;
+        } else if (support <= -4) {
+            cost = 2;
+        } else {
+            cost = 1;
+        }
+        if (cost <= 0) {
             break;
         }
-        BaseCurrentForcesMaintCost -= support <= -4 ? 2 : 1;
+        BaseCurrentForcesMaintCost -= cost;
         kill(best_veh);
     }
     int faction_bit = 1 << faction;
@@ -8470,7 +8492,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65428 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65439 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

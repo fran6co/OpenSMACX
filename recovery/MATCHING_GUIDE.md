@@ -10166,6 +10166,39 @@ Rules:
 - When a change moves Popup teardown depth, re-sweep the SIZE of the
   existing WORKAROUND budget probe (0-40 tests), not the number of probes.
 
+### 4.0g Round 7, functions no earlier round named (2026-11-22)
+
+Exact and recorded: Console::on_nc_left_down 0x0050FB10 (the Mac's
+take_pointer stores owner 4 before owner 3; win.h), DesignWin::draw_flash
+0x0043DD50 (say_num and label_get instead of written-out _itoa/says and
+StringTable.get), base_check_support 0x004F4830 and base_support 0x004E9550
+(the Mac's constant cost chain), Buffer::write_multi_font_raw_l 0x005DCAE0
+(the tail reuses the loop's run_x/x), tech_analysis 0x0053E800
+(`facility_id = project + 70` named once).
+Rules:
+- fe masks relocated global and field addresses: a function fe calls exact
+  can be strict SHAPE_EXACT/MISMATCH with two global or field accesses in
+  swapped order. Fix by statement order, and try BOTH orders of the pair:
+  VC6 emits some adjacent independent stores in reverse source order
+  (base_support's `To[rsc] = 0; From[rsc] = 0;` had to be written From
+  first; tech_analysis's shift-down needed FA84, F7EC, F80C). Newly used
+  string literals need RECOVERY_LITERAL bindings before `recover record`
+  (rebind-literals only refreshes existing ones).
+- A Mac ternary over constants followed by a test (`c = a ? 0 : (b ? 2 :
+  1); if (c <= 0)`), where the image has no test after the setcc, is an
+  if / else-if chain of constant assignments; VC6 threads the later test
+  through the constant arms, not through the nested ternary.
+- A Mac `addi rX, rIdx, K` computed before a test and reused later means the
+  source names that value in a local.
+- An image `push 0xa` before the buffer `lea` around _itoa is the say_num
+  inline; `mov ecx, StringTable` between the Labels load and the [+off] load
+  is label_get (the written-out StringTable.get(...) loads in the opposite
+  order). Both spellings occur in the original.
+- Declaration order of plain locals does not move VC6's frame slots (120
+  permutations of action_road_to, all flat).
+Leads: Console::menu_proc (four separate prefs_save/draw_map tails in the
+image); base_support's Mac `cost` form without the extra `je`.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

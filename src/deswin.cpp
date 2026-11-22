@@ -5207,7 +5207,7 @@ void DesignWin::draw_stack() {
 
 
 
-// ORIGINAL: 0x0043DD50 ?draw_flash@DesignWin@@QAEXXZ 0x0043DD50-0x0043E486;0x006546EC-0x00654709 FILE
+// ORIGINAL: 0x0043DD50 ?draw_flash@DesignWin@@QAEXXZ 0x0043DD50-0x0043E486;0x006546EC-0x00654709 FILE BYTE_EXACT
 // size      1875 bytes
 // prototype void (__thiscall ?draw_flash@DesignWin@@QAEXXZ)(DesignWin* this)
 // callers   0   call targets   19
@@ -5324,20 +5324,17 @@ void DesignWin::draw_flash() {
                 StringTemp, line_left, y, rc.right - rc.left) + 3;
 
             if (shown != 0x3F) {
-                char digits[80];
                 StringTemp[0] = '\0';
-                _itoa(PlayersData[factionID_].proto_id_active[shown], digits, 10);
-                says(digits);
+                say_num(PlayersData[factionID_].proto_id_active[shown]);
                 space();
-                says(StringTable.get(Labels.strings_ptr[0xE80 / 4]));
+                says(label_get(0xE80 / 4));
                 y = MainInterfaceGlobal.Buffer::wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
 
                 StringTemp[0] = '\0';
-                _itoa(PlayersData[factionID_].proto_id_queue[shown], digits, 10);
-                says(digits);
+                say_num(PlayersData[factionID_].proto_id_queue[shown]);
                 space();
-                says(StringTable.get(Labels.strings_ptr[0xE84 / 4]));
+                says(label_get(0xE84 / 4));
                 y = MainInterfaceGlobal.Buffer::wrap_cent(
                     StringTemp, line_left, y, rc.right - rc.left);
 
