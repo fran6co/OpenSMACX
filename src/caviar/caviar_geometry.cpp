@@ -76,40 +76,35 @@ void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
 // symbol    ?VOX_MatMult@@YAXPAY02$$CBM0PAY02M@Z
 // WORKAROUND(decl): VC5 orders x87 operands and these parameters' registers by
 // a symbol key that moves in bands of earlier declarations (MATCHING_GUIDE
-// 3.8). Eight unused declarations here give the image's eax=left/ecx=right
-// (54 -> 26 rows) and keep every later function of the unit exact; the
-// original's real declaration set before this body is unknown.
+// 3.8). Two unused declarations here give the image's operand order (26 -> 2
+// rows with the plain formula); the six after the body restore the count the
+// later functions of the unit were tuned on. The original's real declaration
+// set before this body is unknown.
 extern int vox_mm_pad_0(int);
 extern int vox_mm_pad_1(int);
+void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
+                                  float (*out)[3]) {
+    // The plain row-by-column formula, as the SMAC 1.5.2 Mac VOX_MatMult
+    // evaluates it (l0*r0 + l1*r1 + l2*r2 per cell); VC5 picks the x87
+    // operand order itself. Row-major sequential stores: out may alias an
+    // input, so no row or matrix is precomputed.
+    out[0][0] = left[0][0] * right[0][0] + left[0][1] * right[1][0] + left[0][2] * right[2][0];
+    out[0][1] = left[0][0] * right[0][1] + left[0][1] * right[1][1] + left[0][2] * right[2][1];
+    out[0][2] = left[0][0] * right[0][2] + left[0][1] * right[1][2] + left[0][2] * right[2][2];
+    out[1][0] = left[1][0] * right[0][0] + left[1][1] * right[1][0] + left[1][2] * right[2][0];
+    out[1][1] = left[1][0] * right[0][1] + left[1][1] * right[1][1] + left[1][2] * right[2][1];
+    out[1][2] = left[1][0] * right[0][2] + left[1][1] * right[1][2] + left[1][2] * right[2][2];
+    out[2][0] = left[2][0] * right[0][0] + left[2][1] * right[1][0] + left[2][2] * right[2][0];
+    out[2][1] = left[2][0] * right[0][1] + left[2][1] * right[1][1] + left[2][2] * right[2][1];
+    out[2][2] = left[2][0] * right[0][2] + left[2][1] * right[1][2] + left[2][2] * right[2][2];
+}
+// WORKAROUND(decl): see above; keeps eight pads before the later functions.
 extern int vox_mm_pad_2(int);
 extern int vox_mm_pad_3(int);
 extern int vox_mm_pad_4(int);
 extern int vox_mm_pad_5(int);
 extern int vox_mm_pad_6(int);
 extern int vox_mm_pad_7(int);
-void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
-                                  float (*out)[3]) {
-    // Parentheses retain each original x87 dot-product grouping. Do not
-    // precompute a whole row or matrix: out may alias either input.
-    out[0][0] = (left[0][1] * right[1][0] + left[0][2] * right[2][0])
-        + right[0][0] * left[0][0];
-    out[0][1] = (left[0][0] * right[0][1] + right[1][1] * left[0][1])
-        + right[2][1] * left[0][2];
-    out[0][2] = (left[0][0] * right[0][2] + left[0][2] * right[2][2])
-        + left[0][1] * right[1][2];
-    out[1][0] = (right[0][0] * left[1][0] + right[2][0] * left[1][2])
-        + right[1][0] * left[1][1];
-    out[1][1] = (right[0][1] * left[1][0] + right[2][1] * left[1][2])
-        + right[1][1] * left[1][1];
-    out[1][2] = (left[1][2] * right[2][2] + left[1][1] * right[1][2])
-        + left[1][0] * right[0][2];
-    out[2][0] = (right[0][0] * left[2][0] + left[2][1] * right[1][0])
-        + left[2][2] * right[2][0];
-    out[2][1] = (left[2][2] * right[2][1] + left[2][1] * right[1][1])
-        + left[2][0] * right[0][1];
-    out[2][2] = (left[2][0] * right[0][2] + left[2][1] * right[1][2])
-        + left[2][2] * right[2][2];
-}
 
 // The image reserves nine cofactor slots (sub esp,0x24) and stores the
 // reciprocal in the dead `matrix` home. The chained stores back into

@@ -174,6 +174,12 @@ void __cdecl colortables_init_faction(int faction_id) {
     int color;
     const unsigned char *source_palette;
     PALETTEENTRY shade;
+    // Mac witness: the three per-faction slots are held as pointers
+    // (r31/r26/r30) for the whole function. Named here, the weight pointer
+    // takes ebx and faction_id edi as in the image (40 -> 23 fe rows).
+    int *territory = &territory_index_by_faction[faction_id];
+    int *weight = &weight_by_faction[faction_id];
+    int *body = &body_tint_index_by_faction[faction_id];
 
     StringTemp[0] = '\0';
     strcat(StringTemp, filename);
@@ -181,14 +187,14 @@ void __cdecl colortables_init_faction(int faction_id) {
     if (source_buffer.load_pcx(StringTemp, 0, 10, 0xEC) != 0) {
         return;
     }
-    territory_index_by_faction[faction_id] = source_buffer.get_pixel(0xA1, 0x2EB);
+    *territory = source_buffer.get_pixel(0xA1, 0x2EB);
     {
         const unsigned char weight_sample =
             static_cast<unsigned char>(source_buffer.get_pixel(0xA1, 0x2F5));
         if (weight_sample == WinFillColour) {
             return;
         }
-        weight_by_faction[faction_id] =
+        *weight =
             static_cast<unsigned char>(weight_sample - 10) * 100 / 255;
     }
     {
@@ -197,7 +203,7 @@ void __cdecl colortables_init_faction(int faction_id) {
         if (body_sample == WinFillColour) {
             return;
         }
-        body_tint_index_by_faction[faction_id] = body_sample;
+        *body = body_sample;
     }
 
     StringTemp[0] = '\0';
@@ -212,17 +218,17 @@ void __cdecl colortables_init_faction(int faction_id) {
     for (;;) {
 check_values:
         if (view != nullptr && !palettes_differ) {
-            if (memcmp(&weight_by_faction[faction_id], view, 4) != 0) {
+            if (memcmp(weight, view, 4) != 0) {
                 view = nullptr;
                 goto check_values;
             }
             view += 4;
-            if (memcmp(&territory_index_by_faction[faction_id], view, 4) != 0) {
+            if (memcmp(territory, view, 4) != 0) {
                 view = nullptr;
                 goto check_values;
             }
             view += 4;
-            if (memcmp(&body_tint_index_by_faction[faction_id], view, 4) == 0) {
+            if (memcmp(body, view, 4) == 0) {
                 goto open_tables;
             }
             view = nullptr;
@@ -234,11 +240,11 @@ check_values:
                 continue;
             }
         } else {
-            memcpy(view, &weight_by_faction[faction_id], 4);
+            memcpy(view, weight, 4);
             view += 4;
-            memcpy(view, &territory_index_by_faction[faction_id], 4);
+            memcpy(view, territory, 4);
             view += 4;
-            memcpy(view, &body_tint_index_by_faction[faction_id], 4);
+            memcpy(view, body, 4);
             view += 4;
             cache_file.close(view);
         }
@@ -261,11 +267,11 @@ create_tables:
         }
         if (view != nullptr) {
             g_PALETTE1.create_table_from_color(
-                territory_index_by_faction[faction_id], TerritoryColorTables[faction_id],
-                10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
+                *territory, TerritoryColorTables[faction_id],
+                10, 0xEC, 100 - *weight, *weight);
             memcpy(view, TerritoryColorTables[faction_id], 0x100);
             view += 0x100;
-            tint = g_PALETTE1.entries()[body_tint_index_by_faction[faction_id]];
+            tint = g_PALETTE1.entries()[*body];
             RGB_to_HSV(&tint, &hsv);
             for (row = 0; row < 24; ++row) {
                 source_palette = g_VBP_CAVIARDATA.record()->palette_ + row * 256 + 0x302;

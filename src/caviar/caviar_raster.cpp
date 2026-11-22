@@ -1048,7 +1048,7 @@ Ownership: Global three-pointer __cdecl helper, not an invented class method.
            all target this entry. Typed renderer paths supply their actual
            signed-short centres/extents and six-int result storage; the
            source-owned projection matrix supplies its six coefficients.
-// ORIGINAL: 0x006401B0 sub_6401b0 0x006401B0-0x006404E2
+// ORIGINAL: 0x006401B0 sub_6401b0 0x006401B0-0x006404E2 BYTE_EXACT
 // symbol    _find_box_ex
 // size      818 bytes
 // Deleted seed provenance: git:123267b4afb63f4fd3396772db0fcf89d35259c9:src/unrecovered/006401b0.cpp
@@ -1070,6 +1070,9 @@ Status: Coverage transcription of the retained seed (src/unrecovered/006401b0.cp
 // Rewritten from the image (2026-11-07). The 8.8 reduction rounds half away
 // from zero: SETNS/SETGE, DEC and a clear-low-byte select +0x80 or -0x80.
 // The extents narrow to signed short before the corner walk.
+// Statement order of the rect setup (0x7fff/-0x7fff, then the zero size,
+// then the first corner), the 0,1,2,3 margin order and the if/else size
+// tail follow the SMAC 1.5.2 Mac find_box_ex (round 19: 33 rows -> exact).
 #define VOX_FIX8(v) ((((v) < 0 ? -0x80 : 0x80) + (v)) >> 8)
 #define VOX_GROW(x, y) if ((x) < out_rect[0]) out_rect[0] = (x); if ((x) > out_rect[2]) out_rect[2] = (x); if ((y) < out_rect[1]) out_rect[1] = (y); if ((y) > out_rect[3]) out_rect[3] = (y)
 
@@ -1099,14 +1102,14 @@ extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
     t = extent[2] * CaviarFixedPointProjection.word_0A_;
     c[1] = (short)VOX_FIX8(t);
 
-    out_rect[4] = 0;
-    out_rect[5] = 0;
-    x += a[0];
-    y += a[1];
     out_rect[0] = 0x7fff;
     out_rect[1] = 0x7fff;
     out_rect[2] = -0x7fff;
     out_rect[3] = -0x7fff;
+    out_rect[4] = 0;
+    out_rect[5] = 0;
+    x += a[0];
+    y += a[1];
     VOX_GROW(x, y);
     x += b[0];
     y += b[1];
@@ -1132,15 +1135,15 @@ extern "C" void __cdecl find_box_ex(const short *centre, const short *extent,
 
     out_rect[0] -= 2;
     out_rect[1] -= 2;
-    out_rect[3] += 2;
     out_rect[2] += 2;
+    out_rect[3] += 2;
     if (out_rect[2] >= 0 && out_rect[3] >= 0) {
         out_rect[4] = out_rect[2] - out_rect[0] + 1;
         out_rect[5] = out_rect[3] - out_rect[1] + 1;
-        return;
+    } else {
+        out_rect[4] = 0;
+        out_rect[5] = 0;
     }
-    out_rect[4] = 0;
-    out_rect[5] = 0;
 }
 #undef VOX_GROW
 #undef VOX_FIX8

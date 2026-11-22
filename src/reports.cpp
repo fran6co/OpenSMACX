@@ -1470,8 +1470,7 @@ Purpose: The report window's keyboard handler. Always answers 1.
 */
 int ReportWin::on_key_click(int, int code) {
     if (code == 0x0D) {
-        ReportWinGlobal.Win::release_modal();
-        ReportIfGlobal.SubInterface::release_iface_mode();
+        ReportIfGlobal.done();
         return 1;
     }
     if (code == 0x70) {
@@ -1480,8 +1479,7 @@ int ReportWin::on_key_click(int, int code) {
     }
     if (code >= 0x71 && code <= 0x77) {
         if (ReportIfGlobal.field_8_ == code - 0x6F) {
-            ReportWinGlobal.Win::release_modal();
-            ReportIfGlobal.SubInterface::release_iface_mode();
+            ReportIfGlobal.done();
             return 1;
         }
         // The image enters the rotation switch's case-2 block for F2 (one
@@ -1497,8 +1495,7 @@ int ReportWin::on_key_click(int, int code) {
     }
     if (code < 0x21 || code > 0x28) {
         if ((code > 0x2F && code < 0x5B) || code == 0x1B) {
-            ReportWinGlobal.Win::release_modal();
-            ReportIfGlobal.SubInterface::release_iface_mode();
+            ReportIfGlobal.done();
         }
         return 1;
     }

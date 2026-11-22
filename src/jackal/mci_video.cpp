@@ -141,7 +141,7 @@ LRESULT CALLBACK MciVideoWindowProc(HWND window, UINT message,
     return DefWindowProcA(window, message, wparam, lparam);
 }
 
-// ORIGINAL: 0x005FFF90 ?load@MCIVideo@@QAEHPADPAUWin@@HH@Z 0x005FFF90-0x006001D2
+// ORIGINAL: 0x005FFF90 ?load@MCIVideo@@QAEHPADPAUWin@@HH@Z 0x005FFF90-0x006001D2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned-image recover inspect at 0x005FFF90; matching MCIVideo callers and field accesses at 0x005FFFC0, 0x0060008A, 0x00600161-0x006001AC; AlphaMovie::exec source member ownership."], "reason": "Recover MCI device setup, palette import, destination scaling and window procedure installation in MCIVideo using source-owned members and Win32 structures."}
 // symbol    ?load@MCIVideo@@QAEHPADPAVWin@@HH@Z
 int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
@@ -173,8 +173,8 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     mciId_ = static_cast<uint16_t>(openParams.wDeviceID);
 
     // Both STATUS requests reuse this block, including any untouched outputs.
-    // The 0x18-byte digital-video block gives the image's 0x464-byte frame.
-    MCI_DGV_STATUS_PARMS statusParams;
+    // The plain 0x10-byte block: the image's PUT block starts right after it.
+    MCI_STATUS_PARMS statusParams;
     statusParams.dwItem = MCI_DGV_STATUS_HWND;
     mciSendCommandA(mciId_, MCI_STATUS,
                     MCI_STATUS_ITEM,
@@ -203,16 +203,14 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     mciSendCommandA(mciId_, MCI_WHERE,
                     MCI_DGV_WHERE_SOURCE,
                     reinterpret_cast<DWORD_PTR>(&sourceParams));
-    // The source rectangle is doubled in place (0x0060011E/0x00600127 store
-    // the new right and bottom back into the WHERE block) and the PUT block
-    // takes a whole-rectangle copy of it; the size comes from the edges read
-    // before the doubling.
-    const int left = sourceParams.rc.left;
-    const int top = sourceParams.rc.top;
-    const int right = sourceParams.rc.right;
-    const int bottom = sourceParams.rc.bottom;
-    sourceParams.rc.right = right * 2 - left;
-    sourceParams.rc.bottom = bottom * 2 - top;
+    // The source rectangle is saved as a RECT local (image [esp+0x48..0x57]:
+    // left and top in memory, right and bottom enregistered), then doubled
+    // in place (0x0060011E/0x00600127 store the new right and bottom back
+    // into the WHERE block) and the PUT block takes a whole-rectangle copy of
+    // it; the size comes from the saved edges.
+    RECT rect = sourceParams.rc;
+    sourceParams.rc.right = sourceParams.rc.right * 2 - sourceParams.rc.left;
+    sourceParams.rc.bottom = sourceParams.rc.bottom * 2 - sourceParams.rc.top;
 
     MCI_DGV_PUT_PARMS destinationParams;
     destinationParams.rc = sourceParams.rc;
@@ -223,8 +221,8 @@ int MCIVideo::load(char *moviePath, Win *targetWindow, int x, int y) {
     previous_window_proc_ = reinterpret_cast<WNDPROC>(SetWindowLongA(
         window_handle_, GWL_WNDPROC,
         reinterpret_cast<LONG>(&MciVideoWindowProc)));
-    const int width = (right - left) * 2;
-    const int height = (bottom - top) * 2;
+    const int width = (rect.right - rect.left) * 2;
+    const int height = (rect.bottom - rect.top) * 2;
     blit_width_ = width;
     blit_height_ = height;
     MoveWindow(window_handle_, x, y, width, height, FALSE);

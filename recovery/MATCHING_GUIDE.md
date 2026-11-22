@@ -10936,6 +10936,36 @@ Rules measured this round:
   rewrite that drops a literal renumbers `$SG` in the unit (run
   `recover rebind-literals --image ... --unit U --write`).
 
+### 4.0u Round 19 (2026-11-22)
+
+Exact: MCIVideo::load (local `RECT` copy of the WHERE block), find_box_ex
+(SMAC 1.5.2 Mac twin: rect setup and margin order, if/else tail).
+Near: VOX_MatMult 26 -> 2, ProdPicker::draw_item 53 -> 20,
+colortables_init_faction 40 -> 23, draw_production 136 -> 116.
+Rules measured this round:
+- **An 8-byte frame hole after two spilled edges, the other two edges in
+  callee-saved registers,** is a local `RECT` copy: VC6 reserves slots for a
+  struct whose address is never taken even when its fields live in
+  registers; the in-place update then reads the original struct.
+- **Caviar/VOX: read the SMAC 1.5.2 Mac twin** (`.opensmacx/witness/mac/
+  smac152/Alpha Centauri`, named VOX functions). Its statement order and
+  plain formulas transfer; hand-permuted x87 operand groupings are symbol-key
+  stand-ins: use the plain formula and re-sweep the pad count, keeping
+  compensating pads after the body for the later functions.
+- **Per-index element pointers the Mac keeps in registers for the whole
+  function** (`&weight[f]`) are named pointers initialised at the top
+  (colortables_init_faction: index and pointer swap callee-saved registers).
+- **Per-arm `const` locals of one name in one image slot** are one
+  function-scope variable (ProdPicker::draw_item `size`).
+- **Mac copy of a seed into a second variable in one arm (`mr`), image one
+  register with per-arm stores,** is two source variables (draw_production
+  `factor` / `columns`).
+- **Mac `lwz/addi 1/stw` of a field the image stores as a constant** is
+  `field++` after a known store (ProdPicker::exec).
+- **A label-site subset that writes out `StringTable.get` where the image
+  shows label_get's load order** is compensating for an earlier scratch
+  rotation: fix that first (ReportIF::draw_projects 0x4AA4F7).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

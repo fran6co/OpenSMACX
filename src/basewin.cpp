@@ -1675,22 +1675,24 @@ void BaseWin::draw_production(int update_mode) {
     detail_font.init(DefaultFontFace, 12, 1);
 
     // Exactly one of the two ids is nonnegative.
-    int vehicle_id = BaseCurrent->queue_production_id[0];
+    int vehicle_id;
     int facility_id;
-    if (vehicle_id >= 0) {
+    if (BaseCurrent->queue_production_id[0] >= 0) {
+        vehicle_id = BaseCurrent->queue_production_id[0];
         facility_id = -1;
         veh_cost(vehicle_id, BaseIDCurrentSelected, &has_proto_cost);
     } else {
-        facility_id = -vehicle_id;
+        facility_id = -BaseCurrent->queue_production_id[0];
         vehicle_id = -1;
     }
     const int center_x = (content.left + content.right) / 2;
     int text_y = content.top + 0x28;
     int current_minerals;
-    // The cost factor seeds the column search and is then the column count
-    // (image: one variable, edi from 0x40EB31, homed at [ebp-0x28] with the
-    // vehicle arm's display).
-    int columns;
+    // The cost factor seeds the column search. The Mac build (2000-05-03)
+    // keeps it and the column count in separate registers (`mr r20, r15` in
+    // the search arm); the image coalesces both in edi from 0x40EB31 but homes
+    // the column count separately in each search arm ([ebp-0x28]).
+    int factor;
     int item_cost;
     if (vehicle_id >= 0) {
         const int render_width = ((content.right - content.left) * 3) / 4;
@@ -1718,9 +1720,9 @@ void BaseWin::draw_production(int update_mode) {
                 0.0f, 0.0f);
             caviar_.render(&MainInterfaceGlobal, center_x, text_y, 0);
         }
-        content.top += 0x41;
         MapWinCaptionScale = -1;
         MapWinCaptionDivisor = -1;
+        content.top += 0x41;
         StringTemp[0] = 0;
         strcat(StringTemp, VehPrototypes[vehicle_id].veh_name);
         CharUpperA(StringTemp);
@@ -1748,7 +1750,7 @@ void BaseWin::draw_production(int update_mode) {
         content.bottom -= 2;
         content.bottom -= 2 * font_line_advance(unit_font);
         current_minerals = BaseCurrent->minerals_accumulated;
-        columns = cost_factor(BaseCurrent->faction_id_current, 1, -1);
+        factor = cost_factor(BaseCurrent->faction_id_current, 1, -1);
         item_cost = veh_cost(vehicle_id, BaseIDCurrentSelected, &has_proto_cost);
     } else {
         if (facility_id < 0x46) {
@@ -1776,13 +1778,13 @@ void BaseWin::draw_production(int update_mode) {
         content.bottom -= 2;
         content.bottom -= 2 * font_line_advance(unit_font);
         current_minerals = BaseCurrent->minerals_accumulated;
-        columns = cost_factor(BaseCurrent->faction_id_current, 1, -1);
+        factor = cost_factor(BaseCurrent->faction_id_current, 1, -1);
         item_cost = Facility[facility_id].cost;
     }
 
     // A zero total skips both the cell grid and the status line.
     // The gross cost reuses text_y's variable (image [ebp-0x20]: packrev).
-    text_y = item_cost * columns;
+    text_y = item_cost * factor;
     if (text_y != 0) {
         const int mineral_surplus = BaseCurrent->mineral_surplus;
         int max_cell_index;
@@ -1797,7 +1799,9 @@ void BaseWin::draw_production(int update_mode) {
         // The native dimension search and row-major cell walk keep their
         // unguarded integer divisions and signed limits.
         const int available_width = content.right - content.left;
-        if (2 * columns < available_width) {
+        int columns;
+        if (2 * factor < available_width) {
+            columns = factor;
             const int available_height = content.bottom - content.top;
             while ((max_cell_index / columns) * 2 > available_height) {
                 columns += columns;
@@ -3639,8 +3643,8 @@ void BaseWin::draw_pop(int update_mode) {
                 g_AL_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             }
-            cell.right += spacing;
             cell.left += spacing;
+            cell.right += spacing;
         }
     } else {
         for (i = 0; i < BaseCurrent->population_size; i++) {
@@ -3666,8 +3670,8 @@ void BaseWin::draw_pop(int update_mode) {
                 g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             }
-            cell.right += spacing;
             cell.left += spacing;
+            cell.right += spacing;
         }
     }
 
@@ -4887,7 +4891,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64300 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64301 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

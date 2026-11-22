@@ -127,11 +127,15 @@ void ProdPicker::draw_item(int item, int update) {
     // Function scope: the image gives it a slot of its own ([ebp-0x38]);
     // block-local it packed with the vehicle arm's float temporaries.
     BOOL has_cost;
+    // One size for both arms: the image keeps it in one slot ([ebp-0x18]).
+    int size;
     RECT cell;
     set_rectangle_dimensions(&cell, 0x17, 0, cell_width_, row_height_);
-    const int relative = item - field_A77C_;
-    offset_rect(&cell, relative % column_count_ * cell_width_,
-                relative / column_count_ * row_height_);
+    // WORKAROUND(decl): the image homes `item - first` in color's slot
+    // ([ebp-0x1c]); reusing color for it reproduces that (24 -> 20 rows).
+    int color = item - field_A77C_;
+    offset_rect(&cell, color % column_count_ * cell_width_,
+                color / column_count_ * row_height_);
     offset_rect(&cell, 4, 4);
     cell.right -= 3;
     cell.bottom -= 3;
@@ -155,7 +159,7 @@ void ProdPicker::draw_item(int item, int update) {
         ? prod_a_.current_->string_payload()->field_8_ : 0;
     if (!(flags & 0x20)) id = -id;
     StringTemp[0] = 0;
-    int color = mandate_color(flags & 0xF);
+    color = mandate_color(flags & 0xF);
     StringTemp[1] = 0;
     set_text_color(color, -1, 1, 1);
     set_font(&font1_, 0, 0, 0);
@@ -182,7 +186,7 @@ void ProdPicker::draw_item(int item, int update) {
     }
 
     if (id >= 0) {
-        const int size = row_height_ * 2 / 3;
+        size = row_height_ * 2 / 3;
         const int model = size * 75 / 100;
         const int veh_id = veh_fake(id, BaseCurrent->faction_id_current);
         if (field_A774_ == item) {
@@ -221,7 +225,7 @@ void ProdPicker::draw_item(int item, int update) {
         }
     } else {
         id = -id;
-        const int size = row_height_ * 3 / 7;
+        size = row_height_ * 3 / 7;
         if (id < 70) {
             g_FACILITY_ICON_SPRITES[id].draw_mono(this,
                 (cell.right - cell.left) / 2 - size / 2 + cell.left,
@@ -236,7 +240,9 @@ void ProdPicker::draw_item(int item, int update) {
     }
 
     if (field_A774_ == item) box(&cell, 0xFF, 0xFF);
-    set_clip(&rect2_);
+    // Buffer::restore_clip: the image forms &rect2_ off the Buffer base
+    // (`lea edx,[edi+0x30]`), as the Mac's set_clip(buffer + 0x30).
+    restore_clip();
     if (update) soft_update(&update_area);
 }
 
@@ -520,13 +526,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60118 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60116 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60122 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60123 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60120 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60121 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60156 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60157 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60154 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60155 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -865,7 +871,8 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 || (GameDataStateStorage.fields_.game_state_ & 0x40
                     && BaseCurrent->governor & 0x80000000U
                     && BaseCurrent->governor & 1U)) {
-                field_B6C_ = 5;
+                // Mac: an increment of the 4 just stored (`lwz; addi 1; stw`).
+                field_B6C_++;
             }
         }
 
