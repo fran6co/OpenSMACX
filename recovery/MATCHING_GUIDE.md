@@ -10869,6 +10869,13 @@ BaseWin::production.
   `for`/`while` x every int-like local x every same-type local the loop does
   not mention). Review each hit for liveness: the replacement must be dead
   across the loop and stored again before its next read.
+- Batch (2026-11-22): the 72 functions within 15 rows: none; the 83 of
+  16-80 rows: no exact. The first version renamed loops whose variable was
+  live in (setup 0x005B0420 39 -> 19, InfoWin::setup_text 60 -> 21 were
+  behaviour changes); the tool now keeps only L whose first mention in the
+  loop is a store and L, M next stored after it. Filtered, the best are
+  row-only (same EH, calls, branch counts): 0x005DEB20 76 -> 63,
+  setup_text 60 -> 54, 0x005AE120 30 -> 26; not applied.
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
