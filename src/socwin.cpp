@@ -1519,7 +1519,7 @@ static inline int upheaval_magnitude(int value) {
  *          what the pending model change costs. Clipped to the panel
  *          rectangle, which is restored as the buffer's own clip on the way
  *          out.
-// ORIGINAL: 0x004AFB60 ?draw_info@SocialWin@@QAEXXZ 0x004AFB60-0x004B0405 FILE
+// ORIGINAL: 0x004AFB60 ?draw_info@SocialWin@@QAEXXZ 0x004AFB60-0x004B0405 FILE BYTE_EXACT
 // TRIED: checked the return-type flag directly - the disassembly has exactly
 //        ONE `ret` (0x004B0404), reached only via fallthrough after `call
 //        set_clip`, with no `mov eax,N` immediately before it and no
@@ -1591,8 +1591,8 @@ void SocialWin::draw_info() {
         y -= font_line_advance(font5_);
     }
 
-    int imbalance = PlayersData[factionID_].se_alloc_psych
-        + PlayersData[factionID_].se_alloc_labs * 2 - 10;
+    int imbalance = PlayersData[factionID_].se_alloc_labs * 2
+        + PlayersData[factionID_].se_alloc_psych - 10;
     if (imbalance < 0) {
         imbalance = (5 - PlayersData[factionID_].se_alloc_labs) * 2
             - PlayersData[factionID_].se_alloc_psych;
