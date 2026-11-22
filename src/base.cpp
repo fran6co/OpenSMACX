@@ -1380,7 +1380,6 @@ void __cdecl base_kill(int base_id) {
                 kill(veh_id);
             }
         }
-        TutWinBaseWindow.base_killed(base_id);
     } else {
         // The sea-unit sweep counts on faction_id (dead here): the image's
         // counter shares faction_id's home (loopreuse, slot swap resolved).
@@ -1390,8 +1389,8 @@ void __cdecl base_kill(int base_id) {
                 kill(faction_id);
             }
         }
-        TutWinBaseWindow.base_killed(base_id);
     }
+    TutWinBaseWindow.base_killed(base_id);
     for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
         base_mark(i);
     }
@@ -5799,17 +5798,17 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
     int energy;
     if ((GameDataStateStorage.fields_.game_state_ & 1)
         && !(GameDataStateStorage.fields_.game_state_ & 8)) {
-        goto fail;
+        return 0;
     }
     cost = upgrade_cost(faction_id, proto_id_new, proto_id_old)
         * PlayersData[faction_id].proto_id_active[proto_id_old] * 10;
     if (!cost) {
         if (set_flag) {
-            goto fail;
+            return 0;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
               & (1 << faction_id))) {
-            goto fail;
+            return 0;
         }
     }
     faction_bit = 1 << faction_id;
@@ -5825,15 +5824,12 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 minerals = 0;
             }
         }
-        if (cost - minerals <= (((VehPrototypes[proto_id_new].plan == 2)
+        if (cost - minerals > (((VehPrototypes[proto_id_new].plan == 2)
                 + PlayersData[faction_id].ai_power
                 + PlayersData[faction_id].ai_tech) * 2 + 1) * energy / 8) {
-            goto net_check;
+            return 0;
         }
-    } else {
-        if (faction_id != ConsoleGlobal.faction_id_) {
-            goto fail;
-        }
+    } else if (faction_id == ConsoleGlobal.faction_id_) {
         if (cost) {
             int i;
             StringTemp[0] = '\0';
@@ -5887,7 +5883,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                                 : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
                     }
                     if (!result) {
-                        goto fail;
+                        return 0;
                     }
                     if (result > 1) {
                         UpgradePromptAnswered = 1;
@@ -5897,11 +5893,9 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                 goto no_energy;
             }
         }
-        goto net_check;
+    } else {
+        return 0;
     }
-fail:
-    return 0;
-net_check:
     if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
         && IsMultiplayerNet) {
         message_data(0x2411, 0, faction_id, proto_id_new, proto_id_old, 0);
@@ -5911,23 +5905,23 @@ net_check:
     }
     if (0) {
 no_energy:
-        // Image places this block out of line, after the network then-block.
+        // Mac twin: no_energy is the else arm of the energy test and every
+        // failure is its own `return 0`; the image lays this block after the
+        // network then-block, so it stays a goto target here.
         if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (set_flag && !(GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                goto fail;
+            if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+                popp(ScriptPopupFile,
+                    flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
+                    Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
+                        : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
             }
-            popp(ScriptPopupFile,
-                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
-                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
         } else {
-            if (set_flag && !(GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                goto fail;
+            if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+                popp(ScriptPopupFile,
+                    flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
+                    Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
+                        : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
             }
-            popp(ScriptPopupFile,
-                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
-                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
         }
         return 0;
     }
