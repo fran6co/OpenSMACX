@@ -422,11 +422,18 @@ static inline Sprite *next_sprite(SpriteList &list) {
     return list.current_ ? current_sprite_payload(list)->sprite_ : 0;
 }
 
-// ORIGINAL: 0x00610970 ?calculate_dimensions@SpriteBox@@QAEHXZ 0x00610970-0x00610C4A FILE
+// ORIGINAL: 0x00610970 ?calculate_dimensions@SpriteBox@@QAEHXZ 0x00610970-0x00610C4A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00610970.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x610970 complete control/data-access review and src/spritebox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // TRIED: real `__thiscall` per the mangled name; `this` reads two distinct adjustor offsets off its own vtable (vt[4]+0x444 for the embedded Buffer receiver on every set_text_color*/set_font/text_width/ text_line_height call, vt[8] for a second sub-object whose fields at +0x2c..+0xa8 hold the margins/colors/fonts and the running w/h/line totals) - transcribed as raw offsets, not a modelled base class, since spritebox.h itself documents the layout past field_38_ as unestablished. One branch reads literal absolute address 4 (`*(int*)4`, matching the original's `xor eax,eax; mov ebx,[eax+4]`) when field_2c_==0 and field_30_!=0 - transcribed literally, not chased for meaning. Confirmed field_2C_/0x30_/0x34_(signed count)/ 0x38_ against spritebox.h's own comment before using them. Compiles; diverges at instruction #5, just past the thiscall prologue - not chased further given the function's size.
+// WORKAROUND(decl): the Mac twin calls ClassList<SpriteStruct>::num() at
+// every count read; an inline accessor is an alias barrier, so the loop
+// count loads after the three field clears (0x00610A49) and the row-count
+// min keeps the image's compare order (0x00610B96). The real member belongs
+// in ClassList (stringstruct.h, a header hypothesis not taken here).
+static inline int list_num(SpriteList &list) { return list.entry_count_; }
+
 int SpriteBox::calculate_dimensions() {
-    if (list_.entry_count_ == 0) return 7;
+    if (list_num(list_) == 0) return 7;
     set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
     set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
@@ -437,8 +444,7 @@ int SpriteBox::calculate_dimensions() {
     field_58_ = 0;
     // Both lists advance before each read, from wherever their cursors
     // stand; the first item measured is the one after the current entry.
-    const int count = list_.entry_count_;
-    for (int i = 0; i < count; ++i) {
+    for (int i = list_num(list_); i > 0; --i) {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
         char *const label = Dialog::item_list_.next_text();
@@ -460,8 +466,8 @@ int SpriteBox::calculate_dimensions() {
     if (static_cast<int>(field_60_) > row_height) row_height = field_60_;
     Dialog::field_68_ = Dialog::field_44_ + row_height;
     Dialog::field_64_ = field_5C_ + Dialog::field_40_ * 2 + field_54_;
-    Dialog::row_count_ = Dialog::field_50_ > list_.entry_count_
-        ? list_.entry_count_ : Dialog::field_50_;
+    Dialog::row_count_ = list_num(list_) < Dialog::field_50_
+        ? list_num(list_) : Dialog::field_50_;
     if ((Dialog::field_20_ & 1) != 0 && Dialog::field_30_ != 0) {
         Dialog::row_count_ = Dialog::field_30_ / Dialog::field_68_;
         Dialog::field_60_ = Dialog::field_30_;
@@ -473,7 +479,7 @@ int SpriteBox::calculate_dimensions() {
         Dialog::field_5C_ = Dialog::field_2C_;
     } else {
         Dialog::column_count_ =
-            (Dialog::row_count_ + list_.entry_count_ - 1) / Dialog::row_count_;
+            (Dialog::row_count_ + list_num(list_) - 1) / Dialog::row_count_;
         int height = (Dialog::field_64_ + Dialog::field_44_)
                      * Dialog::column_count_ - Dialog::field_44_;
         if (Dialog::field_2C_ > height) height = Dialog::field_2C_;

@@ -5518,7 +5518,7 @@ inline void __cdecl texture_keyed_shade_span(EdgeScan *left, EdgeScan *right) {
 
 int __cdecl sub_620100(EdgeScan *edge, int vertex_index);
 
-// ORIGINAL: 0x0061F0D0 sub_61f0d0 0x0061F0D0-0x0061F785 FILE
+// ORIGINAL: 0x0061F0D0 sub_61f0d0 0x0061F0D0-0x0061F785 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover separate vertex/light pointer inputs without changing the original argument-slot reuse edge case.","evidence":["Pinned61F0D0 publishes vertex/light arguments into9BB4F4/9BB4FC.61F216..61F23Ewalks y-coordinates at eight-byte stride;61F22Aoverwrites the original vertex argument slot with an index only on strict y<0x7FFF.","61F248reloads that slot for both edge setup calls. When no y passes the strict test, the original pointer bits remain the setup index; the typed source retains this residue explicitly instead of initializing index0.","The terminal61F785fragment belongs to this method and retains its identity/span/claim. Source-generated old signatures were hypotheses; original source spelling and unobserved upstream producers remain unknown."]}
 // symbol    ?sub_61f0d0@Texture@@QAEXPAVBuffer@@PAUVert@@PAHPBXPBIPBEH@Z
 // TRIED: literal Ghidra-derived transcription (EdgeScan DDA struct, param_2 as Buffer*, CONCAT/CARRY helpers for the dither table lookups) compiles and matches the outer control flow, but MSVC's register allocation for the two 300-line unrolled scanline loops diverges from instruction #5 on; did not attempt hand-tuning further given the size.
@@ -5574,25 +5574,25 @@ void Texture::sub_61f0d0(Buffer *param_2, Vert *param_3, int *param_4,
                         TextureRasterClipLeft = clip->left;
                         TextureRasterClipBottom = clip->bottom;
                         TextureRasterClipTop = clip->top;
-                        int max_y = -0x7ffd;
                         int min_y = 0x7fff;
+                        int max_y = -0x7ffd;
                         int top;
+                        EdgeScan left;
+                        EdgeScan right;
+                        // The sibling scans' form (0x0061A240): tests read the
+                        // argument, extents come from the published
+                        // TextureRasterEdgeVerticesB copy.
                         for (int i = 0; i < TextureRasterVertexCount; ++i) {
                             if (param_3[i].y < min_y) {
-                                min_y = param_3[i].y;
+                                min_y = TextureRasterEdgeVerticesB[i].y;
                                 top = i;
                             }
                             if (param_3[i].y > max_y) {
-                                // WORKAROUND(volatile): stand-in for the image's reload of param_3[i].y at
-                                // 0x0061F231. The TextureRasterEdgeVerticesB spelling that explains the
-                                // sibling scans (0x0061A240 etc.) is CSE'd here; no plain spelling found.
-                                max_y = *(volatile int *)&param_3[i].y;
+                                max_y = TextureRasterEdgeVerticesB[i].y;
                                 TextureRasterMaxYIndex = i;
                             }
                         }
                         if (min_y < max_y) {
-                            EdgeScan left;
-                            EdgeScan right;
                             TextureRasterRowOffset = min_y;
                             left.f0 = -1;
                             if (Texture::setup_edge_gouraud(&left, top)) {

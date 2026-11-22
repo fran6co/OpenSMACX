@@ -2384,15 +2384,17 @@ int __cdecl tech_rate(int faction_id) {
     }
     player_factor /= 2;
     top_factor /= 2;
-    int diff_factor = is_human(faction_id) ? PlayersData[faction_id].diff_level : GameDataStateStorage.fields_.diff_level_current_;
-    diff_factor += (diff_factor < DLVL_LIBRARIAN);
+    // Mac twin: the difficulty level is its own variable (r6), separate from
+    // the range result that becomes diff_factor.
+    int level = is_human(faction_id) ? PlayersData[faction_id].diff_level : GameDataStateStorage.fields_.diff_level_current_;
+    level += (level < DLVL_LIBRARIAN);
     int diff_lvl;
     if (is_human(faction_id)) {
         diff_lvl = DLVL_LIBRARIAN;
     } else {
         diff_lvl = GameDataStateStorage.fields_.diff_level_current_;
     }
-    diff_factor = range(is_human(faction_id) ? diff_factor * 4 + 8 : 29 - diff_factor * 3,
+    int diff_factor = range(is_human(faction_id) ? level * 4 + 8 : 29 - level * 3,
         12 - player_factor, player_factor + 12);
     uint32_t tech_stagnation = GameDataStateStorage.fields_.game_rules_ & RULES_TECH_STAGNATION;
     // (tech_stagnation | 0x40) is 64 or 96; the image forms it once and shifts

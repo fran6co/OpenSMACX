@@ -10990,6 +10990,38 @@ Rules measured this round:
 - In wants_prototype both operand orders call `armor_val(proto_id)` first:
   call order there is not set by operand order.
 
+### 4.0w Round 21 (2026-11-22): near-exact functions only
+
+Exact: DipEdit::init, FileWin::init, DesignWin::draw_vehicle, Win::on_paint,
+SpriteBox::calculate_dimensions, Texture::sub_61f0d0. Also tech_rate 11 -> 9.
+Rules measured this round:
+- **A member object's vbptr reloaded only after a store to that object's own
+  field** (ours hoists it above the store): the original stored through an
+  alias barrier, probably an inline setter. Stand-in: store through a new
+  local `ListBox *` to the member (not one already in a register),
+  WORKAROUND(decl) (DipEdit::init, FileWin::init). A new local in a canary
+  unit moves the counter by one: rebalance with one pad.
+- **S4 inside one expression:** the leftmost leaf counts as the first
+  reference: `-a + b - c` makes `a` first and flips a later `(b + a)` load
+  order (draw_vehicle).
+- **A Mac `ClassList<T>::num()` call is a VC6 inline accessor**, an alias
+  barrier that keeps the count read after nearby member stores and sets min
+  compare order (SpriteBox::calculate_dimensions; stand-in `list_num`,
+  WORKAROUND(decl); real form likely `int num()` in ClassList).
+- **Mac two-phase setup** (phases computed in place, negated starts copied
+  into the loop variables) is `sx`/`sy` temps with `x = -sx` resets
+  (Win::on_paint).
+- **A volatile reload stand-in in a scan loop can be the exact siblings'
+  spelling** (declaration order, extents from the published global copy):
+  Texture::sub_61f0d0 lost its WORKAROUND(volatile). Lead: polygon and the
+  other O3 scans.
+- **A Mac variable split** (difficulty level apart from the later factor)
+  moves VC6's operand order and register plan (tech_rate).
+- Leads not yet paid: draw_pie `offset_rect(area, 0, -thickness)` (shared
+  `neg`, 19 -> 99 now), get_basic_defense parameter held in edi with the CSE
+  spilled to its home, text_width's kept dead store (memory-resident, not
+  volatile).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

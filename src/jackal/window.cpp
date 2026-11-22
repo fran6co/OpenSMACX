@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49897 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49898 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -3073,7 +3073,7 @@ void Win::release_modal() {
 
 // Fixed-slot bindings carried from 005f54e0.cpp
 
-// ORIGINAL: 0x005F54E0 ?on_paint@Win@@QAEXPAURECT@@@Z 0x005F54E0-0x005F5803 FILE
+// ORIGINAL: 0x005F54E0 ?on_paint@Win@@QAEXPAURECT@@@Z 0x005F54E0-0x005F5803 FILE BYTE_EXACT
 // symbol    ?on_paint@Win@@UAEXPAUtagRECT@@@Z
 // size      803 bytes
 // prototype void (__thiscall ?on_paint@Win@@QAEXPAURECT@@@Z)(Win* this, RECT* lprc)
@@ -3166,18 +3166,20 @@ void Win::on_paint(RECT *area) {
             if (field_130_ == 0) {
                 // Tile the whole area, wrapping the origin into the first
                 // tile; `abs` really is called (0x00644F3A).
-                // Mac order: y is rewritten in place and the inner loop's
-                // start is restored after each row (19 -> 15 rows).
-                int sx = -(x > 0 ? width - abs(x) % width : -x);
-                y = -(y > 0 ? height - abs(y) % height : -y);
-                x = sx;
+                // Mac order: both phases first (sx, sy), then the negated
+                // starts; the inner loop's start is restored from -sx after
+                // each row (the Mac keeps -sx in r19 and copies it back).
+                int sx = x > 0 ? width - abs(x) % width : -x;
+                int sy = y > 0 ? height - abs(y) % height : -y;
+                x = -sx;
+                y = -sy;
                 for (; y < area->bottom; y += height) {
                     for (; x < area->right; x += width) {
                         source->copy_to_window(this, 0, 0, x, y,
                             source->pixel_width(),
                             source->pixel_height());
                     }
-                    x = sx;
+                    x = -sx;
                 }
             } else {
                 // One tile in the centre, the four strips around it filled.
@@ -5479,7 +5481,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50560 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50561 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9302,7 +9304,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51968 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51969 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

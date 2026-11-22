@@ -1844,7 +1844,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61487 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61492 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1890,7 +1890,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61500 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61505 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1923,7 +1923,7 @@ void DesignWin::draw_special_2(int redraw) {
 // Font-taking writers (mov reg, StringTemp; test; je), like Buffer's guarded
 // write_l/write_cent_l forms (buffer.h's guarded Font overloads).
 
-// ORIGINAL: 0x00436090 ?draw_vehicle@DesignWin@@QAEXH@Z 0x00436090-0x00437999 FILE
+// ORIGINAL: 0x00436090 ?draw_vehicle@DesignWin@@QAEXH@Z 0x00436090-0x00437999 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/veh.h:VehPrototype is size 0x34; row 63 begins at 0x009AC534 and fields at 0x20,0x24-0x27,0x2E own the observed stores", "source:src/designwin.cpp:UNK3, draw_vehicle and draw_flash share VehPrototypes[0x3f] preview storage", "source:src/designwin.h:draw_special_2(int), draw_special_1(int), draw_vehicle(int), draw_flash(), draw_info() are declared DesignWin methods", "source:src/veh.cpp:abil_cond(int,int,int,int) is the existing __cdecl definition at 0x00584B50", "historical seed (Git tree 15fe30a4; retired from the live source tree): src/unrecovered/00436090.cpp; preserve its original draw_vehicle identity, spans and TRIED lesson"], "reason": "Publish the editor preview scratch through the real 0x34-stride VehPrototype row 63, and close its repaint/ability-validation calls through the declared DesignWin methods and existing cdecl abil_cond owner."}
 // TRIED: full transcription (mnemonic_similarity 0.576, 930/1780 original mnemonics in common); two Font structs are embedded back to back at +0x14568 (detail line font) and +0x14590 (name font), each with the compiler inlining `unk1<0 ? line_height_ : height_+unk1` at every call site rather than through a getter - kept as a helper here. First divergence is in the opening RECT-copy prologue (four field reads compiled as one push/lea shuffle in the original vs plain assignment here).
 void DesignWin::draw_vehicle(int redraw) {
@@ -1948,8 +1948,9 @@ void DesignWin::draw_vehicle(int redraw) {
         VehPrototypes[0x3f].icon_offset = VehPrototypes[protoID_].icon_offset;
         int veh_id = veh_fake(0x3f, factionID_);          // [ebp-0x28]
         // Image: test scale; jle -> constant, so the computed arm comes first.
-        const int x_offset = (src.right - zoom_scale(100, 14)
-            - src.left) / 2;
+        // src.left is referenced first (MATCHING_GUIDE S4): the else arm's
+        // centre then loads right before left, as the image does (0x4362C6).
+        const int x_offset = (-src.left + src.right - zoom_scale(100, 14)) / 2;
         const int y_offset = (src.bottom - zoom_scale(0x4b, 14)
             - src.top) / 2;
         veh_draw(this, veh_id, src.left + x_offset, src.top + y_offset,
@@ -3960,7 +3961,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62322 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62325 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

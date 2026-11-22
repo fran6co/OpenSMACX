@@ -101,7 +101,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45412 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45425 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -144,7 +144,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45416 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45429 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -175,7 +175,7 @@ Sprite FileWin::shared_sprite0_;
 Sprite FileWin::shared_sprite2_;
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x006139B0 ?init@FileWin@@QAEHPADPAUGraphicWin@@PAUFileWinConstruct@@@Z 0x006139B0-0x00613B97
+// ORIGINAL: 0x006139B0 ?init@FileWin@@QAEHPADPAUGraphicWin@@PAUFileWinConstruct@@@Z 0x006139B0-0x00613B97 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/006139b0.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover FileWin control initialization through genuine embedded controls, typed caller geometry, shared 17-DWORD parameter prefix and Windows list lifecycle. Retain the historical seed and obligations; no matching or game acceptance claim."}
 // symbol    ?init@FileWin@@QAEHPADPAVGraphicWin@@PAUFileWinConstruct@@@Z
 int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
@@ -228,7 +228,13 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
     return result;
   }
 
-  list_box_.field_8_ = 1;
+  // WORKAROUND(decl): the image reloads the ListBox vbptr for field_34_
+  // only after this store (0x00613B21), as if it went through an alias
+  // barrier (an inline ListBox setter of unknown name; DipEdit::init shows
+  // the same at field_2C_). A member store lets VC6 hoist the vbptr load,
+  // and a store through `list` addresses it from esi.
+  ListBox *const box = &list_box_;
+  box->field_8_ = 1;
   list_box_.field_34_ =
       (shared_sprite0_.width() * 3) / 2;
   list_box_.set_draw_callback(&FileWin::filebox_draw);
@@ -248,7 +254,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45483 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45497 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = shared_sprite1_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -884,8 +890,8 @@ int __cdecl FileWin::init_class() {
         free(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45757 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45758 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45771 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45772 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }
