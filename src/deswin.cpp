@@ -1961,14 +1961,16 @@ void DesignWin::draw_vehicle(int redraw) {
         construct_vehicle();
         caviar_.set_scaling(0.14f);                       // 0x3E0F5C29
         int cx = (src.right + src.left) / 2;              // ebx
-        int cy = (src.top + src.bottom) / 2;              // [ebp-0x28]
-        caviar_.render(this, cx, cy, 0x17);
+        // The image homes the centre y in a slot; reusing the dead `n` gives
+        // its bottom-then-top load order (a separate `cy` swaps the loads).
+        n = (src.top + src.bottom) / 2;
+        caviar_.render(this, cx, n, 0x17);
         if (protoArmorType_ == 5) {
             caviar_.reset_objects();                      // [esi+0x13b68] = 0
             vehdraw_construct_armor(ConsoleGlobal.faction_id_,  // [0x939284]
                                     protoChassisType_, protoWeaponType_,
                                     protoArmorType_, 1, &caviar_);
-            caviar_.render_multi_table_dest(this, cx, cy, 0x18,
+            caviar_.render_multi_table_dest(this, cx, n, 0x18,
                                             ArmorTransparentColorTables, 0x22);
         } else {
             caviar_.clear_buffers(0);
@@ -2002,15 +2004,15 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     // 0x436528
     CharUpperA(StringTemp);
-    // Image stores the result to src.top ([ebp-0x20]) first, then dest.top.
-    dest.top = src.top = Buffer::wrap_cent(StringTemp, &dest);
+    // Mac twin: only src.top takes the result, then a whole `dest = src`
+    // copy (the image's dest.top store carries the same value).
+    src.top = Buffer::wrap_cent(StringTemp, &dest);
     UNK3();
-    dest.left = src.left;
-    dest.right = src.right;
-    dest.top = src.bottom - font_line_advance(font3_);
+    dest = src;
+    dest.top = dest.bottom - font_line_advance(font3_);
     n = font_line_advance(font3_) * -3;                   // lea [4*x]; sub; neg
     dest.top += n;
-    dest.bottom = src.bottom + n;
+    dest.bottom += n;
 
     StringTemp[0] = 0;
     say_stats_3(StringTemp, 0x3f);
@@ -2032,8 +2034,8 @@ void DesignWin::draw_vehicle(int redraw) {
 
     if (Weapon[protoWeaponType_].mode == 7) {
         n = font_line_advance(font3_) * 3 / 2;
+        dest.top += n;                                    // Mac order: top, bottom
         dest.bottom += n;
-        dest.top += n;
         Buffer::set_font(&font2_, 0, 0, 0);
         StringTemp[0] = 0;
         strcat(StringTemp, table_text(Labels.strings_ptr[0x360 / 4]));
@@ -2050,8 +2052,8 @@ void DesignWin::draw_vehicle(int redraw) {
         && Rules.combat_pct_infantry_vs_base != 0            // [0x949804]
         && (protoAbilityFlags_ & 0x8000) == 0) {
         n = font_line_advance(font3_) * 3 / 2;
-        dest.bottom += n;
         dest.top += n;
+        dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
         StringTemp[0] = 0;
         strcat(StringTemp, "+");                          // 0x68356c
@@ -2067,8 +2069,8 @@ void DesignWin::draw_vehicle(int redraw) {
         && Rules.combat_pct_mobile_open_ground != 0          // [0x9497f4]
         && (protoAbilityFlags_ & 0x8000) != 0) {
         n = font_line_advance(font3_) * 3 / 2;
-        dest.bottom += n;
         dest.top += n;
+        dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
         StringTemp[0] = 0;
         strcat(StringTemp, "+");                          // 0x683574
@@ -2170,13 +2172,10 @@ void DesignWin::draw_vehicle(int redraw) {
         }
     }
 
-    // 0x436e99: protoID_ is reloaded from the member for every field.
+    // 0x436e99: protoID_ loaded once; the image recomputes the row index for
+    // the expanded UNK2 (its parameter), as at the name test above.
     if ((VehPrototypes[protoID_].obsolete_factions & (1 << factionID_))  // byte test cl,dl
-        && protoChassisType_ == VehPrototypes[protoID_].chassis_id
-        && protoWeaponType_ == VehPrototypes[protoID_].weapon_id
-        && protoArmorType_ == VehPrototypes[protoID_].armor_id
-        && protoReactorType_ == VehPrototypes[protoID_].reactor_id
-        && protoAbilityFlags_ == VehPrototypes[protoID_].ability_flags) {
+        && UNK2(protoID_)) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
         if ((static_cast<int>(field_CE8_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
@@ -2193,10 +2192,11 @@ void DesignWin::draw_vehicle(int redraw) {
         Buffer::set_text_color(TextColourTable[148], TextColourTable[149], 1, 1);
         Buffer::set_text_color2(TextColourTable[146], TextColourTable[147], 1, 1);
         if (custom) {
-            int retool = proto_cost(protoChassisType_, protoWeaponType_, protoArmorType_,
-                                    0, protoReactorType_);
-            total_cost += (retool * prototype_factor(protoID_) + 50) / 100
-                          * mineralCostFactor_;               // edi; signed /100 (0x51eb851f)
+            // Unnamed proto_cost result: the image forms the product in its
+            // edi and loads total_cost afterwards (signed /100, 0x51eb851f).
+            total_cost += (proto_cost(protoChassisType_, protoWeaponType_, protoArmorType_,
+                                      0, protoReactorType_) * prototype_factor(protoID_) + 50)
+                          / 100 * mineralCostFactor_;
             StringTemp[0] = 0;
             strcat(StringTemp, "{");                          // 0x683588
             says(label_get(0x2fc / 4));
@@ -4320,7 +4320,7 @@ void DesignWin::close() {
     font3_.close();
 }
 
-// ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE
+// ORIGINAL: 0x0043C270 ?init@DesignWin@@QAEXXZ 0x0043C270-0x0043D0B7;0x006546C5-0x006546DA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/unrecovered/0043c270.cpp", "image:0x0043c270; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 // symbol    ?init@DesignWin@@QAEHXZ
 // TRIED: exact stat-button rect/offset arithmetic for the last four BaseButtons (0xbac/0xbbc/0xb9c region) was approximated with a single receiver address, not derived per-button from the disassembly; the field-init prologue and font/spot/caviar setup above it were transcribed from confirmed call sites.
@@ -4474,12 +4474,13 @@ int DesignWin::init() {
         offset_rect(&r, r.right - r.left + 3, 0);
     }
     field_B5C_rect_ = lower_panel_rows_[lower_panel_done];
-    const int vertical_delta = r.top - r.bottom - 6;
-    offset_rect(&field_B5C_rect_, 0, vertical_delta);
+    // Mac twin: the delta is written in each call (`subfic -6`), not named;
+    // VC6 CSEs it into a homed temporary held in eax.
+    offset_rect(&field_B5C_rect_, 0, -6 - (r.bottom - r.top));
     field_B6C_rect_ = field_B5C_rect_;
     offset_rect(&field_B6C_rect_, r.right - r.left + 3, 0);
     field_B4C_rect_ = lower_panel_rows_[lower_panel_cancel];
-    offset_rect(&field_B4C_rect_, 0, vertical_delta);
+    offset_rect(&field_B4C_rect_, 0, -6 - (r.bottom - r.top));
     field_B7C_rect_ = field_B4C_rect_;
     offset_rect(&field_B7C_rect_, r.left - r.right - 3, 0);
 

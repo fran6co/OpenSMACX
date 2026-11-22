@@ -2091,12 +2091,10 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         && PlayersData[faction_id].ai_fight < 0 && !is_human(faction_id)) {
         forest_value++;   // a growth-only AI plan likes forest one point more
     }
-    // 56550A..56551E: resolve this phase after the facility queries; the
-    // land arm retains this same climate byte and tile for rainfall/rockiness.
-    Map *const terrain_tile = map_loc(x, y);
-    const uint32_t terrain_climate = terrain_tile->climate;
-    int altitude = static_cast<int>(terrain_climate & ~0x1F);
-    if (altitude < ALT_BIT_SHORE_LINE) {
+    // Mac twin: is_ocean(x, y), then alt_at / rocky / climate reads of the
+    // same tile; VC6 CSEs the one climate load (eax, copied to esi only on
+    // the land arm at 0x565849) and the shelf test reuses the masked value.
+    if (is_ocean(x, y)) {
         // ---- water ---------------------------------------------------------
         if (has_fungus) {
             if (fungus_value >= 4) {
@@ -2109,11 +2107,11 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             return has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[1], faction_id)
                 ? ORDER_REMOVE_FUNGUS : ORDER_NONE;
         }
-        if (altitude < ALT_BIT_OCEAN_SHELF) {
+        if (static_cast<int>(map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
             return terrain_avail(TERRA_RAISE_LAND, true, faction_id)
                 ? ORDER_TERRAFORM_UP : ORDER_NONE;
         }
-        if (terrain_tile->bit & BIT_THERMAL_BORE) {
+        if (map_loc(x, y)->bit & BIT_THERMAL_BORE) {
             return ORDER_NONE;
         }
         if (!has_farm
@@ -2183,14 +2181,12 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         return ORDER_NONE;
     }
     // ---- land --------------------------------------------------------------
-    // Mac twin order: order, rockiness, rainfall, crop.
+    // Mac twin order: order, alt, rockiness, rainfall, crop.
     int order = ORDER_NONE;
-    int rockiness = terrain_tile->val3 >> 6;           // ROCKINESS_FLAT / ROLLING / ROCKY
-    // Rainfall runs arid, moist, rainy.
-    int rainfall = (terrain_climate >> 3) & 3;
+    int alt = alt_at(x, y);
+    int rockiness = map_loc(x, y)->val3 >> 6;           // ROCKINESS_FLAT / ROLLING / ROCKY
+    int rainfall = (map_loc(x, y)->climate >> 3) & 3;
     int crop = crop_yield(faction_id, -1, x, y, 0);
-    // 565872/565880: elevation retains the same pre-crop climate snapshot.
-    int alt = terrain_climate >> 5;
     int elev = (alt - 2 < 0) ? 0 : alt - 2;
     // The bonus runs none, nutrient, mineral, energy.
     int bonus = bonus_at(x, y, 0);
