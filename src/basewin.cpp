@@ -4643,7 +4643,7 @@ static char *hurry_next_item() {
     return StringTemp;
 }
 
-// ORIGINAL: 0x00418DF0 ?hurry@BaseWin@@QAEXXZ 0x00418DF0-0x00419A8E;0x0065221C-0x0065249C
+// ORIGINAL: 0x00418DF0 ?hurry@BaseWin@@QAEXXZ 0x00418DF0-0x00419A8E;0x0065221C-0x0065249C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00418df0.cpp", "image:0x00418DF0-0x00419A8E native control-flow and operand review", "source:src/basewin.h", "source:src/base.h"], "reason": "Recover full hurry pricing, dialog, payment, lock and Base update flow through source-owned Base/PlayerData/UI state; retain native signed 32-bit arithmetic and callback-time reloads. Shared energy-mirror producer/consumer bodies remain seed-only, so that object's source binding is not proof of end-to-end energy runtime behavior."}
 // TRIED: `Popup popup;` RAII with raw popup-relative offsets for scroll_/flat_button/dialogs_/spot_/sprite_/heap_ reproduces the close cascades' shape and offsets (cross-checked against the scaffold's independently-derived field layout), but the success-path teardown ends with a manual GraphicWin dtor call rather than suppressing the compiler's own implicit ~Popup() at the closing brace, which the original does not emit on that path; MISMATCH #2.
 void BaseWin::hurry() {
@@ -4659,17 +4659,19 @@ void BaseWin::hurry() {
     int facility_id = -production_id;
     int item_cost = production_id >= 0
         ? veh_cost(production_id, BaseIDCurrentSelected, 0) : Facility[facility_id].cost;
-    int mineral_cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * item_cost;
-    int minerals = BaseCurrent->minerals_accumulated;
-    const int remaining = mineral_cost - minerals;
+    // Mac twin (2000-05-03): the product is formed in the remainder's register
+    // and copied out (`mullw r4; addi r20,r4,0`), and minerals_accumulated is
+    // read from the base at every test (no cached local).
+    int remaining = cost_factor(BaseCurrent->faction_id_current, 1, -1) * item_cost;
+    int mineral_cost = remaining;
+    remaining -= BaseCurrent->minerals_accumulated;
     int cost = BaseCurrent->queue_production_id[0] >= 0
         ? remaining * remaining / 20 + remaining * 2 : remaining * 2;
     if (facility_id >= 70) {
         cost *= 2;
-        minerals = BaseCurrent->minerals_accumulated;
-        if (minerals < cost_factor(BaseCurrent->faction_id_current, 1, -1) * 4) cost *= 2;
+        if (BaseCurrent->minerals_accumulated < cost_factor(BaseCurrent->faction_id_current, 1, -1) * 4) cost *= 2;
     }
-    if (minerals < Rules.retool_exemption) cost *= 2;
+    if (BaseCurrent->minerals_accumulated < Rules.retool_exemption) cost *= 2;
     if (GameDataStateStorage.fields_.secret_project_.voice_of_planet() >= 0) cost *= 2;
     if (Players[faction_id].rule_hurry != 100) cost = Players[faction_id].rule_hurry * cost / 100;
     if (cost <= 0) return;
@@ -4677,7 +4679,7 @@ void BaseWin::hurry() {
     parse_says(0, BaseCurrent->name_string, -1, -1);
     parse_says(1, BaseCurrent->queue_production_id[0] >= 0
         ? VehPrototypes[production_id].veh_name
-        : table_text(Facility[facility_id].name), -1, -1);
+        : StringTable.get(Facility[facility_id].name), -1, -1);
     parse_num(0, cost);
     parse_num(1, PlayersData[faction_id].energy_reserves - PlayersData[faction_id].hurry_cost_total);
     popup.start("HURRY");
@@ -4891,7 +4893,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64301 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64300 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

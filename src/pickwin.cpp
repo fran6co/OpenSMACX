@@ -333,7 +333,10 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   c->x = px;
   cursor_.y = py;
   cursor_.width = cursor_.width * 3 / 4 - 1;
-  set_rectangle_dimensions(&field_9220_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  // The image homes the height in the cell-height variable's slot and adds
+  // it into y's register (0x00488E3F, 0x00488E5F): `h` and `py` reused.
+  h = cursor_.height;
+  set_rectangle_dimensions(&field_9220_rect_, cursor_.x, py, cursor_.width, h);
   set_rectangle_dimensions(&field_9210_rect_, field_9220_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
   set_rectangle_dimensions(&field_9260_rect_, field_9210_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
   set_rectangle_dimensions(&field_9230_rect_, field_9260_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);

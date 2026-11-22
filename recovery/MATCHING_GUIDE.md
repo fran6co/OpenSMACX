@@ -11119,6 +11119,30 @@ Rules measured this round:
 - **Caviar "zero through a copied pointer"** is a struct copy from a member
   just zeroed (Caviar::init).
 
+### 4.0za Round 25 (2026-11-23)
+
+Exact: BaseWin::hurry, action_road_to. Near: PickWin::init 4 -> 2.
+Rules measured this round:
+- **A named local caching a field the image re-reads in a later arm** (a
+  reload held in a callee-saved register across a call) is a field read at
+  each use in the original; VC6 folds a second `local = field` away
+  (hurry `minerals_accumulated`). Screen removals with a temporary pad if
+  the /Ob2 budget moves, then drop it.
+- **A named `Map *tile = map_loc(x, y)` where the Mac recomputes the address
+  at each use rotates the whole frame-slot map**: write `map_loc(x, y)->f`
+  per use (action_road_to 41 -> 1, with the Mac's field-read order).
+  Removing named locals moves the unit's symbol counter one per local:
+  re-pad by the same count for the canaries (terraforming_actions 35 -> 37).
+- **A dead-parameter slot holding an inline's argument** belongs to an
+  existing function-scope variable: assign it just before the call
+  (PickWin::init `h`).
+- **x87 commutative operand-order residues** (ReportWin::draw_sat) respond
+  to neither spelling nor prototype pads: treat as the VC5 x87 key class.
+- Leads: Menu::on_key_click per-arm arrow cases fix every register but VC6
+  will not cross-jump the two identical tails (31 rows, 267 vs 242
+  instructions); GraphicWin::fill `POINT extent` 36 -> 27 but moves the ebp
+  save (rung 6 -> 5); crash_landing per-arm steps need a slot-weight fix.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

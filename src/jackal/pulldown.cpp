@@ -1267,10 +1267,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
       }
     }
 
-    row.left = base.left;
-    row.right = base.right;
-    row.top = base.top;
-    row.bottom = base.bottom;
+    row = base;   // the Mac copies the whole template (left/top, right/bottom)
     const int row_offset = text_line_height() * visible_before;
     row.top += row_offset;
     row.bottom += row_offset;
@@ -1363,10 +1360,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
       }
     }
 
-    row.left = base.left;
-    row.right = base.right;
-    row.top = base.top;
-    row.bottom = base.bottom;
+    row = base;   // the Mac copies the whole template (left/top, right/bottom)
     const int row_offset = text_line_height() * visible_before;
     row.top += row_offset;
     row.bottom += row_offset;

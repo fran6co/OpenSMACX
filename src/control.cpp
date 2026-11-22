@@ -2034,9 +2034,9 @@ void __cdecl alien_fauna() {
         const int owner = veh_who(x, y);
         if (owner > 0 && (base_id < 0 || BaseFindDist > 2)) {
             // Spawn beside an unaware faction's unit, out of its sight.
-            for (i = 0; i < 16; ++i) {
-                x2 = wrap_map_x(x + RadiusOffsetX[9 + i]);
-                y2 = y + RadiusOffsetY[9 + i];
+            for (i = 9; i < 25; ++i) {
+                x2 = wrap_map_x(x + RadiusOffsetX[i]);
+                y2 = y + RadiusOffsetY[i];
                 if (!on_map(x2, y2)) continue;
                 if (is_ocean(x2, y2)) continue;
                 if (PlayersData[owner].flags & PFLAG_MAP_REVEALED) continue;
