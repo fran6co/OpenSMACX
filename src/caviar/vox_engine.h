@@ -115,10 +115,10 @@ void __cdecl caviar_original_667380(
 void __cdecl caviar_original_666a80(
     int32_t, int32_t, const int32_t *, uint32_t,
     const uint8_t *, int32_t);
-void __cdecl caviar_original_63aee0();
-void __cdecl caviar_original_63af00();
-void __cdecl caviar_original_63af20();
-void __cdecl caviar_original_63af40();
+void __cdecl vox_render_setup_hf();
+void __cdecl vox_render_setup_if();
+void __cdecl vox_render_setup_hb();
+void __cdecl vox_render_setup_ib();
 
 
 // 0x0063A280. Four arguments, the draw's four.

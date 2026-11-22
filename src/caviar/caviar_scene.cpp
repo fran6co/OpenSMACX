@@ -919,22 +919,22 @@ void __cdecl set_pentium_callbacks(VoxRenderRecord *record) {
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
             typed->part_contained_ = &caviar_original_665640;
             typed->part_clipped_ = &caviar_original_664e50;
-            typed->setup_callback_ = &caviar_original_63af40;
+            typed->setup_callback_ = &vox_render_setup_ib;
         } else {
             typed->part_contained_ = &caviar_original_6647f0;
             typed->part_clipped_ = &caviar_original_664000;
-            typed->setup_callback_ = &caviar_original_63af00;
+            typed->setup_callback_ = &vox_render_setup_if;
         }
         break;
     case 2:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
             typed->part_contained_ = &caviar_original_667b20;
             typed->part_clipped_ = &caviar_original_667380;
-            typed->setup_callback_ = &caviar_original_63af20;
+            typed->setup_callback_ = &vox_render_setup_hb;
         } else {
             typed->part_contained_ = &caviar_original_666440;
             typed->part_clipped_ = &caviar_original_665ca0;
-            typed->setup_callback_ = &caviar_original_63aee0;
+            typed->setup_callback_ = &vox_render_setup_hf;
         }
         break;
     default:
@@ -963,22 +963,22 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
             typed->part_contained_ = &caviar_original_665640;
             typed->part_clipped_ = &caviar_original_664e50;
-            typed->setup_callback_ = &caviar_original_63af40;
+            typed->setup_callback_ = &vox_render_setup_ib;
         } else {
             typed->part_contained_ = &caviar_original_6647f0;
             typed->part_clipped_ = &caviar_original_664000;
-            typed->setup_callback_ = &caviar_original_63af00;
+            typed->setup_callback_ = &vox_render_setup_if;
         }
         break;
     case 2:
         if ((static_cast<unsigned char>(typed->setup_id_) & 1u) != 0) {
             typed->part_contained_ = &caviar_original_667b20;
             typed->part_clipped_ = &caviar_original_667380;
-            typed->setup_callback_ = &caviar_original_63af20;
+            typed->setup_callback_ = &vox_render_setup_hb;
         } else {
             typed->part_contained_ = &caviar_original_666440;
             typed->part_clipped_ = &caviar_original_665ca0;
-            typed->setup_callback_ = &caviar_original_63aee0;
+            typed->setup_callback_ = &vox_render_setup_hf;
         }
         break;
     default:
@@ -995,10 +995,10 @@ void __cdecl set_pentmmx_callbacks(VoxRenderRecord *record) {
 OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AEE0 sub_63aee0 0x0063AEE0-0x0063AEF4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
-// symbol    ?caviar_original_63aee0@@YAXXZ
+// symbol    ?vox_render_setup_hf@@YAXXZ
 // TRIED: `int` return (no eax set before final ret, changed to `void`); address range carries a _SELFMOD (copy-protection) span, so the harness's authoritative check REFUSES any body here regardless of content - MISMATCH is the best obtainable signal via --dir.
 // kind      game
-__declspec(naked) void __cdecl caviar_original_63aee0() {
+__declspec(naked) void __cdecl vox_render_setup_hf() {
     // Hand-written asm (Caviar _SELFMOD setup): three patcher calls, then a
     // tail jump into the contained-shadow patcher at 0x0066731C.
     __asm {
@@ -1014,10 +1014,10 @@ __declspec(naked) void __cdecl caviar_original_63aee0() {
 OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF00 sub_63af00 0x0063AF00-0x0063AF14 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
-// symbol    ?caviar_original_63af00@@YAXXZ
+// symbol    ?vox_render_setup_if@@YAXXZ
 // TRIED: nothing to rule out on tier - REFUSED here is unconditional (SELFMOD span), verified with a `return 0;` stub scoring MISMATCH while the correct tail-call form scores REFUSED.
 // kind      game
-__declspec(naked) void __cdecl caviar_original_63af00() {
+__declspec(naked) void __cdecl vox_render_setup_if() {
     // Hand-written asm (Caviar _SELFMOD setup): three patcher calls, then a
     // tail jump into the contained-shadow patcher at 0x0066731C.
     __asm {
@@ -1033,9 +1033,9 @@ __declspec(naked) void __cdecl caviar_original_63af00() {
 OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF20 sub_63af20 0x0063AF20-0x0063AF34 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
-// symbol    ?caviar_original_63af20@@YAXXZ
+// symbol    ?vox_render_setup_hb@@YAXXZ
 // kind      game
-__declspec(naked) void __cdecl caviar_original_63af20() {
+__declspec(naked) void __cdecl vox_render_setup_hb() {
     // Hand-written asm (Caviar _SELFMOD setup): three patcher calls, then a
     // tail jump into the contained-shadow patcher at 0x0066731C.
     __asm {
@@ -1051,10 +1051,10 @@ __declspec(naked) void __cdecl caviar_original_63af20() {
 OPENSMACX_NOINLINE
 // ORIGINAL: 0x0063AF40 sub_63af40 0x0063AF40-0x0063AF54 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "source:src/caviar.cpp:vox_create_record selects this record dispatcher by CPU rank", "source:src/caviar.cpp:sub_63ad60/sub_63ae20 directly install the mode-specific callback slots", "source:src/caviar_raster_kernels.inc:caviar_prepare_kernel_bindings_candidate publishes typed current inputs and lane bases", "source:src/caviar_raster_kernels.inc:caviar_part_output_bases_candidate and caviar_shadow_output_bases_candidate compute destinations without executable-page writes", "docs/recovery/ida9-functions.csv:shared secondary range 0x0066731C-0x00667375 is retained by the four historical setup records"], "reason": "Own the renderer's zero-argument setup callback in the configured Caviar TU. The pinned record dispatchers select the typed callback, which binds prepared state before the instance walk; the shared original secondary span remains on this mapping."}
-// symbol    ?caviar_original_63af40@@YAXXZ
+// symbol    ?vox_render_setup_ib@@YAXXZ
 // TRIED: straight-line body after the 3 calls. The original's own tail is a `jmp` into a block shared with another caller (spans two disjoint ranges); inlining it here compiles to `mov` straight-through instead of the shared-tail `jmp`.
 // kind      game
-__declspec(naked) void __cdecl caviar_original_63af40() {
+__declspec(naked) void __cdecl vox_render_setup_ib() {
     // Hand-written asm (Caviar _SELFMOD setup): three patcher calls, then a
     // tail jump into the contained-shadow patcher at 0x0066731C.
     __asm {
