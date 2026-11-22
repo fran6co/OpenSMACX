@@ -1802,8 +1802,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             const uint8_t bit = static_cast<uint8_t>(1 << faction_id);
             VehPrototypes[m].obsolete_factions |= bit;
             if (options) synch_obs(m);
-            int latch = 0;
             int processed = 0;
+            int latch = 0;
             if (m >= MaxVehProtoFactionNum
                 || has_tech(VehPrototypes[m].preq_tech, faction_id)) {
                 int found = 0;

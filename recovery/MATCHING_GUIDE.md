@@ -10877,6 +10877,32 @@ BaseWin::production.
   row-only (same EH, calls, branch counts): 0x005DEB20 76 -> 63,
   setup_text 60 -> 54, 0x005AE120 30 -> 26; not applied.
 
+### 4.0s Round 17 (2026-11-22): Mac structure, five workers
+
+Exact: ReportWin::draw_score, DesignWin::init, Popup::on_draw_background.
+Near: draw_vehicle 126 -> 2, alt_set 78 -> 16 (WORKAROUND(decl) faction read
+before set_fac), upgrade_prototype 27 -> 15, DiploPop::init 60 -> 26.
+Rules measured this round:
+- **`lea r,[e+e]` then `add`**: the source is two `x += h;` statements
+  where the Mac shows two load/add/store pairs; `x += h * 2` gives `shl`
+  (draw_score, draw_energy). Not where the image shifts (ReportIF).
+- **A post-loop block indexed like the loop** (`[idx*4+r]` with the loop's
+  invariant base) reuses the loop counter set to a constant (`item = 5;`,
+  Mac `li rN,K` + `lwzx`).
+- **An unnamed value computed at each call in the Mac** (`subfic`) is written
+  at each use; a named `const` local takes another register (DesignWin::init).
+- **Mac whole-rect copy then edge overwrite** (`dest = src; dest.top = ...`)
+  is copied as such; edge-by-edge stores change the register plan.
+- **Mac separate `li r3,0; b` failure blocks** are separate `return 0;`, not
+  `goto fail` (upgrade_prototype: image return count).
+- **Mac single call after an if/else** is one call after the join (base_kill).
+- **Non-adjacent moves of independent one-line statements** (up to 5 places
+  in a block) reach orders adjacent swaps do not: `analysis/stmtmove.py`.
+  Most hits reorder calls or dependent statements: check each by hand.
+- **Import pointer CSE** (`mov reg,[__imp_X]; call reg` twice) shows in
+  rungs.py as rung 2 (`<indirect>` +2) but is a register-plan symptom
+  (send_files).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

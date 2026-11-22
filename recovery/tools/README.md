@@ -121,6 +121,9 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/regionreuse.py <unit> <addr> [--json OUT]` whole-loop local reuse screen (MATCHING_GUIDE 4.0r): every
   local used in a `for`/`while` is renamed throughout that loop to each same-type local the loop does not mention;
   prints the candidates below the base rows. Syntactic only: review liveness before applying.
+- `analysis/stmtmove.py <unit> <addr> [K]` moves each single-line statement up or down by up to K (default 5)
+  places among same-indent single-line statements of its block and prints variants that cut fe rows (MATCHING_GUIDE
+  4.0s). Screen only: check independence and the image's call order by hand.
 - `analysis/sdeck.py` (`sdeck.run(unit, addr, lo, hi, [(key, text), ...])`) structural deck runner: ranks whole-file
   variants by (EH unwind-depth edit distance, named call multiset distance, jcc/jmp/call/ret count distance,
   control-flow hunks, fe rows), so a

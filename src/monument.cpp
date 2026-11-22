@@ -73,8 +73,8 @@ int MonuWin::init() {
     GraphicWin::init(0, 0, 0x320, 0x258, MonuWinWindowedTitle, 0x1000000, 0, 0, 0);
   } else {
     const int width = window_width_;
-    const int height = window_height_;
     const int x = (0x400 - width) / 2;
+    const int height = window_height_;
     const int y = (0x300 - height) / 2;
     origin_x_ = x;
     origin_y_ = y;
@@ -100,11 +100,11 @@ int MonuWin::init() {
                               0, 0xA, 0xEC)) {
     return 1;
   }
+  rects_3134_[3].left = 0x12D;
   rects_3134_[0].left = 0x13F;
   rects_3134_[0].top = 0xCA;
   rects_3134_[0].right = 0x1DF;
   rects_3134_[0].bottom = 0x12B;
-  rects_3134_[3].left = 0x12D;
   rects_3134_[3].top = 0x1A9;
   rects_3134_[3].right = 0x159;
   rects_3134_[3].bottom = 0x1D3;

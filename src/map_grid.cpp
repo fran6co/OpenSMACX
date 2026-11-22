@@ -410,8 +410,11 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     int half = Bases[base_id].population_size / 2;
                     Bases[base_id].population_size -= (half < loss || loss > 10)
                         ? loss : (half > 10 ? 10 : half);
-                    set_fac(FAC_PRESSURE_DOME, base_id, 1);
+                    // WORKAROUND(decl): the image (and the Mac) read the owner after
+                    // set_fac (0x0059141C); read before it, VC6 gives the image's
+                    // register plan for the whole function (fe 78 -> 16 rows).
                     int faction_id = Bases[base_id].faction_id_current;
+                    set_fac(FAC_PRESSURE_DOME, base_id, 1);
                     // Neutral PlayerData flag; no semantic name is established.
                     PlayersData[faction_id].flags |= 0x00080000u;
                     MapBaseSubmergedCount[faction_id]++;

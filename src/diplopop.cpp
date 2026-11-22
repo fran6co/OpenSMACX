@@ -963,8 +963,8 @@ void DiploPop::init() {
     expand_rect(&rect, -4, -4);
     rect.right = portrait_text_rect_.left - 3;
     bioscan_title_rect_ = rect;
-    bioscan_picture_rect_ = rect;
     bioscan_title_rect_.bottom = bioscan_title_rect_.top + 20;
+    bioscan_picture_rect_ = rect;
     bioscan_picture_rect_.top = bioscan_title_rect_.bottom + 2;
 
     register_iface(4);

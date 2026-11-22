@@ -1270,7 +1270,7 @@ int Popup::calculate_dimensions() {
 }
 
 
-// ORIGINAL: 0x00405C80 ?on_draw_background@Popup@@QAEHXZ 0x00405C80-0x00406251
+// ORIGINAL: 0x00405C80 ?on_draw_background@Popup@@QAEHXZ 0x00405C80-0x00406251 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:popup-dimensions-background-owner", "Native primary tables6695C8/6698D4 slots90..96 and pinned original body", "historical seed:src/unrecovered/00405c80.cpp"], "reason": "Recover a complete typed Popup override of the native BasePop callback hierarchy, using actual shared Dialog/GraphicWin bases and source-owned global objects. Preserve original identity, spans and seed discoveries; no new matching or acceptance claim."}
 // symbol    ?on_draw_background@Popup@@UAEHXZ
 // TRIED: structural transcription (branch-local Buffer* target, register-vs-global box_sprite receiver per branch) compiles and matches to instr #6 (prologue push/mov order for callee-saved regs); moving the `self` cast local closer to first use did not change it.
@@ -1290,9 +1290,9 @@ int Popup::on_draw_background() {
     Buffer::restore_clip();
     RECT *const diplomacy_rect = window->buffer_working_rect();
     outer = *diplomacy_rect;
-    outer.left += 0x17;
     outer.right -= 0x37;
     outer.bottom += 5;
+    outer.left += 0x17;
     window->fill(&outer, 9);
 
     title = outer;
