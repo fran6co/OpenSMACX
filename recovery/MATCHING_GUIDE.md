@@ -10233,6 +10233,33 @@ Leads: ClassList<T>::remove_current (Mac 0x151238; MessageWin::add_message
 expands it); base_editor_proj's written-out label order frees budget the
 probe no longer covers.
 
+### 4.0i Round 9 (2026-11-22)
+
+Exact and recorded: MessageWin::add_message 0x00471530 (the Mac's
+ClassList<T>::remove_current, now an in-class template member, plus
+`head_ ? current_entry()->field_C_ : 0`), Console::zoom 0x005150D0 (per-arm
+`window_index = 0` with the shared counter left uninitialised: VC6
+substitutes the zero register and merges the stores), success_rates
+0x0059EEE0 (morale copied into its own local; success_rate unset on the
+100% path, VC6 returns diff_modifier's slot), net_upkeep 0x005290A0 (switch
+arms index with the variable, an own counter for the checksum loop,
+`++NetUpkeepPhase` in each arm). Cut: NetWin::pick_player 90 -> 44 (the
+written-out StringTable.get labels), Console::editor_veh 9 -> 3.
+Rules:
+- An inline helper added to a widely included class goes INSIDE the class:
+  an out-of-class template definition flipped veh_pick and planet_busting.
+- vehdraw_construct_chassis 0x004C2470 is count-sensitive (flips with one
+  added declaration) like vehdraw_construct_armor; re-tune with the canaries.
+- Case arms that read `table[i]` (the switch variable) give VC6's
+  strength-reduced row pointer the image's base, though the constant folds.
+- A Mac inner loop with its own counter is a separate local (frame slots).
+- When removing an inline stand-in changes the Popup budget, look for the
+  real header inline the original used nearby (clear()) before a probe.
+- GraphicWin::fill: no (x, y, w, h) helper reproduces `(bottom - top) + top
+  - 1`; VC6 rewrites the helper form differently (dead end).
+Canaries re-tuned: PrefWinTopPad 36 -> 37, ReportIfTopPad 21 -> 31,
+VehicleRenderTopPad 41 -> 12.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

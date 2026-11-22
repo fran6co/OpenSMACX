@@ -226,7 +226,7 @@ int __cdecl corner_market(int faction_id) {
 Purpose: Calculate the success and survival rates for a probe action based on the probe's morale and
          the difficulty of the action. These are used to generate a chances probability string for
          provided id. A baseID is an optional parameter to factor in its probe defenses.
-// ORIGINAL: 0x0059EEE0 ?success_rates@@YAHHHHH@Z 0x0059EEE0-0x0059F11E
+// ORIGINAL: 0x0059EEE0 ?success_rates@@YAHHHHH@Z 0x0059EEE0-0x0059F11E BYTE_EXACT
 // size      574 bytes
 // prototype int (__cdecl ?success_rates@@YAHHHHH@Z)(uint32_t id, uint32_t morale, uint32_t diffModifier, int baseID)
 // callers   1   call targets   4
@@ -257,13 +257,19 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
     // that guards `morale = 1` - both are unconditional, but the image
     // hoists the string clear first.
     StringTemp[0] = '\0';
+    int morale_level;
     if (morale < 1) {
-        morale = 1;
+        morale_level = 1;
+    } else {
+        morale_level = morale;
     }
+    // The Mac (and the image) copy morale into its own local; the image
+    // reuses morale's dead home slot for has_fac's bitmask output.
+    // success_rate is left unset on the "100%" path, as in the Mac; VC6
+    // homes it in diff_modifier's slot, so the image returns diff_modifier.
     int success_rate;
     if (diff_modifier < 0) {
         strcat(StringTemp, "100%");
-        success_rate = diff_modifier;
     } else {
         // The image evaluates prb_defense twice, once for failure_rate and again
         // for loss_rate - it never caches it in a shared local, and each use
@@ -273,7 +279,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
         prb_defense = range(PlayersData[ProbeTargetFactionID].soc_effect_active.values_[SocialEffect::PROBE]
             + prb_defense, -2, 0);
-        int failure_rate = (diff_modifier * 100) / ((morale / 2) - prb_defense + 1);
+        int failure_rate = (diff_modifier * 100) / ((morale_level / 2) - prb_defense + 1);
         if (ProbeHasAlgoEnhancement && !ProbeTargetHasHSA) {
             failure_rate /= 2; // Algo Ench: failure cut in half when acting against normal targets
         }
@@ -288,7 +294,7 @@ int __cdecl success_rates(int id, int morale, int diff_modifier, int base_id) {
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
         prb_defense_2 = range(PlayersData[ProbeTargetFactionID].soc_effect_active.values_[SocialEffect::PROBE]
             + prb_defense_2, -2, 0);
-        int loss_rate = ((diff_modifier + 1) * 100) / (morale - prb_defense_2);
+        int loss_rate = ((diff_modifier + 1) * 100) / (morale_level - prb_defense_2);
         if (ProbeHasAlgoEnhancement && !ProbeTargetHasHSA) {
             loss_rate /= 2;
         }

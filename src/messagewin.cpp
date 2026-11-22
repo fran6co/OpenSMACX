@@ -44,8 +44,10 @@
 #include "tutwin.h"
 
 
+// The Mac's add_message tests head_, then calls current_entry() (which tests
+// head_ again); VC6 folds the pair into the image's single test.
 static inline uint32_t current_message_height(StringList &items) {
-    return items.head_ != 0 ? items.current_->string_payload()->field_C_ : 0;
+    return items.head_ ? items.current_entry()->field_C_ : 0;
 }
 
 // 0x007F67F8, declared in messagewin.h.
@@ -139,28 +141,7 @@ inline void MessageWin::remove_selected_message() {
     listBox_.item_list_.seek_pos(listBox_.selected_position_);
     listBox_.field_20_ -= current_message_height(listBox_.item_list_);
 
-    StringList &items = listBox_.item_list_;
-    if (items.head_ != 0) {
-        items.current_->next->previous = items.current_->previous;
-        items.current_->previous->next = items.current_->next;
-        LinkListEntry *entry = items.current_;
-        if (entry == items.head_) {
-            items.head_ = entry->next;
-        }
-        items.current_ = entry->next;
-        StringStruct *payload = entry->string_payload();
-        items.kill_entry(payload);
-        delete payload;
-        entry->payload = 0;
-        delete entry;
-        --items.entry_count_;
-        if (items.entry_count_ == 0) {
-            items.head_ = 0;
-        }
-        if (items.current_position_ > items.entry_count_ - 1) {
-            items.current_position_ = items.entry_count_ - 1;
-        }
-    }
+    listBox_.item_list_.remove_current();
 }
 
 // 0x00471530. The archived scaffold walks ListBox's virtual Dialog base
@@ -168,7 +149,7 @@ inline void MessageWin::remove_selected_message() {
 // The archived seed remains as historical evidence; this product body has a
 // native binding and currently measures a mismatch.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00471530 ?add_message@MessageWin@@QAEXPADH@Z 0x00471530-0x00471794
+// ORIGINAL: 0x00471530 ?add_message@MessageWin@@QAEXPADH@Z 0x00471530-0x00471794 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00471530.cpp", "image:0x00471530"], "reason": "The product MessageWin append method implements the archived ListBox and virtual Dialog list walk on the real embedded members."}
 void MessageWin::add_message(char *text, int item_id) {
     if (ConsoleGlobal.message_count_ != 0) {
@@ -190,30 +171,7 @@ void MessageWin::add_message(char *text, int item_id) {
         listBox_.item_list_.seek_id(listBox_.pos_to_id(0));
 
         listBox_.field_20_ -= current_message_height(listBox_.item_list_);
-        StringList &items = listBox_.item_list_;
-        if (items.head_ != 0) {
-            items.current_->next->previous = items.current_->previous;
-            items.current_->previous->next = items.current_->next;
-            LinkListEntry *entry = items.current_;
-            if (entry == items.head_) {
-                items.head_ = entry->next;
-            }
-            items.current_ = entry->next; // Original singleton removal leaves this dangling.
-            StringStruct *payload = entry->string_payload();
-            items.kill_entry(payload);
-            if (payload != 0) {
-                delete payload;
-            }
-            entry->payload = 0;
-            delete entry;
-            --items.entry_count_;
-            if (items.entry_count_ == 0) {
-                items.head_ = 0;
-            }
-            if (items.current_position_ > items.entry_count_ - 1) {
-                items.current_position_ = items.entry_count_ - 1;
-            }
-        }
+        listBox_.item_list_.remove_current();
     }
     listBox_.update_changes();
 }

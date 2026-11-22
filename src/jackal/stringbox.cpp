@@ -219,26 +219,7 @@ void StringBox::add_fixup() {
         while (write_strings_height(list, text_width, 0) / line_height >
                visible_rows_) {
             list->seek_pos(0);
-            if (list->head_ != 0) {
-                list->current_->next->previous = list->current_->previous;
-                list->current_->previous->next = list->current_->next;
-                LinkListEntry *const entry = list->current_;
-                if (entry == list->head_) {
-                    list->head_ = entry->next;
-                }
-                list->current_ = list->current_->next;
-                StringStruct *const payload = (StringStruct *)entry->payload;
-                list->kill_entry(payload);
-                delete payload;
-                entry->payload = 0;
-                delete entry;
-                if (--list->entry_count_ == 0) {
-                    list->head_ = 0;
-                }
-                if (list->current_position_ > list->entry_count_ - 1) {
-                    list->current_position_ = list->entry_count_ - 1;
-                }
-            }
+            list->remove_current();
         }
     }
 

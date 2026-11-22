@@ -353,6 +353,30 @@ class ClassList : public virtual HeapNew {
   int add(int id);
   // The Mac's remove(int); stringstruct_inline.h.
   void remove(int id);
+  // The Mac's ClassList<T>::remove_current() (0x151238): unlink the cursor's
+  // entry, re-reading current_ for each unlink step, advance the cursor, drop
+  // the element and the node, and clamp the position. MessageWin::add_message
+  // expands it (0x004716F6..0x00471771); the Mac also calls it from
+  // MessageWin::on_selected and StringBox::add_fixup.
+  void remove_current() {
+    if (head_) {
+      current_->next->previous = current_->previous;
+      current_->previous->next = current_->next;
+      LinkListEntry *const entry = current_;
+      if (entry == head_) head_ = entry->next;
+      current_ = current_->next;
+      T *payload = (T *)entry->payload;
+      kill_entry(payload);
+      delete payload;
+      entry->payload = 0;
+      delete entry;
+      --entry_count_;
+      if (!entry_count_) head_ = 0;
+      if (current_position_ > entry_count_ - 1) {
+        current_position_ = entry_count_ - 1;
+      }
+    }
+  }
 
   // Offset 0x00 is the compiler's vftable and 0x04 its vbtable - the
   // vbtable's second dword is the virtual base's displacement.
