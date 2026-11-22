@@ -380,7 +380,7 @@ Status: Complete
 void __cdecl alt_put_detail(int x, int y, int detail) {
     map_loc(x, y)->contour = detail;
 }
-// ORIGINAL: 0x00591290 ?alt_set@@YAXHHH@Z 0x00591290-0x00591894
+// ORIGINAL: 0x00591290 ?alt_set@@YAXHHH@Z 0x00591290-0x00591894 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:7e269a283e888ff1ee459699529fb7ce8c44b171:src/unrecovered/00591290.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json"], "reason": "Recover signed altitude changes through real Map/Base/Veh/faction owners, preserving native submersion, facility, compaction and callback paths. Explicit unsigned shift retains x86 low-byte altitude encoding without C++ signed-shift undefined behavior. Historical mappings and seed lessons are retained; no new byte/layout/runtime/linked-preservation claim."}
 // TRIED: no Ghidra hint for this one - straight register-variable/goto transcription from the raw disassembly (44-byte tile struct, 0x833-stride owner tables, round-to-zero /2 idiom, extern lever on the lea-taken 0x00946d54 table). Compiles; diverges at instruction #0 (push vs mov), so the prologue/frame shape itself differs, not yet investigated further.
 void __cdecl alt_set(int x, int y, int altitude) {
@@ -406,15 +406,12 @@ void __cdecl alt_set(int x, int y, int altitude) {
                 WorldClimateSkipTerritoryReset == 0) {
                 int base_id = base_at(x, y);
                 if (base_id >= 0 && is_water && !has_fac(FAC_PRESSURE_DOME, base_id, 0)) {
-                    int loss = rand() % 3 + 2;
+                    int r = rand() % 3;
                     int half = Bases[base_id].population_size / 2;
-                    Bases[base_id].population_size -= (half < loss || loss > 10)
-                        ? loss : (half > 10 ? 10 : half);
-                    // WORKAROUND(decl): the image (and the Mac) read the owner after
-                    // set_fac (0x0059141C); read before it, VC6 gives the image's
-                    // register plan for the whole function (fe 78 -> 16 rows).
-                    int faction_id = Bases[base_id].faction_id_current;
+                    Bases[base_id].population_size -= (half < r + 2 || r + 2 > 10)
+                        ? r + 2 : (half > 10 ? 10 : half);
                     set_fac(FAC_PRESSURE_DOME, base_id, 1);
+                    int faction_id = Bases[base_id].faction_id_current;
                     // Neutral PlayerData flag; no semantic name is established.
                     PlayersData[faction_id].flags |= 0x00080000u;
                     MapBaseSubmergedCount[faction_id]++;

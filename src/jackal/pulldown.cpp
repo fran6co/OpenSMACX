@@ -1234,20 +1234,21 @@ int PullDown::get_selected() {
 void PullDown::pulldown_update(int old_selected, int new_selected) {
   // Row template: the full client width at the first row, inset once by
   // border + text padding (neg eax at 0x005F9F8B), then copied per row.
-  const int width = pixel_width();
-  const int height = text_line_height();
-  RECT base;
-  base.left = 0;
-  base.top = 0;
-  base.right = width;
-  base.bottom = height;
+  RECT base = {0, 0, pixel_width(), text_line_height()};
   expand_rect(&base, -(PullDownTextPadding + PullDownBorderPadding), 0);
   offset_rect(&base, 0, PullDownBorderPadding);
   RECT row;
+  // One set of locals serves both rows: the image gives the count, flags and
+  // item pointers the same frame slots in each half, and the Mac reads the
+  // flags before the text (176 -> 3 fe rows).
   uint32_t flags;
+  int visible_before;
+  char *text;
+  char *right_text;
+  char *mnemonic;
 
   if (old_selected != -1) {
-    int visible_before = 0;
+    visible_before = 0;
     for (int index = 0; index < old_selected; ++index) {
       if ((items_[index].flags & 1u) != 0) {
         ++visible_before;
@@ -1262,10 +1263,10 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     row.top += row_offset;
     row.bottom += row_offset;
 
-    char *const text = items_[old_selected].text;
     flags = items_[old_selected].flags;
-    char *const right_text = items_[old_selected].right_text;
-    char *const mnemonic = items_[old_selected].mnemonic;
+    text = items_[old_selected].text;
+    right_text = items_[old_selected].right_text;
+    mnemonic = items_[old_selected].mnemonic;
     if ((flags & 1u) != 0) {
       if ((flags & 8u) != 0) {
         CheckBoxDefault2->draw(
@@ -1343,7 +1344,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
   }
 
   if (new_selected != -1 && new_selected != old_selected) {
-    int visible_before = 0;
+    visible_before = 0;
     for (int index = 0; index < new_selected; ++index) {
       if ((items_[index].flags & 1u) != 0) {
         ++visible_before;
@@ -1358,10 +1359,10 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     row.top += row_offset;
     row.bottom += row_offset;
 
-    char *const text = items_[new_selected].text;
     flags = items_[new_selected].flags;
-    char *const right_text = items_[new_selected].right_text;
-    char *const mnemonic = items_[new_selected].mnemonic;
+    text = items_[new_selected].text;
+    right_text = items_[new_selected].right_text;
+    mnemonic = items_[new_selected].mnemonic;
     if ((flags & 1u) != 0) {
       if ((flags & 8u) != 0) {
         CheckBoxDefault2->draw(
@@ -1418,8 +1419,8 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           write_l(label, &row, static_cast<int>(strlen(label)));
         }
         if (mnemonic != 0) {
-          const int underline_height = row.bottom - row.top;
           const int underline_color = foreground_color();
+          const int underline_height = row.bottom - row.top;
           const int leading = PullDownDefaultFont->internal_leading();
           const int letter_width = text_width(mnemonic, 1);
           // The new-row path measures with text_height (0x005FA613), the

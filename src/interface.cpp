@@ -338,6 +338,7 @@ int MainInterface::init(int) {
     const int screen_width_on_entry = WinScreenWidth;
     RECT r;
     int j, k, tool, x, y;
+    int row_y;
     field_1EAC8_ = 0;
     for (int slot = 0; slot < 12; slot++) {
         InterfaceRegistry[slot] = 0;
@@ -354,10 +355,11 @@ int MainInterface::init(int) {
     multiwin_visibility_state_ = 0;
     field_4_ = 0;
     spot_.init(1);
-    field_D7C_ = 213;
-    // No SetRect: every rectangle is stored field by field. rect4_ is set in
-    // both arms (the image hoists only its first store above the branch).
+    // No SetRect: every rectangle is stored field by field. field_D7C_ and
+    // rect4_ are set in both arms (Mac witness: each arm opens with the 213
+    // store; the image hoists the first two stores above the branch).
     if (WinScreenWidth == 800) {
+        field_D7C_ = 213;
         set_rectangle_dimensions(&rect4_, 4, 56, 241, 196);
         set_rectangle_dimensions(&right_frame_rect_, 555, 57, 241, 196);
         set_rectangle_dimensions(&info_panel_frame_, 261, 66, 279, 106);
@@ -370,6 +372,7 @@ int MainInterface::init(int) {
         set_rectangle_dimensions(&title_bounds_, 253, 0, 333, 43);
         if (assets.load_pcx("console_A.pcx", 0, 10, 236)) return 1;
     } else {
+        field_D7C_ = 213;
         set_rectangle_dimensions(&rect4_, 4, 56, 241, 196);
         set_rectangle_dimensions(&right_frame_rect_, 779, 56, 241, 196);
         set_rectangle_dimensions(&info_panel_frame_, 262, 66, 501, 106);
@@ -393,10 +396,10 @@ int MainInterface::init(int) {
     // One local RECT (ebp-0x28..-0x1C) is reshaped and copied out for each
     // derived rectangle.
     r = info_panel_frame_;
-    r.top += 9;
-    r.bottom = r.top + 20;
-    r.right -= 9;
+    // Mac witness: expand by 9, then overwrite left and bottom.
+    expand_rect(&r, -9, -9);
     r.left = r.right - 20;
+    r.bottom = r.top + 20;
     scroll_up_rect_ = r;
     r.bottom = info_panel_frame_.bottom - 9;
     r.top = r.bottom - 20;
@@ -451,8 +454,7 @@ int MainInterface::init(int) {
               end_turn_rect_.right - end_turn_rect_.left,
               end_turn_rect_.bottom - end_turn_rect_.top);
     GraphicWin::init(window_bounds_.left, window_bounds_.top,
-                     window_bounds_.right - window_bounds_.left,
-                     window_bounds_.bottom - window_bounds_.top, 0x1400000, 0);
+                     rect_width(&window_bounds_), rect_height(&window_bounds_), 0x1400000, 0);
     // `this` converts to Buffer * (null-tested in the image) as the copy
     // destination; the destination size is read through this directly.
     assets.copy(this, 0, 0, assets.pixel_width(), assets.pixel_height(),
@@ -471,16 +473,12 @@ int MainInterface::init(int) {
     flic2_.init(this, "turn.flc", end_turn_rect_.left, end_turn_rect_.top, 1);
     // Two pushes merged into one call (0x0045A021..035): an if/else, not
     // a selected pointer like the console_A load above.
-    if (WinScreenWidth == 800)
-    {
-            assets.load_pcx("console_x_A.pcx", 0, 10, 236);
-        x = 1;
+    if (WinScreenWidth == 800) {
+        assets.load_pcx("console_x_A.pcx", 0, 10, 236);
+    } else {
+        assets.load_pcx("console_x2_A.pcx", 0, 10, 236);
     }
-    else
-    {
-            assets.load_pcx("console_x2_A.pcx", 0, 10, 236);
-        x = 1;
-    }
+    x = 1;
     // The sprite sheets are walked with a hand-stepped x/y cursor beside the
     // loop counters: the image keeps a down-counter per loop and a separate
     // stepped coordinate, sets both coordinates before the outer loop and
@@ -571,20 +569,25 @@ int MainInterface::init(int) {
         x = 397;
         y += 43;
     }
+    // Mac witness: the row start is its own variable (r29) and each column
+    // walks y from it by 19; the image keeps row_y in [ebp-0x10] and y in
+    // [ebp-0x30].
     x = 350;
-    y = 245;
+    row_y = 245;
     for (k = 0; k < 25; k++) {
         if (k) {
             if (k % 8 == 0) {
                 x = 350;
-                y += 57;
+                row_y += 57;
             } else {
                 x += 44;
             }
         }
-        for (j = 0; j < 3; j++)
-            sprites9_[k * 3 + j].extract(&assets, WinFillColour, x, y + j * 19,
-                                         43, 18, 0);
+        y = row_y;
+        for (j = 0; j < 3; j++) {
+            sprites9_[k * 3 + j].extract(&assets, WinFillColour, x, y, 43, 18, 0);
+            y += 19;
+        }
     }
     x = 465;
     y = 438;
@@ -599,15 +602,15 @@ int MainInterface::init(int) {
     assets.close();
     r = status_hit_rect_;
     r.left += 4;
-    r.top += (r.bottom - sprites12_[0].height() - r.top) / 2;
-    r.right = r.left + sprites12_[0].width();
+    r.top += (r.bottom - r.top - sprites12_[0].height()) / 2;
     r.bottom = r.top + sprites12_[0].height();
+    r.right = r.left + sprites12_[0].width();
     stack_button_rect_ = r;
     r = status_hit_rect_;
     r.left = lower_frame_rect_.left;
-    r.top += (r.bottom - sprites12_[0].height() - r.top) / 2;
-    r.right = r.left + sprites12_[0].width();
+    r.top += (r.bottom - r.top - sprites12_[0].height()) / 2;
     r.bottom = r.top + sprites12_[0].height();
+    r.right = r.left + sprites12_[0].width();
     adjacent_panel_left_rect_ = r;
     offset_rect(&r, -r.left, 0);
     offset_rect(&r, status_hit_rect_.right - (r.right - r.left) - 4, 0);
@@ -691,9 +694,9 @@ int MainInterface::init(int) {
     // (cmp k - 11 + 11 < 36).
     r = info_panel_frame_;
     expand_rect(&r, -7, -7);
-    r.top += (r.bottom - sprites9_[0].height() * 5 - r.top - 4) / 2;
-    r.right = r.left + sprites9_[0].width();
+    r.top += (r.bottom - r.top - ((sprites9_[0].height() + 1) * 5 - 1)) / 2;
     r.bottom = r.top + sprites9_[0].height();
+    r.right = r.left + sprites9_[0].width();
     for (k = 11; k < 36; k++) {
         if (k - 11) {
             if ((k - 11) % 5 == 0)
@@ -706,10 +709,15 @@ int MainInterface::init(int) {
     // Brush buttons 36..41: three rows per column, right of the editor block.
     r = info_panel_frame_;
     expand_rect(&r, -7, -7);
-    r.top += (r.bottom - (sprites10_[0].height() * 3 + 2) - r.top) / 2;
+    // The image keeps the column height whole (`lea edx,[edi+edi*2+2]`);
+    // written inline VC6 distributes the subtraction. Mac: (h + 1) * 3 - 1.
+    {
+        const int column = sprites10_[0].height() * 3 + 2;
+        r.top += (r.bottom - column - r.top) / 2;
+    }
+    r.bottom = r.top + sprites10_[0].height();
     r.left = editor_button_rects_[24].right + 9;
     r.right = r.left + sprites10_[0].width();
-    r.bottom = r.top + sprites10_[0].height();
     for (k = 36; k < 42; k++) {
         if (k - 36) {
             if ((k - 36) % 3 == 0)
@@ -723,13 +731,13 @@ int MainInterface::init(int) {
     editor_panel_rect_.right = 0;
     for (k = 11; k < 36; k++) {
         UnionRect(&editor_panel_rect_, &editor_panel_rect_, &editor_button_rects_[k - 11]);
-        // Live in ebx across init/hide: the image derives the id as tool + 1017.
-        tool = k - 17;
         flat_button_[k].init(0, k + 1000, &editor_button_rects_[k - 11],
                              this, 0);
         flat_button_[k].hide();
         flat_button_[k].set_report_icons(&sprites9_[(k - 11) * 3], &sprites9_[(k - 11) * 3 + 1], &sprites9_[(k - 11) * 3 + 2]);
         if (k >= 17 && k <= 31) {
+            // Mac witness: tool is set inside the terraform arm (k - 0x11).
+            tool = k - 17;
             for (j = 0; j < 20; j++) {
                 if (Terraforming[j].bit == 0 && tool >= j) tool++;
             }

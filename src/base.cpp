@@ -310,7 +310,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61963 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61968 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -325,7 +325,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61967 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61972 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -4331,8 +4331,8 @@ int __cdecl base_connect(int priority) {
     }
     int best_dist = 9999;
     int region = region_at(BaseCurrent->x, BaseCurrent->y);
-    int best_x = -1;
     int best_y = -1;
+    int best_x = -1;
     int x;
     int y;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
@@ -5793,7 +5793,6 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                                  int proto_id_old, int set_flag) {
     int flag_clear;
     int cost;
-    int faction_bit;
     int minerals;
     int energy;
     if ((GameDataStateStorage.fields_.game_state_ & 1)
@@ -5811,8 +5810,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
             return 0;
         }
     }
-    faction_bit = 1 << faction_id;
-    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)) {
+    if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
         minerals = GameDataStateStorage.fields_.diff_level_current_ * cost / 10
             / (8 - PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].ranking);
         energy = PlayersData[faction_id].energy_reserves;
@@ -5896,12 +5894,16 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
     } else {
         return 0;
     }
-    if ((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
+    // The image reloads the shared `1 << faction_id` temporary here
+    // (0x004F02E6) on every path: the same expression as the first human
+    // test, not a named bit (Mac: mask & bit from the same spilled pair).
+    if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
         && IsMultiplayerNet) {
         message_data(0x2411, 0, faction_id, proto_id_new, proto_id_old, 0);
         while (NetDaemonNet.receive()) {
         }
-        return 1;
+        // Mac twin: one `li r3,1` shared with the do_upgrade path.
+        goto done;
     }
     if (0) {
 no_energy:
@@ -5926,6 +5928,7 @@ no_energy:
         return 0;
     }
     do_upgrade(faction_id, proto_id_new, proto_id_old);
+done:
     return 1;
 }
 
@@ -7645,8 +7648,9 @@ void __cdecl drone_riot() {
                                 Vehs[v].proto_id = (int16_t)proto_id;
                             }
                         }
-                        Vehs[v].home_base_id = (int16_t)BaseIDCurrentSelected;
+                        // Mac twin: the count update precedes the home store.
                         PlayersData[target].proto_id_active[Vehs[v].proto_id]++;
+                        Vehs[v].home_base_id = (int16_t)BaseIDCurrentSelected;
                         owner_set(x2, y2, target);
                         if (Chassis[VehPrototypes[Vehs[v].proto_id].chassis_id].range) {
                             Vehs[v].terraforming_turns = 0;
@@ -8497,7 +8501,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65446 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65450 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

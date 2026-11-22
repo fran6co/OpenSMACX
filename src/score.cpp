@@ -180,7 +180,7 @@ static inline BOOL num_objectives_is_objective(int base_id) {
 /*
 Purpose: Count how far the specified faction has got towards the scenario's
          objectives.
-// ORIGINAL: 0x005AC110 ?num_objectives@@YAHHH@Z 0x005AC110-0x005AC599
+// ORIGINAL: 0x005AC110 ?num_objectives@@YAHHH@Z 0x005AC110-0x005AC599 BYTE_EXACT
 // size      1161 bytes
 // prototype int (__cdecl ?num_objectives@@YAHHH@Z)(int factionID, int)
 // callers   9   call targets   5
@@ -230,27 +230,35 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
         }
         if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_OBJ_BASE) {
             int base_id = base_at(veh->x, veh->y);
-            if (base_id >= 0 && num_objectives_is_objective(base_id)) {
-                int owner = Bases[base_id].faction_id_current;
-                if ((owner == faction_id
-                    || ((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
-                        && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) != 0) {
-                    total++; // a pact partner's base counts under 'One For All'
-                }
+            if (base_id < 0) {
+                continue;
+            }
+            if (!num_objectives_is_objective(base_id)) {
+                continue;
+            }
+            int owner = Bases[base_id].faction_id_current;
+            // a pact partner's base counts under 'One For All'
+            if (owner != faction_id
+                && !((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
+                    && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
+                continue;
             }
         } else if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_HQ_BASE) {
             int base_id = base_at(veh->x, veh->y);
-            if ((base_id >= 0 && has_fac(FAC_HEADQUARTERS, base_id, 0)) != 0) {
-                int owner = Bases[base_id].faction_id_current;
-                if (owner == faction_id
-                    || ((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
-                        && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
-                    total++;
-                }
+            if (base_id < 0) {
+                continue;
             }
-        } else {
-            total++; // neither condition is set: the unit itself counts
+            if (!has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+                continue;
+            }
+            int owner = Bases[base_id].faction_id_current;
+            if (owner != faction_id
+                && !((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
+                    && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
+                continue;
+            }
         }
+        total++; // with neither rule set, the unit itself counts
     }
     // Population, and bases that are objectives in their own right.
     for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {

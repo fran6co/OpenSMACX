@@ -10903,6 +10903,39 @@ Rules measured this round:
   rungs.py as rung 2 (`<indirect>` +2) but is a register-plan symptom
   (send_files).
 
+### 4.0t Round 18 (2026-11-22): rotated units
+
+Exact: num_objectives (shared `total++` after a chain of `continue` guards),
+alt_set (named `rand() % 3` remainder, `r + 2` at each use; retires the
+round-17 WORKAROUND). Near: pulldown_update 176 -> 3, MainInterface::init
+232 -> 6, upgrade_prototype 15 -> 8, config_game 90 -> 76.
+Rules measured this round:
+- **Per-arm conditional increments in a filter loop** are `continue` guards
+  with one shared `x++` after the chain: the image's empty else-arm jumps to
+  the shared increment, a non-last arm ends `jne inc; jmp skip`.
+- **A remainder kept in a callee-saved register and offset with `lea r,[x+K]`
+  at each use** is a named remainder local with `+K` written at each use.
+- **Two parallel halves (old/new row) whose locals share frame slots in the
+  image** use one set of function-scope locals; per-block `const` locals
+  give each half its own slots (pulldown_update, 130+ rows).
+- **A Mac variable holding a loop's start, copied into the stepping
+  variable before each inner loop**, is its own source variable
+  (MainInterface::init `row_y`).
+- **A Mac statement inside a conditional arm** stays in the arm even when the
+  image computes it before a call (`tool = k - 17`).
+- **A whole `h*N + K` subtrahend the image keeps** (`lea [r+r*2+K]`) is a
+  named value; VC6 distributes every inline spelling.
+- **A named local reloaded from its slot on every path, where ours threads
+  the register from one predecessor,** was an unnamed common subexpression
+  in the original (upgrade_prototype `human_mask & (1 << faction_id)`).
+- **Mac left, right, top, bottom edge sequence** is `expand_rect` (draw_flash).
+- **A Mac call to a same-unit helper we wrote out** goes back to the call
+  (Menu::on_key_click `hide_menus`, equal bytes).
+- Hazards: concurrent `fe.py --src` runs on different lanes can swap results
+  (rerun kept results alone); never `pkill -f` a shared tool name; a body
+  rewrite that drops a literal renumbers `$SG` in the unit (run
+  `recover rebind-literals --image ... --unit U --write`).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

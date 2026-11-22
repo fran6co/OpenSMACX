@@ -992,31 +992,19 @@ void Menu::mouse_move(int x, int y) {
 int Menu::on_key_click(int repeat, int key) {
     int selected_menu = field_A24_;
     const int no_menu = -1;
-    if (selected_menu != no_menu && (key & 0xFFFBFFFF) == 0x12) {
-        PullDown **closing_slot = &entries_[selected_menu].pull_down;
-        (*closing_slot)->hide();
-        field_A24_ = no_menu;
-        MenuSelection = no_menu;
-        redraw();
-
-        flush_input();
-        do_all_tasks(*closing_slot);
-        do_all_tasks(this);
+    // The Mac twin calls hide_menus at every close (0x12, Enter, Escape and
+    // the mnemonic switch); VC6 expands the same-unit inline here.
+    if (field_A24_ != no_menu && (key & 0xFFFBFFFF) == 0x12) {
+        hide_menus();
         return 1;
     }
 
     if (field_A24_ != no_menu) {
         switch (key) {
         case 0x0D: {
-            PullDown **closing_slot = &entries_[selected_menu].pull_down;
-            (*closing_slot)->hide();
-            field_A24_ = no_menu;
-            MenuSelection = no_menu;
-            redraw();
-            flush_input();
-            do_all_tasks(*closing_slot);
-            do_all_tasks(this);
+            hide_menus();
             do_all_draws();
+            PullDown **closing_slot = &entries_[selected_menu].pull_down;
 
             const int item_index = (*closing_slot)->get_selected();
             if (item_index != no_menu) {
@@ -1040,14 +1028,7 @@ int Menu::on_key_click(int repeat, int key) {
             break;
         }
         case 0x1B: {
-            PullDown **closing_slot = &entries_[selected_menu].pull_down;
-            (*closing_slot)->hide();
-            field_A24_ = no_menu;
-            MenuSelection = no_menu;
-            redraw();
-            flush_input();
-            do_all_tasks(*closing_slot);
-            do_all_tasks(this);
+            hide_menus();
             return 1;
         }
         case 0x25:
@@ -1082,16 +1063,7 @@ search_menu_mnemonics:
         if (*entries_[index].mnemonic != tolower(repeat)
             && *entries_[index].mnemonic != toupper(repeat)) continue;
 
-        if (field_A24_ != no_menu) {
-            PullDown **closing_slot = &entries_[field_A24_].pull_down;
-            (*closing_slot)->hide();
-            field_A24_ = no_menu;
-            MenuSelection = no_menu;
-            redraw();
-            flush_input();
-            do_all_tasks(*closing_slot);
-            do_all_tasks(this);
-        }
+        hide_menus();
         field_A24_ = index;
         POINT point;
         point.x = spot_.get_rect_at(field_A24_).left - text_width(" ");
