@@ -152,12 +152,13 @@ Buffer g_VEHDRAW_BUFFER;  // 0x008CC298
 
 
 
-// Four normal tables, each indexed by the four terrain-height levels in
-// vehdraw_compute_facet_normals. One object: the initializer walks all four
-// rows from one pointer (-0x708C, +0x708C, +0xE118), and readers fold row
-// offsets into displacements (row 1 at [index - 400] is 0x008D3ADC).
-// RECOVERY_OBJECT: v2 0x008CDD10 0x008E9F40 ?VehDrawFacetNormals@@3PAY0JGB@UVOX_Vect@@A 0x004C1B10
-VOX_Vect VehDrawFacetNormals[4][2401];
+// Four normal tables, each indexed by the four terrain-height levels 1..7
+// as [h - 1] (the Mac build's -0x12C0 displacement from [1][1][1][1]).
+// One object: the initializer walks all four rows from one pointer
+// (-0x708C, +0x708C, +0xE118), and readers fold the -1 subscripts into
+// displacements (row 1 at [0][0][0][0] - 400 is 0x008D3ADC).
+// RECOVERY_OBJECT: v2 0x008CDD10 0x008E9F40 ?VehDrawFacetNormals@@3PAY36666UVOX_Vect@@A 0x004C1B10
+VOX_Vect VehDrawFacetNormals[4][7][7][7][7];
 
 // compute_camera publishes the first rotation here; vehicle rendering reads
 // its first component when converting facing angles into camera coordinates.
@@ -220,12 +221,6 @@ static bool vehdraw_uses_terrain(int veh_id, int x, int y) {
         || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode >= 3;
 }
 
-
-
-static int vehdraw_facet_index(const int *h1, const int *h2,
-                               const int *h3, const int *h4, int cell) {
-    return ((h1[cell] * 7 + h2[cell]) * 7 + h3[cell]) * 7 + h4[cell];
-}
 
 
 static void vehdraw_finish_frame(Buffer *buffer, int veh_id, int x, int y, int flags) {
@@ -292,7 +287,7 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix) {
 }
 
 
-// ORIGINAL: 0x004BF8D0 ?vehdraw_turn_start@@YAHHHHH@Z 0x004BF8D0-0x004BFC67
+// ORIGINAL: 0x004BF8D0 ?vehdraw_turn_start@@YAHHHHH@Z 0x004BF8D0-0x004BFC67 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4BF8D0..4BFC67 returns the integer animation step count, snapshots light before selection, publishes selection before facing access, loads the map pointer slot, and uses unsigned Weapon.mode at+0A.", "All four facet vectors are copied before calls; camera/light/shadow publication follows original call order. Original stores only negative arc to float before comparison; preserving positive precision determines half-turn direction. Zero angle preserves zero steps and NaN increment. Observed VC6 emitted symbol and layouts."], "reason": "Recover vehicle turn setup using actual map, vehicle, renderer and vector ownership instead of fixed executable storage."}
 int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) {
     const VOX_Vect shadow_direction = {{-0.57735f, 0.57735f, 0.57735f}};
@@ -319,11 +314,10 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
         const int h2 = ConsoleGlobal.get_relative_alt(x, y, 2);
         const int h3 = ConsoleGlobal.get_relative_alt(x, y, 3);
         const int h4 = ConsoleGlobal.get_relative_alt(x, y, 4);
-        const int index = h4 + ((h1 * 7 + h2) * 7 + h3) * 7;
-        vector = VehDrawFacetNormals[0][index - 400];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][index - 400];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][index - 400];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][index - 400];
+        vector = VehDrawFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         vector_add(vector.values, n1.values, normal.values);
         vector_add(normal.values, n2.values, normal.values);
         vector_add(normal.values, n3.values, normal.values);
@@ -415,10 +409,10 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     VOX_Vect start, end, midpoint;
     VOX_Vect a, b, c, d, e, f, g, h;
     if (vehdraw_uses_terrain(veh_id, x, y)) {
-        a = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-        b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-        c = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-        d = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
+        a = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        c = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+        d = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
         vector_add(a.values, b.values, start.values);
         vector_add(start.values, c.values, start.values);
         vector_add(start.values, d.values, start.values);
@@ -435,10 +429,10 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     x = wrap_map_x(VehMoveDeltaX[direction] + VehLiftX);
     y = VehMoveDeltaY[direction] + VehLiftY;
     if (vehdraw_uses_terrain(veh_id, x, y)) {
-        a = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-        b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-        c = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-        d = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
+        a = VehDrawFacetNormals[0][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        b = VehDrawFacetNormals[1][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        c = VehDrawFacetNormals[2][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+        d = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
         vector_add(a.values, b.values, end.values);
         vector_add(end.values, c.values, end.values);
         vector_add(end.values, d.values, end.values);
@@ -460,19 +454,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     if (vehdraw_uses_terrain(veh_id, x, y)) {
         switch (direction) {
         case 0:
-            a = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-            b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
+            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             vector_add(a.values, b.values, midpoint.values);
             break;
         case 1:
-            a = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            b = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            c = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 0) - 400];
-            d = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 0) - 400];
-            e = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 1) - 400];
-            f = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 1) - 400];
-            g = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 2) - 400];
-            h = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 2) - 400];
+            a = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehDrawFacetNormals[2][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            d = VehDrawFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            e = VehDrawFacetNormals[3][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
+            f = VehDrawFacetNormals[0][h1[1] - 1][h2[1] - 1][h3[1] - 1][h4[1] - 1];
+            g = VehDrawFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            h = VehDrawFacetNormals[1][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
             vector_add(a.values, b.values, midpoint.values);
             vector_add(midpoint.values, c.values, midpoint.values);
             vector_add(midpoint.values, d.values, midpoint.values);
@@ -482,19 +476,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             vector_add(midpoint.values, h.values, midpoint.values);
             break;
         case 2:
-            a = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-            b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
+            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             vector_add(a.values, b.values, midpoint.values);
             break;
         case 3:
-            a = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            b = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            c = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 2) - 400];
-            d = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 2) - 400];
-            e = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 3) - 400];
-            f = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 3) - 400];
-            g = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 4) - 400];
-            h = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 4) - 400];
+            a = VehDrawFacetNormals[2][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehDrawFacetNormals[3][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            d = VehDrawFacetNormals[0][h1[2] - 1][h2[2] - 1][h3[2] - 1][h4[2] - 1];
+            e = VehDrawFacetNormals[0][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
+            f = VehDrawFacetNormals[1][h1[3] - 1][h2[3] - 1][h3[3] - 1][h4[3] - 1];
+            g = VehDrawFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            h = VehDrawFacetNormals[2][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
             vector_add(a.values, b.values, midpoint.values);
             vector_add(midpoint.values, c.values, midpoint.values);
             vector_add(midpoint.values, d.values, midpoint.values);
@@ -504,19 +498,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             vector_add(midpoint.values, h.values, midpoint.values);
             break;
         case 4:
-            a = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-            b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
+            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             vector_add(a.values, b.values, midpoint.values);
             break;
         case 5:
-            a = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            b = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            c = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 4) - 400];
-            d = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 4) - 400];
-            e = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 5) - 400];
-            f = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 5) - 400];
-            g = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 6) - 400];
-            h = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 6) - 400];
+            a = VehDrawFacetNormals[3][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehDrawFacetNormals[0][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            d = VehDrawFacetNormals[1][h1[4] - 1][h2[4] - 1][h3[4] - 1][h4[4] - 1];
+            e = VehDrawFacetNormals[1][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
+            f = VehDrawFacetNormals[2][h1[5] - 1][h2[5] - 1][h3[5] - 1][h4[5] - 1];
+            g = VehDrawFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            h = VehDrawFacetNormals[3][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
             vector_add(a.values, b.values, midpoint.values);
             vector_add(midpoint.values, c.values, midpoint.values);
             vector_add(midpoint.values, d.values, midpoint.values);
@@ -526,19 +520,19 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             vector_add(midpoint.values, h.values, midpoint.values);
             break;
         case 6:
-            a = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, direction) - 400];
-            b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
+            a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
             vector_add(a.values, b.values, midpoint.values);
             break;
         case 7:
-            a = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            b = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 8) - 400];
-            c = VehDrawFacetNormals[1][vehdraw_facet_index(h1, h2, h3, h4, 6) - 400];
-            d = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 6) - 400];
-            e = VehDrawFacetNormals[2][vehdraw_facet_index(h1, h2, h3, h4, 7) - 400];
-            f = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 7) - 400];
-            g = VehDrawFacetNormals[3][vehdraw_facet_index(h1, h2, h3, h4, 0) - 400];
-            h = VehDrawFacetNormals[0][vehdraw_facet_index(h1, h2, h3, h4, 0) - 400];
+            a = VehDrawFacetNormals[0][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            c = VehDrawFacetNormals[1][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            d = VehDrawFacetNormals[2][h1[6] - 1][h2[6] - 1][h3[6] - 1][h4[6] - 1];
+            e = VehDrawFacetNormals[2][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
+            f = VehDrawFacetNormals[3][h1[7] - 1][h2[7] - 1][h3[7] - 1][h4[7] - 1];
+            g = VehDrawFacetNormals[3][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
+            h = VehDrawFacetNormals[0][h1[0] - 1][h2[0] - 1][h3[0] - 1][h4[0] - 1];
             vector_add(a.values, b.values, midpoint.values);
             vector_add(midpoint.values, c.values, midpoint.values);
             vector_add(midpoint.values, d.values, midpoint.values);
@@ -641,11 +635,10 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
         const int h2 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 2);
         const int h3 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 3);
         const int h4 = ConsoleGlobal.get_relative_alt(tile_x, tile_y, 4);
-        const int index = h4 + ((h1 * 7 + h2) * 7 + h3) * 7;
-        vector = VehDrawFacetNormals[0][index - 400];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][index - 400];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][index - 400];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][index - 400];
+        vector = VehDrawFacetNormals[0][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n1 = VehDrawFacetNormals[1][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n2 = VehDrawFacetNormals[2][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
+        const VOX_Vect n3 = VehDrawFacetNormals[3][h1 - 1][h2 - 1][h3 - 1][h4 - 1];
         vector_add(vector.values, n1.values, normal.values);
         vector_add(normal.values, n2.values, normal.values);
         vector_add(normal.values, n3.values, normal.values);
@@ -714,12 +707,10 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
         const int r2 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 2);
         const int r3 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 3);
         const int r4 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 4);
-        const int index = r4 + ((r1 * 7 + r2) * 7 + r3) * 7;
-        // All four tables take the -400 bias (table 1 at 0x8D3ADC, etc.).
-        vector = VehDrawFacetNormals[0][index - 400];
-        const VOX_Vect n1 = VehDrawFacetNormals[1][index - 400];
-        const VOX_Vect n2 = VehDrawFacetNormals[2][index - 400];
-        const VOX_Vect n3 = VehDrawFacetNormals[3][index - 400];
+        vector = VehDrawFacetNormals[0][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n1 = VehDrawFacetNormals[1][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n2 = VehDrawFacetNormals[2][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
+        const VOX_Vect n3 = VehDrawFacetNormals[3][r1 - 1][r2 - 1][r3 - 1][r4 - 1];
         vector_add(vector.values, n1.values, light.values);
         vector_add(light.values, n2.values, light.values);
         vector_add(light.values, n3.values, light.values);
@@ -792,15 +783,15 @@ void __cdecl vehdraw_compute_facet_normals() {
     // 0x93341C is ConsoleGlobal + MapWin::field_1DD6C_, initialized to 25
     // or 8 by MapWin::calculate_dimensions. It is not an independent global.
     const int baseline = ConsoleGlobal.field_1DD6C_;
-    int i, j, k, l, ti, tj, tk, tl;
-    for (i = 30, ti = 0; ti < 7; i += 30, ++ti) {
-        const float height_i = (float)((i >> 2) - baseline);
-        for (j = 30, tj = 0; j < 240; j += 30, ++tj) {
-            const float height_j = (float)((j >> 2) - baseline);
-            for (k = 30, tk = 0; k < 240; k += 30, ++tk) {
-                const float height_k = (float)((k >> 2) - baseline);
-                for (l = 30, tl = 0; l < 240; l += 30, ++tl) {
-                    const float height_l = (float)((l >> 2) - baseline);
+    int i, j, k, l;
+    for (i = 1; i < 8; ++i) {
+        const float height_i = (float)((i * 30 >> 2) - baseline);
+        for (j = 1; j < 8; ++j) {
+            const float height_j = (float)((j * 30 >> 2) - baseline);
+            for (k = 1; k < 8; ++k) {
+                const float height_k = (float)((k * 30 >> 2) - baseline);
+                for (l = 1; l < 8; ++l) {
+                    const float height_l = (float)((l * 30 >> 2) - baseline);
                     VOX_Vect b = {{-50.0f, 0.0f, height_i}};
                     VOX_Vect a = {{0.0f, 50.0f, height_j}};
                     VOX_Vect c = {{50.0f, 0.0f, height_k}};
@@ -814,10 +805,10 @@ void __cdecl vehdraw_compute_facet_normals() {
                     vox_normalise_vector(n1.values, n1.values);
                     vox_normalise_vector(n2.values, n2.values);
                     vox_normalise_vector(n3.values, n3.values);
-                    VehDrawFacetNormals[0][((ti * 7 + tj) * 7 + tk) * 7 + tl] = n0;
-                    VehDrawFacetNormals[1][((ti * 7 + tj) * 7 + tk) * 7 + tl] = n1;
-                    VehDrawFacetNormals[2][((ti * 7 + tj) * 7 + tk) * 7 + tl] = n2;
-                    VehDrawFacetNormals[3][((ti * 7 + tj) * 7 + tk) * 7 + tl] = n3;
+                    VehDrawFacetNormals[0][i - 1][j - 1][k - 1][l - 1] = n0;
+                    VehDrawFacetNormals[1][i - 1][j - 1][k - 1][l - 1] = n1;
+                    VehDrawFacetNormals[2][i - 1][j - 1][k - 1][l - 1] = n2;
+                    VehDrawFacetNormals[3][i - 1][j - 1][k - 1][l - 1] = n3;
                 }
             }
         }

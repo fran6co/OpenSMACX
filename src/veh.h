@@ -73,7 +73,7 @@ struct VOX_Matrix;
 class Caviar;
 class Buffer;
 
-extern VOX_Vect VehDrawFacetNormals[4][2401];
+extern VOX_Vect VehDrawFacetNormals[4][7][7][7][7];
 extern VOX_Vect VehDrawCameraAngles;
 extern VOX_Vect VehLightDirMap;
 extern VOX_Vect VehGunMountOffset;

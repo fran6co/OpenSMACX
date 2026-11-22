@@ -1592,7 +1592,7 @@ int Palette::get_nearest_palette_index(unsigned char red, unsigned char green,
     return best_index;
 }
 
-// ORIGINAL: 0x005FF630 ?get_nearest_palette_index@Palette@@QAEHPAUHSV@@0H@Z 0x005FF630-0x005FF92D FILE
+// ORIGINAL: 0x005FF630 ?get_nearest_palette_index@Palette@@QAEHPAUHSV@@0H@Z 0x005FF630-0x005FF92D FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CFG 5FF67E..5FF789 and5FF7F7..5FF91A are mutually exclusive stride-one scans, not unrolled loops. Each eligible distance evaluates sine(query),sine(candidate) twice, then cosine(query),cosine(candidate) twice.", "Pinned5FF756..5FF766 accumulates sine/cosine squares before the squared value difference;5FF773..5FF777 and5FF8F9..5FF8FD save the winner only after a successful comparison. No winner-slot initialization precedes either loop.", "Original hue products repeatedly read qword0x670280; current source uses its matching TU-private double. The const-HSV array interpretation is corroborated by create_table passing its real HSV[256]."], "reason": "Recover the original per-expression trig evaluation, floating-point accumulation order and winning-index lifetime, preserving the unsafe no-winner path."}
 // symbol    ?get_nearest_palette_index@Palette@@QAEHPBUHSV@@0H@Z
 // Historical compiler observations follow. The old loop-unrolling
@@ -1665,9 +1665,7 @@ int Palette::get_nearest_palette_index(const HSV *query, const HSV *hsv_block,
         }
         for (i = 0; i < 5; i++) {
             if (internal_[i].key != 0xffffffff) {
-                int start = internal_[i].first;
-                int end = start + internal_[i].count;
-                for (int j = start; j < end; j++) {
+                for (int j = internal_[i].first; j < internal_[i].first + internal_[i].count; j++) {
                     used[j] = 1;
                 }
             }

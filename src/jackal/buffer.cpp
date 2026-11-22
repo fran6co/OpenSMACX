@@ -473,7 +473,8 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
             double numerator = height_squared * half_width * half_width;
             double denominator = ratio * ratio * half_width * half_width
                 + height_squared;
-            double radius = sqrt(numerator / denominator) + 0.5;
+            double radius = sqrt(numerator / denominator);
+            radius += 0.5;
             if (amount * 2 > total) radius = -radius;
             remap = *area;
             remap.right = static_cast<int>(radius) + center_x;
@@ -499,12 +500,12 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     }
     Pie(dc, area->left, area->top, area->right, area->bottom,
         area->right, area->top, area->right, area->top);
-    // WORKAROUND(decl): the zero dx is a plain local (sitek.py). With the
-    // literal, thickness stays in its parameter slot; with a variable it takes
-    // ebx as in the image (101 rows -> 34). Written out as two `-=` the image's
-    // `mov eax, ebx; neg eax; add; add` becomes two subs, so the call stays.
-    int dx = 0;
-    offset_rect(area, dx, -thickness);
+    // Two `-=` (34 -> 21 rows against the former `int dx = 0;` stand-in with
+    // offset_rect): thickness takes ebx and the stores come out bottom first
+    // as in the image (0x005DF2C1), but the image's `mov eax, ebx; neg eax;
+    // add; add` (an offset_rect by -thickness) becomes two subs here.
+    area->top -= thickness;
+    area->bottom -= thickness;
     RECT strip;
     if (amount * 4 < total) {
         SetRect(&strip, area->left, center_y, width + area->left, center_y + thickness);
@@ -2129,7 +2130,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43421 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43420 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -3498,13 +3499,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43867 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43866 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43869 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43870 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43868 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43869 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -4140,6 +4141,7 @@ void Buffer::release_buff_sprite() {
 // blits on the destination. The shared Sprite is only the software fallback.
 int Buffer::draw(Buffer *destination, int index, int x, int y,
                  int numerator, int denominator) {
+    int result;
     if (surface_ != 0 && destination->surface_ != 0) {
         DDCOLORKEY key;
         key.dwColorSpaceLowValue = index;
@@ -4152,14 +4154,15 @@ int Buffer::draw(Buffer *destination, int index, int x, int y,
         rectangle.bottom = y - dib_.bmiHeader.biHeight * numerator / denominator;
         destination->surface_->Blt(&rectangle, surface_, 0,
                                   DDBLT_WAIT | DDBLT_KEYSRC, 0);
-        // The original returns the scale denominator, not either COM result.
-        // volatile: stand-in for the image's reload of denominator at
-        // 0x005D854F; no plain spelling found
-        return *(volatile int *)&denominator;
+        // Original bug: the DirectDraw path leaves `result` unset (Mac
+        // witness draw__6BufferFP6Bufferiii returns the unassigned local).
+        // VC6 homes it in a dead parameter slot, so the image returns
+        // denominator's home (0x005D854F).
+    } else {
+        setup_buff_sprite(index);
+        result = shared_sprite_.draw(destination, index, x, y, numerator, denominator);
+        shared_sprite_.pcBits_ = 0;
     }
-    setup_buff_sprite(index);
-    int result = shared_sprite_.draw(destination, index, x, y, numerator, denominator);
-    shared_sprite_.pcBits_ = 0;
     return result;
 }
 
@@ -4221,6 +4224,7 @@ int Buffer::draw_mono(Buffer *target, int transparent, int x, int y,
 // denominator; 0x10 for a null destination, and the software path through the
 // shared Sprite.
 int Buffer::draw(Buffer *destination, int index, int x, int y) {
+    int result;
     if (destination == 0) {
         return 0x10;
     }
@@ -4230,12 +4234,13 @@ int Buffer::draw(Buffer *destination, int index, int x, int y) {
         key.dwColorSpaceHighValue = index;
         surface_->SetColorKey(DDCKEY_SRCBLT, &key);
         destination->surface_->Blt(0, surface_, 0, DDBLT_WAIT | DDBLT_KEYSRC, 0);
-        // volatile: stand-in for the image's reload of index at 0x005D83CA; no plain spelling found
-        return *(volatile int *)&index;
+        // Original bug: `result` stays unset here (Mac witness); VC6 homes
+        // it in index's dead parameter slot (0x005D83CA).
+    } else {
+        setup_buff_sprite(index);
+        result = shared_sprite_.draw(destination, index, x, y);
+        release_buff_sprite();
     }
-    setup_buff_sprite(index);
-    int result = shared_sprite_.draw(destination, index, x, y);
-    release_buff_sprite();
     return result;
 }
 
@@ -5089,11 +5094,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44371 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44370 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44373 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44372 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44375 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44374 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7447,11 +7452,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45209 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45208 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45211 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45210 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45213 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45212 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

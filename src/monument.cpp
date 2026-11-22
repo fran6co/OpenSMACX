@@ -1042,20 +1042,13 @@ void __cdecl clear_monuments() {
 
 // First-achiever producers: when a peer already holds the record, the image
 // rereads the faction parameter from its stack home ([ebp+8]) as the default
-// owner instead of reusing the register copy every other use shares. A
-// volatile read of the parameter reproduces that single memory load (and the
-// register assignment it leaves); a plain read lets VC6 coalesce it.
-// WORKAROUND(volatile) evidence (2026-11-20 probe study, about 45 standalone
-// spellings on top of the ~30 of cbbe231402): every plain source form of the
-// copy is propagated to a register move (`mov ebx,esi`) and also moves the
-// parameter from esi to edx: the copy before/after the `word_14_ = 0` store,
-// in both arms or hoisted, declared at the top/after game_year/before the if,
-// a local copy of the parameter (int, unsigned, long, enum, const int&) with
-// the parameter read in the arm, `const` parameter, `f = f` web splits, a
-// pointer to the parameter, a by-value or const-reference inline helper for
-// the peer scan, a for-init/do-while/inverted if, a ternary. Taking the
-// parameter's address for real (`if (0) take(&f)`, `gp = &f`) makes every use
-// a memory read. No non-volatile form gives the single reload.
+// owner. The Mac witness (mon_secrets_of_tech) assigns the owner only in the
+// no-peer arm: the owner local is left unset in the peer arm, and VC6 homes it
+// in faction_id's dead parameter slot, so the peer arm starts from the
+// parameter's home value. That spelling replaced the former volatile stand-ins
+// (2026-11-22: every function of the family unchanged, mon_facility_built
+// exact). Earlier notes: about 75 plain spellings of a copy were propagated to
+// a register move, and taking the parameter's address made every use a load.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x00476B70 ?mon_colony_founded@@YAXHPAD@Z 0x00476B70-0x00476C84 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:terranx_original.exe:0x00476B70-0x00476C84", "source:src/recovered/units/00476b70.cpp", "Original faction stride4F4, record0 flag/first-owner words and name copy to4AC determine existing type ownership; preserve24byte strncpy behavior."], "reason": "Recover first colony founding in the shared genuine FactionMonuments owner, including first-achiever selection, the bounded faction-owned base-name field and live local notification."}
@@ -1078,8 +1071,6 @@ void __cdecl mon_colony_founded(int faction_id, char *base_name) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x00476BFB (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[0];
@@ -1128,8 +1119,6 @@ void __cdecl mon_tech_discovered(int faction_id, int tech_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x00476D21 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[1];
@@ -1154,7 +1143,7 @@ void __cdecl mon_tech_discovered(int faction_id, int tech_id) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00476DA0 ?mon_secrets_of_tech@@YAXH@Z 0x00476DA0-0x00476EDD
+// ORIGINAL: 0x00476DA0 ?mon_secrets_of_tech@@YAXH@Z 0x00476DA0-0x00476EDD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00476da0.cpp preserved original identity/extent; pinned instructions and independent family review establish317byte body and fields; actual-source milestone/reset controls verify shared ownership and native branches"], "reason": "Record first/repeated technology secrets in genuine shared monument record2, retain first-achiever peer interpretation and notify the live local faction."}
 void __cdecl mon_secrets_of_tech(int faction_id) {
     const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
@@ -1178,7 +1167,10 @@ void __cdecl mon_secrets_of_tech(int faction_id) {
                 ++record.word_14_;
         }
 
-        int first_faction = faction_id;
+        // Mac witness: set only in the no-peer arm. VC6 homes it in
+        // faction_id's dead parameter slot, so the peer arm starts from
+        // faction_id (0x00476E50 `mov eax,[ebp+8]`).
+        int first_faction;
         if (record.word_14_ != 0) {
             record.word_14_ = 0;
             for (peer = 0; peer < MaxPlayerNum; ++peer) {
@@ -1189,6 +1181,7 @@ void __cdecl mon_secrets_of_tech(int faction_id) {
             }
         } else {
             record.word_14_ = 1;
+            first_faction = faction_id;
         }
         record.owner_faction_ = first_faction;
         record.year_ = year;
@@ -1244,8 +1237,6 @@ void __cdecl mon_prototype_built(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x00476F71 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[3];
@@ -1268,7 +1259,7 @@ void __cdecl mon_prototype_built(int faction_id) {
     }
 }
 
-// ORIGINAL: 0x00476FE0 ?mon_facility_built@@YAXHPAD@Z 0x00476FE0-0x004770F2
+// ORIGINAL: 0x00476FE0 ?mon_facility_built@@YAXHPAD@Z 0x00476FE0-0x004770F2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 00476FE0 and seed git:e927e439956c244db241fec9d58207d347487c19:src/recovered/units/00476fe0.cpp; faction stride4F4, record4, name field4C4 and24byte strncpy are established by the complete native body.", "Native first-achiever selection includes all eight peer factions; alien target and duplicate events return without updates. Local notification reads the live ConsoleGlobal owner after game_year and name copying."], "reason": "Recover the native milestone and its bounded base-name storage in the genuine shared FactionMonuments owner, not a duplicate raw table view."}
 void __cdecl mon_facility_built(int faction_id, char *base_name) {
     const int year = static_cast<int>(game_year(GameDataStateStorage.fields_.turn_current_num_));
@@ -1289,8 +1280,6 @@ void __cdecl mon_facility_built(int faction_id, char *base_name) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x00477069 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[4];
@@ -1339,8 +1328,6 @@ void __cdecl mon_secret_project(int faction_id, int project_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x00477191 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[5];
@@ -1433,8 +1420,6 @@ void __cdecl mon_conquer_base(int faction_id, char *base_name) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004773AB (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[7];
@@ -1489,8 +1474,6 @@ void __cdecl mon_naval_unit_built(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004774D1 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[8];
@@ -1542,8 +1525,6 @@ void __cdecl mon_air_unit_built(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004775D1 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[9];
@@ -1595,8 +1576,6 @@ void __cdecl mon_native_life_bred(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004776D1 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[10];
@@ -1648,8 +1627,6 @@ void __cdecl mon_first_in_space(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004777D1 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[11];
@@ -1694,8 +1671,6 @@ void __cdecl mon_built_preserve(int faction_id) {
     int owner_faction;
     if (record.word_14_ != 0) {
         record.word_14_ = 0;
-        // WORKAROUND(volatile): image reloads faction_id from [ebp+8] at 0x004778D1 (family note above mon_colony_founded).
-        owner_faction = *(volatile int *)&faction_id;
         for (int other = 0; other < 8; ++other) {
             const MonumentRecord &other_record =
                 FactionMonuments[other].records_[12];

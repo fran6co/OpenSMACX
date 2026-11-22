@@ -6239,7 +6239,7 @@ void MapWin::draw_base_dest(int draw_type) {
     }
 }
 
-// ORIGINAL: 0x00468CD0 ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z 0x00468CD0-0x00468F8D FILE
+// ORIGINAL: 0x00468CD0 ?compute_clip@MapWin@@QAEHHHHPAURECT@@@Z 0x00468CD0-0x00468F8D FILE BYTE_EXACT
 // symbol    ?compute_clip@MapWin@@QAEHHHHPAUtagRECT@@@Z
 //           The same windows.h `typedef struct tagRECT` mangling every other
 //           `RECT *` parameter in this tree carries; the bytes are the body below.
@@ -6304,7 +6304,9 @@ int MapWin::compute_clip(int x, int y, int radius, RECT *clip) {
         }
     }
     rect.top -= field_1DDC0_;
-    if (IntersectRect(clip, &rect, &rect2_)) {
+    // WORKAROUND(decl): a named pointer to rect2_ for the first IntersectRect only; the image (0x00468EE3) forms &rect before &rect2_ there, the direct spelling the other way round.
+    const RECT *bounds = &rect2_;
+    if (IntersectRect(clip, &rect, bounds)) {
         if (radius == 0) {
             const int grow_y = (rect.bottom - rect.top) / 4;
             const int grow_x = (rect.right - rect.left) / 4;

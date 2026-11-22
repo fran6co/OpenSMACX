@@ -715,7 +715,7 @@ void __cdecl rankings(int apply_ranks) {
 // Historical object identity moved to GameDataStateStorage; see the transport manifest.
 
 
-// ORIGINAL: 0x005ACBE0 ?compute_score@@YAXHPAHPAHH@Z 0x005ACBE0-0x005AD3AD
+// ORIGINAL: 0x005ACBE0 ?compute_score@@YAXHPAHPAHH@Z 0x005ACBE0-0x005AD3AD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/005acbe0.cpp", "source:src/faction.h", "image:complete original instructions and independent storage/lifecycle evidence"], "reason": "Recover all original faction-score branches, recursive updates and publication in the base/objective domain through genuine Base, PlayerData and Rules fields; original signed population, word wrapping, bonus order and malformed-state paths remain explicit."}
 // symbol    ?compute_score@@YAXHPAH0H@Z
 // LEVER: plain int arithmetic; owner != faction branch first; set_base kept
@@ -909,9 +909,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
             if (other_total > best) best = other_total;
         }
         if (*total >= best) {
-            int bonus = static_cast<int>(ScenarioSave.victory_achieve_bonus_points);
-            if (!bonus) bonus = 1000;
-            items[7] = bonus; // Original does NOT add this late bonus to total.
+            items[7] = ScenarioSave.victory_achieve_bonus_points ? static_cast<int>(ScenarioSave.victory_achieve_bonus_points) : 1000; // Original does NOT add this late bonus to total.
         }
     } else if (recursive) return;
     const int score = *total;

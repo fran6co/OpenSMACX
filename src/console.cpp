@@ -1348,11 +1348,9 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
         *target = -1;
         update_nc_buffer(2);
     } else {
-        // Both coordinates take x here, as in the image.
+        // line_y is left unset on this path (original bug): VC6 homes it in
+        // x_coord's dead parameter slot, so it reads x_coord (0x005101EA).
         line_x = x_coord;
-        // WORKAROUND(volatile): the image reloads x_coord from its stack slot
-        // for line_y (0x005101EA) where every plain spelling copies edi.
-        line_y = *(volatile int *)&x_coord;
     }
 
     if (pair_armed(field_23D88_, field_23D8C_)) {

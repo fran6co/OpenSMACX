@@ -817,10 +817,10 @@ int ListBox::on_key_down(int key) {
     switch (key) {
     case VK_UP:
     case VK_NUMPAD8:
-        if (old_selected == 0) {
+        if (Dialog::selected_position_ == 0) {
             return 1;
         }
-        Dialog::selected_position_ = old_selected - 1;
+        Dialog::selected_position_ = Dialog::selected_position_ - 1;
         if (static_cast<int>(field_1C_) < count
             && Dialog::selected_position_ < field_18_) {
             if (Dialog::column_count_ == 1) {
@@ -835,14 +835,14 @@ int ListBox::on_key_down(int key) {
     case VK_NUMPAD2:
         if (static_cast<int>(field_1C_) < count) {
             if (Dialog::column_count_ == 1) {
-                if (old_selected + 1 > old_top + Dialog::row_count_ - 1
-                    || old_selected == count - 1) {
+                if (Dialog::selected_position_ + 1 > old_top + Dialog::row_count_ - 1
+                    || Dialog::selected_position_ == count - 1) {
                     if (old_top < count - 1) {
                         field_18_ = old_top + 1;
                     }
                 }
             } else {
-                if (old_selected + 1 > last_visible
+                if (Dialog::selected_position_ + 1 > last_visible
                     && old_top + Dialog::row_count_ <= count - 1) {
                     field_18_ += static_cast<uint32_t>(Dialog::row_count_);
                 }
@@ -862,8 +862,8 @@ int ListBox::on_key_down(int key) {
         if (Dialog::column_count_ == 1) {
             return 0;
         }
-        if (old_selected >= Dialog::row_count_) {
-            Dialog::selected_position_ = old_selected - Dialog::row_count_;
+        if (Dialog::selected_position_ >= Dialog::row_count_) {
+            Dialog::selected_position_ = Dialog::selected_position_ - Dialog::row_count_;
         }
         if (static_cast<int>(field_1C_) < count
             && Dialog::selected_position_ < field_18_) {
@@ -877,15 +877,15 @@ int ListBox::on_key_down(int key) {
             return 0;
         }
         if (static_cast<int>(field_1C_) < count) {
-            if (old_selected >= (Dialog::column_count_ - 1) * Dialog::row_count_
+            if (Dialog::selected_position_ >= (Dialog::column_count_ - 1) * Dialog::row_count_
                                     + old_top) {
                 if (old_top + Dialog::row_count_ <= count - 1) {
-                    field_18_ = old_top + Dialog::row_count_;
+                    field_18_ = field_18_ + Dialog::row_count_;
                 }
-            } else if (old_selected >= (columns_needed - 1) * Dialog::row_count_
+            } else if (Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
                                            + old_top
                        && old_top < (columns_needed - 1) * Dialog::row_count_) {
-                field_18_ = old_top + Dialog::row_count_;
+                field_18_ = field_18_ + Dialog::row_count_;
             }
         }
         if (Dialog::selected_position_ < (columns_needed - 1) * Dialog::row_count_) {

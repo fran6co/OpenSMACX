@@ -10199,6 +10199,40 @@ Rules:
 Leads: Console::menu_proc (four separate prefs_save/draw_map tails in the
 image); base_support's Mac `cost` form without the extra `je`.
 
+### 4.0h Round 8 (2026-11-22)
+
+Exact and recorded: vehdraw_turn_start 0x004BF8D0 (VehDrawFacetNormals is
+`VOX_Vect [4][7][7][7][7]` indexed [h - 1], as the Mac's per-dimension
+strides and -(1,1,1,1) displacement show; vehdraw_draw 7 -> 2),
+mon_secrets_of_tech 0x00476DA0 and mon_facility_built 0x00476FE0 (owner left
+unset on the peer path; 11 WORKAROUND(volatile) reloads retired across
+monument.cpp), Palette::get_nearest_palette_index 0x005FF630 (the Mac's
+re-read loop bound), compute_score 0x005ACBE0 (`bonus ? bonus : 1000`),
+MapWin::compute_clip 0x00468CD0 (a named rect2_ pointer for the first
+IntersectRect, WORKAROUND(decl)). Console::on_nc_mouse_move's
+WORKAROUND(volatile) x_coord reload retired the same way (still exact).
+Cut: ListBox::on_key_down 160 -> 102 (frame rung fixed), Buffer::draw_pie
+34 -> 19.
+Rules:
+- A stand-in `*(volatile T *)&param` reload of a parameter's home slot is
+  usually a local the original left unset on that path: VC6 homes it in the
+  dead parameter slot (the Mac assigns it in one arm only).
+- Per-dimension `mulli` strides plus a minus-one-row displacement in the
+  Mac mean a multi-dimensional array indexed [h - 1]; the flat Horner index
+  gives other subscript registers.
+- A Mac `dst = G ? G : K` can be the original where the source names a local
+  and patches it.
+- Copy the Mac's loop-bound re-reads (no cached end) and its member reads in
+  switch arms.
+- VC6 can place a whole else arm after the function's ret; an out-of-line
+  block is not proof of an else.
+- VC6 folds `x + (y - x)` whatever the operand source; the image's unfolded
+  `sub; lea [r+x-1]` needs the operands as parameters of an inline (Leads:
+  GraphicWin::fill, a Buffer (x, y, w, h) helper).
+Leads: ClassList<T>::remove_current (Mac 0x151238; MessageWin::add_message
+expands it); base_editor_proj's written-out label order frees budget the
+probe no longer covers.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with
