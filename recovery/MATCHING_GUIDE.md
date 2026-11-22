@@ -10307,6 +10307,32 @@ Rules:
   plan differs once chroma is dead), not __asm: the packed word lives in ebx
   with 16-bit partial writes; the C spelling is open.
 
+### 4.0l Teardown depth is not a shared-destructor fact (2026-11-22)
+
+One dedicated investigation of the teardown-depth cluster (save_game,
+pick_player, use_ability, editor_edit_veh, call_council,
+session_picker_dialog, control_turn, queue_click, select_special,
+tech_achieved): no header change helps. Findings:
+- The shared destructor bodies already match the Mac and the image's
+  out-of-line copies (~StringList, ~ClassList, remove_all, HeapNew, ~Popup,
+  ~Scroll, ~FlatButton, ~RadioButton, ~Dialogs, ~BasePop, ~SessionList).
+- Their /Ob2 cost is a fixed point: a two-if dead pad in one destructor
+  loses claims tree-wide (~FlatButton 57, ~Scroll 50, ~Popup 49, ~BasePop
+  33, ~StringList 19, ~Sprite 13, ~ClassList 8) and gains nothing.
+- The per-TU gates (DIALOGS_DTOR_INLINE, STRINGSTRUCT_*) behave like the
+  original include set, not budget: ~Dialogs visible everywhere breaks
+  StatusWin::on_right_click 7 -> 340 and pick_map 96 -> 209 (each has one
+  ~Dialogs site the image calls); keep the gates as include-structure
+  evidence.
+- Each target's residue is local budget or layout: pick_player's Mac per-arm
+  strcpy reproduces the head block but drops table_text's spend (the
+  original spent more elsewhere); editor_edit_veh is deeper where
+  pick_player is shallower, so no single header cost fits both;
+  session_picker_dialog's ??_DSessionList pattern is guide 2.8 rule 4's
+  periodic regime.
+Tooling: feall shows a unit that fails to compile as one `?` row, not as
+LOST; analysis/ehcensus.py hard-codes wine lanes 8+.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with
