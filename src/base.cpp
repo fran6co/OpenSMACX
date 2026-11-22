@@ -7478,10 +7478,10 @@ void __cdecl drone_riot() {
     if (attempt <= tries) {
         set_fac(facility_id, BaseIDCurrentSelected, false);
         parse_say(1, Facility[facility_id].name, -1, -1);
-        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            popb("DRONERIOT", 8, -1, "ALdrone_sm.pcx", 0);
-        } else {
+        if (!(Players[faction_id].rule_flags & RFLAG_ALIEN)) {
             popb("DRONERIOT", 8, -1, "drone_sm.pcx", 0);
+        } else {
+            popb("DRONERIOT", 8, -1, "ALdrone_sm.pcx", 0);
         }
         return;
     }
@@ -7603,7 +7603,7 @@ void __cdecl drone_riot() {
     int best_size = 0;
     int best_base = -1;
     for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
-        if (b != BaseIDCurrentSelected && Bases[b].faction_id_current == faction_id) {
+        if (BaseIDCurrentSelected != b && Bases[b].faction_id_current == faction_id) {
             int size = Bases[b].population_size;
             if (has_fac(FAC_HEADQUARTERS, b, 0)) {
                 size *= 2;

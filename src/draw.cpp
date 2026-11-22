@@ -497,8 +497,8 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
             if (!MapWinTable[i]) continue;
             active[i] = 0;
             if (i && !MapWinTable[i]->view_active_) continue;
-            if (MapWinTable[i]->tile_in_view(tile_x, tile_y, 0) ||
-                MapWinTable[i]->tile_in_view(next_x, next_y, 0)) {
+            if ((MapWinTable[i]->tile_in_view(tile_x, tile_y, 0) ||
+                MapWinTable[i]->tile_in_view(next_x, next_y, 0)) != 0) {
                 active[i] = 1;
                 MapWinTable[i]->tile_to_pixel(tile_x, tile_y, &start_x[i], &start_y[i]);
                 MapWinTable[i]->tile_to_pixel(next_x, next_y, &end_x[i], &end_y[i]);
@@ -523,7 +523,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
         }
         Vehs[veh_id].facing = static_cast<int8_t>(direction);
     } else {
-        if (IsMultiplayerNet && Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) {
+        if ((IsMultiplayerNet && Vehs[veh_id].faction_id != ConsoleGlobal.faction_id_) != 0) {
             WorldClimateWorldWin.set_detail_map();
             WorldClimateWorldWin.viewport_outline_enabled_ = 1;
         }
@@ -595,11 +595,11 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                         veh_draw(MapWinTable[i], veh_id, start_x[i], start_y[i],
                             MapWinTable[i]->zoom_offset_, 0x12, frame);
                         MapWinTable[i]->update(&area[i], 0);
-                        int my = margin_y[i];
+                        tile_y = margin_y[i];
                         saved[i].copy(MapWinTable[i],
                             start_x[i] - margin_x[i] - area[i].left,
-                            start_y[i] - my - area[i].top,
-                            start_x[i] - margin_x[i], start_y[i] - my,
+                            start_y[i] - tile_y - area[i].top,
+                            start_x[i] - margin_x[i], start_y[i] - tile_y,
                             rect_width(&area[i]), rect_height(&area[i]));
                     }
                 }

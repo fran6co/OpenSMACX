@@ -232,15 +232,15 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
             int base_id = base_at(veh->x, veh->y);
             if (base_id >= 0 && num_objectives_is_objective(base_id)) {
                 int owner = Bases[base_id].faction_id_current;
-                if (owner == faction_id
+                if ((owner == faction_id
                     || ((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)
-                        && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) {
+                        && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE))) != 0) {
                     total++; // a pact partner's base counts under 'One For All'
                 }
             }
         } else if (GameDataStateStorage.fields_.game_rules_ & RULES_SCN_VICT_OBJ_UNITS_REACH_FRIEND_HQ_BASE) {
             int base_id = base_at(veh->x, veh->y);
-            if (base_id >= 0 && has_fac(FAC_HEADQUARTERS, base_id, 0)) {
+            if ((base_id >= 0 && has_fac(FAC_HEADQUARTERS, base_id, 0)) != 0) {
                 int owner = Bases[base_id].faction_id_current;
                 if (owner == faction_id
                     || ((PlayersData[faction_id].diplo_treaties[owner] & DTREATY_PACT)

@@ -6931,8 +6931,8 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             }
             next_slot = field_514_;
         chosen:
-            if (fonts_[field_514_]) {
-                found = fonts_[field_514_]->find_line_break_l(
+            if (!(fonts_[field_514_])) {
+                found = fonts_[0]->find_line_break_l(
                     segment, a2, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
@@ -6942,11 +6942,11 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                     return const_cast<char *>(memrchr(a1, found, ' '));
                 }
             } else {
-                found = fonts_[0]->find_line_break_l(
+                found = fonts_[field_514_]->find_line_break_l(
                     segment, a2, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
-                    if (found[-1] == ' ' || found == segment) {
+                    if (found[-1] == ' ' || segment == found) {
                         return found;
                     }
                     return const_cast<char *>(memrchr(a1, found, ' '));

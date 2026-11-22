@@ -829,18 +829,20 @@ void BaseWin::pop_click(int position, int, int, int) {
     pop_click_budget_probe(1);  // WORKAROUND(inline): see pop_click_budget_probe
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
-    if (result != 999) {
+    if (!(result != 999)) {
+        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
+    } else {
         if (current == 999) {
             int freed = -1;
-            if (field_40B4C_) {
+            if (!(field_40B4C_)) {
+                freed = farm_get(field_40B44_, field_40B48_);
+            } else {
                 for (int i = 20; i > 0; --i) {
                     if (BaseCurrent->resource_sqr_radius & (1 << i)) {
                         freed = i;
                         break;
                     }
                 }
-            } else {
-                freed = farm_get(field_40B44_, field_40B48_);
             }
             if (freed > 0) BaseCurrent->resource_sqr_radius &= ~(1 << freed);
             position = BaseCurrent->specialist_total++;
@@ -850,8 +852,6 @@ void BaseWin::pop_click(int position, int, int, int) {
             BaseCurrent->spec[position >> 3] &= ~(15 << shift);
             BaseCurrent->spec[position >> 3] |= result << shift;
         }
-    } else {
-        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     }
     log_say("BASE: changed citizen professions", BaseIDCurrentSelected, 0, 0);
     recompute(0);
@@ -4614,7 +4614,7 @@ setup:
         // Mac build (2000-05-03): the three old-project messages nest under
         // one old_queue_id test, and each arm writes its own message_data.
         if (old_queue_id <= -0x46) {
-            if (new_id <= -0x46 && sel && !new_count)
+            if (-0x46 >= new_id && sel && !new_count)
                 message_data(0x4D00, 0, -0x46 - new_id, 0, 0, 0);
             else if (new_id <= -0x46 && !sel && !new_count)
                 message_data(0x4D00, 0, -0x46 - new_id, 2, -0x46 - old_queue_id, new_count);
