@@ -10070,6 +10070,39 @@ The interface objects (0x0040xxxx-0x004C9xxx) and the game-logic objects
 after them are each linked in alphabetical order of original file name, so
 an object's position bounds its original name.
 
+### 4.0d Round 4, mid-size functions (2026-11-22)
+
+Four workers on the 104 functions of 21-100 fe rows. Exact: DiploPop::
+draw_info 0x0043FA90 (the Mac reuses one RECT for setup and the per-panel
+copy; one function-scope local stops VC6 keeping the constant 3 in edi).
+Cut: DesignWin::init 78 -> 14, AlphaSave::init 93 -> 38, ProdPicker::
+draw_item 91 -> 53, ReportIF::on_status 35 -> 21, ReportIF::draw_sat 44 ->
+40, random_events 92 -> 88.
+Rules:
+- Copy the Mac's rect-helper statement sequence literally (which edge is
+  written first, helper call vs folded offset, dead stores later
+  overwritten): set_rectangle_dimensions / offset_rect / expand_rect / edge
+  arithmetic. Rewording the same arithmetic is flat; only the Mac's sequence
+  moved rows (three of the five gains).
+- Where the Mac reuses one local for two roles, reuse it: VC6 then decides
+  differently whether to keep a repeated constant in a callee-saved register.
+- VC6 gives a dead parameter's home slot to any non-overlapping local, so a
+  local in [ebp+8+4k] is weak evidence of parameter reuse.
+- In upgrade_prototype VC6 duplicates the return tail for exactly one
+  `goto fail` site; matching the tail count needs the original label
+  placement, not separate returns.
+- Cross-jumping repeated `call(...); return 1;` tails needs identical push
+  schedules; swapped argument slots block it (base_connect).
+- VC6 folds `(c & 2) >> 1 != 0`, `!!`, `(bool)`, ternary and helper forms to
+  `and`/`shr`; an image `and; shr; test; setne` means something blocks the
+  fold (editor_personality: an interleaved neighbouring store).
+- Wine refuses a scratch file named `con.cpp`.
+Leads: NetWin::draw_factions (the image's shared name tail reproduces with a
+`goto named` from both arms but costs one frame slot); write_vertical (the
+Mac's `while (*p)` loop gives the image's body but moves `this` to ebx);
+save_game / tech_achieved (destructor sequences point at popup.h); Win::init
+(the expanded add_child loads child_count_ once).
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

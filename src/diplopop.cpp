@@ -398,17 +398,20 @@ int DiploPop::on_iface_dialog_item_back_draw(GraphicWin *, int, int, RECT *) {
     return 0;
 }
 
-// ORIGINAL: 0x0043FA90 ?draw_info@DiploPop@@QAEXXZ 0x0043FA90-0x0044007F
+// ORIGINAL: 0x0043FA90 ?draw_info@DiploPop@@QAEXXZ 0x0043FA90-0x0044007F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned43FA90..44007F; screenwidth800 portrait branch; Buffer wrap field at receiver454; MainInterface Buffer receiver7AEC64; font2/3 and faction portrait typed layouts. Ranking reads96C9E4 PlayerData+4, not misleading94C9E4 Mood. Repeated spying calls and live local-faction loads preserved; host controls verify drawing phases/treaty priority/call ordering."], "reason": "Recover complete two-panel diplomacy display as a genuine nonvirtual DiploPop member, using actual Buffer bases, embedded fonts/portrait assets and source-owned faction state rather than raw self offsets."}
 // TRIED: transcription mixing Ghidra's control-flow structure with a raw-asm re-derivation of the RECT field-to-stack-slot mapping for the box_sprite/draw_mono/draw calls, since Ghidra's own local_XX names there did not correspond to their literal ebp offsets (proven by cross-checking the Y-formula against the confirmed slot layout: RECT starts at ebp-0x10, not ebp-0x14 as the naming implied) - trusted raw asm for that part, and Ghidra's formulas/call order for the later (mechanical) string-building/wrap/write_l portion. The `Sprite* portrait = g_0078ee74 + leaderIdx*0x65c` stride and its iWidth_/iHeight_/cTransparentIndex_ field reads were confirmed against Sprite's catalogued layout. Reaches MISMATCH #4 ('push' vs 'mov'); did not chase the exact prologue/register-allocation shape further given the function's size.
 void DiploPop::draw_info() {
     int panel = 0;
-    RECT box = rect1_;
-    box.right = ((box.right - box.left) + 3) / 2 - 3 + box.left;
+    // Mac witness (2000): one RECT serves the half-width computation and,
+    // reloaded from `box`, each panel.
+    RECT r = rect1_;
+    r.right = ((r.right - r.left) + 3) / 2 - 3 + r.left;
+    RECT box = r;
     Buffer::set_wrap_width(15);
 
     do {
-        RECT r = box;
+        r = box;
         MainInterfaceGlobal.box_sprite(&r, &InterfaceBoxStyles[0]);
         r.left += 3;
         r.right -= 3;

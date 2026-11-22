@@ -4427,11 +4427,11 @@ int DesignWin::init() {
     // Two columns of seven automatic-design buttons (ids 9..22).
     X_text_open(ScriptPopupFile, "DESIGNAUTO");
     int column_x = field_A7C_rect_.left;
+    int y = field_A7C_rect_.top;
     int grid_width = (rect_width(&field_A7C_rect_) + 3) / 2 - 3;
     DesignGridButtonIndex = 0;
     int row;
     int column;
-    int y = field_A7C_rect_.top;
     for (row = 0; row < 2; ++row, y = field_A7C_rect_.top) {
         for (column = 0; column < 7; ++column) {
             text_get();
@@ -4459,15 +4459,16 @@ int DesignWin::init() {
     // copied whole from the working rectangle: the copy keeps the dead store
     // of the old top at 0x0043C8D9. The row loop stores the RECT per row and
     // steps it with offset_rect; 0x1B is subtracted from right on its own
-    // (sub 0x20; sub 0x1B; sub left; add 3), not folded into the +3.
+    // (sub 0x20; sub 0x1B; sub left; add 3), not folded into the +3. The edge
+    // order (bottom, top, right, left, right) is the Mac build's.
     RECT row_rect = *buffer_working_rect();
     RECT &r = row_rect;
-    r.left += 0x1B;
-    r.right -= 0x20;
     r.bottom -= 0x14;
-    r.right -= 0x1B;
-    r.right = (r.right - r.left + 3) / 5 - 3 + r.left;
     r.top = r.bottom - 0x14;
+    r.right -= 0x20;
+    r.left += 0x1B;
+    r.right -= 0x1B;
+    r.right = r.left + (r.right - r.left + 3) / 5 - 3;
     for (row = 0; row < 5; ++row) {
         lower_panel_rows_[row] = r;
         offset_rect(&r, r.right - r.left + 3, 0);

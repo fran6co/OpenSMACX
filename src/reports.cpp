@@ -5570,8 +5570,8 @@ void ReportIF::on_status(int mode) {
             }
         }
         for (int slot = 0; slot < 7; ++slot) {
-            int leader = slot + 1;
             if (visible[slot]) {
+                int leader = slot + 1;
                 StringTemp[0] = 0;
                 strcat(StringTemp, get_title(leader));
                 space();
@@ -7311,7 +7311,7 @@ void ReportIF::draw_sat() {
                     if (Bases[base].faction_id_current == other && has_fac(41, base, 0)) ++elevators;
                 }
                 if (PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
-                    + PlayersData[other].satellites_[3] + PlayersData[other].satellites_[2]
+                    + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
                     + elevators)
                     flatButtonsC_[other - 1].show(0);
                 else

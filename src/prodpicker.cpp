@@ -127,11 +127,11 @@ void ProdPicker::draw_item(int item, int update) {
     // Function scope: the image gives it a slot of its own ([ebp-0x38]);
     // block-local it packed with the vehicle arm's float temporaries.
     BOOL has_cost;
-    const int relative = item - field_A77C_;
-    const int y = relative / column_count_ * row_height_;
-    const int x = relative % column_count_ * cell_width_ + 0x17;
     RECT cell;
-    set_rectangle_dimensions(&cell, x, y, cell_width_, row_height_);
+    set_rectangle_dimensions(&cell, 0x17, 0, cell_width_, row_height_);
+    const int relative = item - field_A77C_;
+    offset_rect(&cell, relative % column_count_ * cell_width_,
+                relative / column_count_ * row_height_);
     offset_rect(&cell, 4, 4);
     cell.right -= 3;
     cell.bottom -= 3;
