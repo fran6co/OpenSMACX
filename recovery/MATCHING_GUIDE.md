@@ -10822,6 +10822,38 @@ goto-free GOODIDEA/BADIDEA (blocked by faction_id cached in esi);
 base_build `bonus` in ebx and a_130[0] in esi; diplomacy_check's extra CSE
 slot (`other*0x59c`); gen_terrain_poly's radius-scan wrap store join.
 
+### 4.0q Round 16 (2026-11-22): giants second pass, fnbeam
+
+compute_odds recorded exact (fnbeam `localreuse`: the attacker count reuses
+the dead `base_id` parameter). New tool recovery/tools/analysis/fnbeam.py:
+beam search (width 8, depth 3, neutral steps kept, dedup by emitted code)
+over fnsweep's rules plus assigntest, localreuse, localsplit, inlineidx,
+neqzero, perarm. On the 15 functions of 1-4 rows it found one; the other 14
+are not reachable by these rewrites within three steps.
+
+Measured rules:
+- **Labelled vs per-site return blocks** (enemy_move): VC6 merges identical
+  labelled return blocks before register allocation (one copy, reload form);
+  per-site copies are allocated separately and cross-jumped afterwards into
+  the last copy with the same registers. When the image keeps two forms,
+  write one side per site (as the Mac does) and keep the other a label.
+- **In giants, once the call multiset matches, leftover hunks are
+  callee-saved assignment** (base_build bonus/l_6c, battle_fight
+  attacker/defender webs, order_veh faction in ebx, spot_all bounds load):
+  run candset/regmap before rewriting control flow. Declaration order stays
+  neutral even with 160 slots.
+- **Mac shared tail after an if/else** (`b` past the else to one statement)
+  is one statement after the join (base_build `l_160++`).
+- **Image recomputes an `x*stride` ours keeps in a slot**: a volatile index
+  reload is the stand-in (diplomacy_check); inline wrappers and reference
+  locals do not break the CSE.
+
+Open: enemy_move's per-site A blocks need the direction loop's true
+equilibrium (veh_id*52 temporary in ebx, guide ~4407) and the drop test as
+plain `||`; air_power's `-3` jumpers host in the FIRST copy (the image does
+not follow the last-copy rule; a pre-RA difference); spot_all's dropped
+`veh_id >= 0` guards where the value is known non-negative.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

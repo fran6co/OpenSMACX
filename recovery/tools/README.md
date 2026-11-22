@@ -108,6 +108,16 @@ an explicit `--pfx` is only needed to pick another lane.
   MATCHING_GUIDE 3.7) and `elsegoto` (its reverse) are the labelscan `MOVE` respellings. `--fast` re-evaluates only the
   previous round's other winners after a step (a full sweep confirms flat; a giant's round is 5-10 min), `--on-step CMD`
   runs a per-step hook (commit) with FNSWEEP_LABEL/LINE/KEYS set, `--min-rows K` ignores rows-only gains of K or less.
+- `analysis/fnbeam.py <unit> <addr> [--rules r1,..] [--width 8] [--depth 3] [--max-evals 400] [--write [--exact-only]]
+  [--diff] [--list]` beam search over the same single-site rewrites and sdeck key as fnsweep: the W best children of
+  every depth are kept even when flat or worse (neutral steps), candidates are deduplicated by emitted code (section
+  bytes plus relocation names), and it stops on an fe-exact one. Adds the round 12-15 levers (MATCHING_GUIDE
+  4.0m-4.0p) as rules, registered in rules.RULES on import: `assigntest` (`T *p = E; if (p)` / `if (E) { T p = E;` ->
+  function-scope `p` and `if ((p = E) != 0)`, and back), `localreuse` (a fresh scalar/pointer local becomes a dead
+  same-type local or parameter), `localsplit` (`v = E;` starting a new web -> a new variable, block-local or
+  function-scope), `inlineidx` (`int v = expr` over unmodified int locals -> expr at each use; a repeated subscript ->
+  `const int idx_N`), `neqzero` (drop/add a `(...) != 0` value form), `perarm` (`f(.., c ? a : b)` <-> per-arm calls).
+  Liveness/alias checks are syntactic and refuse unclear sites. `--list` prints the depth-1 sites without compiling.
 - `analysis/sdeck.py` (`sdeck.run(unit, addr, lo, hi, [(key, text), ...])`) structural deck runner: ranks whole-file
   variants by (EH unwind-depth edit distance, named call multiset distance, jcc/jmp/call/ret count distance,
   control-flow hunks, fe rows), so a

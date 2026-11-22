@@ -2406,7 +2406,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
 Purpose: Weight the raw odds of an attack by how badly the faction's AI wants that particular
          stack dead. The odds arrive already computed by battle_fight; everything here is a
          strategic multiplier on top of them.
-// ORIGINAL: 0x00565F20 ?compute_odds@@YAHHHHHH@Z 0x00565F20-0x005665CC
+// ORIGINAL: 0x00565F20 ?compute_odds@@YAHHHHHH@Z 0x00565F20-0x005665CC BYTE_EXACT
 // TRIED: call structure already matches exactly (`osmx calls --all`'s 15
 //            call sites resolve to the same 5 targets as the image's own
 //            `calls` list: base_at, at_goal, stack_check x9, has_abil,
@@ -2609,7 +2609,8 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
             }
         }
     } else if (base_id >= 0) {
-        int attackers = 0;
+        // The count lives in the base_id parameter, which is dead past the test above.
+        base_id = 0;
         for (int i = 0; i < 8; i++) {
             const int x_radius = wrap_map_x(x_def + VehMoveDeltaX[i]);
             const int y_radius = y_def + VehMoveDeltaY[i];
@@ -2621,16 +2622,16 @@ int __cdecl compute_odds(int odds, int faction_id, int veh_id_atk, int veh_id_de
             if (Vehs[veh_id].faction_id != faction_id) {
                 continue;
             }
-            attackers += stack_check(veh_id, 3, TRIAD_LAND, -1, -1);
+            base_id += stack_check(veh_id, 3, TRIAD_LAND, -1, -1);
         }
         const int defenders = stack_check(veh_id_def, 16, -1, -1, -1);
         if (defenders) {   // without this the subtraction below never terminates
             while (1) {
-                if (attackers <= defenders || odds >= 1000000) {
+                if (base_id <= defenders || odds >= 1000000) {
                     break;
                 }
                 odds *= 2;
-                attackers -= defenders;
+                base_id -= defenders;
             }
         }
     }
