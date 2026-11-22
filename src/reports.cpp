@@ -1530,28 +1530,22 @@ int ReportWin::on_key_click(int, int code) {
         }
         return 1;
     case 0x26:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = range(field_C0FC_ - 1, field_C100_, field_C104_);
+        if (field_C0F8_ != 0) field_C0FC_ = range(field_C0FC_ - 1, field_C100_, field_C104_);
         break;
     case 0x28:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = range(field_C0FC_ + 1, field_C100_, field_C104_);
+        if (field_C0F8_ != 0) field_C0FC_ = range(field_C0FC_ + 1, field_C100_, field_C104_);
         break;
     case 0x21:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = range(field_C0FC_ - field_C108_, field_C100_, field_C104_);
+        if (field_C0F8_ != 0) field_C0FC_ = range(field_C0FC_ - field_C108_, field_C100_, field_C104_);
         break;
     case 0x22:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = range(field_C108_ + field_C0FC_, field_C100_, field_C104_);
+        if (field_C0F8_ != 0) field_C0FC_ = range(field_C108_ + field_C0FC_, field_C100_, field_C104_);
         break;
     case 0x24:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = field_C100_;
+        if (field_C0F8_ != 0) field_C0FC_ = field_C100_;
         break;
     case 0x23:
-        if (field_C0F8_ == 0) return 1;
-        field_C0FC_ = field_C104_;
+        if (field_C0F8_ != 0) field_C0FC_ = field_C104_;
         break;
     }
     if (field_C0F8_ != 0) {
@@ -2966,7 +2960,8 @@ void ReportWin::draw_energy() {
     Buffer::write_right(StringTemp, rect1_.left, rect1_.top, rect1_.right);
 
     // Economy.
-    rect1_.top += field_E268_ * 2;
+    rect1_.top += field_E268_;
+    rect1_.top += field_E268_;
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
     strcat(StringTemp, label_get(0x5F4 / 4));
@@ -3013,7 +3008,8 @@ void ReportWin::draw_energy() {
 
     // Economic sanctions.
     if (PlayersData[faction].sanction_turns != 0) {
-        rect1_.top += field_E268_ * 2;
+        rect1_.top += field_E268_;
+        rect1_.top += field_E268_;
         StringTemp[0] = 0;
         strcat(StringTemp, "{");
         strcat(StringTemp, StringTable.get((Players[faction].rule_flags & 0x80)
@@ -3052,7 +3048,8 @@ void ReportWin::draw_energy() {
         parse_it(ScriptPopupFile, StringTemp);
         Buffer::wrap_flying(StringTemp, rect1_.left, rect1_.top, rect1_.right);
         Buffer::wrap_flying_flush();
-        rect1_.top += field_E268_ * 2;
+        rect1_.top += field_E268_;
+        rect1_.top += field_E268_;
     }
 
     // Loans owed to or by the other factions.
@@ -3067,7 +3064,8 @@ void ReportWin::draw_energy() {
             have_heading = 1;
             rect1_.top += 10;
         }
-        rect1_.top += field_E268_ * 2;
+        rect1_.top += field_E268_;
+        rect1_.top += field_E268_;
         StringTemp[0] = 0;
         if (PlayersData[faction].diplo_treaties[other] & 0x10) {
             strcat(StringTemp, "*");
@@ -3109,7 +3107,8 @@ void ReportWin::draw_energy() {
     }
 
     // Net income.
-    rect1_.top += field_E268_ * 2;
+    rect1_.top += field_E268_;
+    rect1_.top += field_E268_;
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
     strcat(StringTemp, label_get(0xEFC / 4));
@@ -4452,7 +4451,7 @@ void ReportWin::draw_security() {
     }
 }
 
-// ORIGINAL: 0x004A1140 ?draw_score@ReportWin@@QAEXXZ 0x004A1140-0x004A2208
+// ORIGINAL: 0x004A1140 ?draw_score@ReportWin@@QAEXXZ 0x004A1140-0x004A2208 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/004a1140.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 void ReportWin::draw_score() {
     // Function scope: most_objectives' outputs have their own address-taken
@@ -4482,11 +4481,13 @@ void ReportWin::draw_score() {
     ++title.bottom;
     compute_score(faction, 0, 0, 0);
     if (X_text_open(ScriptPopupFile, "SCORING")) return;
-    rect1_.top = body.top + 4;
+    // Mac witness order (+0x1c4); bottom repeats the width expression.
     rect1_.left = body.left + 4;
+    rect1_.top = body.top + 4;
     rect1_.right = body.right - body.left - 8;
-    rect1_.bottom = rect1_.right;
-    for (int item = 0; item < 9; ++item) {
+    rect1_.bottom = body.right - body.left - 8;
+    int item;
+    for (item = 0; item < 9; ++item) {
         text_get();
         if (PlayersData[faction].score_items_[item] == 0 || item == 5) continue;
         if (item == 6) {
@@ -4535,6 +4536,9 @@ void ReportWin::draw_score() {
     // Genuine original: this PlayerData offset slot doubles as the outcome.
     int outcome = faction * sizeof(PlayerData);
     if (PlayersData[faction].score_items_[5]) {
+        // Mac witness (draw_score__9ReportWinFv +0x58c): the block reuses the
+        // item counter set to 5; its reads index with it (0x004A17BF).
+        item = 5;
         StringTemp[0] = 0;
         if (MapNativeLifeForms) {
             strcat(StringTemp, label_get(0x908 / 4));
@@ -4547,9 +4551,9 @@ void ReportWin::draw_score() {
         }
         Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
         StringTemp[0] = 0;
-        if (PlayersData[faction].score_items_[5] >= 0) strcat(StringTemp, "+ ");
+        if (PlayersData[faction].score_items_[item] >= 0) strcat(StringTemp, "+ ");
         else strcat(StringTemp, "- ");
-        say_num(abs(PlayersData[faction].score_items_[5]));
+        say_num(abs(PlayersData[faction].score_items_[item]));
         Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
         rect1_.top += field_E268_;
     }
@@ -4578,7 +4582,8 @@ void ReportWin::draw_score() {
     say_num(abs(PlayersData[faction].unk_107));
     strcat(StringTemp, "}");
     Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
-    rect1_.top += field_E268_ * 2;
+    rect1_.top += field_E268_;
+    rect1_.top += field_E268_;
     if (GameDataStateStorage.fields_.game_state_ & 1) {
         if (GameDataStateStorage.fields_.game_state_ & 0x80000) {
             StringTemp[0] = 0;
@@ -4605,7 +4610,8 @@ void ReportWin::draw_score() {
                 CharUpperA(StringTemp);
                 strcat(StringTemp, "!");
                 Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-                rect1_.top += field_E268_ * 2;
+                rect1_.top += field_E268_;
+                rect1_.top += field_E268_;
             }
         } else if (!(GameDataStateStorage.fields_.game_state_ & 0x602000)
                    && ScenarioSave.objective_req_victory <= 9000) {
@@ -4649,7 +4655,8 @@ void ReportWin::draw_score() {
             CharUpperA(StringTemp);
             strcat(StringTemp, "!");
             Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
-            rect1_.top += field_E268_ * 2;
+            rect1_.top += field_E268_;
+            rect1_.top += field_E268_;
             for (int other = 1; other < 8; ++other) {
                 if (!(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << other))
                     || other == faction) continue;
