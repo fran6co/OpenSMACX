@@ -489,7 +489,7 @@ Purpose: Attach the list to a parent window rectangle: run the layout pass,
          given position, prime the scroll ranges and paging from the entry
          metrics, land the scroll position, and copy the Dialog's colours and
          fonts into the window's buffer.
-// ORIGINAL: 0x0060A670 ?attach@ListBox@@QAEHPAUGraphicWin@@HHH@Z 0x0060A670-0x0060AA15 FILE
+// ORIGINAL: 0x0060A670 ?attach@ListBox@@QAEHPAUGraphicWin@@HHH@Z 0x0060A670-0x0060AA15 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/listbox.h", "source:src/dialog.h", "source:src/graphicwin.h", "Pinned 0x0060A670..0x0060AA15 enters on the Dialog virtual-base view; its field arithmetic identifies the ListBox front, both virtual bases and the GraphicWin Buffer base."], "reason": "Recover attachment through the real ListBox override and declared base members. Preserve the original fallback, signed arithmetic, failure propagation and scroll/color/font sequence; compiler-generated receiver adjustments replace manual subobject arithmetic."}
 // symbol    ?attach@ListBox@@UAEHPAVGraphicWin@@HHH@Z
 // TRIED: raw self+/-offset pointer chasing throughout (this points 0xa60 into
@@ -542,12 +542,12 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
     }
 
     // Width is Dialog +0x5C and height +0x60.
-    int init_result = GraphicWin::init(
+    dim_result = GraphicWin::init(
         a2, a3,
         Dialog::field_5C_,
         static_cast<int32_t>(Dialog::field_60_), flags, a1);
-    if (init_result != 0) {
-        return init_result;
+    if (dim_result != 0) {
+        return dim_result;
     }
 
     if (flags & 8) {
