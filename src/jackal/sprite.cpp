@@ -147,7 +147,7 @@ Purpose: Cut the width x height rectangle at (left, top) out of a locked
          buffer's pixels into this sprite, trimming the fully transparent
          border on all four sides, then allocate the trimmed pixel block from
          the sheet heap or the CRT and copy it across.
-// ORIGINAL: 0x005E39A0 ?extract@Sprite@@QAEHPAUBuffer@@HHHHHPAUTexHeap@@@Z 0x005E39A0-0x005E3DF1 FILE
+// ORIGINAL: 0x005E39A0 ?extract@Sprite@@QAEHPAUBuffer@@HHHHHPAUTexHeap@@@Z 0x005E39A0-0x005E3DF1 FILE BYTE_EXACT
 // symbol    ?extract@Sprite@@QAEHPAVBuffer@@HHHHHPAUTexHeap@@@Z
 // The image spells the buffer pointer `PAU` - Buffer as a STRUCT - where this
 // tree declares `class Buffer`, and MSVC decorates the first-seen class-key.
@@ -208,7 +208,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
     // ecx load that then serves as the call's receiver, and both tests share
     // the `return 3` tail with the four guards further down. NESTED, not `||`:
     // the nesting is what ends `buffer`'s live range at the test.
-    if ((buffer != 0 && buffer->get_data() != 0) != 0) {
+    if ((buffer != 0 && buffer->get_data() != 0)) {
         // Sprite::close, expanded here by /Ob2 (0x005E39C4..0x005E3A22 is its
         // body instruction for instruction).
         close();
