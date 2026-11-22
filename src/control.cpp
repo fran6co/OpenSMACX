@@ -1868,6 +1868,13 @@ void __cdecl alien_fauna() {
     // radius scan; the goody spawn below redraws whatever they last held.
     int x2;
     int y2;
+    // WORKAROUND(decl): one counter for the transport search's tries and the
+    // population tail's spawn count. The image keeps them apart from the
+    // final loop's own counter (Mac r14, image [ebp-0x28]); with a separate
+    // spawn counter and a fresh `count` local the frame slots of attempt, y
+    // and owner rotate (fe 26 -> 40), sharing this one gives 18.
+    int tries;
+    int spawned;
     int region;   // live from the transport search into the population tail
     int base_id;  // shared by the spread notice and the sampler
 
@@ -1951,7 +1958,7 @@ void __cdecl alien_fauna() {
 
     // Sea transport (Isle of the Deep / Sealurk) drop.
     if (GameDataStateStorage.fields_.turn_current_num_ % ((5 - MapNativeLifeForms) * 2) == 0) {
-        int tries = 0;
+        tries = 0;
         // The counter advances before the tests, so the 1000th sample is
         // never tested. Accept: fungus land, or an unoccupied ocean tile in a
         // valid region of at least 50 tiles.
@@ -2077,13 +2084,13 @@ void __cdecl alien_fauna() {
         }
     }
     // Unguarded Bases[base_id] read.
-    int count = very_early ? 1 : (Bases[base_id].population_size *
+    tries = very_early ? 1 : (Bases[base_id].population_size *
                  ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) ? 2 : 1) *
                  (MapNativeLifeForms + 1) + 3) / 4;
 
     int direction = 21;
     int notice_sent = 0;
-    for (attempt = 0; attempt < count; ++attempt) {
+    for (spawned = 0; spawned < tries; ++spawned) {
         do {
             direction = (direction + 1) % 21;
             int tx = x + RadiusOffsetX[direction];

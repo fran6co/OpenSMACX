@@ -10260,6 +10260,31 @@ Rules:
 Canaries re-tuned: PrefWinTopPad 36 -> 37, ReportIfTopPad 21 -> 31,
 VehicleRenderTopPad 41 -> 12.
 
+### 4.0j Round 10 (2026-11-22)
+
+Exact and recorded: Scroll::compute_thumb_rect 0x00606C50 (the Mac's
+per-arm `adjustment = -1 - extent` / `-1 - extent * 3`, which keeps -1 in
+ebx, and `far_edge << 1` for its slwi), MapWin::get_alt 0x0046FE70
+(set_alt_detail masks the value in place and clears/ors the nibble in two
+statements; the neighbour loop counts 0..3 with corner `((i + 2) & 3) + 1`).
+Cut: BaseWin::draw_commerce 40 -> 25 (row_y in the for-init, `faction ==
+partner`), caviar_apply_rotation 103 -> 87 (trig declaration order, best of
+720), alien_fauna 26 -> 18 (WORKAROUND(decl)), game_data 42 -> 40 (the Mac's
+ClassList::init), base_growth 13 -> 12.
+Rules:
+- Per-arm expressions where the Mac computes them per arm can decide which
+  constant VC6 keeps in a callee-saved register.
+- A Mac `slwi` doubling is `x << 1` where the image shows `lea [a + x*2]`.
+- Copy the Mac's loop counter base and index form even where ours seemed to
+  match the compare.
+- For `f(a) < f(b)` VC6 picks the call order independently of operand side;
+  only a plain-variable induction argument or a named local moves it.
+- A never-read counter VC6 must keep in memory survives as `if (x) {}` just
+  before the final return (base_growth).
+- Tool hazard: two `fe.py --src` screens run in parallel (even on different
+  lanes) have returned each other's results; run --src screens one at a time
+  or confirm a gain with a lone rerun (strict measure is unaffected).
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

@@ -562,7 +562,7 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
         field_18_ = 0;
     } else {
         while (static_cast<int32_t>(Dialog::selected_position_)
-               >= static_cast<int32_t>(field_1C_ + field_18_)) {
+               >= static_cast<int32_t>(field_18_ + field_1C_)) {
             field_18_ += static_cast<uint32_t>(
                 Dialog::column_count_ > 1 ? Dialog::row_count_ : 1);
         }

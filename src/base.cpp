@@ -5602,13 +5602,14 @@ int __cdecl base_growth() {
             return 0;
         }
         popb("LOWNUTRIENT", 0x80, 0x10, "starv_sm.pcx", 0);
-        // WORKAROUND(decl): a read that both paths fold away keeps the dead
-        // bad_farms counter alive. The image keeps its stack slot and both
-        // increments (inc [ebp-8] at 0x004EF7D7) but never reads it; without
-        // a read VC6 drops the counter and the ocean-farm test (181 -> 75
-        // instruction distance). Original spelling unknown; leaves one dead
-        // load before the epilogue.
-        if (bad_farms) return 0;
+        // WORKAROUND(decl): an empty test keeps the never-read bad_farms
+        // counter alive without emitting a load (likely a compiled-out debug
+        // report in the original). The image keeps its slot and the merged
+        // increment (inc [ebp-8] at 0x004EF7D7) but never reads it; without
+        // a read VC6 drops the counter and the ocean-farm test. Placed before
+        // the final return only: earlier, VC6 drops the counter. Slot -8 vs
+        // owner's -0xc is still swapped (weight tie).
+        if (bad_farms) {}
     }
     return 0;
 }

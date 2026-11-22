@@ -6593,17 +6593,20 @@ static inline void set_alt_cache(MapWin *w, int x, int y, int corner, int value)
     }
 }
 
+// The Mac masks value in place, then clears and ors the nibble in two
+// statements (get_alt exact with that order).
 static inline void set_alt_detail(MapWin *w, int x, int y, int corner, int value) {
     if (w->owned_ != 0 && corner != 0) {
         TerrainCacheEntry &entry =
             w->owned_[(MapLongitudeBounds >> 1) * y + (x >> 1)];
-        const int shift = corner * 4 - 4;
-        entry.altitude_detail = static_cast<unsigned short>(
-            (entry.altitude_detail & ~(0xF << shift)) | ((value & 0xF) << shift));
+        const int shift = (corner - 1) * 4;
+        value &= 0xF;
+        entry.altitude_detail &= ~(0xF << shift);
+        entry.altitude_detail |= value << shift;
     }
 }
 
-// ORIGINAL: 0x0046FE70 ?get_alt@MapWin@@QAEHHHH@Z 0x0046FE70-0x00470414 FILE
+// ORIGINAL: 0x0046FE70 ?get_alt@MapWin@@QAEHHHH@Z 0x0046FE70-0x00470414 FILE BYTE_EXACT
 // TRIED: get_alt_ratio() helper factoring the repeated scale-ratio computation (4 call sites collapsed to 1 call + reuse); recursive self-call kept inline per original; diverges at insn #3
 // working copy - scaffold materialised by --work
 // size      1444 bytes
@@ -6697,17 +6700,18 @@ int MapWin::get_alt(int x, int y, int corner) {
             value = -0x7F;
         }
     }
-    // Each neighbour stores the value under its opposite corner.
-    for (int opposite = -2; opposite + 2 < 4; ++opposite) {
-        int nx = wrap_map_x(CornerOffsetX[corner - 1][opposite + 2] + x);
-        int ny = CornerOffsetY[corner - 1][opposite + 2] + y;
+    // Each neighbour stores the value under its opposite corner; the Mac's
+    // counter runs 0..3 with ((i + 2) & 3) + 1 as the corner (exact).
+    for (int i = 0; i < 4; ++i) {
+        int nx = wrap_map_x(CornerOffsetX[corner - 1][i] + x);
+        int ny = CornerOffsetY[corner - 1][i] + y;
         if (on_map(nx, ny)) {
-            set_alt_cache(this, nx, ny, (opposite & 3) + 1, value);
+            set_alt_cache(this, nx, ny, ((i + 2) & 3) + 1, value);
             if (!edge) {
-                set_alt_detail(this, nx, ny, (opposite & 3) + 1,
+                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1,
                                alt_sum - (alt_at(nx, ny) << 2) + 4);
             } else {
-                set_alt_detail(this, nx, ny, (opposite & 3) + 1, 4);
+                set_alt_detail(this, nx, ny, ((i + 2) & 3) + 1, 4);
             }
         }
     }

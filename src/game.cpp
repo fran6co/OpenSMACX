@@ -1429,9 +1429,8 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 }
             } else {
                 StringList *list = &MessageWinDeferredBaseMessages[faction];
-                MessageWinDeferredBaseMessages[faction].remove_all();
-                list->current_position_ = 0;
-                list->allocator_ = 0;
+                // The Mac calls ClassList<StringStruct>::init here.
+                list->init(0);
                 if (fread(&string_count, 4, 1, file) == 0)
                     return 1;
                 for (index = 0; index < string_count; ++index) {
@@ -1473,9 +1472,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                     }
                 } else {
                     StringList *list = &DiplomacyTranscriptLists[row][column];
-                    DiplomacyTranscriptLists[row][column].remove_all();
-                    list->current_position_ = 0;
-                    list->allocator_ = 0;
+                    list->init(0);
                     if (fread(&string_count, 4, 1, file) == 0)
                         return 1;
                     for (index = 0; index < string_count; ++index) {

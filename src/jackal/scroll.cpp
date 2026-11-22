@@ -1728,7 +1728,7 @@ void Scroll::on_button_clicked(int button_id) {
 
 /*
 Purpose: Compute and publish the scrollbar thumb rectangle.
-// ORIGINAL: 0x00606C50 ?compute_thumb_rect@Scroll@@QAEXPAURECT@@@Z 0x00606C50-0x00606E9E
+// ORIGINAL: 0x00606C50 ?compute_thumb_rect@Scroll@@QAEXPAURECT@@@Z 0x00606C50-0x00606E9E BYTE_EXACT
 // REWRITTEN 2026-08-28 off the raw-offset working copy (4/215, first divergence
 //   at instruction 0) into named members: 52/215 at /c /O2 /Gy /GR- /GX, first
 //   divergence now at instruction 48 - the first 48 instructions, the whole
@@ -1802,17 +1802,17 @@ void Scroll::compute_thumb_rect(RECT *rect) {
     }
     const LONG extent = rect->right - rect->left;
     if (field_A3C_ == -1) {
+        // The Mac computes the adjustment in each arm (`subfic -1` and
+        // `mulli -3; addi -1`); VC6 then keeps -1 in ebx.
         LONG thumb_offset;
-        LONG span;
+        LONG adjustment;
         if ((field_A14_ & 2) != 0) {
             thumb_offset = 0;
-            span = extent;
+            adjustment = -1 - extent;
         } else {
-            span = extent * 3;
             thumb_offset = extent + 1;
+            adjustment = -1 - extent * 3;
         }
-        // The image subtracts from -1, not 0 (0x00606CEE `mov edx,ebx`).
-        LONG adjustment = -1 - span;
         if (border_color_ != -1) {
             adjustment -= 2;
         }
@@ -1831,6 +1831,8 @@ void Scroll::compute_thumb_rect(RECT *rect) {
         }
     } else {
         // MIN/MAX are macro-shaped: the image re-evaluates the inner MIN.
+        // `far_edge << 1` is the Mac's slwi; `* 2` loses the image's
+        // `lea [h + far*2]; neg` in the height arm.
         // The Mac build works on the member itself: each arm re-reads it.
         if ((field_A14_ & 2) != 0) {
             const LONG far_edge = rect->left + extent;
@@ -1846,10 +1848,10 @@ void Scroll::compute_thumb_rect(RECT *rect) {
             const LONG far_edge = rect->left + extent;
             field_A3C_ += extent >> 1;
             if (pixel_width() > pixel_height()) {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_width() - far_edge * 2));
+                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_width() - (far_edge << 1)));
                 offset_rect(rect, static_cast<LONG>(field_A3C_), 0);
             } else {
-                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_height() - far_edge * 2));
+                field_A3C_ = max(far_edge, min(static_cast<LONG>(field_A3C_), pixel_height() - (far_edge << 1)));
                 offset_rect(rect, 0, static_cast<LONG>(field_A3C_));
             }
         }

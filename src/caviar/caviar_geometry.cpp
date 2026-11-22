@@ -40,17 +40,19 @@
 // The image stores the nine entries through one walking pointer (`lea
 // eax,[edx+4]` then `add eax,4` steps, 0x00627D0F..), so the body writes
 // `*out++`. The sine/cosine declaration order was chosen by screening all
-// 720 orders against the image's x87 schedule (0.626 -> 0.673); it is not
+// 720 orders against the image's x87 schedule (0.626 -> 0.673; re-screened
+// 2026-11-22 by fe rows, 103 -> 87; with the sz*sy / cz*sy naming
+// variants too, no order reaches the image's 0x14 frame); it is not
 // otherwise evidenced. Left: VC5 spills the shared cz*sy product to a frame
 // slot where the image keeps it on the FPU stack. Spelling the walk's start
 // `matrix->values[0]` (or `&matrix->values[0][0]`) flips vox_matrix_vector_mul
 // and vector_add to MNEMONIC_ONLY; the cast keeps them exact.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
-    float cx = (float)cos(angles[0]);
-    float sy = (float)sin(angles[1]);
     float sz = (float)sin(angles[2]);
     float sx = (float)sin(angles[0]);
     float cy = (float)cos(angles[1]);
+    float cx = (float)cos(angles[0]);
+    float sy = (float)sin(angles[1]);
     float cz = (float)cos(angles[2]);
     float sz_sy = sz * sy;
     float *out = (float *)matrix;

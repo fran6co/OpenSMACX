@@ -2438,10 +2438,9 @@ void BaseWin::draw_commerce(int update_mode) {
             wrote_row = 1;
         }
     } else {
-        int row_y = report.top;
-        for (int partner = 1; partner < MaxPlayerNum; ++partner) {
+        for (int partner = 1, row_y = report.top; partner < MaxPlayerNum; ++partner) {
             const int slot = partner - 1;
-            if (partner == faction
+            if (faction == partner
                 || (PlayersData[faction].diplo_treaties[partner]
                     & (DTREATY_PACT | DTREATY_TREATY)) == 0
                 || (BaseCommerceReceipts[slot] == 0
