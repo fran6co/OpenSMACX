@@ -10854,6 +10854,22 @@ plain `||`; air_power's `-3` jumpers host in the FIRST copy (the image does
 not follow the last-copy rule; a pre-RA difference); spot_all's dropped
 `veh_id >= 0` guards where the value is known non-negative.
 
+### 4.0r Round 17 (2026-11-22): deep beam, whole-loop local reuse
+
+fnbeam at depth 5, width 16 on the 74 functions within 15 rows: one exact
+(ListBox::attach, `GraphicWin::init`'s result reuses `dim_result`), one
+partial (load_vehicles 3 -> 1: the chassis loop's sheet x reuses `faction`),
+72 flat. Correction to f514259cb4's message: 0x00417040 is
+BaseWin::production.
+
+- **A whole loop renamed to another frame local** reaches what single-site
+  reuse cannot. load_vehicles' last row was a commutative `lea` order of
+  `source_y + y` (S4 reference order): the XI/XF loops step `source_y`, not
+  `y`, and the function is exact. Screen: `analysis/regionreuse.py` (every
+  `for`/`while` x every int-like local x every same-type local the loop does
+  not mention). Review each hit for liveness: the replacement must be dead
+  across the loop and stored again before its next read.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

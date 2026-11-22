@@ -118,6 +118,9 @@ an explicit `--pfx` is only needed to pick another lane.
   function-scope), `inlineidx` (`int v = expr` over unmodified int locals -> expr at each use; a repeated subscript ->
   `const int idx_N`), `neqzero` (drop/add a `(...) != 0` value form), `perarm` (`f(.., c ? a : b)` <-> per-arm calls).
   Liveness/alias checks are syntactic and refuse unclear sites. `--list` prints the depth-1 sites without compiling.
+- `analysis/regionreuse.py <unit> <addr> [--json OUT]` whole-loop local reuse screen (MATCHING_GUIDE 4.0r): every
+  local used in a `for`/`while` is renamed throughout that loop to each same-type local the loop does not mention;
+  prints the candidates below the base rows. Syntactic only: review liveness before applying.
 - `analysis/sdeck.py` (`sdeck.run(unit, addr, lo, hi, [(key, text), ...])`) structural deck runner: ranks whole-file
   variants by (EH unwind-depth edit distance, named call multiset distance, jcc/jmp/call/ret count distance,
   control-flow hunks, fe rows), so a
