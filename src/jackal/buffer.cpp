@@ -2677,7 +2677,8 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43586 0x005DC7C0
+// ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
 //            test present in one copy (0x5DC82C loop) and absent in the
@@ -2762,11 +2763,10 @@ int Buffer::text_width(LPSTR text, int len) {
         fonts_[0] = FontDefault;
     }
     LPSTR segment = text;
-    // WORKAROUND(type): the image accumulates the width in the dead `text`
-    // parameter's home ([ebp+8], 0x005DC7EC/0x005DC966/0x005DC9F6); no
-    // plain local takes that slot.
-    int &width = *reinterpret_cast<int *>(&text);
-    width = 0;
+    // The image keeps the width in the dead `text` parameter's home
+    // ([ebp+8]); the Mac's per-arm `width +=` (no ternary) gives that slot
+    // and the store before the return (2026-11-22).
+    int width = 0;
     if (!markup_enabled_) {
         return fonts_[0]->width(segment, len);
     }
@@ -2840,18 +2840,19 @@ int Buffer::text_width(LPSTR text, int len) {
         // The four fonts are consecutive, and the image indexes them:
         // `mov ecx, [edi + eax*4 + 0x52c]`. A slot with no font measures in
         // font1_ rather than not at all.
-        width += fonts_[font_slot_]
-                     ? fonts_[font_slot_]->width(segment, cursor - segment)
-                     : fonts_[0]->width(segment, cursor - segment);
+        if (fonts_[font_slot_]) {
+            width += fonts_[font_slot_]->width(segment, cursor - segment);
+        } else {
+            width += fonts_[0]->width(segment, cursor - segment);
+        }
 
-        const int pending = markup_pending_;
-        if (pending == 1) {
+        if (markup_pending_ == 1) {
             cursor += 5;          // the rest of `$LINK<`
             len -= 5;
         }
         ++cursor;
         segment = cursor;
-        if (pending == 2) {
+        if (markup_pending_ == 2) {
             LPSTR const close = strchr(cursor, '>');
             next_slot = 0;
             if (close) {
@@ -2863,9 +2864,11 @@ int Buffer::text_width(LPSTR text, int len) {
         font_slot_ = next_slot;
         --len;
     }
-    width += fonts_[font_slot_]
-                 ? fonts_[font_slot_]->width(segment, cursor - segment)
-                 : fonts_[0]->width(segment, cursor - segment);
+    if (fonts_[font_slot_]) {
+        width += fonts_[font_slot_]->width(segment, cursor - segment);
+    } else {
+        width += fonts_[0]->width(segment, cursor - segment);
+    }
     markup_pending_ = 0;
     return width;
 }
@@ -3499,13 +3502,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43868 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43870 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43870 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43871 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43872 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43873 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5093,11 +5096,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44370 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44365 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44372 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44367 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44374 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44369 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7451,11 +7454,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45208 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45203 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45210 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45205 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45212 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45207 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

@@ -11082,6 +11082,43 @@ Rules measured this round:
   load_vehicles and load_interface (load_interface 5 -> 10 accepted for
   load_voxels; two WORKAROUND(decl) dead reads keep load_vehicles).
 
+### 4.0z Round 24 (2026-11-23)
+
+Exact: MainInterface::init, repair_phase, reset_territory,
+Font::find_line_break_l, AlphaSave::init, Buffer::text_width, VOX_MatMult.
+Near: Caviar::init 45 -> 8, QuayleWin::on_redraw 9 -> 8.
+Rules measured this round:
+- **A Mac field re-read into one register per block** (image reloads at
+  each use) is a named local assigned at the start of each block; it sets
+  VC6's subtraction order (`bottom - h - top`) (MainInterface::init).
+- **A function exact for the first time can still refuse strictly for
+  unbound `$SG` literals**: `rebind-literals` only repairs existing
+  bindings; add `RECOVERY_LITERAL` lines from the image operands
+  (MainInterface::init, text_width).
+- **Mac max update** (`cmpw; ble; mr; stw` of a running best) is
+  `field = max(v, field)`; it can restore a frame an if/else had broken
+  (reset_territory, with the 4.0t continue-guards rule).
+- **Mac-expanded header inline whose address operand order differs from
+  the inline's expansion**: write the body out locally (repair_phase
+  has_fac; settles the 4.0a header lead).
+- **`acc += c ? f() : g();` written by the Mac as per-arm `acc +=`** is an
+  if/else with `+=` in each arm; it homes the accumulator in a dead
+  parameter slot with the image's last store (text_width; retires a
+  WORKAROUND(type)). Candidates: tile_mask, write_raw_l, write_cent_l.
+- **An argument copied to a register before the inline's first test** means
+  the callee assigns its own parameter (`max_len = MIN(max_len, ...)`,
+  Font::width / find_line_break_l).
+- **An inline accessor is loaded before a plain global to its left**: where
+  the image loads the global first and the Mac reads the field, read the
+  field (AlphaSave::init; maininterface.h field_D7C_ public).
+- **Alias barrier on the last sibling store**: put the field-pointer barrier
+  on the last plain store before the vbptr read (QuayleWin::on_redraw).
+- **VC5 units: `extern int v;` moves the x87 operand key differently from a
+  function declaration**: sweep both kinds (VOX_MatMult needed an odd
+  variable count).
+- **Caviar "zero through a copied pointer"** is a struct copy from a member
+  just zeroed (Caviar::init).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

@@ -1013,25 +1013,16 @@ Purpose: Build the renderer's per-instance table and seed the scene state.
 // the `lea ebp,[esi+0x60]` pointer; the z store lands last, at 0x00616FEF).
 // Copying only x and y left the cos(1.0) seed in the shadow z.
 //
-// TRIED: the remaining residual is the light vector's zeroing before the
-// normalise call: the image writes three zeros through a pointer from
-// registers copied out of the zero register (`mov eax,ebp; mov ecx,edi;
-// mov edx,edi`), then the explicit 0, 0, -1. memset, a store helper, a
-// zeroed local copied in and a copy from scene_offset_ all miss it. An inline
-// setter taking three float values restores the double store (150 of 151
-// instructions); VC6 still folds the zero arguments to edi.
+// LEVER 2026-11-22: the body follows the Mac twin's statement order
+// (set_shadow_vector(1, 0) called, bounds/offset/scale stores, then
+// `light_vector_ = scene_offset_` before the 0, 0, -1 stores, the two
+// identity matrices row by row, shadow copy last): 45 -> 8 fe rows. The
+// zeroing through a copied pointer is that struct copy from the just-zeroed
+// scene offset. Left: VC5/VC6 schedules scene_rotation_[0][2]..[1][0] before
+// the shadow-copy loads; zeros-then-ones and shadow-copy positions are flat.
 Return Value: n/a
 Status: Complete
 */
-// WORKAROUND(decl): 0x00616F5A..0x00616F68 zero the light vector through a
-// copied pointer before the explicit 0, 0, -1 stores, the shape of an inline
-// three-component setter; the original helper's name and form are unknown.
-static inline void caviar_set_vector(float *v, float x, float y, float z) {
-    v[0] = x;
-    v[1] = y;
-    v[2] = z;
-}
-
 int Caviar::init() {
     close();
 
@@ -1057,29 +1048,11 @@ int Caviar::init() {
 
     field_13CC_ = 0;
     field_108_ = 0x42C80000;
-
-    float sin_elevation = (float)sin(1.0);
-    float sin_zero = (float)sin(0.0);
-    float cos_elevation = (float)cos(1.0);
-    float cos_azimuth = (float)cos(0.0);
-
-    scene_context_.shadow_vector_.values[0] = cos_azimuth * sin_elevation;
-    scene_context_.shadow_vector_.values[1] = sin_zero * sin_elevation;
-    scene_context_.shadow_vector_.values[2] = cos_elevation;
-
-    scene_context_.state_.scene_offset_.values[0] = 0.0f;
-    scene_context_.state_.scene_offset_.values[1] = 0.0f;
-    scene_context_.state_.scene_offset_.values[2] = 0.0f;
-
-    const float negative_distance_limit = -65535.0f;
-    const float positive_distance_limit = 65535.0f;
-    scene_context_.state_.scale_ = 1.0f;
+    set_shadow_vector(1.0f, 0.0f);
 
     camera_view_.camera_.scaling = 1.0f;
-
     camera_view_.bounds_.lead_[3] = 0;
-    camera_view_.bounds_.lead_[4] = positive_distance_limit;
-
+    camera_view_.bounds_.lead_[4] = 65535.0f;
     camera_view_.bounds_.values_[0] = 0;
     camera_view_.bounds_.values_[1] = 0;
     camera_view_.bounds_.values_[2] = 0xff;
@@ -1099,47 +1072,45 @@ int Caviar::init() {
     scene_context_.shadow_scale_y_ = 1.0f;
 
     camera_view_.bounds_.lead_[0] = 0;
-    camera_view_.bounds_.lead_[1] = negative_distance_limit;
-    camera_view_.bounds_.lead_[2] = positive_distance_limit;
+    camera_view_.bounds_.lead_[1] = -65535.0f;
+    camera_view_.bounds_.lead_[2] = 65535.0f;
 
     scene_context_.state_.instance_count_ = 0;
     scene_context_.state_.draw_flags_ = 0;
     scene_context_.state_.instances_ = &slots_[0];
     scene_context_.state_.instance_steps_ = &instance_steps_[0];
+    scene_context_.state_.scene_offset_.values[0] = 0;
+    scene_context_.state_.scene_offset_.values[1] = 0;
+    scene_context_.state_.scene_offset_.values[2] = 0;
+    scene_context_.state_.scale_ = 1.0f;
 
-    caviar_set_vector(scene_context_.light_vector_.values, 0, 0, 0);
+    scene_context_.light_vector_ = scene_context_.state_.scene_offset_;
     scene_context_.light_vector_.values[0] = 0;
     scene_context_.light_vector_.values[1] = 0;
     scene_context_.light_vector_.values[2] = -1.0f;
-
     vox_normalise_vector(scene_context_.light_vector_.values, scene_context_.light_vector_.values);
 
     scene_context_.state_.scene_rotation_.values[0][0] = 1.0f;
     scene_context_.state_.scene_rotation_.values[0][1] = 0;
-    // The normalised down vector replaces the whole shadow vector: the image
-    // copies all three components (0x00616F86..0x00616F8C, the z store at
-    // 0x00616FEF), overwriting the sin/cos seed computed above. The stores
-    // around it follow the image's store order (zeros, then ones).
-    scene_context_.shadow_vector_ = scene_context_.light_vector_;
     scene_context_.state_.scene_rotation_.values[0][2] = 0;
     scene_context_.state_.scene_rotation_.values[1][0] = 0;
+    scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
     scene_context_.state_.scene_rotation_.values[1][2] = 0;
     scene_context_.state_.scene_rotation_.values[2][0] = 0;
     scene_context_.state_.scene_rotation_.values[2][1] = 0;
+    scene_context_.state_.scene_rotation_.values[2][2] = 1.0f;
+    camera_view_.camera_.rotation.values[0][0] = 1.0f;
     camera_view_.camera_.rotation.values[0][1] = 0;
     camera_view_.camera_.rotation.values[0][2] = 0;
     camera_view_.camera_.rotation.values[1][0] = 0;
+    camera_view_.camera_.rotation.values[1][1] = 1.0f;
     camera_view_.camera_.rotation.values[1][2] = 0;
     camera_view_.camera_.rotation.values[2][0] = 0;
     camera_view_.camera_.rotation.values[2][1] = 0;
-    scene_context_.shadow_origin_adjustment_ = 0;
-    scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
-    scene_context_.state_.scene_rotation_.values[2][2] = 1.0f;
-    camera_view_.camera_.rotation.values[0][0] = 1.0f;
-    camera_view_.camera_.rotation.values[1][1] = 1.0f;
     camera_view_.camera_.rotation.values[2][2] = 1.0f;
     scene_context_.shadow_enabled_ = 1;
-    scene_context_.shadow_vector_.values[2] = scene_context_.light_vector_.values[2];
+    scene_context_.shadow_vector_ = scene_context_.light_vector_;
+    scene_context_.shadow_origin_adjustment_ = 0;
     field_4_ |= 1;
     return 0;
 }

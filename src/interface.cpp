@@ -330,7 +330,19 @@ void __cdecl bung_momma() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00459680 0x0045B500 0x0045B52C 0x0045B1DC
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00459680 0x0045B52C 0x0045B545 0x0045B1D6
-// ORIGINAL: 0x00459680 ?init@MainInterface@@QAEHH@Z 0x00459680-0x0045B500;0x00655730-0x00655745 FILE
+// RECOVERY_LITERAL: v1 0x00685298 0x006852A6 $SG58125 0x00459680
+// RECOVERY_LITERAL: v1 0x006852A8 0x006852B6 $SG58129 0x00459680
+// RECOVERY_LITERAL: v1 0x006852B8 0x006852C7 $SG58130 0x00459680
+// RECOVERY_LITERAL: v1 0x006852C8 0x006852D7 $SG58133 0x00459680
+// RECOVERY_LITERAL: v1 0x006852D8 0x006852E9 $SG58134 0x00459680
+// RECOVERY_LITERAL: v1 0x006852EC 0x006852FC $SG58136 0x00459680
+// RECOVERY_LITERAL: v1 0x006852FC 0x0068530E $SG58137 0x00459680
+// RECOVERY_LITERAL: v1 0x00685310 0x00685319 $SG58138 0x00459680
+// RECOVERY_LITERAL: v1 0x0068531C 0x0068532C $SG58140 0x00459680
+// RECOVERY_LITERAL: v1 0x0068532C 0x0068533D $SG58142 0x00459680
+// RECOVERY_LITERAL: v1 0x00685340 0x0068534E $SG58168 0x00459680
+// RECOVERY_LITERAL: v1 0x00685350 0x00685361 $SG58239 0x00459680
+// ORIGINAL: 0x00459680 ?init@MainInterface@@QAEHH@Z 0x00459680-0x0045B500;0x00655730-0x00655745 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/maininterface.h", "git:11bfcdd0:recovery/tasks/maininterface-owner-coverage.json", "git:291c01ea:src/unrecovered/00459680.cpp"], "reason": "Original owner calls, secondary interface receiver and ordinary embedded-member lifecycle identify this MainInterface operation; compatible historical seed spans are retained, without a matching claim."}
 int MainInterface::init(int) {
     Buffer assets;
@@ -339,6 +351,7 @@ int MainInterface::init(int) {
     RECT r;
     int j, k, tool, x, y;
     int row_y;
+    int h;  // the status sprite height, read before each centring (Mac r4)
     field_1EAC8_ = 0;
     for (int slot = 0; slot < 12; slot++) {
         InterfaceRegistry[slot] = 0;
@@ -602,14 +615,16 @@ int MainInterface::init(int) {
     assets.close();
     r = status_hit_rect_;
     r.left += 4;
-    r.top += (r.bottom - r.top - sprites12_[0].height()) / 2;
-    r.bottom = r.top + sprites12_[0].height();
+    h = sprites12_[0].height();
+    r.top += (r.bottom - r.top - h) / 2;
+    r.bottom = r.top + h;
     r.right = r.left + sprites12_[0].width();
     stack_button_rect_ = r;
     r = status_hit_rect_;
     r.left = lower_frame_rect_.left;
-    r.top += (r.bottom - r.top - sprites12_[0].height()) / 2;
-    r.bottom = r.top + sprites12_[0].height();
+    h = sprites12_[0].height();
+    r.top += (r.bottom - r.top - h) / 2;
+    r.bottom = r.top + h;
     r.right = r.left + sprites12_[0].width();
     adjacent_panel_left_rect_ = r;
     offset_rect(&r, -r.left, 0);

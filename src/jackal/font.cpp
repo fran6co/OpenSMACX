@@ -437,19 +437,21 @@ int Font::width(LPSTR input, int max_len) {   // 006192F0
     // macro form (which evaluates `b` once for the test and once for the
     // value) is what produces the image's two calls. `jl`, not `jbe`, because
     // both operands are int there; a `size_t` comparison emits the unsigned
-    // branch.
-    int len = FONT_MIN(max_len,
+    // branch. The clamp writes back into `max_len`: a modified parameter is
+    // what makes /Ob2 copy the argument (`mov ebx, len` ahead of the null
+    // test at the find_line_break_l site 0x00619476, 2026-11-22).
+    max_len = FONT_MIN(max_len,
                        static_cast<int>(strlen(input)));
     SelectObject(FontHDC, font_obj_);
     SIZE size;
-    GetTextExtentPoint32A(FontHDC, input, len, &size);
+    GetTextExtentPoint32A(FontHDC, input, max_len, &size);
     SelectObject(FontHDC, GetStockObject(SYSTEM_FONT));
     return size.cx;
   }
 
 /*
 Purpose: Find a space in the input string that can be used as a natural line break.
-// ORIGINAL: 0x00619370 ?find_line_break_l@Font@@QAEHPADPAHH@Z 0x00619370-0x006195A7
+// ORIGINAL: 0x00619370 ?find_line_break_l@Font@@QAEHPADPAHH@Z 0x00619370-0x006195A7 BYTE_EXACT
 // symbol    ?find_line_break_l@Font@@QAEPADPADPAHH@Z
 // size      567 bytes
 // prototype int (__thiscall ?find_line_break_l@Font@@QAEHPADPAHH@Z)(Font* this, int8* input, int* breakLen, int len)
@@ -582,7 +584,7 @@ int __cdecl Font::init_font_class(Font *font) {
         }
         FontDefault = font;
         if (!font->font_obj_) {
-            // RECOVERY_LITERAL: v1 0x006972B4 0x006972C4 $SG37856 0x006195B0
+            // RECOVERY_LITERAL: v1 0x006972B4 0x006972C4 $SG37855 0x006195B0
             int const result = font->init("Times New Roman", 12, 0);
             if (result) {
                 return result;

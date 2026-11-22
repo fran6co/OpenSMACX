@@ -377,7 +377,11 @@ class MainInterface : public GraphicWin, public SubInterface {
   RECT editor_panel_rect_;
   RECT editor_tools_rect_;
   RECT editor_text_rect_;
+ public:
+  // Read directly by AlphaSave::init (the Mac's `lwz 0xde0`): the inline
+  // panel_height() accessor loads it ahead of WinScreenHeight (2026-11-22).
   int field_D7C_;
+ private:
   RECT rect4_;  // 0xD80, the IDB names the 16 bytes at 0xD80 rect4
   RECT right_frame_rect_;
   // InfoWin::init reads all four coordinates at MainInterfaceGlobal+0xDA0;

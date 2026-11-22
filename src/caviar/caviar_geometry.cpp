@@ -71,17 +71,20 @@ void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
 
 // 0x00627E20. A 3x3 times a 3x3, 303 bytes - nine dot products over the same
 // rows the vector multiply walks.
-// ORIGINAL: 0x00627E20 ?vox_matrix_matrix_mul@@YAXPAY02$$CBM0PAY02M@Z 0x00627E20-0x00627F4F
+// ORIGINAL: 0x00627E20 ?vox_matrix_matrix_mul@@YAXPAY02$$CBM0PAY02M@Z 0x00627E20-0x00627F4F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original 0x00627E20-0x00627F4F computes nine dot products and stores row-major components one at a time; the x87 stack empties at each store and later products reload input memory. Complete extent agrees with src/unrecovered/00627e20.cpp.", "Existing scene and camera callers own VOX_Matrix records with float values[3][3]. Both input and output matrix parameters therefore point to rows; callers pass values rather than escaping the first three-element row."], "reason": "Multiply two row-major VOX matrices with their genuine three-float row bounds; retain per-cell original expression grouping and row-major sequential output stores, including input/output overlap behavior."}
 // symbol    ?VOX_MatMult@@YAXPAY02$$CBM0PAY02M@Z
 // WORKAROUND(decl): VC5 orders x87 operands and these parameters' registers by
 // a symbol key that moves in bands of earlier declarations (MATCHING_GUIDE
 // 3.8). Two unused declarations here give the image's operand order (26 -> 2
-// rows with the plain formula); the six after the body restore the count the
-// later functions of the unit were tuned on. The original's real declaration
-// set before this body is unknown.
+// rows with the plain formula); a variable as the second one gives the last
+// product's operand order too (2 -> 0; a 0-40 function x 0-7 variable sweep:
+// exact only with an odd variable count, e.g. one variable after 1-4
+// functions, in a period of 16 functions). The seven after the body restore the
+// state the later functions of the unit were tuned on. The original's real
+// declaration set before this body is unknown.
 extern int vox_mm_pad_0(int);
-extern int vox_mm_pad_1(int);
+extern int vox_mm_pad_1;
 void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
                                   float (*out)[3]) {
     // The plain row-by-column formula, as the SMAC 1.5.2 Mac VOX_MatMult
@@ -98,13 +101,14 @@ void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
     out[2][1] = left[2][0] * right[0][1] + left[2][1] * right[1][1] + left[2][2] * right[2][1];
     out[2][2] = left[2][0] * right[0][2] + left[2][1] * right[1][2] + left[2][2] * right[2][2];
 }
-// WORKAROUND(decl): see above; keeps eight pads before the later functions.
+// WORKAROUND(decl): see above; keeps the later functions exact.
 extern int vox_mm_pad_2(int);
 extern int vox_mm_pad_3(int);
 extern int vox_mm_pad_4(int);
 extern int vox_mm_pad_5(int);
 extern int vox_mm_pad_6(int);
 extern int vox_mm_pad_7(int);
+extern int vox_mm_pad_8;
 
 // The image reserves nine cofactor slots (sub esp,0x24) and stores the
 // reciprocal in the dead `matrix` home. The chained stores back into

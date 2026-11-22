@@ -77,7 +77,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode);
 // its 17-DWORD prefix. The dialog borrows the interface fonts and popup style
 // while owning the controls initialized below.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00407410 ?init@AlphaSave@@QAEXXZ 0x00407410-0x00407906;0x00650C60-0x00650C75
+// ORIGINAL: 0x00407410 ?init@AlphaSave@@QAEXXZ 0x00407410-0x00407906;0x00650C60-0x00650C75 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00407410.cpp", "recovery/tasks/game-save-load-owner-coverage.json", "pinned image sha256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_alphasave_init_behavior.py", "recovery/tests/test_standard_popup_style_behavior.py"], "reason": "Recover AlphaSave modal initialization through its embedded FileWin, exact admitted FileWinConstruct geometry, current typed fonts, and existing popup-style owners."}
 
 void AlphaSave::init() {
@@ -86,7 +86,9 @@ void AlphaSave::init() {
     int top = !visible + 0x1A;
     int inset = visible ? 0x17 : 0;
     int x = (WinScreenWidth - 0x13C) / 2 - inset;
-    int y = WinScreenHeight - MainInterfaceGlobal.panel_height() - top - 0x177;
+    // The Mac reads the panel field directly (no accessor): an inline
+    // accessor call is loaded before WinScreenHeight (2026-11-22, 38 -> 0).
+    int y = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - top - 0x177;
     GraphicWin::init(x, y, visible ? 0x18A : 0x14E,
                      (visible ? 0 : -9) + top + 0x177, 0x1001000,
                      visible ? &ConsoleGlobal : 0);

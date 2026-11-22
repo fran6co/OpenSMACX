@@ -1033,13 +1033,11 @@ int Menu::on_key_click(int repeat, int key) {
         }
         case 0x25:
         case 0x64:
-            if (selected_menu == 0) selected_menu = count_;
-            --selected_menu;
+            selected_menu = (selected_menu == 0 ? count_ : selected_menu) - 1;
             goto move_to_menu;
         case 0x27:
         case 0x66:
-            if (selected_menu == count_ - 1) selected_menu = 0;
-            else ++selected_menu;
+            selected_menu = selected_menu == count_ - 1 ? 0 : selected_menu + 1;
         move_to_menu: {
             const RECT &rect = spot_.get_rect_at(selected_menu);
             POINT point;
