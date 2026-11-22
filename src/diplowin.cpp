@@ -1164,10 +1164,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57387 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57395 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57388 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57396 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1655,7 +1655,7 @@ int DiploWin::on_iface_dialog_item_back_draw(GraphicWin *window, int, int item,
 // inset_rect inline turns some right/bottom edges into `add r, -n`).
 
 // ---------------------------------------------------------------------------
-// ORIGINAL: 0x00443F10 ?exec@DiploWin@@QAEXHH@Z 0x00443F10-0x00444D8B
+// ORIGINAL: 0x00443F10 ?exec@DiploWin@@QAEXHH@Z 0x00443F10-0x00444D8B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00443f10.cpp", "image:terranx_original.exe:443F10-444D8B; callback4412A0 and transcript lifecycle440F30/440F60"], "reason": "Recover the full diplomacy window lifecycle using real base/member controls, singleton transcripts and bilateral offer storage; original catalogue extent retained."}
 // TRIED: the ~500-instruction layout-RECT tree (this+0xedc onward, built by repeatedly splitting/insetting a screen rect) is approximated at the right field offsets with plausible rather than register-derived values; likewise the AI offer-table indexing (0x7388d8/0x7388e0/0x7388e8/0x738928, 9-wide rows keyed by ab4/ab8) is a simplified approximation, not the exact addressing. The widget init/call sequence (Spot::init, GraphicWin::init/fill, box_sprite, StringBox::init, EditBox::init, the 13-button BaseButton loop, add_offer/rand dispatch, message_data/iface teardown) is transcribed in order with matching argument counts. MISMATCH #20 (layout block, lea vs sub).
 void DiploWin::exec(int faction_id, int faction_id_with) {
@@ -1833,13 +1833,13 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   editBox_.init(&rect_F2C_,
                   static_cast<Win *>(&MainInterfaceGlobal), 0);
   editBox_.add_window_flags(0x01000000);
-  editBox_.field_B1C_ = 9;
-  editBox_.field_B30_ = 0;
+  editBox_.set_field_B1C(9);
+  editBox_.set_field_B30(0);
   editBox_.set_text_color(ChatItemIdTable[faction_id_],
                           ChatShadowColors[faction_id_], 1, 1);
   editBox_.set_field_B20(0x41);
-  editBox_.field_B24_ = ChatItemIdTable[faction_id_];
-  editBox_.field_B14_ = 0x80;
+  editBox_.set_field_B24(ChatItemIdTable[faction_id_]);
+  editBox_.set_field_B14(0x80);
 
   // 0x444754: computed and never read (dead stores into rc in the image).
   // The Mac writes left, right, top, bottom: expand_rect, not four edits.
@@ -1850,21 +1850,23 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   // body until the label offset reaches 0xDCC.
   for (int button_index = 0; button_index < 13; ++button_index) {
     if (button_index >= 2) {
-      FlatButton &button = flatButtons_[button_index];
-      button.init(label_get(0x371 + button_index), button_index,
-                  button_rects_[button_index].left,
-                  button_rects_[button_index].top,
-                  button_rects_[button_index].right - button_rects_[button_index].left,
-                  button_rects_[button_index].bottom - button_rects_[button_index].top,
-                  this, 0);
-      button.set_font_redraw(find_font(0x0E, 1));
-      button.set_text_color(0x41, -1, 1, 1);
-      button.hide();
+      // The Mac indexes both arrays in every call (no element reference);
+      // the image steps the rect pointer before the button pointer.
+      flatButtons_[button_index].init(
+          label_get(0x371 + button_index), button_index,
+          button_rects_[button_index].left,
+          button_rects_[button_index].top,
+          button_rects_[button_index].right - button_rects_[button_index].left,
+          button_rects_[button_index].bottom - button_rects_[button_index].top,
+          this, 0);
+      flatButtons_[button_index].set_font_redraw(find_font(0x0E, 1));
+      flatButtons_[button_index].set_text_color(0x41, -1, 1, 1);
+      flatButtons_[button_index].hide();
       // InterfaceBoxStyles begins at 0x0078D528 with 0x28-byte elements;
       // these are the native 0x78D960/0x78D988/0x78D9B0 slots 27..29.
-      button.set_border_styles(&InterfaceBoxStyles[27],
-                               &InterfaceBoxStyles[28],
-                               &InterfaceBoxStyles[29]);
+      flatButtons_[button_index].set_border_styles(&InterfaceBoxStyles[27],
+                                                   &InterfaceBoxStyles[28],
+                                                   &InterfaceBoxStyles[29]);
     }
   }
 
@@ -1888,10 +1890,9 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
     UNK3(1);
   }
 
-  const int player_flags = static_cast<int>(GameDataStateStorage.fields_.lock_masks_.human_mask_);
   CommlinkPending = 1;
   DiploOffersDirty = 0;
-  if (bit_count(player_flags) == 2)
+  if (bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) == 2)
     GameDataStateStorage.fields_.turn_control_duration_milliseconds_ *= 2;
   if (DiploDefaultFlag93A968 == 0)
     DiploDefaultFlag93A968 = 1;
@@ -1903,7 +1904,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
         add_offer(1, 0, rand() % 0x59);
       }
     } else {
-      add_offer(1, 1, (rand() % 0x32 * 5 + 5) * 5);
+      const int amount = rand() % 0x32;
+      add_offer(1, 1, (amount * 5 + 5) * 5);
     }
 
     switch (rand() % 4) {

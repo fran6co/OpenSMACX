@@ -204,7 +204,7 @@ void DiploPop::on_button_clicked(int button_id) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x0043F2B0 ?start@DiploPop@@QAEXH@Z 0x0043F2B0-0x0043F5B5 FILE
+// ORIGINAL: 0x0043F2B0 ?start@DiploPop@@QAEXH@Z 0x0043F2B0-0x0043F5B5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043f2b0.cpp", "image:terranx_original.exe:0x0043F2B0", "source:docs/recovery/subobject-sites.csv:MainInterface22DFC"], "reason": "Recover the genuine diplomacy popup startup using embedded Flic/Time members, borrowed faction Sprite objects and MainInterface sprite11. Native same-faction fast path, FLIC failure/fallback and stored-frame update remain distinct."}
 void DiploPop::start(int faction_id) {
     BasePop::set_def_external_window(this, 0, 0, Buffer::pixel_width(), Buffer::pixel_height());
@@ -233,14 +233,16 @@ void DiploPop::start(int faction_id) {
         _itoa(mood, number, 10);
         strcat(StringTemp, number);
         strcat(StringTemp, ".flc");
+        // The Mac build keeps the unfolded `(alt ? 31 : 27) - 5` and
+        // `(alt ? 100 : 90) - 10`; the folded constants move VC6's
+        // faction_id/alternate_size register choice.
         if (flic2_.init(static_cast<Buffer *>(&MainInterfaceGlobal), StringTemp,
-                        alternate_size ? 26 : 22, alternate_size ? 90 : 80, 1)) {
+                        (alternate_size ? 31 : 27) - 5, (alternate_size ? 100 : 90) - 10, 1)) {
             return;
         }
         flic2_.set_transparent_index(9);
-        RECT *r = &portrait_text_rect_;
-        const int x = r->left + 1;
-        const int y = (r->bottom - r->top) / 4 + r->top + 1;
+        const int x = portrait_text_rect_.left + 1;
+        const int y = portrait_text_rect_.top + 1 + rect_height(&portrait_text_rect_) / 4;
         StringTemp[0] = '\0';
         strcat(StringTemp, Players[faction_id].filename);
         strcat(StringTemp, ".flc");

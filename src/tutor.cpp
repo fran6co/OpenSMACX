@@ -2109,12 +2109,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
     field_53B8_ = flags;
     field_53A4_ = 1;
-    field_53D4_->window_line_raw(field_538C_, field_5390_, field_5384_,
-                                  field_5388_, PopupThemeWindowColor, 2, 2);
-    if (field_539C_ >= 0) {
-        field_53D4_->window_line_raw(field_539C_, field_53A0_, field_5394_,
-                                      field_5398_, PopupThemeWindowColor, 2, 2);
-    }
+    draw_arrow();
 
     start(TutorialPopupCaption, text, -1, 0, popup_flags, 0);
     if (flags == 0) {

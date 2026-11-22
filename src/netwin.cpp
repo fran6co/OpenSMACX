@@ -1623,7 +1623,7 @@ void NetWin::draw_custom_rules() {
     // edge and the label 0x19 to the right of it. Native 47FA56 loads the
     // left edge before the top.
     const int left = setup_rects_[48].left - 0x14;
-    const int top = setup_rects_[48].top;
+    int top = setup_rects_[48].top;
     Buffer::set_font(find_font(0xC, 1), 0, 0, 0);
     RECT rect;
     rect.left = left;
@@ -1665,9 +1665,12 @@ void NetWin::draw_custom_rules() {
         line = text_get();
     }
 
-    for (int row = 0; row < 0x12; ++row) {
+    // WORKAROUND(decl): the row counter reuses `top` (dead after the first
+    // rect): a separate `row` takes the loop slot pair in the opposite
+    // order (image -0x14 line, -0x18 row; 16 -> 4 rows).
+    for (top = 0; top < 0x12; ++top) {
         unsigned int state;
-        switch (row) {
+        switch (top) {
         case 0:
             state = NetWinSessionOptions.fields_.rule_bits_a_ & 0x800;
             break;
@@ -1729,7 +1732,7 @@ void NetWin::draw_custom_rules() {
         Sprite &check = g_IFACE_CLOSE_X_SPRITES[state != 0 ? 2 : 0];
         check.draw(buffer, check.transparent_index(), rect.left, rect.top);
         if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-            spot_.add(row, 1, rect.left, rect.top, rect_width(&rect),
+            spot_.add(top, 1, rect.left, rect.top, rect_width(&rect),
                       rect_height(&rect));
         }
         rect.left += 0x19;
@@ -1742,7 +1745,7 @@ void NetWin::draw_custom_rules() {
             Buffer::write_l(line, &rect, strlen(line));
         }
         rect.left -= 0x19;
-        if (row == 7) {
+        if (top == 7) {
             // The second column: back to the top, 0x18A to the right.
             rect.left += 0x18A;
             rect.right += 0x18A;
@@ -2111,7 +2114,7 @@ Purpose: Paint the eight session-info rows: the panel and title frames, the
          combo-arrow chip on the host's rows, and each row handed to the spot
          list. Ends with the connected-players tally for a hosted or joined
          game.
-// ORIGINAL: 0x00480900 ?draw_session_info@NetWin@@QAEXXZ 0x00480900-0x00481AC2;0x0065745D-0x00657491 FILE
+// ORIGINAL: 0x00480900 ?draw_session_info@NetWin@@QAEXXZ 0x00480900-0x00481AC2;0x0065745D-0x00657491 FILE BYTE_EXACT
 // size      4598 bytes
 // prototype void (__thiscall ?draw_session_info@NetWin@@QAEXXZ)(NetWin* this)
 // callers   1   call targets   20
@@ -2416,8 +2419,10 @@ void NetWin::draw_session_info() {
     row = next;
 
     if (NetWinSessionData.fields_.mode_ == 3 || NetWinSessionData.fields_.mode_ == 2) {
-        // Factions with a password that no connected player holds.
-        int unclaimed = 0;
+        // Factions with a password that no connected player holds, counted
+        // in `next` (dead after `row = next`): the image homes the count at
+        // next's [ebp-0x14]; a separate local shifts four frame slots.
+        next = 0;
         for (int faction = 0; faction < 8; ++faction) {
             const uint32_t owned = faction_records_->records_[faction].owner_;
             if (owned != 0) {
@@ -2428,18 +2433,18 @@ void NetWin::draw_session_info() {
                     }
                 }
                 if (player == NetDaemonNet.player_count_) {
-                    ++unclaimed;
+                    ++next;
                 }
             }
         }
-        Buffer::set_text_color(unclaimed != 0 ? 0xF9 : 0xF1, -1, 1, 1);
+        Buffer::set_text_color(next != 0 ? 0xF9 : 0xF1, -1, 1, 1);
         StringTemp[0] = 0;
         says("{");
         says(label_get(0x113C / 4));
         say_colon();
         says("}");
         space();
-        say_num(unclaimed);
+        say_num(next);
         avail = field.right - col - 10;
         if (Buffer::text_width(StringTemp) > avail) {
             written = field.right - 10;

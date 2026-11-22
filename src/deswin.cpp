@@ -4441,8 +4441,8 @@ int DesignWin::init() {
                 grid_width, 0x15, static_cast<Win *>(&MainInterfaceGlobal), 0);
             flatButtons_[DesignGridButtonIndex + 9].set_bubble_text(
                 StringTable.get(Labels.strings_ptr[0xCEC / 4]));
-            ++DesignGridButtonIndex;
             y += 0x17;
+            ++DesignGridButtonIndex;
         }
         column_x += grid_width + 3;
     }

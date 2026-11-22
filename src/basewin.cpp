@@ -634,7 +634,6 @@ void BaseWin::farm_click(int x, int y, int) {
     if (position < 0 || NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     log_say("Farm Click", BaseCurrent->name_string, position, 0, 0);
     if (BaseCurrent->governor & 0x40u) BaseCurrent->governor &= ~0x40u;
-    unsigned bit;
     // The unchanged exit (recompute, unlock) is written out at all five
     // rejections, as the Mac build (2000-05-03) shows; the first is the else
     // arm after the specialist loop (Mac lays it there). The image jumps to
@@ -642,7 +641,7 @@ void BaseWin::farm_click(int x, int y, int) {
     // specialist stores address the word through a local
     // (`[esi+edx*4+0x84]` at every access, no `lea edx,[edx*4+0x84]` CSE).
     if (field_40B4C_ == 1) {
-        bit = 1u << position;
+        unsigned bit = 1u << position;
         if (!(BaseCurrent->resource_sqr_radius & bit)) {
             BaseCurrent->resource_sqr_radius |= bit;
             for (int i = field_40B50_; i < BaseCurrent->specialist_total; ++i) {
@@ -680,7 +679,7 @@ void BaseWin::farm_click(int x, int y, int) {
         BaseCurrent->specialist_total = 0;
         BaseCurrent->specialist_unk_1 = 0;
     } else {
-        bit = 1u << position;
+        unsigned bit = 1u << position;
         if (BaseCurrent->resource_sqr_radius & bit) {
             BaseCurrent->resource_sqr_radius &= ~bit;
             const int type = best_specialist();
@@ -993,12 +992,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62718 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62719 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62722 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62723 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1026,12 +1025,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62733 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62734 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62737 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62738 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1042,7 +1041,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62745 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62746 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1455,11 +1454,12 @@ void BaseWin::draw_flash(int redraw_mode) {
     title.init(DefaultFontFace, 12, 1);
     const int center_x = (area.left + area.right) / 2;
     const int center_y = area.top + 40;
+    const int scale = (area.right - area.left) * 3 / 4;
+    MapWinCaptionScale = scale;
     MapWinCaptionDivisor = 100;
-    MapWinCaptionScale = (area.right - area.left) * 3 / 4;
     veh_draw(&MainInterfaceGlobal, vehicle_id,
-             center_x - MapWinCaptionScale / 2,
-             center_y - MapWinCaptionScale * 75 / 100 / 2, 1, 8, 0);
+             center_x - scale / 2,
+             center_y - scale * 75 / 100 / 2, 1, 8, 0);
     MapWinCaptionScale = -1;
     MapWinCaptionDivisor = -1;
     area.top += 65;
@@ -1967,8 +1967,8 @@ draw_map:
         // EBP-20 keeps only the doubled quarter-scale tile step.
         const int half_tile = (zoom_scale(50, 0) + 1) / 4 * 2;
         const int origin_x = (rect->right - rect->left) / 2
-            - half_tile * 2 + rect->left;
-        const int origin_y = half_tile * 3 + 4 + rect->top;
+            - half_tile * 2 + rect1_.left;
+        const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
         FarmMapWindow.clear_terrain();
         FarmMapWindow.field_1DD6C_ = 0;
@@ -4975,7 +4975,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64336 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64338 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

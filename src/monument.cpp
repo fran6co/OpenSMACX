@@ -343,6 +343,7 @@ void MonuWin::on_redraw() {
   int j;
   int row;
   int type;
+  MonumentRecord *rec;
   Buffer::set_font(ReportIfGlobal.field_1E184_, 0, 0, 0);
   Buffer::set_text_color(0xF2, -1, 1, 1);
   preview_faction_or_page_ = ConsoleGlobal.faction_id_;
@@ -357,7 +358,7 @@ void MonuWin::on_redraw() {
     StringTemp[0] = '\0';
     int faction = preview_faction_or_page_;
     type = FactionMonuments[faction].latest_type_;
-    MonumentRecord *rec = &FactionMonuments[faction].records_[type];
+    rec = &FactionMonuments[faction].records_[type];
     switch (type) {
     case 0:
         parse_num(0, rec->year_);
@@ -834,7 +835,7 @@ void MonuWin::on_redraw() {
     }
     for (row = 0; row < 15; row++) {
       if (order[row] != -1
-          && FactionMonuments[preview_faction_or_page_].records_[order[row]].achieved_) {
+          && (rec = &FactionMonuments[preview_faction_or_page_].records_[order[row]])->achieved_) {
         scratch_rect_ = rects_3134_[row + 3];
         sprites_2C0C_[order[row]].draw(this, scratch_rect_.left, scratch_rect_.top);
         spot_.add(order[row], 0, &scratch_rect_);

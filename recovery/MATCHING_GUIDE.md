@@ -10679,6 +10679,61 @@ renamed 24 caviar functions (VOX_RenderScene, VOX_MatVect, set_transform,
 `recover correct-symbol` refuses files whose multi-line #define contains
 `?` or `/`: join the macro onto one line first.
 
+### 4.0n Round 13 (2026-11-22)
+
+Eight workers plus two investigations. Recorded exact: DiploPop::start,
+NetWin::draw_session_info, DiploWin::exec (and, between rounds,
+MapWin::click once ?Triad got a RECOVERY_OBJECT extent for its past-the-end
+loop pointer). Moves: DipEdit::init 124 -> 3, NetSessionPickerWin::initialize
+68 -> 59, draw_flash 38 -> 22, draw_custom_rules 16 -> 4, Win::init 39 -> 34,
+on_paint 19 -> 15, DesignWin::init 14 -> 10, MonuWin::on_redraw 5 -> 2.
+
+Rules:
+- **Unfolded Mac constants**: `li rX,K1; b; li rX,K2` then `addi rX,-K3` is
+  source `(c ? K1 : K2) - K3`; VC6 folds the bytes but plans registers from
+  the unfolded form (DiploPop::start).
+- **A named `%` local** blocks VC6's constant refolding: `lea [r*5+5]` in the
+  image means `const int a = rand() % N; ... (a * 5 + 5) * 5` (DiploWin::exec).
+- **Counters homed in a dead variable's slot** are that variable reused
+  (draw_session_info counts in `next` after `row = next`; draw_custom_rules
+  reuses `top`).
+- **Header inlines, not their written-out bodies**: `X.close(); X.Base::init()`
+  through a virtual base folds the member offset into a lea; the inline
+  `X.init()` keeps the member pointer and adds the vbtable displacement
+  (`add ecx, reg`). Same for `X.Base::field &= m` vs an inline Base setter.
+- **The Mac computes a local, then stores the global**: pass the local.
+- **Per-iteration element references** (`T &b = arr[i]`) change the loop's
+  pointer-increment order; the Mac's `arr[i].` at each call matched.
+- **Mac loop resets** (`x = sx` after each row, start computed once) beat a
+  nested for initialiser (Win::on_paint).
+- **Any header addition renames includers' `$SG` literals and shifts their
+  counters** even if nothing calls it: run rebind-literals on every refused
+  unit (14 functions in 11 units after editbox.h's two setters) and expect
+  canary swings (custom_planet 111 -> 133 matching instructions).
+- **`recover canary` only knows the listed canary of a CANARY-PADS block**;
+  for others run `declpad.py top` and pick an n that keeps both
+  (terraforming_actions: 33 -> 34 top pads restored action_airdrop).
+
+uV (src/uv/*) is VC6, settled (round 13 w7 and a fingerprint pass): exact of
+83 is 72 under VC6 RTM, 71 SP3, 42 VC5/VC5 SP3; the Rich header has nothing
+newer than 8447; all 11 outliers are 16-aligned with 0x90 fill like their
+exact neighbours, while the library's MASM routines start unaligned with
+0xCC fill. sub_5cd560's entry is VC6 inlining the media_fixed_mul __asm
+helper (reproduced byte for byte); only its four fill loops differ (a 4-byte
+union in ebx with 16-bit partial writes, compiler-scheduled, so not __asm).
+No Mac build has uV (QuickTime there; UV2Player is a stub). Open:
+the VC6 spelling that enregisters that union.
+
+Dead ends this round: reports.cpp's 15 (slot/register ties; draw_projects'
+induction-update order follows the first use of each indexed expression,
+lead), world_rainfall `(t ? 2 : 1) + 3` (identical code), Datalink::draw_social
+Mac form (230), MultiWin::draw_player Mac geometry (frame 0x74 -> 0x78),
+PullDown::on_key_click, pick_pass, ListBox::attach, MapWin::init,
+pixel_to_tile, alt_get_ocean_detail, draw_map, right_menu, Console::menu_proc
+(pre-scheduling tail merge confirmed, construct unknown), editor_veh,
+time_controls, editor_natural, sub_5cae80 (VC6 makes the last `return 0` the
+canonical exit).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

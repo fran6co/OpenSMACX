@@ -3166,14 +3166,18 @@ void Win::on_paint(RECT *area) {
             if (field_130_ == 0) {
                 // Tile the whole area, wrapping the origin into the first
                 // tile; `abs` really is called (0x00644F3A).
+                // Mac order: y is rewritten in place and the inner loop's
+                // start is restored after each row (19 -> 15 rows).
                 int sx = -(x > 0 ? width - abs(x) % width : -x);
-                int sy = -(y > 0 ? height - abs(y) % height : -y);
-                for (y = sy; y < area->bottom; y += height) {
-                    for (x = sx; x < area->right; x += width) {
+                y = -(y > 0 ? height - abs(y) % height : -y);
+                x = sx;
+                for (; y < area->bottom; y += height) {
+                    for (; x < area->right; x += width) {
                         source->copy_to_window(this, 0, 0, x, y,
                             source->pixel_width(),
                             source->pixel_height());
                     }
+                    x = sx;
                 }
             } else {
                 // One tile in the centre, the four strips around it filled.
@@ -5457,8 +5461,9 @@ void __cdecl add_parent(Win * window) {
         Win **p = WinRootWindows + count;
         int n = count;
         do {
-            Win *tmp = *(p - 1);
-            *p = tmp;
+            // No named temporary: Win::init's expansion then keeps the
+            // counter in edi and the moved pointer in ebp (39 -> 34 rows).
+            *p = *(p - 1);
             --p;
         } while (--n);
     }
@@ -5884,8 +5889,9 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         bottomThick = this->bottom_border_thickness_;
     }
 
-    int clientH = rect_height(&this->client_rect_);
+    // Mac order: the width is computed before the height (207 -> 201).
     int clientW = rect_width(&this->client_rect_);
+    int clientH = rect_height(&this->client_rect_);
     int bottomY = clientH - bottomThick;
     RECT frame;
     make_rect(&frame, this->border_thickness_ - 1, capHeight - 1,

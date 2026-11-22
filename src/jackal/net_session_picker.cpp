@@ -296,8 +296,7 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   tail_.row_height_ = (rect_height(&tail_.rows_rect_) - tail_.boxes_per_row_ * 2) / rows;
   tail_.rows_rect_.bottom = tail_.row_height_ * rows + tail_.rows_rect_.top;
 
-  sessions_view_.close();
-  result = sessions_view_.Dialog::init(&tail_.panel_rect_, 0);
+  result = sessions_view_.init(&tail_.panel_rect_, 0);
   if (result != 0) return result;
 
   sessions_view_.Dialog::field_AC_ = 0;

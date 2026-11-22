@@ -4067,13 +4067,14 @@ The title text colours at 0x008C6E2C/0x008C6E30 are TextColourTable[180]/[181],
 initialized by textcolor_init; shared InterfaceBoxStyles[9]/[0] supply the frame and title-field
 records originally at 0x78D690/0x78D528.
 
-// LEVER: every control reached as a named member - `list_box_.Dialog::init`
-//   and `check_box_.Dialog::init` are QUALIFIED on purpose, because the
-//   receiver is the ListBox's/CheckBox's VIRTUAL Dialog base: the image walks
-//   the vbtable (`mov eax,[edi]; mov ecx,[eax+8]; add ecx,edi`) and then makes
-//   a direct E8 into 0x00609470. The qualified spelling is what produces that
-//   walk; an unqualified `list_box_.init(...)` would be ambiguous against
-//   GraphicWin::init anyway.
+// LEVER: `list_box_.init(&rect, 0)` / `check_box_.init(&rect, 0)` are the
+//   ListBox/CheckBox header inlines (close(); Dialog::init()): the image walks
+//   the vbtable from the member pointer (`mov ecx,[eax+8]; add ecx,edi`); the
+//   written-out `close(); X.Dialog::init()` folds esi+0xa4c into a `lea`
+//   instead. Likewise `clear_style_bits(4)` gives the image's store through
+//   the Dialog base (`[eax+0x20]`). Round 13: 124 -> 3 rows with the raw
+//   check-box labels, dip_label for the buttons and the Mac's button-rect
+//   order (inset all four edges, then top, then right).
 // LEVER: `width_`/`height_` are SIGNED (dipedit.h) - the /3 at 0x004DB259 and
 //   the /2 at 0x004DB426 both compile to the signed division sequences.
 // TRIED: `Buffer *buffer = this;` for the six Buffer calls at +0x444 - the
@@ -4088,18 +4089,9 @@ records originally at 0x78D690/0x78D528.
 //   twelve of the thirteen sites and DTREATY_WANT_REVENGE at the eighth
 //   (0x004DB563 pushes 0x20 twice); only the SECOND argument is the treaty
 //   flag everywhere.
-// TRIED: the ordering of `list_box_.Dialog::field_20_ &= ~4` (0x004DB38D) -
-//   both spellings materialise a pointer, the image folds the base into the
-//   `lea` and 0x20 into the store, this tree folds 0xa6c into the `lea` and
-//   stores through it. Six bytes against three, same semantics, not chased.
-// CEILING: 100 of 614 instructions agree at /O2 /Gy /GR- /Oy- /GX. The
-//   remaining divergence is register allocation, not structure: every call
-//   target, argument list and field store matches, but this tree picks
-//   different registers for the ~20 inlined `label_get` expansions (the image
-//   reserves ecx for the StringTable receiver before evaluating the argument,
-//   this tree computes the argument first and loads the receiver last) and for
-//   the `if (StringTemp)` test (ecx in the image, eax here). The compiled body
-//   is 594 instructions against the image's 614.
+// OPEN (3 rows): the image loads the vbtable for field_44_ after the
+//   field_2C_ zero store (0x004DB3A2); ours hoists it above `xor eax,eax`.
+//   Store orders and chained zero assignments are flat or worse.
 Status: In progress - full transcription, MISMATCH on register allocation.
 */
 void DipEdit::init(int faction_index) {
@@ -4157,8 +4149,7 @@ void DipEdit::init(int faction_index) {
 
     // The list of rival factions: every index but our own, the selected one
     // re-armed last so the row ends up highlighted.
-    list_box_.close();
-    list_box_.Dialog::init(&rect, 0);
+    list_box_.init(&rect, 0);
 
     selected_target_ = faction_index_;
     for (int i = 1; i < MaxPlayerNum; i++) {
@@ -4175,7 +4166,7 @@ void DipEdit::init(int faction_index) {
     }
 
     list_box_.field_6C_ = 9;
-    list_box_.Dialog::field_20_ &= ~4;
+    list_box_.clear_style_bits(4);
     list_box_.field_2C_ = 0;
     list_box_.field_44_ = 0;
     list_box_.field_B4_ = 0;
@@ -4194,23 +4185,22 @@ void DipEdit::init(int faction_index) {
     rect.right = rect.left + width_ / 2;
     rect.left += 4;
     rect.right -= 4;
-    check_box_.close();
-    check_box_.Dialog::init(&rect, 0);
+    check_box_.init(&rect, 0);
     check_box_.set_sprites(&g_IFACE_CLOSE_X_SPRITES[1], &g_IFACE_CLOSE_X_SPRITES[2]);
     check_box_.item(StringTable.get(Labels.strings_ptr[875]), DTREATY_COMMLINK, 0);
-    check_box_.item(label_get(646), DTREATY_VENDETTA, 0);
-    check_box_.item(label_get(643), DTREATY_TRUCE, 0);
-    check_box_.item(label_get(644), DTREATY_TREATY, 0);
-    check_box_.item(label_get(645), DTREATY_PACT, 0);
-    check_box_.item(label_get(868), DTREATY_HAVE_INFILTRATOR, 0);
-    check_box_.item(label_get(869), DTREATY_WANT_TO_TALK, 0);
-    check_box_.item(label_get(870), DTREATY_WANT_REVENGE, 0);
-    check_box_.item(label_get(871), DTREATY_HAVE_SURRENDERED, 0);
-    check_box_.item(label_get(872), DTREATY_SHALL_BETRAY, 0);
-    check_box_.item(label_get(873), DTREATY_ATROCITY_VICTIM, 0);
-    check_box_.item(label_get(874), static_cast<int>(0x80000000U)
+    check_box_.item(StringTable.get(Labels.strings_ptr[646]), DTREATY_VENDETTA, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[643]), DTREATY_TRUCE, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[644]), DTREATY_TREATY, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[645]), DTREATY_PACT, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[868]), DTREATY_HAVE_INFILTRATOR, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[869]), DTREATY_WANT_TO_TALK, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[870]), DTREATY_WANT_REVENGE, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[871]), DTREATY_HAVE_SURRENDERED, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[872]), DTREATY_SHALL_BETRAY, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[873]), DTREATY_ATROCITY_VICTIM, 0);
+    check_box_.item(StringTable.get(Labels.strings_ptr[874]), static_cast<int>(0x80000000U)
                     | DTREATY_COMMLINK, 0);
-    check_box_.item(label_get(894), static_cast<int>(0x80000000U)
+    check_box_.item(StringTable.get(Labels.strings_ptr[894]), static_cast<int>(0x80000000U)
                     | DTREATY_WANT_TO_TALK, 0);
     check_box_.attach(this, rect.left, rect.top, DTREATY_WANT_REVENGE);
     check_box_.show(0);
@@ -4222,11 +4212,12 @@ void DipEdit::init(int faction_index) {
     rect = rect2_;
     rect.left += 4;
     rect.right -= 4;
+    rect.top += 4;
     rect.bottom -= 4;
-    rect.right = (rect.right - rect.left + 2) / 4 + rect.left - 2;
     rect.top = rect.bottom - 0x14;
+    rect.right = (rect.right - rect.left + 2) / 4 + rect.left - 2;
 
-    flat_button5_.init(label_get(876), 3, rect.left, rect.top,
+    flat_button5_.init(dip_label(876), 3, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button5_.redraw();
     flat_button5_.show(0);
@@ -4235,7 +4226,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button4_.init(label_get(222), 2, rect.left, rect.top,
+    flat_button4_.init(dip_label(222), 2, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button4_.redraw();
     flat_button4_.show(0);
@@ -4244,7 +4235,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button3_.init(label_get(867), 1, rect.left, rect.top,
+    flat_button3_.init(dip_label(867), 1, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button3_.redraw();
     flat_button3_.show(0);
@@ -4253,7 +4244,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button1_.init(label_get(101), -1, rect.left, rect.top,
+    flat_button1_.init(dip_label(101), -1, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button1_.redraw();
     flat_button1_.show(0);

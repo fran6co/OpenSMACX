@@ -1262,10 +1262,9 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     row.top += row_offset;
     row.bottom += row_offset;
 
-    PullDownItem *const item = &items_[old_selected];
-    char *const text = item->text;
-    flags = item->flags;
-    char *const right_text = item->right_text;
+    char *const text = items_[old_selected].text;
+    flags = items_[old_selected].flags;
+    char *const right_text = items_[old_selected].right_text;
     char *const mnemonic = items_[old_selected].mnemonic;
     if ((flags & 1u) != 0) {
       if ((flags & 8u) != 0) {
@@ -1318,7 +1317,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           }
         }
 
-        char *const label = item->text;
+        char *const label = items_[old_selected].text;
         if (label != 0) {
           write_l(label, &row, static_cast<int>(strlen(label)));
         }
@@ -1359,10 +1358,9 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     row.top += row_offset;
     row.bottom += row_offset;
 
-    PullDownItem *const item = &items_[new_selected];
-    char *const text = item->text;
-    flags = item->flags;
-    char *const right_text = item->right_text;
+    char *const text = items_[new_selected].text;
+    flags = items_[new_selected].flags;
+    char *const right_text = items_[new_selected].right_text;
     char *const mnemonic = items_[new_selected].mnemonic;
     if ((flags & 1u) != 0) {
       if ((flags & 8u) != 0) {
@@ -1415,7 +1413,7 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
           }
         }
 
-        char *const label = item->text;
+        char *const label = items_[new_selected].text;
         if (label != 0) {
           write_l(label, &row, static_cast<int>(strlen(label)));
         }

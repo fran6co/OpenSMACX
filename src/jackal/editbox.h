@@ -72,10 +72,13 @@ class EditBox : public GraphicWin {
   // one-value setters: the parameter is a named value and the store is scheduled before the next
   // call's pushes (MATCHING_GUIDE 3.6, "A member setter's parameter schedules the store early"):
   // AlphaSave::init 0x0040786B (B24), NetWin::exec 0x00482490 (B1C, B20, B24), DiploWin::exec
-  // 0x00444720 (B20). EditGroup::attach 0x00611AF0 measures the same with either spelling.
+  // 0x004446EA..0x0044474A (B1C, B30, B20, B24, B14: every store scheduled ahead of the next
+  // call's argument loads). EditGroup::attach 0x00611AF0 measures the same with either spelling.
   void set_field_B1C(uint32_t value) { field_B1C_ = value; }
   void set_field_B20(uint32_t value) { field_B20_ = value; }
   void set_field_B24(uint32_t value) { field_B24_ = value; }
+  void set_field_B14(uint32_t value) { field_B14_ = value; }
+  void set_field_B30(int value) { field_B30_ = value; }
 
   // 0x006151E0, a pending_bodies forwarder; EditGroup calls it directly.
   void set_text(char *text);
