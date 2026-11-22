@@ -1067,10 +1067,10 @@ void NetWin::pick_map() {
 
             GameDataLoadRequest = 0;
             if (field_7728_ != 0) {
-                NetWinFactionTable *const records = faction_records_;
-                // Native 47D7AD..47D7D0 copies all eight owners, slot 0 too.
+                // Native 47D7AD..47D7D0 copies all eight owners, slot 0 too,
+                // re-reading faction_records_ per row.
                 for (int faction = 0; faction < 8; ++faction) {
-                    records->records_[faction].owner_ = PlayersData[faction].unk_102;
+                    faction_records_->records_[faction].owner_ = PlayersData[faction].unk_102;
                 }
 
                 NetWinSessionOptions.fields_.option_4_ = static_cast<uint8_t>(
@@ -1104,11 +1104,12 @@ void NetWin::pick_map() {
         }
 
         if (field_7728_ != 0 && field_7728_ != 1) {
-            NetWinFactionTable *const records = faction_records_;
-            records->record_count_ = 8;
-            records->record_type_ = static_cast<uint8_t>(
+            // Mac build (2000-05-03): each store re-reads faction_records_, and
+            // a live slot is marked active before its owner is copied.
+            faction_records_->record_count_ = 8;
+            faction_records_->record_type_ = static_cast<uint8_t>(
                 bit_count(static_cast<int>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFFFE)));
-            records->records_[0].active_ = 0;
+            faction_records_->records_[0].active_ = 0;
 
             // Native 47D8FE: the lobby row cursor advances only for live
             // factions, packing them into the leading rows.
@@ -1119,8 +1120,8 @@ void NetWin::pick_map() {
                     continue;
                 }
 
-                faction_records_->records_[player_slot].owner_ = PlayersData[player_slot].unk_102;
                 faction_records_->records_[player_slot].active_ = 1;
+                faction_records_->records_[player_slot].owner_ = PlayersData[player_slot].unk_102;
                 strcpy(faction_records_->records_[player_slot].filename_, Players[player_slot].filename);
                 // Native 47D959/47D96A copies the leader name twice.
                 strcpy(faction_records_->records_[player_slot].leader_name_, Players[player_slot].name_leader);
@@ -3012,18 +3013,21 @@ int NetWin::exec() {
     set_rect(&setup_rects_[5], 0x13A, 0x21, 0x31C, 0xEB);
 
     int i;
-    // box is a whole copy of r: the image stores all four fields, box.left
-    // included (0x48272C), and reads box from its frame slots in the loop.
+    // box is a whole copy of r (the image stores all four fields, box.left
+    // included, 0x48272C) and is read from its frame slots in the loop.
     RECT r;
     set_rect(&r, 0x13D, 0x3A, 0x14D, 0x4E);
+    // Mac build (2000-05-03): box is r shifted 0x12 right; each row stores
+    // r, then box, each stepped 0x16 down after its store.
     RECT box = r;
-    box.right = r.right + 0x12;
+    box.left += 0x12;
+    box.right += 0x12;
     RECT *rows = &setup_rects_[27];
     for (i = 0; i < 7; ++i) {
         rows[i + 9] = r;
-        set_rect(&rows[i], 0x14F, box.top, box.right, box.bottom);
         r.top += 0x16;
         r.bottom += 0x16;
+        rows[i] = box;
         box.top += 0x16;
         box.bottom += 0x16;
     }
@@ -3031,9 +3035,12 @@ int NetWin::exec() {
     netwin_set_column(&setup_rects_[13], 0x215, 0x3A, 0x2A1, 0x4E);
     netwin_set_column(&setup_rects_[20], 0x2A3, 0x3A, 0x319, 0x4E);
 
-    set_rect(&rect, 0x13D, 0xD4, 0x229, 0xE8);
+    // Mac build (2000-05-03): the pair is one rect halved (with a 3-pixel
+    // gap), then shifted right by its own width plus the gap.
+    set_rect(&rect, 0x13D, 0xD4, 0x319, 0xE8);
+    rect.right = rect.left + (rect_width(&rect) + 3) / 2 - 3;
     setup_rects_[34] = rect;
-    set_rect(&rect, 0x22C, 0xD4, 0x318, 0xE8);
+    offset_rect(&rect, rect_width(&rect) + 3, 0);
     setup_rects_[35] = rect;
 
     set_rect(&setup_rects_[43], 0x13D, 0xF1, 0x319, 0x162);
@@ -3073,10 +3080,11 @@ int NetWin::exec() {
     editBox_.field_B14_ = 0x80;
     editBox_.show(0);
 
-    char *button_text = StringTable.get(
-        NetDaemonNet.primary_state_.leading_words_[0] != 0
-            ? Labels.strings_ptr[0x1058 / 4]
-            : Labels.strings_ptr[0x1050 / 4]);
+    // Mac build (2000-05-03): one StringTable.get per arm; VC6 cross-jumps
+    // the shared call (0x482ADF).
+    char *button_text = NetDaemonNet.primary_state_.leading_words_[0] != 0
+        ? StringTable.get(Labels.strings_ptr[0x1058 / 4])
+        : StringTable.get(Labels.strings_ptr[0x1050 / 4]);
     flatButton1_.init(button_text, 10, setup_rects_[34].left, setup_rects_[34].top,
                       setup_rects_[34].right - setup_rects_[34].left, setup_rects_[34].bottom - setup_rects_[34].top,
                       this, 0);

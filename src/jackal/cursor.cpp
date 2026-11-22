@@ -51,7 +51,7 @@ Cursor::Cursor() {
     owned_sprite_ = 0;
 }
 
-// ORIGINAL: 0x0063B2E0 ?init@Cursor@@QAEXPAUSprite@@HH@Z 0x0063B2E0-0x0063B8CA;0x00663910-0x0066393E
+// ORIGINAL: 0x0063B2E0 ?init@Cursor@@QAEXPAUSprite@@HH@Z 0x0063B2E0-0x0063B8CA;0x00663910-0x0066393E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:cursor-init-owner", "pinned:63B42F..63B443/63B4A2..63B4BA signed truncating half and independent centering reloads", "pinned:63B6EF..63B728 color DIB dimensions snapshotted before get_hdc;63B734..63B7A8 live hotspot rereads", "source:Buffer DIB palette, Sprite pixels/dimensions and Cursor handle/owned Sprite/hotspot members", "historical seed:src/unrecovered/0063b2e0.cpp"], "reason": "Recover complete cursor initialization through real automatic Buffers, Sprite ownership and SDK cursor/GDI APIs; preserve native status and failure effects, live callback reads, original primary/cleanup spans and useful seed findings without a new byte claim."}
 // symbol    ?init@Cursor@@QAEHPAVSprite@@HH@Z
 // TRIED: two real `Buffer` locals (RAII ctor/dtor) + GDI calls through IAT-slot function pointers (CreateCompatibleDC/CreateDIBSection/ SelectObject/SetDIBColorTable/SetDIBits/CreateDCA/GetDeviceCaps/ DeleteDC/GdiFlush/BitBlt/CreateIconIndirect/DeleteObject/ DestroyCursor, per the Ghidra hint) + `new Sprite()` for the icon sprite. Compiles and the compiler DOES emit a matching SEH prologue shape (push -1 first); diverges at instruction #1 (mov fs:[0] vs push), so the frame-setup byte sequence itself isn't reproduced exactly. The BitBlt width/height and the second (256-color) DIB's palette bytes are best-effort guesses (screen width/height, uninitialized buffer) - the deep esp-relative stack juggling around the icon-creation block was not fully re-derived.
@@ -85,8 +85,10 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     mono.sync_to_palette(PaletteCurrent);
     mono.fill(0xff);
     {
-        int y = (CursorHeight - sprite->height()) / 2;
-        int x = (CursorWidth - sprite->iWidth_) / 2;
+        int w = sprite->width();
+        int h = sprite->height();
+        int y = (CursorHeight - h) / 2;
+        int x = (CursorWidth - w) / 2;
         sprite->draw_mono(&mono, sprite->cTransparentIndex_, x, y, 0);
     }
 
@@ -94,8 +96,10 @@ int Cursor::init(Sprite *sprite, int hotspot_x, int hotspot_y) {
     color.sync_to_palette(PaletteCurrent);
     color.fill(0);
     {
-        int y = (CursorHeight - sprite->height()) / 2;
-        int x = (CursorWidth - sprite->iWidth_) / 2;
+        int w = sprite->width();
+        int h = sprite->height();
+        int y = (CursorHeight - h) / 2;
+        int x = (CursorWidth - w) / 2;
         sprite->draw(&color, sprite->cTransparentIndex_, x, y);
     }
 

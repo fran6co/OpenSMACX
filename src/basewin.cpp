@@ -135,8 +135,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62242 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62243 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62247 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62248 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -992,12 +992,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62719 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62724 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62723 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62728 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1025,12 +1025,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62734 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62739 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62738 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62743 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1041,7 +1041,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62746 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62751 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4759,102 +4759,25 @@ int BaseWin::governor(int settings_only) {
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) return 1;
     const int faction = BaseCurrent->faction_id_current;
     PopupWriteCheckState = 0;
-    // A signed sign-bit test: the image normalizes it with neg/sbb, not shr.
-    if (static_cast<int>(BaseCurrent->governor) & static_cast<int>(0x80000000u)) {
-        PopupWriteCheckState |= 0x1;
-    } else {
-        PopupWriteCheckState &= ~0x1;
-    }
-    if (BaseCurrent->governor & 0x200000u) {
-        PopupWriteCheckState |= 0x2;
-    } else {
-        PopupWriteCheckState &= ~0x2;
-    }
-    if (BaseCurrent->governor & 0x80u) {
-        PopupWriteCheckState |= 0x4;
-    } else {
-        PopupWriteCheckState &= ~0x4;
-    }
-    if (BaseCurrent->governor & 0x40u) {
-        PopupWriteCheckState |= 0x8;
-    } else {
-        PopupWriteCheckState &= ~0x8;
-    }
-    if (BaseCurrent->governor & 0x1u) {
-        PopupWriteCheckState |= 0x10;
-    } else {
-        PopupWriteCheckState &= ~0x10;
-    }
-    if (BaseCurrent->governor & 0x400000u) {
-        PopupWriteCheckState |= 0x20;
-    } else {
-        PopupWriteCheckState &= ~0x20;
-    }
-    if (BaseCurrent->governor & 0x200u) {
-        PopupWriteCheckState |= 0x40;
-    } else {
-        PopupWriteCheckState &= ~0x40;
-    }
-    if (BaseCurrent->governor & 0x400u) {
-        PopupWriteCheckState |= 0x80;
-    } else {
-        PopupWriteCheckState &= ~0x80;
-    }
-    if (BaseCurrent->governor & 0x800u) {
-        PopupWriteCheckState |= 0x100;
-    } else {
-        PopupWriteCheckState &= ~0x100;
-    }
-    if (BaseCurrent->governor & 0x1000u) {
-        PopupWriteCheckState |= 0x200;
-    } else {
-        PopupWriteCheckState &= ~0x200;
-    }
-    if (BaseCurrent->governor & 0x2000u) {
-        PopupWriteCheckState |= 0x400;
-    } else {
-        PopupWriteCheckState &= ~0x400;
-    }
-    if (BaseCurrent->governor & 0x80000u) {
-        PopupWriteCheckState |= 0x800;
-    } else {
-        PopupWriteCheckState &= ~0x800;
-    }
-    if (BaseCurrent->governor & 0x800000u) {
-        PopupWriteCheckState |= 0x1000;
-    } else {
-        PopupWriteCheckState &= ~0x1000;
-    }
-    if (BaseCurrent->governor & 0x100000u) {
-        PopupWriteCheckState |= 0x2000;
-    } else {
-        PopupWriteCheckState &= ~0x2000;
-    }
-    if (BaseCurrent->governor & 0x8000u) {
-        PopupWriteCheckState |= 0x4000;
-    } else {
-        PopupWriteCheckState &= ~0x4000;
-    }
-    if (BaseCurrent->governor & 0x20000u) {
-        PopupWriteCheckState |= 0x8000;
-    } else {
-        PopupWriteCheckState &= ~0x8000;
-    }
-    if (BaseCurrent->governor & 0x10000u) {
-        PopupWriteCheckState |= 0x10000;
-    } else {
-        PopupWriteCheckState &= ~0x10000;
-    }
-    if (BaseCurrent->governor & 0x40000u) {
-        PopupWriteCheckState |= 0x20000;
-    } else {
-        PopupWriteCheckState &= ~0x20000;
-    }
-    if (BaseCurrent->governor & 0x20u) {
-        PopupWriteCheckState |= 0x40000;
-    } else {
-        PopupWriteCheckState &= ~0x40000;
-    }
+    popup_set_write_check_bit(0, BaseCurrent->governor & 0x80000000u);
+    popup_set_write_check_bit(1, BaseCurrent->governor & 0x200000u);
+    popup_set_write_check_bit(2, BaseCurrent->governor & 0x80u);
+    popup_set_write_check_bit(3, BaseCurrent->governor & 0x40u);
+    popup_set_write_check_bit(4, BaseCurrent->governor & 0x1u);
+    popup_set_write_check_bit(5, BaseCurrent->governor & 0x400000u);
+    popup_set_write_check_bit(6, BaseCurrent->governor & 0x200u);
+    popup_set_write_check_bit(7, BaseCurrent->governor & 0x400u);
+    popup_set_write_check_bit(8, BaseCurrent->governor & 0x800u);
+    popup_set_write_check_bit(9, BaseCurrent->governor & 0x1000u);
+    popup_set_write_check_bit(10, BaseCurrent->governor & 0x2000u);
+    popup_set_write_check_bit(11, BaseCurrent->governor & 0x80000u);
+    popup_set_write_check_bit(12, BaseCurrent->governor & 0x800000u);
+    popup_set_write_check_bit(13, BaseCurrent->governor & 0x100000u);
+    popup_set_write_check_bit(14, BaseCurrent->governor & 0x8000u);
+    popup_set_write_check_bit(15, BaseCurrent->governor & 0x20000u);
+    popup_set_write_check_bit(16, BaseCurrent->governor & 0x10000u);
+    popup_set_write_check_bit(17, BaseCurrent->governor & 0x40000u);
+    popup_set_write_check_bit(18, BaseCurrent->governor & 0x20u);
     parse_says(0, BaseCurrent->name_string, -1, -1);
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return 1;
     if (x_pop_short("GOVOPTIONS", 0x41, nullptr) < 0) {
@@ -4975,7 +4898,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64338 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64303 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

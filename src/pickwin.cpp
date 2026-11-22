@@ -271,10 +271,14 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   cursor_.height = h = 0x10;
   cursor_.y = 0x139;
   for (i = 0; i < 3; ++i) {
-    // Four-edge set_rect, not the x/y/w/h form: the image loads y, width,
-    // then x (0x00488B15..0x00488B21), the right-to-left order of these
-    // arguments, and forms the right edge as width + x.
-    set_rect(&area, cursor_.x, cursor_.y, cursor_.width + cursor_.x, cursor_.y + h);
+    // Four edge stores (the Mac stores left, top, x + w, y + h); the image
+    // loads y, width, then x (0x00488B15..0x00488B21) and stores top before
+    // left, which only the top-first statement order reproduces (14 -> 4 fe
+    // rows; set_rect and the other 23 store orders are worse).
+    area.top = cursor_.y;
+    area.left = cursor_.x;
+    area.right = cursor_.width + cursor_.x;
+    area.bottom = cursor_.y + h;
     sprites4_[i].extract(&source, WinFillColour, &area, 0);
     h = cursor_.height;
     cursor_.y += h + 1;
@@ -424,16 +428,16 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51146 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51150 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51160 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51161 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51169 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51170 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51201 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51202 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51211 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51212 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51151 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51155 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51165 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51166 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51174 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51175 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51206 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51207 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51216 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51217 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT

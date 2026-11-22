@@ -67,6 +67,8 @@ void PrefWinTopPad33();
 void PrefWinTopPad34();
 void PrefWinTopPad35();
 void PrefWinTopPad36();
+void PrefWinTopPad37();
+void PrefWinTopPad38();
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "prefwin.h"

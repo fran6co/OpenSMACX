@@ -2859,8 +2859,8 @@ void __cdecl base_yield() {
         growth = 0;
     } else {
         growth = PlayersData[faction].ai_growth;
-        wealth = PlayersData[faction].ai_wealth;
         tech = PlayersData[faction].ai_tech;
+        wealth = PlayersData[faction].ai_wealth;
         power = PlayersData[faction].ai_power;
         fight = PlayersData[faction].ai_fight;
     }
@@ -2938,16 +2938,26 @@ void __cdecl base_yield() {
             && GameDataStateStorage.fields_.turn_current_num_ > 100) {
             for (int s = 0; s < MaxSpecialistNum; s++) {
                 if (has_tech(Citizen[s].preq_tech, faction) && !has_tech(Citizen[s].obsol_tech, faction)) {
-                    // Dead in the original: only an empty walk over factions 1..7 survives.
-                    int ranking_total = 0;
+                    // The Mac reads the three bonuses before the rank count (VC6
+                    // forwards `labs` to its use) and counts the other factions
+                    // ranked at most this one in tech (`bgt` skips the increment);
+                    // the count is never used, so the image keeps only the empty
+                    // walk over factions 1..7.
+                    int psych = Citizen[s].bonus[1];
+                    int econ = Citizen[s].bonus[0];
+                    int labs = Citizen[s].bonus[2];
+                    int rank = 0;
                     for (int other = 1; other < MaxPlayerNum; other++) {
-                        ranking_total += PlayersData[other].tech_ranking;
+                        if (other != faction
+                            && PlayersData[other].tech_ranking <= PlayersData[faction].tech_ranking) {
+                            rank++;
+                        }
                     }
-                    int score = Citizen[s].bonus[1] * 64
-                        + (wealth + 2) * BaseCurrent->population_size * Citizen[s].bonus[0] * 64
-                            / range(BaseCurrent->specialist_unk_1 + BaseCurrent->intake_2[2], 1, 99)
-                        + (tech + 2) * BaseCurrent->population_size * Citizen[s].bonus[2] * 64
-                            / range(BaseCurrent->specialist_unk_1 + BaseCurrent->intake_2[2], 1, 99);
+                    int score = psych * 64;
+                    score += (wealth + 2) * BaseCurrent->population_size * econ * 64
+                        / range(BaseCurrent->specialist_unk_1 + BaseCurrent->intake_2[2], 1, 99);
+                    score += (tech + 2) * BaseCurrent->population_size * labs * 64
+                        / range(BaseCurrent->specialist_unk_1 + BaseCurrent->intake_2[2], 1, 99);
                     if (score > best_score) {
                         best_score = score;
                         i_c = -s - 1;

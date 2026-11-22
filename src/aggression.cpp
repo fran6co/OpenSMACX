@@ -349,9 +349,16 @@ int __cdecl steal_energy(int base_id) {
 // TRIED: full struct-based transcription (Base@0x97D040, PlayerData@0x96C9E0, Player@0x946A50, Map@0x94A30C, Veh@0x952828, RulesFacility@0x9A4B68, all cross-checked against base.h/faction.h/map.h/veh.h offsets and static_asserts) diverges at instruction #3 (prologue reg-save/stack layout order) - not yet matched at the frame-shape level.
 void __cdecl capture_base(int base_id, int faction_id, int mode) {
     char label[256];
-    char base_name[32];
+    // The image frame (0x170) holds 22 scalar slots down to [ebp-0x58] below
+    // base_name at [ebp-0x70], so base_name is at most 24 bytes; the strcpy
+    // of the 25-byte name field is the original's. The HALTPROJECT bitmask
+    // pair has its own homes ([ebp-0x54]/[ebp-0x50]) instead of sharing the
+    // later has_fac bitmask slots, as function-scope locals do.
+    char base_name[24];
     int best_base;
     int best_score;
+    int intel_offset;
+    int intel_mask;
 
     log_say("Capture Base", Bases[base_id].name_string, base_id, faction_id, 0);
     int faction_id_def = Bases[base_id].faction_id_current;
@@ -386,9 +393,11 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     if (survivor != base_id
                         && Bases[survivor].faction_id_current == faction_id_def
                         && Bases[survivor].queue_production_id[0] == Bases[base_id].queue_production_id[0]) {
-                        best_base = Bases[survivor].queue_production_id[0];
+                        // A block local (image [ebp-0x14], shared with a has_fac
+                        // bitmask temporary), not best_base's home.
+                        int project_id = Bases[survivor].queue_production_id[0];
                         parse_says(0, get_adjective(faction_id_def), -1, -1);
-                        parse_say(1, Facility[best_base].name, -1, -1);
+                        parse_say(1, Facility[project_id].name, -1, -1);
                         popp("SURVIVEPROJECT", "secproj_sm.pcx", 0);
                         break;
                     }
@@ -407,8 +416,6 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     if (halted_id < 0) {
                         halted_id = -halted_id;
                     }
-                    int intel_offset;
-                    int intel_mask;
                     bitmask(halted_id - FAC_HUMAN_GENOME_PROJ, &intel_offset, &intel_mask);
                     PlayersData[faction_id_def].secret_project_intel[intel_offset] &= ~intel_mask;
                 }
@@ -545,7 +552,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         best_score = 0;
         best_base = -1;
         for (int donor = 0; donor < GameDataStateStorage.fields_.base_current_count_; donor++) {
-            if (donor != base_id && Bases[donor].faction_id_current == faction_id) {
+            if (base_id != donor && Bases[donor].faction_id_current == faction_id) {
                 int donor_score = Bases[donor].population_size;
                 if (has_fac(FAC_HEADQUARTERS, donor, 0)) {
                     donor_score *= 2;
@@ -579,7 +586,8 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
             int tile_y = base_y + RadiusOffsetY[radius_index];
             if (on_map(tile_x, tile_y)) {
                 using_set(tile_x, tile_y, faction_id);
-                map_loc(tile_x, tile_y)->visibility |= 1 << faction_id;
+                Map *tile = map_loc(tile_x, tile_y);
+                tile->visibility |= 1 << faction_id;
                 synch_bit(tile_x, tile_y, faction_id);
                 int veh_id = veh_at(tile_x, tile_y);
                 if (veh_id >= 0 && Vehs[veh_id].faction_id == faction_id) {
@@ -776,8 +784,8 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 }
                 int candidate_pop = Bases[hq_candidate].population_size;
                 if (candidate_pop > best_pop) {
+                    best_pop = candidate_pop;  // before the call, as the Mac (mr r18,r0)
                     parse_says(2, Bases[hq_candidate].name_string, -1, -1);
-                    best_pop = candidate_pop;
                 }
             }
         }

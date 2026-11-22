@@ -3760,33 +3760,24 @@ Purpose: Edit one faction's four AI priority toggles through the checkbox
 // callers   3   call targets   2
 // calls     0x00593310 0x005BF3F0
 */
-// menu_proc expands this body (0x514F50 under the AI-priorities rule) and
-// other callers call it: `inline` plus console.h's MEASURED declaration give
-// both, as for control.cpp's ascent.
+// menu_proc and on_key_click expand this body (0x514F50 under the
+// AI-priorities rule) and other callers call it: `inline` plus console.h's
+// MEASURED declaration give both, as for control.cpp's ascent. Inside
+// on_key_click's expansion the budget is spent before the last two
+// popup_set_write_check_bit sites, which call 0x51DCC0 (0x51846E, 0x51847C).
 inline void Console::set_ai(int faction_id) {
+    // Mac order: clear the state, then one bit per priority field.
+    PopupWriteCheckState = 0;
+    popup_set_write_check_bit(0, PlayersData[faction_id].ai_growth);
+    popup_set_write_check_bit(1, PlayersData[faction_id].ai_tech);
+    popup_set_write_check_bit(2, PlayersData[faction_id].ai_wealth);
+    popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
     // The pinned reads/writes at 96CDC0..96CDCC are the four named priority
     // fields at PlayersData + 0x3E0..0x3EC (VC6 CodeView offsets 992..1004).
     int *growth = &PlayersData[faction_id].ai_growth;
     int *tech = &PlayersData[faction_id].ai_tech;
     int *wealth = &PlayersData[faction_id].ai_wealth;
     int *power = &PlayersData[faction_id].ai_power;
-    int flags = (*growth != 0) ? 1 : 0;
-    if (*tech != 0) {
-        flags |= 2;
-    } else {
-        flags &= ~2;
-    }
-    if (*wealth != 0) {
-        flags |= 4;
-    } else {
-        flags &= ~4;
-    }
-    if (*power != 0) {
-        flags |= 8;
-    } else {
-        flags &= ~8;
-    }
-    PopupWriteCheckState = static_cast<int>(flags);
     if (x_pop_short(ConsoleStrTechRandom, 1, (NullCallback)0) >= 0) {
         // The image shifts with shr: the masks are unsigned.
         *growth = (char)PopupWriteCheckState & 1u;
@@ -5626,25 +5617,7 @@ int Console::on_key_click(int a1, int a2) {
                 break;
             case 'R':
                 if ((GameDataStateStorage.fields_.game_rules_ & 0x200) != 0) {
-                    // WORKAROUND(inline): Console::set_ai written out; the image expands
-                    // it with its last two popup_set_write_check_bit calls out of line
-                    // (0x51846E, 0x51847C), which this unit's budget does not reproduce.
-                    const int faction = ConsoleGlobal.faction_id_;
-                    PopupWriteCheckState = PlayersData[faction].ai_growth != 0 ? 1 : 0;
-                    if (PlayersData[faction].ai_tech != 0) {
-                        PopupWriteCheckState |= 2;
-                    } else {
-                        PopupWriteCheckState &= ~2;
-                    }
-                    popup_set_write_check_bit(2, PlayersData[faction].ai_wealth);
-                    popup_set_write_check_bit(3, PlayersData[faction].ai_power);
-                    if (x_pop_short(ConsoleStrTechRandom, 1, 0) >= 0) {
-                        PlayersData[faction].ai_growth = (char)PopupWriteCheckState & 1u;
-                        PlayersData[faction].ai_tech = ((char)PopupWriteCheckState & 2u) >> 1;
-                        PlayersData[faction].ai_wealth = ((char)PopupWriteCheckState & 4u) >> 2;
-                        PlayersData[faction].ai_power = ((char)PopupWriteCheckState & 8u) >> 3;
-                        synch_ai(faction);
-                    }
+                    set_ai(ConsoleGlobal.faction_id_);
                 } else {
                     set_tech(ConsoleGlobal.faction_id_);
                 }

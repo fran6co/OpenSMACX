@@ -10734,6 +10734,48 @@ pixel_to_tile, alt_get_ocean_detail, draw_map, right_menu, Console::menu_proc
 time_controls, editor_natural, sub_5cae80 (VC6 makes the last `return 0` the
 canonical exit).
 
+### 4.0o Round 14 (2026-11-22)
+
+Recorded exact: TextIndex::make_index (Mac per-arm `seek = found + 1`,
+named GetFileSize result), Cursor::init (width/height locals first).
+Header hypothesis confirmed: popup_set_write_check_bit 0x0051DCC0 is a
+popup.h MEASURED inline with an out-of-line copy; the image calls the copy
+only from on_key_click's set_ai expansion (bits 2-3), every other writer
+expands it. Its body spelling sets each caller's /Ob2 budget: per-arm mask
+locals fit most callers; editor_scen_rules is tuned by `(x & K) != 0`
+arguments. Moves: capture_base 236 -> 96, SocialWin::init 225 -> 109,
+NetWin::exec 88 -> 15, pick_map 96 -> 59, base_yield 226 -> 165,
+CheckBox::draw_item 107 -> 80, PickWin::init 14 -> 4.
+
+Rules:
+- **Count the frame's scalar slots** (pair image/ours slots by aligning the
+  masked instructions): more distinct image slots in the same frame size
+  means a smaller array (capture_base base_name[24]); one of ours mapping to
+  two image slots is two variables; a reused variable landing in another's
+  image slot is a block local. Paid only applied together.
+- **Mac rect arithmetic is source** even when every edge is constant
+  (centre in a width, cut, copy, offset by width + 3; `expand_rect(-n,-n)`
+  before overwriting edges; `box = r` shifted): VC6 folds it but keeps the
+  image's register-held edges (SocialWin::init, NetWin::exec).
+- **A counter `inc`'d beside a pointer with no loads** is a dead conditional
+  count; read the Mac's compare (base_yield's tech rank).
+- **Mac loads before a loop, used after it,** are locals assigned there.
+- **Per-arm Mac calls the image shows once** with per-arm pushes and a jmp
+  into the other arm are a cross-jumped `c ? f(a) : f(b)`.
+- **`base + call()` where the image has `lea r,[a+b]`**: name the result.
+- **CodeWarrior fuses adjacent loops**; a fused Mac loop is not evidence.
+- Header additions renumber includers' `$SG` literals (22 functions in 16
+  units after popup.h) and shift count canaries: re-tuned with `declpad.py
+  top` (reports +26, prefwin +2, terraforming_actions +1).
+
+Open leads: enemy_move's L_56c2d1 (image keeps the vehicle offset in edi
+there and reloads [ebp-0x10] only at the second return block; swapping the
+stores un-merges the tails but reverses the image's store order);
+air_power's private explore `return -3`; propose_pact's second `score` web
+in edi; ListBox::on_key_down `old_top + row_count` stores (frame drops);
+editBox_.iFlags_ direct `|=` (Win::iFlags_ is protected); set_ai's
+read-back (image loads the byte once into cl).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

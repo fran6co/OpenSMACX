@@ -690,7 +690,7 @@ TextIndex::~TextIndex() {
 /*
 Purpose: Read the specified file and create an index of section headers ("#EXAMPLE"). Store the file
          offset of each section for improved search time.
-// ORIGINAL: 0x005FDF80 ?make_index@TextIndex@@QAEXPAD@Z 0x005FDF80-0x005FE11B;0x00662D40-0x00662D52
+// ORIGINAL: 0x005FDF80 ?make_index@TextIndex@@QAEXPAD@Z 0x005FDF80-0x005FE11B;0x00662D40-0x00662D52 BYTE_EXACT
 // symbol    ?make_index@TextIndex@@QAEXPBD@Z
 // size      429 bytes
 // prototype void (__thiscall ?make_index@TextIndex@@QAEXPAD@Z)(TextIndex* this, int8*)
@@ -725,7 +725,8 @@ void TextIndex::make_index(LPCSTR source_txt) {
         return;
     }
     {
-        char *eof_addr = txt_addr_base + GetFileSize(txt_file_map.get_handle(), NULL);
+        DWORD file_size = GetFileSize(txt_file_map.get_handle(), NULL);
+        char *eof_addr = txt_addr_base + file_size;
         heap_.init(0x8000); // maximum amount of memory per section index
         for (char *seek_addr = txt_addr_base; seek_addr < eof_addr;) {
             char *found_addr = static_cast<char *>(memchr(seek_addr, '\n', eof_addr - seek_addr));
@@ -741,8 +742,10 @@ void TextIndex::make_index(LPCSTR source_txt) {
                 *(LPDWORD)store_addr = seek_addr - txt_addr_base; // file offset
                 strcpy(LPSTR(store_addr) + 4, &TextBufferGetPtr[1]);
                 section_count_++;
+                seek_addr = found_addr + 1;
+            } else {
+                seek_addr = found_addr + 1;
             }
-            seek_addr = found_addr + 1;
         }
         heap_.squeeze(true);
         txt_file_map.close();

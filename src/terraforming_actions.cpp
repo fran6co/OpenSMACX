@@ -52,6 +52,7 @@ void TerraformingActionsTopPad30();
 void TerraformingActionsTopPad31();
 void TerraformingActionsTopPad32();
 void TerraformingActionsTopPad33();
+void TerraformingActionsTopPad34();
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"

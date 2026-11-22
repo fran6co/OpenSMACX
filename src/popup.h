@@ -279,7 +279,25 @@ MEASURED inline int __cdecl POP3(const char *section, int mode, int x, int y) { 
 int __cdecl POP2(const char *caption, const char *image, int base_id);
 
 // Source-owned original helper; descriptive name, not original debug spelling.
-void __cdecl popup_set_write_check_bit(int bit_index, int enabled);
+// Header inline: set_ai, the editor dialogs and BaseWin::governor expand it in
+// place; on_key_click's expansion of set_ai calls the copy at 0x0051DCC0 for
+// its last two bits (0x51846E, 0x51847C), the image's only calls to it.
+// Its spelling sets the /Ob2 cost of each expansion, which moves the Popup
+// teardowns of its callers: with one mask local or none, editor_scen_victory
+// and editor_edit_veh make 30 and 120 named calls (image 28 and 118); with
+// const/static_cast masks, editor_scen_victory makes 18.
+MEASURED inline void __cdecl popup_set_write_check_bit(int bit_index, int enabled) {   // 0051DCC0
+    #if !defined(_MSC_VER) || _MSC_VER != 1200 // VC6 emits the native count-masked SHL; other compilers need explicit wrapping.
+    bit_index = static_cast<int>(static_cast<unsigned int>(bit_index) & 31U);
+    #endif
+    if (enabled) {
+        unsigned int mask = 1U << bit_index;
+        PopupWriteCheckState |= mask;
+    } else {
+        unsigned int mask = 1U << bit_index;
+        PopupWriteCheckState &= ~mask;
+    }
+}
 
 // Fill an existing popup with all six original time-control rows.
 void __cdecl time_controls_dialog(Popup *popup);

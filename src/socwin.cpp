@@ -2223,26 +2223,25 @@ void SocialWin::init(int faction_id) {
     set_rect(&tutRect1_, 0x271, 4, 0x306, 0xfa);
 
     {
+        // Four-edge setter: the image forms the bottom (lea) before the
+        // stores and bases the row pointer at .right (0x4B2896).
         int v = 0x1d;
         for (int i = 0; i < 10; ++i) {
-            tutRects2_[i].left = 0x274;
-            tutRects2_[i].top = v;
-            tutRects2_[i].right = 0x303;
-            tutRects2_[i].bottom = v + 0x14;
+            set_rect(&tutRects2_[i], 0x274, v, 0x303, v + 0x14);
             v += 0x16;
         }
     }
 
-    // 0x4B28C0: every value in a register and the stores through a copied
-    // member pointer = a RECT built in the scratch local and copied whole
-    // (with the helper writing the members directly every edge folds to an
-    // immediate store; 2026-11-20 par-1: 257 -> 225 rows, loop counters
-    // back in ebx/edi).
-    set_rectangle_dimensions(&rect, 0x9a, 0x13a, 0xa2, 0x14);
+    // 0x4B28C0: the Mac's sequence (0x1C8CA0..): a 0x1EC-wide rect centred
+    // in 0x321, cut to 0xA2 wide, copied, then shifted by its width plus 3
+    // for each next panel. VC6 folds it to the image's register-held edges.
+    set_rect(&rect, 0, 0x13a, 0x1ec, 0x14e);
+    offset_rect(&rect, (0x321 - (rect.right - rect.left)) / 2, 0);
+    rect.right = rect.left + 0xa2;
     tutRect13_ = rect;
-    set_rectangle_dimensions(&rect, 0x13f, 0x13a, 0xa2, 0x14);
+    offset_rect(&rect, rect.right - rect.left + 3, 0);
     tutRect12_ = rect;
-    set_rectangle_dimensions(&rect, 0x1e4, 0x13a, 0xa2, 0x14);
+    offset_rect(&rect, rect.right - rect.left + 3, 0);
     tutRect11_ = rect;
     set_rect(&categoryHeaders_[0], 0x1a, 4, 0x26e, 0x4a);
     set_rect(&categoryHeaders_[1], 0x1a, 0x4d, 0x26e, 0x93);
@@ -2292,60 +2291,52 @@ void SocialWin::init(int faction_id) {
     expand_rect(&tooltipEffects_, -4, -4);
 
     // Header toggle boxes, two per panel: economy -> [3],[4], psych ->
-    // [7],[8], labs -> [5],[6] (image order 0x4B2D1F..0x4B2EE9).
+    // [7],[8], labs -> [5],[6] (image order 0x4B2D1F..0x4B2EE9); the Mac's
+    // inset-by-3 helper, then the 0x14 edges.
     rect = tooltipEconomy_;
-    rect.left += 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x14;
-    rect.top += 3;
     rect.bottom = rect.top + 0x14;
     tutRects1_[3] = rect;
     rect = tooltipEconomy_;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom = rect.top + 0x14;
+    expand_rect(&rect, -3, -3);
     rect.left = rect.right - 0x14;
+    rect.bottom = rect.top + 0x14;
     tutRects1_[4] = rect;
     rect = tooltipPsych_;
-    rect.left += 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x14;
-    rect.top += 3;
     rect.bottom = rect.top + 0x14;
     tutRects1_[7] = rect;
     rect = tooltipPsych_;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom = rect.top + 0x14;
+    expand_rect(&rect, -3, -3);
     rect.left = rect.right - 0x14;
+    rect.bottom = rect.top + 0x14;
     tutRects1_[8] = rect;
     rect = tooltipLabs_;
-    rect.left += 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x14;
-    rect.top += 3;
     rect.bottom = rect.top + 0x14;
     tutRects1_[5] = rect;
     rect = tooltipLabs_;
-    rect.top += 3;
-    rect.right -= 3;
-    rect.bottom = rect.top + 0x14;
+    expand_rect(&rect, -3, -3);
     rect.left = rect.right - 0x14;
+    rect.bottom = rect.top + 0x14;
     tutRects1_[6] = rect;
 
     // Lock boxes in each panel's lower-left corner.
     rect = tooltipEconomy_;
-    rect.left += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x18;
     rect.top = rect.bottom - 0xe;
     tutRects1_[0] = rect;
     rect = tooltipPsych_;
-    rect.left += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x18;
     rect.top = rect.bottom - 0xe;
     tutRects1_[1] = rect;
     rect = tooltipLabs_;
-    rect.left += 3;
-    rect.bottom -= 3;
+    expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x18;
     rect.top = rect.bottom - 0xe;
     tutRects1_[2] = rect;
@@ -2398,16 +2389,16 @@ void SocialWin::init(int faction_id) {
         }
         {
             int y = 0x10e;
-            Buffer *slider = energyAllocSlider_;
+            // The Mac indexes the slider per row and column (strides 0xB10
+            // and 0x588, 0x1C9990).
             x = 1;
             for (int r = 0; r < 3; y += 0xf, ++r, x = 1) {
                 for (int c = 0; c < 2; ++c) {
-                    slider->init(0xe, 0xe, 0, 0);
+                    energyAllocSlider_[r * 2 + c].init(0xe, 0xe, 0, 0);
                     // The original's call pushes seven arguments; the two
                     // trailing parameters read stack residue.
-                    sheet.copy(slider, y, x, 0, 0, 0xe, 0xe);
+                    sheet.copy(&energyAllocSlider_[r * 2 + c], y, x, 0, 0, 0xe, 0xe);
                     x += 0xf;
-                    ++slider;
                 }
             }
         }

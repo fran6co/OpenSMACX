@@ -1,3 +1,4 @@
+
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -3285,12 +3286,7 @@ static inline int cursor_step_dist(int x_point_a, int y_point_a,
 void Console::assemble() { // 0x004D95F0
     const int stored_filters = prefs_get("Vehicle Groups", 7, 0);
     for (int filter = 0; filter < 12; ++filter) {
-        const uint32_t bit = 1u << filter;
-        if ((stored_filters & static_cast<int>(bit)) != 0) {
-            PopupWriteCheckState |= static_cast<int>(bit);
-        } else {
-            PopupWriteCheckState &= ~static_cast<int>(bit);
-        }
+        popup_set_write_check_bit(filter, stored_filters & (1 << filter));
     }
 
     if (x_pop_short("ASSEMBLEGROUP", 0x41, nullptr) < 0) {
@@ -3445,15 +3441,6 @@ static inline void popup_faction_items(Popup &popup, int first_faction) {
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         popup.dialogs().item(Players[faction].noun_faction, faction);
-    }
-}
-
-// Sets or clears one popup check-state bit; shared by the editor dialogs.
-static inline void popup_check(unsigned int flags, unsigned int mask, int bit) {
-    if (flags & mask) {
-        PopupWriteCheckState |= bit;
-    } else {
-        PopupWriteCheckState &= ~bit;
     }
 }
 
@@ -4439,61 +4426,17 @@ void Console::editor_personality() {
     parse_says(1, get_name(faction), -1, -1);
     parse_says(2, get_noun(faction), -1, -1);
 
-    if (PlayersData[faction].ai_growth) {
-        PopupWriteCheckState |= 1;
-    } else {
-        PopupWriteCheckState &= ~1;
-    }
-    if (PlayersData[faction].ai_tech) {
-        PopupWriteCheckState |= 2;
-    } else {
-        PopupWriteCheckState &= ~2;
-    }
-    if (PlayersData[faction].ai_wealth) {
-        PopupWriteCheckState |= 4;
-    } else {
-        PopupWriteCheckState &= ~4;
-    }
-    if (PlayersData[faction].ai_power) {
-        PopupWriteCheckState |= 8;
-    } else {
-        PopupWriteCheckState &= ~8;
-    }
-    if (PlayersData[faction].ai_fight > 0) {
-        PopupWriteCheckState |= 0x10;
-    } else {
-        PopupWriteCheckState &= ~0x10;
-    }
-    if (PlayersData[faction].ai_fight < 0) {
-        PopupWriteCheckState |= 0x20;
-    } else {
-        PopupWriteCheckState &= ~0x20;
-    }
-    if (PlayersData[faction].flags & 0x00800000u) {
-        PopupWriteCheckState |= 0x40;
-    } else {
-        PopupWriteCheckState &= ~0x40;
-    }
-    if (PlayersData[faction].flags & 0x00400000u) {
-        PopupWriteCheckState |= 0x80;
-    } else {
-        PopupWriteCheckState &= ~0x80;
-    }
-    if (PlayersData[faction].flags & 0x01000000u) {
-        PopupWriteCheckState |= 0x100;
-    } else {
-        PopupWriteCheckState &= ~0x100;
-    }
-    if (PlayersData[faction].flags & 0x02000000u) {
-        PopupWriteCheckState |= 0x200;
-    } else {
-        PopupWriteCheckState &= ~0x200;
-    }
-    if (PlayersData[faction].flags_ext & 0x20u) {
-        PopupWriteCheckState |= 0x400;
-    } else {
-        PopupWriteCheckState &= ~0x400;
-    }
+    popup_set_write_check_bit(0, PlayersData[faction].ai_growth);
+    popup_set_write_check_bit(1, PlayersData[faction].ai_tech);
+    popup_set_write_check_bit(2, PlayersData[faction].ai_wealth);
+    popup_set_write_check_bit(3, PlayersData[faction].ai_power);
+    popup_set_write_check_bit(4, PlayersData[faction].ai_fight > 0);
+    popup_set_write_check_bit(5, PlayersData[faction].ai_fight < 0);
+    popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00800000u);
+    popup_set_write_check_bit(7, PlayersData[faction].flags & 0x00400000u);
+    popup_set_write_check_bit(8, PlayersData[faction].flags & 0x01000000u);
+    popup_set_write_check_bit(9, PlayersData[faction].flags & 0x02000000u);
+    popup_set_write_check_bit(10, PlayersData[faction].flags_ext & 0x20u);
 
     if (x_pop_short("AIEDITOR", 0x41, nullptr) < 0) {
         return;
@@ -4541,71 +4484,19 @@ void Console::editor_strategy() {
     PluralityDefault = Players[faction].is_noun_plural;
     parse_says(2, Players[faction].noun_faction, -1, -1);
 
-    if (PlayersData[faction].flags & 0x04000000u) {
-        PopupWriteCheckState |= 1;
-    } else {
-        PopupWriteCheckState &= ~1;
-    }
-    if (PlayersData[faction].flags & 0x08000000u) {
-        PopupWriteCheckState |= 2;
-    } else {
-        PopupWriteCheckState &= ~2;
-    }
-    if (PlayersData[faction].flags & 0x10000000u) {
-        PopupWriteCheckState |= 4;
-    } else {
-        PopupWriteCheckState &= ~4;
-    }
-    if (PlayersData[faction].flags & 0x80000000u) {
-        PopupWriteCheckState |= 8;
-    } else {
-        PopupWriteCheckState &= ~8;
-    }
-    if (PlayersData[faction].flags & 0x40000000u) {
-        PopupWriteCheckState |= 0x10;
-    } else {
-        PopupWriteCheckState &= ~0x10;
-    }
-    if (PlayersData[faction].flags & 0x20000000u) {
-        PopupWriteCheckState |= 0x20;
-    } else {
-        PopupWriteCheckState &= ~0x20;
-    }
-    if (PlayersData[faction].flags & 0x00200000u) {
-        PopupWriteCheckState |= 0x40;
-    } else {
-        PopupWriteCheckState &= ~0x40;
-    }
-    if (PlayersData[faction].flags_ext & 1u) {
-        PopupWriteCheckState |= 0x80;
-    } else {
-        PopupWriteCheckState &= ~0x80;
-    }
-    if (PlayersData[faction].flags_ext & 2u) {
-        PopupWriteCheckState |= 0x100;
-    } else {
-        PopupWriteCheckState &= ~0x100;
-    }
-    if (PlayersData[faction].flags_ext & 4u) {
-        PopupWriteCheckState |= 0x200;
-    } else {
-        PopupWriteCheckState &= ~0x200;
-    }
-    if (PlayersData[faction].flags_ext & 8u) {
-        PopupWriteCheckState |= 0x400;
-    } else {
-        PopupWriteCheckState &= ~0x400;
-    }
-    if (PlayersData[faction].flags_ext & 0x10u) {
-        PopupWriteCheckState |= 0x800;
-    } else {
-        PopupWriteCheckState &= ~0x800;
-    }
-    if (PlayersData[faction].flags_ext & 0x40u) {
-        PopupWriteCheckState |= 0x1000;
-    } else {
-        PopupWriteCheckState &= ~0x1000;
-    }
+    popup_set_write_check_bit(0, PlayersData[faction].flags & 0x04000000u);
+    popup_set_write_check_bit(1, PlayersData[faction].flags & 0x08000000u);
+    popup_set_write_check_bit(2, PlayersData[faction].flags & 0x10000000u);
+    popup_set_write_check_bit(3, PlayersData[faction].flags & 0x80000000u);
+    popup_set_write_check_bit(4, PlayersData[faction].flags & 0x40000000u);
+    popup_set_write_check_bit(5, PlayersData[faction].flags & 0x20000000u);
+    popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00200000u);
+    popup_set_write_check_bit(7, PlayersData[faction].flags_ext & 1u);
+    popup_set_write_check_bit(8, PlayersData[faction].flags_ext & 2u);
+    popup_set_write_check_bit(9, PlayersData[faction].flags_ext & 4u);
+    popup_set_write_check_bit(10, PlayersData[faction].flags_ext & 8u);
+    popup_set_write_check_bit(11, PlayersData[faction].flags_ext & 0x10u);
+    popup_set_write_check_bit(12, PlayersData[faction].flags_ext & 0x40u);
 
     const int result = x_pop_short("AIEDITOR2", 0x41, nullptr);
     if (result < 0) {
@@ -4636,93 +4527,25 @@ void Console::editor_rules() {
     auto_undo();
     for (;;) {
         GameDataStateStorage.fields_.game_state_ &= ~0x01800000u;
-        unsigned int checks = (GameDataStateStorage.fields_.game_rules_ >> 11) & 1u;
-        if (GameDataStateStorage.fields_.game_rules_ & 0x2u) {
-            checks |= 0x2u;
-        } else {
-            checks &= ~0x2u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x8u) {
-            checks |= 0x4u;
-        } else {
-            checks &= ~0x4u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x4u) {
-            checks |= 0x8u;
-        } else {
-            checks &= ~0x8u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1000u) {
-            checks |= 0x10u;
-        } else {
-            checks &= ~0x10u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x1u) {
-            checks |= 0x20u;
-        } else {
-            checks &= ~0x20u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x10u) {
-            checks |= 0x40u;
-        } else {
-            checks &= ~0x40u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x20u) {
-            checks |= 0x80u;
-        } else {
-            checks &= ~0x80u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x4000u) {
-            checks |= 0x100u;
-        } else {
-            checks &= ~0x100u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x200u) {
-            checks |= 0x200u;
-        } else {
-            checks &= ~0x200u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x40u) {
-            checks |= 0x400u;
-        } else {
-            checks &= ~0x400u;
-        }
-        if (~GameDataStateStorage.fields_.game_rules_ & 0x100u) {
-            checks |= 0x800u;
-        } else {
-            checks &= ~0x800u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x2000u) {
-            checks |= 0x1000u;
-        } else {
-            checks &= ~0x1000u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x8000u) {
-            checks |= 0x2000u;
-        } else {
-            checks &= ~0x2000u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x80u) {
-            checks |= 0x4000u;
-        } else {
-            checks &= ~0x4000u;
-        }
-        if (GameDataStateStorage.fields_.game_rules_ & 0x400u) {
-            checks |= 0x8000u;
-        } else {
-            checks &= ~0x8000u;
-        }
-        if (GameDataStateStorage.fields_.game_state_ & 0x00800000u) {
-            checks |= 0x10000u;
-        } else {
-            checks &= ~0x10000u;
-        }
-        if (GameDataStateStorage.fields_.game_state_ & 0x01000000u) {
-            checks |= 0x20000u;
-        } else {
-            checks &= ~0x20000u;
-        }
-        PopupWriteCheckState = checks;
+        PopupWriteCheckState = 0;
+        popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x800u);
+        popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x2u);
+        popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_rules_ & 0x8u);
+        popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x4u);
+        popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x1000u);
+        popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_rules_ & 0x1u);
+        popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_rules_ & 0x10u);
+        popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_rules_ & 0x20u);
+        popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_rules_ & 0x4000u);
+        popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_rules_ & 0x200u);
+        popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_rules_ & 0x40u);
+        popup_set_write_check_bit(11, !(GameDataStateStorage.fields_.game_rules_ & 0x100u));
+        popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_rules_ & 0x2000u);
+        popup_set_write_check_bit(13, GameDataStateStorage.fields_.game_rules_ & 0x8000u);
+        popup_set_write_check_bit(14, GameDataStateStorage.fields_.game_rules_ & 0x80u);
+        popup_set_write_check_bit(15, GameDataStateStorage.fields_.game_rules_ & 0x400u);
+        popup_set_write_check_bit(16, GameDataStateStorage.fields_.game_state_ & 0x00800000u);
+        popup_set_write_check_bit(17, GameDataStateStorage.fields_.game_state_ & 0x01000000u);
         PopupModalState = 6;
         const int result = x_pop_short("RULES", 0x41, nullptr);
         PopupModalState = 0;
@@ -4768,21 +4591,21 @@ void Console::editor_rules() {
 void Console::editor_scen_rules() {
     Popup popup;
     auto_undo();
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x200000u, 0x1);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x400000u, 0x2);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x800000u, 0x4);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x4000000u, 0x8);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x2000000u, 0x10);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x80000000u, 0x20);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x40000u, 0x40);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x20000u, 0x80);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x10000u, 0x100);
-    popup_check(GameDataStateStorage.fields_.net_turn_flags_, 0x1u, 0x200);
-    popup_check(GameDataStateStorage.fields_.net_turn_flags_, 0x2u, 0x400);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x1000000u, 0x800);
-    popup_check(GameDataStateStorage.fields_.game_rules_, 0x100000u, 0x1000);
-    popup_check(GameDataStateStorage.fields_.net_turn_flags_, 0x4u, 0x2000);
-    popup_check(GameDataStateStorage.fields_.net_turn_flags_, 0x8u, 0x4000);
+    popup_set_write_check_bit(0, (GameDataStateStorage.fields_.game_rules_ & 0x200000u) != 0);
+    popup_set_write_check_bit(1, (GameDataStateStorage.fields_.game_rules_ & 0x400000u) != 0);
+    popup_set_write_check_bit(2, (GameDataStateStorage.fields_.game_rules_ & 0x800000u) != 0);
+    popup_set_write_check_bit(3, (GameDataStateStorage.fields_.game_rules_ & 0x4000000u) != 0);
+    popup_set_write_check_bit(4, (GameDataStateStorage.fields_.game_rules_ & 0x2000000u) != 0);
+    popup_set_write_check_bit(5, (GameDataStateStorage.fields_.game_rules_ & 0x80000000u) != 0);
+    popup_set_write_check_bit(6, (GameDataStateStorage.fields_.game_rules_ & 0x40000u) != 0);
+    popup_set_write_check_bit(7, (GameDataStateStorage.fields_.game_rules_ & 0x20000u) != 0);
+    popup_set_write_check_bit(8, (GameDataStateStorage.fields_.game_rules_ & 0x10000u) != 0);
+    popup_set_write_check_bit(9, (GameDataStateStorage.fields_.net_turn_flags_ & 0x1u) != 0);
+    popup_set_write_check_bit(10, (GameDataStateStorage.fields_.net_turn_flags_ & 0x2u) != 0);
+    popup_set_write_check_bit(11, (GameDataStateStorage.fields_.game_rules_ & 0x1000000u) != 0);
+    popup_set_write_check_bit(12, (GameDataStateStorage.fields_.game_rules_ & 0x100000u) != 0);
+    popup_set_write_check_bit(13, (GameDataStateStorage.fields_.net_turn_flags_ & 0x4u) != 0);
+    popup_set_write_check_bit(14, (GameDataStateStorage.fields_.net_turn_flags_ & 0x8u) != 0);
 
     if (x_pop_short("SCENRULES", 0x41, nullptr) < 0) {
         return;
@@ -4807,37 +4630,25 @@ void Console::editor_scen_rules() {
     popup_accept(PopupWriteCheckState, 0x4000u, GameDataStateStorage.fields_.net_turn_flags_, 8u);
 }
 
-// stand-in: editor_scen_victory's copy of popup_check; the state temporary
-// costs the /Ob2 budget that leaves its final Popup teardown out of line.
-static inline void popup_check_state(unsigned int flags, unsigned int mask, int bit) {
-    int state = PopupWriteCheckState;
-    if (flags & mask) {
-        state |= bit;
-    } else {
-        state &= ~bit;
-    }
-    PopupWriteCheckState = state;
-}
-
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004DC860 ?editor_scen_victory@Console@@QAEXXZ 0x004DC860-0x004DCCB4;0x0065B5CC-0x0065B6A4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004dc860.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 void Console::editor_scen_victory() {
     Popup popup;
     auto_undo();
-    popup_check_state(GameDataStateStorage.fields_.game_rules_, 0x08000000u, 0x1);
-    popup_check_state(GameDataStateStorage.fields_.game_rules_, 0x10000000u, 0x2);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x00040000u, 0x4);
-    popup_check_state(GameDataStateStorage.fields_.game_rules_, 0x40000000u, 0x8);
-    popup_check_state(GameDataStateStorage.fields_.game_rules_, 0x20000000u, 0x10);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x02000000u, 0x20);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x04000000u, 0x40);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x00008000u, 0x80);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x80000000u, 0x100);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x20000000u, 0x200);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x40000000u, 0x400);
-    popup_check_state(GameDataStateStorage.fields_.game_rules_, 0x00080000u, 0x800);
-    popup_check_state(GameDataStateStorage.fields_.game_state_, 0x00080000u, 0x1000);
+    popup_set_write_check_bit(0, GameDataStateStorage.fields_.game_rules_ & 0x08000000u);
+    popup_set_write_check_bit(1, GameDataStateStorage.fields_.game_rules_ & 0x10000000u);
+    popup_set_write_check_bit(2, GameDataStateStorage.fields_.game_state_ & 0x00040000u);
+    popup_set_write_check_bit(3, GameDataStateStorage.fields_.game_rules_ & 0x40000000u);
+    popup_set_write_check_bit(4, GameDataStateStorage.fields_.game_rules_ & 0x20000000u);
+    popup_set_write_check_bit(5, GameDataStateStorage.fields_.game_state_ & 0x02000000u);
+    popup_set_write_check_bit(6, GameDataStateStorage.fields_.game_state_ & 0x04000000u);
+    popup_set_write_check_bit(7, GameDataStateStorage.fields_.game_state_ & 0x00008000u);
+    popup_set_write_check_bit(8, GameDataStateStorage.fields_.game_state_ & 0x80000000u);
+    popup_set_write_check_bit(9, GameDataStateStorage.fields_.game_state_ & 0x20000000u);
+    popup_set_write_check_bit(10, GameDataStateStorage.fields_.game_state_ & 0x40000000u);
+    popup_set_write_check_bit(11, GameDataStateStorage.fields_.game_rules_ & 0x00080000u);
+    popup_set_write_check_bit(12, GameDataStateStorage.fields_.game_state_ & 0x00080000u);
 
     if (x_pop_short("SCENVICTORY", 0x41, nullptr) < 0) {
         return;
@@ -5066,18 +4877,6 @@ static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
 }
 
 
-// WORKAROUND(inline): apopup.cpp's popup_set_write_check_bit (0x0051DCC0) body,
-// visible here so editor_edit_veh expands it as the image does: each flag test
-// lands in one frame temporary (the parameter copy) before the set/clear branch
-// (0x004DDABD..0x004DDBFD).
-static inline void popup_set_write_check_bit_inline(int bit_index, int enabled) {
-    if (enabled != 0) { const unsigned int mask = 1U << static_cast<unsigned int>(bit_index);
-        PopupWriteCheckState |= static_cast<int>(mask); } else { int value = PopupWriteCheckState;
-        const unsigned int clear_mask = 1U << static_cast<unsigned int>(bit_index);
-        value &= ~static_cast<int>(clear_mask);
-        PopupWriteCheckState = value;
-    }
-}
 
 // WORKAROUND(decl): name ours. editor_edit_veh's last two arms end in the
 // same run (store the picked field, draw_tile, update_data); as inline owners
@@ -5137,13 +4936,13 @@ void Console::editor_edit_veh(int vehicle_id) {
         }
     }
 
-    popup_set_write_check_bit_inline(0, (Vehs[vehicle_id].flags & VFLAG_IS_OBJECTIVE) != 0);
-    popup_set_write_check_bit_inline(1, (Vehs[vehicle_id].flags & 0x0080) != 0);
-    popup_set_write_check_bit_inline(2, (Vehs[vehicle_id].flags & 0x0100) != 0);
-    popup_set_write_check_bit_inline(3, (Vehs[vehicle_id].flags & 0x0200) != 0);
-    popup_set_write_check_bit_inline(4, (Vehs[vehicle_id].flags & VFLAG_LURKER) != 0);
-    popup_set_write_check_bit_inline(5, (Vehs[vehicle_id].flags & VFLAG_INVISIBLE) != 0);
-    popup_set_write_check_bit_inline(6, Vehs[vehicle_id].state & VSTATE_MONOLITH_UPGRADED);
+    popup_set_write_check_bit(0, (Vehs[vehicle_id].flags & VFLAG_IS_OBJECTIVE) != 0);
+    popup_set_write_check_bit(1, (Vehs[vehicle_id].flags & 0x0080) != 0);
+    popup_set_write_check_bit(2, (Vehs[vehicle_id].flags & 0x0100) != 0);
+    popup_set_write_check_bit(3, (Vehs[vehicle_id].flags & 0x0200) != 0);
+    popup_set_write_check_bit(4, (Vehs[vehicle_id].flags & VFLAG_LURKER) != 0);
+    popup_set_write_check_bit(5, (Vehs[vehicle_id].flags & VFLAG_INVISIBLE) != 0);
+    popup_set_write_check_bit(6, Vehs[vehicle_id].state & VSTATE_MONOLITH_UPGRADED);
 
     ::clear();
     says(VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
@@ -7020,3 +6819,4 @@ static inline int editor_who_raw_inline(int default_faction, int first_faction) 
     PopupModalState = 0;
     return selected;
 }
+
