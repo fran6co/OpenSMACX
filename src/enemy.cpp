@@ -1824,42 +1824,38 @@ int __cdecl good_sensor(int faction_id, int x, int y) {
         return false;
     }
     int reasons = 0;
+    // Nested tests, no `continue`, and one && chain in the inner scan: the
+    // Mac build's branch structure (2026-11-22, 5 -> 3 fe rows).
     for (int i = 0; i < 25; i++) {
-        int x_raw = x + RadiusOffsetX[i];
-        int x_radius = wrap_map_x(x_raw);
+        int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
         int y_radius = y + RadiusOffsetY[i];
-        if (!on_map(x_radius, y_radius)) {
-            continue;
-        }
-        if (is_sensor(x_radius, y_radius)
-            && whose_territory(faction_id, x_radius, y_radius, NULL, false) == faction_id) {
-            return false;
-        }
-        if (i >= 9) {   // the inner ring only, from here down
-            continue;
-        }
-        int base_id = base_at(x_radius, y_radius);
-        if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
-            reasons |= 2;
-            BOOL base_covered = false;
-            for (int j = 0; j < 25; j++) {
-                int x_base = wrap_map_x(x_radius + RadiusOffsetX[j]);
-                int y_base = y_radius + RadiusOffsetY[j];
-                if (!on_map(x_base, y_base)) {
-                    continue;
+        if (on_map(x_radius, y_radius)) {
+            if (is_sensor(x_radius, y_radius)
+                && whose_territory(faction_id, x_radius, y_radius, NULL, false) == faction_id) {
+                return false;
+            }
+            if (i < 9) {   // the inner ring only
+                int base_id = base_at(x_radius, y_radius);
+                if (base_id >= 0 && Bases[base_id].faction_id_current == faction_id) {
+                    reasons |= 2;
+                    BOOL base_covered = false;
+                    for (int j = 0; j < 25; j++) {
+                        int x_base = wrap_map_x(x_radius + RadiusOffsetX[j]);
+                        int y_base = y_radius + RadiusOffsetY[j];
+                        if (on_map(x_base, y_base) && is_sensor(x_base, y_base)
+                            && whose_territory(faction_id, x_base, y_base, NULL, false) == faction_id) {
+                            base_covered = true;
+                            break;
+                        }
+                    }
+                    if (!base_covered) {
+                        reasons |= 4;
+                    }
                 }
-                if (is_sensor(x_base, y_base)
-                    && whose_territory(faction_id, x_base, y_base, NULL, false) == faction_id) {
-                    base_covered = true;
-                    break;
+                if (whose_territory(faction_id, x_radius, y_radius, NULL, false) != faction_id) {
+                    reasons |= 1;
                 }
             }
-            if (!base_covered) {
-                reasons |= 4;
-            }
-        }
-        if (whose_territory(faction_id, x_radius, y_radius, NULL, false) != faction_id) {
-            reasons |= 1;
         }
     }
     if (!reasons || bonus_at(x, y, 0) || base_who(x, y) >= 0) {

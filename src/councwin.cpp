@@ -193,7 +193,7 @@ static int council_click_budget_stand_in(int x)
 }
 
 
-// ORIGINAL: 0x00425050 ?on_left_click@CouncWin@@QAEXHH@Z 0x00425050-0x00425B92;0x00652EC7-0x006530F4 FILE
+// ORIGINAL: 0x00425050 ?on_left_click@CouncWin@@QAEXHH@Z 0x00425050-0x00425B92;0x00652EC7-0x006530F4 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00425050.cpp", "image:terranx_original.exe:0x00425050", "Council interface/window declarations identify embedded fonts/buttons, voting arrays and existing MainInterface/Console owners; original instructions determine call and state order."], "reason": "Recover the original in its genuine UI owner using typed members, real globals and declared operations. Retain seed spans and evidence; no current matching or runtime claim."}
 // symbol    ?on_left_click@CouncWin@@UAEXHH@Z
 // TRIED: `Popup popup;` RAII local with the council-vote business logic (Spot::check, treaty/pact gate checks, eligible-faction dialog population loop, popup.exec, network vs single-player branches with parse_says/message_data/NetMsg::pop/ buy_council_vote/diplomacy_ends/vtable slot62) converging on draw_leader+ popup.close(); the `0x4253ca` "reuse a2 as menu selection, skip the dialog" edge case was simplified to a direct jump to draw_leader (goto could not reach the shared merge point without crossing a block's initializations). Diverges at instr #10.
@@ -202,6 +202,7 @@ void CouncWin::on_left_click(int x, int y) {
     Popup popup;
     int spot_faction;
     int spot_kind;
+    int vote;
     if (spot_.check(x, y, &spot_faction, &spot_kind) < 0) {
         return;
     }
@@ -215,9 +216,8 @@ void CouncWin::on_left_click(int x, int y) {
         goto draw;
     }
     if (!is_alive(clicked_faction)) {
-        // Native 0x4253CA reloads the original y argument, not Spot's type
-        // output, before the shared y/sentinel path: the y
-        // reuses y.
+        // The Mac jumps to the sentinel test with the vote still unset; VC6
+        // gives vote the dead y home slot, so native 0x4253CA reads y there.
         goto check_selection;
     }
     if ((PlayersData[clicked_faction].diplo_treaties[ConsoleGlobal.faction_id_] & 0x30) != 0) {
@@ -233,9 +233,9 @@ void CouncWin::on_left_click(int x, int y) {
     // Native 0x42523E tests the proposal (field_A1C_), not the clicked
     // faction: only the governor election (proposal 0) offers candidates.
     if (field_A1C_ != 0) {
-        y = -1 - X_pop("WHICHVOTE", pop_wait);
-        if (y == 0) {
-            goto draw;
+        vote = -1 - X_pop("WHICHVOTE", pop_wait);
+        if (vote == 0) {
+            vote = 0x270f;
         }
     } else {
         popup.start(PopupStartCaption, "COUNCILVOTEGOV", -1, nullptr,
@@ -254,15 +254,15 @@ void CouncWin::on_left_click(int x, int y) {
                 }
             }
         }
-        y = popup.exec(pop_wait);
-        if (y < 0) {
-            goto draw;
+        vote = popup.exec(pop_wait);
+        if (vote < 0) {
+            vote = 0x270f;
         }
     }
 
 check_selection:
     // Native 0x425362 applies this sentinel to all three y paths.
-    if (y == 0x270f) {
+    if (vote == 0x270f) {
         goto draw;
     }
     if (IsMultiplayerNet) {
@@ -300,7 +300,7 @@ check_selection:
             return;
         }
         buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
-                         field_A1C_, y);
+                         field_A1C_, vote);
         diplomacy_ends(ConsoleGlobal.faction_id_, clicked_faction);
         redraw();
         field_A40_ = 1;
@@ -313,7 +313,7 @@ check_selection:
             return;
         }
         buy_council_vote(ConsoleGlobal.faction_id_, clicked_faction,
-                         field_A1C_, y);
+                         field_A1C_, vote);
         redraw();
     }
     }
@@ -1201,7 +1201,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 if (!council_humans_present(field_A44_)) {
                     // The image pushes this case's own "VOTING" copy at
                     // 0x0068318C (0x004248F9); case 4 has a second one.
-                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG57298 0x00424870
+                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG57297 0x00424870
                     NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
                 } else {
                     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -button_id, 0, 0);
@@ -1221,19 +1221,19 @@ void CouncWin::on_button_clicked(int button_id) {
         if (field_A24_ == 0) {
             if (IsMultiplayerNet && !council_humans_present(field_A44_)) {
                 // Case 4's unpooled "VOTING" copy, pushed at 0x0042498C.
-                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG57306 0x00424870
+                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG57305 0x00424870
                 NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
             } else {
                 // The image pushes "GOVVOTE" at 0x0068319C (0x004249A9).
-                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG57308 0x00424870
+                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG57307 0x00424870
                 popup.start(PopupStartCaption, "GOVVOTE", -1, nullptr, 0x200040, nullptr);
                 int picture_size[2];  // stand-in: one array keeps the image's frame slots
                 // The two "council_sm.pcx" uses are separate unpooled copies:
                 // 0x006831A4 (pushed at 0x004249C6) and 0x006831B4 (0x004249DF).
-                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG57311 0x00424870
+                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG57310 0x00424870
                 if (Buffer::get_pcx_dimensions("council_sm.pcx", &picture_size[1],
                                                &picture_size[0]) == 0
-                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG57312 0x00424870
+                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG57311 0x00424870
                     && popup.owned_picture().init("council_sm.pcx",
                                                   picture_size[1], picture_size[0]) == 0) {
                     popup.select_owned_picture();

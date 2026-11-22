@@ -4946,7 +4946,7 @@ void Console::editor_scen_param() {
 /*
 Purpose: Customise one faction's leader and faction names: pick the faction on
          a who-list popup, edit its five name fields, and resync the faction.
-// ORIGINAL: 0x004DD1B0 ?custom_my_faction@Console@@QAEXXZ 0x004DD1B0-0x004DD6E5;0x0065B7B0-0x0065B872 FILE
+// ORIGINAL: 0x004DD1B0 ?custom_my_faction@Console@@QAEXXZ 0x004DD1B0-0x004DD6E5;0x0065B7B0-0x0065B872 FILE BYTE_EXACT
 // TRIED (seed history): two `Popup` locals matching the disassembly's two
 //        separate constructor calls; BasePop::dialogs_ reached the inner
 //        popup's Dialogs sub-object. MISMATCH #0 (no SEH frame at all) - the
@@ -4959,7 +4959,8 @@ Purpose: Customise one faction's leader and faction names: pick the faction on
 // WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
 // argument folds it away. It spends the budget the image spends before this
 // function's Popup teardown (found by recover permute --probe-sweep); the
-// original's spend is not identified.
+// original's spend is not identified. With the per-arm strcpy below, 21 to 25
+// tests give the image (2026-11-22; 20 was tuned for the ternary form).
 static inline int custom_my_faction_budget_probe(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
@@ -4981,6 +4982,9 @@ static inline int custom_my_faction_budget_probe(int x) {
     if (x == 17) x = 52;
     if (x == 18) x = 55;
     if (x == 19) x = 58;
+    if (x == 20) x = 61;
+    if (x == 21) x = 64;
+    if (x == 22) x = 67;
     return x;
 }
 void Console::custom_my_faction() {
@@ -4999,8 +5003,13 @@ void Console::custom_my_faction() {
         faction_idx = ConsoleGlobal.faction_id_;
     }
 
-    // The question's wording follows the leader's current gender.
-    strcpy(name_buf, StringTable.get(Players[faction_idx].is_leader_female ? Labels.strings_ptr[0x2E3] : Labels.strings_ptr[0x2E2]));
+    // The question's wording follows the leader's current gender; one strcpy
+    // per arm, as the Mac build calls it (VC6 merges the tails).
+    if (Players[faction_idx].is_leader_female) {
+        strcpy(name_buf, StringTable.get(Labels.strings_ptr[0x2E3]));
+    } else {
+        strcpy(name_buf, StringTable.get(Labels.strings_ptr[0x2E2]));
+    }
 
     popup.start(PopupStartCaption, ConsoleStrCustomNames, -1, nullptr, 0x44);
     popup.dialogs().edit(dip_label(0x2B8 / 4), Players[faction_idx].name_leader, 0x17);

@@ -10139,6 +10139,33 @@ near [ebp-0x30]); NetSessionPickerWin::initialize (one image slot at
 -0xa8); NetWin::draw_factions (arm 2's noun in ecx would merge the tails);
 MultiWin::draw_player (faction already in ecx at 0x478B26).
 
+### 4.0f Round 6, statement order from the Mac (2026-11-22)
+
+Four workers on the 209 functions of 1-100 fe rows. Exact and recorded:
+CouncWin::on_left_click 0x00425050 (the Mac's separate `vote` local, left
+unset on the not-alive path, which VC6 puts in the dead `y` slot),
+MapWin::on_mouse_move 0x0046F000 (the result written back into `pixel_x`),
+StringBox::on_redraw 0x00629B70 (a local copy of current_entry,
+WORKAROUND(decl), in the Mac's `head_ ? accessor()->field : 0` form),
+Console::custom_my_faction 0x004DD1B0 (per-arm strcpy, budget probe re-sized
+to 23), Dialog::init(RECT*, int) 0x00609470 (Mac read order, per-arm
+ClassList::init, one `goto done` exit). Cut: ReportWin::on_left_click 66 ->
+38, colortables_init 25 -> 16, good_sensor 5 -> 3, DiploWin::exec 29 -> 26,
+ReportWin::on_key_click 22 -> 20.
+Rules:
+- An address-taken local the image keeps in a register across a call was
+  copied into a plain local in the source (VC6 reloads address-taken
+  variables after every call).
+- A Mac local left unset on one path, where the image reads a dead
+  parameter's home slot, is a separate uninitialised local.
+- Where the Mac writes a result back into a parameter, copy that; keep the
+  other locals the image shows in their own registers.
+- Where the Mac calls a list method per arm (ClassList::init(Heap *)), call
+  it instead of the hand-expanded drain; a single `goto done` exit keeps
+  VC6's delayed register saves past an early check.
+- When a change moves Popup teardown depth, re-sweep the SIZE of the
+  existing WORKAROUND budget probe (0-40 tests), not the number of probes.
+
 ### 4.0 Rung-ladder census: the work list (2026-11-19, `analysis/rungs.py`)
 
 `uv run python recovery/tools/analysis/rungs.py` (75 s tree-wide with

@@ -2283,7 +2283,7 @@ int MapWin::on_nc_hittest(int x, int y) {
     return Win::on_nc_hittest(x, y);
 }
 
-// ORIGINAL: 0x0046F000 ?on_mouse_move@MapWin@@QAEXHH@Z 0x0046F000-0x0046F651
+// ORIGINAL: 0x0046F000 ?on_mouse_move@MapWin@@QAEXHH@Z 0x0046F000-0x0046F651 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original46F000..46F651; retired seed git:5605e9af:src/unrecovered/0046f000.cpp records this identity and exact span.", "Original517DD3..517E66 permits repeat mode with waypoint count3; endpoint x[5]/y[5] physically alias y[0]/hoverX. Original46F2EF..46F30A indexes both five-entry arrays directly, so the C++ does too.", "Original46F0E1/46F118 skip directly to CoverWindow update;46F3A2..46F3B0 retains the base-path endpoint quirk;46F5DD tests the shared string address."], "reason": "The original MapWin/PlanWin/Console Win-branch slot17 entries4218B0/48BFA0/51DE70 dispatch this two-coordinate notification. Genuine virtual inheritance owns the receiver adjustment; it is distinct from the four-argument Win mouse router."}
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046f000.cpp): 'this' treated as a secondary-base receiver (MapWin front recovered via self - 0x21a6c, verified against field_1EF4C_/field_1EF50_ in the existing MapWin scaffold layout), with the per-unit waypoint loop and vbtable-adjusted set_cursor thunk transcribed mechanically field-offset-by-field-offset against raw disassembly. It compiles and reaches instruction #3 before diverging (prologue register-save order); not chased further given the function's size and fixed-point waypoint bookkeeping in the middle third.
 // symbol    ?on_mouse_move@MapWin@@UAEXHH@Z
@@ -2421,12 +2421,14 @@ void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
                 ConsoleGlobal.cover_window_.set_text_color(0x9f, 0x41, 1, 1);
                 ConsoleGlobal.cover_window_.set_font(find_font(12, 1), 0, 0, 0);
                 const int width = ConsoleGlobal.dib_.bmiHeader.biWidth;
-                const int text_x = pixel_x -
+                // The Mac writes the text x back into pixel_x (and keeps a
+                // separate y), which is the image's register plan.
+                pixel_x -=
                     ConsoleGlobal.cover_window_.text_width(StringTemp) * pixel_x / width;
                 const int text_y = ConsoleGlobal.tile_pixel_height_ + pixel_y;
                 // 46F5DD tests StringTemp's ADDRESS, not its first character.
                 if (StringTemp) {
-                    ConsoleGlobal.cover_window_.write_l(StringTemp, text_x, text_y,
+                    ConsoleGlobal.cover_window_.write_l(StringTemp, pixel_x, text_y,
                                                         static_cast<int>(strlen(StringTemp)));
                 }
             }
@@ -5062,37 +5064,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62555 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62554 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62557 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62556 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62559 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62558 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62561 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62560 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62563 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62562 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62565 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62564 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62567 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62566 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;

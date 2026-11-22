@@ -514,7 +514,8 @@ make_territory:
 
     if (regenerate) {
         for (i = 0; i < 8; ++i) {
-            PALETTEENTRY tint = g_PALETTE1.entries()[body_colors[i]];
+            const int body = body_colors[i];
+            PALETTEENTRY tint = g_PALETTE1.entries()[body];
             HSV hsv;
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
@@ -540,7 +541,8 @@ make_territory:
     if (regenerate) {
 make_armor:
         for (i = 0; i < 4; ++i) {
-            PALETTEENTRY tint = g_PALETTE1.entries()[armor_colors[i]];
+            const int armor = armor_colors[i];
+            PALETTEENTRY tint = g_PALETTE1.entries()[armor];
             HSV hsv;
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {

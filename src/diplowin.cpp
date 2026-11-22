@@ -1842,11 +1842,9 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   editBox_.field_B14_ = 0x80;
 
   // 0x444754: computed and never read (dead stores into rc in the image).
+  // The Mac writes left, right, top, bottom: expand_rect, not four edits.
   rc = rect_EFC_;
-  rc.left += 3;
-  rc.top += 3;
-  rc.right -= 3;
-  rc.bottom -= 3;
+  expand_rect(&rc, -3, -3);
 
   // Buttons 0 and 1 are not initialized here: the image skips the whole
   // body until the label offset reaches 0xDCC.

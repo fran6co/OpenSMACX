@@ -2094,8 +2094,8 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     }
 
     if (x <= horizontal_anchor) {
-        x = 5;
         field_538C_ = static_cast<int>(layout_width()) / 2 + 5;
+        x = 5;
     } else {
         field_538C_ = screen_width - static_cast<int>(layout_width()) / 2 - 5;
         x = screen_width - layout_width() - 5;

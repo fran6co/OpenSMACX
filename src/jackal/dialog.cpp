@@ -374,7 +374,7 @@ Purpose: Initialize the dialog geometry and optional item-list heap.
 Status: Genuine C++ recovery; strict reference and behavioral acceptance remain pending.
 */
 
-// ORIGINAL: 0x00609470 ?init@Dialog@@QAEHPAURECT@@H@Z 0x00609470-0x006095EE
+// ORIGINAL: 0x00609470 ?init@Dialog@@QAEHPAURECT@@H@Z 0x00609470-0x006095EE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned image inspect 0x00609470 decodes exactly 382 bytes. It snapshots all RECT fields before direct Dialog::close, calls Heap::init at 0x006094D5, returns 4 immediately on allocation error, and uses the saved this+4 heap pointer for StringList::allocator_ only on success; the zero-size branch clears that allocator. The retained 0x00609470 seed carried the alternative heap/stack-slot interpretation, resolved by the pinned stores at 0x0060955F and 0x006095DF."], "reason": "Recover the original Dialog RECT initializer in dialog.cpp using the real Dialog, Heap, and StringList members; its pointer validation, saved rectangle coordinates, close, geometry setup, and allocator ownership follow the pinned body."}
 // symbol    ?init@Dialog@@QAEHPAUtagRECT@@H@Z
 // size      382 bytes
@@ -389,8 +389,8 @@ int Dialog::init(RECT *rect, int heap_size) {
     }
 
     const int top = rect->top;
-    const int left = rect->left;
     const int height = rect->bottom - top;
+    const int left = rect->left;
     const int width = rect->right - left;
 
     close();
@@ -399,29 +399,24 @@ int Dialog::init(RECT *rect, int heap_size) {
     window_y_ = top;
     field_2C_ = width;
     field_30_ = height;
-    field_20_ |= 3U;
+    field_20_ |= 1;
+    field_20_ |= 2;
     field_1C_ = heap_size;
-
-    // One result and one return: the single exit lets VC6 defer the
-    // ebx/ebp/edi saves past the null-rect guard (60947D..609489).
+    // The Mac witness: ClassList::init per arm, one result. The failure
+    // jumps to the shared return, so VC6 defers the ebx/ebp/edi saves past
+    // the null-rect guard (0x00609486..0x0060948E).
     int result;
     if (heap_size != 0) {
         if (heap_.init(static_cast<size_t>(heap_size))) {
             result = 4;
-        } else {
-            StringList *list = &item_list_;
-            list->remove_all();
-            list->allocator_ = &heap_;
-            list->current_position_ = 0;
-            result = 0;
+            goto done;
         }
+        item_list_.init(&heap_);
     } else {
-        StringList *list = &item_list_;
-        list->remove_all();
-        list->current_position_ = 0;
-        list->allocator_ = 0;
-        result = 0;
+        item_list_.init(0);
     }
+    result = 0;
+done:
     return result;
 }
 

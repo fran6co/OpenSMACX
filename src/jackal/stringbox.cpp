@@ -464,6 +464,18 @@ void StringBox::clip_ids(unsigned long count) {
 // (0x00402500). on_redraw expands it, while add_fixup in this same TU calls
 // 0x00402500 out of line, so the TU sees only the declaration
 // (STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE; VC6 has no noinline).
+// WORKAROUND(decl): ClassList<StringStruct>::current_entry expanded. The Mac
+// on_redraw reads every entry as `head_ ? current_entry()->text : 0` (and
+// ->field_8_); this TU keeps current_entry's header body hidden (add_fixup
+// calls 0x00402530), so the body is spelled here. The nested head_ test
+// folds and gives the image's register chain (0x00629C64).
+static inline StringStruct *sb_current_entry(StringList &list) {
+    if (list.head_) {
+        return (StringStruct *)list.current_->payload;
+    }
+    return 0;
+}
+
 static inline StringStruct *stringbox_next_entry(ClassList<StringStruct> *list) {
     if (!list->head_) {
         return 0;
@@ -478,7 +490,7 @@ static inline StringStruct *stringbox_next_entry(ClassList<StringStruct> *list) 
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00629B70 ?on_redraw@StringBox@@QAEXXZ 0x00629B70-0x00629D1C
+// ORIGINAL: 0x00629B70 ?on_redraw@StringBox@@QAEXXZ 0x00629B70-0x00629D1C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x00629B70-0x00629D1C;seed:src/recovered/units/00629b70.cpp;source:src/stringbox.h;source:src/stringstruct.h;source:src/scroll.h"], "reason": "Render the selected StringList through inherited Buffer and GraphicWin drawing methods."}
 // symbol    ?on_redraw@StringBox@@UAEXXZ
 void StringBox::on_redraw() {
@@ -500,16 +512,16 @@ void StringBox::on_redraw() {
     int index = 0;
     while (remaining > 0 && index++ < list.entry_count_) {
         remaining -= wrap_height(
-            list.head_ != 0 ? list.current_->string_payload()->text : 0,
+            list.head_ != 0 ? sb_current_entry(list)->text : 0,
             text_width);
         if (remaining < 0) {
             break;
         }
-        if ((list.head_ != 0 ? list.current_->string_payload()->field_8_ : 0) & 2) {
-            wrap_cent(list.head_ != 0 ? list.current_->string_payload()->text : 0,
+        if ((list.head_ != 0 ? sb_current_entry(list)->field_8_ : 0) & 2) {
+            wrap_cent(list.head_ != 0 ? sb_current_entry(list)->text : 0,
                       0, remaining, text_width);
         } else {
-            wrap(list.head_ != 0 ? list.current_->string_payload()->text : 0,
+            wrap(list.head_ != 0 ? sb_current_entry(list)->text : 0,
                  0, remaining, text_width);
         }
         stringbox_next_entry(&list);

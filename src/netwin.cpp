@@ -1636,7 +1636,7 @@ void NetWin::draw_custom_rules() {
     const int free_tech = (NetWinSessionOptions.fields_.rule_bits_c_ & 0x10) == 0;
     Buffer *buffer = this;
     Sprite &standing = g_IFACE_CLOSE_X_SPRITES[free_tech ? 2 : 0];
-    standing.draw(buffer, left, top);
+    standing.draw(buffer, rect.left, rect.top);
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
         spot_.add(0x64, 1, rect.left, rect.top, rect_width(&rect),
                   rect_height(&rect));

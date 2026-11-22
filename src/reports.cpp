@@ -977,9 +977,13 @@ void ReportWin::on_left_click(int x, int y) {
                         }
                     } else {
                         if (Bases[id].faction_id_current != ConsoleGlobal.faction_id_) return;
-                        log_say("Reports left_click garrison", id, payload, 0);
+                        // A plain copy of the address-taken payload: the image
+                        // (0x00497125) and the Mac both hold it in a register
+                        // across log_say instead of reloading it.
+                        const int slot = payload;
+                        log_say("Reports left_click garrison", id, slot, 0);
                         TutWinBaseWindow.soft_zoom(id);
-                        TutWinBaseWindow.garrison_click(payload, x, y, 0);
+                        TutWinBaseWindow.garrison_click(slot, x, y, 0);
                         return;
                     }
                 } else {
@@ -1429,7 +1433,6 @@ Purpose: The report window's keyboard handler. Always answers 1.
 // set_modal slot as the poll callback, not as a call target.
 */
 int ReportWin::on_key_click(int, int code) {
-    int moved;
     if (code == 0x0D) {
         ReportWinGlobal.Win::release_modal();
         ReportIfGlobal.SubInterface::release_iface_mode();
@@ -1464,13 +1467,22 @@ int ReportWin::on_key_click(int, int code) {
         return 1;
     }
     switch (code) {
+    // The Mac witness rotates field_8_ in place: -1 or +1, then +7 - 2,
+    // mod 7, + 2; VC6 folds the stores.
     case 0x25:
-        moved = ReportIfGlobal.field_8_ + 4;
+        ReportIfGlobal.field_8_--;
+        ReportIfGlobal.field_8_ += 7;
+        ReportIfGlobal.field_8_ -= 2;
+        ReportIfGlobal.field_8_ %= 7;
+        ReportIfGlobal.field_8_ += 2;
         goto rotate;
     case 0x27:
-        moved = ReportIfGlobal.field_8_ + 6;
+        ReportIfGlobal.field_8_++;
+        ReportIfGlobal.field_8_ += 7;
+        ReportIfGlobal.field_8_ -= 2;
+        ReportIfGlobal.field_8_ %= 7;
+        ReportIfGlobal.field_8_ += 2;
     rotate:
-        ReportIfGlobal.field_8_ = moved % 7 + 2;
         switch (ReportIfGlobal.field_8_) {
         case 2: labs: report_labs(); return 1;
         case 3: report_energy(); break;
