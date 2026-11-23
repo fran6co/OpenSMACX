@@ -2243,7 +2243,8 @@ Status: REWRITTEN under RAII; the notes above carry what the image proves
         and what measurement showed about the remaining divergence.
 */
 // WORKAROUND(inline): dead /Ob2 probe, not recovered code; the constant
-// argument folds it away. 48 expansions before the first return site give
+// argument folds it away. 56 expansions (plateau 49..59 with
+// caviar_append_next_unit, 2026-11-23) before the first return site give
 // init_class the pass-2 room the image shows (see the LEVER note above).
 static inline int caviar_init_class_budget_probe(int x) { if (x == 0) x = 1; return x; }
 #define CAVIAR_INIT_CLASS_PROBE8 \
@@ -2251,6 +2252,20 @@ static inline int caviar_init_class_budget_probe(int x) { if (x == 0) x = 1; ret
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5); \
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5); \
     caviar_init_class_budget_probe(5); caviar_init_class_budget_probe(5);
+// WORKAROUND(inline): stand-in depth level for the CPU-warning list walk.
+// The image expands next_entry and calls current_entry (0x00618709) inside
+// the walk; spelled in init_class's body both are pass-1 sites and expand,
+// one level down they are pass-2 sites decided against the teardown
+// reservations (MATCHING_GUIDE 2.8 rules 1 and 4). Wrapping current_entry
+// alone (any depth) or the `current_ ? current_entry()->text : 0` arm alone
+// leaves it expanded; the whole statement pair one level down calls it
+// (fe screens 2026-11-23, with 49..59 budget probes). The pair is the Mac's
+// open-coded `next_entry(); current_ ? current_entry()->text : 0` spelling;
+// the original provider of the extra level is unknown.
+static inline void caviar_append_next_unit(StringList *list) {
+    list->next_entry();
+    strcat(StringTemp, list->current_ ? list->current_entry()->text : 0);
+}
 int Caviar::init_class() {
     // The popup infrastructure, its heap, buttons and sprite. Its real
     // constructor (0x00600860, in basepop.cpp) builds every subobject the
@@ -2275,6 +2290,7 @@ int Caviar::init_class() {
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
     CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
+    CAVIAR_INIT_CLASS_PROBE8  // WORKAROUND(inline)
     if (vox_init_callbacks(&vx_callbacks, 1) != 0) {
         // The engine sized up this machine's CPU. Without a stored
         // preference - or with one above the known range - tell the player
@@ -2294,8 +2310,7 @@ int Caviar::init_class() {
             StringTemp[0] = 0;
             unit_ids.seek_pos(-1);
             for (int i = 0; i < unit_ids.entry_count_; ++i) {
-                unit_ids.next_entry();
-                strcat(StringTemp, unit_ids.current_ ? unit_ids.current_entry()->text : 0);
+                caviar_append_next_unit(&unit_ids);
                 space();
             }
             // The shipped image has this statement patched out (see the

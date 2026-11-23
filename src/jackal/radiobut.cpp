@@ -363,9 +363,10 @@ int RadioButton::calculate_dimensions() {
     }
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        Dialog::item_list_.next_entry();
+        StringList *const list = &(Dialog::item_list_);
+        list->next_entry();
         const int width = Buffer::text_width(
-            Dialog::item_list_.current_ ? Dialog::item_list_.current_entry()->text : 0);
+            list->current_ ? list->current_entry()->text : 0);
         if (width > max_text_width) {
             max_text_width = width;
         }
@@ -845,4 +846,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42625 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42626 0x0060E4D0

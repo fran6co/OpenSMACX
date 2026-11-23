@@ -462,9 +462,10 @@ int CheckBox::calculate_dimensions() {
     Dialog::row_count_ = Dialog::item_list_.num();
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        Dialog::item_list_.next_entry();
+        StringList *const list = &(Dialog::item_list_);
+        list->next_entry();
         const int width = Buffer::text_width(
-            Dialog::item_list_.current_ ? Dialog::item_list_.current_entry()->text : 0);
+            list->current_ ? list->current_entry()->text : 0);
         if (width > max_text_width) {
             max_text_width = width;
         }
@@ -996,4 +997,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42820 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42821 0x0060FC60

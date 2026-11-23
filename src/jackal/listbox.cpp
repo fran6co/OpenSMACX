@@ -349,8 +349,9 @@ int ListBox::calculate_dimensions() {
 
     int max_width = 0;
     for (int n = 0; n < Dialog::item_list_.num(); ++n) {
-        this->Dialog::item_list_.next_entry();
-        char *name = this->Dialog::item_list_.current_ ? this->Dialog::item_list_.current_entry()->text : 0;
+        StringList *const list = &this->Dialog::item_list_;
+        list->next_entry();
+        char *name = list->current_ ? list->current_entry()->text : 0;
         int width = Buffer::text_width(name);
         if (width > max_width) max_width = width;
     }
@@ -653,11 +654,18 @@ static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     return 0;
 }
 
-// WORKAROUND(inline): free sites after the y-walk in on_left_down.
-// They stand for inline sites of the original that ours lacks (tuned while
-// the walk went through a depth-1 helper; re-tune against the open-coded
-// walk): with 0..3 current_entry expanded, 4..12 called it as the image
-// does, 40 broke the function. Eight sit at the end of on_left_down.
+// WORKAROUND(inline): the image calls current_entry (0x0060AB8C) in
+// on_left_down's y-walk but expands it at the three toggle sites after it.
+// A depth-1 site is decided greedily against a budget that only shrinks
+// (MATCHING_GUIDE 2.8 rules 1 and 8), so the call needs the walk's site one
+// level deeper than the toggle's: this wrapper stands for that level (the
+// Mac, CodeWarrior, shows only the direct calls). The free sites below stand
+// for inline sites of the original that ours lacks: with the wrapper, 0..47
+// at the end of on_left_down expand current_entry, 48 and up (to 200 tried)
+// call it as the image does. 64 sit at the end of on_left_down.
+static inline StringStruct *listbox_walk_entry(StringList *list) {
+    return list->current_entry();
+}
 static inline void listbox_on_left_down_pad() {}
 
 // Instruction/caller provenance retained in Git history of the deleted seed
@@ -690,12 +698,13 @@ void ListBox::on_left_down(int x, int y) {
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             // The Mac's y-walk: next_entry, then `current_ ?
-            // current_entry()->field_C_ : 0` (the entry's line count).
-            this->Dialog::item_list_.next_entry();
+            // current_entry()->field_C_ : 0` (the entry's line count), on
+            // the list address held in one register (r29).
+            StringList *const list = &this->Dialog::item_list_;
+            list->next_entry();
             y -= (Dialog::field_68_ + Dialog::field_44_)
-                 * (this->Dialog::item_list_.current_
-                        ? static_cast<int>(
-                              this->Dialog::item_list_.current_entry()->field_C_)
+                 * (list->current_
+                        ? static_cast<int>(listbox_walk_entry(list)->field_C_)
                         : 0);
         }
         if (position == 0) return;
@@ -743,6 +752,20 @@ void ListBox::on_left_down(int x, int y) {
     if ((Dialog::field_20_ & 4) != 0 && get_parent() != 0) {
         get_parent()->on_button_clicked(-1);
     }
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
     listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
     listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
 }
@@ -868,9 +891,9 @@ int ListBox::on_key_down(int key) {
         }
         Dialog::item_list_.seek_pos(Dialog::selected_position_);
         for (int index = 0; index < Dialog::item_list_.num(); ++index) {
-            this->Dialog::item_list_.next_entry();
-            const char *text =
-                this->Dialog::item_list_.current_ ? this->Dialog::item_list_.current_entry()->text : 0;
+            StringList *const list = &this->Dialog::item_list_;
+            list->next_entry();
+            const char *text = list->current_ ? list->current_entry()->text : 0;
             const char first = *text;
             if (first == typed || first == tolower(typed)) {
                 set_selected_pos(Dialog::item_list_.current_position_, 1);
@@ -1477,8 +1500,9 @@ int ListBox::UNK2(char *text) {
     int result = -1;
     int position = Dialog::item_list_.current_position_;
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
-        Dialog::item_list_.next_entry();
-        char *name = Dialog::item_list_.current_ ? Dialog::item_list_.current_entry()->text : 0;
+        StringList *const list = &this->Dialog::item_list_;
+        list->next_entry();
+        char *name = list->current_ ? list->current_entry()->text : 0;
         if (_strcmpi(name, text) == 0) {
             result = Dialog::item_list_.current_position_;
             break;

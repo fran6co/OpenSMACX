@@ -266,12 +266,24 @@ int AlphaNet::who_2_idx(int identity) {
 
 // WORKAROUND(inline): dead budget probe (folds away) standing in for the rest
 // of the budget the original spent; without it every ~ServiceList teardown
-// expands one level deeper than the image's.
+// expands one level deeper than the image's. Two ifs since service_rows
+// (pick_service exact with two calls; four ifs leave its closing
+// ~ServiceList called, fe 2026-11-23); do_join's two calls unchanged.
 static void pick_service_probe(int x) {
     if (x == 1) x = 2;
     if (x == 3) x = 4;
-    if (x == 5) x = 6;
-    if (x == 7) x = 8;
+}
+
+// WORKAROUND(inline): the provider rows. pick_service calls next_entry
+// (0x00402500) out of line at 0x004E285B; the Mac open-codes this loop
+// (next_entry, the current_ test, current_entry). Written out, next_entry is
+// a level-1 site that /Ob2 accepts; this helper puts it at depth 2, where it
+// is refused as in the image. Net::choose_service has the same helper.
+static inline void service_rows(BasePop *popup, ServiceList *list) {
+    for (int row = 0; row < list->num(); ++row) {
+        list->next_entry();
+        popup->item(list->current_ ? list->current_entry()->name_ : 0, row);
+    }
 }
 
 // ORIGINAL: 0x004E26E0 ?pick_service@AlphaNet@@QAEHPAH@Z 0x004E26E0-0x004E29DF;0x0065C630-0x0065C664 BYTE_EXACT
@@ -291,10 +303,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
         result = popup->start(AlphaNetServiceScript, "SELECTSERVICE", -1, 0, 0x42, 0);
         if (result == 0) {
             providers.seek_pos(-1);
-            for (int row = 0; row < providers.num(); ++row) {
-                providers.next_entry();
-                popup->item(providers.current_ ? providers.current_entry()->name_ : 0, row);
-            }
+            service_rows(popup, &providers);
             if (allow_pbem != 0) popup->item(StringTable.get(Labels.strings_ptr[0x1128 / 4]), 9999);
             const int selected = popup->exec();
             if (selected == -1) result = 1;
@@ -309,6 +318,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
         }
     }
     delete popup;
+    pick_service_probe(0);
     pick_service_probe(0);
     return result;
 }
@@ -337,8 +347,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56863 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56864 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56865 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56866 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {

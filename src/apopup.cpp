@@ -876,6 +876,23 @@ Scroll *Popup::on_listbox_scroll_create() {
 // InterfaceMessageWin, BaseIDCurrentSelected - so the homing carries no
 // fixed-slot bindings and no cast of this.
 
+// WORKAROUND(inline): POP2 and POP3 call next_entry (0x00402500) out of line
+// (POP2 at 0x0040523B) where Popup::on_exec expands it; the Mac
+// open-codes this walk in all three (POP2: bl next_entry, current_ test, bl
+// current_entry). Written out in POP2/POP3, next_entry is a level-1 site that
+// /Ob2 accepts; this helper puts it at depth 2, where their later teardown
+// sites leave it too little room, as in the image. The original's spelling
+// of that budget is not known.
+static inline void history_text(StringList *list, int total) {
+    for (int i = 0; i < total; i++) {
+        if (i != 0) {
+            space();
+        }
+        list->next_entry();
+        strcat(StringTemp, list->current_ ? list->current_entry()->text : 0);
+    }
+}
+
 int Popup::on_exec() {
     const int value = field_30AC_;
     if (value / 10000 == 1000 || value % 10000 == 0) {
@@ -883,18 +900,22 @@ int Popup::on_exec() {
     }
     const int code = value % 10000;
 
-    const int total = unit_ids_.num();
+    // One pointer to the list (the Mac keeps its address in one register for
+    // next_entry, the current_ test and current_entry): head_ and current_
+    // stay in registers across next_entry's stores, as in the image.
+    StringList *const list = &unit_ids_;
+    const int total = list->num();
     StringTemp[0] = 0;
 
-    unit_ids_.seek_pos(-1);
+    list->seek_pos(-1);
 
     for (int i = 0; i < total; i++) {
         if (i != 0) {
             space();
         }
 
-        unit_ids_.next_entry();
-        strcat(StringTemp, unit_ids_.current_ ? unit_ids_.current_entry()->text : 0);
+        list->next_entry();
+        strcat(StringTemp, list->current_ ? list->current_entry()->text : 0);
     }
 
     switch (code) {
@@ -931,10 +952,9 @@ int Popup::on_exec() {
 // historical Status: Coverage transcription - unclaimed body; the BasePop member walks
 // TRIED: a real `Popup pop;` local forces the compiler to synthesise and EMIT its own ~Popup() (Scroll has a declared, non-trivial dtor), which fails the one-external-symbol check; split into `BasePop pop; Scroll scroll;` locals instead (both already declare their own ctor/dtor) and call Popup::start() through a `(Popup*)&pop` cast. Reaches MISMATCH #19 in the construction/frame-setup area; did not chase the exact stack-slot layout (BasePop's true size vs. the scaffold's estimate) further.
 // Queues StringTemp with an id on a deferred message list.
-// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
-// and keeps it in its faction loop; with the helper at all three (or at none)
-// its first `return 0` calls ~Scroll where the image expands it (0x004053BF;
-// fe 2026-11-23, any two of the three written out match). The original's
+// WORKAROUND(inline): POP3 only. POP2 writes it out at all three sites (with
+// history_text, any helper site there makes its first `return 0` call ~Scroll
+// where the image expands it, 0x004053BF; fe 2026-11-23). The original's
 // spelling of the spend is not known.
 static inline void queue_message(StringList &pending, int id) {
     pending.pending_text_ = StringTemp;
@@ -952,25 +972,18 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
     int total = pop.unit_ids_.num();
     *StringTemp = 0;
     pop.unit_ids_.seek_pos(-1);
-
-    int i;
-    for (i = 0; i < total; i++) {
-        if (i != 0) {
-            space();
-        }
-        // The image calls next_entry out of line (0x0040523B calls
-        // 0x00402500) and reads payload+4 even when the current entry
-        // exists without a list head.
-        pop.unit_ids_.next_entry();
-        strcat(StringTemp, pop.unit_ids_.current_ ? pop.unit_ids_.current_entry()->text : 0);
-    }
+    history_text(&pop.unit_ids_, total);
 
     if (IsMultiplayerPBEM != 0) {
         if (a3 == -1) {
             int idx = 1;
             do {
                 if (is_human(idx) && is_alive(idx)) {
-                    queue_message(MessageWinDeferredBaseMessages[idx], 0x10000000);
+                    StringList *queue = &MessageWinDeferredBaseMessages[idx];
+                    queue->pending_text_ = StringTemp;
+                    queue->field_20_ = 0;
+                    queue->field_24_ = 0;
+                    queue->add(0x10000000);
                 }
                 ++idx;
             } while (idx < 8);
@@ -1021,14 +1034,7 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
     const int total = popup.unit_ids_.num();
     StringTemp[0] = 0;
     popup.unit_ids_.seek_pos(-1);
-    for (int i = 0; i < total; i++) {
-        if (i != 0) {
-            space();
-        }
-        // As in POP2 (next_entry called out of line).
-        popup.unit_ids_.next_entry();
-        strcat(StringTemp, popup.unit_ids_.current_ ? popup.unit_ids_.current_entry()->text : 0);
-    }
+    history_text(&popup.unit_ids_, total);
 
     if (IsMultiplayerPBEM != 0) {
         if (recipient > 0) {

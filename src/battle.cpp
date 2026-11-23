@@ -66,7 +66,32 @@
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
+// WORKAROUND(decl): unit symbol-counter position for interceptor 0x00506650 (count canary, guide 2.5). After
+// header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block: every fe-exact marker exact at 3-40 and
+// 46-51 (interceptor 4 rows at 0-2 and 52-63; planet_busting 0x00500B60 5 rows at 41-45), so 21.
+// HEADER-PADS: function BattleTopPad
 
+void BattleTopPad0();
+void BattleTopPad1();
+void BattleTopPad2();
+void BattleTopPad3();
+void BattleTopPad4();
+void BattleTopPad5();
+void BattleTopPad6();
+void BattleTopPad7();
+void BattleTopPad8();
+void BattleTopPad9();
+void BattleTopPad10();
+void BattleTopPad11();
+void BattleTopPad12();
+void BattleTopPad13();
+void BattleTopPad14();
+void BattleTopPad15();
+void BattleTopPad16();
+void BattleTopPad17();
+void BattleTopPad18();
+void BattleTopPad19();
+void BattleTopPad20();
 
 /*
 Purpose: Calculate maximum range a faction's units can drop (air drops, Drop Pods).

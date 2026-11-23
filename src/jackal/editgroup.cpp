@@ -461,8 +461,9 @@ void EditGroup::on_redraw() {
 
         int row = 0;
         while (row < Dialog::row_count_) {
-            item_list_.next_entry();
-            char *const label = item_list_.current_ ? item_list_.current_entry()->text : 0;
+            StringList *const list = &item_list_;
+            list->next_entry();
+            char *const label = list->current_ ? list->current_entry()->text : 0;
             Buffer::write_l(label, &label_area);
 
             offset_rect(&label_area, 0, static_cast<int>(Dialog::field_68_));
