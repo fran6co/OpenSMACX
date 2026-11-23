@@ -363,30 +363,11 @@ int RadioButton::calculate_dimensions() {
     }
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        ClassList<StringStruct> &items = Dialog::item_list_;
-        if (items.head_ != 0) {
-            items.current_ = items.current_->next;
-            ++items.current_position_;
-            if (items.current_position_ == items.entry_count_) {
-                items.current_position_ = 0;
-            }
-        }
-        char *text;
-        if (items.current_ != 0) {
-            StringStruct *const payload = items.head_ != 0
-                ? items.current_->string_payload() : 0;
-            text = payload->text;
-        } else {
-            text = 0;
-        }
-        const int width = Buffer::text_width(text);
+        const int width = Buffer::text_width(Dialog::item_list_.next_text());
         if (width > max_text_width) {
             max_text_width = width;
         }
-        ClassList<StringStruct> &list = Dialog::item_list_;
-        StringStruct *const payload = list.head_ != 0
-            ? list.current_->string_payload() : 0;
-        payload->field_8_ = width / max_wrap_width + 1;
+        Dialog::item_list_.current_entry()->field_8_ = width / max_wrap_width + 1;
     }
     Dialog::field_64_ = Dialog::field_44_ + Dialog::field_34_ + max_text_width;
     Dialog::field_68_ = max(Dialog::field_68_, Buffer::text_height());
@@ -430,10 +411,7 @@ void RadioButton::draw_item(int position, int state) {
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
         ClassList<StringStruct> &items = Dialog::item_list_;
-        if (items.head_ != 0) {
-            items.current_ = items.current_->next;
-            if (++items.current_position_ == items.entry_count_) items.current_position_ = 0;
-        }
+        items.next_entry();
         if ((items.current_ != 0 &&
             static_cast<int>(items.current_entry()->field_8_) > 1) != 0) {
             extra_height += max(Dialog::field_68_,
@@ -532,18 +510,10 @@ void RadioButton::on_left_down(int x, int y) {
         }
         first = 0;
         ClassList<StringStruct> &items = Dialog::item_list_;
-        if (items.head_ != 0) {
-            LinkListEntry *const next = items.current_->next;
-            const int count = items.entry_count_;
-            items.current_ = next;
-            ++items.current_position_;
-            if (items.current_position_ == count) items.current_position_ = 0;
-        }
+        items.next_entry();
         int lines;
         if (items.current_ != 0) {
-            StringStruct *const payload = items.head_ != 0
-                ? items.current_->string_payload() : 0;
-            lines = static_cast<int>(payload->field_8_);
+            lines = static_cast<int>(items.current_entry()->field_8_);
         } else {
             lines = 0;
         }
@@ -745,18 +715,10 @@ void RadioButton::on_mouse_move(int x, int y) {
         }
         first = 0;
         ClassList<StringStruct> &items = Dialog::item_list_;
-        if (items.head_ != 0) {
-            LinkListEntry *const next = items.current_->next;
-            const int count = items.entry_count_;
-            items.current_ = next;
-            ++items.current_position_;
-            if (items.current_position_ == count) items.current_position_ = 0;
-        }
+        items.next_entry();
         int lines;
         if (items.current_ != 0) {
-            StringStruct *const payload = items.head_ != 0
-                ? items.current_->string_payload() : 0;
-            lines = static_cast<int>(payload->field_8_);
+            lines = static_cast<int>(items.current_entry()->field_8_);
         } else {
             lines = 0;
         }
@@ -881,4 +843,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42661 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42625 0x0060E4D0

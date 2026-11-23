@@ -310,7 +310,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62034 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61992 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -325,7 +325,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62038 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61996 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1155,7 +1155,7 @@ int __cdecl base_init(int faction_id, int x, int y) {
     Bases[base_id].governor = PlayersData[faction_id].base_governor_adv;
     Bases[base_id].minerals_accumulated = 0;
     Bases[base_id].nutrients_accumulated = 0;
-    Bases[base_id].nerve_staple_count = 0;
+    Bases[base_id].counters_[1] = 0;
     for (int slot = 0; slot < Base::AutoForwardSlotCount; slot++) {
         Bases[base_id].auto_forward_slots[slot] = -1;
     }
@@ -1182,12 +1182,12 @@ int __cdecl base_init(int faction_id, int x, int y) {
     for (int fac = 0; fac < 9; fac++) {
         Bases[base_id].facilities_built[fac] = 0;
     }
-    // BUG(original): nerve_staple_count is cleared a second time here.
-    // WORKAROUND(type): the image clears 0x124..0x133 with one fresh zero
+    // BUG(original): the nerve-staple count (counters_[1]) is cleared a
+    // second time here. The image clears 0x124..0x133 with one fresh zero
     // register in ascending order (0x004E4E20..0x004E4E3A), the unrolled form
-    // of a four-int array clear; base.h models these as four scalar fields.
+    // of this four-int array clear.
     for (int k = 0; k < 4; k++) {
-        (&Bases[base_id].random_event_turns)[k] = 0;
+        Bases[base_id].counters_[k] = 0;
     }
     if (PlayersData[faction_id].current_num_bases == 1) {
         set_fac(FAC_HEADQUARTERS, base_id, TRUE);
@@ -1272,10 +1272,10 @@ void __cdecl base_kill(int base_id) {
     int y = Bases[base_id].y;
     int faction_id = Bases[base_id].faction_id_current;
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)
-        && PlayersData[faction_id].corner_market_turn > GameDataStateStorage.fields_.turn_current_num_
-        && PlayersData[faction_id].corner_market_active) {
-        PlayersData[faction_id].corner_market_turn = 0;
-        PlayersData[faction_id].corner_market_active = 0;
+        && PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_
+        && PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE]) {
+        PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] = 0;
+        PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] = 0;
         if (faction_id == ConsoleGlobal.faction_id_) {
             popp(ScriptPopupFile, "CORNERFOILED", 0, "econwin_sm.pcx", 0);
         } else {
@@ -3322,11 +3322,11 @@ void __cdecl base_nutrient() {
     // Preserve native dword wrapping before the signed surplus branches:
     // MOVSX population_size/IMUL nutrient_req at 004E9C13/17, then SUB at 9C37.
     BaseCurrent->intake_2[RSC_NUTRIENTS] += BaseCurrentConvoyTo[RSC_NUTRIENTS];
-    BaseCurrent->nutrient_consumption = BaseCurrent->population_size * Rules.nutrient_req_citizen
+    BaseCurrent->consumption[RSC_NUTRIENTS] = BaseCurrent->population_size * Rules.nutrient_req_citizen
         + BaseCurrentConvoyFrom[RSC_NUTRIENTS];
-    BaseCurrent->nutrient_surplus = BaseCurrent->intake_2[RSC_NUTRIENTS]
-        - BaseCurrent->nutrient_consumption;
-    if (BaseCurrent->nutrient_surplus >= 0) {
+    BaseCurrent->surplus[RSC_NUTRIENTS] = BaseCurrent->intake_2[RSC_NUTRIENTS]
+        - BaseCurrent->consumption[RSC_NUTRIENTS];
+    if (BaseCurrent->surplus[RSC_NUTRIENTS] >= 0) {
         if (BaseCurrent->nutrients_accumulated < 0) {
             BaseCurrent->nutrients_accumulated = 0;
         }
@@ -3335,7 +3335,7 @@ void __cdecl base_nutrient() {
     }
     if (BaseUpkeepStage == 1) {
         PlayersData[faction_id].nutrient_surplus_total
-            += range(BaseCurrent->nutrient_surplus, 0, 99);
+            += range(BaseCurrent->surplus[RSC_NUTRIENTS], 0, 99);
     }
 }
 
@@ -3379,11 +3379,11 @@ void __cdecl base_minerals() {
         mineral_bonus++;
     }
     BaseCurrent->intake_2[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] * (mineral_bonus + 2)) / 2;
-    BaseCurrent->mineral_consumption = (BaseCurrentForcesMaintCost + (int)BaseCurrentConvoyFrom[RSC_MINERALS]);
-    BaseCurrent->mineral_surplus = (BaseCurrent->intake_2[RSC_MINERALS] - BaseCurrent->mineral_consumption);
-    BaseCurrent->mineral_inefficiency = 0; // ?
-    BaseCurrent->mineral_surplus = (BaseCurrent->mineral_surplus - BaseCurrent->mineral_inefficiency); // ?
-    BaseCurrent->mineral_surplus_final = BaseCurrent->mineral_surplus;
+    BaseCurrent->consumption[RSC_MINERALS] = (BaseCurrentForcesMaintCost + (int)BaseCurrentConvoyFrom[RSC_MINERALS]);
+    BaseCurrent->surplus[RSC_MINERALS] = (BaseCurrent->intake_2[RSC_MINERALS] - BaseCurrent->consumption[RSC_MINERALS]);
+    BaseCurrent->inefficiency[RSC_MINERALS] = 0; // ?
+    BaseCurrent->surplus[RSC_MINERALS] = (BaseCurrent->surplus[RSC_MINERALS] - BaseCurrent->inefficiency[RSC_MINERALS]); // ?
+    BaseCurrent->mineral_surplus_final = BaseCurrent->surplus[RSC_MINERALS];
     // Native SAR rounds negative values down, not toward zero like /8.
     BaseCurrent->eco_damage = BaseCurrent->eco_damage >> 3;
     int planet_eco_factor = (PlayersData[faction_id].planet_ecology + 16);
@@ -3454,8 +3454,8 @@ void __cdecl base_minerals() {
             || queue_id == -FAC_NESSUS_MINING_STATION || queue_id == -FAC_ORBITAL_POWER_TRANS
             || queue_id == -FAC_ORBITAL_DEFENSE_POD)) {
         BaseCurrent->intake_2[RSC_MINERALS] *= 2;
-        BaseCurrent->mineral_surplus = // doesn't update mineral_surplus_final?
-            BaseCurrent->intake_2[RSC_MINERALS] - BaseCurrent->mineral_consumption;
+        BaseCurrent->surplus[RSC_MINERALS] = // doesn't update mineral_surplus_final?
+            BaseCurrent->intake_2[RSC_MINERALS] - BaseCurrent->consumption[RSC_MINERALS];
     }
 }
 
@@ -3752,7 +3752,7 @@ void __cdecl base_psych() {
             BasePsychSuperDrones[0] = BaseCurrent->super_drone_total;
 
             // Stage 1: psych spending.
-            BaseCurrent->talent_total += BaseCurrent->psych_total / 2;
+            BaseCurrent->talent_total += BaseCurrent->energy_total_[1] / 2;
             BaseCurrent->drone_total = range(BaseCurrent->drone_total, 0,
                 BaseCurrent->population_size);
             BaseCurrent->talent_total = range(BaseCurrent->talent_total, 0,
@@ -4064,11 +4064,11 @@ void __cdecl base_energy() {
     // BUG(original): assigned only when the scan meets BaseCurrent.
     int base_index;
     BaseCurrent->intake_2[RSC_ENERGY] += BaseCurrentConvoyTo[RSC_ENERGY];
-    BaseCurrent->energy_consumption = BaseCurrentConvoyFrom[RSC_ENERGY];
-    BaseCurrent->energy_inefficiency =
-        black_market(BaseCurrent->intake_2[RSC_ENERGY] - BaseCurrent->energy_consumption);
-    BaseCurrent->energy_surplus = BaseCurrent->intake_2[RSC_ENERGY]
-        - BaseCurrent->energy_consumption - BaseCurrent->energy_inefficiency;
+    BaseCurrent->consumption[RSC_ENERGY] = BaseCurrentConvoyFrom[RSC_ENERGY];
+    BaseCurrent->inefficiency[RSC_ENERGY] =
+        black_market(BaseCurrent->intake_2[RSC_ENERGY] - BaseCurrent->consumption[RSC_ENERGY]);
+    BaseCurrent->surplus[RSC_ENERGY] = BaseCurrent->intake_2[RSC_ENERGY]
+        - BaseCurrent->consumption[RSC_ENERGY] - BaseCurrent->inefficiency[RSC_ENERGY];
 
     int rank = 0;
     for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
@@ -4147,29 +4147,29 @@ void __cdecl base_energy() {
         BaseCurrent->intake_2[RSC_ENERGY] += value;
     }
     if (BaseUpkeepStage == 1) {
-        PlayersData[faction].unk_13 += range(BaseCurrent->energy_surplus, 0, 99999);
+        PlayersData[faction].unk_13 += range(BaseCurrent->surplus[RSC_ENERGY], 0, 99999);
     }
-    BaseCurrent->energy_inefficiency =
-        black_market(BaseCurrent->intake_2[RSC_ENERGY] - BaseCurrent->energy_consumption);
-    BaseCurrent->energy_surplus = BaseCurrent->intake_2[RSC_ENERGY]
-        - BaseCurrent->energy_consumption - BaseCurrent->energy_inefficiency;
+    BaseCurrent->inefficiency[RSC_ENERGY] =
+        black_market(BaseCurrent->intake_2[RSC_ENERGY] - BaseCurrent->consumption[RSC_ENERGY]);
+    BaseCurrent->surplus[RSC_ENERGY] = BaseCurrent->intake_2[RSC_ENERGY]
+        - BaseCurrent->consumption[RSC_ENERGY] - BaseCurrent->inefficiency[RSC_ENERGY];
 
-    int energy = range(BaseCurrent->energy_surplus, 0, 9999);
-    BaseCurrent->psych_total =
+    int energy = range(BaseCurrent->surplus[RSC_ENERGY], 0, 9999);
+    BaseCurrent->energy_total_[1] =
         range((PlayersData[faction].se_alloc_psych * energy + 4) / 10, 0, energy);
-    BaseCurrent->economy_total = range(
+    BaseCurrent->energy_total_[0] = range(
         ((10 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych)
          * energy + 4) / 10,
-        0, energy - BaseCurrent->psych_total);
-    BaseCurrent->labs_total =
-        energy - BaseCurrent->psych_total - BaseCurrent->economy_total;
-    BaseCurrent->unk_10 = range(
+        0, energy - BaseCurrent->energy_total_[1]);
+    BaseCurrent->energy_total_[2] =
+        energy - BaseCurrent->energy_total_[1] - BaseCurrent->energy_total_[0];
+    BaseCurrent->energy_total_[3] = range(
         ((9 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych)
          * energy + 4) / 10,
-        0, energy - BaseCurrent->psych_total);
+        0, energy - BaseCurrent->energy_total_[1]);
 
-    // The original indexes Citizen[].bonus[] and
-    // Base::economy/psych/labs_total as three-element arrays.
+    // The original indexes Citizen[].bonus[] and Base::energy_total_[]
+    // together.
     for (int citizen = 0; citizen < BaseCurrent->specialist_total; citizen++) {
         int specialist = range(base_specialist_type(citizen), 0, 6);
         if (has_tech(Citizen[specialist].obsol_tech, faction)) {
@@ -4185,12 +4185,12 @@ void __cdecl base_energy() {
             }
         }
         for (int k = 0; k < 3; k++) {
-            (&BaseCurrent->economy_total)[k] += Citizen[specialist].bonus[k];
+            BaseCurrent->energy_total_[k] += Citizen[specialist].bonus[k];
         }
     }
-    BaseCurrent->labs_total += Players[faction].rule_research;
+    BaseCurrent->energy_total_[2] += Players[faction].rule_research;
     if (has_fac(FAC_BIOLOGY_LAB, BaseIDCurrentSelected, 0)) {
-        BaseCurrent->labs_total += 2;
+        BaseCurrent->energy_total_[2] += 2;
     }
 
     int labs_mult = 4;
@@ -4232,38 +4232,38 @@ void __cdecl base_energy() {
         economy_mult += 2;
         labs_mult += 2;
     }
-    BaseCurrent->psych_total = (BaseCurrent->psych_total * psych_mult + 3) / 4;
-    BaseCurrent->labs_total = (BaseCurrent->labs_total * labs_mult + 3) / 4;
+    BaseCurrent->energy_total_[1] = (BaseCurrent->energy_total_[1] * psych_mult + 3) / 4;
+    BaseCurrent->energy_total_[2] = (BaseCurrent->energy_total_[2] * labs_mult + 3) / 4;
     if (GameDataStateStorage.fields_.secret_project_[SP_SUPERCOLLIDER] == BaseIDCurrentSelected) {
-        BaseCurrent->labs_total *= 2;
+        BaseCurrent->energy_total_[2] *= 2;
     }
     if (GameDataStateStorage.fields_.secret_project_[SP_THEORY_OF_EVERYTHING] == BaseIDCurrentSelected) {
-        BaseCurrent->labs_total *= 2;
+        BaseCurrent->energy_total_[2] *= 2;
     }
-    BaseCurrent->economy_total = (BaseCurrent->economy_total * economy_mult + 3) / 4;
+    BaseCurrent->energy_total_[0] = (BaseCurrent->energy_total_[0] * economy_mult + 3) / 4;
     if (GameDataStateStorage.fields_.secret_project_[SP_SPACE_ELEVATOR] == BaseIDCurrentSelected) {
-        BaseCurrent->economy_total *= 2;
+        BaseCurrent->energy_total_[0] *= 2;
     }
     if (GameDataStateStorage.fields_.secret_project_[SP_LONGEVITY_VACCINE] == BaseIDCurrentSelected
         && PlayersData[faction].soc_category_pending.models_[SocialCategory::ECONOMICS] == 1) {
-        BaseCurrent->economy_total += BaseCurrent->economy_total / 2;
+        BaseCurrent->energy_total_[0] += BaseCurrent->energy_total_[0] / 2;
     }
-    BaseCurrent->unk_10 = (BaseCurrent->unk_10 * economy_mult + 3) / 4;
+    BaseCurrent->energy_total_[3] = (BaseCurrent->energy_total_[3] * economy_mult + 3) / 4;
 
     if (GameDataStateStorage.fields_.secret_project_[SP_NETWORK_BACKBONE] == BaseIDCurrentSelected) {
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (has_fac(FAC_NETWORK_NODE, i, 0)) {
-                BaseCurrent->labs_total++;
+                BaseCurrent->energy_total_[2]++;
             }
         }
         if (Players[faction].rule_flags & RFLAG_ALIEN) {
-            BaseCurrent->labs_total += value;
+            BaseCurrent->energy_total_[2] += value;
         }
         for (int partner = 0; partner < MaxPlayerNum - 1; partner++) {
             if (!PlayersData[faction].sanction_turns && !PlayersData[partner + 1].sanction_turns
                 && !(Players[faction].rule_flags & RFLAG_ALIEN)
                 && !(Players[partner + 1].rule_flags & RFLAG_ALIEN)) {
-                BaseCurrent->labs_total += BaseCommerceReceipts[partner];
+                BaseCurrent->energy_total_[2] += BaseCommerceReceipts[partner];
             }
         }
     }
@@ -4282,24 +4282,24 @@ void __cdecl base_energy() {
                    : 4 - range(efficiency, -4, 4)) * 2;
     if (imbalance && penalty) {
         if (labs_share > 10 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych) {
-            BaseCurrent->labs_total =
-                ((100 - range(penalty * imbalance, 0, 40)) * BaseCurrent->labs_total + 50) / 100;
-            BaseCurrent->economy_total =
-                ((100 - range(penalty * imbalance * 2, 0, 80)) * BaseCurrent->economy_total + 50) / 100;
+            BaseCurrent->energy_total_[2] =
+                ((100 - range(penalty * imbalance, 0, 40)) * BaseCurrent->energy_total_[2] + 50) / 100;
+            BaseCurrent->energy_total_[0] =
+                ((100 - range(penalty * imbalance * 2, 0, 80)) * BaseCurrent->energy_total_[0] + 50) / 100;
         } else {
-            BaseCurrent->labs_total =
-                ((100 - range(penalty * imbalance * 2, 0, 80)) * BaseCurrent->labs_total + 50) / 100;
-            BaseCurrent->economy_total =
-                ((100 - range(penalty * imbalance, 0, 40)) * BaseCurrent->economy_total + 50) / 100;
+            BaseCurrent->energy_total_[2] =
+                ((100 - range(penalty * imbalance * 2, 0, 80)) * BaseCurrent->energy_total_[2] + 50) / 100;
+            BaseCurrent->energy_total_[0] =
+                ((100 - range(penalty * imbalance, 0, 40)) * BaseCurrent->energy_total_[0] + 50) / 100;
         }
     }
     if (BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY
-        && BaseCurrent->mineral_surplus > 0
+        && BaseCurrent->surplus[RSC_MINERALS] > 0
         && BaseCurrent->production_id_last == -FAC_STOCKPILE_ENERGY) {
-        BaseCurrent->economy_total +=
+        BaseCurrent->energy_total_[0] +=
             has_project(SP_PLANETARY_ENERGY_GRID, BaseCurrent->faction_id_current)
-            ? ((BaseCurrent->mineral_surplus + 1) / 2 * 5 + 3) / 4
-            : (BaseCurrent->mineral_surplus + 1) / 2;
+            ? ((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2 * 5 + 3) / 4
+            : (BaseCurrent->surplus[RSC_MINERALS] + 1) / 2;
     }
     base_psych();
 }
@@ -4549,10 +4549,10 @@ void __cdecl base_terraform(int force_improve) {
     int energy_low = range(energy_need, 0, 2);
     int food_want = range(3 - energy_low - mineral_low, 0, 3);
     int food_need;
-    if (BaseCurrent->nutrient_surplus < food_want) {
+    if (BaseCurrent->surplus[RSC_NUTRIENTS] < food_want) {
         BaseCurrent->state |= BSTATE_UNK_4000;
         food_need = 1;
-        if (BaseCurrent->nutrient_surplus < 0) {
+        if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0) {
             food_need = 2;
         }
     } else {
@@ -5466,7 +5466,7 @@ int __cdecl base_growth() {
                 }
             }
         }
-        BaseCurrent->nutrients_accumulated = BaseCurrent->nutrient_surplus;
+        BaseCurrent->nutrients_accumulated = BaseCurrent->surplus[RSC_NUTRIENTS];
         draw_tile(x, y, 2);
         return 0;
     }
@@ -5475,7 +5475,7 @@ int __cdecl base_growth() {
         * (BaseCurrent->population_size + 1);
     if ((has_project(SP_CLONING_VATS, owner) || BaseCurrentGrowthRate >= 6)
         && Rules.nutrient_req_citizen != 0
-        && BaseCurrent->nutrient_surplus >= static_cast<int>(Rules.nutrient_req_citizen)
+        && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen)
         && !pop_goal_fac(BaseIDCurrentSelected)) {
         // Population boom.
         if (BaseCurrent->population_size < 127) {
@@ -5515,11 +5515,11 @@ int __cdecl base_growth() {
     }
 
     BaseCurrent->nutrients_accumulated =
-        BaseCurrent->nutrients_accumulated + BaseCurrent->nutrient_surplus;
+        BaseCurrent->nutrients_accumulated + BaseCurrent->surplus[RSC_NUTRIENTS];
     // Low-nutrient warning: starving within five turns.
-    if (BaseCurrent->nutrient_surplus < 0
-        && BaseCurrent->nutrients_accumulated - BaseCurrent->nutrient_surplus >= 0
-        && BaseCurrent->nutrients_accumulated + BaseCurrent->nutrient_surplus * 5 < 0
+    if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0
+        && BaseCurrent->nutrients_accumulated - BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
+        && BaseCurrent->nutrients_accumulated + BaseCurrent->surplus[RSC_NUTRIENTS] * 5 < 0
         && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
         int improvable = 0;  // unworked/fixable squares a former could farm
         int bad_farms = 0;   // BUG(original): counted but never read
@@ -6187,14 +6187,14 @@ void __cdecl base_production() {
     int faction_id = BaseCurrent->faction_id_current;
     BaseCurrent->state &= ~BSTATE_PRODUCTION_DONE;
     PlayersData[faction_id].unk_28 = max(PlayersData[faction_id].unk_28,
-        BaseCurrent->intake_2[RSC_MINERALS] + BaseCurrent->mineral_surplus * 2);
+        BaseCurrent->intake_2[RSC_MINERALS] + BaseCurrent->surplus[RSC_MINERALS] * 2);
     if (BaseCurrent->nutrients_accumulated < 0) {
         return;
     }
-    if (BaseCurrent->mineral_surplus >= 0
+    if (BaseCurrent->surplus[RSC_MINERALS] >= 0
         && BaseCurrent->queue_production_id[0] != -FAC_STOCKPILE_ENERGY
         && !(BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE)) {
-        BaseCurrent->minerals_accumulated += BaseCurrent->mineral_surplus;
+        BaseCurrent->minerals_accumulated += BaseCurrent->surplus[RSC_MINERALS];
     }
     if (!is_human(faction_id)
         || (BaseCurrent->governor & GOV_MANAGES_PRODUCTION
@@ -6247,10 +6247,10 @@ production_again:
             int pop_cost = cost_factor(BaseCurrent->faction_id_current, RSC_NUTRIENTS,
                                        BaseIDCurrentSelected)
                 * (BaseCurrent->population_size + 1);
-            if (BaseCurrent->nutrient_surplus > 0) {
+            if (BaseCurrent->surplus[RSC_NUTRIENTS] > 0) {
                 says("1");
                 parse_num(0, range((pop_cost - BaseCurrent->nutrients_accumulated)
-                                   / BaseCurrent->nutrient_surplus, 0, 9999));
+                                   / BaseCurrent->surplus[RSC_NUTRIENTS], 0, 9999));
             }
             int choice;
             if (Players[BaseCurrent->faction_id_current].rule_flags & RFLAG_ALIEN) {
@@ -6283,10 +6283,10 @@ production_again:
         }
         BaseCurrent->minerals_accumulated -= cost;
         if (BaseCurrent->minerals_accumulated
-                > min(Rules.retool_exemption, BaseCurrent->mineral_surplus)
+                > min(Rules.retool_exemption, BaseCurrent->surplus[RSC_MINERALS])
             && is_human(faction_id)) {
             BaseCurrent->minerals_accumulated =
-                max(0, min(Rules.retool_exemption, BaseCurrent->mineral_surplus));
+                max(0, min(Rules.retool_exemption, BaseCurrent->surplus[RSC_MINERALS]));
         }
         BaseCurrent->minerals_accumulated_2 = BaseCurrent->minerals_accumulated;
         int veh_id = BaseProductionUnitCreationDisabled ? -1
@@ -6563,7 +6563,7 @@ production_again:
                 if (Bases[i].queue_production_id[0]
                         != -(FacilitySPStart + SP_ASCENT_TO_TRANSCENDENCE)
                     || ascending(Bases[i].faction_id_current)) {
-                    if (Bases[i].mineral_surplus + Bases[i].minerals_accumulated
+                    if (Bases[i].surplus[RSC_MINERALS] + Bases[i].minerals_accumulated
                         >= cost_factor(Bases[i].faction_id_current, RSC_MINERALS, -1)
                             * Facility[facility_id].cost) {
                         return;
@@ -6579,10 +6579,10 @@ production_again:
     // ---- Completion ----
     BaseCurrent->minerals_accumulated -= cost;
     if (BaseCurrent->minerals_accumulated
-            > min(Rules.retool_exemption, BaseCurrent->mineral_surplus)
+            > min(Rules.retool_exemption, BaseCurrent->surplus[RSC_MINERALS])
         && is_human(faction_id)) {
         BaseCurrent->minerals_accumulated =
-            max(0, min(Rules.retool_exemption, BaseCurrent->mineral_surplus));
+            max(0, min(Rules.retool_exemption, BaseCurrent->surplus[RSC_MINERALS]));
     }
     BaseCurrent->minerals_accumulated_2 = BaseCurrent->minerals_accumulated;
     BaseCurrent->state |= BSTATE_PRODUCTION_DONE;
@@ -6986,13 +6986,13 @@ production_again:
             continue;
         }
         int best_base_id = -1;
-        int best_score = Bases[i].minerals_accumulated + Bases[i].mineral_surplus * 10;
+        int best_score = Bases[i].minerals_accumulated + Bases[i].surplus[RSC_MINERALS] * 10;
         for (int j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
             if (j != i && j != base_id_current
                 && Bases[j].faction_id_current == Bases[i].faction_id_current
                 && Bases[j].queue_production_id[0] != -facility_id
                 && Bases[j].queue_production_id[0] <= -FacilitySPStart) {
-                int score = Bases[j].minerals_accumulated + Bases[j].mineral_surplus * 10;
+                int score = Bases[j].minerals_accumulated + Bases[j].surplus[RSC_MINERALS] * 10;
                 if (score < best_score) {
                     best_score = score;
                     best_base_id = j;
@@ -7174,7 +7174,7 @@ void __cdecl base_hurry() {
         || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_1)) {
         return;
     }
-    if (BaseCurrent->mineral_surplus + BaseCurrent->minerals_accumulated
+    if (BaseCurrent->surplus[RSC_MINERALS] + BaseCurrent->minerals_accumulated
             < cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[facility_index].cost) {
         return;
     }
@@ -7275,7 +7275,7 @@ void __cdecl base_check_support() {
         return;
     }
     if (BaseCurrent->drone_total <= BaseCurrent->talent_total
-        && BaseCurrent->nutrient_surplus >= 0) {
+        && BaseCurrent->surplus[RSC_NUTRIENTS] >= 0) {
         return;
     }
     best_score = -1;
@@ -7345,7 +7345,7 @@ Status: Complete
 // The original captures faction before the deficit read and snapshots the scan count.
 void __cdecl base_energy_costs() {
     const uint32_t faction_id = BaseCurrent->faction_id_current;
-    if (BaseCurrent->energy_surplus >= 0) return;
+    if (BaseCurrent->surplus[RSC_ENERGY] >= 0) return;
     const int total = GameDataStateStorage.fields_.vehicle_current_count_;
     for (int i = 0; i < total; i++) {
         if (Vehs[i].faction_id == faction_id
@@ -7372,7 +7372,7 @@ void __cdecl base_research() {
     }
 
     const int faction_id = BaseCurrent->faction_id_current;
-    int points = BaseCurrent->labs_total;
+    int points = BaseCurrent->energy_total_[2];
     if (has_fac(FAC_PUNISHMENT_SPHERE, BaseIDCurrentSelected, 0)) {
         points /= 2;
     }
@@ -7793,8 +7793,8 @@ void __cdecl base_doctors() {
         && !pop_goal_fac(BaseIDCurrentSelected)
         && (((has_project(SP_CLONING_VATS, faction) || BaseCurrentGrowthRate >= 6)
              && Rules.nutrient_req_citizen != 0
-             && BaseCurrent->nutrient_surplus >= static_cast<int>(Rules.nutrient_req_citizen))
-            || BaseCurrent->nutrient_surplus + BaseCurrent->nutrients_accumulated
+             && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen))
+            || BaseCurrent->surplus[RSC_NUTRIENTS] + BaseCurrent->nutrients_accumulated
                    >= cost_factor(faction, 0, BaseIDCurrentSelected)
                           * (BaseCurrent->population_size + 1))) {
         riot_adjust = 1;
@@ -8365,7 +8365,7 @@ int __cdecl base_upkeep(int base_id) {
     BaseCurrent = base;
     base_compute(0);
     base_ecology();
-    PlayersData[faction_id].energy_reserves += BaseCurrent->economy_total;
+    PlayersData[faction_id].energy_reserves += BaseCurrent->energy_total_[0];
 
     // Actor and partner rule flags use distinct faction indexes.
     // A walked receipts pointer orders the loop's three pointer inductions.
@@ -8501,7 +8501,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65516 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65474 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

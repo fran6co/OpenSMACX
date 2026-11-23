@@ -209,7 +209,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
     if (!is_alive(faction_id)) {
         return 0;
     }
-    int total = PlayersData[faction_id].unk_101;
+    int total = PlayersData[faction_id].field_207C_[PD_UNK_101];
     // Objective units that have reached a base that qualifies.
     for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
         Veh *veh = &Vehs[veh_id];
@@ -692,7 +692,7 @@ void __cdecl rankings(int apply_ranks) {
             int revenge = PlayersData[target_id].diplo_treaties[faction_id] & DTREATY_WANT_REVENGE;
             int urge = (reputation(target_id, faction_id)
                 + (climactic_battle() ? 4 : 0)
-                + ((PlayersData[faction_id].flags_ext & PFLAGEXT_SHAMELESS_BETRAY_HUMANS) ? 4 : 0)
+                + ((PlayersData[faction_id].field_207C_[PD_FLAGS_EXT] & PFLAGEXT_SHAMELESS_BETRAY_HUMANS) ? 4 : 0)
                 + (revenge ? 4 : 0))
                 * weight;
             if ((int)rnd((vendetta_count - PlayersData[faction_id].ai_fight + 2) * 256, "RANKINGS") < urge) {
@@ -736,7 +736,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
     if (!total) total = &PlayersData[faction].unk_109;
     if (!items) items = PlayersData[faction].score_items_;
     *total = 0;
-    if (!recursive) PlayersData[faction].unk_107 = 0;
+    if (!recursive) PlayersData[faction].field_207C_[PD_UNK_107] = 0;
     for (int item = 0; item < 9; ++item) items[item] = 0;
 
     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
@@ -909,7 +909,7 @@ void __cdecl compute_score(int faction, int *total, int *items, int recursive) {
         }
     } else if (recursive) return;
     const int score = *total;
-    PlayersData[faction].unk_107 = score;
+    PlayersData[faction].field_207C_[PD_UNK_107] = score;
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !(GameDataStateStorage.fields_.game_state_ & 0x20))
-        PlayersData[faction].unk_107 = score * 2;
+        PlayersData[faction].field_207C_[PD_UNK_107] = score * 2;
 }

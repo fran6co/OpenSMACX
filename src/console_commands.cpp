@@ -3154,8 +3154,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64082 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64090 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64032 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64040 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3404,10 +3404,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64213 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64215 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64218 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64220 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64163 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64165 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64168 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64170 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -4445,14 +4445,14 @@ void Console::editor_personality() {
     popup_set_write_check_bit(7, PlayersData[faction].flags & 0x00400000u);
     popup_set_write_check_bit(8, PlayersData[faction].flags & 0x01000000u);
     popup_set_write_check_bit(9, PlayersData[faction].flags & 0x02000000u);
-    popup_set_write_check_bit(10, PlayersData[faction].flags_ext & 0x20u);
+    popup_set_write_check_bit(10, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x20u);
 
     if (x_pop_short("AIEDITOR", 0x41, nullptr) < 0) {
         return;
     }
 
     PlayersData[faction].flags &= ~0x03C00000u;
-    PlayersData[faction].flags_ext &= ~0x20u;
+    PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x20u;
     const char low = static_cast<char>(PopupWriteCheckState);
     PlayersData[faction].ai_growth = (low & 1) != 0;
     PlayersData[faction].ai_tech = ((low & 2) >> 1) != 0;
@@ -4470,7 +4470,7 @@ void Console::editor_personality() {
     if (accepted & 0x80u) PlayersData[faction].flags |= 0x00400000u;
     if (accepted & 0x100u) PlayersData[faction].flags |= 0x01000000u;
     if (accepted & 0x200u) PlayersData[faction].flags |= 0x02000000u;
-    if (accepted & 0x400u) PlayersData[faction].flags_ext |= 0x20u;
+    if (accepted & 0x400u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4500,12 +4500,12 @@ void Console::editor_strategy() {
     popup_set_write_check_bit(4, PlayersData[faction].flags & 0x40000000u);
     popup_set_write_check_bit(5, PlayersData[faction].flags & 0x20000000u);
     popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00200000u);
-    popup_set_write_check_bit(7, PlayersData[faction].flags_ext & 1u);
-    popup_set_write_check_bit(8, PlayersData[faction].flags_ext & 2u);
-    popup_set_write_check_bit(9, PlayersData[faction].flags_ext & 4u);
-    popup_set_write_check_bit(10, PlayersData[faction].flags_ext & 8u);
-    popup_set_write_check_bit(11, PlayersData[faction].flags_ext & 0x10u);
-    popup_set_write_check_bit(12, PlayersData[faction].flags_ext & 0x40u);
+    popup_set_write_check_bit(7, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 1u);
+    popup_set_write_check_bit(8, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 2u);
+    popup_set_write_check_bit(9, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 4u);
+    popup_set_write_check_bit(10, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 8u);
+    popup_set_write_check_bit(11, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x10u);
+    popup_set_write_check_bit(12, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x40u);
 
     const int result = x_pop_short("AIEDITOR2", 0x41, nullptr);
     if (result < 0) {
@@ -4513,7 +4513,7 @@ void Console::editor_strategy() {
     }
     const unsigned int accepted = PopupWriteCheckState;
     PlayersData[faction].flags &= ~0xFC200000u;
-    PlayersData[faction].flags_ext &= ~0x5Fu;
+    PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x5Fu;
     if (accepted & 1u) PlayersData[faction].flags |= 0x04000000u;
     if (accepted & 2u) PlayersData[faction].flags |= 0x08000000u;
     if (accepted & 4u) PlayersData[faction].flags |= 0x10000000u;
@@ -4521,12 +4521,12 @@ void Console::editor_strategy() {
     if (accepted & 0x10u) PlayersData[faction].flags |= 0x40000000u;
     if (accepted & 0x20u) PlayersData[faction].flags |= 0x20000000u;
     if (accepted & 0x40u) PlayersData[faction].flags |= 0x00200000u;
-    if (accepted & 0x80u) PlayersData[faction].flags_ext |= 1u;
-    if (accepted & 0x100u) PlayersData[faction].flags_ext |= 2u;
-    if (accepted & 0x200u) PlayersData[faction].flags_ext |= 4u;
-    if (accepted & 0x400u) PlayersData[faction].flags_ext |= 8u;
-    if (accepted & 0x800u) PlayersData[faction].flags_ext |= 0x10u;
-    if (accepted & 0x1000u) PlayersData[faction].flags_ext |= 0x40u;
+    if (accepted & 0x80u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1u;
+    if (accepted & 0x100u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2u;
+    if (accepted & 0x200u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4u;
+    if (accepted & 0x400u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8u;
+    if (accepted & 0x800u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10u;
+    if (accepted & 0x1000u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -6692,8 +6692,8 @@ void Console::corner_the_market() { // 0x004E2000
     // Unsigned sum straight into the call: the image adds into ECX.
     parse_num(1, game_year(GameDataStateStorage.fields_.turn_current_num_ + Rules.turns_corner_gbl_energy_mrkt));
 
-    if (PlayersData[faction_id].corner_market_turn > GameDataStateStorage.fields_.turn_current_num_) {
-        parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].corner_market_turn)));
+    if (PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
+        parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN])));
         NetMsgPrimary.pop("CORNERALREADY", 5000, 0, nullptr);
         goto shared_return;
     }
@@ -6711,17 +6711,17 @@ void Console::corner_the_market() { // 0x004E2000
         return;
     }
 
-    PlayersData[faction_id].corner_market_turn =
+    PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] =
         static_cast<int>(Rules.turns_corner_gbl_energy_mrkt) + GameDataStateStorage.fields_.turn_current_num_;
-    PlayersData[faction_id].corner_market_active = amount;
+    PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] = amount;
     PlayersData[faction_id].energy_reserves -= amount;
     synch_leader(faction_id);
-    message_data(0x244F, 0, faction_id, PlayersData[faction_id].corner_market_turn, amount, 0);
+    message_data(0x244F, 0, faction_id, PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN], amount, 0);
     diplo_unlock();
     ConsoleGlobal.update_data(0);
 
-    parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].corner_market_turn)));
-    parse_num(1, PlayersData[faction_id].corner_market_active);
+    parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN])));
+    parse_num(1, PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE]);
     popp(ScriptPopupFile, "CORNERING", 0, "econwin_sm.pcx", nullptr);
 shared_return:
     ;

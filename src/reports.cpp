@@ -1944,37 +1944,36 @@ void ReportWin::draw_labs() {
     rect1_.right = frame.right - frame.left;
     rect1_.bottom = energy_panel_rect_.bottom - y - 0x1E;
     if (!datalink) {
-        lab_center_y_ = (rect1_.bottom - field_59A4_) / 2 + y;
+        lab_y_[0] = (rect1_.bottom - field_59A4_) / 2 + y;
         // Store order in the image is center, lower, upper.
-        lab_three_child_lower_y_ = field_59A4_ + lab_center_y_ + 0x10;
-        lab_three_child_upper_y_ = lab_center_y_ - field_59A4_ - 0x10;
+        lab_y_[2] = field_59A4_ + lab_y_[0] + 0x10;
+        lab_y_[1] = lab_y_[0] - field_59A4_ - 0x10;
     } else {
         // Genuine original: the Datalink host shrinks the chart height by
         // 200 on non-800-wide screens only while placing the tiers, then
         // restores it.
         if (WinScreenWidth != 800) rect1_.bottom -= 200;
-        lab_center_y_ = (rect1_.bottom - field_59A4_) / 2 + y;
-        lab_three_child_lower_y_ = field_59A4_ + lab_center_y_ + 0x10;
-        lab_three_child_upper_y_ = lab_center_y_ - field_59A4_ - 0x10;
+        lab_y_[0] = (rect1_.bottom - field_59A4_) / 2 + y;
+        lab_y_[2] = field_59A4_ + lab_y_[0] + 0x10;
+        lab_y_[1] = lab_y_[0] - field_59A4_ - 0x10;
         if (WinScreenWidth != 800) rect1_.bottom += 200;
     }
     {
-        // 0x4995F4..0x499660. The x and four-child y columns are parallel
-        // members walked by one pointer; WORKAROUND(type): they are probably
-        // `int x[3]` at 0x594C and `int y[7]` at 0x5958 in the original.
+        // 0x4995F4..0x499660: the x and four-child y columns are walked by
+        // one pointer.
         for (int i = 0; i < 3; i++) {
-            (&lab_four_child_top_y_)[i] =
+            lab_y_[i + 3] =
                 (i - 1) * (field_59A4_ + 0x10)
                 - (field_59A4_ + 0x10) / 2
-                + lab_center_y_;
-            (&lab_prerequisite_x_)[i] = frame.left + 5
+                + lab_y_[0];
+            lab_x_[i] = frame.left + 5
                 + (rect1_.right - field_59A0_) * i / 2
                 - i * 5;
         }
     }
-    lab_center_x_ = field_A28_;
-    lab_four_child_bottom_y_ = (field_59A4_ + 0x10) * 2
-        - (field_59A4_ + 0x10) / 2 + lab_center_y_;
+    lab_x_[1] = field_A28_;
+    lab_y_[6] = (field_59A4_ + 0x10) * 2
+        - (field_59A4_ + 0x10) / 2 + lab_y_[0];
 
     {
         // 0x49968A..0x49970B: up to five children (two prerequisite slots
@@ -2003,14 +2002,14 @@ void ReportWin::draw_labs() {
         if (one_prereq) {
             if (ids[1] + 1 != 0) {
                 // 0x49972B..0x499862
-                labs_line(field_A28_, lab_center_y_, lab_prerequisite_x_,
-                          lab_center_y_, field_59A0_, field_59A4_, 0);
+                labs_line(field_A28_, lab_y_[0], lab_x_[0],
+                          lab_y_[0], field_59A0_, field_59A4_, 0);
                 StringTemp[0] = 0;
                 say_tech(StringTemp, ids[1], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[1];
-                button->init(StringTemp, 0x379, lab_prerequisite_x_,
-                             lab_center_y_, field_59A0_, field_59A4_, host, 0);
+                button->init(StringTemp, 0x379, lab_x_[0],
+                             lab_y_[0], field_59A0_, field_59A4_, host, 0);
                 button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
                 if (has_tech(ids[1], faction)) {
@@ -2020,21 +2019,21 @@ void ReportWin::draw_labs() {
                                           &InterfaceBoxStyles[28],
                                           &InterfaceBoxStyles[29]);
                 button->redraw();
-                set_rectangle_dimensions(&box, lab_prerequisite_x_ - 3,
-                                         lab_center_y_ - 3, field_59A0_ + 6,
+                set_rectangle_dimensions(&box, lab_x_[0] - 3,
+                                         lab_y_[0] - 3, field_59A0_ + 6,
                                          field_59A4_ + 6);
                 host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             }
         } else {
             // 0x499867..0x499ADD
-            labs_line(field_A28_, lab_center_y_, lab_prerequisite_x_,
-                      lab_upper_inner_y_, field_59A0_, field_59A4_, 0);
+            labs_line(field_A28_, lab_y_[0], lab_x_[0],
+                      lab_y_[4], field_59A0_, field_59A4_, 0);
             StringTemp[0] = 0;
             say_tech(StringTemp, ids[1], 0);
             CharUpperA(StringTemp);
             FlatButton *button = &flatButtons1_[1];
-            button->init(StringTemp, 0x379, lab_prerequisite_x_,
-                         lab_upper_inner_y_, field_59A0_, field_59A4_, host, 0);
+            button->init(StringTemp, 0x379, lab_x_[0],
+                         lab_y_[4], field_59A0_, field_59A4_, host, 0);
             button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
             button->redraw();
             if (has_tech(ids[1], faction)) {
@@ -2044,21 +2043,21 @@ void ReportWin::draw_labs() {
                                       &InterfaceBoxStyles[28],
                                       &InterfaceBoxStyles[29]);
             button->redraw();
-            set_rectangle_dimensions(&box, lab_prerequisite_x_ - 3,
-                                     lab_upper_inner_y_ - 3, field_59A0_ + 6,
+            set_rectangle_dimensions(&box, lab_x_[0] - 3,
+                                     lab_y_[4] - 3, field_59A0_ + 6,
                                      field_59A4_ + 6);
             host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
 
-            // Genuine original: the second line starts from lab_center_x_
+            // Genuine original: the second line starts from lab_x_[1]
             // (0x5950), the first from field_A28_; both hold the same value.
-            labs_line(lab_center_x_, lab_center_y_, lab_prerequisite_x_,
-                      lab_lower_inner_y_, field_59A0_, field_59A4_, 0);
+            labs_line(lab_x_[1], lab_y_[0], lab_x_[0],
+                      lab_y_[5], field_59A0_, field_59A4_, 0);
             StringTemp[0] = 0;
             say_tech(StringTemp, ids[2], 0);
             CharUpperA(StringTemp);
             button = &flatButtons1_[2];
-            button->init(StringTemp, 0x37A, lab_prerequisite_x_,
-                         lab_lower_inner_y_, field_59A0_, field_59A4_, host, 0);
+            button->init(StringTemp, 0x37A, lab_x_[0],
+                         lab_y_[5], field_59A0_, field_59A4_, host, 0);
             button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
             button->redraw();
             if (has_tech(ids[2], faction)) {
@@ -2068,8 +2067,8 @@ void ReportWin::draw_labs() {
                                       &InterfaceBoxStyles[28],
                                       &InterfaceBoxStyles[29]);
             button->redraw();
-            set_rectangle_dimensions(&box, lab_prerequisite_x_ - 3,
-                                     lab_lower_inner_y_ - 3, field_59A0_ + 6,
+            set_rectangle_dimensions(&box, lab_x_[0] - 3,
+                                     lab_y_[5] - 3, field_59A0_ + 6,
                                      field_59A4_ + 6);
             host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
         }
@@ -2079,15 +2078,15 @@ void ReportWin::draw_labs() {
         if (count == 1 || count == 4) {
             // 0x499AF6: rows y[count-1 .. 2*count-2] of the 0x5958 column.
             for (i = 0; i < count; i++) {
-                labs_line(lab_child_x_, (&lab_center_y_)[count - 1 + i],
-                          lab_center_x_, lab_center_y_, field_59A0_,
+                labs_line(lab_x_[2], lab_y_[count - 1 + i],
+                          lab_x_[1], lab_y_[0], field_59A0_,
                           field_59A4_, 0);
                 StringTemp[0] = 0;
                 say_tech(StringTemp, ids[3 + i], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[i + 3];
-                button->init(StringTemp, i + 0x37B, lab_child_x_,
-                             (&lab_center_y_)[count - 1 + i], field_59A0_,
+                button->init(StringTemp, i + 0x37B, lab_x_[2],
+                             lab_y_[count - 1 + i], field_59A0_,
                              field_59A4_, host, 0);
                 button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
@@ -2098,8 +2097,8 @@ void ReportWin::draw_labs() {
                                           &InterfaceBoxStyles[28],
                                           &InterfaceBoxStyles[29]);
                 button->redraw();
-                set_rectangle_dimensions(&box, lab_child_x_ - 3,
-                    (&lab_center_y_)[count - 1 + i] - 3, field_59A0_ + 6,
+                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                    lab_y_[count - 1 + i] - 3, field_59A0_ + 6,
                     field_59A4_ + 6);
                 host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             }
@@ -2109,9 +2108,9 @@ void ReportWin::draw_labs() {
             //   this + 8*(i-1)*(i-1) + 4*(0x1656 - (i == 0)),
             // i.e. index 2*(i-1)*(i-1) - (i == 0); the spelling is a guess.
             for (i = 0; i < 3; i++) {
-                labs_line(lab_child_x_,
-                          (&lab_center_y_)[(i - 1) * 2 * (i - 1) - (i == 0)],
-                          lab_center_x_, lab_center_y_, field_59A0_,
+                labs_line(lab_x_[2],
+                          lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)],
+                          lab_x_[1], lab_y_[0], field_59A0_,
                           field_59A4_, 0);
                 StringTemp[0] = 0;
                 say_tech(StringTemp, ids[3 + i], 0);
@@ -2119,8 +2118,8 @@ void ReportWin::draw_labs() {
                 FlatButton *button = &flatButtons1_[i + 3];
                 // Genuine original spelling: the id is formed as
                 // (i - 1) + 0x37C here (lea eax,[edx-1]; add eax,0x37C).
-                button->init(StringTemp, (i - 1) + 0x37C, lab_child_x_,
-                    (&lab_center_y_)[(i - 1) * 2 * (i - 1) - (i == 0)],
+                button->init(StringTemp, (i - 1) + 0x37C, lab_x_[2],
+                    lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)],
                     field_59A0_, field_59A4_, host, 0);
                 button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
@@ -2131,23 +2130,23 @@ void ReportWin::draw_labs() {
                                           &InterfaceBoxStyles[28],
                                           &InterfaceBoxStyles[29]);
                 button->redraw();
-                set_rectangle_dimensions(&box, lab_child_x_ - 3,
-                    (&lab_center_y_)[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
+                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                    lab_y_[(i - 1) * 2 * (i - 1) - (i == 0)] - 3,
                     field_59A0_ + 6, field_59A4_ + 6);
                 host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             }
         } else {
             // 0x499E5E: count 2 (or 0) uses y[4], y[5].
             for (i = 0; i < count; i++) {
-                labs_line(lab_child_x_, (&lab_upper_inner_y_)[i],
-                          lab_center_x_, lab_center_y_, field_59A0_,
+                labs_line(lab_x_[2], lab_y_[i + 4],
+                          lab_x_[1], lab_y_[0], field_59A0_,
                           field_59A4_, 0);
                 StringTemp[0] = 0;
                 say_tech(StringTemp, ids[3 + i], 0);
                 CharUpperA(StringTemp);
                 FlatButton *button = &flatButtons1_[i + 3];
-                button->init(StringTemp, i + 0x37B, lab_child_x_,
-                             (&lab_upper_inner_y_)[i], field_59A0_,
+                button->init(StringTemp, i + 0x37B, lab_x_[2],
+                             lab_y_[i + 4], field_59A0_,
                              field_59A4_, host, 0);
                 button->set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
@@ -2158,8 +2157,8 @@ void ReportWin::draw_labs() {
                                           &InterfaceBoxStyles[28],
                                           &InterfaceBoxStyles[29]);
                 button->redraw();
-                set_rectangle_dimensions(&box, lab_child_x_ - 3,
-                    (&lab_upper_inner_y_)[i] - 3, field_59A0_ + 6,
+                set_rectangle_dimensions(&box, lab_x_[2] - 3,
+                    lab_y_[i + 4] - 3, field_59A0_ + 6,
                     field_59A4_ + 6);
                 host->Buffer::box_sprite(&box, &InterfaceBoxStyles[3]);
             }
@@ -2589,15 +2588,15 @@ void ReportWin::on_button_passover(int button_id, int state) {
 
     int first_x, first_y, last_x, last_y;
     if (button_id < 3) {
-        first_x = (int)lab_center_x_;
-        first_y = (int)lab_center_y_;
+        first_x = (int)lab_x_[1];
+        first_y = (int)lab_y_[0];
         last_x = report_work_rect_.left;
         last_y = report_work_rect_.top;
     } else {
         first_x = report_work_rect_.left;
         first_y = report_work_rect_.top;
-        last_x = (int)lab_center_x_;
-        last_y = (int)lab_center_y_;
+        last_x = (int)lab_x_[1];
+        last_y = (int)lab_y_[0];
     }
 
     expand_rect(&report_work_rect_, 3, 3);
@@ -2638,7 +2637,7 @@ tech-tree arrow table.
              arrow = g_IFACE_TECH_TREE_ARROW_SPRITES[style_flag]
              style = style_select == 0 ? styles[3] : styles[5]
 
-The first branch (first_id == lab_center_x_) draws the tag-to-line
+The first branch (first_id == lab_x_[1]) draws the tag-to-line
 connector and returns; the three middle branches draw the line's right
 half for each matched lab pair member; the common tail draws the line box
 and the arrow head.
@@ -2673,18 +2672,18 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 8) host = this;
     const int half = line_height / 2;
     // The image keeps the row centre in the line-height parameter's slot.
-    line_height = static_cast<int>(lab_center_y_) + half;
+    line_height = static_cast<int>(lab_y_[0]) + half;
 
-    if (first_id == static_cast<int>(lab_center_x_)) {
+    if (first_id == static_cast<int>(lab_x_[1])) {
         // 0x49B49D. The midpoint reuses first_id: the image keeps it in that
         // parameter's slot in both halves (0x49B4BE, 0x49B735).
-        first_id = (static_cast<int>(lab_prerequisite_x_)
-            + static_cast<int>(lab_center_x_) + x_offset) / 2 - 2;
-        if (branch_id != static_cast<int>(lab_upper_inner_y_)
-            && branch_id != static_cast<int>(lab_lower_inner_y_)) {
+        first_id = (static_cast<int>(lab_x_[0])
+            + static_cast<int>(lab_x_[1]) + x_offset) / 2 - 2;
+        if (branch_id != static_cast<int>(lab_y_[4])
+            && branch_id != static_cast<int>(lab_y_[5])) {
             // 0x49B4D3
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_prerequisite_x_) + x_offset - 4, line_height,
+                static_cast<int>(lab_x_[0]) + x_offset - 4, line_height,
                 first_id + 7, line_height + 20);
             expand_rect(&report_work_rect_, -7, 0);
             report_work_rect_.bottom -= 7;
@@ -2701,10 +2700,10 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         } else {
             // 0x49B57C
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_prerequisite_x_) + x_offset + 3,
-                static_cast<int>(lab_upper_inner_y_) + half, first_id,
-                static_cast<int>(lab_lower_inner_y_) + half);
-            if (branch_id == static_cast<int>(lab_upper_inner_y_)) {
+                static_cast<int>(lab_x_[0]) + x_offset + 3,
+                static_cast<int>(lab_y_[4]) + half, first_id,
+                static_cast<int>(lab_y_[5]) + half);
+            if (branch_id == static_cast<int>(lab_y_[4])) {
                 report_work_rect_.bottom = line_height;
             } else {
                 report_work_rect_.top = line_height + 1;
@@ -2716,9 +2715,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // on_iface_button_clicked through unit coupling; the earlier
             // ternary stays.
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_prerequisite_x_) + x_offset - 4,
-                static_cast<int>(lab_upper_inner_y_) + half, first_id,
-                static_cast<int>(lab_lower_inner_y_) + half);
+                static_cast<int>(lab_x_[0]) + x_offset - 4,
+                static_cast<int>(lab_y_[4]) + half, first_id,
+                static_cast<int>(lab_y_[5]) + half);
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
             } else {
@@ -2729,7 +2728,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49B62F
         set_rect(&report_work_rect_,
             first_id - 7, line_height,
-            static_cast<int>(lab_center_x_) + 4, line_height + 20);
+            static_cast<int>(lab_x_[1]) + 4, line_height + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2743,27 +2742,27 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
         // 0x49B6C1
         g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                           static_cast<int>(lab_center_x_) - 10,
-                           static_cast<int>(lab_center_y_) + half - 6);
+                           static_cast<int>(lab_x_[1]) - 10,
+                           static_cast<int>(lab_y_[0]) + half - 6);
         return;
     }
 
     // 0x49B710
-    first_id = (field_59A8_ + static_cast<int>(lab_child_x_)
-        + static_cast<int>(lab_center_x_)) / 2 - 2;
-    if (second_id != static_cast<int>(lab_three_child_upper_y_)
-        && second_id != static_cast<int>(lab_three_child_lower_y_)) {
-        if (second_id != static_cast<int>(lab_four_child_top_y_)
-            && second_id != static_cast<int>(lab_four_child_bottom_y_)) {
-            if (second_id != static_cast<int>(lab_upper_inner_y_)
-                && second_id != static_cast<int>(lab_lower_inner_y_)) {
+    first_id = (field_59A8_ + static_cast<int>(lab_x_[2])
+        + static_cast<int>(lab_x_[1])) / 2 - 2;
+    if (second_id != static_cast<int>(lab_y_[1])
+        && second_id != static_cast<int>(lab_y_[2])) {
+        if (second_id != static_cast<int>(lab_y_[3])
+            && second_id != static_cast<int>(lab_y_[6])) {
+            if (second_id != static_cast<int>(lab_y_[4])
+                && second_id != static_cast<int>(lab_y_[5])) {
                 // 0x49B77A: the arrow is drawn before the line.
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_child_x_) - 10,
+                                   static_cast<int>(lab_x_[2]) - 10,
                                    line_height - 6);
                 set_rect(&report_work_rect_,
                     first_id - 7, line_height,
-                    static_cast<int>(lab_child_x_) + 4, line_height + 20);
+                    static_cast<int>(lab_x_[2]) + 4, line_height + 20);
                 expand_rect(&report_work_rect_, -7, 0);
                 report_work_rect_.bottom -= 7;
                 host->Buffer::set_clip(&report_work_rect_);
@@ -2773,70 +2772,70 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 // 0x49B836
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_upper_inner_y_) + half, static_cast<int>(lab_child_x_) - 3,
-                    static_cast<int>(lab_lower_inner_y_) + half);
-                if (second_id == static_cast<int>(lab_upper_inner_y_)) {
+                    static_cast<int>(lab_y_[4]) + half, static_cast<int>(lab_x_[2]) - 3,
+                    static_cast<int>(lab_y_[5]) + half);
+                if (second_id == static_cast<int>(lab_y_[4])) {
                     report_work_rect_.bottom = line_height;
                     g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                                       static_cast<int>(lab_child_x_) - 10,
-                                       static_cast<int>(lab_upper_inner_y_) + half - 6);
+                                       static_cast<int>(lab_x_[2]) - 10,
+                                       static_cast<int>(lab_y_[4]) + half - 6);
                 } else {
                     report_work_rect_.top = line_height + 1;
                     g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                                       static_cast<int>(lab_child_x_) - 10,
-                                       static_cast<int>(lab_lower_inner_y_) + half - 7);
+                                       static_cast<int>(lab_x_[2]) - 10,
+                                       static_cast<int>(lab_y_[5]) + half - 7);
                 }
                 host->Buffer::set_clip(&report_work_rect_);
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_upper_inner_y_) + half, static_cast<int>(lab_child_x_) + 4,
-                    static_cast<int>(lab_lower_inner_y_) + half);
+                    static_cast<int>(lab_y_[4]) + half, static_cast<int>(lab_x_[2]) + 4,
+                    static_cast<int>(lab_y_[5]) + half);
             }
         } else {
             // 0x49B95C
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_four_child_top_y_) + half, static_cast<int>(lab_child_x_) - 3,
-                static_cast<int>(lab_four_child_bottom_y_) + half);
-            if (second_id == static_cast<int>(lab_four_child_top_y_)) {
+                static_cast<int>(lab_y_[3]) + half, static_cast<int>(lab_x_[2]) - 3,
+                static_cast<int>(lab_y_[6]) + half);
+            if (second_id == static_cast<int>(lab_y_[3])) {
                 report_work_rect_.bottom = line_height;
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_child_x_) - 10,
-                                   static_cast<int>(lab_four_child_top_y_) + half - 6);
+                                   static_cast<int>(lab_x_[2]) - 10,
+                                   static_cast<int>(lab_y_[3]) + half - 6);
             } else {
                 report_work_rect_.top = line_height + 1;
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                                   static_cast<int>(lab_child_x_) - 10,
-                                   static_cast<int>(lab_four_child_bottom_y_) + half - 7);
+                                   static_cast<int>(lab_x_[2]) - 10,
+                                   static_cast<int>(lab_y_[6]) + half - 7);
             }
             host->Buffer::set_clip(&report_work_rect_);
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_four_child_top_y_) + half, static_cast<int>(lab_child_x_) + 4,
-                static_cast<int>(lab_four_child_bottom_y_) + half);
+                static_cast<int>(lab_y_[3]) + half, static_cast<int>(lab_x_[2]) + 4,
+                static_cast<int>(lab_y_[6]) + half);
         }
     } else {
         // 0x49BA82
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_three_child_upper_y_) + half, static_cast<int>(lab_child_x_) - 3,
-            static_cast<int>(lab_three_child_lower_y_) + half);
-        if (second_id == static_cast<int>(lab_three_child_upper_y_)) {
+            static_cast<int>(lab_y_[1]) + half, static_cast<int>(lab_x_[2]) - 3,
+            static_cast<int>(lab_y_[2]) + half);
+        if (second_id == static_cast<int>(lab_y_[1])) {
             report_work_rect_.bottom = line_height;
             g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                               static_cast<int>(lab_child_x_) - 10,
-                               static_cast<int>(lab_three_child_upper_y_) + half - 6);
+                               static_cast<int>(lab_x_[2]) - 10,
+                               static_cast<int>(lab_y_[1]) + half - 6);
         } else {
             report_work_rect_.top = line_height + 1;
             g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
-                               static_cast<int>(lab_child_x_) - 10,
-                               static_cast<int>(lab_three_child_lower_y_) + half - 7);
+                               static_cast<int>(lab_x_[2]) - 10,
+                               static_cast<int>(lab_y_[2]) + half - 7);
         }
         host->Buffer::set_clip(&report_work_rect_);
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_three_child_upper_y_) + half, static_cast<int>(lab_child_x_) + 4,
-            static_cast<int>(lab_three_child_lower_y_) + half);
+            static_cast<int>(lab_y_[1]) + half, static_cast<int>(lab_x_[2]) + 4,
+            static_cast<int>(lab_y_[2]) + half);
     }
     // 0x49BBA9
     if (style_select) {
@@ -2846,7 +2845,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     }
     host->Buffer::restore_clip();
     // 0x49BBCF
-    report_work_rect_.left = field_59A8_ + static_cast<int>(lab_center_x_) - 4;
+    report_work_rect_.left = field_59A8_ + static_cast<int>(lab_x_[1]) - 4;
     report_work_rect_.top = line_height;
     if (style_select) {
         report_work_rect_.right = first_id + 7;
@@ -3613,7 +3612,7 @@ void ReportWin::draw_ops() {
             space();
             // 0x0049E26D/0x0049E2F2 read Base+0xD4 (mineral_surplus), not
             // mineral_surplus_final (+0x98).
-            if (BaseCurrent->mineral_surplus <= 0) {
+            if (BaseCurrent->surplus[RSC_MINERALS] <= 0) {
                 strcat(StringTemp, label_get(0x10C / 4));
             } else {
                 strcat(StringTemp, label_get(0xC4 / 4));
@@ -3622,8 +3621,8 @@ void ReportWin::draw_ops() {
                 if (cost > BaseCurrent->minerals_accumulated) {
                     cost -= BaseCurrent->minerals_accumulated;
                     say_num(
-                        range((BaseCurrent->mineral_surplus + cost - 1)
-                            / range(BaseCurrent->mineral_surplus, 1, 99999), 0, 999999));
+                        range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
+                            / range(BaseCurrent->surplus[RSC_MINERALS], 1, 99999), 0, 999999));
                 } else {
                     say_num(0);
                 }
@@ -4582,7 +4581,7 @@ void ReportWin::draw_score() {
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
     if (PlayersData[faction].unk_109 < 0) strcat(StringTemp, "- ");
-    say_num(abs(PlayersData[faction].unk_107));
+    say_num(abs(PlayersData[faction].field_207C_[PD_UNK_107]));
     strcat(StringTemp, "}");
     Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
     rect1_.top += field_E268_;
@@ -5943,11 +5942,11 @@ void ReportIF::on_iface_selected(int item, int) {
                 // Original loads are D4/D0/100/108/104, not the seed's
                 // half-sized Ghidra offsets 6A/68/80/84/82.
                 switch (item) {
-                case 1: value = BaseCurrent->mineral_surplus; break;
-                case 2: value = BaseCurrent->nutrient_surplus; break;
-                case 3: value = BaseCurrent->economy_total; break;
-                case 4: value = BaseCurrent->labs_total; break;
-                case 5: value = BaseCurrent->psych_total; break;
+                case 1: value = BaseCurrent->surplus[RSC_MINERALS]; break;
+                case 2: value = BaseCurrent->surplus[RSC_NUTRIENTS]; break;
+                case 3: value = BaseCurrent->energy_total_[0]; break;
+                case 4: value = BaseCurrent->energy_total_[2]; break;
+                case 5: value = BaseCurrent->energy_total_[1]; break;
                 case 6: value = BaseCurrent->population_size; break;
                 case 7: {
                     int vehicle = veh_at(BaseCurrent->x, BaseCurrent->y);
@@ -6022,9 +6021,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63439 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63454 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63465 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63389 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63404 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63415 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6276,27 +6275,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63580 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63592 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63595 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63604 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63605 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63608 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63636 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63637 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63638 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63641 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63642 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63643 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63646 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63647 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63648 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63651 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63652 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63653 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63531 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63532 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63554 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63555 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63558 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63587 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63591 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63596 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63597 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63598 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63601 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63602 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63603 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -6371,13 +6370,13 @@ void ReportIF::draw_labs() {
                 say_base(StringTemp, base);
                 strcat(StringTemp, "|");
                 strcat(StringTemp, "+");
-                _itoa(Bases[base].labs_total, lab_text, 10);
+                _itoa(Bases[base].energy_total_[2], lab_text, 10);
                 strcat(StringTemp, lab_text);
                 space();
                 paren_on();
                 int scaled = (range(PlayersData[report_faction_id_].soc_effect_pending
                                         .values_[SocialEffect::RESEARCH], -5, 5) + 10)
-                             * Bases[base].labs_total * 10;
+                             * Bases[base].energy_total_[2] * 10;
                 _itoa(scaled / 100, whole_text, 10);
                 strcat(StringTemp, whole_text);
                 if (scaled % 100) {
@@ -6688,15 +6687,15 @@ void ReportIF::draw_energy() {
             say_base(StringTemp, base);
             strcat(StringTemp, "|");
             strcat(StringTemp, "+");
-            _itoa(Bases[base].economy_total, text_c, 10);
+            _itoa(Bases[base].energy_total_[0], text_c, 10);
             strcat(StringTemp, text_c);
             strcat(StringTemp, "/");
             strcat(StringTemp, "-");
             _itoa(EnergyBaseMaintenance[base], text_b, 10);
             strcat(StringTemp, text_b);
             strcat(StringTemp, " = ");
-            if (Bases[base].economy_total >= EnergyBaseMaintenance[base]) strcat(StringTemp, "+");
-            _itoa(Bases[base].economy_total - EnergyBaseMaintenance[base], text_a, 10);
+            if (Bases[base].energy_total_[0] >= EnergyBaseMaintenance[base]) strcat(StringTemp, "+");
+            _itoa(Bases[base].energy_total_[0] - EnergyBaseMaintenance[base], text_a, 10);
             strcat(StringTemp, text_a);
             strcat(StringTemp, label_get(0x17B));
             bases->item(StringTemp, base + 0x400);
@@ -6901,8 +6900,8 @@ void ReportIF::draw_ops() {
                 if (Bases[base].faction_id_current == report_faction_id_) {
                     set_base(base);
                     base_compute(0);
-                    if (BaseCurrent->mineral_surplus > best || winner + 1 == 0) {
-                        best = BaseCurrent->mineral_surplus;
+                    if (BaseCurrent->surplus[RSC_MINERALS] > best || winner + 1 == 0) {
+                        best = BaseCurrent->surplus[RSC_MINERALS];
                         winner = base;
                     }
                 }
@@ -6922,8 +6921,8 @@ void ReportIF::draw_ops() {
                 if (Bases[base].faction_id_current == report_faction_id_) {
                     set_base(base);
                     base_compute(0);
-                    if (BaseCurrent->nutrient_surplus > best || winner + 1 == 0) {
-                        best = BaseCurrent->nutrient_surplus;
+                    if (BaseCurrent->surplus[RSC_NUTRIENTS] > best || winner + 1 == 0) {
+                        best = BaseCurrent->surplus[RSC_NUTRIENTS];
                         winner = base;
                     }
                 }
@@ -6942,8 +6941,8 @@ void ReportIF::draw_ops() {
                 if (Bases[base].faction_id_current == report_faction_id_) {
                     set_base(base);
                     base_compute(0);
-                    if (BaseCurrent->economy_total > best || winner + 1 == 0) {
-                        best = BaseCurrent->economy_total;
+                    if (BaseCurrent->energy_total_[0] > best || winner + 1 == 0) {
+                        best = BaseCurrent->energy_total_[0];
                         winner = base;
                     }
                 }
@@ -6962,8 +6961,8 @@ void ReportIF::draw_ops() {
                 if (Bases[base].faction_id_current == report_faction_id_) {
                     set_base(base);
                     base_compute(0);
-                    if (BaseCurrent->labs_total > best || winner + 1 == 0) {
-                        best = BaseCurrent->labs_total;
+                    if (BaseCurrent->energy_total_[2] > best || winner + 1 == 0) {
+                        best = BaseCurrent->energy_total_[2];
                         winner = base;
                     }
                 }
@@ -6982,8 +6981,8 @@ void ReportIF::draw_ops() {
                 if (Bases[base].faction_id_current == report_faction_id_) {
                     set_base(base);
                     base_compute(0);
-                    if (BaseCurrent->psych_total > best || winner + 1 == 0) {
-                        best = BaseCurrent->psych_total;
+                    if (BaseCurrent->energy_total_[1] > best || winner + 1 == 0) {
+                        best = BaseCurrent->energy_total_[1];
                         winner = base;
                     }
                 }

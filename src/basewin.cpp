@@ -134,8 +134,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62313 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62314 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62263 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62264 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -983,12 +983,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62787 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62737 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62791 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62741 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1016,12 +1016,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62802 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62752 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62806 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62756 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1032,7 +1032,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62814 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62764 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1780,7 +1780,7 @@ void BaseWin::draw_production(int update_mode) {
     // The gross cost reuses text_y's variable (image [ebp-0x20]: packrev).
     text_y = item_cost * factor;
     if (text_y != 0) {
-        const int mineral_surplus = BaseCurrent->mineral_surplus;
+        const int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
         int max_cell_index;
         int progress_boundary;
         if (text_y < current_minerals) {
@@ -1884,7 +1884,7 @@ void BaseWin::draw_production(int update_mode) {
             MainInterfaceGlobal.write_cent_l(&detail_font, StringTemp, &content);
         } else {
             StringTemp[0] = 0;
-            if (BaseCurrent->mineral_surplus > 0) {
+            if (BaseCurrent->surplus[RSC_MINERALS] > 0) {
                 strcat(StringTemp, label_get(49));
                 CharUpperA(StringTemp);
                 // ": " then the join space - two spaces (0x0040EF26).
@@ -1892,8 +1892,8 @@ void BaseWin::draw_production(int update_mode) {
                 space();
                 if (text_y > current_minerals) {
                     const int remaining = text_y - current_minerals;
-                    say_num(range((BaseCurrent->mineral_surplus + remaining - 1)
-                                    / range(BaseCurrent->mineral_surplus, 1, 0x1869F),
+                    say_num(range((BaseCurrent->surplus[RSC_MINERALS] + remaining - 1)
+                                    / range(BaseCurrent->surplus[RSC_MINERALS], 1, 0x1869F),
                                 0, 0xF423F));
                 } else {
                     say_num(0);
@@ -2541,7 +2541,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     int growth_cost = cost_factor(BaseCurrent->faction_id_current, 0,
                                   BaseIDCurrentSelected);
     int total = (BaseCurrent->population_size + 1) * growth_cost;
-    int surplus = BaseCurrent->nutrient_surplus;
+    int surplus = BaseCurrent->surplus[RSC_NUTRIENTS];
     int width = rect.right - rect.left;
     int columns;
     if (growth_cost * 2 < width) {
@@ -2619,20 +2619,20 @@ void BaseWin::draw_nutrients(int update_mode) {
     int turns;
     if (remaining <= 0) {
         turns = 1;
-    } else if (BaseCurrent->nutrient_surplus > 0) {
-        turns = (BaseCurrent->nutrient_surplus + remaining - 1)
-                / BaseCurrent->nutrient_surplus + 1;
-    } else if (BaseCurrent->nutrient_surplus < 0) {
-        const int deficit = -BaseCurrent->nutrient_surplus;
+    } else if (BaseCurrent->surplus[RSC_NUTRIENTS] > 0) {
+        turns = (BaseCurrent->surplus[RSC_NUTRIENTS] + remaining - 1)
+                / BaseCurrent->surplus[RSC_NUTRIENTS] + 1;
+    } else if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0) {
+        const int deficit = -BaseCurrent->surplus[RSC_NUTRIENTS];
         turns = (deficit + nutrients - 1) / deficit + 1;
     } else {
         // Bug-for-bug: a stalled base reports the update-mode argument.
         turns = update_mode;
     }
     StringTemp[0] = 0;
-    strcat(StringTemp, label_get(BaseCurrent->nutrient_surplus < 0 ? 51 : 47));
-    if (BaseCurrent->nutrient_surplus <= 0 && remaining > 0) {
-        if (BaseCurrent->nutrient_surplus == 0) {
+    strcat(StringTemp, label_get(BaseCurrent->surplus[RSC_NUTRIENTS] < 0 ? 51 : 47));
+    if (BaseCurrent->surplus[RSC_NUTRIENTS] <= 0 && remaining > 0) {
+        if (BaseCurrent->surplus[RSC_NUTRIENTS] == 0) {
             say_colon();
             strcat(StringTemp, "-");
             strcat(StringTemp, label_get(50));
@@ -2746,15 +2746,15 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     int labs_pct = PlayersData[faction].se_alloc_labs;
     int psych_pct = PlayersData[faction].se_alloc_psych;
     int econ_pct = 10 - psych_pct - labs_pct;
-    int energy = range(BaseCurrent->energy_surplus, 0, 9999);
+    int energy = range(BaseCurrent->surplus[RSC_ENERGY], 0, 9999);
     int psych = range((PlayersData[faction].se_alloc_psych * energy + 4) / 10, 0, energy);
     int econ = range(((10 - psych_pct - labs_pct) * energy + 4) / 10, 0, energy - psych);
     int labs = energy - econ - psych;
-    int econ_total = BaseCurrent->economy_total;
+    int econ_total = BaseCurrent->energy_total_[0];
     int econ_extra = econ_total - econ;
-    int labs_total = BaseCurrent->labs_total;
+    int labs_total = BaseCurrent->energy_total_[2];
     int labs_extra = labs_total - labs;
-    int psych_total = BaseCurrent->psych_total;
+    int psych_total = BaseCurrent->energy_total_[1];
     int psych_extra = psych_total - psych;
 
     // EBP-1C: title box, then each row's caption/value cell.
@@ -2820,7 +2820,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
     StringTemp[0] = 0;
     _itoa(econ_extra, number, 10);
     strcat(StringTemp, number);
-    if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->mineral_surplus > 0) {
+    if (BaseCurrent->queue_production_id[0] == -69 && BaseCurrent->surplus[RSC_MINERALS] > 0) {
         strcat(StringTemp, "*");
     }
     Buffer::write_right_l(StringTemp, &text);
@@ -3024,16 +3024,16 @@ void BaseWin::draw_expenses(int update_mode) {
     Buffer::box_sprite(&box, &InterfaceBoxStyles[0]);
     box = production_outer_rect_;
 
-    energy_ineff = BaseCurrent->energy_inefficiency;
-    energy_cost = BaseCurrent->energy_consumption + energy_ineff;
-    energy = BaseCurrent->energy_surplus;
+    energy_ineff = BaseCurrent->inefficiency[RSC_ENERGY];
+    energy_cost = BaseCurrent->consumption[RSC_ENERGY] + energy_ineff;
+    energy = BaseCurrent->surplus[RSC_ENERGY];
     // Mac order (2000-05-03): the nutrient cost pair is read before the surplus.
-    nutrient_cons = BaseCurrent->nutrient_consumption;
-    count = nutrient_cons + BaseCurrent->nutrient_inefficiency;
-    nutrient = BaseCurrent->nutrient_surplus;
-    mineral_cons = BaseCurrent->mineral_consumption;
-    mineral_cost = BaseCurrent->mineral_inefficiency + mineral_cons;
-    mineral = BaseCurrent->mineral_surplus;
+    nutrient_cons = BaseCurrent->consumption[RSC_NUTRIENTS];
+    count = nutrient_cons + BaseCurrent->inefficiency[RSC_NUTRIENTS];
+    nutrient = BaseCurrent->surplus[RSC_NUTRIENTS];
+    mineral_cons = BaseCurrent->consumption[RSC_MINERALS];
+    mineral_cost = BaseCurrent->inefficiency[RSC_MINERALS] + mineral_cons;
+    mineral = BaseCurrent->surplus[RSC_MINERALS];
 
     total = max(EXPENSE_ABS(energy) + energy_cost,
                max(EXPENSE_ABS(mineral) + mineral_cost, EXPENSE_ABS(nutrient) + count));
@@ -4887,7 +4887,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64364 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64314 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -5042,14 +5042,14 @@ void BaseWin::zoom(int base_id, int wait) {
         TutorialWindow.base_rect(&rect8_, &x, &y);
         TutorialWindow.tut_win(MapWinTable[0], "DRONERIOTS", x, y, nullptr, 0x100,
                                -1, -1);
-    } else if (BaseCurrent->nutrient_surplus < 0 && tut_check2(0x20) != 0
+    } else if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0 && tut_check2(0x20) != 0
         && BaseCurrent->specialist_total != 0
         && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
         parse_says(0, BaseCurrent->name_string, -1, -1);
         TutorialWindow.do_base(&rect1_, "LOWNUTRIENT", 0);
     } else {
         const int8_t population_size = BaseCurrent->population_size;
-        const int mineral_surplus = BaseCurrent->mineral_surplus;
+        const int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
         bool tutorial_popup_opened = false;
         if (mineral_surplus < (population_size + 1) / 2
             && BaseCurrentForcesMaintCost >= 1
@@ -5060,7 +5060,7 @@ void BaseWin::zoom(int base_id, int wait) {
             tutorial_popup_opened = true;
         }
 
-        if (!tutorial_popup_opened && BaseCurrent->mineral_surplus <= 1) {
+        if (!tutorial_popup_opened && BaseCurrent->surplus[RSC_MINERALS] <= 1) {
             const int8_t population = BaseCurrent->population_size;
             if (BaseCurrentForcesMaintCost
                     < population / 2
@@ -5077,7 +5077,7 @@ void BaseWin::zoom(int base_id, int wait) {
         }
 
         if (!tutorial_popup_opened
-            && BaseCurrent->energy_inefficiency > BaseCurrent->energy_surplus
+            && BaseCurrent->inefficiency[RSC_ENERGY] > BaseCurrent->surplus[RSC_ENERGY]
             && (BaseCurrent->governor & 0x80000000u) == 0) {
             bool has_headquarters = false;
             for (int index = 0;

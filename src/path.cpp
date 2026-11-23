@@ -1589,7 +1589,7 @@ BOOL Path::sensors(int faction_id, int *x_sensor, int *y_sensor) {
                 continue;
             }
             if (!((map_loc(x, y)->val3 & ~0x3F) > TERRAIN_BIT_ROLLING
-                || climate_at(x, y) == RAINFALL_ARID
+                || !climate_at(x, y)
                 || ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF))) {
                 continue;
             }

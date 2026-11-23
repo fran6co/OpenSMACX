@@ -706,13 +706,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59929 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59887 0x004050A0
     if (_stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59931 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59930 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59889 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59888 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -757,7 +757,7 @@ int Popup::on_link_clicked(int id, char *link) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59942 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59900 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -765,8 +765,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59949 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59948 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59907 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59906 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -780,8 +780,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59964 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59963 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59922 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59921 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -893,28 +893,7 @@ int Popup::on_exec() {
             space();
         }
 
-        LinkListEntry *const head = unit_ids_.head_;
-        if (head != 0) {
-            unit_ids_.current_ = unit_ids_.current_->next;
-            const int next = unit_ids_.current_position_ + 1;
-            unit_ids_.current_position_ = next;
-            if (next == unit_ids_.entry_count_) {
-                unit_ids_.current_position_ = 0;
-            }
-        }
-
-        LinkListEntry *const entry = unit_ids_.current_;
-        const char *msg;
-        if (entry != 0) {
-            // A cursor without a list head reads the text of a null
-            // payload (address 4), as the original does.
-            StringStruct *const payload =
-                head != 0 ? entry->string_payload() : 0;
-            msg = payload->text;
-        } else {
-            msg = 0;
-        }
-        strcat(StringTemp, msg);
+        strcat(StringTemp, unit_ids_.next_text());
     }
 
     switch (code) {

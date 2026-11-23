@@ -490,32 +490,32 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61785 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61743 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     _itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61788 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61746 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61790 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61748 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61792 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61750 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61795 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61753 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61798 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61756 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -548,29 +548,29 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61806 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61764 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61809 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61767 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61811 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61769 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61813 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61771 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61815 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61773 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     _itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61818 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61776 0x0057D7D0
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
@@ -856,8 +856,8 @@ Status: MISMATCH.
 // band and may be its own unit; no layout evidence settles it.
 #pragma auto_inline(off)
 void __cdecl proto_bung_put(int faction_id, int proto_id) {
-    const int slot = PlayersData[faction_id].prototype_history_cursor;
-    PlayersData[faction_id].prototype_history_cursor = (slot + 1) % 64;
+    const int slot = PlayersData[faction_id].field_207C_[PD_PROTOTYPE_HISTORY_CURSOR];
+    PlayersData[faction_id].field_207C_[PD_PROTOTYPE_HISTORY_CURSOR] = (slot + 1) % 64;
     BungList[faction_id][slot].ability_flags = VehPrototypes[proto_id].ability_flags;
     BungList[faction_id][slot].chassis_id = VehPrototypes[proto_id].chassis_id;
     BungList[faction_id][slot].weapon_id = VehPrototypes[proto_id].weapon_id;
@@ -2516,9 +2516,9 @@ void __cdecl consider_designs(int faction_id) {
         }
         weapon = weapon_budget(faction_id, weapon_cost, 0);
         if (!is_human(faction_id)
-            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_105 * 2
+            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_105] * 2
             && PlayersData[faction_id].unk_66 > 1
-            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_106) {
+            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_106]) {
             add_abil(&ability, ABL_AAA, faction_id);
         }
         if (GameDataStateStorage.fields_.council_resolution_count_[8]
@@ -2732,8 +2732,8 @@ void __cdecl consider_designs(int faction_id) {
     chassis = pick_chassis(faction_id, TRIAD_SEA, 0);
     if (chassis >= 0) {
         ability = 0;
-        if (PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_106
-            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_105
+        if (PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_106]
+            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_105]
             && !is_human(faction_id)) {
             add_abil(&ability, ABL_AAA, faction_id);
         }
@@ -2820,8 +2820,8 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
         weapon = weapon_budget(faction_id, -7, 0);
-        if (PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_106
-            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].unk_105) {
+        if (PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_106]
+            && PlayersData[faction_id].unk_66 > PlayersData[faction_id].field_207C_[PD_UNK_105]) {
             armor = armor_budget(faction_id, 99);
         }
         propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 7, 0);

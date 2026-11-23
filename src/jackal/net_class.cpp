@@ -81,10 +81,6 @@
 // ORIGINAL: 0x00630C30 sub_630c30 0x00630C30-0x00630C7C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00630c30.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "SDK session descriptor fields populate ledger borrowed fields and call401D80; synchronous borrow target."}
 // symbol    ?enumerate_session_callback@@YGHPBUDPSESSIONDESC2@@PAKKPAX@Z
-// WORKAROUND(decl): ClassList<JackalVoiceRx>::add 0x00633180 stores its
-// JackalVoiceRx element in the ring node; this unit sees the payloads'
-// direct HeapNew derivation, as stringstruct.cpp does.
-#define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 #include "stdafx.h"
 #include <process.h>
 #include <mmsystem.h>
@@ -236,10 +232,9 @@ static const GUID KeptServiceProviderGuid = {
 // protocol and callback definitions in this recovered TU omit the frame. The
 // local settings reproduce that distinction without asserting original TU
 // boundaries; each empty-option restore returns to command-line optimization.
-// The explicit specialization in net_class.h (`inline`, expanded by
-// Net::close 0x0062E010 and the receiver's generated destructors);
-// alphanet.cpp's instantiation emits the out-of-line copy.
-// body src/jackal/net_class.h
+// The template's body in stringstruct.h; alphanet.cpp's instantiation
+// emits the out-of-line copy.
+// body      src/jackal/stringstruct.h
 
 
 // The hooks are ClassList<T>'s defaults (stringstruct.h); the node
@@ -1014,7 +1009,7 @@ int Net::join_service(ServiceStruct *service) {
     if (memcmp(provider, &KeptServiceProviderGuid, 0x10) == 0) {
         // The internet service: hand off to the Zone launcher. SW_SHOW, and
         // anything under a successful-process answer reports "failed".
-// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54520 0x0062E2A0
+// RECOVERY_LITERAL: v1 0x00697578 0x00697585 $SG54483 0x0062E2A0
         unsigned int started = WinExec("mplaynow.exe", SW_SHOW);
         return started < 0x15 ? 1 : 0x16;
     }
@@ -3007,9 +3002,7 @@ int Net::choose_service() {
                 providers.next_entry();
                 char *name;
                 if (providers.current_ != 0) {
-                    ServiceStruct *payload = providers.head_ != 0
-                        ? static_cast<ServiceStruct *>(providers.current_->payload)
-                        : static_cast<ServiceStruct *>(0);
+                    ServiceStruct *payload = providers.current_entry();
                     // Preserve the original null+4 fault if current_ is live
                     // while head_ is null; do not turn it into a safe row.
                     name = payload->name_;
@@ -3024,9 +3017,7 @@ int Net::choose_service() {
                 result = 1;
             } else {
                 providers.seek_pos(selected); // original ignores failure
-                ServiceStruct *service = providers.head_ != 0
-                    ? static_cast<ServiceStruct *>(providers.current_->payload)
-                    : static_cast<ServiceStruct *>(0);
+                ServiceStruct *service = providers.current_entry();
                 result = join_service(service);
             }
         }
@@ -3125,7 +3116,7 @@ list:
     if (selected_row == -1) goto fail;
     if (popup->input_poll_state() != 1) {
       sessions.seek_pos(selected_row);  // original ignores failure
-      session = sessions.head_ != 0 ? (SessionStruct *)(sessions.current_->payload) : 0;
+      session = sessions.current_entry();
       goto join;
     }
   }
@@ -3373,47 +3364,47 @@ void Net::close_game() {
 // these parse_says token literals; its common popup binds jackal/DPLAYERROR.
 // Each target/selector pair belongs to the indicated guarded dispatch.
 // These are source interpretations; code spans and historical claims stay intact.
-// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55642 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55648 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55654 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55660 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55666 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55672 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55678 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55684 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55690 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55696 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55699 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55705 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55711 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55714 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55720 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55726 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55732 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55735 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55741 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55747 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55753 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55759 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55765 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55771 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55777 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55780 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55786 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55792 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55795 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55801 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55807 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55813 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55819 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55825 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55831 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55837 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55843 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55849 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55855 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55858 0x00631BA0
-// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55859 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B34 0x00697B4D $SG55600 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B50 0x00697B63 $SG55606 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B64 0x00697B78 $SG55612 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B78 0x00697B8D $SG55618 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697B90 0x00697BA4 $SG55624 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BA4 0x00697BBA $SG55630 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BBC 0x00697BD3 $SG55636 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BD4 0x00697BEC $SG55642 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697BEC 0x00697C06 $SG55648 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C08 0x00697C18 $SG55654 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C18 0x00697C26 $SG55657 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C28 0x00697C3B $SG55663 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C3C 0x00697C50 $SG55669 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C50 0x00697C63 $SG55672 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C64 0x00697C78 $SG55678 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C78 0x00697C85 $SG55684 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C88 0x00697C9B $SG55690 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697C9C 0x00697CAB $SG55693 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CAC 0x00697CBD $SG55699 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CC0 0x00697CD8 $SG55705 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CD8 0x00697CE8 $SG55711 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CE8 0x00697CF9 $SG55717 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697CFC 0x00697D0D $SG55723 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D10 0x00697D1E $SG55729 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D20 0x00697D32 $SG55735 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D34 0x00697D46 $SG55738 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D48 0x00697D53 $SG55744 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D54 0x00697D65 $SG55750 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D68 0x00697D7A $SG55753 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D7C 0x00697D95 $SG55759 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697D98 0x00697DA9 $SG55765 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DAC 0x00697DBE $SG55771 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DC0 0x00697DD5 $SG55777 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DD8 0x00697DF0 $SG55783 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697DF0 0x00697E04 $SG55789 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E04 0x00697E1B $SG55795 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E1C 0x00697E34 $SG55801 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E34 0x00697E4D $SG55807 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E50 0x00697E61 $SG55813 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E64 0x00697E6F $SG55816 0x00631BA0
+// RECOVERY_LITERAL: v1 0x00697E70 0x00697E77 $SG55817 0x00631BA0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631EDC 0x00631EF0 0x00631C51
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00631BA0 0x00631EF0 0x00631F0A 0x00631C4B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00631BA0 0x00631F0C 0x00631F34 0x00631CB4
@@ -3709,15 +3700,15 @@ void Net::set_polling(int flag) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00632350 0x00632728 0x00632738 0x00632528
 // Net::drop_player's popup script literals: the two-host ask, the tolerance
 // menu (twice) and the client/host captions, each bound at its image operand.
-// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55939 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55940 0x00632350
-// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55952 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55953 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55959 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55960 0x00632350
-// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55962 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55973 0x00632350
-// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55974 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E78 0x00697E8A $SG55897 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E8C 0x00697E93 $SG55898 0x00632350
+// RECOVERY_LITERAL: v1 0x00697E94 0x00697EA8 $SG55910 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EA8 0x00697EAF $SG55911 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EB0 0x00697EC3 $SG55917 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EC4 0x00697ED5 $SG55918 0x00632350
+// RECOVERY_LITERAL: v1 0x00697ED8 0x00697EDF $SG55920 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EE0 0x00697EF4 $SG55931 0x00632350
+// RECOVERY_LITERAL: v1 0x00697EF4 0x00697EFB $SG55932 0x00632350
 /*
 Purpose: Cut one player out of the session by id, or everyone when the caller
          hands 0xFFFFFFFF. The interactive half (reason 0) asks first: the
@@ -4047,13 +4038,7 @@ int Net::sub_632cc0(char *text, int id, int flag) {
     ClassList<JackalVoiceRx> &receivers = jackal_voice_rx_;
     receivers.add(static_cast<int>(players_[index].field_0_));
 
-    JackalVoiceRx *voice;
-    if (receivers.head_ != 0) {
-        voice = (JackalVoiceRx *)receivers.current_->payload;
-    } else {
-        voice = 0;
-    }
-    return voice->init(0x1000, 0, 0);
+    return receivers.current_entry()->init(0x1000, 0, 0);
 }
 
 /*

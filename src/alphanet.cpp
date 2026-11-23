@@ -29,13 +29,6 @@
 // ORIGINAL: 0x004E31E0 ?setup@AlphaNet@@QAEHH@Z 0x004E31E0-0x004E32BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e31e0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Existing actual LobbyAppGuid689218 and provider selection/setup state."}
 // symbol    ?setup@AlphaNet@@QAEHH@Z
-// The payloads derive HeapNew directly here, as in stringstruct.cpp and
-// net_class.cpp (the image's form; ListPayloadBase is the stand-in). With
-// the stand-in, pick_service's two `(ServiceStruct *)current_->payload`
-// reads are class-hierarchy downcasts whose extra front-end nodes enlarge
-// its /Ob2 budget: ~ServiceList then expands at the popup-failure return
-// (0x004E279F calls 0x004E3730). From a void * payload they do not.
-#define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 #include "stdafx.h"
 #include "alphanet.h"
 #include "spritebox.h"
@@ -302,7 +295,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
                 providers.next_entry();
                 char *name;
                 if (providers.current_ != 0) {
-                    ServiceStruct *payload = providers.head_ != 0 ? static_cast<ServiceStruct *>(providers.current_->payload) : 0;
+                    ServiceStruct *payload = providers.current_entry();
                     // Original inconsistent-list path dereferences null+4 here.
                     name = payload->name_;
                 } else {
@@ -318,7 +311,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
                 if (allow_pbem != 0) *allow_pbem = 1;
             } else {
                 providers.seek_pos(selected); // original ignores failure
-                ServiceStruct *payload = providers.head_ != 0 ? static_cast<ServiceStruct *>(providers.current_->payload) : 0;
+                ServiceStruct *payload = providers.current_entry();
                 result = join_service(payload);
             }
         }
@@ -354,8 +347,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56892 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56893 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56863 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56864 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -470,7 +463,7 @@ ServiceList::~ServiceList() {
 
 
 // ClassList<JackalVoiceRx>'s out-of-line remove_all (0x00538EC0), which
-// ~AlphaNet and ~NetDaemon call (daemon.cpp sees only the declaration),
+// ~AlphaNet and ~NetDaemon call,
 // and the receiver list's generated destructors (0x004E3660, 0x004E3900)
 // come from this unit's instantiation, as the other ClassList<T> members do
 // from stringstruct.cpp and alphanet_records.cpp.

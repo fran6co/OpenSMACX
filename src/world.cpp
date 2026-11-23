@@ -904,7 +904,7 @@ void __cdecl world_analysis() {
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, ++flag_tile) {
             int region = region_at(x, y);
-            if (alt_at(x, y) >= ALT_SHORE_LINE && climate_at(x, y) != RAINFALL_ARID
+            if (alt_at(x, y) >= ALT_SHORE_LINE && climate_at(x, y)
                 && (map_loc(x, y)->val3 >> 6) < 2
                 && (!(bit_at(x, y) & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF)) {
                 Continents[region].open_terrain++;
@@ -1290,7 +1290,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58377 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58335 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -1314,7 +1314,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58386 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58344 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }
@@ -1621,7 +1621,7 @@ void __cdecl world_monsoon(int x, int y) {
                 return;
             }
         } while (is_ocean(x, y) || !is_coast(x, y, true) || land_count < 40
-            || climate_at(x, y) <= RAINFALL_MOIST || near_landmark(x, y));
+            || climate_at(x, y) <= 1 || near_landmark(x, y));
         if (loc_attempts >= 1000) { // redundant check? would have already returned, remove?
             return;
         }
@@ -1824,7 +1824,7 @@ void __cdecl world_dune(int x, int y) {
             if (++loc_attempts >= 1000) {
                 return;
             }
-        } while (is_ocean(x, y) || climate_at(x, y) != RAINFALL_ARID || near_landmark(x, y));
+        } while (is_ocean(x, y) || climate_at(x, y) || near_landmark(x, y));
         if (loc_attempts >= 1000) { // redundant check? would have already returned, remove?
             return;
         }
@@ -2759,7 +2759,7 @@ void __cdecl world_rocky() {
             if ((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                 || ((flags & 0x80000004) == 4 && !(rand() % 2))) {
                 bit_set(x, y, 0x10000, true);
-            } else if ((map_loc(x, y)->climate & ~0x1F) > 0x80 || climate_at(x, y) > RAINFALL_MOIST) {
+            } else if ((map_loc(x, y)->climate & ~0x1F) > 0x80 || climate_at(x, y) > 1) {
                 bit_set(x, y, 0x20000, true);
             }
         }
@@ -3588,7 +3588,7 @@ void __cdecl world_rainfall() {
                     int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
                     int y_radius = y + VehMoveDeltaY[i];
                     if (on_map(x_radius, y_radius) && !is_ocean(x_radius, y_radius)
-                        && climate_at(x_radius, y_radius) == RAINFALL_RAINY) {
+                        && climate_at(x_radius, y_radius) == 2) {
                         climate_set(x, y, 1);
                         break;
                     }

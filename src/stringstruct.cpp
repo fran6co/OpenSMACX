@@ -1,6 +1,3 @@
-// WORKAROUND(decl): only this unit sees the payloads' direct
-// HeapNew derivation (stringstruct.h explains the gate).
-#define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey

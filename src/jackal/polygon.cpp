@@ -18,26 +18,27 @@ union PolygonRowPosition {
     uintptr_t address;
 };
 
-// The flat edge record has nine signed DWORDs, in this order. The two
+// The flat edge record has nine signed DWORDs, in this order. The name is
+// the Mac witness's (setup_edge_poly__FP12EdgeScanPolyi). The two
 // directions walk the circular vertex list from its first minimum Y.
-struct FlatPolygonEdge {
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge direction 0x0 0x00626470
+struct EdgeScanPoly {
+    // RECOVERY_MEMBER: v1 EdgeScanPoly direction 0x0 0x00626470
     int direction;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge remaining_rows 0x4 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly remaining_rows 0x4 0x00626470
     int remaining_rows;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge next_vertex 0x8 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly next_vertex 0x8 0x00626470
     int next_vertex;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge x 0xC 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly x 0xC 0x00626470
     int x;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge x_step 0x10 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly x_step 0x10 0x00626470
     int x_step;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge x_direction 0x14 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly x_direction 0x14 0x00626470
     int x_direction;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge error 0x18 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly error 0x18 0x00626470
     int error;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge remainder 0x1C 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly remainder 0x1C 0x00626470
     int remainder;
-    // RECOVERY_MEMBER: v1 FlatPolygonEdge height 0x20 0x00626470
+    // RECOVERY_MEMBER: v1 EdgeScanPoly height 0x20 0x00626470
     int height;
 };
 
@@ -87,8 +88,8 @@ static unsigned short PolygonLightStep;
 
 // ORIGINAL: 0x00626470 sub_626470 0x00626470-0x00626540 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626470..62653F reads two stack arguments, wraps by9BC038, skips horizontal edges and initializes direction-dependent quotient/remainder stepping."], "reason": "The original cdecl edge initializer takes a pointer to nine signed DWORDs and a vertex index, traversing the shared vertex array toward the maximum-y vertex."}
-// symbol    ?setup_flat_polygon_edge@@YAHPAUFlatPolygonEdge@@H@Z
-int __cdecl setup_flat_polygon_edge(FlatPolygonEdge *edge, int vertex) {
+// symbol    ?setup_edge_poly@@YAHPAUEdgeScanPoly@@H@Z
+int __cdecl setup_edge_poly(EdgeScanPoly *edge, int vertex) {
     int next;
     for (;;) {
         if (vertex == PolygonBottomVertex) {
@@ -129,10 +130,10 @@ int __cdecl setup_flat_polygon_edge(FlatPolygonEdge *edge, int vertex) {
 
 // ORIGINAL: 0x00626540 sub_626540 0x00626540-0x00626597 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626547 decrements rows at+4;626552 calls626470 with next vertex at+8;626561..62658D advance x and strictly-positive error. Its historical seed claim remains a restoration obligation."], "reason": "The original cdecl advance function consumes the same nine-field edge and normalizes setup success to a boolean at segment transitions."}
-// symbol    ?advance_flat_polygon_edge@@YAHPAUFlatPolygonEdge@@@Z
-int __cdecl advance_flat_polygon_edge(FlatPolygonEdge *edge) {
+// symbol    ?advance_flat_polygon_edge@@YAHPAUEdgeScanPoly@@@Z
+int __cdecl advance_flat_polygon_edge(EdgeScanPoly *edge) {
     if (--edge->remaining_rows == 0) {
-        return setup_flat_polygon_edge(edge, edge->next_vertex) != 0;
+        return setup_edge_poly(edge, edge->next_vertex) != 0;
     }
     edge->x += edge->x_step;
     edge->error += edge->remainder;
@@ -145,9 +146,10 @@ int __cdecl advance_flat_polygon_edge(FlatPolygonEdge *edge) {
 
 // ORIGINAL: 0x006265A0 ?scan_out_line_poly@@YAIHH@Z 0x006265A0-0x00626613 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["6265A0..626613 loads9BC008 and uses the shared row, pitch and clip scalars. The original entry produces no consistent return value; the C++ writer is void."], "reason": "The standalone solid span writer clips two x endpoints against the shared polygon state and writes the low color byte through the acquired pixels."}
-// symbol    ?draw_solid_polygon_span@@YAXHH@Z
+// symbol    ?scan_out_line_poly@@YAIHH@Z
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, mov ah/[edi],ah fill.
-MEASURED inline void __cdecl draw_solid_polygon_span(int left, int right) {
+// Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly__Fii); EAX is left as is.
+MEASURED inline unsigned int __cdecl scan_out_line_poly(int left, int right) {
     __asm {
         push edi
         mov ebx, right
@@ -230,26 +232,26 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                     }
                 }
                 if (minimum_y < maximum_y) {
-                    FlatPolygonEdge backward;
-                    FlatPolygonEdge forward;
+                    EdgeScanPoly backward;
+                    EdgeScanPoly forward;
                     PolygonY.coordinate = minimum_y;
                     backward.direction = -1;
-                    if (setup_flat_polygon_edge(&backward, minimum_vertex)) {
+                    if (setup_edge_poly(&backward, minimum_vertex)) {
                         forward.direction = 1;
-                        if (setup_flat_polygon_edge(&forward, minimum_vertex)
+                        if (setup_edge_poly(&forward, minimum_vertex)
                             && PolygonY.coordinate < PolygonClipBottom.coordinate) {
                             do {
                                 if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
                                     if (backward.x < forward.x) {
-                                        draw_solid_polygon_span(backward.x, forward.x);
+                                        scan_out_line_poly(backward.x, forward.x);
                                     } else {
-                                        draw_solid_polygon_span(forward.x, backward.x);
+                                        scan_out_line_poly(forward.x, backward.x);
                                     }
                                 }
                                 // Edge advance is open-coded: the image tests the
                                 // raw setup result, without advance's normalization.
                                 if (--backward.remaining_rows == 0) {
-                                    if (!setup_flat_polygon_edge(&backward, backward.next_vertex)) {
+                                    if (!setup_edge_poly(&backward, backward.next_vertex)) {
                                         break;
                                     }
                                 } else {
@@ -261,7 +263,7 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                                     }
                                 }
                                 if (--forward.remaining_rows == 0) {
-                                    if (!setup_flat_polygon_edge(&forward, forward.next_vertex)) {
+                                    if (!setup_edge_poly(&forward, forward.next_vertex)) {
                                         break;
                                     }
                                 } else {
@@ -558,9 +560,10 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
 
 // ORIGINAL: 0x00626D90 ?scan_out_line_poly_dest@@YAIHH@Z 0x00626D90-0x00626E0B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626D90..626E0B reads9BC030 and indexes it sequentially with each destination byte. There is no meaningful return value or copied lookup table."], "reason": "The standalone destination span writer clips endpoints against the same polygon state and performs live unsigned-byte lookup-table writes."}
-// symbol    ?draw_remapped_polygon_span@@YAXHH@Z
+// symbol    ?scan_out_line_poly_dest@@YAIHH@Z
 // Hand-written assembly: explicit push edi/pop edi pair, one-operand imul, byte remap loop.
-MEASURED inline void __cdecl draw_remapped_polygon_span(int left, int right) {
+// Returns unsigned int per the ORIGINAL symbol (Mac scan_out_line_poly_dest__Fii); EAX is left as is.
+MEASURED inline unsigned int __cdecl scan_out_line_poly_dest(int left, int right) {
     __asm {
         push edi
         mov ebx, right
@@ -641,26 +644,26 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                     }
                 }
                 if (minimum_y < maximum_y) {
-                    FlatPolygonEdge backward;
-                    FlatPolygonEdge forward;
+                    EdgeScanPoly backward;
+                    EdgeScanPoly forward;
                     PolygonY.coordinate = minimum_y;
                     backward.direction = -1;
-                    if (setup_flat_polygon_edge(&backward, minimum_vertex)) {
+                    if (setup_edge_poly(&backward, minimum_vertex)) {
                         forward.direction = 1;
-                        if (setup_flat_polygon_edge(&forward, minimum_vertex)
+                        if (setup_edge_poly(&forward, minimum_vertex)
                             && PolygonY.coordinate < PolygonClipBottom.coordinate) {
                             do {
                                 if (PolygonY.coordinate >= PolygonClipTop.coordinate) {
                                     if (backward.x < forward.x) {
-                                        draw_remapped_polygon_span(backward.x, forward.x);
+                                        scan_out_line_poly_dest(backward.x, forward.x);
                                     } else {
-                                        draw_remapped_polygon_span(forward.x, backward.x);
+                                        scan_out_line_poly_dest(forward.x, backward.x);
                                     }
                                 }
                                 // Edge advance is open-coded: the image tests the
                                 // raw setup result, without advance's normalization.
                                 if (--backward.remaining_rows == 0) {
-                                    if (!setup_flat_polygon_edge(&backward, backward.next_vertex)) {
+                                    if (!setup_edge_poly(&backward, backward.next_vertex)) {
                                         break;
                                     }
                                 } else {
@@ -672,7 +675,7 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                                     }
                                 }
                                 if (--forward.remaining_rows == 0) {
-                                    if (!setup_flat_polygon_edge(&forward, forward.next_vertex)) {
+                                    if (!setup_edge_poly(&forward, forward.next_vertex)) {
                                         break;
                                     }
                                 } else {

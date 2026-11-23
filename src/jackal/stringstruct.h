@@ -19,9 +19,6 @@
 
 
 class StringStruct;
-#ifndef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class ListPayloadBase;
-#endif
 struct LinkListEntry;
 struct SpriteStruct;
 class Popup;
@@ -136,15 +133,10 @@ class HeapNew {
 // payload construction (0x00401209, 0x00402659) stores one derived vftable
 // (0x006693B8, 0x00669444) after the base's, with no intermediate stage, and
 // StringStructPayload's deleting destructor 0x00402C70 has no destructor
-// call. A unit that defines STRINGSTRUCT_PAYLOAD_DIRECT_BASE sees that form.
-// WORKAROUND(decl): every other unit keeps the invented common base
-// ListPayloadBase and its typed payload pointer. Dropping it shifts the
-// declaration counts of about 30 includers and flips ties in their large
-// functions (faction_upkeep, corner_the_market, action_give lost exactness
-// in three whole-tree trials); the layout and every emitted call are the same.
-#ifndef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
-class ListPayloadBase : public virtual HeapNew {};
-#endif
+// call. Every unit sees that form: the entry's payload is untyped and each
+// ClassList<T> casts it to its element, as the Mac's template does. (The
+// invented common base ListPayloadBase is gone; its declaration count
+// moved the count canaries faction_upkeep, corner_the_market, action_give.)
 
 // REAL VIRTUAL INHERITANCE, like StringStructPayload below it: the word
 // add's construction installs at +0 is the VBTABLE 0x006693C8, whose two
@@ -159,12 +151,8 @@ struct LinkListEntry : public virtual HeapNew {
   int id;                        // 0x04
   // LinkListEntry is shared by independent string and sprite lists.
   // The allocation owner supplies the concrete payload interpretation.
-  // RECOVERY_MEMBER: v3 LinkListEntry payload ListPayloadBase* 0x08 0x00402550
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
+  // RECOVERY_MEMBER: v1 LinkListEntry payload 0x08 0x00402550
   void *payload;  // 0x08
-#else
-  ListPayloadBase *payload;  // 0x08
-#endif
   StringStruct *string_payload();
   const StringStruct *string_payload() const;
   SpriteStruct *sprite_payload();
@@ -206,11 +194,7 @@ static_assert(offsetof(LinkListEntry, payload) == 0x8,
 // the image's consumers read the second word as the text (Caviar's
 // unit-list walk indexes payload[1] for the display name), which is the
 // string-related type the accessor family is named for.
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 class StringStruct : public virtual HeapNew {
-#else
-class StringStruct : public ListPayloadBase {
-#endif
  public:
   char *text;      // 0x04 - the string this entry carries
   uint32_t field_8_;  // 0x08 - role-dependent metadata, not universally a line count
@@ -307,6 +291,7 @@ class ClassList : public virtual HeapNew {
   // facts under the markers, which is what resolves the claims.
   T *current_entry();
   T *next_entry();
+  T *prev_entry();
   int seek_id(int id);
   void remove_all();
 
@@ -424,7 +409,11 @@ class StringList : public ClassList<StringStruct> {
   char *current_text();
   // The current entry's field_8_, or zero with no head: the Mac's
   // StringList::current_flags, which CheckBox/RadioButton::draw_item call
-  // (the image expands it twice per max() there).
+  // (the image expands it twice per max() there). Also the flag reads of
+  // ProdPicker (draw_item, exec, on_right_click) and BasePop::
+  // calculate_dimensions: the Mac shows `head_ ? current_entry()->field_8_
+  // : 0` there (this body, inlined by CodeWarrior), and only the inline's
+  // boundary lets VC6 fold the second head test as the image does.
   int current_flags() {
     return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
@@ -436,7 +425,10 @@ class StringList : public ClassList<StringStruct> {
   // 0x005DB24F). StringList::sort expands the same pair (0x00608847..
   // 0x0060887E) but measures better calling next_entry/current_entry
   // directly. Defined in the class: an out-of-class definition after
-  // current_entry flips Datalink::set_cat_social (0x0042B630).
+  // current_entry flips Datalink::set_cat_social (0x0042B630). Mac twins
+  // (next_entry, then `current_ ? current_entry()->text : 0`): the
+  // calculate_dimensions of RadioButton, CheckBox and ListBox, ListBox's
+  // key and name searches, Popup::on_exec.
   char *next_text() {
     next_entry();
     return current_ ? current_entry()->text : 0;
@@ -608,6 +600,21 @@ inline T *ClassList<T>::next_entry() {
     current_ = current_->next;
     if (++current_position_ == entry_count_) {
         current_position_ = 0;
+    }
+    return (T *)current_->payload;
+}
+
+// The Mac's ClassList<T>::prev_entry (80 bytes, next_entry's mirror). The
+// image expands it (the session picker's backward walk, 0x0063C7C0).
+template <class T>
+inline T *ClassList<T>::prev_entry() {
+    if (!head_) {
+        return 0;
+    }
+
+    current_ = current_->previous;
+    if (--current_position_ == -1) {
+        current_position_ = entry_count_ - 1;
     }
     return (T *)current_->payload;
 }

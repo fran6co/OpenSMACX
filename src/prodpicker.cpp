@@ -155,8 +155,7 @@ void ProdPicker::draw_item(int item, int update) {
     prod_b_.seek_pos(item);
 
     int id = prod_a_.current_id();
-    const uint32_t flags = prod_a_.head_
-        ? prod_a_.current_->string_payload()->field_8_ : 0;
+    const uint32_t flags = prod_a_.current_flags();
     if (!(flags & 0x20)) id = -id;
     StringTemp[0] = 0;
     color = mandate_color(flags & 0xF);
@@ -167,7 +166,7 @@ void ProdPicker::draw_item(int item, int update) {
     RECT area = cell;
     area.bottom = area.top + font_line_advance(font1_) * 3;
     offset_rect(&area, 0, 5);
-    wrap_cent(prod_a_.head_ ? prod_a_.current_->string_payload()->text : 0, &area);
+    wrap_cent(prod_a_.current_text(), &area);
 
     font3_.unk_1_ = 3;
     set_text_color(0xA1, -1, 1, 1);
@@ -176,9 +175,9 @@ void ProdPicker::draw_item(int item, int update) {
     area.left += 2;
     area.right -= 2;
     area.top = area.bottom - wrap_height(
-        prod_c_.head_ ? prod_c_.current_->string_payload()->text : 0,
+        prod_c_.current_text(),
         area.right - area.left);
-    wrap_cent(prod_c_.head_ ? prod_c_.current_->string_payload()->text : 0, &area);
+    wrap_cent(prod_c_.current_text(), &area);
     area.bottom = area.top;
     area.top -= font_line_advance(font3_);
     if (prod_b_.head_) {
@@ -526,13 +525,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60183 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60141 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60187 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60188 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60145 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60146 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60221 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60222 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60179 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60180 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -596,7 +595,7 @@ void ProdPicker::calculate() {
             * VehPrototypes[id].cost;
         int proto_cost = cost_factor(BaseCurrent->faction_id_current, 1, -1)
             * veh_cost(id, BaseIDCurrentSelected, &has_proto_cost);
-        if (BaseCurrent->mineral_surplus <= 0) {
+        if (BaseCurrent->surplus[RSC_MINERALS] <= 0) {
             strcat(stats, "-");
             strcat(stats, label_get(67));
             strcat(stats, "-");
@@ -619,15 +618,15 @@ void ProdPicker::calculate() {
                 }
             }
             char turns[80];
-            _itoa(range((BaseCurrent->mineral_surplus + proto_cost - 1)
-                        / BaseCurrent->mineral_surplus, 0, 999999),
+            _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + proto_cost - 1)
+                        / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                   turns, 10);
             strcat(stats, turns);
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
                 paren_on(stats);
                 char retool[80];
-                _itoa(range((BaseCurrent->mineral_surplus + cost - 1)
-                            / BaseCurrent->mineral_surplus, 0, 999999),
+                _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + cost - 1)
+                            / BaseCurrent->surplus[RSC_MINERALS], 0, 999999),
                       retool, 10);
                 strcat(stats, retool);
                 paren_off(stats);
@@ -689,14 +688,14 @@ void ProdPicker::calculate() {
         }
         if (i == 0x45) {
             char half[80];
-            _itoa(range((BaseCurrent->mineral_surplus + 1) / 2, 0, 9999), half, 10);
+            _itoa(range((BaseCurrent->surplus[RSC_MINERALS] + 1) / 2, 0, 9999), half, 10);
             strcat(stats, half);
             strcat_space(stats);
             strcat(stats, label_get(36));
             strcat_space(stats);
             strcat(stats, label_get(153));
         } else {
-            const int surplus = BaseCurrent->mineral_surplus;
+            const int surplus = BaseCurrent->surplus[RSC_MINERALS];
             if (surplus <= 0) {
                 strcat(stats, "-");
                 strcat(stats, label_get(67));
@@ -989,8 +988,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
     }
     prod_a_.seek_pos(field_A774_);
 
-    const uint32_t flags = prod_a_.head_ != 0
-        ? prod_a_.current_->string_payload()->field_8_ : 0;
+    const uint32_t flags = prod_a_.current_flags();
     int result;
     if (flags & 0x20) {
         result = prod_a_.current_id();
@@ -1012,8 +1010,7 @@ void ProdPicker::on_right_click(int x, int y) {
     // The seek result is ignored: a failed bound leaves the cursor where it
     // was and the flag test still reads it.
     prod_a_.seek_pos(field_A774_);
-    const uint32_t flags = prod_a_.head_ != 0
-        ? prod_a_.current_->string_payload()->field_8_ : 0;
+    const uint32_t flags = prod_a_.current_flags();
     const int productionId = (flags & 0x20) != 0
         ? prod_a_.current_id() : -1;
 

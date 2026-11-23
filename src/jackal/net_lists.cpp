@@ -209,7 +209,7 @@ void SessionList::sort_sessions() {
                     winner->id ^= walked->id;
                     walked->id ^= winner->id;
                     winner->id ^= walked->id;
-                    ListPayloadBase *saved_payload = winner->payload;
+                    void *saved_payload = winner->payload;
                     winner->payload = walked->payload;
                     walked->payload = saved_payload;
                 }

@@ -375,33 +375,25 @@ struct Base {
     uint8_t facilities_built[12];
     int mineral_surplus_final;
     int minerals_accumulated_2; // original minerals before retooling?
-    int unk_6; // unused?
-    int unk_7; // unused?
-    int unk_8; // unused?
-    int unk_9; // unused?
+    // 0xA0..0xFF are six parallel int[4] arrays: the Mac byteflip_base
+    // flips them in one four-pass loop and game_data's old-save import copies
+    // them in one k < 4 loop (0x005A8061).
+    int unk_6[4]; // unused?
     // Original base_yield copies four dwords C0..CC to B0..BC at stride 4.
     // Its radius siblings index C0+4*pass for pass 0..3.
     // RECOVERY_MEMBER: v1 Base intake_1 0xB0 0x004E80B0
     int intake_1[4];
     // RECOVERY_MEMBER: v1 Base intake_2 0xC0 0x004E80B0
     int intake_2[4];
-    int nutrient_surplus;
-    int mineral_surplus;
-    int energy_surplus;
-    int unused_surplus;
-    int nutrient_inefficiency;
-    int mineral_inefficiency;
-    int energy_inefficiency;
-    int unused_inefficiency;
-    int nutrient_consumption;
-    int mineral_consumption;
-    int energy_consumption;
-    int unused_consumption;
-    int economy_total;
-    // RECOVERY_MEMBER: v1 Base psych_total 0x104 0x004EA540
-    int psych_total;
-    int labs_total;
-    int unk_10;
+    // Indexed by ResourceType (RSC_PSI is the unused fourth slot).
+    int surplus[4];
+    int inefficiency[4];
+    int consumption[4];
+    // The energy allocation: [0] economy, [1] psych, [2] labs, [3] unknown.
+    // game_data's import copies four (0x005A80A0); base_energy adds the
+    // specialist bonus[k] for k < 3. The array name is an interpretation.
+    // RECOVERY_MEMBER: v1 Base energy_total_ 0x100 0x004EA540
+    int energy_total_[4];
     // Three route words: land/sea/air destinations. base_init clears them
     // with one counted fill (dword +0x110, word +0x114), the save import and
     // the route loops walk exactly three, and +0x116 is alignment padding.
@@ -422,12 +414,13 @@ struct Base {
     int drone_total;
     // RECOVERY_MEMBER: v1 Base super_drone_total 0x120 0x004EA540
     int super_drone_total;
-    int random_event_turns;
-    int nerve_staple_count;
-    int unk_11; // effectively unused, only set to 0 by base_init()
-    // base_reset reads this stored site value at 0x004E5FE0.
-    // RECOVERY_MEMBER: v1 Base location 0x130 0x004E5FE0
-    int location;
+    // Four counters: base_init clears 0x124..0x133 with one zero register
+    // (0x004E4E20..0x004E4E3A) and game_data's import copies four
+    // (0x005A810F). [0] random-event turns, [1] nerve-staple count,
+    // [2] only cleared by base_init, [3] read by base_reset (0x004E5FE0).
+    // The array name is an interpretation.
+    // RECOVERY_MEMBER: v1 Base counters_ 0x124 0x004E4B80
+    int counters_[4];
 };
 
 static_assert(sizeof(Base) == 0x134, "Base layout must match terranx.exe");  // yitzi 0x134

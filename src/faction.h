@@ -362,6 +362,20 @@ static_assert(sizeof(Player) == 0x59C,
               "Player layout must match the original executable");
 
 
+// Slots of PlayerData::field_207C_.
+enum PlayerDataField207C {
+    PD_CORNER_MARKET_TURN = 0,
+    PD_CORNER_MARKET_ACTIVE = 1,
+    PD_UNK_101 = 2,
+    PD_UNK_102 = 3,
+    PD_PROTOTYPE_HISTORY_CURSOR = 4, // the 64-entry prototype-history write cursor (proto_bung_put)
+    PD_FLAGS_EXT = 5, // see PlayerFlagsExtendedBitfield
+    PD_UNK_105 = 6,
+    PD_UNK_106 = 7,
+    PD_UNK_107 = 8,
+    PD_UNK_108 = 9,
+};
+
 struct PlayerData {
     uint32_t flags; // see PlayerFlagsBitfield
     int ranking; // 0 (lowest) to 7 (highest) rank ; used to determine #MIGHT
@@ -528,18 +542,13 @@ struct PlayerData {
     int time_bonus_count; // Net MP: Each is worth amount in seconds under Time Controls Extra
     int unk_99; // unused?
     uint32_t secret_project_intel[8]; // Bitfield; News of SPs other factions are working on
-    int corner_market_turn;
-    int corner_market_active;
-    int unk_101;
-    int unk_102;
-    // The 64-entry prototype-history write cursor, used by proto_bung_put.
-    // RECOVERY_MEMBER: v1 PlayerData prototype_history_cursor 0x208C 0x0057DF30
-    int prototype_history_cursor;
-    uint32_t flags_ext;
-    int unk_105;
-    int unk_106;
-    int unk_107;
-    int unk_108;
+    // Ten dwords 0x207C..0x20A3 are one array: setup clears them with one
+    // `rep stosd` (0x005B1369) and game_data's old-save import copies them in
+    // one k < 10 loop (Windows; the Mac game_data unrolls the same loop by
+    // eight with a counted residue). The array name is an interpretation;
+    // PlayerDataField207C names the known slots.
+    // RECOVERY_MEMBER: v1 PlayerData field_207C_ 0x207C 0x005B0E00
+    int field_207C_[10];
     int unk_109;
     // Original score calculation clears and walks nine signed word items.
     // RECOVERY_MEMBER: v1 PlayerData score_items_ 0x20A8 0x005ACBE0
@@ -578,7 +587,7 @@ static_assert(offsetof(PlayerData, planet_ecology) == 0x464,
               "Announcement ownership must not move following ecology state");
 static_assert(offsetof(PlayerData, proto_id_active) == 0x858,
               "Prototype active counts must occupy the native faction member");
-static_assert(offsetof(PlayerData, prototype_history_cursor) == 0x208C,
+static_assert(offsetof(PlayerData, field_207C_) + 4 * PD_PROTOTYPE_HISTORY_CURSOR == 0x208C,
               "Prototype history cursor must occupy the native faction member");
 
 struct FactionArt {
@@ -1021,6 +1030,11 @@ int __cdecl spying(int subject);
 // budget-exhausted callers (base_build, communicate, probe, battle_fight) call.
 MEASURED inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
     return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;
+}
+// The Mac's friction_level__Fii body (28 bytes: the diplo_friction read);
+// enemy_move is its only caller there.
+inline int __cdecl friction_level(int faction_id, int faction_id_with) {
+    return PlayersData[faction_id].diplo_friction[faction_id_with];
 }
 // Header inline: the image expands get_adjective in place across many units
 // and only budget-exhausted giants (battle_fight, communicate, probe) call

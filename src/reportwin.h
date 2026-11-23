@@ -120,21 +120,17 @@ class ReportWin : public GraphicWin {
   int field_A34_;  // 0xA34
   // Genuine members are constructed after GraphicWin, in declaration order.
   FlatButton flatButtons1_[7];  // 0xA38
-  // Signed-coordinate views of the chart anchors written by draw_labs and
-  // consumed by labs_line/on_button_passover. These semantic names are source
-  // interpretations, not recovered original member spellings. They are `int`:
-  // draw_labs' anchor loop ends on a signed `jl` at 0x00499660, which VC6
-  // emits only when the stores are int (uint32 stores give `jb`).
-  int lab_prerequisite_x_;  // 0x594C
-  int lab_center_x_;  // 0x5950
-  int lab_child_x_;  // 0x5954
-  int lab_center_y_;  // 0x5958
-  int lab_three_child_upper_y_;  // 0x595C
-  int lab_three_child_lower_y_;  // 0x5960
-  int lab_four_child_top_y_;  // 0x5964
-  int lab_upper_inner_y_;  // 0x5968
-  int lab_lower_inner_y_;  // 0x596C
-  int lab_four_child_bottom_y_;  // 0x5970
+  // The chart anchors written by draw_labs and consumed by labs_line and
+  // on_button_passover: one x column and one y column, each walked by one
+  // pointer in draw_labs (0x004995F4..0x00499660) and indexed by a computed
+  // subscript in its child loops. The array names are interpretations.
+  // x: [0] prerequisite, [1] centre, [2] child.
+  // y: [0] centre, [1]/[2] three-child upper/lower, [3] four-child top,
+  //    [4]/[5] upper/lower inner, [6] four-child bottom.
+  // They are `int`: the anchor loop ends on a signed `jl` at 0x00499660,
+  // which VC6 emits only when the stores are int (uint32 stores give `jb`).
+  int lab_x_[3];  // 0x594C
+  int lab_y_[7];  // 0x5958
   // RECOVERY_MEMBER: v1 ReportWin energy_panel_rect_ 0x5974 0x0049BCD0
   RECT energy_panel_rect_;  // 0x5974; all four edges form one frame
   RECT report_panel_rect_;  // 0x5984, passed to Buffer::box_sprite

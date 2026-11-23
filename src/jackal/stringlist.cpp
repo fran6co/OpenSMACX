@@ -121,7 +121,7 @@ void StringList::sort(int) {
                     selected->id ^= selected_position->id;
                     selected_position->id ^= selected->id;
                     selected->id ^= selected_position->id;
-                    ListPayloadBase *const payload = selected->payload;
+                    void *const payload = selected->payload;
                     selected->payload = selected_position->payload;
                     selected_position->payload = payload;
                 }

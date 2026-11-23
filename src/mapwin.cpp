@@ -1830,7 +1830,7 @@ void MapWin::draw_map(int draw_type) {
     // damage top (46A753/46A778 spill to [ebp-0x4c] = .top) and both damage
     // snapshots (46AC03, 46AC7C). The clip copy survives only because this
     // same variable is read back by the snapshot restores.
-    MapTileDamageRect rect;
+    RECT rect;
     RECT horizontal_pixels = {0, 0, 0, 0};
     // Uninitialised on purpose: the image only writes these slots when the
     // incremental flag is set (46A595..46A5A4); there is no zero store.
@@ -1855,10 +1855,7 @@ void MapWin::draw_map(int draw_type) {
         }
         // 0x0046A5D6..46A5FD: a 16-byte copy of the buffer's saved clip
         // (Buffer+0x30) that nothing reads before it is overwritten.
-        // WORKAROUND(type): the damage rects are probably RECTs in the
-        // original; MapTileDamageRect has the same four-int layout.
-        rect = *reinterpret_cast<const MapTileDamageRect *>(
-            &Buffer::clip_rect());
+        rect = Buffer::clip_rect();
 
         if (old_x == field_1DDA4_) {
             horizontal_damage_.left = 0;
@@ -1913,7 +1910,7 @@ void MapWin::draw_map(int draw_type) {
             rect.top = top;
             rect.right = x2;
             rect.bottom = bottom;
-            MapTileDamageRect *const damage = &horizontal_damage_;
+            RECT *const damage = &horizontal_damage_;
             *damage = rect;
             damage->left += -1;
             damage->right += 1;
@@ -1944,7 +1941,7 @@ void MapWin::draw_map(int draw_type) {
             rect.left = left;
             rect.right = right;
             rect.bottom = bottom;
-            MapTileDamageRect *const damage = &vertical_damage_;
+            RECT *const damage = &vertical_damage_;
             *damage = rect;
             // 46A7CA: add ecx,-4 (not sub ecx,4).
             damage->top += -4;
@@ -5061,37 +5058,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62634 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62591 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62636 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62593 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62638 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62595 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62640 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62597 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62642 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62599 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62644 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62601 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62646 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62603 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5867,11 +5864,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62989 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62946 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG63008 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62965 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {
@@ -6392,10 +6389,10 @@ Purpose: Generate the whole visible map - background, terrain, vehicles,
 // temporary (lea eax,[esi+0x21a58]; mov edx,eax at 0x469F42 and 0x46A142) and
 // expands the same code in both scans: one inline taking the two rectangles
 // by address. X is half-open and may wrap the seam; Y is inclusive.
-static inline int tile_near_damage(int x, int y, const MapTileDamageRect *vertical,
-                                   const MapTileDamageRect *horizontal) {
-    MapTileDamageRect near_vertical;
-    MapTileDamageRect near_horizontal;
+static inline int tile_near_damage(int x, int y, const RECT *vertical,
+                                   const RECT *horizontal) {
+    RECT near_vertical;
+    RECT near_horizontal;
     near_vertical = *vertical;
     near_horizontal = *horizontal;
     near_vertical.left -= 2;

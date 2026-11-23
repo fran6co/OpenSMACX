@@ -54,16 +54,6 @@ struct TerrainCacheEntry {
 static_assert(sizeof(TerrainCacheEntry) == 12,
               "terrain cache records have twelve-byte stride");
 
-// Tile-selection bounds shared by draw_map and gen_map, not pixel clipping.
-// X is half-open and may wrap around the map seam; Y includes both endpoints.
-// Original46AC00..46ACCD saves/restores each four-word region independently.
-struct MapTileDamageRect {
-    int left;
-    int top;
-    int right;
-    int bottom;
-};
-static_assert(sizeof(MapTileDamageRect) == 16, "four signed tile bounds");
 
 // The two panel rectangles selected by MapWin::init(0, ...) and filled by
 // MapWin_UNK5 through set_rectangle_dimensions(RECT *...): two RECTs, a
@@ -465,10 +455,14 @@ class MapWin : public virtual GraphicWin {
   // ??1ImageButton (0x00625310).
   ImageButton image_buttons_[4];  // 0x1EF54
   uint32_t field_21A44_;  // 0x21A44
+  // Tile-selection bounds shared by draw_map and gen_map, not pixel clipping:
+  // RECTs (draw_map copies Buffer's clip RECT into one). X is half-open and
+  // may wrap around the map seam; Y includes both endpoints. Original
+  // 46AC00..46ACCD saves/restores each region independently.
   // RECOVERY_MEMBER: v1 MapWin horizontal_damage_ 0x21A48 0x0046A550
-  MapTileDamageRect horizontal_damage_;
+  RECT horizontal_damage_;
   // RECOVERY_MEMBER: v1 MapWin vertical_damage_ 0x21A58 0x0046A550
-  MapTileDamageRect vertical_damage_;
+  RECT vertical_damage_;
 
  protected:
   // NOT MapWin data, and the only member here a derived class may name.

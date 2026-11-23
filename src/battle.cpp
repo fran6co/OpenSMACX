@@ -2101,7 +2101,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
     }
 
     if (Vehs[vehicle_id].flags & 0x20 && credit_faction >= 0) {
-        ++PlayersData[credit_faction].unk_101;
+        ++PlayersData[credit_faction].field_207C_[PD_UNK_101];
     }
 
     if (Vehs[vehicle_id].state & 0x800000 && killer_id >= 0

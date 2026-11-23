@@ -1906,7 +1906,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             diplomacy_check(i, faction_id, 0);
             if (DiploScratchFAA0) {
                 if ((PlayersData[faction_id].diplo_treaties[i] & 0x20)
-                    || (PlayersData[faction_id].flags_ext & 0x20)
+                    || (PlayersData[faction_id].field_207C_[PD_FLAGS_EXT] & 0x20)
                     || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & 0x40))) {
                     PlayersData[faction_id].diplo_treaties[i] =
                         (PlayersData[faction_id].diplo_treaties[i] & ~0x20400u) | 0x840;

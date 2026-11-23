@@ -1161,10 +1161,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57412 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57370 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57413 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57371 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -2070,10 +2070,10 @@ void __cdecl energy_compute(int faction_id, int recompute_bases) {
         }
 
         EnergyBaseMaintenance[base_id] = maintenance;
-        EnergyLabsTotal += Bases[base_id].labs_total;
-        NetIncomeGlobal += Bases[base_id].economy_total - maintenance;
+        EnergyLabsTotal += Bases[base_id].energy_total_[2];
+        NetIncomeGlobal += Bases[base_id].energy_total_[0] - maintenance;
         EnergyMaintenanceTotal += maintenance;
-        EnergyEconomyTotal += Bases[base_id].economy_total;
+        EnergyEconomyTotal += Bases[base_id].energy_total_[0];
     }
 
     const int research_cost = tech_rate(faction_id);

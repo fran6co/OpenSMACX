@@ -457,7 +457,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
         }
     }
-    base_id = BaseCurrent->mineral_surplus;  // param slot reused: mineral surplus
+    base_id = BaseCurrent->surplus[RSC_MINERALS];  // param slot reused: mineral surplus
     l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + base_id * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
@@ -489,7 +489,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             a_3e4[i / 8]++;
         }
     }
-    if (l_b0 && BaseCurrent->nutrient_surplus > 0 && base_id > 0
+    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && base_id > 0
         && BaseCurrent->specialist_total - BaseCurrent->specialist_unk_1
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
@@ -1025,7 +1025,7 @@ L_4f9e89:
             l_fc++;  // BUG(original): persists for the following units
         }
         w = range(8 - l_fc, 4, 8) * w / 8;
-        int minerals = range(BaseCurrent->mineral_surplus, 1, 999);
+        int minerals = range(BaseCurrent->surplus[RSC_MINERALS], 1, 999);
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * w
                          / (minerals * 15),
                      w, w * 10);
@@ -1113,7 +1113,7 @@ L_4f9e89:
         base_build_budget_probe(2);  // WORKAROUND(inline)
         int s = range(8 - l_fc, 4, 8) * w / 8;
         w = range(veh_cost(l_14, BaseIDCurrentSelected, NULL) * cost_factor(l_8, 1, -1) * s
-                           / (range(BaseCurrent->mineral_surplus, 1, 999) * 15),
+                           / (range(BaseCurrent->surplus[RSC_MINERALS], 1, 999) * 15),
                        s, s * 10);
         if (l_38) {
             w /= 2;  // tail shared with the triad 0 test at 0x4fa2fe
@@ -1160,7 +1160,7 @@ L_4f9e89:
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && Chassis[VehPrototypes[l_14].chassis_id].missile
-            && (PlayersData[l_8].flags_ext & 0x10)) {
+            && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10)) {
             w /= 3;
         }
         goto L_4fc68f;
@@ -1317,14 +1317,14 @@ L_4f9e89:
     }
     case 4:  // air superiority
         w *= 64;
-        if (PlayersData[l_8].unk_106 * 2 >= PlayersData[l_8].unk_105) {
+        if (PlayersData[l_8].field_207C_[PD_UNK_106] * 2 >= PlayersData[l_8].field_207C_[PD_UNK_105]) {
             l_48 = a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3];
             if (l_48 > PlayersData[l_8].unk_66 * 4 / 3) {
                 w *= 2;
             }
-        } else if (PlayersData[l_8].unk_106 < PlayersData[l_8].unk_105 / 2) {
+        } else if (PlayersData[l_8].field_207C_[PD_UNK_106] < PlayersData[l_8].field_207C_[PD_UNK_105] / 2) {
             w /= 2;
-            if (PlayersData[l_8].unk_106 < PlayersData[l_8].unk_105 / 4) {
+            if (PlayersData[l_8].field_207C_[PD_UNK_106] < PlayersData[l_8].field_207C_[PD_UNK_105] / 4) {
                 w /= 2;
             }
         }
@@ -1377,7 +1377,7 @@ L_4f9e89:
         }
         if (PlayersData[l_8].planet_busters > l_54) goto L_4fd8f6;
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
-            if (PlayersData[l_8].flags_ext & 0x10) {
+            if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
                 w /= 2;
             }
             if (PlayersData[l_8].flags & 0x1000000) {
@@ -1392,7 +1392,7 @@ L_4f9e89:
         if (l_58 && !l_60) {
             w /= 2;
         }
-        if (PlayersData[l_8].flags_ext & 0x10) {
+        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
         goto L_4fc68f;
@@ -1406,7 +1406,7 @@ L_4f9e89:
         if (l_a4 && !l_60) {
             w /= 2;
         }
-        if (PlayersData[l_8].flags_ext & 0x10) {
+        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
         goto L_4fc68f;
@@ -1491,7 +1491,7 @@ L_4f9e89:
             }
             if (a_4bc[l_20 + 24] + a_594[l_20 + 24] > 1 && l_c != 8) goto L_4fd8f6;
         }
-        if (BaseCurrent->nutrient_surplus < 1 && (a_2ec[l_20 + 24] || a_594[l_20 + 24])) {
+        if (BaseCurrent->surplus[RSC_NUTRIENTS] < 1 && (a_2ec[l_20 + 24] || a_594[l_20 + 24])) {
             goto L_4fd8f6;
         }
         if (l_20) {
@@ -1499,7 +1499,7 @@ L_4f9e89:
             // keep path jumps over the land block to 0x4fb650.
             if (l_38
                 || (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                    && (PlayersData[l_8].flags_ext & 4))
+                    && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4))
                 || (!PlayersData[l_8].proto_id_active[l_14] && !a_1f6c[l_14])) {
                 goto L_4fb650;
             }
@@ -1529,8 +1529,8 @@ L_4fb650:
         }
         w *= 5;
         if (BaseCurrent->population_size < 2
-            && (BaseCurrent->nutrient_surplus < BaseCurrent->mineral_surplus
-                || BaseCurrent->nutrient_surplus < 1)) {
+            && (BaseCurrent->surplus[RSC_NUTRIENTS] < BaseCurrent->surplus[RSC_MINERALS]
+                || BaseCurrent->surplus[RSC_NUTRIENTS] < 1)) {
             w *= 2;
         } else if (l_c > 2 && !(BaseCurrent->state & 0x1000000)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) || l_c != 7
@@ -1548,7 +1548,7 @@ L_4fb650:
                 }
             }
         }
-        if (PlayersData[l_8].flags_ext & 1) {
+        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 1) {
             w /= 2;
         }
         if (PlayersData[l_8].unk_77[l_10] & 0x400) {
@@ -1573,7 +1573,7 @@ L_4fb650:
                 && !(PlayersData[l_8].unk_77[l_10] & 0x20)) {
                 w /= 2;
             }
-            if (!a_2ec[l_2c * 3] && !a_3c4[l_2c * 3] && BaseCurrent->nutrient_surplus >= 0
+            if (!a_2ec[l_2c * 3] && !a_3c4[l_2c * 3] && BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
                 && l_c != 2
                 && (!(PlayersData[l_8].unk_77[l_10] & 0x401) || l_c == 7)) {
                 w /= 2;
@@ -1612,16 +1612,16 @@ L_4fb650:
                     w /= 2;
                 }
             }
-            if (BaseCurrent->nutrient_surplus >= Rules.nutrient_req_citizen && (l_c == 7 || l_38)) {
+            if (BaseCurrent->surplus[RSC_NUTRIENTS] >= Rules.nutrient_req_citizen && (l_c == 7 || l_38)) {
                 w /= 2;
             }
             if (!l_38 && l_c != 7
                 && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                    || !(PlayersData[l_8].flags_ext & 4))) {
+                    || !(PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4))) {
                 w *= 2;
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                && (PlayersData[l_8].flags_ext & 4)) {
+                && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4)) {
                 w /= 2;
             }
         }
@@ -1657,7 +1657,7 @@ L_4fba68:
         } else if (l_30) {
             w *= 2;
         }
-        if (PlayersData[l_8].flags_ext & 2) {
+        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 2) {
             w /= 2;
         }
         if (l_20 == 1) {
@@ -1781,7 +1781,7 @@ L_4fbd3d:
                 l_54++;
             }
         }
-        if (PlayersData[l_8].flags_ext & 8) {
+        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8) {
             l_54 += 2;
         }
         if (a_594[l_20 + l_2c * 3] > l_54) {
@@ -1908,7 +1908,7 @@ L_4fbd3d:
             }
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && (PlayersData[l_8].flags_ext & 8)) {
+            && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8)) {
             w /= 4;
         }
         if (l_70 == 1 && l_7c > 0) {
@@ -2161,7 +2161,7 @@ L_4fc68f:
     if (VehPrototypes[l_14].plan <= 9 && BaseCurrent->intake_2[RSC_MINERALS]
         && (VehPrototypes[l_14].plan != 7 || l_c != 7)) {
         int support = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::SUPPORT];
-        int cons = BaseCurrent->mineral_consumption;
+        int cons = BaseCurrent->consumption[RSC_MINERALS];
         int free_units, extra;
         if (support >= 3) {
             free_units = BaseCurrent->population_size;
@@ -2212,8 +2212,8 @@ L_4fcf70:
         && has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
         w = (l_134 + 2) * w / (l_134 + 3);
     }
-    if (PlayersData[l_8].unk_66 && PlayersData[l_8].unk_66 > PlayersData[l_8].unk_106
-        && PlayersData[l_8].unk_66 > PlayersData[l_8].unk_105) {
+    if (PlayersData[l_8].unk_66 && PlayersData[l_8].unk_66 > PlayersData[l_8].field_207C_[PD_UNK_106]
+        && PlayersData[l_8].unk_66 > PlayersData[l_8].field_207C_[PD_UNK_105]) {
         if (has_abil(l_14, 0x120)) {
             w /= 2;
         } else if (has_abil(l_14, 0x8000)) {
@@ -2223,7 +2223,7 @@ L_4fcf70:
         }
     }
     if (has_abil(l_14, 0x8000)) {
-        if (!(PlayersData[l_8].flags_ext & 0x40)
+        if (!(PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x40)
             && !at_goal(l_8, 0x10, BaseCurrent->x, BaseCurrent->y)
             && !(BaseCurrent->state & 0x200000)) {
             l_18 += a_4bc[l_20 + l_2c * 3] + a_594[l_20 + l_2c * 3];
@@ -2477,11 +2477,11 @@ L_4fd912:
     case FAC_CHILDREN_CRECHE: {
         // Image: `12 - ineff` is formed (esi) before the morale divisor is computed.
         value = 12 - ((PlayersData[l_8].soc_effect_pending.values_[SocialEffect::EFFICIENCY] > -4)
-                          ? BaseCurrent->energy_inefficiency : 0);
+                          ? BaseCurrent->inefficiency[RSC_ENERGY] : 0);
         int mor = PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE];
         value -= BaseCurrent->population_size * ((l_c <= 2) + 1)
                  / range((mor + (mor > 0 ? 1 : (mor < 0 ? -1 : 0)) + 6) / 2, 1, 999);
-        if (!has_project(SP_CLONING_VATS, l_8) && BaseCurrent->mineral_surplus > 2
+        if (!has_project(SP_CLONING_VATS, l_8) && BaseCurrent->surplus[RSC_MINERALS] > 2
             && value > 4) {
             value = 4;
         }
@@ -2494,8 +2494,8 @@ L_4fd912:
         if (!has_fac_built(FAC_RECYCLING_TANKS) && BaseCurrent->population_size < 5) {
             break;
         }
-        if (BaseCurrent->energy_inefficiency < BaseCurrent->population_size / 2
-            && BaseCurrent->energy_inefficiency < BaseCurrent->intake_2[RSC_ENERGY] / 2) {
+        if (BaseCurrent->inefficiency[RSC_ENERGY] < BaseCurrent->population_size / 2
+            && BaseCurrent->inefficiency[RSC_ENERGY] < BaseCurrent->intake_2[RSC_ENERGY] / 2) {
             break;
         }
         bonus = l_40 * 2;
@@ -2643,11 +2643,11 @@ L_4fd912:
         if (has_project(SP_ASCETIC_VIRTUES, l_8)) {
             lim += 2;
         }
-        if ((BaseCurrent->nutrient_surplus + 1) / range(Rules.nutrient_req_citizen, 1, 10)
+        if ((BaseCurrent->surplus[RSC_NUTRIENTS] + 1) / range(Rules.nutrient_req_citizen, 1, 10)
                 + BaseCurrent->population_size
             >= lim) {
             value = range(lim
-                                  - (Rules.nutrient_req_citizen / 2 + BaseCurrent->nutrient_surplus)
+                                  - (Rules.nutrient_req_citizen / 2 + BaseCurrent->surplus[RSC_NUTRIENTS])
                                         / range(Rules.nutrient_req_citizen, 1, 10)
                                   - BaseCurrent->population_size + 4,
                               1, 10);
@@ -2816,7 +2816,7 @@ L_4fd912:
         break;
 
     case FAC_COVERT_OPS_CENTER:
-        value = (2 - ((PlayersData[l_8].flags_ext >> 3) & 1)) * 5;
+        value = (2 - ((PlayersData[l_8].field_207C_[PD_FLAGS_EXT] >> 3) & 1)) * 5;
         break;
 
     case FAC_GEOSYNC_SURVEY_POD:
@@ -3288,7 +3288,7 @@ L_4ff11f:
             }
         }
         if (base_id == SP_NETHACK_TERMINUS) {
-            if (PlayersData[l_8].flags_ext & 8) {
+            if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8) {
                 weight /= 2;
             }
         }
@@ -3383,7 +3383,7 @@ L_4ff11f:
         }
         weight = weight * (l_84 ? 2 : l_dc + 1) * 1024 / (PlayersData[l_8].energy_reserves + 1024);
         weight = weight * 8
-                 / (range(BaseCurrent->mineral_surplus
+                 / (range(BaseCurrent->surplus[RSC_MINERALS]
                           / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
         if (l_108) {
             weight /= l_108 + 1;

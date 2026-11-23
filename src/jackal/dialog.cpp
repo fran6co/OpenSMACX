@@ -761,7 +761,7 @@ int Dialog::get_selected_id() {
         item_list_.current_position_ = position;
     }
 restore_done:
-    return item_list_.head_ ? item_list_.current_->id : 0;
+    return item_list_.current_id();
 }
 
 /*
@@ -856,7 +856,7 @@ Status: Complete
 */
 int Dialog::pos_to_id(int position) {
     item_list_.seek_pos(position);
-    return item_list_.head_ ? item_list_.current_->id : 0;
+    return item_list_.current_id();
 }
 
 // Emitted by Dialog's real virtual destructor and table, not a handwritten

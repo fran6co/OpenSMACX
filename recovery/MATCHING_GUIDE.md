@@ -11233,6 +11233,28 @@ From build/recovery/gate/header_hypotheses.md (27 ranked):
   get_alt_raw byte sign (Mac lbzx vs image movsx); enemy_strategy frame
   0x28c vs 0x288 with any has_treaty expansion (an extra local elsewhere).
 
+### 4.0zf Header batch H3 (2026-11-23)
+
+- H17 array shapes: Base int[4] lanes (unk_6, surplus/inefficiency/
+  consumption by RSC_*, energy_total_, counters_), PlayerData
+  field_207C_[10] (Mac game_data copies it in one k < 10 loop; slot enum
+  PD_*), ReportWin lab_x_[3]/lab_y_[7], MapWin damage RECTs. Open: map.h
+  bit2 + bit_visible[7] as one eight-dword array (~200 sites).
+- map.h climate_at is the Mac rainfall level `(climate >> 3) & 3` (VC6 folds
+  level compares back to the masked byte compare); sunny(temp, alt) and
+  faction.h friction_level from the Mac; enemy_move's accessor call counts now
+  equal the Mac's. reactor_power owners kept (the Mac cannot tell helper from
+  none: CodeWarrior inlining depth).
+- Polygon helpers: EdgeScanPoly, setup_edge_poly, scan_out_line_poly(_dest)
+  returning unsigned int (their ORIGINAL symbols). No Mac Buffer::get_rect;
+  base_draw's shrink is not expand_rect; the colour table is an array.
+- ClassList: prev_entry (Mac), ListPayloadBase gate removed (payload void *,
+  payload types derive virtual HeapNew), JackalVoiceRx remove_all
+  specialization removed, hand-written current_entry/next_entry/next_text/
+  current_flags/current_id expansions replaced across the Jackal lists.
+- New count canaries (moved only by a declaration in faction.h):
+  load_vehicles 0x00454270, battle_plans.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

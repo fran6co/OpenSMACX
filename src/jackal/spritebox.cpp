@@ -319,7 +319,7 @@ int SpriteBox::init(RECT *rect, Heap *heap) {
 
 // The current entry's payload, or null without a list head.
 static inline SpriteStruct *current_sprite_payload(SpriteList &list) {
-    return list.head_ ? list.current_->sprite_payload() : 0;
+    return list.current_entry();
 }
 
 
@@ -487,11 +487,11 @@ static inline Sprite *guarded_list_sprite(SpriteList &list) {
 
 // The image reads the current entry's sprite through a head_ test at each use.
 static inline Sprite *current_list_sprite(SpriteList &list) {
-    return list.head_ ? list.current_->sprite_payload()->sprite_ : 0;
+    return list.head_ ? list.current_entry()->sprite_ : 0;
 }
 
 static inline int current_list_id(SpriteList &list) {
-    return list.head_ ? list.current_->id : 0;
+    return list.current_id();
 }
 
 
@@ -1044,7 +1044,7 @@ Status: Complete
 */
 int SpriteBox::pos_to_id(int position) {
     list_.seek_pos(position);
-    return list_.head_ ? list_.current_->id : 0;
+    return list_.current_id();
 }
 
 

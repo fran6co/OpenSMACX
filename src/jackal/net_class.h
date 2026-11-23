@@ -52,39 +52,8 @@ class JackalVoiceRx : public VoiceRx,
 static_assert(sizeof(JackalVoiceRx) == 0x60,
               "voice receiver allocation extent from 633180");
 
-// WORKAROUND(inline): ClassList<JackalVoiceRx>::remove_all (0x00538EC0) is
-// the template's walk, spelled as a for loop: the receiver list's generated
-// deleting destructor 0x004E3900 expands it, which the template's do-while
-// spelling refuses (fe 66 rows), while that spelling is the one ~SessionStruct
-// 0x00402DD0 and interlude 0x005230E0 need to call 0x00402970 out of line
-// (written as this for loop they expand it, 74 and 250 rows). One original
-// spelling serving both is not yet found. ~Net and Net::close expand it.
-// WORKAROUND(noinline): a unit defining JACKALVOICERX_CLEAR_OUT_OF_LINE sees
-// only the declaration; daemon.cpp does, so ~AlphaNet 0x00538B60 calls it
-// out of line as the image does (with the body visible it expands it, 97 ->
-// 139 fe rows, while ~NetDaemon still calls it). alphanet.cpp's
-// instantiation emits the out-of-line copy.
-template <>
-#ifdef JACKALVOICERX_CLEAR_OUT_OF_LINE
-void ClassList<JackalVoiceRx>::remove_all();
-#else
-inline void ClassList<JackalVoiceRx>::remove_all() {
-  if (head_) {
-    for (int removed = 0; removed < entry_count_; ++removed) {
-      current_ = head_->next;
-      JackalVoiceRx *payload = (JackalVoiceRx *)head_->payload;
-      kill_entry(payload);
-      delete payload;
-      head_->payload = 0;
-      delete head_;
-      head_ = current_;
-    }
-    head_ = 0;
-    current_position_ = 0;
-    entry_count_ = 0;
-  }
-}
-#endif
+// ClassList<JackalVoiceRx>::remove_all (0x00538EC0) is the template's own
+// body (stringstruct.h); alphanet.cpp's instantiation emits the copy.
 
  /*
   * Net class
@@ -116,11 +85,7 @@ struct NetThreadInfo;
 // Crossfire build: ClassList<PlayerStruct> ctor, dtor, close, fill_entry,
 // kill_entry, remove_all; PlayerList with its own dtor, fill_entry and
 // kill_entry). Ring nodes are the shared LinkListEntry.
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 class PlayerStruct : public virtual HeapNew {
-#else
-class PlayerStruct : public ListPayloadBase {
-#endif
  public:
   char *text;              // observed +04; removal hook owns string release
   uint32_t field_8_;       // observed +08; insertion hook clears this word
@@ -164,8 +129,8 @@ inline PlayerList::~PlayerList() {
 // fill_entry and kill_entry; SessionStruct's dtor). Ring nodes are the
 // shared LinkListEntry. It derives the allocation base directly in
 // every unit: Net's member copy (allocation_node_) has no intermediate
-// base stage to unwind (~Net 0x004E34D0, six states), so the invented
-// ListPayloadBase is not used here and readers cast the ring payload.
+// base stage to unwind (~Net 0x004E34D0, six states); readers cast the
+// ring payload.
 class SessionStruct : public virtual HeapNew {
   // Consumer access to the measured nested entry list; no parallel storage.
   friend class NetSessionPickerWin;
@@ -271,11 +236,7 @@ static_assert(sizeof(NetThreadInfo) == 0x40,
 // with its own dtor, fill_entry and kill_entry). Its ring nodes are the
 // shared LinkListEntry (the Mac's LinkListEntry): add 0x00401760
 // installs the same entry tables (vbtable 0x6693C8, deleting 0x00402C20).
-#ifdef STRINGSTRUCT_PAYLOAD_DIRECT_BASE
 struct ServiceStruct : public virtual HeapNew {
-#else
-struct ServiceStruct : public ListPayloadBase {
-#endif
     char *name_;                 // +4
     GUID provider_guid_;         // +8
 

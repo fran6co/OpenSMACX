@@ -884,12 +884,12 @@ struct GameDataBaseV1 {
     int surplus[4];                     // 0xCC -> Base 0xD0
     int inefficiency[4];                // 0xDC -> Base 0xE0
     int consumption[4];                 // 0xEC -> Base 0xF0
-    int economy_total[4];               // 0xFC -> Base 0x100 (economy, psych, labs, unk_10)
+    int energy_total_[4];               // 0xFC -> Base 0x100 (economy, psych, labs, unk_10)
     int16_t auto_forward_slots[3];      // 0x10C -> Base 0x110 (+0x112 pad)
     int talent_total;                   // 0x114 -> Base 0x118
     int drone_total;                    // 0x118 -> Base 0x11C
     int super_drone_total;              // 0x11C -> Base 0x120
-    int random_event_turns[4];          // 0x120 -> Base 0x124 (rand, staple, unk_11, location)
+    int counters_[4];                   // 0x120 -> Base 0x124 (rand, staple, unk_11, location)
 };
 typedef char GameDataBaseV1Extent[sizeof(GameDataBaseV1) == 0x130 ? 1 : -1];
 
@@ -1126,9 +1126,8 @@ int __cdecl game_data(FILE *file, int write_mode) {
                     PlayersData[v].secret_project_intel[k] = rows[v].secret_project_intel[k];
                 for (k = 5; k < 8; k++)
                     PlayersData[v].secret_project_intel[k] = 0;
-                // WORKAROUND(type): one 10-dword loop -> these 10 PlayerData scalars were an array.
                 for (k = 0; k < 10; k++)
-                    (&PlayersData[v].corner_market_turn)[k] = rows[v].corner_market_[k];
+                    PlayersData[v].field_207C_[k] = rows[v].corner_market_[k];
                 PlayersData[v].unk_109 = rows[v].unk_109;
                 for (k = 0; k < 9; k++)
                     PlayersData[v].score_items_[k] = rows[v].score_items_[k];
@@ -1152,7 +1151,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
             for (int faction = 1; faction < 8; ++faction) {
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) != 0
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) != 0
-                    && PlayersData[faction].unk_102 != 0) {
+                    && PlayersData[faction].field_207C_[PD_UNK_102] != 0) {
                     GameDataLoadStatusWord = 1;
                     return 1;
                 }
@@ -1272,8 +1271,6 @@ int __cdecl game_data(FILE *file, int write_mode) {
         VehPrototypes[7].icon_offset = 2;
     }
 
-    // WORKAROUND(type): the (&Base::x)[k] lanes below are int[4] arrays in
-    // the original Base (one loop indexes them); base.h declares scalars.
     if (GameDataStateStorage.fields_.save_daemon_state_word_ >= 0xB) { // 5A7F05
         if (GameDataStateStorage.fields_.base_current_count_) {        // je 5A8179
             if (!game_data_candidate_transfer(file, Bases,
@@ -1298,22 +1295,22 @@ int __cdecl game_data(FILE *file, int write_mode) {
             Bases[i].mineral_surplus_final = old[i].mineral_surplus_final;   // +98 <- +94
             Bases[i].minerals_accumulated_2 = old[i].minerals_accumulated_2; // +9C <- +98
             for (k = 0; k < 4; k++) {                              // 5A8061, counter [ebp+8]
-                (&Bases[i].unk_6)[k] /* WORKAROUND(type) */ = old[i].unk_6[k];                    // A0 <- 9C
+                Bases[i].unk_6[k] = old[i].unk_6[k];                    // A0 <- 9C
                 Bases[i].intake_1[k] = old[i].intake_1[k];                 // B0 <- AC
                 Bases[i].intake_2[k] = old[i].intake_2[k];                 // C0 <- BC
-                (&Bases[i].nutrient_surplus)[k] = old[i].surplus[k];       // D0 <- CC
-                (&Bases[i].nutrient_inefficiency)[k] = old[i].inefficiency[k]; // E0 <- DC
-                (&Bases[i].nutrient_consumption)[k] = old[i].consumption[k];   // F0 <- EC
+                Bases[i].surplus[k] = old[i].surplus[k];       // D0 <- CC
+                Bases[i].inefficiency[k] = old[i].inefficiency[k]; // E0 <- DC
+                Bases[i].consumption[k] = old[i].consumption[k];   // F0 <- EC
             }
             for (k = 0; k < 4; k++)                                // 5A80A0
-                (&Bases[i].economy_total)[k] = old[i].economy_total[k];    // 100 <- FC
+                Bases[i].energy_total_[k] = old[i].energy_total_[k];    // 100 <- FC
             for (k = 0; k < 3; k++)                                // 5A80C3 (words)
                 Bases[i].auto_forward_slots[k] = old[i].auto_forward_slots[k]; // 110 <- 10C
             Bases[i].talent_total = old[i].talent_total;           // 118 <- 114
             Bases[i].drone_total = old[i].drone_total;             // 11C <- 118
             Bases[i].super_drone_total = old[i].super_drone_total; // 120 <- 11C
             for (k = 0; k < 4; k++)                                // 5A810F
-                (&Bases[i].random_event_turns)[k] = old[i].random_event_turns[k]; // 124 <- 120
+                Bases[i].counters_[k] = old[i].counters_[k]; // 124 <- 120
             for (k = 0; k < 10; k++) {                             // 5A812A, edx=10
                 if (Bases[i].queue_production_id[k] <= -34)        // cmp -0x22; jg
                     Bases[i].queue_production_id[k] -= 31;         // add -0x1f
@@ -2091,7 +2088,7 @@ int __cdecl save_game(int mode) {
         }
         GameDataStateStorage.fields_.game_state_ |= 0x10;
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-            PlayersData[faction].unk_101 = 0;
+            PlayersData[faction].field_207C_[PD_UNK_101] = 0;
         }
     } else {
         if (_stricmp(selected_basename, default_basename) != 0) {
@@ -2243,7 +2240,7 @@ again:
 
     if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
         for (faction = 1; faction < MaxPlayerNum; ++faction) {
-            if (PlayersData[faction].unk_102 != 0) {
+            if (PlayersData[faction].field_207C_[PD_UNK_102] != 0) {
                 break;
             }
         }

@@ -432,12 +432,7 @@ int NetSessionPickerWin::join_selected_session() {
     }
 
     sessions_.seek_pos(sessions_view_.selected_position_);
-    SessionStruct *session;
-    if (sessions_.head_ != 0) {
-        session = (SessionStruct *)(sessions_.current_->payload);
-    } else {
-        session = 0;
-    }
+    SessionStruct *session = sessions_.current_entry();
 
     const int result = net_->join_session(
         session, ParseStrBuffer[0].str, 0);
@@ -482,17 +477,12 @@ void NetSessionPickerWin::refresh_player_list() {
       do {
         SessionList *list = &sessions_;
         SessionStruct *item_id = sessions_.current_entry();
-        if (list->head_ != 0) {
-          list->current_ = list->current_->previous;
-          if (--list->current_position_ == -1) {
-            list->current_position_ = list->entry_count_ - 1;
-          }
-        }
+        list->prev_entry();
         // The original's null-head/inconsistent-current path reads through
         // an invalid payload expression; under the actual circular-list
         // invariant this arm is unreachable. Do not repair it here.
         char *text = list->current_ != 0
-            ? (list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0)->session_name_
+            ? list->current_entry()->session_name_
             : 0;
         view->item(text, static_cast<int>(reinterpret_cast<uintptr_t>(item_id)));
         ++index;
@@ -584,7 +574,7 @@ void NetSessionPickerWin::draw_selected_rows() {
   for (int i = 0; i < selected->entries_.entry_count_; i++) {
     list.next_entry();
     if (list.current_ != 0) {
-      PlayerStruct *payload = list.head_ ? static_cast<PlayerStruct *>(list.current_->payload) : 0;
+      PlayerStruct *payload = list.current_entry();
       char *text = payload->text;
       if (text != 0) {
         Buffer::write_l(text, &rect,
@@ -694,7 +684,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49733 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49705 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

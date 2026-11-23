@@ -388,7 +388,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (PlayersData[faction_id].flags & 0x200000) {
                     priority *= 2;
                 }
-                if (PlayersData[Bases[base_id].faction_id_current].corner_market_turn
+                if (PlayersData[Bases[base_id].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
                     > GameDataStateStorage.fields_.turn_current_num_) {
                     priority <<= 3;
                 }
@@ -459,8 +459,8 @@ void __cdecl enemy_strategy(int faction_id) {
     PlayersData[faction_id].unk_66 = 0;
     PlayersData[faction_id].unk_65 = 0;
     PlayersData[faction_id].unk_64 = 0;
-    PlayersData[faction_id].unk_106 = 0;
-    PlayersData[faction_id].unk_105 = 0;
+    PlayersData[faction_id].field_207C_[PD_UNK_106] = 0;
+    PlayersData[faction_id].field_207C_[PD_UNK_105] = 0;
 
     for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
         if (veh_id >= GameDataStateStorage.fields_.vehicle_current_count_) {
@@ -645,7 +645,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (base_id != Vehs[veh_id].home_base_id
                             && region_at(Bases[base_id].x, Bases[base_id].y) == region
                             && !(Bases[base_id].state & mask)
-                            && Bases[base_id].mineral_surplus < 2) {
+                            && Bases[base_id].surplus[RSC_MINERALS] < 2) {
                             int dist = vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
                                                    Bases[base_id].x, Bases[base_id].y);
                             if (dist < best_dist) {
@@ -687,9 +687,9 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         if (v_2c == TRIAD_AIR) {
             if (!plan) {
-                PlayersData[faction_id].unk_105++;
+                PlayersData[faction_id].field_207C_[PD_UNK_105]++;
             } else if (plan == 4) {
-                PlayersData[faction_id].unk_106++;
+                PlayersData[faction_id].field_207C_[PD_UNK_106]++;
             }
         }
         if (plan == 7) {
@@ -2111,7 +2111,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                     return ORDER_SOLAR_COLLECTOR;
                 }
                 if (((Bases[base_id].state & BSTATE_UNK_4000)
-                        || Bases[base_id].nutrient_surplus < 2)
+                        || Bases[base_id].surplus[RSC_NUTRIENTS] < 2)
                     && has_tech(Terraforming[TERRA_SOLAR_TIDAL].prerequisite_tech[1], faction_id)
                     && Rules.tgl_nutrient_effect_with_mine < 0) {
                     return ORDER_SOLAR_COLLECTOR;
@@ -2150,7 +2150,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             }
             if (has_tech(Terraforming[TERRA_MINE].prerequisite_tech[1], faction_id)
                 && (Rules.tgl_nutrient_effect_with_mine >= 0
-                    || (base_id >= 0 && Bases[base_id].nutrient_surplus > 1
+                    || (base_id >= 0 && Bases[base_id].surplus[RSC_NUTRIENTS] > 1
                         && !(Bases[base_id].state & BSTATE_UNK_4000)))) {
                 return ORDER_MINE;
             }
@@ -2166,9 +2166,9 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     int order = ORDER_NONE;
     int alt = alt_at(x, y);
     int rockiness = rocky_at(x, y);                      // ROCKINESS_FLAT / ROLLING / ROCKY
-    int rainfall = (map_loc(x, y)->climate >> 3) & 3;
+    int rainfall = climate_at(x, y);
     int crop = crop_yield(faction_id, -1, x, y, 0);
-    int elev = (alt - 2 < 0) ? 0 : alt - 2;
+    int elev = sunny(temp_at(x, y), alt);
     // The bonus runs none, nutrient, mineral, energy.
     int bonus = bonus_at(x, y, 0);
     int value = elev + rainfall + rockiness + 1;
@@ -3584,7 +3584,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
             }
             if (PlayersData[faction_id].unk_67
-                && PlayersData[faction_id].unk_105 < PlayersData[faction_id].unk_67 * 2
+                && PlayersData[faction_id].field_207C_[PD_UNK_105] < PlayersData[faction_id].unk_67 * 2
                 && whose_territory(faction_id, Vehs[target_x].x, Vehs[target_x].y, 0, 0) != faction_id) {
                 int near_id = base_find(Vehs[target_x].x, Vehs[target_x].y);
                 if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
@@ -3782,7 +3782,7 @@ base_attack:
             flag = 0;
             if (!target_x
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
-                if (PlayersData[faction_id].unk_105 < stack_check(veh_at(x, y), 1, -1, -1, -1) * 2) {
+                if (PlayersData[faction_id].field_207C_[PD_UNK_105] < stack_check(veh_at(x, y), 1, -1, -1, -1) * 2) {
                     flag = 1;
                 }
                 if (!has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {
@@ -3983,7 +3983,7 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                     score += PlayersData[Bases[base_id_hit].faction_id_current].ranking
                         * Bases[base_id_hit].population_size;
                     if (has_fac(FAC_HEADQUARTERS, base_id_hit, 0)
-                        && PlayersData[Bases[base_id_hit].faction_id_current].corner_market_turn
+                        && PlayersData[Bases[base_id_hit].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
                             > GameDataStateStorage.fields_.turn_current_num_) {
                         score += 2000;
                     }
@@ -4414,7 +4414,7 @@ int __cdecl enemy_move(int veh_id) {
     if (Vehs[veh_id].order == ORDER_MOVE_TO) {
         goto L_578f46;
     }
-    if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
+    if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
         Vehs[veh_id].order = ORDER_REMOVE_FUNGUS;
         goto L_578f46;
     }
@@ -4585,9 +4585,7 @@ L_56c6d3:
         }
     } else if (!at_sea && !(own_ground & BIT_FARM)
                && rocky_at(x, y) < 2
-               && (climate_at(x, y) < 0x10
-                   // literal: `alt - 2` is tested `< 0` then `<= 1`
-                   || (alt - 2 >= 0 && alt - 2 > 1))
+               && (climate_at(x, y) < 2 || sunny(temp_at(x, y), alt) > 1)
                && has_tech(Terraforming[TERRA_FARM].prerequisite_tech[0], faction_id)) {
         Vehs[veh_id].order = ORDER_FARM;
         goto L_578f46;
@@ -4644,7 +4642,7 @@ L_56c9e1:
             && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 1))
             && Vehs[veh_id].order != ORDER_MOVE_TO
             && whose_territory(faction_id, x, y, NULL, 0) == Bases[near_base].faction_id_current
-            && PlayersData[faction_id].diplo_friction[Bases[near_base].faction_id_current] < 10
+            && friction_level(faction_id, Bases[near_base].faction_id_current) < 10
             && !(has_treaty(faction_id, Bases[near_base].faction_id_current, 0xC00))
             && ((Vehs[veh_id].faction_id == Bases[near_base].faction_id_current
                  && (Vehs[veh_id].flags & 0x440) != 0x440)
@@ -4832,7 +4830,7 @@ L_56d372:
         int ok = 0;
         switch (Vehs[veh_id].order_auto_type) {
         case 2:
-            ok = !(map_loc(x, y)->bit & 0x40) && alt - 2 >= 0 && alt - 2 != 0;
+            ok = !(map_loc(x, y)->bit & 0x40) && sunny(temp_at(x, y), alt);
             break;
         case 1:
             ok = !(map_loc(x, y)->bit & 0x10);
@@ -5282,9 +5280,9 @@ L_56e96b:
                                                     cand = cand * 3 / 4;
                                                 if (m < 8 && j > 1)
                                                     cand /= 2;
-                                                if (map_loc(tx, ty)->bit & 0x1608050)
+                                                if (bit_at(tx, ty) & 0x1608050)
                                                     cand *= 2;
-                                                if (map_loc(tx, ty)->bit & 4)
+                                                if (bit_at(tx, ty) & 4)
                                                     cand = cand * 4 / 3;
                                                 for (i = 0; i < 8; i++) {
                                                     int x2 = xrange(tx + VehMoveDeltaX[i]);
@@ -5473,7 +5471,7 @@ L_56ef2f:
                 }
             }
             {
-                uint32_t bits = map_loc(tx, ty)->bit;
+                uint32_t bits = bit_at(tx, ty);
                 if (PlayersData[faction_id].region_total_bases[region_at(tx, ty)]
                     && PlayersData[faction_id].region_base_plan[region_at(tx, ty)] != 2
                     && !triad && !(bits & 0x80000000)) {
@@ -5951,7 +5949,7 @@ L_570725:
                                 if (base_territory(faction_id, nx, ny) >= 0) {
                                     continue;
                                 }
-                                if (map_loc(nx, ny)->bit & 0x1000) {
+                                if (bit_at(nx, ny) & 0x1000) {
                                     continue;
                                 }
                                 {
@@ -6807,8 +6805,7 @@ L_5733d7:
                           || (((map_loc(x, y)->bit & BIT_FOREST) || terraform_order)
                               && (!(map_loc(x, y)->bit & BIT_FUNGUS)
                                   || alt_at(x, y) < ALT_OCEAN_SHELF)))))) {
-            Map *tile = map_loc(x, y);
-            uint32_t bits = tile->bit;
+            uint32_t bits = map_loc(x, y)->bit;
             if (bits & BIT_ROAD) {
                 if (has_tech(Terraforming[TERRA_MAGTUBE].prerequisite_tech[0], faction_id)
                     && i && !(bits & BIT_MAGTUBE)) {
@@ -6816,7 +6813,7 @@ L_5733d7:
                     Vehs[veh_id].move_to_ai_type = 0x52;
                     goto L_578f46;
                 }
-            } else if (!(bits & BIT_FUNGUS) || (tile->climate & ~0x1F) < 0x40
+            } else if (!(map_loc(x, y)->bit & BIT_FUNGUS) || alt_at(x, y) < ALT_OCEAN_SHELF
                        || has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
                 Vehs[veh_id].order = 9;
                 Vehs[veh_id].move_to_ai_type = 0x72;
@@ -7736,7 +7733,7 @@ L_575b27:
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                     dist /= 2;
                     if (PlayersData[faction_id].flags & PFLAG_STRAT_ATK_ENEMY_HQ) dist /= 2;
-                    if (PlayersData[Bases[base_id].faction_id_current].corner_market_turn
+                    if (PlayersData[Bases[base_id].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
                         > GameDataStateStorage.fields_.turn_current_num_) {
                         dist /= 8;
                     }
@@ -7962,7 +7959,7 @@ L_576d87:;
             }
             score = 0;
             if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                if (!(map_loc(tx, ty)->bit & 0x100000)) {
+                if (!(bit_at(tx, ty) & 0x100000)) {
                     score = 1;
                     if ((map_loc(tx, ty)->bit & 0x20)
                         && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
@@ -7976,7 +7973,7 @@ L_576d87:;
                 int ay = ty + VehMoveDeltaY[d];
                 if (!on_map(ax, ay)) continue;
                 if (PlayersData[faction_id].flags & PFLAG_STRAT_SEARCH_OBJECTIVES) {
-                    if ((map_loc(ax, ay)->bit & 0x100000) && is_known(ax, ay, faction_id)) continue;
+                    if ((bit_at(ax, ay) & 0x100000) && is_known(ax, ay, faction_id)) continue;
                 } else {
                     if (is_known(ax, ay, faction_id)) continue;
                 }
@@ -8188,12 +8185,11 @@ L_57717f:
         score += 8;
     }
     if (PlayersData[faction_id].flags & 0x20000000) {
-        Map *sq = map_loc(tx, ty);
-        if (!(sq->bit & 0x100000)) {
+        if (!(bit_at(tx, ty) & 0x100000)) {
             score += 8;
-            if ((sq->bit & 0x20) && (sq->climate & ~0x1F) >= 0x40)
+            if ((map_loc(tx, ty)->bit & 0x20) && alt_at(tx, ty) >= ALT_OCEAN_SHELF)
                 score += 8;
-            if (sq->bit & 0x2000)
+            if (map_loc(tx, ty)->bit & 0x2000)
                 score += 8;
         }
     }
@@ -8315,7 +8311,7 @@ L_57717f:
                 score += stack_check(other_id, 14, -1, -1, -1) * 2;
             break;
         }
-        if ((map_loc(tx, ty)->climate & ~0x1F) > (map_loc(x, y)->climate & ~0x1F)
+        if (alt_at(tx, ty) > alt_at(x, y)
             && (Rules.combat_pct_atk_higher_elev || Rules.combat_pen_pct_atk_lwr_elev))
             score += 2;
     }
@@ -8472,12 +8468,11 @@ L_57717f:
                 if (!on_map(nx, ny))
                     continue;
                 if (PlayersData[faction_id].flags & 0x20000000) {
-                    Map *sq = map_loc(nx, ny);
-                    if (!(sq->bit & 0x100000)) {
+                    if (!(bit_at(nx, ny) & 0x100000)) {
                         score += 8;
-                        if ((sq->bit & 0x20) && (sq->climate & ~0x1F) >= 0x40)
+                        if ((map_loc(nx, ny)->bit & 0x20) && alt_at(nx, ny) >= ALT_OCEAN_SHELF)
                             score += 8;
-                        if (sq->bit & 0x2000)
+                        if (map_loc(nx, ny)->bit & 0x2000)
                             score += 8;
                     }
                 }

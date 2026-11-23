@@ -1140,9 +1140,9 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         }
         for (int council = 0; council < 11; ++council)
             PlayersData[faction].unk_30[council] = PlayersData[faction].unk_29[council] = 0;
-        // 5B1369: one rep stosd of ten dwords, corner_market_turn..unk_109.
+        // 5B1369: one rep stosd of ten dwords.
         for (int clear = 0; clear < 10; clear++) {
-            (&PlayersData[faction].corner_market_turn)[clear] = 0;
+            PlayersData[faction].field_207C_[clear] = 0;
         }
         PlayersData[faction].unk_93 = 0;
         PlayersData[faction].unk_94 = 0;
@@ -1190,7 +1190,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].sat_odp_deployed = PlayersData[faction].tech_ranking = PlayersData[faction].theory_of_everything = 0;
         PlayersData[faction].tech_id_researching = -1;
         // 5B1599: accumulated, earned, unk_26, unk_102.
-        PlayersData[faction].unk_102 = PlayersData[faction].unk_26 = PlayersData[faction].earned_techs_saved = PlayersData[faction].tech_accumulated = 0;
+        PlayersData[faction].field_207C_[PD_UNK_102] = PlayersData[faction].unk_26 = PlayersData[faction].earned_techs_saved = PlayersData[faction].tech_accumulated = 0;
     }
     // 5B15B1..5B162D: store order of the image.
     PlayersData[faction].unk_17 = PlayersData[faction].unk_18 = PlayersData[faction].maint_cost_total = PlayersData[faction].unk_13 = PlayersData[faction].unk_28 = 0;
@@ -1379,7 +1379,7 @@ search:
             GameDataStateStorage.fields_.game_state_ |= 1;
             return 0;
         }
-        PlayersData[faction].unk_102 = 0;
+        PlayersData[faction].field_207C_[PD_UNK_102] = 0;
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
         duplicate = faction == static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[7])
             ? static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[6])
@@ -1426,24 +1426,24 @@ search:
     PlayersData[faction].se_alloc_labs = 5;
     PlayersData[faction].se_alloc_psych = 0;
     if ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && GameDataStateStorage.fields_.diff_level_current_ >= 2) {
-        if ((PlayersData[faction].ai_wealth || PlayersData[faction].ai_tech) && rand() % 4 == 0) PlayersData[faction].flags_ext |= 8;
+        if ((PlayersData[faction].ai_wealth || PlayersData[faction].ai_tech) && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8;
         // 5B2643: clear-and-append, not strcpy.
         StringTemp[0] = 0;
         strcat(StringTemp, Players[faction].filename);
         CharUpperA(StringTemp);
-        if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].flags_ext |= 8;
-        if (Players[faction].rule_flags & 0x100) { PlayersData[faction].flags_ext |= 4; PlayersData[faction].flags |= 0x8000000; }
-        if (Players[faction].rule_flags & 0x80) { PlayersData[faction].flags_ext |= 0x10; PlayersData[faction].flags |= 0x10000000; }
-        if (!strcmp(StringTemp, "DRONE")) PlayersData[faction].flags_ext = (PlayersData[faction].flags_ext & ~8) | 2;
-        if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].flags_ext |= 4;
-        if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].flags_ext |= 0x10;
-        if (rand() % 6 == 0) PlayersData[faction].flags_ext |= 2;
-        if (rand() % 6 == 0) PlayersData[faction].flags_ext |= 1;
-        if (rand() % 5 == 0) PlayersData[faction].flags_ext |= 0x40;
+        if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8;
+        if (Players[faction].rule_flags & 0x100) { PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
+        if (Players[faction].rule_flags & 0x80) { PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= 0x10000000; }
+        if (!strcmp(StringTemp, "DRONE")) PlayersData[faction].field_207C_[PD_FLAGS_EXT] = (PlayersData[faction].field_207C_[PD_FLAGS_EXT] & ~8) | 2;
+        if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4;
+        if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10;
+        if (rand() % 6 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2;
+        if (rand() % 6 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1;
+        if (rand() % 5 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40;
         // 5B27E3: ai_fight on the left (cmp ai_fight, -(rules&0x40 != 0); jle).
         if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
             && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
-            && rand() % 4 == 0) PlayersData[faction].flags_ext |= 0x20;
+            && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20;
         if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
             && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
             && rand() % 4 == 0) {
@@ -1667,7 +1667,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     int restored = setup_player(faction, conqueror, 0);
     if (!restored) {
         if (conqueror > 0 && !(GameDataStateStorage.fields_.game_state_ & 9))
-            ++PlayersData[conqueror].unk_108;
+            ++PlayersData[conqueror].field_207C_[PD_UNK_108];
         if (faction == ConsoleGlobal.faction_id_) return 1;
     }
     if (conqueror < 0) {

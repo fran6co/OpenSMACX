@@ -3145,22 +3145,7 @@ int BasePop::UNK2() {
 
     StringList *list = &item_ids_;
     for (int i = 0; i < item_ids_.entry_count_; ++i) {
-        if (list->head_ != 0) {
-            LinkListEntry *next = list->current_->next;
-            int count = list->entry_count_;
-            list->current_ = next;
-            if (++list->current_position_ == count) {
-                list->current_position_ = 0;
-            }
-        }
-
-        // Preserve the pin's null-payload dereference when current_ exists but
-        // the list head is absent (current_entry, open-coded).
-        char *text = list->current_ != 0
-                   ? (list->head_ != 0 ? list->current_->string_payload()
-                                       : static_cast<StringStruct *>(0))
-                         ->text
-                   : static_cast<char *>(0);
+        char *text = list->next_text();
         int width = button_font1_->width(text);
         if (width > max_width) {
             max_width = width;
@@ -3726,9 +3711,7 @@ int BasePop::calculate_dimensions() {
     const int text_left =
         field_30BC_ - field_30D8_ - field_21C8_ - field_30E0_ * 2;
 
-    int wrap_kind = unit_ids_.head_ != 0
-                        ? unit_ids_.current_->string_payload()->field_8_
-                        : 0;
+    int wrap_kind = unit_ids_.current_flags();
     field_30D4_ = 0;
     if (wrap_kind == 3) {
         field_30D4_ += owner_window_->text_line_height();
@@ -3751,9 +3734,7 @@ int BasePop::calculate_dimensions() {
 
         // Only the wrap-kind-2 arm uses `text`; every other arm reads the
         // current entry's text afresh (`head_ ? payload->text : 0`).
-        int kind = unit_ids_.head_ != 0
-                       ? unit_ids_.current_->string_payload()->field_8_
-                       : 0;
+        int kind = unit_ids_.current_flags();
         if (kind != 0) {
             field_30D4_ += owner_window_->wrap_height_flying_flush();
             if (kind == 2) {

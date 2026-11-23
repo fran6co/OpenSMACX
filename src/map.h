@@ -734,9 +734,20 @@ inline uint32_t __cdecl temp_at(uint32_t x, uint32_t y) {
     return map_loc(x, y)->climate & 7;
 }
 
-// INLINE: the image has no climate_at - it open-codes what this names.
-inline uint32_t __cdecl climate_at(uint32_t x, uint32_t y) {
-    return map_loc(x, y)->climate & (RAINFALL_RAINY | RAINFALL_MOIST);
+// The Mac's climate_at__Fii body: the rainfall level 0-2 (rlwinm 29,30,31 =
+// (climate >> 3) & 3), not the masked RAINFALL_* bits. Its callers compare
+// levels (Mac enemy_move +0xcdc `cmpwi r3, 2`, world_rocky `cmpwi r0, 1`).
+// VC6 folds the level compare back into the masked byte compare
+// (enemy_move 0x56C786: and dl, 0x18 / cmp dl, 0x10 / jb).
+inline int __cdecl climate_at(int x, int y) {
+    return (map_loc(x, y)->climate >> 3) & 3;
+}
+
+// The Mac's sunny__Fii body (24 bytes): elevation above the shelf, floored
+// at 0. Its callers pass temp_at(x, y) first (can_terraform 0x668,
+// enemy_move 0xcec and 0x2124), which the 2000 body ignores.
+inline int __cdecl sunny(int temp, int alt) {
+    return alt - 2 < 0 ? 0 : alt - 2;
 }
 
 // INLINE: the image has no altitude_at - it open-codes what this names.

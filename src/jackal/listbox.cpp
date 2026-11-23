@@ -349,18 +349,7 @@ int ListBox::calculate_dimensions() {
 
     int max_width = 0;
     for (int n = 0; n < Dialog::item_list_.num(); ++n) {
-        char *name;
-        StringList *const list = &this->Dialog::item_list_;
-        LinkListEntry *head = list->head_;
-        if (head != 0) {
-            list->current_ = list->current_->next;
-            if (++list->current_position_ == list->entry_count_)
-                list->current_position_ = 0;
-        }
-        // Retain the original null-payload text read when head is null.
-        name = list->current_ != 0
-            ? (head != 0 ? list->current_->string_payload() : 0)->text
-            : 0;
+        char *name = this->Dialog::item_list_.next_text();
         int width = Buffer::text_width(name);
         if (width > max_width) max_width = width;
     }
@@ -693,11 +682,7 @@ void ListBox::on_left_down(int x, int y) {
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             StringList *const list = &this->Dialog::item_list_;
-            if (list->head_ != 0) {
-                list->current_ = list->current_->next;
-                if (++list->current_position_ == list->entry_count_)
-                    list->current_position_ = 0;
-            }
+            list->next_entry();
             const int span = list->current_ != 0
                 ? static_cast<int>(list->current_entry()->field_C_) : 0;
             y -= (Dialog::field_68_ + Dialog::field_44_) * span;
@@ -728,20 +713,7 @@ void ListBox::on_left_down(int x, int y) {
             } else {
                 this->Dialog::item_list_.seek_pos(clicked - 1);
                 for (int index = clicked; index <= Dialog::selected_position_; ++index) {
-                    // The image's backward walk has no count temporary (it
-                    // compares entry_count_ from memory and keeps 0 in a
-                    // register), so next_entry() is open-coded here.
-                    StringList *const list = &this->Dialog::item_list_;
-                    StringStruct *p;
-                    if (list->head_ == 0) {
-                        p = 0;
-                    } else {
-                        list->current_ = list->current_->next;
-                        if (++list->current_position_ == list->entry_count_)
-                            list->current_position_ = 0;
-                        p = list->current_->string_payload();
-                    }
-                    p->field_8_ = 1;
+                    Dialog::item_list_.next_entry()->field_8_ = 1;
                 }
             }
         } else {
@@ -883,12 +855,7 @@ int ListBox::on_key_down(int key) {
         }
         Dialog::item_list_.seek_pos(Dialog::selected_position_);
         for (int index = 0; index < Dialog::item_list_.num(); ++index) {
-            StringList *const list = &this->Dialog::item_list_;
-            list->next_entry();
-            // The original reads through a null payload when a cursor
-            // survives after the list head has been cleared.
-            const char *text = list->current_ != 0
-                ? list->current_entry()->text : 0;
+            const char *text = this->Dialog::item_list_.next_text();
             const char first = *text;
             if (first == typed || first == tolower(typed)) {
                 set_selected_pos(Dialog::item_list_.current_position_, 1);
@@ -970,14 +937,9 @@ void ListBox::draw_item(int index) {
         const int steps = index - field_18_;
         for (int i = 0; i < steps; ++i) {
             StringList *const list = &this->Dialog::item_list_;
-            LinkListEntry *const head = list->head_;
-            if (head != 0) {
-                list->current_ = list->current_->next;
-                if (++list->current_position_ == list->entry_count_)
-                    list->current_position_ = 0;
-            }
+            list->next_entry();
             occupied += list->current_ != 0
-                ? static_cast<int>((head != 0 ? list->current_->string_payload() : 0)->field_C_)
+                ? static_cast<int>(list->current_entry()->field_C_)
                 : 0;
         }
         const int offset = (static_cast<int>(Dialog::field_68_)
@@ -985,16 +947,9 @@ void ListBox::draw_item(int index) {
         row.top += offset;
         row.bottom += offset;
         StringList *const list = &this->Dialog::item_list_;
-        LinkListEntry *const head = list->head_;
-        if (head != 0) {
-            LinkListEntry *const next = list->current_->next;
-            const int count = list->entry_count_;
-            list->current_ = next;
-            if (++list->current_position_ == count)
-                list->current_position_ = 0;
-        }
+        list->next_entry();
         const int span = list->current_ != 0
-            ? static_cast<int>((head != 0 ? list->current_->string_payload() : 0)->field_C_)
+            ? static_cast<int>(list->current_entry()->field_C_)
             : 0;
         row.bottom = (static_cast<int>(Dialog::field_68_) + Dialog::field_44_) * span
             - Dialog::field_44_ + row.top;
@@ -1507,18 +1462,7 @@ int ListBox::UNK2(char *text) {
     int result = -1;
     int position = Dialog::item_list_.current_position_;
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
-        StringList &items = Dialog::item_list_;
-        LinkListEntry *head = items.head_;
-        if (head != 0) {
-            items.current_ = items.current_->next;
-            if (++items.current_position_ == items.entry_count_) {
-                items.current_position_ = 0;
-            }
-        }
-        // Retain the original null-payload text read when head is null.
-        char *name = items.current_ != 0
-            ? (head != 0 ? items.current_->string_payload() : 0)->text
-            : 0;
+        char *name = Dialog::item_list_.next_text();
         if (_strcmpi(name, text) == 0) {
             result = Dialog::item_list_.current_position_;
             break;
@@ -1728,16 +1672,9 @@ void ListBox::on_mouse_move(int x, int y) {
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             StringList *const list = &this->Dialog::item_list_;
-            LinkListEntry *const head = list->head_;
-            if (head != 0) {
-                list->current_ = list->current_->next;
-                if (++list->current_position_ == list->entry_count_)
-                    list->current_position_ = 0;
-            }
-            // The original retains a null payload read when a cursor
-            // survives after the list head has been cleared.
+            list->next_entry();
             const int span = list->current_ != 0
-                ? static_cast<int>((head != 0 ? list->current_->string_payload() : 0)->field_C_)
+                ? static_cast<int>(list->current_entry()->field_C_)
                 : 0;
             y -= (Dialog::field_68_ + Dialog::field_44_) * span;
         }
