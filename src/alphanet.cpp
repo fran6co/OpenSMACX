@@ -360,8 +360,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56826 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56827 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56839 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56840 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -414,9 +414,7 @@ again:
     {
         // Both drains are pass-2 sites inside close(); the image calls
         // remove_all (0x004E2F0C, 0x004E3126 -> the folded 0x00402970).
-        ClassList<SessionStruct> *list = &ledger_;
-        list->close();
-        list->allocator_ = 0;
+        ledger_.init(0);
     }
     NetDaemonNet.enumerate_sessions(&ledger_, 0);
     if (ledger_.entry_count_ == 0) {

@@ -208,7 +208,7 @@ int SetupWin::do_menu(Popup *popup, int menu_kind, int flags) {
 // Buffer, Flic, Wave, Palette, Font, Spot, StringList and Popup/Dialog APIs.
 // Current byte restoration remains an obligation, not a coverage prerequisite.
 // Seed path below was retired; Git retains its historical provenance.
-// ORIGINAL: 0x004ADB70 ?do_menu_rightside@SetupWin@@QAEHPADH@Z 0x004ADB70-0x004AE336;0x0065960C-0x00659697
+// ORIGINAL: 0x004ADB70 ?do_menu_rightside@SetupWin@@QAEHPADH@Z 0x004ADB70-0x004AE336;0x0065960C-0x00659697 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned 4ADB70..4AE336 and EH65960C..659697", "historical seed src/unrecovered/004adb70.cpp", "full owner/pending native overlay and observed current QAEHPADH symbol", "actual-source host controls with original text-get ordering, signed DIB geometry, Popup selection and explicit/automatic cleanup"], "reason": "Complete SetupWin right-side menu through genuine inherited members and Popup/Dialog APIs, preserving native branch, error-path and cleanup order; no original-address forwarding."}
 // kind      game
 // symbol    ?do_menu_rightside@SetupWin@@QAEHPADH@Z
@@ -219,6 +219,9 @@ int SetupWin::do_menu(Popup *popup, int menu_kind, int flags) {
  * on normal returns and exceptional exits. There is no separate Palette local
  * or explicit pre-destruction Flic close in this owner.
  */
+// WORKAROUND(decl): the Mac calls ClassList<StringStruct>::num() here (an inline accessor
+// in VC6, guide 4.0w); stand-in until ClassList gets its real num().
+static inline int list_num(StringList *list) { return list->entry_count_; }
 int SetupWin::do_menu_rightside(char *filename, int flags) {
     Buffer scratch;
     Font font;
@@ -244,8 +247,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     RECT title_rect;
 
     StringList *const entries = &field_FE0_;
-    entries->close();
-    entries->allocator_ = 0;
+    entries->init(0);
 
     font.init(const_cast<char *>(DefaultFontFace), 0x12, 1);
     wave.load("fx\\menu out.wav");
@@ -254,14 +256,13 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     if (menu_popup_ != nullptr) {
         item_texts_ = &menu_popup_->dialogs().item_list_;
-        row_count_ = static_cast<uint32_t>(item_texts_->entry_count_);
+        row_count_ = static_cast<uint32_t>(list_num(item_texts_));
         if (menu_popup_->value() >= 0) {
             selected_row_ = static_cast<uint32_t>(menu_popup_->value());
         }
         if (menu_popup_->caption_text() != nullptr) {
             strcat(token, menu_popup_->caption_text());
         }
-        spot_.init(row_count_ + 2);
     } else {
         row_count_ = 0;
         int seen_blank = 0;
@@ -300,8 +301,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         }
         item_texts_ = entries;
         text_close();
-        spot_.init(row_count_ + 2);
     }
+    spot_.init(row_count_ + 2);
 
     buffer2_.init(0x162, 0x4B, 0, nullptr);
     flic.init(&buffer2_, "openitem.flc", 0, 0, 0);

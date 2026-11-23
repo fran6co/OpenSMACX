@@ -11166,6 +11166,28 @@ Rules measured this round:
   late `&weight[f]` gives block positions with an ebx/edi swap;
   ReportIF::draw_projects lea and label sites follow one local-count tie.
 
+### 4.0zc Round 27 (2026-11-23)
+
+Exact: vehdraw_compute_facet_normals, SetupWin::do_menu_rightside.
+Rules measured this round:
+- **A per-loop float conversion the Mac recomputes in the innermost loop** is
+  an inline expression, not a named const; it sets the struct-copy load
+  order (vehdraw_compute_facet_normals).
+- **A Mac `ClassList::num()` stand-in can need its companion**: the shared
+  statement after the if/else the Mac joins to (do_menu_rightside
+  `spot_.init` once after the arms); alone each was worse.
+- **`ledger_.init(0)` / `entries->init(0)`** is the header's form of
+  close-then-allocator_ = 0 (byte-identical; Mac calls init).
+- **VC6 hoists identical first-call argument pushes of both if/else arms
+  above the branch only when both arms got identical registers**: a missing
+  hoist is an upstream allocation fact (DiploPop::init).
+- Leads: base_connect's merged tail is unscheduled (`mov eax,[ebp+8]` below
+  the join): a labelled/shared source form merged before scheduling;
+  FameWin::init 2-D `sprites_[6][2]` header change; good_sensor
+  `faction_id != whose_territory(...)` fixes the load order but flips the
+  compare operands; Sprite::load and wants_prototype shapes found, register
+  ties open.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

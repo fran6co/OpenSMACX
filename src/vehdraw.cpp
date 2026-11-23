@@ -748,7 +748,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004C1B10 ?vehdraw_compute_facet_normals@@YAXXZ 0x004C1B10-0x004C1CF7
+// ORIGINAL: 0x004C1B10 ?vehdraw_compute_facet_normals@@YAXXZ 0x004C1B10-0x004C1CF7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original control flow and original seed extent; observed VC6 external symbol. Tests exercise actual bodies, call/publication order, unordered/zero camera branches and complete facet tables at both established baselines.", "Camera publishes its first Euler triple before the second rotation; original CRT atan calls round their quotient to double. Facet initialization snapshots ConsoleGlobal inherited MapWin field at1DD6C, established by receiver-relative MapWin initialization; four independent 2401-element tables replace cross-object pointer arithmetic."], "reason": "Vehicle rendering setup with real VOX types, source-owned tables and actual Console terrain-height state."}
 void __cdecl vehdraw_compute_facet_normals() {
     // 0x93341C is ConsoleGlobal + MapWin::field_1DD6C_, initialized to 25
@@ -762,11 +762,10 @@ void __cdecl vehdraw_compute_facet_normals() {
             for (k = 1; k < 8; ++k) {
                 const float height_k = (float)((k * 30 >> 2) - baseline);
                 for (l = 1; l < 8; ++l) {
-                    const float height_l = (float)((l * 30 >> 2) - baseline);
                     VOX_Vect b = {{-50.0f, 0.0f, height_i}};
                     VOX_Vect a = {{0.0f, 50.0f, height_j}};
                     VOX_Vect c = {{50.0f, 0.0f, height_k}};
-                    VOX_Vect d = {{0.0f, -50.0f, height_l}};
+                    VOX_Vect d = {{0.0f, -50.0f, (float)((l * 30 >> 2) - baseline)}};
                     VOX_Vect n0, n1, n2, n3;
                     vox_cross_product(a.values, b.values, n0.values);
                     vox_cross_product(c.values, a.values, n1.values);
