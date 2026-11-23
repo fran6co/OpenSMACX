@@ -132,22 +132,10 @@ BOOL __cdecl is_objective(int base_id) {
         }
     }
     if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_BASE_FACIL_COUNT_OBJ) {
-        // Open-coded has_fac(ScnVictFacilityObj, base_id, 0): with
-        // queue_count == 0 it reduces to has_fac's own early-out guard
-        // followed by has_fac_built(), and the image inlines exactly that
-        // (its `cmp eax, 0x41 / jge` IS has_fac's `facility_id >=
-        // FacilityRepStart` guard) rather than calling has_fac out of line.
-        if (GameDataStateStorage.fields_.scenario_victory_facility_ < FacilityRepStart) {
-            // Retain the Base before the helper replaces the consumed base_id
-            // argument with its byte offset, then its normalized result.
-            Base *base = &Bases[base_id];
-            int mask;
-            bitmask(GameDataStateStorage.fields_.scenario_victory_facility_,
-                    &base_id, &mask);
-            base_id = (base->facilities_built[base_id] & mask) != 0;
-            if (base_id) {
-                return true;
-            }
+        // The header has_fac expands here (image `cmp eax, 0x41 / jge` is its
+        // FacilityRepStart guard; offset and the flag reuse base_id's slot).
+        if (has_fac(GameDataStateStorage.fields_.scenario_victory_facility_, base_id, 0)) {
+            return true;
         }
     }
     return false;

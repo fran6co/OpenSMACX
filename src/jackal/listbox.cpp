@@ -264,7 +264,7 @@ void ListBox::set_selected_pos(int position, int notify) {
                 field_18_ = 0;
             }
         }
-        if (Dialog::item_list_.entry_count_ <= static_cast<int>(field_1C_)) {
+        if (Dialog::item_list_.num() <= static_cast<int>(field_1C_)) {
             field_18_ = 0;
         } else {
             while (Dialog::selected_position_ >=
@@ -275,7 +275,7 @@ void ListBox::set_selected_pos(int position, int notify) {
         }
 
         if (moved != 0 &&
-            Dialog::item_list_.entry_count_ > static_cast<int>(field_1C_)) {
+            Dialog::item_list_.num() > static_cast<int>(field_1C_)) {
             if (Dialog::column_count_ > 1) {
                 set_horz_pos(field_18_);
             } else {
@@ -331,7 +331,7 @@ Purpose: Recompute the list's layout metrics from the Dialog entry list: the
 // paths on either side of text_width; keep those conversions at their uses
 // rather than holding adjusted base references across that call.
 int ListBox::calculate_dimensions() {
-    if (Dialog::item_list_.entry_count_ == 0) return 7;
+    if (Dialog::item_list_.num() == 0) return 7;
     field_C_ = 0;
 
     Buffer::set_text_color(Dialog::text_color_a_, Dialog::text_color_b_,
@@ -343,12 +343,12 @@ int ListBox::calculate_dimensions() {
     Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
 
     int visible_rows = Dialog::field_50_;
-    int rows = Dialog::item_list_.entry_count_;
+    int rows = Dialog::item_list_.num();
     if (!(rows < visible_rows)) rows = visible_rows;
     Dialog::row_count_ = rows;
 
     int max_width = 0;
-    for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
+    for (int n = 0; n < Dialog::item_list_.num(); ++n) {
         char *name;
         StringList *const list = &this->Dialog::item_list_;
         LinkListEntry *head = list->head_;
@@ -446,7 +446,7 @@ int ListBox::calculate_dimensions() {
     uint32_t height_numerator = Dialog::field_60_ - Dialog::field_3C_
                               - Dialog::field_38_ + Dialog::field_44_;
     uint32_t height_denominator = Dialog::field_68_ + Dialog::field_44_;
-    if (static_cast<int32_t>(Dialog::item_list_.entry_count_)
+    if (static_cast<int32_t>(Dialog::item_list_.num())
         <= static_cast<int32_t>(height_numerator)
            / static_cast<int32_t>(height_denominator)) {
         if ((Dialog::field_20_ & 2) != 0) {
@@ -551,14 +551,14 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
     }
 
     if (flags & 8) {
-        set_vert_range(0, Dialog::item_list_.entry_count_ - 1);
+        set_vert_range(0, Dialog::item_list_.num() - 1);
         set_vert_paging(Dialog::row_count_ - 1);
     } else if (flags & 4) {
-        set_horz_range(0, Dialog::item_list_.entry_count_ / Dialog::row_count_ - 1);
+        set_horz_range(0, Dialog::item_list_.num() / Dialog::row_count_ - 1);
         set_horz_paging(Dialog::column_count_);
     }
 
-    if (Dialog::item_list_.entry_count_ == 0) {
+    if (Dialog::item_list_.num() == 0) {
         field_18_ = 0;
     } else {
         while (static_cast<int32_t>(Dialog::selected_position_)
@@ -700,7 +700,7 @@ static inline char *listbox_current_text(ClassList<StringStruct> *list) {
 // symbol    ?on_left_down@ListBox@@UAEXHH@Z
 void ListBox::on_left_down(int x, int y) {
     WinCallbackWindow = get_parent();
-    if (Dialog::item_list_.entry_count_ == 0) return;
+    if (Dialog::item_list_.num() == 0) return;
     y -= Dialog::field_38_;
     if (y < 0) return;
 
@@ -713,7 +713,7 @@ void ListBox::on_left_down(int x, int y) {
     } else {
         this->Dialog::item_list_.seek_pos(field_18_ - 1);
         position = 0;
-        for (int rows = Dialog::item_list_.entry_count_; rows > 0 && y >= 0; --rows) {
+        for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             StringList *const list = &this->Dialog::item_list_;
             if (list->head_ != 0) {
@@ -730,13 +730,13 @@ void ListBox::on_left_down(int x, int y) {
     }
     if (position >= static_cast<int>(field_1C_)) return;
     const int clicked = field_18_ + position;
-    if (clicked >= Dialog::item_list_.entry_count_) return;
+    if (clicked >= Dialog::item_list_.num()) return;
 
     if (field_4_ != 0 && clicked != Dialog::selected_position_) {
         if (!(GetAsyncKeyState(VK_CONTROL) & 0x8000)) {
             // Without Ctrl the old selection is cleared first.
             this->Dialog::item_list_.seek_pos(-1);
-            const int count = Dialog::item_list_.entry_count_;
+            const int count = Dialog::item_list_.num();
             for (int index = 0; index < count; ++index) {
                 StringList *const list = &this->Dialog::item_list_;
                 list->next_entry()->field_8_ = 0;
@@ -799,7 +799,7 @@ void ListBox::on_left_down(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060af90.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // symbol    ?on_key_down@ListBox@@UAEHH@Z
 int ListBox::on_key_down(int key) {
-    const int count = Dialog::item_list_.entry_count_;
+    const int count = Dialog::item_list_.num();
     WinCallbackWindow = get_parent();
     // Columns needed for every entry: the row count rounded up.
     int columns_needed = count / Dialog::row_count_;
@@ -905,7 +905,7 @@ int ListBox::on_key_down(int key) {
             return 0;
         }
         Dialog::item_list_.seek_pos(Dialog::selected_position_);
-        for (int index = 0; index < Dialog::item_list_.entry_count_; ++index) {
+        for (int index = 0; index < Dialog::item_list_.num(); ++index) {
             StringList *const list = &this->Dialog::item_list_;
             list->next_entry();
             // The original reads through a null payload when a cursor
@@ -1031,7 +1031,7 @@ void ListBox::draw_item(int index) {
                 * (static_cast<int>(Dialog::field_68_) + Dialog::field_44_));
     }
 
-    if (index >= Dialog::item_list_.entry_count_) {
+    if (index >= Dialog::item_list_.num()) {
         return;
     }
 
@@ -1318,7 +1318,7 @@ void ListBox::on_redraw() {
         --border.bottom;
     }
 
-    if (Dialog::item_list_.entry_count_ == 0) return;
+    if (Dialog::item_list_.num() == 0) return;
     this->Dialog::item_list_.seek_pos(field_18_ - 1);
 
     ListBoxDrawOffset = 0;
@@ -1326,7 +1326,7 @@ void ListBox::on_redraw() {
         for (int row = 0; row < Dialog::row_count_; ++row) {
             draw_item(field_18_ + ListBoxDrawOffset);
             if (++ListBoxDrawOffset
-                == Dialog::item_list_.entry_count_ - field_18_) {
+                == Dialog::item_list_.num() - field_18_) {
                 break;
             }
         }
@@ -1643,11 +1643,11 @@ int ListBox::update_changes() {
     {
         unsigned int win_flags = iFlags_;
         if (win_flags & 8) {
-            set_vert_range(0, Dialog::item_list_.entry_count_ - 1);
+            set_vert_range(0, Dialog::item_list_.num() - 1);
             set_vert_paging(Dialog::row_count_ - 1);
         } else if (win_flags & 4) {
             set_horz_range(0,
-                Dialog::item_list_.entry_count_ / Dialog::row_count_ - 1);
+                Dialog::item_list_.num() / Dialog::row_count_ - 1);
             set_horz_paging(Dialog::column_count_);
         }
     }
@@ -1735,7 +1735,7 @@ void ListBox::on_mousewheel(int delta) {
 // symbol    ?on_mouse_move@ListBox@@UAEXHH@Z
 void ListBox::on_mouse_move(int x, int y) {
     int position;
-    if (Dialog::item_list_.entry_count_ == 0) return;
+    if (Dialog::item_list_.num() == 0) return;
     const int previous_hover = static_cast<int>(Dialog::field_F0_);
     y -= Dialog::field_38_;
     if (y < 0) return;
@@ -1748,7 +1748,7 @@ void ListBox::on_mouse_move(int x, int y) {
     } else {
         this->Dialog::item_list_.seek_pos(field_18_ - 1);
         position = 0;
-        for (int rows = Dialog::item_list_.entry_count_; rows > 0 && y >= 0; --rows) {
+        for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
             StringList *const list = &this->Dialog::item_list_;
             LinkListEntry *const head = list->head_;
@@ -1769,7 +1769,7 @@ void ListBox::on_mouse_move(int x, int y) {
     }
 
     const int hovered = field_18_ + position;
-    if (hovered >= Dialog::item_list_.entry_count_) return;
+    if (hovered >= Dialog::item_list_.num()) return;
     if (hovered == Dialog::selected_position_) {
         if (static_cast<int>(Dialog::field_F0_) == -1) return;
         Dialog::field_F0_ = static_cast<uint32_t>(-1);

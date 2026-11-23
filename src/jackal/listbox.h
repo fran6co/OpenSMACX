@@ -151,6 +151,14 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
   void clear_selection_index() { field_14_ = static_cast<uint32_t>(-1); }
+  // WORKAROUND(decl): names are ours (the fields are unnamed; the Mac
+  // inlines the store). One-value inline setters are alias barriers: the
+  // image reloads the list's vbptr only after these stores (DipEdit::init
+  // 0x004DB3A2, Datalink::init 0x00429BAA: +0x2C; FileWin::init 0x00613B21,
+  // QuayleWin::on_redraw 0x004961B0: +0x08), where a plain member store lets
+  // VC6 hoist the vbptr load above it.
+  void set_list_field_8(uint32_t value) { field_8_ = value; }
+  void set_list_field_2C(uint32_t value) { field_2C_ = value; }
   // ReportIF's lab color callback does not replace drawing/filling hooks.
   void set_write_callback(WriteCallback callback) { write_callback_ = callback; }
   void set_selection_callback(WinNotificationCallback callback) {

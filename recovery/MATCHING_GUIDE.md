@@ -11188,6 +11188,25 @@ Rules measured this round:
   compare operands; Sprite::load and wants_prototype shapes found, register
   ties open.
 
+### 4.0zd Header batch H1 + round 28 (2026-11-23)
+
+User decision: header recovery has priority over function recovery, and
+evidence-backed header forms are kept even when they break exact functions
+(fixed afterwards in one restoration round; changes land in one batch).
+Headers: `ClassList<T>::num()` (stringstruct.h; ~100 Mac call sites
+converted, list_num stand-ins retired; MessageWin::remove_selected_message
+was ours, folded back into on_selected as the Mac); ListBox
+`set_list_field_8/2C` inline setters (listbox.h; names ours, the fields are
+unnamed) retiring five alias-barrier pointer stand-ins, NetWin::exec uses
+Buffer::clip_rect(); `FameWin::sprites_[6][2]` (famewin.h; RECOVERY_MEMBER
+falls back to v1, the v4 grammar has no 2-D form); has_fac header unchanged
+(78 base-first / 40 offset-first reads in the image come from one body;
+repair_phase and wants_prop keep their write-outs), is_objective uses the
+plain call. Round 28 exact: ReportIF::draw_projects (named
+`char *name = Players[f].adj_name_faction`, then label_get back), PickWin::init
+(partial edge store, WORKAROUND(inline)), Sprite::load (no named byte cursor).
+Next: build/recovery/gate/header_hypotheses.md (27 ranked hypotheses).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

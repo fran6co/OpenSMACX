@@ -345,7 +345,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
         x, y, Dialog::field_5C_, Dialog::field_60_, flags, parent);
     if (init_result != 0) return init_result;
 
-    spots_.init(static_cast<int>(list_.entry_count_));
+    spots_.init(static_cast<int>(list_.num()));
     // The image's four-slot frame is this RECT: left at [esp+0x10] and right
     // at [esp+0x18] stay in memory, top/bottom live in edi/ebp.
     // field_54_ is read before abs and parked in a dead parameter home
@@ -372,9 +372,9 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
             spots_.add(id, 0, &rect);
             rect.top += Dialog::field_68_;
             rect.bottom += Dialog::field_68_;
-            if (list_.current_position_ == list_.entry_count_ - 1) break;
+            if (list_.current_position_ == list_.num() - 1) break;
         }
-        if (list_.current_position_ == list_.entry_count_ - 1) break;
+        if (list_.current_position_ == list_.num() - 1) break;
         rect.top = abs(Dialog::field_68_ - field_58_) >> 1;
         rect.bottom = field_58_;
         const int gap = Dialog::field_44_ + Dialog::field_64_;
@@ -425,15 +425,9 @@ static inline Sprite *next_sprite(SpriteList &list) {
 // ORIGINAL: 0x00610970 ?calculate_dimensions@SpriteBox@@QAEHXZ 0x00610970-0x00610C4A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00610970.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x610970 complete control/data-access review and src/spritebox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // TRIED: real `__thiscall` per the mangled name; `this` reads two distinct adjustor offsets off its own vtable (vt[4]+0x444 for the embedded Buffer receiver on every set_text_color*/set_font/text_width/ text_line_height call, vt[8] for a second sub-object whose fields at +0x2c..+0xa8 hold the margins/colors/fonts and the running w/h/line totals) - transcribed as raw offsets, not a modelled base class, since spritebox.h itself documents the layout past field_38_ as unestablished. One branch reads literal absolute address 4 (`*(int*)4`, matching the original's `xor eax,eax; mov ebx,[eax+4]`) when field_2c_==0 and field_30_!=0 - transcribed literally, not chased for meaning. Confirmed field_2C_/0x30_/0x34_(signed count)/ 0x38_ against spritebox.h's own comment before using them. Compiles; diverges at instruction #5, just past the thiscall prologue - not chased further given the function's size.
-// WORKAROUND(decl): the Mac twin calls ClassList<SpriteStruct>::num() at
-// every count read; an inline accessor is an alias barrier, so the loop
-// count loads after the three field clears (0x00610A49) and the row-count
-// min keeps the image's compare order (0x00610B96). The real member belongs
-// in ClassList (stringstruct.h, a header hypothesis not taken here).
-static inline int list_num(SpriteList &list) { return list.entry_count_; }
 
 int SpriteBox::calculate_dimensions() {
-    if (list_num(list_) == 0) return 7;
+    if (list_.num() == 0) return 7;
     set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
     set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
@@ -444,7 +438,7 @@ int SpriteBox::calculate_dimensions() {
     field_58_ = 0;
     // Both lists advance before each read, from wherever their cursors
     // stand; the first item measured is the one after the current entry.
-    for (int i = list_num(list_); i > 0; --i) {
+    for (int i = list_.num(); i > 0; --i) {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
         char *const label = Dialog::item_list_.next_text();
@@ -466,8 +460,8 @@ int SpriteBox::calculate_dimensions() {
     if (static_cast<int>(field_60_) > row_height) row_height = field_60_;
     Dialog::field_68_ = Dialog::field_44_ + row_height;
     Dialog::field_64_ = field_5C_ + Dialog::field_40_ * 2 + field_54_;
-    Dialog::row_count_ = list_num(list_) < Dialog::field_50_
-        ? list_num(list_) : Dialog::field_50_;
+    Dialog::row_count_ = list_.num() < Dialog::field_50_
+        ? list_.num() : Dialog::field_50_;
     if ((Dialog::field_20_ & 1) != 0 && Dialog::field_30_ != 0) {
         Dialog::row_count_ = Dialog::field_30_ / Dialog::field_68_;
         Dialog::field_60_ = Dialog::field_30_;
@@ -479,7 +473,7 @@ int SpriteBox::calculate_dimensions() {
         Dialog::field_5C_ = Dialog::field_2C_;
     } else {
         Dialog::column_count_ =
-            (Dialog::row_count_ + list_num(list_) - 1) / Dialog::row_count_;
+            (Dialog::row_count_ + list_.num() - 1) / Dialog::row_count_;
         int height = (Dialog::field_64_ + Dialog::field_44_)
                      * Dialog::column_count_ - Dialog::field_44_;
         if (Dialog::field_2C_ > height) height = Dialog::field_2C_;
@@ -871,7 +865,7 @@ void SpriteBox::on_redraw() {
             dib_.bmiHeader.biWidth, -dib_.bmiHeader.biHeight);
         // The original null-parent branch exits past both the blit and rows;
         // keep the row pass within the same gate.
-        for (int index = 0; index < list_.entry_count_; ++index) {
+        for (int index = 0; index < list_.num(); ++index) {
             draw_item(index);
         }
     }
@@ -893,7 +887,7 @@ int SpriteBox::on_key_down(int key) {
         break;
     case VK_DOWN:
     case VK_NUMPAD2:
-        if (Dialog::selected_position_ == list_.entry_count_ - 1) return 1;
+        if (Dialog::selected_position_ == list_.num() - 1) return 1;
         Dialog::selected_position_++;
         draw_item(Dialog::selected_position_ - 1);
         break;
@@ -915,7 +909,7 @@ int SpriteBox::on_key_down(int key) {
             (Dialog::column_count_ - 1) * Dialog::row_count_) return 1;
         const int previous = Dialog::selected_position_;
         Dialog::selected_position_ = previous + Dialog::row_count_;
-        if (Dialog::selected_position_ > list_.entry_count_ - 1) {
+        if (Dialog::selected_position_ > list_.num() - 1) {
             Dialog::selected_position_ = previous;
             return 1;
         }

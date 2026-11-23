@@ -219,9 +219,6 @@ int SetupWin::do_menu(Popup *popup, int menu_kind, int flags) {
  * on normal returns and exceptional exits. There is no separate Palette local
  * or explicit pre-destruction Flic close in this owner.
  */
-// WORKAROUND(decl): the Mac calls ClassList<StringStruct>::num() here (an inline accessor
-// in VC6, guide 4.0w); stand-in until ClassList gets its real num().
-static inline int list_num(StringList *list) { return list->entry_count_; }
 int SetupWin::do_menu_rightside(char *filename, int flags) {
     Buffer scratch;
     Font font;
@@ -256,7 +253,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
 
     if (menu_popup_ != nullptr) {
         item_texts_ = &menu_popup_->dialogs().item_list_;
-        row_count_ = static_cast<uint32_t>(list_num(item_texts_));
+        row_count_ = static_cast<uint32_t>(item_texts_->num());
         if (menu_popup_->value() >= 0) {
             selected_row_ = static_cast<uint32_t>(menu_popup_->value());
         }

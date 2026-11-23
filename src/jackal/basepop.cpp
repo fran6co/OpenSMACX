@@ -780,10 +780,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
     // No items: no tab. More than one sprite and no external window: the
     // sprite-picker kind, the 8 Dialogs::calculate_dimensions switches on.
-    if (dialogs_.Dialog::item_list_.entry_count_ == 0) {
+    if (dialogs_.Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
-    if (dialogs_.SpriteBox::list_.entry_count_ > 1 && external_window_ == 0) {
+    if (dialogs_.SpriteBox::list_.num() > 1 && external_window_ == 0) {
         dialogs_.kind_ = 8;
     }
 
@@ -1042,7 +1042,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             // ONE ROW PER ITEM. item_buttons_ is the row the ctor clears with its
             // one rep stosd; the image walks it with no bound of its own.
             item_ids_.seek_pos(-1);
-            for (int index = 0; index < item_ids_.entry_count_; index++) {
+            for (int index = 0; index < item_ids_.num(); index++) {
                 item_buttons_[index] = new FlatButton();
                 item_buttons_[index]->init(
                     item_ids_.next_text(),
@@ -2396,7 +2396,7 @@ int BasePop::on_key_down(int key) {
         // (0xbc + 0x10) and +0x2314 is Dialog::selected_position_ (0xec): the
         // image walks the Dialogs vbtable for the first and the CheckBox's for
         // the second, both spelling the same shared base.
-        if (dialogs_.Dialog::item_list_.entry_count_ != 0) {
+        if (dialogs_.Dialog::item_list_.num() != 0) {
             if (kind == 1) {
                 // The image walks the CHECKBOX vbtable (+0x2228) for this read
                 // and the Dialogs one (+0x21d0) for entry_count_ above; spelling
@@ -2445,7 +2445,7 @@ void __cdecl BasePop::double_click(int button_id) {
         uint32_t flags = pop->field_30A8_;
         if (tab != 1) {
             if (tab != -1) {
-                if (pop->dialogs_.Dialog::item_list_.entry_count_ != 0) {
+                if (pop->dialogs_.Dialog::item_list_.num() != 0) {
                     if (pop->dialogs_.kind_ == 1) {
                         pop->selected_id_ =
                             pop->dialogs_.CheckBox::state_word();
@@ -3559,7 +3559,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 dialogs_.EditGroup::edit(tok, 0, value);
             }
         } else {
-            dialogs_.item(tok, dialogs_.Dialog::item_list_.entry_count_);
+            dialogs_.item(tok, dialogs_.Dialog::item_list_.num());
         }
     }
 }
@@ -3628,7 +3628,7 @@ int BasePop::calculate_dimensions() {
         // 0x3104/0x3108, and the top one adds the inset when the list is
         // showing anything.
         int top_extra = 0;
-        if (unit_ids_.entry_count_ != 0) {
+        if (unit_ids_.num() != 0) {
             top_extra = field_30E4_;
         }
         const int scale = field_3104_;
@@ -3747,7 +3747,7 @@ int BasePop::calculate_dimensions() {
     }
 
     // The remaining items, each reached through the inline next_entry().
-    for (int index = 0; index < unit_ids_.entry_count_ - 1; ++index) {
+    for (int index = 0; index < unit_ids_.num() - 1; ++index) {
         // StringList::next_text. BUG IN THE original: with a cursor but no
         // head the text is read through a null payload (address 4); the
         // image emits `xor eax,eax / mov ebp,[eax+4]` there.

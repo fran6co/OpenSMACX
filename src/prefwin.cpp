@@ -105,10 +105,9 @@ void PrefWinTopPad38();
 // 32, 36, 38-41, 44-49 and 51-63 (0 and 1 flip it), so 57, the middle of the widest run.
 // After MapWin::reset_cursor (mapwin.h, 358818d1c3), whole-unit fe sweep: exact at 0-6, 9-12, 15-16, 19, 21, 23-24,
 // 26-28, 31, 34-37, 39, 43, 45-48, 51-56 and 58-63, so 3.
+// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 1 and 5 (3 flips PrefWin::init), so 1.
 // CANARY-PADS: function PrefWinDeclFnPad
 void PrefWinDeclFnPad0();
-void PrefWinDeclFnPad1();
-void PrefWinDeclFnPad2();
 
 
 
@@ -1239,17 +1238,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55949 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG55973 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55950 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG55974 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55951 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG55975 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55953 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG55977 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1406,13 +1405,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55972 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG55996 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55973 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG55997 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55974 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG55998 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55975 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55999 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     field_A5C_ = 0;
   }

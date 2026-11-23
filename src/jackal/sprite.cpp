@@ -10476,7 +10476,7 @@ int Sprite::save(const char *filename) {
     return 0;
 }
 
-// ORIGINAL: 0x005EB0BF ?load@Sprite@@QAEHH@Z 0x005EB0BF-0x005EB205;0x00662C42-0x00662C54
+// ORIGINAL: 0x005EB0BF ?load@Sprite@@QAEHH@Z 0x005EB0BF-0x005EB205;0x00662C42-0x00662C54 BYTE_EXACT
 // symbol    ?load@Sprite@@QAEHPBD@Z
 // close()'s cleanup as the head (borrowed pixels survive it, owned pixels
 // are released and charged back through 0x009B6618, the name is freed, and
@@ -10503,12 +10503,12 @@ int Sprite::load(const char *filename) {
     iHeight_ = cursor++->value;
     iLeftOffset_ = cursor++->value;
     iTopOffset_ = cursor++->value;
-    const unsigned char *byte_cursor = reinterpret_cast<const unsigned char *>(cursor);
-    cTransparentIndex_ = *byte_cursor++;
-    cursor = reinterpret_cast<const SpriteFileInt *>(byte_cursor);
-    // The image sizes the copy from its own copy of the stride before the
-    // stride store (mov edx, ecx at 0x005EB1BF); no spelling tried gives that
-    // copy (named stride, size local, `size *=`, operand order).
+    // No named byte cursor: the byte is read and the cursor stepped in place.
+    // A `byte_cursor` local cost the image's stride copy (mov edx, ecx at
+    // 0x005EB1BF) before the stride store (3 -> 0 fe rows).
+    cTransparentIndex_ = *reinterpret_cast<const unsigned char *>(cursor);
+    cursor = reinterpret_cast<const SpriteFileInt *>(
+        reinterpret_cast<const unsigned char *>(cursor) + 1);
     iSpriteWidth2_ = cursor++->value;
     memcpy(pcBits_, cursor, iSpriteWidth2_ * iSpriteHeight_);
     fm.close();

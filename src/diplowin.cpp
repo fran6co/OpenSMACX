@@ -172,7 +172,7 @@ void __cdecl sub_441040(int a1, int a2) {
     if (a1 > a2) {
         swap(&a1, &a2);
     }
-    int loopBound = source.entry_count_;
+    int loopBound = source.num();
     for (int i = loopBound - 3; i < loopBound; ++i) {
         if (i >= 0) {
             source.seek_pos(i);
@@ -212,7 +212,7 @@ void __cdecl sub_441100(int faction_id, int faction_id_with) {
   DiploWindow.shared_string_box().clear();
   DiploWindow.shared_edit_box().set_text(0);
   const int saved_count =
-      DiplomacyTranscriptLists[faction_id][faction_id_with].entry_count_;
+      DiplomacyTranscriptLists[faction_id][faction_id_with].num();
   for (int index = saved_count - 3; index < saved_count; ++index) {
     if (index < 0) continue;
     DiplomacyTranscriptLists[faction_id][faction_id_with].seek_pos(index);
@@ -1164,10 +1164,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57400 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57415 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57401 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57416 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);

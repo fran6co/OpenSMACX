@@ -527,10 +527,10 @@ int Dialogs::get_num_items() {
         case 2:
         case 4:
         case 16: {
-            return Dialog::item_list_.entry_count_;
+            return Dialog::item_list_.num();
         }
         case 8:
-            return SpriteBox::list_.entry_count_;
+            return SpriteBox::list_.num();
         default:
             return 0;
     }

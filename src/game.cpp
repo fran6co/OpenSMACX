@@ -1411,7 +1411,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         // declared above the flag test.
         for (int faction = 1; faction < 8; ++faction) {
             if (write_mode != 0) {
-                string_count = MessageWinDeferredBaseMessages[faction].entry_count_;
+                string_count = MessageWinDeferredBaseMessages[faction].num();
                 if (fwrite(&string_count, 4, 1, file) == 0)
                     return 1;
                 for (index = 0; index < string_count; ++index) {
@@ -1454,7 +1454,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         for (int column = 1; column < 8; ++column) {
             for (int row = 1; row < column; ++row) {
                 if (write_mode != 0) {
-                    string_count = DiplomacyTranscriptLists[row][column].entry_count_;
+                    string_count = DiplomacyTranscriptLists[row][column].num();
                     if (fwrite(&string_count, 4, 1, file) == 0)
                         return 1;
                     for (index = 0; index < string_count; ++index) {

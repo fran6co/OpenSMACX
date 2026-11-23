@@ -223,7 +223,7 @@ void StringBox::add_fixup() {
         }
     }
 
-    scroll_.range_maximum_ = list->entry_count_;
+    scroll_.range_maximum_ = list->num();
     scroll_.paging_ = pixel_height() / line_height - 1;
     if ((scroll_.iSomeFlag_ & WinFlagVisible) == 0) {
         if (write_strings_height(list, dib_.bmiHeader.biWidth, 0) > -dib_.bmiHeader.biHeight) {
@@ -491,7 +491,7 @@ void StringBox::on_redraw() {
     }
     int remaining = -dib_.bmiHeader.biHeight;
     int index = 0;
-    while (remaining > 0 && index++ < list.entry_count_) {
+    while (remaining > 0 && index++ < list.num()) {
         remaining -= wrap_height(
             list.head_ != 0 ? sb_current_entry(list)->text : 0,
             text_width);

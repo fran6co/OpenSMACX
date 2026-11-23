@@ -88,6 +88,7 @@ void DatalinkTopPad41();
 // sort_descending, auto_save_debug, sub_63bb20, ...) left general.h and the
 // other headers. fe sweep 2026-11-19, 0-63 pads: exact at 21-51, 53-56, no other
 // function of the unit changes. Re-tune after header batches.
+// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 32-33, so 33.
 // HEADER-PADS: function DatalinkHeaderPad
 void DatalinkHeaderPad0();
 void DatalinkHeaderPad1();
@@ -122,9 +123,6 @@ void DatalinkHeaderPad29();
 void DatalinkHeaderPad30();
 void DatalinkHeaderPad31();
 void DatalinkHeaderPad32();
-void DatalinkHeaderPad33();
-void DatalinkHeaderPad34();
-void DatalinkHeaderPad35();
 #include "interface_fonts.h"
 #include "game.h"  // shared state-window owner
 #include "datalink.h"
@@ -669,13 +667,7 @@ void Datalink::init() {
 
     listBox_.init(&rect, static_cast<Heap *>(0));
     listBox_.field_8_ = 1;
-    // WORKAROUND(decl): the image reloads the ListBox vbptr for field_44_
-    // only after this store (0x00429BAA) and addresses the store from
-    // `this`, as through an inline ListBox setter of unknown name
-    // (FileWin::init, DipEdit::init). A member store lets VC6 hoist the
-    // vbptr load above it; a `ListBox *` store addresses it from edi.
-    uint32_t *const selection = &listBox_.field_2C_;
-    *selection = 0;
+    listBox_.set_list_field_2C(0);
     listBox_.set_field_44(0);
     listBox_.field_B4_ = 0;
     listBox_.set_dialog_font(&font2_, 0, 0);
@@ -985,7 +977,7 @@ Status: Complete
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0042A2C0 0x0042A4AC 0x0042A4EC 0x0042A3D5
 void Datalink::set_cat(unsigned int category, int index) {
     if (index == 0 && field_29DC_ == category
-        && listBox_.item_list_.entry_count_ != 0) {
+        && listBox_.item_list_.num() != 0) {
         return;
     }
 
@@ -3045,7 +3037,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55649 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55656 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3236,7 +3228,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55721 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55728 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3245,10 +3237,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55722 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55729 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55723 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55724 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55730 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55731 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);
@@ -3724,7 +3716,7 @@ void Datalink::on_iface_button_toggled(int, int) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00432210.cpp preserves the 123-byte BYTE_EXACT historical callback; image:0x0066AF30 slot 16 points to 0x00432210; source:src/datalink.h models DatalinkIface at +0xA14 and ListBox at +0xF628"], "reason": "Restore the category-click path through the real Datalink owner and ListBox member, with the compiler's secondary-base adjustment rather than seed pointer arithmetic."}
 // symbol    ?on_iface_group_clicked@Datalink@@UAEXHHH@Z
 void Datalink::on_iface_group_clicked(int, int, int category) {
-    if (listBox_.item_list_.entry_count_ != 0) {
+    if (listBox_.item_list_.num() != 0) {
         set_cat(category, 0);
         // 0x43224B/0x43225A use the secondary receiver (full this+0xA14).
         // Its +0x2024 is full Datalink+0x2A38: suppress history during selection.

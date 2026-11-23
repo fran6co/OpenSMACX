@@ -336,6 +336,12 @@ class ClassList : public virtual HeapNew {
 #endif
   int seek_pos(int a1);
   int current_id();
+  // The Mac's ClassList<T>::num() (ClassList<StringStruct> 0x544CC,
+  // ClassList<SpriteStruct> 0xD1D08, ClassList<ServiceStruct> 0x4F600):
+  // the entry count. CodeWarrior keeps it out of line; VC6 expands it, and
+  // the expansion is an alias barrier (MATCHING_GUIDE 4.0w): the count load
+  // stays after nearby member stores.
+  int num() { return entry_count_; }
   // The Mac's ClassList<T>::kill(int) (0x6E780): drop the entries with this
   // id and renumber the higher ids down by one (base_kill expands it).
   void kill(int id);

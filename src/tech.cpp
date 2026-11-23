@@ -905,7 +905,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60324 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60339 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1284,7 +1284,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60496 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60511 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -1987,7 +1987,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
 
     if (first_tech < MaxTechnologyNum) {
         Sprite *const icon = &g_TECH_ICON_SPRITES[first_tech];
-        if (first_popup->dialogs().SpriteBox::list_.entry_count_ == 0)
+        if (first_popup->dialogs().SpriteBox::list_.num() == 0)
             first_popup->set_caller_picture(icon);
         else
             first_popup->set_caller_picture(0);
@@ -2005,7 +2005,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
 
     if (second_tech < MaxTechnologyNum) {
         Sprite *const icon = &g_TECH_ICON_SPRITES[second_tech];
-        if (second_popup->dialogs().SpriteBox::list_.entry_count_ == 0)
+        if (second_popup->dialogs().SpriteBox::list_.num() == 0)
             second_popup->set_caller_picture(icon);
         else
             second_popup->set_caller_picture(0);
@@ -2196,7 +2196,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60855 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60870 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2215,8 +2215,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60884 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60870 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60899 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60885 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

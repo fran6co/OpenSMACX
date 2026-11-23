@@ -94,6 +94,7 @@ void ReportIfTopPad56();
 // After draw_labs' goto-target rewrite (f734a4927b): every fe-exact function of the unit stays exact at
 // 6-9, 30-34 and 50-55, so 31.
 // CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIF@@UAEXH@Z residues 1,7-10,21-27,38
+// After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 12 (8 flips on_iface_button_clicked), so 12.
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -105,6 +106,8 @@ void ReportIfDeclFnPad6();
 void ReportIfDeclFnPad7();
 void ReportIfDeclFnPad8();
 void ReportIfDeclFnPad9();
+void ReportIfDeclFnPad10();
+void ReportIfDeclFnPad11();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -6019,9 +6022,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63370 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63385 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63396 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63387 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63402 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63413 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6273,27 +6276,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63511 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63512 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63513 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63522 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63523 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63526 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63535 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63567 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63568 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63569 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63572 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63573 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63577 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63583 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63539 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63543 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63553 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63556 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63590 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63591 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63594 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63595 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63596 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63599 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63600 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63601 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7166,7 +7169,7 @@ void ReportIF::close_ops() {
     close_projects();
 }
 
-// ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9
+// ORIGINAL: 0x004AA0B0 ?draw_projects@ReportIf@@QAEXXZ 0x004AA0B0-0x004AA921;0x00659595-0x006595C9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004aa0b0.cpp", "source:src/reportif.h", "source:src/base.h", "source:src/stringlist.h"], "reason": "Retained spans identify ReportIf's project renderer and its cleanup code. A real local StringList owns the selected-project description; source-owned project/base records, member rectangles and controls express the original panel relationships. Empty scratch-string starts do not establish their original bounds."}
 // symbol    ?draw_projects@ReportIF@@QAEXXZ
 // TRIED: full transcription landed (MISMATCH #0: original has an SEH frame - push -1/handler/fs:[0] - that this body does not reproduce). A local `StringStruct localList(0);` reproduces the constructor call, but StringStruct has no declared destructor here so no unwind funclet gets generated; the two inlined "walk head_/entry_count_, adjustor-thunk release each entry" blocks are called as `localList.remove_all()` instead of reproduced byte-for-byte. Caught one real Ghidra error: find_font is `int find_font(int,int)` (2 args, per its mangled name @@YAHHH@Z has only two H's after the this-less Y); Ghidra printed it with 3 args by misattributing an outer accumulated push meant for the following set_font call.
@@ -7247,14 +7250,19 @@ void ReportIF::draw_projects() {
     StringTemp[0] = 0;
     MainInterfaceGlobal.Buffer::set_font(field_1E190_, field_1E194_, field_1E198_, nullptr);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    {
+        // Named pointer: the image forms the field address in one lea and
+        // reuses eax (0x004AA4F7); a Player * or get_adjective() does not.
+        char *name = Players[report_faction_id_].adj_name_faction;
+        strcat(StringTemp, name);
+    }
     CharUpperA(StringTemp);
     space();
-    strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x2B4]));
+    strcat(StringTemp, label_get(0x2B4));
     if (field_1E230_) {
         say_comma();
         space();
-        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x2DA]));
+        strcat(StringTemp, label_get(0x2DA));
         space();
         say_year(StringTemp);
     }
@@ -7394,7 +7402,12 @@ void ReportIF::draw_sat() {
     StringTemp[0] = 0;
     MainInterfaceGlobal.Buffer::set_font(field_1E190_, field_1E194_, field_1E198_, 0);
     MainInterfaceGlobal.Buffer::set_text_color(0xE1, -1, 1, 1);
-    strcat(StringTemp, Players[report_faction_id_].adj_name_faction);
+    {
+        // Named pointer as in draw_projects: the field address in one lea;
+        // the image's instruction count (900) needs it.
+        char *name = Players[report_faction_id_].adj_name_faction;
+        strcat(StringTemp, name);
+    }
     CharUpperA(StringTemp);
     space();
     strcat(StringTemp, label_get(0x2B5));
@@ -7504,7 +7517,7 @@ void ReportIF::draw_sat() {
                 button->hide();
                 elevators = 0;
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if (target == Bases[base].faction_id_current && has_fac(41, base, 0)) ++elevators;
+                    if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) ++elevators;
                 }
                 if ((kind == 4 && elevators)
                     || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind])) {

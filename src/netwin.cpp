@@ -2745,7 +2745,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57835 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57850 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2810,7 +2810,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57850 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57865 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2839,7 +2839,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57863 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57878 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2852,7 +2852,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57870 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57885 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2861,7 +2861,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57875 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57890 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2894,7 +2894,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57886 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57901 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
@@ -2999,11 +2999,10 @@ int NetWin::exec() {
     // Native setup rectangle span [this+0xA14,this+0xD34): 50 RECTs.
     // Header proposal replaces its existing 200 dwords with setup_rects_[50]
     // and migrates existing field_A14_ painter access to setup_rects_[0].
-    // WORKAROUND(decl): 0x482610..0x482620 forms &rect2_ in ecx and copies it
-    // to esi with the field_16C_ store between: the copy reads through a
-    // pointer (likely an inline Buffer rect accessor; name unknown).
-    const RECT *source = &this->rect2_;
-    RECT rect = *source;
+    // 0x482610..0x482620 forms &rect2_ in ecx and copies it to esi with the
+    // field_16C_ store between: the copy reads through Buffer's inline
+    // accessor.
+    RECT rect = clip_rect();
     // Mac build: left, right, top, bottom edge adjustments (expand_rect).
     expand_rect(&rect, -3, -3);
     rect.bottom = rect.top + 0x1A;

@@ -8,7 +8,7 @@
 
 // The constructor at 0x0044B200 constructs GraphicWin at +0, then Spot,
 // two FlatButton runs, ButtonGroup, a final FlatButton, two Buffers and
-// twelve 0x2C-byte Sprites. The destructor at 0x0044B100 tears them down
+// a 6x2 array of 0x2C-byte Sprites. The destructor at 0x0044B100 tears them down
 // in reverse order. The remaining scalar fields are not yet named.
 // RECOVERY_BASE: v1 FameWin GraphicWin 0x0 0x0044B200
 class FameWin : public GraphicWin {
@@ -61,8 +61,12 @@ class FameWin : public GraphicWin {
   RECT factions_rect_;    // 0xB45C: seven faction buttons
   RECT awards_rect_;      // 0xB46C: six award buttons
   RECT landscape_rect_;   // 0xB47C: diplomacy landscape art
-  // RECOVERY_MEMBER: v4 FameWin sprites_ Sprite[12] 0xB48C 0x210 0x0044B200
-  Sprite sprites_[12];
+  // +0xB48C: six award icons, each a [selected, normal] pair. The Mac twin
+  // of init indexes it with strides 0x58 and 0x2C (sprites_[award][state]).
+  // Extent 0x210 (12 Sprites); the v4 grammar has no 2-D form, so only the
+  // offset is witnessed here.
+  // RECOVERY_MEMBER: v1 FameWin sprites_ 0xB48C 0x0044B200
+  Sprite sprites_[6][2];
 };
 
 static_assert(sizeof(FameWin) == 0xB69C,

@@ -241,7 +241,7 @@ Status: Source-owned member body; behavior retained, exactness not measured
 */
 int CheckBox::item(char *text, int id, int state) {
     if (text == 0) return 3;
-    const int position = item_list_.entry_count_;
+    const int position = item_list_.num();
     if (state != 0) {
         selected_position_ |= 1u << static_cast<uint32_t>(position);
     } else {
@@ -437,7 +437,7 @@ void CheckBox::set_state_flag(long value) {
 // ORIGINAL: 0x0060ED10 ?calculate_dimensions@CheckBox@@QAEHXZ 0x0060ED10-0x0060F02B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/0060ed10.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x60ed10 complete control/data-access review and src/jackal/checkbox.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 int CheckBox::calculate_dimensions() {
-    if (Dialog::item_list_.entry_count_ == 0) {
+    if (Dialog::item_list_.num() == 0) {
         return 7;
     }
     Buffer::set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
@@ -459,9 +459,9 @@ int CheckBox::calculate_dimensions() {
         Dialog::field_68_ = Dialog::field_48_;
     }
 
-    Dialog::row_count_ = Dialog::item_list_.entry_count_;
+    Dialog::row_count_ = Dialog::item_list_.num();
     int max_text_width = 0;
-    for (int i = 0; i < Dialog::item_list_.entry_count_; ++i) {
+    for (int i = 0; i < Dialog::item_list_.num(); ++i) {
         ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
@@ -693,14 +693,14 @@ int CheckBox::on_key_down(int key) {
     case 0x28:
     case 0x62: {
         ++field_4_;
-        field_4_ = field_4_ < Dialog::item_list_.entry_count_ - 1
-            ? field_4_ : Dialog::item_list_.entry_count_ - 1;
+        field_4_ = field_4_ < Dialog::item_list_.num() - 1
+            ? field_4_ : Dialog::item_list_.num() - 1;
         break;
     }
     case 0x25:
     case 0x64:
         field_4_ += Dialog::row_count_;
-        if (field_4_ >= Dialog::item_list_.entry_count_) {
+        if (field_4_ >= Dialog::item_list_.num()) {
             field_4_ -= Dialog::row_count_;
         }
         break;
@@ -779,7 +779,7 @@ void CheckBox::on_redraw() {
             -static_cast<int>(dib_.bmiHeader.biHeight));
     }
     CheckBox *const box = this;
-    for (int position = 0; position < Dialog::item_list_.entry_count_; ++position) {
+    for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         draw_item(position,
                   static_cast<int>(box->selected_position_ & (1u << static_cast<uint32_t>(position))),
                   field_4_ == static_cast<uint32_t>(position));
@@ -1017,4 +1017,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42817 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42838 0x0060FC60

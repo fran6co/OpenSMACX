@@ -322,7 +322,7 @@ int RadioButton::attach(GraphicWin *parent, int x, int y, int flags) {
 // ORIGINAL: 0x0060D380 ?calculate_dimensions@RadioButton@@QAEHXZ 0x0060D380-0x0060D745 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/0060d380.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x60d380 complete control/data-access review and src/jackal/radiobutton.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 int RadioButton::calculate_dimensions() {
-    if (Dialog::item_list_.entry_count_ == 0) {
+    if (Dialog::item_list_.num() == 0) {
         return 7;
     }
 
@@ -344,12 +344,12 @@ int RadioButton::calculate_dimensions() {
         Dialog::field_68_ = Dialog::field_48_;
     }
 
-    Dialog::row_count_ = min(Dialog::item_list_.entry_count_,
+    Dialog::row_count_ = min(Dialog::item_list_.num(),
                              Dialog::field_50_);
-    if (Dialog::row_count_ < Dialog::item_list_.entry_count_) {
-        Dialog::field_4C_ = Dialog::item_list_.entry_count_ / Dialog::row_count_ + 1;
-        Dialog::row_count_ = Dialog::item_list_.entry_count_ / Dialog::field_4C_;
-        if (Dialog::field_4C_ * Dialog::row_count_ < Dialog::item_list_.entry_count_) {
+    if (Dialog::row_count_ < Dialog::item_list_.num()) {
+        Dialog::field_4C_ = Dialog::item_list_.num() / Dialog::row_count_ + 1;
+        Dialog::row_count_ = Dialog::item_list_.num() / Dialog::field_4C_;
+        if (Dialog::field_4C_ * Dialog::row_count_ < Dialog::item_list_.num()) {
             ++Dialog::row_count_;
         }
     }
@@ -362,7 +362,7 @@ int RadioButton::calculate_dimensions() {
         max_wrap_width = 100000;
     }
     int max_text_width = 0;
-    for (int i = 0; i < Dialog::item_list_.entry_count_; ++i) {
+    for (int i = 0; i < Dialog::item_list_.num(); ++i) {
         ClassList<StringStruct> &items = Dialog::item_list_;
         if (items.head_ != 0) {
             items.current_ = items.current_->next;
@@ -531,7 +531,7 @@ void RadioButton::on_left_down(int x, int y) {
     Dialog::item_list_.seek_pos(-1);
     while (y > 0) {
         if (!first && Dialog::item_list_.current_position_ ==
-                          Dialog::item_list_.entry_count_ - 1) {
+                          Dialog::item_list_.num() - 1) {
             return;
         }
         first = 0;
@@ -618,13 +618,13 @@ int RadioButton::on_key_down(int key) {
     case 0x28:
     case 0x62:
         ++selected_position_;
-        selected_position_ = selected_position_ < Dialog::item_list_.entry_count_ - 1
-            ? selected_position_ : Dialog::item_list_.entry_count_ - 1;
+        selected_position_ = selected_position_ < Dialog::item_list_.num() - 1
+            ? selected_position_ : Dialog::item_list_.num() - 1;
         break;
     case 0x25:
     case 0x64:
         selected_position_ += Dialog::row_count_;
-        if (selected_position_ >= Dialog::item_list_.entry_count_) {
+        if (selected_position_ >= Dialog::item_list_.num()) {
             selected_position_ -= Dialog::row_count_;
         }
         break;
@@ -708,7 +708,7 @@ void RadioButton::on_redraw() {
             static_cast<int>(dib_.bmiHeader.biWidth),
             -static_cast<int>(dib_.bmiHeader.biHeight));
     }
-    for (int position = 0; position < Dialog::item_list_.entry_count_; ++position) {
+    for (int position = 0; position < Dialog::item_list_.num(); ++position) {
         if (Dialog::selected_position_ == position) {
             draw_item(position, 1);
         } else {
@@ -744,7 +744,7 @@ void RadioButton::on_mouse_move(int x, int y) {
     Dialog::item_list_.seek_pos(-1);
     while (y > 0) {
         if (!first && Dialog::item_list_.current_position_ ==
-                          Dialog::item_list_.entry_count_ - 1) {
+                          Dialog::item_list_.num() - 1) {
             return;
         }
         first = 0;
@@ -885,4 +885,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42653 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42655 0x0060E4D0

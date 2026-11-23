@@ -126,22 +126,17 @@ void MessageWin::on_selected(int code, int) {
 
     if (remove) {
         --ConsoleGlobal.message_count_;
-        remove_selected_message();
+        listBox_.item_list_.seek_pos(listBox_.selected_position_);
+        listBox_.field_20_ -= current_message_height(listBox_.item_list_);
+        listBox_.item_list_.remove_current();
         InterfaceMessageWin.listBox_.set_selected_pos(-1, 1);
         InterfaceMessageWin.listBox_.update_changes();
-        if (InterfaceMessageWin.listBox_.item_list_.entry_count_ == 0) {
+        if (InterfaceMessageWin.listBox_.item_list_.num() == 0) {
             MainInterfaceGlobal.button_group(0).set(1001, 1);
         }
     }
     listBox_.set_selected_pos(-1, 1);
     MessageWinMenuBusy = 0;
-}
-
-inline void MessageWin::remove_selected_message() {
-    listBox_.item_list_.seek_pos(listBox_.selected_position_);
-    listBox_.field_20_ -= current_message_height(listBox_.item_list_);
-
-    listBox_.item_list_.remove_current();
 }
 
 // 0x00471530. The archived scaffold walks ListBox's virtual Dialog base

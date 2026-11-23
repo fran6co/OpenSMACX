@@ -668,7 +668,7 @@ int __cdecl pops(char *caption, char *label, int value, char *override_text,
             pop->field_3104_ = pair_value_a;
             pop->field_3108_ = pair_value_b;
         }
-        if (pop->dialogs_.list_.entry_count_ == 0) {
+        if (pop->dialogs_.list_.num() == 0) {
             pop->caller_sprite_ = sprite;
         } else {
             pop->caller_sprite_ = 0;
@@ -811,7 +811,7 @@ int __cdecl pop_ask(char *text_file, char *text_label, int value,
     }
 
     pop->write_check(PopupWriteCheckState);
-    if (pop->dialogs().Dialog::item_list_.entry_count_ == 0) {
+    if (pop->dialogs().Dialog::item_list_.num() == 0) {
         return -1;
     }
 

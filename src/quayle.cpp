@@ -342,11 +342,7 @@ void QuayleWin::on_redraw() {
       ListBox *list = &list_box_;
       list_box_.field_2C_ = 0;
       list_box_.field_14_ = static_cast<uint32_t>(-1);
-      // WORKAROUND(decl): 0x4961B0..0x4961C4 store field_8_ from `this` and
-      // read the list's vbptr only after it (an alias barrier, probably an
-      // inline setter); field_B4_ is then addressed from `this` too.
-      uint32_t *const armed = &list_box_.field_8_;
-      *armed = 1;
+      list_box_.set_list_field_8(1);
       list_box_.Dialog::field_B4_ = 0;
       list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
       list_box_.set_selected_pos(0, 1);

@@ -87,8 +87,6 @@ class MessageWin : public Sprite {
   // Extent only - this class carries no size assertion, and the bound is a floor.
   StringBox stringBox_;  // 0xBB8, IDB `stringBox`, size == sizeof(StringBox)
 
- private:
-  void remove_selected_message();
 };
 
 static_assert(sizeof(MessageWin) == 0x3758,

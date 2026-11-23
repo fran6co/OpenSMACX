@@ -585,7 +585,7 @@ class BasePop : public GraphicWin {
   void set_sprite_layout(uint32_t a, uint32_t b) { field_3104_ = a; field_3108_ = b; }
 #endif
   void select_owned_picture() { caller_sprite_ = &sprite_; }
-  bool picture_enabled() const { return dialogs_.SpriteBox::list_.entry_count_ != 0; }
+  bool picture_enabled() { return dialogs_.SpriteBox::list_.num() != 0; }
   void set_caller_picture(Sprite *picture) { caller_sprite_ = picture; }
   void set_redraw_callback(SpriteBox::DrawCallback callback) { redraw_callback_ = callback; }
   void set_sprite_click_callback(SpriteBox::ClickCallback callback) {

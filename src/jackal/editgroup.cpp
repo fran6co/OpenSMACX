@@ -243,7 +243,7 @@ Purpose: Add one labelled edit field to the group: the group keeps ten boxes,
 Status: Coverage transcription - unclaimed body
 */
 int EditGroup::edit(char *label_text, char *initial_text, int limit_value) {
-    const int index = item_list_.entry_count_;
+    const int index = item_list_.num();
     if (index == 10) {
         return 1;
     }
@@ -383,7 +383,7 @@ int EditGroup::set_default(char *default_text, int index) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00612150.cpp retained original identity, full spans and prior recovery evidence", "recovery/tasks/dialog-control-coverage-wave.json authorized coupled control ownership", "original:0x612150 complete control/data-access review and src/editgroup.h genuine declaration; cross-owner discoveries preserved in task history"], "reason": "Complete Dialog-control behavior belongs to this genuine control owner, with real inherited members, embedded controls, Win receivers and callback dispatch rather than fixed executable calls. Compatible seed identity and historical evidence remain retained; catalogue decorations and emitted ABI are separate facts."}
 // TRIED: MISMATCH #1 push/mov - re-deriving the vbtable-offset macros at every access (matching the original's frequent [esi] re-fetch) gave the allocator no reason to keep `this` pinned in esi or the 0 constant pinned in ebp across the body.
 int EditGroup::calculate_dimensions() {
-    if (item_list_.entry_count_ == 0) {
+    if (item_list_.num() == 0) {
         return 7;
     }
     set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
@@ -391,12 +391,12 @@ int EditGroup::calculate_dimensions() {
     set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
     set_font(font1_, font2_, font3_, 0);
 
-    row_count_ = min(item_list_.entry_count_, field_50_);
+    row_count_ = min(item_list_.num(), field_50_);
     item_list_.seek_pos(-1);
 
     label_width_ = 0;
     edit_width_ = 0;
-    const int count = item_list_.entry_count_;
+    const int count = item_list_.num();
     for (int i = 0; i < count; i++) {
         const int label_width = text_width(item_list_.next_text());
         if (label_width > label_width_) {

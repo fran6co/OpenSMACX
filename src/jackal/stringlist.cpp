@@ -91,7 +91,7 @@ Status: Product behavior; historical seed remains an unclaimed measurement.
 // node pointer. It reacquires both entries and tests each seek before swapping
 // their raw ID/payload words; a failed seek must leave those words untouched.
 void StringList::sort(int) {
-    for (int position = 0; position < entry_count_ - 1; ++position) {
+    for (int position = 0; position < num() - 1; ++position) {
         seek_pos(position);
         // WORKAROUND(inline): see stringlist_sort_budget_probe.
         stringlist_sort_budget_probe(0);
@@ -103,7 +103,7 @@ void StringList::sort(int) {
         char *smallest_text = current_text();
         int smallest_position = position;
 
-        for (int candidate = position + 1; candidate < entry_count_;
+        for (int candidate = position + 1; candidate < num();
              ++candidate) {
             next_entry();
             // A null head with a live cursor reads text through a null
