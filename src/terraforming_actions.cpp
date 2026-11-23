@@ -2499,10 +2499,25 @@ void __cdecl action_fungal(int vehicle_id, int x, int y) {
 // Re-tuned 2026-11-19 (extern block at 53): action_give exact at 3, 7, 20-24 and 27-58, so 42.
 // After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: (extern block 33) every fe-exact marker
 // exact at 0-7, 18, 33-36 and 62-63 (action_give 0x004CEDE0 2-5 rows elsewhere), so 3.
+// After header H7 (1caa85171b), whole-unit fe sweep of this block (extern block 29): every fe-exact marker and
+// action_give exact at 0, 5-27, 34-35, 38-53, 56-59 and 62 (action_give 2-5 rows elsewhere), so 16.
 // HEADER-PADS: function TerraformingActionsGiveFnPad
 void TerraformingActionsGiveFnPad0();
 void TerraformingActionsGiveFnPad1();
 void TerraformingActionsGiveFnPad2();
+void TerraformingActionsGiveFnPad3();
+void TerraformingActionsGiveFnPad4();
+void TerraformingActionsGiveFnPad5();
+void TerraformingActionsGiveFnPad6();
+void TerraformingActionsGiveFnPad7();
+void TerraformingActionsGiveFnPad8();
+void TerraformingActionsGiveFnPad9();
+void TerraformingActionsGiveFnPad10();
+void TerraformingActionsGiveFnPad11();
+void TerraformingActionsGiveFnPad12();
+void TerraformingActionsGiveFnPad13();
+void TerraformingActionsGiveFnPad14();
+void TerraformingActionsGiveFnPad15();
 
 // ORIGINAL: 0x004CEDE0 ?action_give@@YAXHH@Z 0x004CEDE0-0x004CF379 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 004CEDE0; retained seed src/recovered/units/004cede0.cpp", "recovery/tasks/vehicle-special-actions-coverage.json; native scope expansion preserves task baseline", "Native4CE326/4CE7F0 kill precedes announcement; fungal EBX retains initial combat faction while later slot reads observe compacted storage;580B51/580BF7 are mask immediates, not globals."], "reason": "Typed transfer or terrain action preserves native parser, kill, interception and post-call vehicle-slot read order; retained seed remains evidence, not executable backing."}

@@ -134,6 +134,8 @@ void ConsoleCommandsTopPad39();
 // After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: corner_the_market exact at 0-1, 7-20,
 // 28, 43-47 and 50-63; Console::upgrade 317 rows (336 at some counts, e.g. 62), terraform 97 (101), go_to
 // 117-126: all three at their best (317/97/117) with corner_the_market at 9-10, 13, 45-46, 51, 55, 57, so 10.
+// After header H7 (1caa85171b), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
+// at 14, 17-25 and 32-62; Console::upgrade/terraform/go_to at their best (317/97/476) only at 17-18 and 35, so 18.
 // CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 0-4,7-29,35-38,53-55
 // CANARY-PADS: function ConsoleCommandsDeclFnPad
 void ConsoleCommandsDeclFnPad0();
@@ -146,6 +148,14 @@ void ConsoleCommandsDeclFnPad6();
 void ConsoleCommandsDeclFnPad7();
 void ConsoleCommandsDeclFnPad8();
 void ConsoleCommandsDeclFnPad9();
+void ConsoleCommandsDeclFnPad10();
+void ConsoleCommandsDeclFnPad11();
+void ConsoleCommandsDeclFnPad12();
+void ConsoleCommandsDeclFnPad13();
+void ConsoleCommandsDeclFnPad14();
+void ConsoleCommandsDeclFnPad15();
+void ConsoleCommandsDeclFnPad16();
+void ConsoleCommandsDeclFnPad17();
 
 
 void __cdecl base_kill(int base_id);
@@ -3105,8 +3115,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64001 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64009 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64009 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64017 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3355,10 +3365,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64132 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64134 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64137 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64139 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64140 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64142 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64145 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64147 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&

@@ -22,7 +22,8 @@
 // WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
 // symbols"). veh_pick 0x0048D0D0 (6 rows, eax/ecx swap) follows it since header batch H3. Whole-unit fe
 // sweep after H1-H4 (e3964f871c), 0..63 prototypes here: every marker exact at 1, 3-6, 12-17, 19-20, 22-48,
-// 51-52, 54-56 and 58-61 (veh_pick 6 rows elsewhere), so 35. Re-tune after header batches.
+// 51-52, 54-56 and 58-61 (veh_pick 6 rows elsewhere), so 35. After header H7 (1caa85171b): every marker
+// exact at 0-2, 4-5, 7-33, 36-37, 39-41, 43-46, 50, 52-55 and 61-63, so 20. Re-tune after header batches.
 // HEADER-PADS: function PopupTopPad
 void PopupTopPad0();
 void PopupTopPad1();
@@ -44,21 +45,6 @@ void PopupTopPad16();
 void PopupTopPad17();
 void PopupTopPad18();
 void PopupTopPad19();
-void PopupTopPad20();
-void PopupTopPad21();
-void PopupTopPad22();
-void PopupTopPad23();
-void PopupTopPad24();
-void PopupTopPad25();
-void PopupTopPad26();
-void PopupTopPad27();
-void PopupTopPad28();
-void PopupTopPad29();
-void PopupTopPad30();
-void PopupTopPad31();
-void PopupTopPad32();
-void PopupTopPad33();
-void PopupTopPad34();
 #include "stdafx.h"
 #include "popup.h"
 #include "xpops.h"

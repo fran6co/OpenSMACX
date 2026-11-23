@@ -15,6 +15,57 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
+// WORKAROUND(decl): unit symbol-counter position for interceptor 0x00506650 (count canary, guide 2.5). After
+// header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block: every fe-exact marker exact at 3-40 and
+// 46-51 (interceptor 4 rows at 0-2 and 52-63; planet_busting 0x00500B60 5 rows at 41-45), so 21.
+// After header H7 (1caa85171b) no count of the block behind the includes gives interceptor (4 rows at every n); a
+// declpad `at` sweep shows the tie follows symbols declared in console.h/veh.h/netmsg.h, so the block moved above
+// the includes. Whole-unit fe sweep there: every fe-exact marker and interceptor exact at 10-23, 25-58 and 60-63
+// (interceptor 4 rows at 0-9, planet_busting 5 rows at 24 and 59); boom 0x00504AA0 and battle_fight 0x00506AF0 at
+// their best (118/2058) at 41, so 41.
+// HEADER-PADS: function BattleTopPad
+
+void BattleTopPad0();
+void BattleTopPad1();
+void BattleTopPad2();
+void BattleTopPad3();
+void BattleTopPad4();
+void BattleTopPad5();
+void BattleTopPad6();
+void BattleTopPad7();
+void BattleTopPad8();
+void BattleTopPad9();
+void BattleTopPad10();
+void BattleTopPad11();
+void BattleTopPad12();
+void BattleTopPad13();
+void BattleTopPad14();
+void BattleTopPad15();
+void BattleTopPad16();
+void BattleTopPad17();
+void BattleTopPad18();
+void BattleTopPad19();
+void BattleTopPad20();
+void BattleTopPad21();
+void BattleTopPad22();
+void BattleTopPad23();
+void BattleTopPad24();
+void BattleTopPad25();
+void BattleTopPad26();
+void BattleTopPad27();
+void BattleTopPad28();
+void BattleTopPad29();
+void BattleTopPad30();
+void BattleTopPad31();
+void BattleTopPad32();
+void BattleTopPad33();
+void BattleTopPad34();
+void BattleTopPad35();
+void BattleTopPad36();
+void BattleTopPad37();
+void BattleTopPad38();
+void BattleTopPad39();
+void BattleTopPad40();
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"
@@ -66,32 +117,6 @@
 #include <mmsystem.h>
 #include "designwin.h" // Crawler animation advances while the design window is visible.
 #include "vector.h"  // VOX_VectAdd operates on actual three-float arrays.
-// WORKAROUND(decl): unit symbol-counter position for interceptor 0x00506650 (count canary, guide 2.5). After
-// header batches H5-H6 (8105bd4f63), whole-unit fe sweep of this block: every fe-exact marker exact at 3-40 and
-// 46-51 (interceptor 4 rows at 0-2 and 52-63; planet_busting 0x00500B60 5 rows at 41-45), so 21.
-// HEADER-PADS: function BattleTopPad
-
-void BattleTopPad0();
-void BattleTopPad1();
-void BattleTopPad2();
-void BattleTopPad3();
-void BattleTopPad4();
-void BattleTopPad5();
-void BattleTopPad6();
-void BattleTopPad7();
-void BattleTopPad8();
-void BattleTopPad9();
-void BattleTopPad10();
-void BattleTopPad11();
-void BattleTopPad12();
-void BattleTopPad13();
-void BattleTopPad14();
-void BattleTopPad15();
-void BattleTopPad16();
-void BattleTopPad17();
-void BattleTopPad18();
-void BattleTopPad19();
-void BattleTopPad20();
 
 /*
 Purpose: Calculate maximum range a faction's units can drop (air drops, Drop Pods).
