@@ -1729,7 +1729,7 @@ int __cdecl can_convoy(int x, int y) {
 
 /*
 Purpose: Check whether a sensor array is worth building on the specified tile.
-// ORIGINAL: 0x00564EB0 ?good_sensor@@YAHHHH@Z 0x00564EB0-0x00565157
+// ORIGINAL: 0x00564EB0 ?good_sensor@@YAHHHH@Z 0x00564EB0-0x00565157 BYTE_EXACT
 // size      679 bytes
 // prototype int (__cdecl ?good_sensor@@YAHHHH@Z)(int factionID, int xCoord, int yCoord)
 // callers   2   call targets   5
@@ -1743,8 +1743,8 @@ TRIED: wrap_map_x in both loops, base_who, and the shift forms of the rocky and
 altitude tests make the shape exact apart from the first loop's x_radius register
 (edi in the image) and its flat-map block order. has_tech stays a real call.
 LEVER: the first loop's wrap as a flat-first ternary gives the image's block order
-(MNEMONIC_ONLY 240/242). Left: the reload order of faction/y/x before the last
-whose_territory call (image ebx, esi, edi).
+(MNEMONIC_ONLY 240/242). The fungus test as the Mac's alt_at(x, y) call (round 31)
+fixed the last reload order of faction/y/x (fe-exact).
 
 Three questions in order, and every one of them can answer no on its own.
 
@@ -1802,7 +1802,7 @@ int __cdecl good_sensor(int faction_id, int x, int y) {
         return false;
     }
     Map *tile = map_loc(x, y);
-    if (tile->bit & BIT_FUNGUS && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
+    if (tile->bit & BIT_FUNGUS && alt_at(x, y) >= ALT_OCEAN_SHELF
         && !has_tech(Rules.tech_improve_fungus_sqr, faction_id)) {
         return false;
     }

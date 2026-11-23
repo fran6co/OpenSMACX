@@ -3891,13 +3891,19 @@ void DesignWin::select_special(int which) {
             // Cost scales with the triad: one more on land.
             if (Chassis[protoChassisType_].triad == 0) {
                 say_num(ability->cost_factor + 1);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
             } else {
                 say_num(ability->cost_factor);
-                strcat(StringTemp, select_special_space_text());
-                strcat(StringTemp, select_special_open_paren_text());
             }
+            // The image joins the arms before the separators (the pending
+            // `add esp, 0x14` is flushed at 0x0043B648), so they are shared.
+            // WORKAROUND(inline): the per-arm copies had spent two more
+            // separator expansions; without these two the closing teardowns
+            // lose one expansion (fe 17 rows). The original's extra spend is
+            // unknown.
+            (void)select_special_space_text();
+            (void)select_special_open_paren_text();
+            strcat(StringTemp, select_special_space_text());
+            strcat(StringTemp, select_special_open_paren_text());
             strcat(StringTemp,
                    table_text(Triad[Chassis[protoChassisType_].triad]));
             strcat(StringTemp, select_special_close_paren_text());
@@ -3979,7 +3985,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62387 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62389 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
