@@ -255,6 +255,17 @@ struct ServiceList : public ClassList<ServiceStruct> {
     virtual int fill_entry(ServiceStruct *);
     virtual void kill_entry(ServiceStruct *);
     virtual ~ServiceList();
+    // Provisional name: advance the cursor and return the new entry's
+    // name, ServiceList's twin of StringList::next_text. The Mac expands
+    // it whole in AlphaNet::pick_service (next_entry, then `current_ ?
+    // current_entry()->name_ : 0`) with no out-of-line copy. As an inline
+    // it puts next_entry at depth 2, where /Ob2 refuses it as the image
+    // does (0x004E285B and 0x00630F2A call 0x00402500). Preserves the
+    // original null+4 fault if current_ is live while head_ is null.
+    char *next_name() {
+        next_entry();
+        return current_ ? current_entry()->name_ : 0;
+    }
     const char *name_;           // +1C, borrowed enumeration input
     const GUID *provider_guid_;  // +20, borrowed enumeration input
 };

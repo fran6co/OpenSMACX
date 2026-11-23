@@ -274,17 +274,6 @@ static void pick_service_probe(int x) {
     if (x == 7) x = 8;
 }
 
-// WORKAROUND(decl): advance the provider cursor and return the new entry's
-// name, ServiceList's twin of StringList::next_text (net_class.cpp has the
-// same helper; a ServiceList member in net_class.h would be the header
-// form). It puts next_entry at depth 2, where /Ob2 refuses it as the image
-// does (0x004E285B calls 0x00402500). The image reads payload+4 even when
-// the current entry exists without a list head.
-static inline char *next_service_name(ServiceList &list) {
-    list.next_entry();
-    return list.current_ ? list.current_entry()->name_ : 0;
-}
-
 // ORIGINAL: 0x004E26E0 ?pick_service@AlphaNet@@QAEHPAH@Z 0x004E26E0-0x004E29DF;0x0065C630-0x0065C664 BYTE_EXACT
 // kind      game
 // Historical TRIED record predates separating the complete ServiceList cleanup helper below.
@@ -303,7 +292,7 @@ int AlphaNet::pick_service(int *allow_pbem) {
         if (result == 0) {
             providers.seek_pos(-1);
             for (int row = 0; row < providers.num(); ++row) {
-                popup->item(next_service_name(providers), row);
+                popup->item(providers.next_name(), row);
             }
             if (allow_pbem != 0) popup->item(StringTable.get(Labels.strings_ptr[0x1128 / 4]), 9999);
             const int selected = popup->exec();
@@ -347,8 +336,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56861 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56862 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56872 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56873 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {

@@ -357,14 +357,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     list_.seek_pos(-1);
     for (int column = 0; column < Dialog::column_count_; ++column) {
         for (int row = 0; row < Dialog::row_count_; ++row) {
-            int id;
-            if (!list_.head_) {
-                id = 0;
-            } else {
-                list_.next_entry();
-                id = list_.current_->id;
-            }
-            spots_.add(id, 0, &rect);
+            spots_.add(list_.next_id(), 0, &rect);
             rect.top += Dialog::field_68_;
             rect.bottom += Dialog::field_68_;
             if (list_.current_position_ == list_.num() - 1) break;

@@ -785,8 +785,11 @@ inline uint32_t __cdecl bit2_at(uint32_t x, uint32_t y) {
     return map_loc(x, y)->visible[0];
 }
 
-// INLINE: the image has no code_at - it open-codes what this names.
-inline uint32_t __cdecl code_at(uint32_t x, uint32_t y) {
+// The Mac's code_at__Fii (40 bytes, out of line; can_terraform calls it):
+// the landmark code, `lwz +0xC / srawi 24`, a signed int. The image has no
+// copy out of line; VC6 folds its zero test into `test [+0xC], 0xff000000`
+// (near_landmark 0x005C5C3B, can_terraform 0x005653D7).
+inline int __cdecl code_at(int x, int y) {
     return map_loc(x, y)->visible[0] >> 24;
 }
 

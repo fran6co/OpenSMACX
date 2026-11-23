@@ -398,8 +398,10 @@ class MapWin : public virtual GraphicWin {
   int field_1DDD4_;
   // RECOVERY_MEMBER: v1 MapWin field_1DDD8_ 0x1DDD8 0x00462F00
   int field_1DDD8_;
-  uint32_t field_1DDDC_;  // 0x1DDDC
-  uint32_t field_1DDE0_;  // 0x1DDE0
+  // Fog extents, signed: calculate_dimensions divides both by 3 with `imul`
+  // (0x00462D42, 0x00462D56), the Mac with `mulhw`.
+  int field_1DDDC_;  // 0x1DDDC
+  int field_1DDE0_;  // 0x1DDE0
   // Route endpoint sequences. Mode8/count3 can write one endpoint beyond
   // each logical five-element sequence: original x[5] aliases y[0], and
   // y[5] aliases the hover-X cache below. The handler spells those physical
@@ -572,7 +574,9 @@ extern int MapWinCaptionDivisor;  // 0x00691E70, initially -1
 // 13 host units, the `?:` keeps every exact host except get_alt (8 rows, all
 // forms) and calculate_dimensions (4; exact only with a named result).
 // If/else costs base_draw, design_workshop and vehdraw_construct_armor; a
-// named result breaks base_draw, tech_wizard_unk2, boom, setup_text and more.
+// named result breaks base_draw, tech_wizard_unk2, boom, setup_text and more
+// (re-measured whole tree 2026-11-23 with the stand-ins gone: 10 exact lost,
+// setup_text 60 -> 392, design_workshop 2 -> 56, battle_plans 64 -> 136).
 inline int by_zoom(int value, int zoom) {
     return MapWinCaptionScale > 0 ? value * MapWinCaptionScale / MapWinCaptionDivisor
                                   : value * (zoom + 16) / 16;

@@ -11255,6 +11255,23 @@ From build/recovery/gate/header_hypotheses.md (27 ranked):
 - New count canaries (moved only by a declaration in faction.h):
   load_vehicles 0x00454270, battle_plans.
 
+### 4.0zg Header batch H5 + restoration R1 (2026-11-23)
+
+R1 restored 20 header-batch breakages, mostly with marked inline-site
+fillers (dl_list_budget_site, listbox/filewin/uv2player pads): the original
+has more inline sites there than ours; finding them is cleanup work.
+H5: ClassList::remove_all in the Mac form (one `if (head_)` around a counter
+loop over the re-read count, re-reading head_, keeping the dead `head_ = 0`;
+spelled `while`, the `for` breaks interlude and 0x004E3900); the ~ClassList ->
+close -> remove_all chain matches the Mac; ClassList::next_id (Mac);
+ListBox::clear_items and ServiceList::next_name (provisional names, Mac
+inlines them everywhere); map.h code_at = signed `visible[0] >> 24` (Mac
+out-of-line, image inlines and folds the zero test); MapWin field_1DDDC_/
+field_1DDE0_ are int (signed imul division). Findings: the Mac open-codes
+`next_entry(); current_ ? current_entry()->F : 0` at 27 sites, so
+StringList::next_text is ours (tagged WORKAROUND(decl)); no by_zoom body
+satisfies every host (named result loses 10); is_human/is_alive unresolved.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

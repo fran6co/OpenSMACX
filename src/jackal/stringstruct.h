@@ -292,6 +292,10 @@ class ClassList : public virtual HeapNew {
   T *current_entry();
   T *next_entry();
   T *prev_entry();
+  // The Mac's ClassList<T>::next_id (ClassList<SpriteStruct> 0x263E14,
+  // 80 bytes): next_entry's walk returning the new entry's id (SpriteBox::
+  // attach).
+  int next_id();
   int seek_id(int id);
   void remove_all();
 
@@ -429,6 +433,11 @@ class StringList : public ClassList<StringStruct> {
   // (next_entry, then `current_ ? current_entry()->text : 0`): the
   // calculate_dimensions of RadioButton, CheckBox and ListBox, ListBox's
   // key and name searches, Popup::on_exec.
+  // WORKAROUND(decl): the Mac has no such member. It open-codes `next_entry();
+  // current_ ? current_entry()->F : 0` at 27 sites in 23 functions (F = text,
+  // field_8_ or field_C_) while CodeWarrior keeps even num() (8 bytes) and
+  // current_flags (56 bytes) out of line, so the original spelled the pair
+  // at each site (or through a macro); this helper level stands in for it.
   char *next_text() {
     next_entry();
     return current_ ? current_entry()->text : 0;
@@ -531,32 +540,34 @@ inline int ClassList<T>::seek_pos(int a1) {
 
 // 0x00402970 is both called and expanded inline (StringList's destructor
 // walks the list twice); stringstruct.cpp's instantiation emits the copy.
-// The Mac keeps it out of line (244 bytes).
+// The Mac's ClassList<T>::remove_all (244 bytes, out of line): one head_
+// test around the walk, a counter loop over the re-read count (CodeWarrior's
+// `li i,0; b test` shape fits a while as well as a for), head_ re-read for
+// each step, and the dead `head_ = 0` stored before the advance. The while
+// spelling is the one whose /Ob2 cost fits the image: ClassList<
+// JackalVoiceRx>'s deleting destructor 0x004E3900 expands it four levels
+// down, while ~SessionStruct 0x00402DD0, ~Dialog 0x00608E10 and ~AlphaNet
+// 0x00538B60 keep their out-of-line calls (a for loop refuses 0x004E3900;
+// dropping the dead store expands the other three).
 template <class T>
 inline void ClassList<T>::remove_all() {
-    if (!head_) {
-      return;
+    if (head_) {
+        int i = 0;
+        while (i < entry_count_) {
+            current_ = head_->next;
+            T *payload = (T *)head_->payload;
+            kill_entry(payload);
+            delete payload;
+            head_->payload = 0;
+            delete head_;
+            head_ = 0;
+            head_ = current_;
+            i++;
+        }
+        head_ = 0;
+        current_position_ = 0;
+        entry_count_ = 0;
     }
-    // The original initializes its index before testing the entry count.
-    int index = 0;
-    if (entry_count_ > 0) {
-      do {
-        LinkListEntry *const entry = head_;
-        current_ = entry->next;
-        T *const payload = (T *)entry->payload;
-        kill_entry(payload);
-        delete payload;
-        head_->payload = nullptr;
-        delete head_;
-        head_ = current_;
-        ++index;
-        // The loop bound is re-read every iteration, so a visitor that
-        // changes the count changes how far the walk goes.
-      } while (index < entry_count_);
-    }
-    head_ = nullptr;
-    current_position_ = 0;
-    entry_count_ = 0;
 }
 
 template <class T>
@@ -602,6 +613,20 @@ inline T *ClassList<T>::next_entry() {
         current_position_ = 0;
     }
     return (T *)current_->payload;
+}
+
+// The Mac's ClassList<T>::next_id: next_entry's walk, returning the id.
+template <class T>
+inline int ClassList<T>::next_id() {
+    if (!head_) {
+        return 0;
+    }
+
+    current_ = current_->next;
+    if (++current_position_ == entry_count_) {
+        current_position_ = 0;
+    }
+    return current_->id;
 }
 
 // The Mac's ClassList<T>::prev_entry (80 bytes, next_entry's mirror). The
