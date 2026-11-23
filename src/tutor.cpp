@@ -61,7 +61,7 @@ TutWin TutorialWindow;
 // Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
-// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55544 0x004BA220
+// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55596 0x004BA220
 /*
 Purpose: Build the interface's text colours: load text.pcx into a scratch
          buffer, publish its palette as the process palette, then sample the
@@ -652,23 +652,23 @@ void TutWin::tour6() {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55785 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55734 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55759 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55774 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55729 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55749 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55723 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55754 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55779 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55791 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55782 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55764 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55793 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55788 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55744 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55769 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55739 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55837 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55786 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55811 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55826 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55781 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55801 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55775 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55806 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55831 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55843 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55834 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55816 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55845 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55840 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55796 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55821 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55791 0x004BAF20
 // ORIGINAL: 0x004BAF20 ?tour7@TutWin@@QAEXXZ 0x004BAF20-0x004BB373 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004baf20.cpp", "image:0x004baf20; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 void TutWin::tour7() {
@@ -1083,7 +1083,7 @@ void TutWin::tour1() {
     // tutor.txt names this final OK-button card independently of the emitted
     // literal. Its pinned NUL-terminated storage is 68790C..687913; the final
     // original do_base gate must succeed before the farm view is restored.
-    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55983 0x004BB7A0
+    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG56035 0x004BB7A0
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }
@@ -1373,7 +1373,7 @@ void TutWin::tour() {
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[lower];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
-            if ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+            if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                 score = 4;
             }
             if (!VehMoveDeltaX[lower] || !VehMoveDeltaY[lower]) {
@@ -1475,7 +1475,7 @@ void TutWin::tour() {
     }
     for (ring = 0; ring < 2; ring++) {
         for (index = 1; index < 21; index++) {
-            x = xrange_inline(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]
+            x = xrange(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]
                               + RadiusOffsetX[index]);
             y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]
                 + RadiusOffsetY[index];
@@ -1493,7 +1493,7 @@ void TutWin::tour() {
             if (is_ocean(x, y)) {
                 // the ocean tile closest to land
                 int score;
-                if ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+                if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     score = 1;
                 } else {
                     score = 2;
@@ -1505,7 +1505,7 @@ void TutWin::tour() {
                 }
                 continue;
             }
-            if ((bit_at(x, y) & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+            if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                 // land fungus, preferring a tile that is not rocky
                 if (fungus_y >= 0 && fungus_y < MapLatitudeBounds && fungus_x >= 0
                     && fungus_x < MapLongitudeBounds && (map_loc(x, y)->val3 & ~0x3F) >= 0x80) {

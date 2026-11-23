@@ -248,10 +248,9 @@ void PushButton::on_redraw() {
             box(&rectangle, static_cast<int>(field_A94_),
                         static_cast<int>(field_A94_));
             expand_rect(&rectangle, -1, -1);
-            // WORKAROUND(decl): the image tests `not ecx; test ch,0x10` on the
-            // parent's flags (0x0062C6D7), the form of `~iFlags_ & 0x1000`; Win
-            // has no accessor for it and iFlags_ is protected.
-            if ((~get_parent()->has_dialog_focus_flag() & 0x1000) &&
+            // The image tests `not ecx; test ch,0x10` on the parent's flags
+            // (0x0062C6D7); the Mac twin reads win_parent_ and iFlags_ directly.
+            if ((~win_parent_->iFlags_ & 0x1000) &&
                 is_dialog_focus() != 0) {
                 box(&rectangle, static_cast<int>(field_A94_),
                             static_cast<int>(field_A94_));

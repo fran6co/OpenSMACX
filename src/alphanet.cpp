@@ -29,12 +29,6 @@
 // ORIGINAL: 0x004E31E0 ?setup@AlphaNet@@QAEHH@Z 0x004E31E0-0x004E32BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e31e0.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Existing actual LobbyAppGuid689218 and provider selection/setup state."}
 // symbol    ?setup@AlphaNet@@QAEHH@Z
-// WORKAROUND(decl): the image calls ClassList<ServiceStruct>::next_entry
-// out of line (folded with 0x00402500) from choose_service and pick_service;
-// with the template body visible both expand it (fe 2026-11-21: choose_service
-// 0 -> 31 rows, pick_service 0 -> 83). Same budget split as
-// StringBox::add_fixup (stringstruct.h).
-#define STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
 // The payloads derive HeapNew directly here, as in stringstruct.cpp and
 // net_class.cpp (the image's form; ListPayloadBase is the stand-in). With
 // the stand-in, pick_service's two `(ServiceStruct *)current_->payload`
@@ -360,8 +354,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56854 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56855 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56892 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56893 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -393,14 +387,8 @@ int AlphaNet::do_create() {
     return NetDaemonNet.local_player_id();
 }
 
-// WORKAROUND(inline): the image reads the ledger cursor through the list
-// receiver (0x004E2FC3..0x004E2FCA via ESI), an inline accessor's shape.
-static inline SessionStruct *alphanet_ledger_payload(ClassList<SessionStruct> *list) {
-    return list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0;
-}
-
 static inline char *alphanet_ledger_name(ClassList<SessionStruct> *list) {
-    return list->current_ != 0 ? alphanet_ledger_payload(list)->session_name_ : 0;
+    return list->current_ != 0 ? list->current_entry()->session_name_ : 0;
 }
 
 int AlphaNet::do_join() {
@@ -435,7 +423,7 @@ again:
     if (popup.input_poll_state() == 1) goto again;
     ledger_.seek_pos(selected);
     if (selected >= 0) {
-        selected = NetDaemonNet.join_session(alphanet_ledger_payload(&ledger_), ParseStrBuffer[0].str, 0);
+        selected = NetDaemonNet.join_session(ledger_.current_entry(), ParseStrBuffer[0].str, 0);
     } else {
 cancel:
         selected = 0;

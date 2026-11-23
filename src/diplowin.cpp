@@ -28,9 +28,6 @@
 // ORIGINAL: 0x00440F20 _$E19 0x00440F20-0x00440F2A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned CRT slot0x682084 selects initializer0x440f00..0x440f16, registering exit0x440f20..0x440f2a. Root independent complete decode confirms exclusive RET/JMP bounds; original/source-owned storage is0x73acd8 bound to?DiploWindow@@3VDiploWin@@A.", "Original startup instruction evidence: [[\"0x440f00\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f05\", \"call\", \"0x444fc0\"], [\"0x440f0a\", \"push\", \"0x440f20\"], [\"0x440f0f\", \"call\", \"0x645398\"], [\"0x440f14\", \"pop\", \"ecx\"], [\"0x440f15\", \"ret\", \"\"]]. Original exit instruction evidence: [[\"0x440f20\", \"mov\", \"ecx, 0x73acd8\"], [\"0x440f25\", \"jmp\", \"0x444db0\"]]. Preserve constructor arguments, array counts/strides, registration and reverse destruction without authored callback stand-ins.", "Fresh complete build-iveupb5l physical src/diplowin.cpp COFF selects _$E21 via .CRT$XCU, registering _$E19. Startup relocation targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??0DiploWin@@QAE@XZ\", \"_$E19\", \"_atexit\"]; exit targets: [\"?DiploWindow@@3VDiploWin@@A\", \"??1DiploWin@@UAE@XZ\"]. Actual linked helper occurs once at CRT slot0x63f2ec; selected same-owner order agrees with the pinned order.", "BaseWin/DesignWin definitions now precede their Wave globals as pinned. Existing DesignWin Wave mappings retain original names/spans and current helper overrides after fresh emission proof. Scalar constructor effects and array construction/cleanup belong to genuine source globals, classes and compiler-generated lifetime machinery.", "Current local labels are emission interpretations, not original debug names or recovered historical TU boundaries. Start bindings grant no allocation extent. Selected same-owner linked order is not full CRT/global-order, retained-selection, reference-target, dependency-provider, runtime or full-game acceptance. Guarded callbacks excluded; no claim grant or bug fix."], "reason": "Bind original exit operation to the genuine compiler-emitted lifetime of source-owned ?DiploWindow@@3VDiploWin@@A; preserve complete original identity and remaining restoration/structure obligations."}
 // symbol    _$E14
-// WORKAROUND(decl): opt in to the header's inline StringStruct::current_entry
-// (sub_441040 expands it at 0x004410AF; see stringstruct.h).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h; on_button_clicked
 #include "stdafx.h"
 #include "interface_fonts.h"
@@ -1164,10 +1161,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57415 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57412 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57416 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57413 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1288,7 +1285,7 @@ void DiploWin::on_redraw() {
   strcat(StringTemp, title);
   space();
   space();
-  say_open_paren();
+  paren_on();
   strcat(StringTemp, label_get(0x788 / 4));
   say_colon();
   strcat(StringTemp, "{");
@@ -1312,7 +1309,7 @@ void DiploWin::on_redraw() {
     Buffer::set_text_color2(0xFB, -1, 1, 1);
   }
   strcat(StringTemp, "}");
-  say_close_paren();
+  paren_off();
   Buffer::write_cent_l(StringTemp, &area);
 
   if (MainInterfaceTileFlag != 0) {

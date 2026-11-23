@@ -1,6 +1,3 @@
-// The list header's current_entry body is visible here, as in the original
-// header (see the WORKAROUND(decl) on it in stringstruct.h).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -47,8 +44,6 @@
 // symbol    ?on_redraw@SpriteBox@@$4PPPPPPPM@KBI@AEXXZ
 // kind      game
 #include "stdafx.h"
-// current_entry() is expanded in SpriteBox's label walk (next_text).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include <new>
 #include "spritebox.h"
 #include "general.h"
@@ -546,8 +541,7 @@ void SpriteBox::draw_item(int position) {
         current_list_sprite(list_)->draw(static_cast<Buffer *>(this), x, y,
                          scale_numerator, scale_denominator);
     } else {
-        SpriteScaleNumerator = scale_numerator;
-        SpriteScaleDenominator = scale_denominator;
+        Sprite::set_global_scale(scale_numerator, scale_denominator);
         redraw_callback_(current_list_sprite(list_), static_cast<GraphicWin *>(this),
                          current_list_id(list_), x, y);
         set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);

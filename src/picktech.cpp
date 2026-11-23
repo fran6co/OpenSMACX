@@ -6,10 +6,6 @@
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x00488660-0x00488681", "Pinned class constructor ??0PickTech@@QAE@XZ at 0x00484AC0 stores original class/view table VA 0x66cfcc at 0x00484B3D (mov dword ptr [esi], 0x66cfcc); the current genuine owner vftable ??_7PickTech@@6BWin@@@ selects generated ??_GPickTech@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_EPickTech@@UAEPAXI@Z (mode 2).", "Pinned ??_GPickTech@@UAEPAXI@Z at 0x00488660 calls the source-mapped ??1PickTech@@QAE@XZ at 0x00488690, then tests byte ptr [ebp + 8], 1; je 0x48867a bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/picktech.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original PickTech scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
 // symbol    ??_GPickTech@@UAEPAXI@Z
 // kind      game
-// WORKAROUND(noinline): draw_tech's StringList local calls
-// StringStruct::StringStruct (0x00401000) out of line (0x00485361), giving
-// its three-state EH layout; see stringstruct.h.
-#define STRINGSTRUCT_CTOR_OUT_OF_LINE
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "picktech.h"
@@ -375,28 +371,25 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (tech < MaxTechnologyNum) {
         page_pen_y_ += row_pitch_;
         if (MapWinCaptionScale > 0) {
-            SpriteScaleNumerator = MapWinCaptionScale;
-            SpriteScaleDenominator = MapWinCaptionDivisor;
+            Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
         } else {
-            SpriteScaleDenominator = 0x10;
-            SpriteScaleNumerator = metric + 0x10;
+            Sprite::set_global_scale(metric + 0x10, 0x10);
         }
-        const int icon_width = zoom_scale(0xD7, metric);
+        const int icon_width = by_zoom(0xD7, metric);
         const int icon_color = TextColourTable[162 + tech_category(tech) * 2];
         g_TECH_ICON_SPRITES[tech].draw_mono(this,
             (page_width_ - icon_width) / 2 + rect->left, page_pen_y_, icon_color);
-        page_pen_y_ += zoom_scale(0xD7, metric) + row_pitch_;
-        SpriteScaleNumerator = 1;
-        SpriteScaleDenominator = 1;
+        page_pen_y_ += by_zoom(0xD7, metric) + row_pitch_;
+        Sprite::set_global_scale(1, 1);
     }
     if (tech >= 0x61) {
         if (tech >= 0x59) return 1;
         page_pen_y_ += row_pitch_;
         const int fake_vehicle = veh_fake(tech - 0x61, faction_id_);
-        const int vehicle_width = zoom_scale(100, metric);
+        const int vehicle_width = by_zoom(100, metric);
         veh_draw(this, fake_vehicle, (page_width_ - vehicle_width) / 2 + rect->left,
                  page_pen_y_, metric, 0, 0);
-        page_pen_y_ += zoom_scale(0x4B, metric) + row_pitch_;
+        page_pen_y_ += by_zoom(0x4B, metric) + row_pitch_;
     }
     if (tech >= 0x59) return 1;
 
@@ -511,9 +504,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, table_text(Facility[i].name));
             if (i < FacilitySPStart) {
                 strcat_space(StringTemp);
-                strcat_open_paren(StringTemp);
+                paren_on(StringTemp);
                 strcat(StringTemp, table_text(Facility[i].effect));
-                strcat_close_paren(StringTemp);
+                paren_off(StringTemp);
             }
             if (i < FacilitySPStart || page_state_ == 0) strcat(StringTemp, "}");
             UNK1(StringTemp);
@@ -540,13 +533,13 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, "{");
             strcat(StringTemp, table_text(Chassis[chassis_id].offsv_1_name));
             strcat_space(StringTemp);
-            strcat_open_paren(StringTemp);
+            paren_on(StringTemp);
             strcat(StringTemp, StringTable.get(Triad[Chassis[chassis_id].triad]));
             strcat_space(StringTemp);
             _itoa(static_cast<int>(Chassis[chassis_id].speed),
                   number_buffer, 10);
             strcat(StringTemp, number_buffer);
-            strcat_close_paren(StringTemp);
+            paren_off(StringTemp);
             strcat(StringTemp, "}");
             UNK1(StringTemp);
         }
@@ -558,13 +551,13 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, "{");
             strcat(StringTemp, table_text(Armor[armor_id].name));
             strcat_space(StringTemp);
-            strcat_open_paren(StringTemp);
+            paren_on(StringTemp);
             if (Armor[armor_id].defense_rating < 0) {
                 say_label(0x310 / 4);
             } else {
                 _itoa(static_cast<int>(Armor[armor_id].defense_rating), number_buffer, 10);
                 strcat(StringTemp, number_buffer);
-                strcat_close_paren(StringTemp);
+                paren_off(StringTemp);
                 strcat(StringTemp, "}");
             }
             UNK1(StringTemp);
@@ -577,7 +570,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat(StringTemp, "{");
             strcat(StringTemp, table_text(Weapon[weapon_id].name));
             strcat_space(StringTemp);
-            strcat_open_paren(StringTemp);
+            paren_on(StringTemp);
             if (Weapon[weapon_id].offense_rating != 0) {
                 if (Weapon[weapon_id].offense_rating < 0) {
                     say_label(0x310 / 4);
@@ -596,7 +589,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
                       secondary_buffer, 10);
                 strcat(StringTemp, secondary_buffer);
             }
-            strcat_close_paren(StringTemp);
+            paren_off(StringTemp);
             strcat(StringTemp, "}");
             UNK1(StringTemp);
         }
@@ -607,7 +600,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             StringTemp[0] = '\0';
             strcat(StringTemp, StringTable.get(Reactor[reactor_id].name));
             strcat_space(StringTemp);
-            strcat_open_paren(StringTemp);
+            paren_on(StringTemp);
             // Native485D8B truncates this label to one byte too.
             text_buffer[0] = '\0';
             strcat(text_buffer, table_text(Labels.strings_ptr[0x13c / 4]));
@@ -616,7 +609,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             strcat_colon(StringTemp);
             _itoa(reactor_id + 1, secondary_buffer, 10);
             strcat(StringTemp, secondary_buffer);
-            strcat_close_paren(StringTemp);
+            paren_off(StringTemp);
             UNK1(StringTemp);
         }
     }
@@ -743,9 +736,9 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         says("+");
                     } else {
                         noted = 1;
-                        say_open_paren();
+                        paren_on();
                         say_label(0x458 / 4);
-                        say_close_paren();
+                        paren_off();
                     }
                 }
                 if (tech_id == Rules.tech_three_minerals_sqr) {
@@ -753,9 +746,9 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         says("+");
                     } else {
                         noted = 1;
-                        say_open_paren();
+                        paren_on();
                         say_label(0x45C / 4);
-                        say_close_paren();
+                        paren_off();
                     }
                 }
                 if (tech_id == Rules.tech_three_energy_sqr) {
@@ -763,9 +756,9 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         says("+");
                     } else {
                         noted = 1;
-                        say_open_paren();
+                        paren_on();
                         say_label(0x460 / 4);
-                        say_close_paren();
+                        paren_off();
                     }
                 }
                 for (i = 0; i < MaxVehProtoFactionNum; ++i) {
@@ -774,11 +767,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         if (noted != 0) {
                             says("+");
                         } else {
-                            say_open_paren();
+                            paren_on();
                             say_label(0x314 / 4);
                             say_colon();
                             strcat(StringTemp, VehPrototypes[i].veh_name);
-                            say_close_paren();
+                            paren_off();
                             noted = 1;
                         }
                     }
@@ -788,11 +781,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         if (noted != 0) {
                             says("+");
                         } else {
-                            say_open_paren();
+                            paren_on();
                             say_label(0x13C / 4);
                             say_colon();
                             strcat(StringTemp, table_text(Reactor[i].name));
-                            say_close_paren();
+                            paren_off();
                             noted = 1;
                         }
                     }
@@ -803,14 +796,14 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             noted = 1;
-                            say_open_paren();
+                            paren_on();
                             // WORKAROUND(inline): label_get here and at the Technology note, say_label at
                             // the other eight: any two of the ten give the image's last-teardown ~FlatButton
                             // expansions (same bytes per site; which two is unknown).
                             strcat(StringTemp, label_get(0x80 + (Weapon[i].offense_rating != 0)));
                             say_colon();
                             strcat(StringTemp, table_text(Weapon[i].name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -820,11 +813,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             noted = 1;
-                            say_open_paren();
+                            paren_on();
                             strcat(StringTemp, label_get(0x154 / 4));
                             say_colon();
                             strcat(StringTemp, table_text(Armor[i].name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -834,11 +827,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             noted = 1;
-                            say_open_paren();
+                            paren_on();
                             say_label(0x140 / 4);
                             say_colon();
                             strcat(StringTemp, table_text(Chassis[i].offsv_1_name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -847,7 +840,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                         if (noted != 0) {
                             says("+");
                         } else if (i < FacilitySPStart || base_project(i - FacilitySPStart) == -1) {
-                            say_open_paren();
+                            paren_on();
                             if (i >= FacilitySPStart)
                                 strcat(StringTemp, label_get(0x2CC / 4));
                             else
@@ -855,7 +848,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             noted = 1;
                             say_colon();
                             strcat(StringTemp, table_text(Facility[i].name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -868,9 +861,9 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                                 says("+");
                             } else {
                                 noted = 1;
-                                say_open_paren();
+                                paren_on();
                                 strcat(StringTemp, table_text(Order[i + 4].order[sea]));
-                                say_close_paren();
+                                paren_off();
                             }
                         }
                     }
@@ -881,11 +874,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             noted = 1;
-                            say_open_paren();
+                            paren_on();
                             say_label(0x270 / 4);
                             say_colon();
                             strcat(StringTemp, table_text(Ability[i].name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -895,11 +888,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                             says("+");
                         } else {
                             noted = 1;
-                            say_open_paren();
+                            paren_on();
                             say_label(0x4D0 / 4);
                             say_colon();
                             strcat(StringTemp, table_text(Citizen[i].singular_name));
-                            say_close_paren();
+                            paren_off();
                         }
                     }
                 }
@@ -907,11 +900,11 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
                     if ((Technology[i].preq_tech_1 == tech_id ||
                          Technology[i].preq_tech_2 == tech_id) && !noted) {
                         noted = 1;
-                        say_open_paren();
+                        paren_on();
                         strcat(StringTemp, label_get(0x274 / 4));
                         say_colon();
                         strcat(StringTemp, table_text(Technology[i].name));
-                        say_close_paren();
+                        paren_off();
                     }
                 }
             }

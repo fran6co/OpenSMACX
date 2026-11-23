@@ -382,11 +382,9 @@ int Sprite::draw_mono(Buffer *destination, int transparent, int x, int y,
                       int color, int numerator, int denominator) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = numerator;
-    SpriteScaleDenominator = denominator;
+    set_global_scale(numerator, denominator);
     const int result = draw_mono(destination, transparent, x, y, color);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -1601,11 +1599,9 @@ int Sprite::draw(Buffer *destination, int transparent, int x, int y,
                  int numerator, int denominator, unsigned char *table) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = numerator;
-    SpriteScaleDenominator = denominator;
+    set_global_scale(numerator, denominator);
     const int result = draw(destination, transparent, x, y, table);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -1627,11 +1623,9 @@ int Sprite::draw(Buffer *buffer, int a, int b, int c, int x, int y) {
     // reverse order the legacy body uses.
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = x;
-    SpriteScaleDenominator = y;
+    set_global_scale(x, y);
     const int result = draw(buffer, a, b, c);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -5089,11 +5083,9 @@ int Sprite::draw_dest_unk1(Buffer *destination, int x, int y, int numerator,
                            int denominator, unsigned char *table) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = numerator;
-    SpriteScaleDenominator = denominator;
+    set_global_scale(numerator, denominator);
     const int result = draw_dest_unk1(destination, x, y, table);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -6221,11 +6213,9 @@ int Sprite::draw_dest_source(Buffer *destination, int transparent, int x, int y,
                              unsigned char *table) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = numerator;
-    SpriteScaleDenominator = denominator;
+    set_global_scale(numerator, denominator);
     const int result = draw_dest_source(destination, transparent, x, y, table);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -7983,11 +7973,9 @@ int Sprite::draw_dest(Buffer *buffer, int a, int b, int c, int x, int y,
                       unsigned char *bits) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = x;
-    SpriteScaleDenominator = y;
+    set_global_scale(x, y);
     const int result = draw_dest(buffer, a, b, c, bits);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -8009,11 +7997,9 @@ int Sprite::draw_dest_unk2(Buffer *buffer, int a, int b, int c, int x, int y,
                            unsigned char *bits) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = x;
-    SpriteScaleDenominator = y;
+    set_global_scale(x, y);
     const int result = draw_dest_unk2(buffer, a, b, c, bits);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 
@@ -9280,11 +9266,9 @@ int Sprite::draw_multi_table_dest(Buffer *buffer, int a, int b, int c, int x,
                                   int y, ColorTable *bits) {
     const int saved_numerator = SpriteScaleNumerator;
     const int saved_denominator = SpriteScaleDenominator;
-    SpriteScaleNumerator = x;
-    SpriteScaleDenominator = y;
+    set_global_scale(x, y);
     const int result = draw_multi_table_dest(buffer, a, b, c, bits);
-    SpriteScaleDenominator = saved_denominator;
-    SpriteScaleNumerator = saved_numerator;
+    set_global_scale(saved_numerator, saved_denominator);
     return result;
 }
 

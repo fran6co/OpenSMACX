@@ -137,19 +137,25 @@ MEASURED inline void __cdecl space() {   // 005A58B0
 // into StringTemp or another buffer, and no out-of-line copy of a
 // destination-taking helper exists (only space(), above), so the original
 // spelling of the helpers that held them is not known.
-// WORKAROUND(decl): helper names and the one-strcat shape are invented; the
-// image shows only `strcat(dest, "<text>")` at every site. Cleanup: replace
-// with the original helpers when a recurring call shape names them.
+// WORKAROUND(decl): helper names and the one-strcat shape are invented
+// (except paren_on/paren_off, below); the image shows only
+// `strcat(dest, "<text>")` at every site. Cleanup: replace with the original
+// helpers when a recurring call shape names them.
 inline void __cdecl say_comma() {
     strcat(StringTemp, ", ");
 }
 inline void __cdecl say_colon() {
     strcat(StringTemp, ": ");
 }
-inline void __cdecl say_close_paren() {
+// paren_on/paren_off are the original names (SMACX Carbon 2003
+// `paren_on__FPc` = strcat(s, "("), `paren_off__FPc` = strcat(s, ")"), next to
+// `space__FPc` and `say_label__FPci`). The 1999 space() and say_label() take
+// no destination, so the StringTemp forms here do not either; the
+// destination-taking overloads below carry the Mac signature.
+inline void __cdecl paren_off() {
     strcat(StringTemp, ")");
 }
-inline void __cdecl say_open_paren() {
+inline void __cdecl paren_on() {
     strcat(StringTemp, "(");
 }
 inline void __cdecl say_percent() {
@@ -167,10 +173,10 @@ inline void __cdecl strcat_comma(char *text) {
 inline void __cdecl strcat_colon(char *text) {
     strcat(text, ": ");
 }
-inline void __cdecl strcat_close_paren(char *text) {
+inline void __cdecl paren_off(char *text) {
     strcat(text, ")");
 }
-inline void __cdecl strcat_open_paren(char *text) {
+inline void __cdecl paren_on(char *text) {
     strcat(text, "(");
 }
 inline void __cdecl strcat_percent(char *text) {

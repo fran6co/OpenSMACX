@@ -16,7 +16,6 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
-#define BASEPOP_FRIEND_PROBE  // WORKAROUND(decl): see basepop.h
 
 #include "probe.h"
 #include "base.h"
@@ -792,9 +791,9 @@ L_59fb64:
         StringTemp[0] = '\0';
         says(prod_name);
         space();
-        say_open_paren();
+        paren_on();
         says(label_get(0xF9));
-        say_close_paren();
+        paren_off();
         popup.item(StringTemp, 0);
         parse_it(ScriptPopupFile, "ABORTSTRING");
         popup.item(StringTemp, 0x63);
@@ -1498,7 +1497,7 @@ L_5a2dcd:
             if (veh_id_tgt < 0) {
                 return 1;
             }
-            for (; veh_id_tgt >= 0; veh_id_tgt = veh_next_stack_id(veh_id_tgt)) {
+            for (; veh_id_tgt >= 0; veh_id_tgt = veh_down(veh_id_tgt)) {
                 if (VehPrototypes[Vehs[veh_id_tgt].proto_id].plan == 5) {
                     if (Vehs[veh_id_tgt].faction_id == ConsoleGlobal.faction_id_) {
                         parse_says(0, VehPrototypes[Vehs[veh_id_tgt].proto_id].veh_name, -1, -1);
@@ -1700,7 +1699,7 @@ L_5a2dcd:
             pop_loss = Bases[base_id].population_size - 1;
         }
         for (int veh_id_hit = veh_at(Bases[base_id].x, Bases[base_id].y); veh_id_hit >= 0;
-             veh_id_hit = veh_next_stack_id(veh_id_hit)) {
+             veh_id_hit = veh_down(veh_id_hit)) {
             // [ebp-0x44] reused as the damage amount; rnd() result spilled to [ebp-0x54]
             flag20_count = rnd((veh_health(veh_id_hit) + 1) / 2, NULL)
                            + veh_health(veh_id_hit) / 2;

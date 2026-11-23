@@ -1,6 +1,3 @@
-// WORKAROUND(noinline): this TU owns the out-of-line StringStruct constructor
-// body that Datalink calls (0x00401000); see datalink.cpp.
-#define STRINGSTRUCT_CTOR_OUT_OF_LINE
 // WORKAROUND(decl): only this unit sees the payloads' direct
 // HeapNew derivation (stringstruct.h explains the gate).
 #define STRINGSTRUCT_PAYLOAD_DIRECT_BASE
@@ -74,15 +71,10 @@
 
 // ORIGINAL: 0x00401000 ??0StringStruct@@QAE@H@Z 0x00401000-0x00401058 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:stringstruct-lifecycle-coverage", "Pinned original0x401000", "historical seed:src/recovered/00401000.cpp", "Real virtual-base construction and physical compiler-generated lifecycle symbols."], "reason": "Original constructor initializes five list fields after genuine virtual-base owner capture and table staging. The seed explicit integer is the compiler-supplied most-derived flag, not a source parameter. Real out-of-line constructor owns this entry; retain historical matching obligation."}
+// body src/jackal/stringstruct.h
 // symbol    ??0?$ClassList@VStringStruct@@@@QAE@XZ
-template <class T>
-ClassList<T>::ClassList() {
-    head_ = 0;
-    current_ = 0;
-    entry_count_ = 0;
-    current_position_ = 0;
-    allocator_ = 0;
-}
+// Defined inline in stringstruct.h; the explicit instantiation at the end of
+// this unit keeps this copy emitted.
 
 // The original primary table uses these shared defaults. Hook names describe
 // their list role; the catalogue's unrelated class names are retained as seeds.
@@ -179,8 +171,7 @@ template class ClassList<PlayerStruct>;
 // moved with their identities from net_class.cpp and alphanet_records.cpp:
 // both keep this run's ebp frame. add's fourth payload site expands
 // PlayerList() and calls ClassList<PlayerStruct>'s constructor 0x00401B80
-// out of line (0x00402296), as this unit's STRINGSTRUCT_CTOR_OUT_OF_LINE
-// gives. Its payload construction can throw (SessionStruct owns a
+// out of line (0x00402296). Its payload construction can throw (SessionStruct owns a
 // PlayerList), so its funclets call the out-of-line placement deletes
 // above (folded into 0x00402320); the other adds construct nothing that
 // can throw and have no unwind map.
@@ -296,6 +287,7 @@ Status: Complete
 /*
 Purpose: Return the current string-list payload.
 // ORIGINAL: 0x00402530 ?current_entry@StringStruct@@QAEHXZ 0x00402530-0x00402541 BYTE_EXACT
+// body      src/jackal/stringstruct.h
 // symbol    ?current_entry@?$ClassList@VStringStruct@@@@QAEPAVStringStruct@@XZ
 //   the image's own symbol spells the return PAX (void *); this tree types
 //   it StringStructPayload * for the string at +4, and the fact above is
@@ -310,18 +302,8 @@ Purpose: Return the current string-list payload.
 Return Value: Current payload, or zero when the list is empty
 Status: Complete
 */
-// WORKAROUND(inline): the original header defined current_entry inline in
-// every unit; 0x00402530 is a pick-any copy, and buffer.cpp both expands it
-// (current_text 0x005E3637) and calls it (0x005DAE38, 0x005DB118), so its
-// own copy is a COMDAT too. The explicit instantiation below keeps
-// this unit's copy emitted without a caller.
-template <class T>
-inline T *ClassList<T>::current_entry() {
-    if (head_) {
-        return (T *)current_->payload;
-    }
-    return 0;
-}
+// Defined inline in stringstruct.h; every unit sees the body and the explicit
+// instantiation at the end of this unit keeps this copy emitted.
 
 /*
 Purpose: Advance the current string-list entry and return its payload.

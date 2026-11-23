@@ -25,9 +25,6 @@
 // ORIGINAL: 0x005D71F0 sub_5d71f0 0x005D71F0-0x005D720F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned startup 0x005D71D0..0x005D71E6 constructs the Sprite at 0x009B3A50..0x009B3A7C and registers finalizer 0x005D71F0..0x005D720F. Cleanup publishes bit 2 of the same byte 0x009B37CC before Sprite::close at 0x005E3820; constructors do not reset the guard.", "Buffer::shared_sprite_ is ordinary class-static storage defined after the special-text array. Physical compiler output supplies the shared guard and registration edges; consumers access the actual typed Sprite directly.", "Original identities, full spans and historical claims remain unchanged. Static members add no instance fields. Current compiler symbols are binding facts, not historical debug names; complete original TU boundaries, linked storage placement and game fidelity remain unproved. Fresh strict measurement is required; this binding grants no claim."], "reason": "Bind the original lifetime to ordinary typed storage and its compiler-generated initialization/destruction, preserving guard, order and restoration obligations."}
 // symbol    _$E16
-// WORKAROUND(decl): current_text expands current_entry (0x005E3637) while
-// the string writers' copies of it call 0x00402530.
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "stdafx.h"
 
 #include "buffer.h"
@@ -2130,7 +2127,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43424 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43430 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2677,7 +2674,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43588 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43594 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3502,13 +3499,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43872 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43878 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43874 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43875 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43880 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43881 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5096,11 +5093,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44367 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44373 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44369 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44375 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44371 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44377 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7454,11 +7451,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45205 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45211 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45207 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45213 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45209 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45215 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -9951,14 +9948,6 @@ static inline void string_height_budget_probe(int x) {
 // line in its plain-text arm (0x005DB3B6) once the budget is spent. The
 // probe above is sized against it (nine tests; twelve with the old twin).
 
-// WORKAROUND(inline): the current entry's metadata word behind a head test;
-// every site in both writers calls current_entry (0x00402530) out of line
-// (0x005DADA7, 0x005DB079). Spelled out at each site, both writers expand
-// different callees; its original name and owner are unknown.
-static inline int buffer_current_kind(StringList *strings) {
-    return strings->head_ != 0 ? strings->current_entry()->field_8_ : 0;
-}
-
 int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     if (strings == 0) {
         return 0;
@@ -9969,7 +9958,7 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
 
     // The payload node's metadata word (+8) and text (+4) are what
     // StringStructPayload declares; `current_entry` walks to the current one.
-    int payload = buffer_current_kind(strings);
+    int payload = strings->current_flags();
 
     if (field_C_ != 0) {
         field_C_(strings->current_id(), payload);
@@ -9990,13 +9979,13 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     while (strings->current_position_ < strings->num() - 1) {
         strings->next_text();
 
-        payload = buffer_current_kind(strings);
+        payload = strings->current_flags();
 
         if (field_C_ != 0) {
             field_C_(strings->current_id(), payload);
         }
 
-        if (buffer_current_kind(strings) != 0) {
+        if (strings->current_flags() != 0) {
             total_height += wrap_height_flying_flush();
 
             if (payload == 3) {
@@ -10022,7 +10011,7 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
     if ((flags & 2) == 0) {
         strings->seek_pos(0);
     }
-    int kind = buffer_current_kind(strings);
+    int kind = strings->current_flags();
     if (field_C_ != 0) {
         field_C_(strings->current_id(), kind);
     }
@@ -10040,8 +10029,8 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
     while (strings->current_position_ < strings->num() - 1) {
         if (top > -dib_.bmiHeader.biHeight) break;
         strings->next_text();
-        kind = buffer_current_kind(strings);
-        if (buffer_current_kind(strings) != 0) {
+        kind = strings->current_flags();
+        if (strings->current_flags() != 0) {
             int y = wrap_flying_flush();
             if (field_C_ != 0) {
                 field_C_(strings->current_id(), kind);

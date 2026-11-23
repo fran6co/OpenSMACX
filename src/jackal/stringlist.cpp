@@ -8,8 +8,6 @@
  * (at your option) any later version.
  */
 #include "stdafx.h"
-// current_entry() is expanded in StringList::sort (608864..60887C).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "stringstruct.h"
 #include "heap.h"
 #include "general.h"

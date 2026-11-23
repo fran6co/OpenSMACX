@@ -35,8 +35,6 @@
 // ORIGINAL: 0x00613830 sub_613830 0x00613830-0x0061384F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Complete pinned exclusive span 0x613830..0x61384f; CRT slot 0x6826ac selects startup and its registered cleanup. The corresponding original receiver is separately bound to one offset-zero placed Sprite, with no inferred enclosing allocation.", "Pinned startup0x00613810 calls Sprite constructor0x005E37E0 on original object0x009B9078, then registers cleanup0x00613830. Cleanup tests and publishes mask0x4 of shared guard0x009B9014 before direct Sprite::close0x005E3820, retaining upper bits and repeated-cleanup skip.", "Current class-static FileWin::shared_sprite2_ emits object ?shared_sprite2_@FileWin@@0VSprite@@A, startup _$E26, cleanup _$E24, and compiler-owned guard _$S14 in src/jackal/filewin.cpp. These name current compiler emission, not recovered original debug names.", "Class-static construction and reverse registered cleanup preserve the pinned owner order; explicit runtime close remains separate. No raw storage, placement constructor, handwritten guard or authored atexit substitute remains."], "reason": "Bind the original lifetime operation to genuine class-static Sprite storage and compiler-generated initialization/destruction. Preserve original identity, spans and historical claims. The original member spellings and complete historical TU remain unproved; linked retained selection, full data placement and game acceptance remain separate obligations."}
 // symbol    _$E28
-// The original TU calls StringStruct::remove_all out of line (populate_directory).
-#define STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE
 #include "stdafx.h"
 // Generic Jackal file-selection owner; application presentation stays in AlphaSave.
 #include "filewin.h"
@@ -101,7 +99,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45436 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45463 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -144,7 +142,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45440 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45467 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -189,8 +187,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
       *reinterpret_cast<const FileWinConstructPrefix *>(parameters);
 
   modal_window_ = parent;
-  SpriteScaleNumerator = 1;
-  SpriteScaleDenominator = 1;
+  Sprite::set_global_scale(1, 1);
 
   int result = prepare_sprites();
   if (result != 0) {
@@ -248,7 +245,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45507 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45534 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = shared_sprite1_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -884,8 +881,8 @@ int __cdecl FileWin::init_class() {
         free(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45781 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45782 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45808 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45809 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

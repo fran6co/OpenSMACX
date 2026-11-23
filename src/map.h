@@ -396,10 +396,6 @@ static_assert(sizeof(void *) != 4 || sizeof(MapStorageWindow) == 0xAA4,
 // applying it. Image .data holds 0x00288050. See map.cpp, which defines it
 // beside the evidence.
 extern uint32_t MapTileFlagClearMask;          // 0x006919EC
-// WORKAROUND(inline): invented reference accessors of MapTiles and
-// MapAbstractTiles; budget only, decided per function (see is_human, faction.h)
-inline Map *&map_tiles() { return MapTiles; }
-inline uint8_t *&MapAbstract() { return MapAbstractTiles; }
 void __cdecl map_resample(int width, int height);
 extern int MapBaseSubmergedCount[8];
 extern int MapBaseIdClosestSubmergedVeh[8];
@@ -594,7 +590,6 @@ MEASURED inline BOOL __cdecl on_map(int x, int y) {
     return y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds;
 }
 
-int __cdecl xrange(int x);
 
 // Shared inline coordinate-wrap implementation. Keep the mapped `xrange`
 // symbol out of line for source owners whose pinned code calls it directly.
@@ -607,17 +602,37 @@ inline int __cdecl wrap_map_x(int x) {
         : x >= MapLongitudeBounds ? x - MapLongitudeBounds : x;
 }
 
-// WORKAROUND(decl): a second wrap that hoists MapLongitudeBounds into one
-// register; it is xrange's own out-of-line body (0x0048BEE0) and the shape
-// calculate_dimensions, Path::continents and value_of_base expand. Most likely
-// the original's xrange was itself this header inline; the name is a stand-in.
-inline int __cdecl xrange_inline(int x) {
+// xrange is a header inline (Mac xrange__Fi): the second wrap, hoisting
+// MapLongitudeBounds into one register. The image keeps one out-of-line copy
+// at 0x0048BEE0 (marker in planwin.cpp, among PlanWin's COMDATs: opticenter's
+// budget refuses it), which enemy_move, base_build and battle_fight also call;
+// calculate_dimensions, Path::continents and value_of_base expand it.
+MEASURED inline int __cdecl xrange(int x) {
     if (!(MapIsFlat & 1)) {
         const int longitude_bounds = MapLongitudeBounds;
         if (x < 0) return x + longitude_bounds;
         if (x >= longitude_bounds) return x - longitude_bounds;
     }
     return x;
+}
+
+// The Mac's abstract-map helpers (xrange_abstract__Fi, on_abstract__Fii,
+// expand__Fi; enemy_strategy's bridge scan calls each): the wrap and the
+// bounds test on the abstract map, and an abstract coordinate scaled to the map.
+inline int __cdecl xrange_abstract(int x) {
+    if (!(MapIsFlat & 1)) {
+        if (x < 0) return x + MapAbstractLongBounds;
+        if (x >= MapAbstractLongBounds) return x - MapAbstractLongBounds;
+    }
+    return x;
+}
+
+inline BOOL __cdecl on_abstract(int x, int y) {
+    return x >= 0 && x < MapAbstractLongBounds && y >= 0 && y < MapAbstractLatBounds;
+}
+
+inline int __cdecl expand(int x) {
+    return x * 5;
 }
 
 MEASURED inline BOOL __cdecl bad_reg(int region) {
@@ -697,6 +712,11 @@ MEASURED inline int __cdecl vector_dist(int x_distance, int y_distance) {
 // parent's own charge (MATCHING_GUIDE 2.8 rule 8), and the two-local body was
 // dear enough to refuse it; vulnerable, mind_control and the out-of-line copy
 // 0x005A5910 compile identically either way.
+// The Mac's four-argument vector_dist__Fiiii (ours was a second inline,
+// map_dist, with this body). enemy_move loads the first x into a register
+// before the abs call at each site (0x576FF1: y, ty, x; abs; push tx, x;
+// x_dist; vector_dist), the fingerprint of inline parameters, and so can
+// share one tail between two arms (0x576FEE jmp 0x576FFD).
 MEASURED inline int __cdecl vector_dist(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
     return vector_dist(x_dist(x_point_a, x_point_b), abs(y_point_a - y_point_b));
 }
@@ -737,11 +757,11 @@ inline uint32_t __cdecl lock_at(uint32_t x, uint32_t y) {
     return (map_loc(x, y)->val3 >> 3) & 7;
 }
 
-// INLINE: the image has no rocky_at - it open-codes what this names.
-// `int` and `& ~0x3F`: Console::terraform compares it signed (and ecx,
-// -0x40 / cmp ecx, 0x40 / jle at 0x004D3C24).
-inline int __cdecl rocky_at(uint32_t x, uint32_t y) {
-    return map_loc(x, y)->val3 & ~0x3F;
+// The Mac's rocky_at__Fii body (rocky level 0-2). VC6 folds a compare of
+// the shifted level into the image's masked dword compare (and ecx, -0x40 /
+// cmp ecx, 0x40 / jle at 0x004D3C24 is `rocky_at(x, y) > 1`).
+inline int __cdecl rocky_at(int x, int y) {
+    return map_loc(x, y)->val3 >> 6;
 }
 
 // INLINE: the image has no bit2_at - it open-codes what this names.
@@ -760,17 +780,9 @@ inline uint32_t __cdecl code_at(uint32_t x, uint32_t y) {
 // of inline parameters. The image has no copy out of line; every caller
 // expands it (action_destroy, action_home, action_airdrop, action_give too:
 // sar 1, not a signed /2).
-inline int map_range(int x1, int y1, int x2, int y2) {
+// The Mac's name: cursor_dist__Fiiii, same body.
+inline int cursor_dist(int x1, int y1, int x2, int y2) {
     return (abs(y1 - y2) + x_dist(x1, x2)) >> 1;
-}
-
-// The base-to-tile distance: enemy_move loads the first x into a register
-// before the abs call at each site (0x576FF1: y, ty, x; abs; push tx, x;
-// x_dist; vector_dist), the fingerprint of inline parameters, and so can
-// share one tail between two arms (0x576FEE jmp 0x576FFD). The four-argument
-// vector_dist has the same body since 2026-11-20.
-inline int map_dist(int x1, int y1, int x2, int y2) {
-    return vector_dist(x_dist(x1, x2), abs(y1 - y2));
 }
 
 MEASURED inline BOOL __cdecl is_ocean(int x, int y) {

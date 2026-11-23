@@ -16,10 +16,6 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #define DIALOGS_DTOR_INLINE  // stand-in: see ~Dialogs in dialogs.h
-// WORKAROUND(decl): tech_achieved expands Popup::set_picture (0x005BB930) and
-// the BasePop 0x3104/0x3108 sprite-layout stores (0x005BB978) in place, and
-// starts its notice through the start(label, value) wrapper.
-#define BASEPOP_SET_SPRITE_LAYOUT
 #include "stdafx.h"
 #include "technology.h"
 #include "time.h"
@@ -184,11 +180,11 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
             // with 0x00682820 (" ") and then 0x00682E9C ("("), and there is no
             // " (" literal anywhere in it to fold the pair into.
             strcat_space(output);
-            strcat_open_paren(output);
+            paren_on(output);
             strcat(output, label_get(629 + tech_category(tech_id))); // 'E#', 'D#', 'B#', 'C#'
             _itoa(tech_recurse(tech_id, 0), num_buf, 10);
             strcat(output, num_buf);
-            strcat_close_paren(output);
+            paren_off(output);
         }
     } else if (tech_id < 97) {
         int faction_id = tech_id - MaxTechnologyNum;
@@ -199,11 +195,11 @@ void __cdecl say_tech(LPSTR output, int tech_id, BOOL category_lvl) {
         } else {
             strcat(output, label_get(487)); // 'Comm Frequency'
             strcat_space(output);
-            strcat_open_paren(output);
+            paren_on(output);
             GenderDefault = Players[faction_id].noun_gender;
             PluralityDefault = Players[faction_id].is_noun_plural;
             strcat(output, Players[faction_id].noun_faction);
-            strcat_close_paren(output);
+            paren_off(output);
         }
     } else {
         strcat(output, VehPrototypes[tech_id - 97].veh_name);
@@ -905,7 +901,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60339 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60371 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1228,7 +1224,8 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             says("WEGETSHARETECH");
         }
         popup.set_picture(&g_TECH_ICON_SPRITES[tech_id], tech_id, nullptr);
-        popup.set_sprite_layout(1, 2);
+        popup.field_3104_ = 1;
+        popup.field_3108_ = 2;
         popup.start(StringTemp, blurb_mode);
         if (faction_id == ConsoleGlobal.faction_id_) {
             help_tech_info(&popup, tech_id, faction_id);
@@ -1284,7 +1281,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60511 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60543 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2134,11 +2131,9 @@ Status: Coverage transcription - unclaimed body
 void __cdecl tech_wizard_unk2(GraphicWin *canvas, int index, int odd,
                                          int base_x, int base_y, int base_bottom) {
     if (index < 0x59) {
-        const int size = MapWinCaptionScale;
-        const int divisor = MapWinCaptionDivisor;
         int x_offset;
         if ((odd & 1) != 0) {
-            x_offset = zoom_scale(0xD9, -8);
+            x_offset = by_zoom(0xD9, -8);
         } else {
             x_offset = 0;
         }
@@ -2146,23 +2141,20 @@ void __cdecl tech_wizard_unk2(GraphicWin *canvas, int index, int odd,
         // x/y local moves `index` out of edi and x out of ebx.
         base_x += x_offset;
 
-        int y_offset = zoom_scale(0xD7, -8);
+        int y_offset = by_zoom(0xD7, -8);
         base_y += (base_bottom - y_offset) / 2;
 
-        if (size > 0) {
-            SpriteScaleNumerator = size;
-            SpriteScaleDenominator = divisor;
+        if (MapWinCaptionScale > 0) {
+            Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
         } else {
-            SpriteScaleNumerator = 8;
-            SpriteScaleDenominator = 0x10;
+            Sprite::set_global_scale(8, 0x10);
         }
 
         Buffer *target = canvas;
         Sprite *sprite = &g_TECH_ICON_SPRITES[index];
         sprite->draw(target, sprite->transparent_index(), base_x, base_y);
 
-        SpriteScaleNumerator = 1;
-        SpriteScaleDenominator = 1;
+        Sprite::set_global_scale(1, 1);
     }
 }
 
@@ -2196,7 +2188,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60870 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60900 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2215,8 +2207,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60899 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60885 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60929 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60915 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

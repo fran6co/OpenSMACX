@@ -121,8 +121,8 @@ void InfoWin::setup_text() {
         }
     }
 
-    line_height = zoom_scale(75, mode);
-    shifted_x = zoom_scale(100, mode) + x + 2;
+    line_height = by_zoom(75, mode);
+    shifted_x = by_zoom(100, mode) + x + 2;
 
     for (pane = active_pane_; pane < active_pane_ + 1; pane++) {
         rect = pane_rects_[pane];
@@ -166,14 +166,14 @@ void InfoWin::setup_text() {
             strcat_percent(text);
             strcat_space(text);
             strcat_space(text);
-            strcat_open_paren(text);
+            paren_on(text);
             if (NetIncomeGlobal >= 0) {
                 strcat(text, "+");
             }
             infowin_append_number(text, NetIncomeGlobal);
             strcat(text, "/");
             strcat(text, table_text(Labels.strings_ptr[0x30]));
-            strcat_close_paren(text);
+            paren_off(text);
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;
@@ -193,11 +193,11 @@ void InfoWin::setup_text() {
             if (BreakthroughTurnsGlobal < 9000) {
                 strcat_space(text);
                 strcat_space(text);
-                strcat_open_paren(text);
+                paren_on(text);
                 infowin_append_number(text, BreakthroughTurnsGlobal);
                 strcat_space(text);
                 strcat(text, label_get(0x31));
-                strcat_close_paren(text);
+                paren_off(text);
             }
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);

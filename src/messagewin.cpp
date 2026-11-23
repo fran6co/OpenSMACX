@@ -25,7 +25,6 @@
 #define LISTBOX_FRIEND_MESSAGEWIN
 #define DIALOG_LAYOUT_SETTERS   // stand-in: Dialog::set_field_34 (dialog.h)
 #define DIALOG_LAYOUT_SETTERS2  // stand-in: Dialog::set_field_4C/6C (dialog.h)
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "messagewin.h"

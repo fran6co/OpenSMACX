@@ -50,6 +50,10 @@ static_assert(offsetof(BasePopTextBlock, field_114_) == 0x114,
 // and cleans two arguments after each call (0x0060369C / 0x00603787).
 typedef void (__cdecl *BasePopConfigCallback)(BasePopTextBlock *, int);
 extern BasePopConfigCallback BasePopDefaultField3094;
+// The two 0x118 default text blocks the ctor and close() copy into
+// text_block_[0] / [1] by structure assignment (70-dword rep movsd).
+extern BasePopTextBlock BasePopDefaultBlock2E64;  // 0x009B8AB8
+extern BasePopTextBlock BasePopDefaultBlock2F7C;  // 0x009B8BD0
 
 // The generic popup allocation hook is initialized by this BasePop library
 // owner, then WinMain may install the application-derived Popup allocator.
@@ -185,25 +189,6 @@ class BasePop : public GraphicWin {
   // accessor call anywhere in the frame. Friendship is access only: it moves
   // no byte of layout and no line of codegen.
   friend class Popup;
-  // WORKAROUND(decl): PopMenu::exec 0x0059D250 reads dialogs_ directly (the
-  // dialogs() accessor costs 119/114). Visible only where BASEPOP_FRIEND_POPMENU
-  // is defined: unguarded, the extra declaration re-ties 14 functions in 13
-  // includers (capture_base, battle_fight, enemy_move, game_data, ...).
-#ifdef BASEPOP_FRIEND_POPMENU
-  friend class PopMenu;
-#endif
-  // Same stand-in, unused yet: SetupWin::do_menu_rightside's pos_to_id
-  // receiver is the popup's dialogs_ member; setupwin.cpp may opt in.
-#ifdef BASEPOP_FRIEND_SETUPWIN
-  friend class SetupWin;
-#endif
-  // WORKAROUND(decl): probe 0x0059F120 reads sprite_, caller_sprite_ and
-  // dialogs_ straight off its Popup local (no owned_picture /
-  // select_owned_picture / dialogs accessor in the image); only probe.cpp
-  // defines the guard, as for PopMenu above.
-#ifdef BASEPOP_FRIEND_PROBE
-  friend int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode);
-#endif
   // The image's own free popup drivers do the same - read external_window_,
   // field_3100_ and the dialogs_ member straight off the instance they exec.
   // pop_ask additionally walks dialogs_' Dialog virtual base for the item
@@ -278,6 +263,15 @@ class BasePop : public GraphicWin {
   // without the dllexport VC6 drops the unreferenced COMDAT, which makes
   // the body unmeasurable rather than merely unmatched.
   static int set_def_file(char *text);
+  // The default sound callback and first text block, published by FX::init
+  // (0x00445CD3..0x00445D00): the callback store, then a null test of the
+  // block pointer kept only across this inline boundary, then the 70-dword
+  // structure copy. Inlined in both builds (no Mac name); the name is ours.
+  static void set_def_sound(BasePopConfigCallback callback,
+                            const BasePopTextBlock *block) {
+    BasePopDefaultField3094 = callback;
+    if (block) BasePopDefaultBlock2E64 = *block;
+  }
 
  public:
   static void fallout();
@@ -479,12 +473,19 @@ class BasePop : public GraphicWin {
   // 0x00601187, invokes virtual scalar deletion with flag 1 at 0x0060119C,
   // then clears each slot. The earlier zero_block_ spelling hid ownership.
   FlatButton *item_buttons_[8];  // 0x20F8
+  // PUBLIC: probe (0x0059F120) reads sprite_ and stores caller_sprite_
+  // straight off its Popup local. The other picture sites keep the
+  // owned_picture()/select_owned_picture() inline level below: without it
+  // sat_attack, call_council, NetMsg::pop and custom_planet lose their
+  // teardown expansions (H2 round, 2026-11-23).
+ public:
   Sprite sprite_;
   // THE CALLER'S SPRITE, or 0. pops() (apopup.cpp) stores its `Sprite *`
   // argument here when the popup's own item list is empty and 0 when it is
   // not, so the popup draws the caller's picture instead of its own. A
   // pointer, not the uint32_t it was typed before: it IS a Sprite *.
   Sprite *caller_sprite_;  // 0x2144
+ private:
   // THE POPUP'S OWN SECOND PICTURE, typed 2026-09-05 from on_redraw
   // (0x00604AB0), which is the only reader: it is the sprite `Buffer::tile`
   // is handed to fill the popup's background with, ahead of the same body's
@@ -537,12 +538,18 @@ class BasePop : public GraphicWin {
   // sizeof(Dialogs) = 0xC94 at 0x21D0..0x2E64. Its construction is the
   // compiler's (the image's `push 1; call 0x612830` mid-body), and the
   // CheckBox at 0x2228 (+0x58), SpriteBox at 0x2240 (+0x70) and EditGroup at
-  // 0x22C8 (+0xF8) are its own base subobjects - see dialogs() below.
+  // 0x22C8 (+0xF8) are its own base subobjects - see dialogs_ below.
+  // PUBLIC data: PopMenu::exec (0x0059D250), probe and
+  // SetupWin::do_menu_rightside (0x004AE225) read the member straight off the
+  // popup. The dialogs() accessor below still holds at the other ~120 sites:
+  // removing it (and Popup::set_picture's use of it) costs an inline level
+  // the image spends, breaking ten exact functions at the EH rung (H2 round,
+  // 2026-11-23; Mac BasePop/Popup list no accessor, but CodeWarrior inlines).
+ public:
   Dialogs dialogs_;  // 0x21D0
 
  public:
-  // THE POPUP'S SUBOBJECTS ARE REACHED THROUGH THE REAL MEMBER `dialogs_`,
-  // and this returns it - the same type, so no conversion. The three former
+  // THE POPUP'S SUBOBJECTS ARE REACHED THROUGH THE REAL MEMBER `dialogs_`. The three former
   // offset accessors (check_box 0x2228, sprite_box 0x2240, edit_group
   // 0x22C8) are GONE: each was `reinterpret_cast<Subclass *>(
   // reinterpret_cast<uint8_t *>(this) + OFF)`, a self-pun re-deriving by hand
@@ -562,10 +569,7 @@ class BasePop : public GraphicWin {
   // skipped arm - and the two constants stop folding: `lea eax,[ecx+0x21d0]`
   // then `+0x58` never becomes the image's one `add ecx, 0x2228`. Calling the
   // INHERITED method straight on the member names no pointer at all, so the
-  // compiler folds the base offset into the receiver itself. Same-type
-  // `dialogs()` costs nothing; `pop->dialogs().sprite(...)`,
-  // `popup.dialogs().edit(...)` and `dialogs_.set_state_flag(...)` are the
-  // three former call sites.
+  // compiler folds the base offset into the receiver itself.
   Dialogs &dialogs() {
     return dialogs_;
   }
@@ -578,12 +582,6 @@ class BasePop : public GraphicWin {
   // Satellite target selection initializes the owned picture, then selects
   // that same member only after Sprite::init succeeds (4A067F..4A0694).
   Sprite &owned_picture() { return sprite_; }
-  // veh_pick stores 1 and 2 here (0x48D14E..0x48D16C) before its SpriteBox pair.
-  // stand-in: only a TU defining BASEPOP_SET_SPRITE_LAYOUT sees this inline;
-  // its visible body flips register ties in 18 unrelated TUs.
-#ifdef BASEPOP_SET_SPRITE_LAYOUT
-  void set_sprite_layout(uint32_t a, uint32_t b) { field_3104_ = a; field_3108_ = b; }
-#endif
   void select_owned_picture() { caller_sprite_ = &sprite_; }
   bool picture_enabled() { return dialogs_.SpriteBox::list_.num() != 0; }
   void set_caller_picture(Sprite *picture) { caller_sprite_ = picture; }
@@ -654,8 +652,12 @@ class BasePop : public GraphicWin {
   uint32_t loc_a_;
   uint32_t loc_b_;
   uint32_t field_3100_;
+  // PUBLIC: veh_pick (0x0048D14E..0x0048D16C) and tech_achieved (0x005BB978)
+  // store the sprite layout pair straight into the popup.
+ public:
   int field_3104_;
   int field_3108_;
+ private:
   uint32_t field_310C_;
   // THE FOUR STRING FONTS, 0x3110 + 4*n: close() and init() seed them from
   // BasePopDefaultStringFonts[n] and set_string_font installs a caller's four.
@@ -795,12 +797,17 @@ static_assert(sizeof(BasePop) == 0x3230,
 extern Font *BasePopDefaultStringFonts[4];  // 0x009B8D98
 extern Font *BasePopDefaultButtonFonts[3];  // 0x009B8DA8
 // The 27 default button sprites are nine separate three-entry globals named
-// by the default_block_ row each fills (see basepop.cpp).
-// WORKAROUND(decl): only the first row is declared here; the other eight
-// externs live with their users (basepop.cpp, icons.cpp). Eight
-// more declarations in this widely included header shift a register tie in
-// control.cpp's faction_upkeep (0x527290); the original header set is unknown.
+// by the default_block_ row each fills (see basepop.cpp); load_interface
+// (icons.cpp) writes three of the rows.
 extern Sprite *BasePopDefaultBlock31B8[3];
+extern Sprite *BasePopDefaultBlock31C4[3];
+extern Sprite *BasePopDefaultBlock31D0[3];
+extern Sprite *BasePopDefaultBlock31DC[3];
+extern Sprite *BasePopDefaultBlock31E8[3];
+extern Sprite *BasePopDefaultBlock31F4[3];
+extern Sprite *BasePopDefaultBlock3200[3];
+extern Sprite *BasePopDefaultBlock320C[3];
+extern Sprite *BasePopDefaultBlock3218[3];
 extern uint32_t BasePopDefaultField21C0[2];
 extern uint32_t BasePopDefaultField3104[3];
 extern uint32_t BasePopDefaultField21B0[4];

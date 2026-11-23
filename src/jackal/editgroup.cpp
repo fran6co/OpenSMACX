@@ -31,8 +31,6 @@
 // symbol    ??_GEditGroup@@UAEPAXI@Z
 
 #include "stdafx.h"
-// current_entry() is expanded in EditGroup's label walks (next_text).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "editgroup.h"
 #include "editbox.h"
 #include "general.h"  // mem_get, for the two coverage bodies below

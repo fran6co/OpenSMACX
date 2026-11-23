@@ -11207,6 +11207,32 @@ plain call. Round 28 exact: ReportIF::draw_projects (named
 (partial edge store, WORKAROUND(inline)), Sprite::load (no named byte cursor).
 Next: build/recovery/gate/header_hypotheses.md (27 ranked hypotheses).
 
+### 4.0ze Header batch H2 (2026-11-23)
+
+From build/recovery/gate/header_hypotheses.md (27 ranked):
+- H01 has_treaty/has_agenda are plain faction.h inlines in every unit; the
+  per-function call counts now equal the Mac's (enemy_move 118). H02 map.h
+  accessors at the Mac sites (region_at, rocky_at = val3 >> 6, alt_at,
+  climate_at); map_tiles()/MapAbstract() removed. H03 Mac names cursor_dist,
+  vector_dist(4), veh_down. H20 xrange header inline, xrange_abstract /
+  on_abstract / expand.
+- H04 by_zoom (ternary body; if/else and named-local forms break hosts),
+  H05 MapWin::get_alt_raw / get_relative_alt_raw, H06 Sprite::set_global_scale.
+- H07-H09 ClassList current_entry / current_text / next_entry / ctor /
+  remove_all are plain inlines everywhere; the visibility gates that faked
+  the image's call-or-expand split are gone (the split must now come from the
+  /Ob2 budget: restoration work).
+- H10 BasePop data public, friend gates gone; removing dialogs() /
+  owned_picture() was refuted tree-wide (EH rung: the image spends an inline
+  level there). H14 typed default text blocks, set_def_sound. H19 Win flags
+  read directly; has_dialog_focus_flag removed.
+- H11 paren_on/paren_off (Carbon names) overloads; H13 NetMsg/NewTechWin
+  implicit destructors; H16 DiploWin offer fields public, receive_* removed.
+- Refuted: BaseButton::init RECT top-before-left (three functions much worse).
+- Open: climate_at Mac body is a rainfall level `(climate >> 3) & 3`;
+  get_alt_raw byte sign (Mac lbzx vs image movsx); enemy_strategy frame
+  0x28c vs 0x288 with any has_treaty expansion (an extra local elsewhere).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

@@ -66,14 +66,11 @@ class DiploWin : public GraphicWin, public SubInterface {
  public:
   // homed from 004413f0.cpp
   void kill_offer(int a1, int a2);
-  void receive_clear_offer();
-  void receive_channel_status(int status);
   // The two-party state lanes used by exec's PBEM restoration. Callers own
   // the ordering of separate state stores and any subsequent redraw.
   void set_offer_state(int side, int state) {
     (side == 0 ? offer_state_[0] : offer_state_[1]) = state;
   }
-  void receive_maybe_deal(const int &sender);
 
  public:
   void hide();
@@ -106,7 +103,11 @@ class DiploWin : public GraphicWin, public SubInterface {
   void on_iface_button_toggled(int a1, int a2);
   int on_iface_dialog_back_draw(int a1);
 
- private:
+ public:
+  // Public: NetDaemon::process_message stores and tests both offer lanes
+  // directly (0x1508/0x1509/0x150A); no receive helper exists in the image
+  // or as a Mac name (Mac process_message calls GraphicWin::redraw and
+  // message_data itself).
   int offer_count_[2];  // 0xA1C: one count for each party
   // exec walks +0xA24 in four-byte steps for two parties (0x444896..44494C).
   // Its save path walks the same pair (0x444B7A..444D05). Descriptive name;
@@ -114,6 +115,7 @@ class DiploWin : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v1 DiploWin offer_state_ 0xA24 0x00443F10
   int32_t offer_state_[2];
 
+ private:
   // add_offer/kill_offer and exchange execution share these parallel lanes.
   // Their two-party/eight-offer shape does not validate unchecked indices
   // or establish the complete original class extent/lifetime.
@@ -407,38 +409,6 @@ class DiploWin : public GraphicWin, public SubInterface {
   // The IDB's last member: the class ends where editBox_ ends, 0xE5F0.
   EditBox editBox_;  // 0xDA7C, IDB `editBox`, size == sizeof(EditBox) == 0xB74
 };
-
-// process_message (0x534400) expands these three receive steps in place
-// (0x1508/0x1509/0x150A store offer_count_/offer_state_ and call
-// check_done/redraw/message_data directly); the image has no out-of-line
-// copies, so they are header inlines. Their expansion supplies the budget
-// that makes process_message's early ~Popup teardowns call ~FlatButton out of
-// line, as the image does; written out raw they spend nothing.
-void __cdecl message_data(int opcode, int target, int payload_10,
-                          int payload_14, int payload_18, int payload_1C);  // netdaemon.h
-// WORKAROUND(inline): invented names; the image only shows the expanded
-// bodies in process_message. Kept as inlines for the /Ob2 budget they spend
-// there (the ~FlatButton teardown calls), not as recovered declarations.
-inline void DiploWin::receive_clear_offer() {
-    offer_count_[1] = 0;
-    GraphicWin::redraw();
-}
-
-// WORKAROUND(inline): see receive_clear_offer
-inline void DiploWin::receive_channel_status(int status) {
-    offer_state_[1] = status;
-    check_done();
-    GraphicWin::redraw();
-}
-
-// WORKAROUND(inline): see receive_clear_offer
-inline void DiploWin::receive_maybe_deal(const int &sender) {
-  if (offer_state_[0] == 1 && offer_state_[1] == 1) {
-    message_data(0x150B, sender, 0, 0, 0, 0);
-  } else {
-    message_data(0x150C, sender, offer_state_[0], offer_state_[1], 0, 0);
-  }
-}
 
 void __cdecl clear_hotseat_chat();
 void __cdecl sub_441040(int a1, int a2);

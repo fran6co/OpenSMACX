@@ -526,13 +526,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60131 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60183 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60135 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60136 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60187 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60188 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60169 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60170 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60221 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60222 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -582,13 +582,13 @@ void ProdPicker::calculate() {
         name[0] = 0;
         strcat(name, VehPrototypes[id].veh_name);
         if (GameDataStateStorage.fields_.game_state_ & 0x80) {
-            strcat_open_paren(name);
+            paren_on(name);
             _itoa(PlayersData[field_A76C_].proto_id_active[id], active, 10);
             strcat(name, active);
             strcat(name, "/");
             _itoa(PlayersData[field_A76C_].proto_id_queue[id], queued, 10);
             strcat(name, queued);
-            strcat_close_paren(name);
+            paren_off(name);
         }
 
         stats[0] = 0;
@@ -624,13 +624,13 @@ void ProdPicker::calculate() {
                   turns, 10);
             strcat(stats, turns);
             if (cost != proto_cost && VehPrototypes[id].plan != 8) {
-                strcat_open_paren(stats);
+                paren_on(stats);
                 char retool[80];
                 _itoa(range((BaseCurrent->mineral_surplus + cost - 1)
                             / BaseCurrent->mineral_surplus, 0, 999999),
                       retool, 10);
                 strcat(stats, retool);
-                strcat_close_paren(stats);
+                paren_off(stats);
             }
             strcat_space(stats);
             strcat(stats, label_get(49));
@@ -670,9 +670,9 @@ void ProdPicker::calculate() {
 
         name[0] = 0;
         if (i == 1) {
-            strcat_open_paren(name);
+            paren_on(name);
             strcat(name, label_get(140));
-            strcat_close_paren(name);
+            paren_off(name);
             strcat_space(name);
         }
         strcat(name, table_text(Facility[i].name));

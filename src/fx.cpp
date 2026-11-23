@@ -73,7 +73,6 @@ static char EffectBinaryReadMode[] = "rb";
 static char EffectFallbackWaveSuffix[] = ".wav";
 
 // FX publishes these existing owners; they are defined in their domain TUs.
-extern uint32_t BasePopDefaultBlock2E64[70];
 extern Wave g_OK_WAVE, g_ALPHAMENU_WAVE, g_SCOOT_WAVE, g_PASSOVER_WAVE;
 extern Wave g_MENU_UP_WAVE, g_MENU_DOWN_WAVE;
 
@@ -564,18 +563,6 @@ void Effect::init(char *fname, long flags) {
     }
 }
 
-// WORKAROUND(decl): stand-in for an inline BasePop default-sound setter
-// (likely a basepop.h static): image 0x445CD3..0x445D00 stores the callback,
-// then null-tests the block pointer (mov eax,0x683AD8; test eax,eax; je)
-// before the 70-dword copy, a test VC6 keeps only across an inline boundary.
-static inline void fx_set_def_popup_sound(BasePopConfigCallback callback,
-                                          const BasePopTextBlock *block) {
-    BasePopDefaultField3094 = callback;
-    // WORKAROUND(type): a structure assignment (70-dword rep movsd); the
-    // default block is declared as its 70 words.
-    if (block) *reinterpret_cast<BasePopTextBlock *>(BasePopDefaultBlock2E64) = *block;
-}
-
 // Initialize the effect and CPU-voice banks in original call order. Qualified
 // Wave calls were direct in the executable; Effect[4].set_pitch is virtual.
 // ORIGINAL: 0x00445CD0 ?init@FX@@QAEXXZ 0x00445CD0-0x004468E1 BYTE_EXACT
@@ -583,7 +570,7 @@ static inline void fx_set_def_popup_sound(BasePopConfigCallback callback,
 // TRIED: register-faithful transcription (self=ecx, no ebx-copy) diverges at instr #2 (mov ebx,ecx vs push) - /O2 register allocation differs for this 3089-byte, ~150-call function; not chased further.
 void FX::init() {
     engine_effect_index_ = -1;
-    fx_set_def_popup_sound(popup_wave_callback, &FxPopupSoundDefaults);
+    BasePop::set_def_sound(popup_wave_callback, &FxPopupSoundDefaults);
 
     g_OK_WAVE.Wave::load("fx\\ok.wav", 0);
     g_OK_WAVE.Wave::set_volume(0x3C);

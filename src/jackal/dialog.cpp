@@ -885,7 +885,7 @@ int Dialog::UNK2(int window, int message, int wparam, int lparam) {
                 GetWindowLongA(hwnd, GWL_USERDATA));
             // WNDPROC-style LRESULT: the early zero reuses eax (owner == 0).
             if (owner == 0) return 0;
-            if (!owner->has_dialog_focus_flag() && HandleMain != 0) {
+            if (!(owner->iFlags_ & 0x1000) && HandleMain != 0) {
                 owner->redraw();
             }
         }

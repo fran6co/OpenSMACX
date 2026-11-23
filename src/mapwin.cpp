@@ -681,7 +681,7 @@ void MapWin::init(RECT *bounds, char *caption, int flags) {
                 owned_[tile].altitude[sample] = 0xFF;
             }
             owned_[tile].terrain_bits = 0;
-            owned_[tile].terrain_bits |= map_tiles()[0].climate & 0xD0;
+            owned_[tile].terrain_bits |= MapTiles[0].climate & 0xD0;
             ++tile;
         } while (tile < MapArea);
     }
@@ -3532,7 +3532,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     if ((local_34 & 0x103) != 0) {
         local_94 = MapTiles[MapLongitude * a8 + local_14].bit2 >> 24;
     }
-    iVar5 = zoom_scale(50, a3);
+    iVar5 = by_zoom(50, a3);
     local_98 = (iVar5 + 1) / 4;
     local_78 = local_98 * 2;
     if (window != 0) {
@@ -3616,7 +3616,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
                     }
                     if ((PlayersData[a4].diplo_treaties[owner] & 1) != 0) {
                         for (iVar19 = veh_at((int)local_20, iVar5); iVar19 >= 0;
-                             iVar19 = veh_next_stack_id(iVar19)) {
+                             iVar19 = veh_down(iVar19)) {
                             if (Vehs[iVar19].faction_id == a4) {
                                 local_1c = 1;
                                 break;
@@ -3658,7 +3658,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
                 if (veh_owner == a4 ||
                     (PlayersData[veh_owner].diplo_treaties[a4] & 1) != 0) {
                     for (iVar19 = veh_top(veh_at((int)local_20, iVar5));
-                         iVar19 >= 0; iVar19 = veh_next_stack_id(iVar19)) {
+                         iVar19 >= 0; iVar19 = veh_down(iVar19)) {
                         if (Vehs[iVar19].faction_id == a4 &&
                             has_abil(Vehs[iVar19].proto_id, ABL_DEEP_RADAR) != 0 &&
                             (Chassis[VehPrototypes[Vehs[iVar19].proto_id].chassis_id].triad == '\x02' ||
@@ -4194,11 +4194,9 @@ LAB_0046441f:
     a10 = a10 - (local_44 + local_78);
     // 0x464D45: the positive-scale block is the fall-through.
     if (MapWinCaptionScale > 0) {
-        SpriteScaleNumerator = MapWinCaptionScale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleDenominator = 0x10;
-        SpriteScaleNumerator = a3 + 0x10;
+        Sprite::set_global_scale(a3 + 0x10, 0x10);
     }
 
     // THE LANDMARK RESOURCE SPRITE (site 21).
@@ -4451,11 +4449,9 @@ LAB_00465605:;
     // the tile from MapLongitude * a8 + local_14 at every read in this
     // tail (0x465673, 0x4656B9, 0x4660B4, ...), never through `tile`.
     if (MapWinCaptionScale > 0) {
-        SpriteScaleNumerator = MapWinCaptionScale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleDenominator = 0x10;
-        SpriteScaleNumerator = a3 + 0x10;
+        Sprite::set_global_scale(a3 + 0x10, 0x10);
     }
     if ((local_20 != 0 && skip_terrain == 0) ||
         (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0 &&
@@ -4940,10 +4936,7 @@ LAB_wireframe:
                         delta = 0;
                     } else {
                         window->get_alt(a7, a8, LandCornerId[step]);
-                        delta = (signed char)(window->owned_ == 0
-                            ? 0
-                            : window->owned_[(MapLongitudeBounds >> 1) * a8 + local_14]
-                                  .altitude[LandCornerId[step]]);
+                        delta = window->get_alt_raw(a7, a8, LandCornerId[step]);
                     }
                     land_vertices[step].y -= delta;
                 }
@@ -4971,8 +4964,7 @@ LAB_00466c32:;
     if (0 < MapWinCaptionScale && window != 0) {
         window->field_8_ = 99999;
     }
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     TextureLightFloor = 0xffffff00;
     TextureLightCeiling = 0x100;
     return result;
@@ -5069,37 +5061,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62583 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62634 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62585 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62636 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62587 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62638 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62589 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62640 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62591 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62642 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62593 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62644 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62595 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62646 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5194,7 +5186,7 @@ void MapWin::draw_base_names() {
                 const int region = map_loc(Bases[base_id].x, Bases[base_id].y)->region;
                 // 0x0046812E: the line reuses the name buffer.
                 text[0] = '\0';
-                strcat_open_paren(text);
+                paren_on(text);
                 strcat(text, table_text(PlansShortName[
                     PlayersData[Bases[base_id].faction_id_current].region_base_plan[region]]));
                 strcat_colon(text);
@@ -5206,7 +5198,7 @@ void MapWin::draw_base_names() {
                 } else {
                     strcat(text, table_text(Facility[-production_id].name));
                 }
-                strcat_close_paren(text);
+                paren_off(text);
                 Buffer::write_cent_l(text, pixel_x + field_1DDBC_,
                              pixel_y + field_1DDC8_ * 7 / 2 +
                                  font_line_advance(font_a_));
@@ -5235,7 +5227,7 @@ void MapWin::draw_base_names() {
                 }
             } else {
                 text[0] = '\0';
-                strcat_open_paren(text);
+                paren_on(text);
                 if (is_objective(base_id) &&
                     (GameDataStateStorage.fields_.game_rules_ & 0x20000000U) == 0) {
                     strcat(text, label_get(898));
@@ -5265,7 +5257,7 @@ void MapWin::draw_base_names() {
                 } else {
                     strcat(text, table_text(Facility[-production_id].name));
                 }
-                strcat_close_paren(text);
+                paren_off(text);
                 Buffer::write_cent_l(text, pixel_x + field_1DDBC_,
                              pixel_y + field_1DDC8_ * 7 / 2 +
                                  font_line_advance(font_a_));
@@ -5275,10 +5267,8 @@ void MapWin::draw_base_names() {
         int landmark_intensity;
         if (zoom_offset_ <= 0) {
             landmark_intensity = 1;
-        } else if (MapWinCaptionScale > 0) {
-            landmark_intensity = MapWinCaptionScale / MapWinCaptionDivisor;
         } else {
-            landmark_intensity = (zoom_offset_ + 16) / 16;
+            landmark_intensity = by_zoom(1, zoom_offset_);
         }
         set_text_color(0xFF, 0, landmark_intensity, landmark_intensity);
         set_font(&font_c_, 0, 0, 0);
@@ -5505,13 +5495,13 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
                 menu.add_item(0x67, label_get(0x8C0 / 4));
             }
             if (can_arty(Vehs[selected_vehicle].proto_id, 1) &&
-                map_range(tile_x, tile_y, Vehs[selected_vehicle].x,
+                cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
                             Vehs[selected_vehicle].y) <= Rules.artillery_max_rng) {
                 menu.add_item(0x68, StringTable.get(Labels.strings_ptr[0x8C8 / 4]));
             }
         }
-        // 0x0046CB14: VC6 folds the `>> 1` of map_range into `& ~1` <= 2.
-        if (map_range(tile_x, tile_y, Vehs[selected_vehicle].x,
+        // 0x0046CB14: VC6 folds the `>> 1` of cursor_dist into `& ~1` <= 2.
+        if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
                         Vehs[selected_vehicle].y) <= 1) {
             menu.add_item(0x65, StringTable.get(Labels.strings_ptr[0x8CC / 4]));
             if (VehPrototypes[Vehs[selected_vehicle].proto_id].plan == 9) {
@@ -5877,11 +5867,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62940 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62989 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62959 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG63008 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {
@@ -5953,12 +5943,12 @@ void MapWin::click(int pixel_x, int pixel_y, int button) {
             StringTemp[0] = '\0';
             says(table_text(Triad[triad]));
             space();
-            say_open_paren();
+            paren_on();
             // WORKAROUND(decl): the named slot gives the image's `movsx eax`
             // (0x0046DBC0); the direct argument loads it into ecx.
             int slot_base = Bases[editor_tool].auto_forward_slots[triad];
             say_base(StringTemp, slot_base);
-            say_close_paren();
+            paren_off();
             popup.item(StringTemp, triad);
         }
         int selected_triad = popup.exec();
@@ -6575,27 +6565,10 @@ void MapWin::init_dummy() {
                 owned_[i].altitude[j] = 0xFF;
             }
             owned_[i].terrain_bits = 0;
-            owned_[i].terrain_bits |= map_tiles()[0].climate & 0xD0;
+            owned_[i].terrain_bits |= MapTiles[0].climate & 0xD0;
             i++;
         } while (i < MapArea);
     }
-}
-
-// The zoom-dependent altitude scale every get_alt adjustment multiplies by.
-// WORKAROUND(inline): mapwin.h's zoom_scale(count, zoom_offset_) breaks
-// calculate_dimensions (4 rows: its ternary shifts after the move). Measured
-// 2026-11-20: zoom_scale respelled as this if/else with a local retires the
-// twin but costs tech_wizard_unk2 0x005BE2A0 an edi/ebx swap (17 rows, five
-// local respellings unchanged) and flips action_airdrop/on_iface_button_clicked
-// (counter canaries). Possibly a separate MapWin member in the original.
-static inline int get_alt_scale(MapWin *w, int count) {
-    int scale;
-    if (MapWinCaptionScale > 0) {
-        scale = MapWinCaptionScale * count / MapWinCaptionDivisor;
-    } else {
-        scale = (w->zoom_offset_ + 0x10) * count / 16;
-    }
-    return scale;
 }
 
 // Cache writes for one corner altitude and its detail nibble.
@@ -6669,14 +6642,14 @@ int MapWin::get_alt(int x, int y, int corner) {
         bonus = AltBonusOcean[AltDirectionTable[corner + direction * 5]];
     }
     if (corner == 0) {
-        int value = (alt - 3) * get_alt_scale(this, field_1DD6C_);
+        int value = (alt - 3) * by_zoom(field_1DD6C_, zoom_offset_);
         if (bonus > 0) {
-            value += get_alt_scale(this, field_1DD6C_) * bonus / 100;
+            value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
             if (value >= 0x7F) {
                 value = 0x7F;
             }
         } else if (bonus < 0) {
-            value += get_alt_scale(this, field_1DD6C_) * bonus / 100;
+            value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
             if (value <= -0x7F) {
                 value = -0x7F;
             }
@@ -6706,12 +6679,12 @@ int MapWin::get_alt(int x, int y, int corner) {
     }
     int value = sum >> 2;
     if (bonus > 0) {
-        value += get_alt_scale(this, field_1DD6C_) * bonus / 100;
+        value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
         if (value >= 0x7F) {
             value = 0x7F;
         }
     } else if (bonus < 0) {
-        value += get_alt_scale(this, field_1DD6C_) * bonus / 100;
+        value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
         if (value <= -0x7F) {
             value = -0x7F;
         }
@@ -6823,7 +6796,7 @@ void __cdecl terrain_fixup(MapWin * window) {
                     window->owned_[count2].altitude[j] = 0xFF;
                 }
                 window->owned_[count2].terrain_bits = 0;
-                const unsigned char first_climate = map_tiles()[0].climate;
+                const unsigned char first_climate = MapTiles[0].climate;
                 window->owned_[count2].terrain_bits |= first_climate & 0xd0;
                 count2 = count2 + 1;
             } while (count2 < MapArea);
@@ -7009,20 +6982,7 @@ void MapWin::UNK7() {
 
 int MapWin::get_relative_alt(int x, int y, int detail) {
     get_alt(x, y, detail);
-    if (owned_ == 0) {
-        return 0;
-    }
-    if (detail == 0) {
-        return 4;
-    }
-    const uint32_t row_bits = static_cast<uint32_t>(MapLongitudeBounds >> 1) *
-                             static_cast<uint32_t>(y) +
-                             static_cast<uint32_t>(x >> 1);
-    int32_t row = row_bits;
-    const unsigned short val = owned_[row].altitude_detail;
-    const unsigned int shift =
-        (static_cast<uint32_t>(detail) + 0x3fffU) << 2;
-    return (val >> shift) & 0xf;
+    return get_relative_alt_raw(x, y, detail);
 }
 
 
@@ -7122,33 +7082,13 @@ int MapWin::get_brighting(int x, int y, int corner) {
         return 0;
     }
     get_alt(x, y, 1);
-    int v1;
-    if (owned_ == 0) {
-        v1 = 0;
-    } else {
-        v1 = brighting_tile(owned_, y, x >> 1)->altitude_detail & 0xf;
-    }
+    int v1 = get_relative_alt_raw(x, y, 1);
     get_alt(x, y, 2);
-    int v2;
-    if (owned_ == 0) {
-        v2 = 0;
-    } else {
-        v2 = (brighting_tile(owned_, y, x >> 1)->altitude_detail >> 4) & 0xf;
-    }
+    int v2 = get_relative_alt_raw(x, y, 2);
     get_alt(x, y, 3);
-    int v3;
-    if (owned_ == 0) {
-        v3 = 0;
-    } else {
-        v3 = (brighting_tile(owned_, y, x >> 1)->altitude_detail >> 8) & 0xf;
-    }
+    int v3 = get_relative_alt_raw(x, y, 3);
     get_alt(x, y, 4);
-    int v4;
-    if (owned_ == 0) {
-        v4 = 0;
-    } else {
-        v4 = brighting_tile(owned_, y, x >> 1)->altitude_detail >> 12;
-    }
+    int v4 = get_relative_alt_raw(x, y, 4);
     // The original indexes each 7x7 run from nibble 1 without a range check;
     // a zero nibble reads the bytes in front of the run.
     switch (corner) {
@@ -7241,7 +7181,7 @@ int MapWin::get_point_light(int x, int y, int corner) {
     int total = 0;
     int localLight = 0;
 
-    unsigned int rec = map_tiles()[static_cast<int>(MapLongitude) * y + (x >> 1)].bit2;
+    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].bit2;
     if (rec & 1) {
         const int shade = static_cast<int>(rec) >> 0x18;
         if (shade >= 0) {
@@ -7291,7 +7231,7 @@ int MapWin::get_point_light(int x, int y, int corner) {
 void MapWin::calculate_dimensions() {
     field_1DDAC_ = 0;
     field_1DDB0_ = 0;
-    const int zoom_scale = (get_alt_scale(this, 50) + 1) / 4;
+    const int zoom_scale = (by_zoom(50, zoom_offset_) + 1) / 4;
     field_1DDC8_ = zoom_scale;
     if (zoom_scale < 1) {
         field_1DDC8_ = 1;
@@ -7344,21 +7284,21 @@ void MapWin::calculate_dimensions() {
                                                          : MapLongitudeBounds / 2;
     field_1DDA8_ = center_y_ - field_1DDD0_;
     field_1DDA8_ = range(field_1DDA8_, -2, MapLatitudeBounds + (2 - field_1DDD0_) * 2);
-    field_1DDA4_ = xrange_inline(center_x_ - field_1DDCC_);
+    field_1DDA4_ = xrange(center_x_ - field_1DDCC_);
     if (MapIsFlat & 1) {
         field_1DDA4_ = range(field_1DDA4_, -4, MapLongitudeBounds + (2 - field_1DDCC_) * 2);
     }
     field_1DDA4_ = ((field_1DDA4_ ^ field_1DDA8_) & 1) ^ field_1DDA4_;
     int fog_width;
     if ((field_1DD70_ & 2) && zoom_offset_ > -11) {
-        fog_width = get_alt_scale(this, 12);
+        fog_width = by_zoom(12, zoom_offset_);
     } else {
         fog_width = 0;
     }
     field_1DDDC_ = fog_width;
     int fog_height;
     if ((field_1DD70_ & 2) && zoom_offset_ > -11) {
-        fog_height = get_alt_scale(this, 4);
+        fog_height = by_zoom(4, zoom_offset_);
     } else {
         fog_height = 0;
     }
@@ -7423,7 +7363,7 @@ void MapWin::calculate_dimensions() {
 // operand in place under the cached flat bit; wrap_map_x's ternary keeps a
 // separate result there and moves the whole corner computation.
 // Measured 2026-11-20: pixel_to_tile is 112 rows with this twin, 113 with
-// wrap_map_x or xrange_inline; xrange_inline respelled in this in-place form
+// wrap_map_x or xrange; xrange respelled in this in-place form
 // loses xrange 0x0048BEE0, Path::continents, Path::sensors and value_of_base.
 static inline int wrap_map_x_in_place(int x) {
     if (!(MapIsFlat & 1)) {

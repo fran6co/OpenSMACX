@@ -1489,14 +1489,14 @@ void DesignWin::draw_info() {
     } else {
         strcat(StringTemp, label_get(0xC34 / 4));
         space();
-        say_open_paren();
+        paren_on();
         strcat(StringTemp, label_get(0xE48 / 4));
         strcat(StringTemp, " #");
         char number[80];
         int slot = protoID_ % 64 + 1;
         _itoa(slot, number, 10);
         strcat(StringTemp, number);
-        say_close_paren();
+        paren_off();
         CharUpperA(StringTemp);
     }
 
@@ -1848,7 +1848,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61510 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61562 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1894,7 +1894,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61523 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61575 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1954,8 +1954,8 @@ void DesignWin::draw_vehicle(int redraw) {
         // Image: test scale; jle -> constant, so the computed arm comes first.
         // src.left is referenced first (MATCHING_GUIDE S4): the else arm's
         // centre then loads right before left, as the image does (0x4362C6).
-        const int x_offset = (-src.left + src.right - zoom_scale(100, 14)) / 2;
-        const int y_offset = (src.bottom - zoom_scale(0x4b, 14)
+        const int x_offset = (-src.left + src.right - by_zoom(100, 14)) / 2;
+        const int y_offset = (src.bottom - by_zoom(0x4b, 14)
             - src.top) / 2;
         veh_draw(this, veh_id, src.left + x_offset, src.top + y_offset,
                  0xe, 0x44, 0);
@@ -2101,12 +2101,12 @@ void DesignWin::draw_vehicle(int redraw) {
     space();                              // 0x682820
     strcat(StringTemp, "}");                              // 0x683580
     if (cost < protoReactorType_) {
-        say_open_paren();                          // 0x682e9c
+        paren_on();                          // 0x682e9c
         strcat(StringTemp, label_get(0x1e8 / 4));
         say_colon();                         // 0x682e94
         total_cost = protoReactorType_ * mineralCostFactor_;   // mov reactor; imul [factor]
         say_num(total_cost);
-        say_close_paren();                          // 0x682e98
+        paren_off();                          // 0x682e98
     } else {
         total_cost = mineralCostFactor_ * cost;           // mov factor; imul edi
         say_num(total_cost);
@@ -3965,7 +3965,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62343 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62395 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -5146,9 +5146,9 @@ void DesignWin::draw_stack() {
                     -1, 1, 1);
                 strcat(StringTemp, label_get(0xE40 / 4));
                 space();
-                say_open_paren();
+                paren_on();
                 say_num(proto_id % 64 + 1);
-                say_close_paren();
+                paren_off();
             } else {
                 say_num(proto_id % 64 + 1);
                 strcat(StringTemp, ". ");
@@ -5188,9 +5188,9 @@ void DesignWin::draw_stack() {
             if ((GameDataStateStorage.fields_.game_state_ & 0x40)
                 && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
                 ::space();
-                say_open_paren();
+                paren_on();
                 say_num(proto_id);
-                say_close_paren();
+                paren_off();
             }
             MainInterfaceGlobal.Buffer::write_cent_l(StringTemp, &label);
             spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
@@ -5315,7 +5315,7 @@ void DesignWin::draw_flash() {
             y = rc.top;
             const int line_left = rc.left;
             StringTemp[0] = '\0';
-            say_open_paren();
+            paren_on();
             say_stats_3(Vehs[unit_id].proto_id);
             for (int i = 0; i < MaxAbilityNum; ++i) {
                 if ((VehPrototypes[Vehs[unit_id].proto_id].ability_flags & (1 << i))
@@ -5325,7 +5325,7 @@ void DesignWin::draw_flash() {
                     says(StringTable.get(abbreviation));
                 }
             }
-            say_close_paren();
+            paren_off();
             y = MainInterfaceGlobal.Buffer::wrap_cent(
                 StringTemp, line_left, y, rc.right - rc.left) + 3;
 

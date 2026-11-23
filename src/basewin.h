@@ -711,6 +711,28 @@ inline int MapWin::tile_in_view(int x, int y, int margin) {
     return 1;
 }
 
+// MapWin::get_alt_raw / get_relative_alt_raw: the Mac (SMACX Carbon
+// get_alt_raw__6MapWinFiii, 68 bytes, called by gen_terrain_poly; ACX
+// get_relative_alt_raw__6MapWinFiii, 96 bytes, called 4x by get_brighting)
+// reads one corner of the terrain cache record without filling it. Here for
+// the same reason as tile_in_view: they need map.h's MapLongitudeBounds.
+// WORKAROUND(type): the Windows reads sign-extend the altitude byte (movsx),
+// the Mac zero-extends it (lbzx): a plain `char` field in the original;
+// TerrainCacheEntry keeps unsigned char, so the cast stands in for it.
+inline int MapWin::get_alt_raw(int x, int y, int corner) {
+    return owned_ ? (signed char)owned_[(x >> 1) + y * (MapLongitudeBounds >> 1)].altitude[corner]
+                  : 0;
+}
+inline int MapWin::get_relative_alt_raw(int x, int y, int corner) {
+    if (owned_ == 0) {
+        return 0;
+    }
+    if (corner == 0) {
+        return 4;
+    }
+    return (owned_[(x >> 1) + y * (MapLongitudeBounds >> 1)].altitude_detail >> (corner - 1) * 4) & 0xF;
+}
+
 // BaseWin::recompute (0x00416D90), delete_queue (0x00416FB0) and exit
 // (0x0041A4C0) are expanded by basewin.cpp callers that precede their
 // out-of-line copies (farm_click, pop_click, queue_click, garrison_click,

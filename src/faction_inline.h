@@ -1,9 +1,7 @@
 #pragma once
 
 // Header-visible diplomacy helpers shared by faction.cpp and faction_treaty.cpp.
-// has_treaty/has_agenda are expanded in place in both units while the image
-// keeps one out-of-line copy of each for the callers that do not expand them;
-// their original markers stay in faction.cpp. Include after faction.h.
+// has_treaty/has_agenda are faction.h inlines. Include after faction.h.
 
 // Native i386 word arithmetic; preserve wrapping before signed division.
 static int diplo_add(int a, int b) { return static_cast<int>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b)); }
@@ -29,15 +27,4 @@ static void faction_parse_leader_fields(int faction_id, int title_slot,
     if (adj_slot >= 0) {
         parse_says(adj_slot, get_he_she(faction_id, 0), -1, -1);
     }
-}
-
-// Historical placement rationale: the image writes this helper out at some
-// call sites and calls it at others. Both diplomacy units expand it in place;
-// base_build, communicate, probe and battle_fight call the out-of-line copy.
-MEASURED inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
-    return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;
-}
-
-MEASURED inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
-    return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;
 }

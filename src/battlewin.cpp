@@ -334,16 +334,16 @@ again:
     if (Vehs[first_vehicle_id].faction_id
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && Language) {
         space();
-        say_open_paren();
+        paren_on();
         parse_set(Players[Vehs[first_vehicle_id].faction_id].noun_gender,
                   Players[Vehs[first_vehicle_id].faction_id].is_noun_plural);
         strcat(StringTemp, Players[Vehs[first_vehicle_id].faction_id].noun_faction);
-        say_close_paren();
+        paren_off();
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x80) {
-        say_open_paren();
+        paren_on();
         say_num(first_vehicle_id);
-        say_close_paren();
+        paren_off();
     }
     MainInterfaceGlobal.set_font(find_font(WinScreenWidth != 800 ? 16 : 12, 1), 0, 0, 0);
     MainInterfaceGlobal.set_text_color(

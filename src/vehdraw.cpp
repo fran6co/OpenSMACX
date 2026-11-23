@@ -184,7 +184,7 @@ static float vehdraw_scale(int zoom) {
 
 
 static bool vehdraw_uses_terrain(int veh_id, int x, int y) {
-    const Map *tiles = map_tiles();
+    const Map *tiles = MapTiles;
     if ((tiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) < 0x60) {
         return false;
     }
@@ -278,7 +278,7 @@ int __cdecl vehdraw_turn_start(int veh_id, int direction, int speed, int flags) 
     // One scratch vector serves as facet 0, the shadow and the camera origin.
     VOX_Vect vector;
     VOX_Vect normal;
-    if ((map_tiles()[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60
+    if ((MapTiles[y * MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60
         && (VehPrototypes[Vehs[veh_id].proto_id].chassis_id != 0
             || Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].mode >= 3)) {
         const int h1 = ConsoleGlobal.get_relative_alt(x, y, 1);
@@ -346,8 +346,8 @@ void __cdecl vehdraw_turn(Buffer *buffer, int x, int y, int frame, int zoom) {
     g_VEHDRAW_CAVIAR.set_scene_rotation(
         frame * VehDrawTurnIncrement + VehDrawTurnAngle - VehDrawCameraAngles.values[0],
         0.0f, 0.0f);
-    const int draw_x = x + zoom_scale(50, zoom);
-    const int draw_y = y + zoom_scale(50, zoom);
+    const int draw_x = x + by_zoom(50, zoom);
+    const int draw_y = y + by_zoom(50, zoom);
     g_VEHDRAW_CAVIAR.reset_objects();
     vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
     g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y, 1);
@@ -571,8 +571,8 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
     const int veh_id = VehDrawTurnVehicle;
     vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
     ++VehDrawAnimationStep;
-    const int draw_x = x + zoom_scale(50, zoom);
-    const int draw_y = y + zoom_scale(50, zoom);
+    const int draw_x = x + by_zoom(50, zoom);
+    const int draw_y = y + by_zoom(50, zoom);
     g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y, 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y, 0);
 }
@@ -634,8 +634,8 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     vehdraw_construct_vehicle(veh_id, &g_VEHDRAW_CAVIAR);
     g_VEHDRAW_CAVIAR.set_scene_rotation(
         ((facing - 3) & 7) * 0.785375f - VehDrawCameraAngles.values[0], 0.0f, 0.0f);
-    const int draw_x = x + zoom_scale(50, zoom);
-    const int draw_y = y + zoom_scale(50, zoom);
+    const int draw_x = x + by_zoom(50, zoom);
+    const int draw_y = y + by_zoom(50, zoom);
     g_VEHDRAW_CAVIAR.render(buffer, draw_x, draw_y,
         ((static_cast<unsigned int>(flags) >> 12) & 2) | 1);
     vehdraw_finish_frame(buffer, veh_id, draw_x, draw_y,
@@ -672,7 +672,7 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
     VOX_Vect vector;
     VOX_Vect light;
     if (terrain != 0
-        && (map_tiles()[facing_y * MapLongitude + (facing_x >> 1)].climate
+        && (MapTiles[facing_y * MapLongitude + (facing_x >> 1)].climate
             & ~0x1F) >= 0x60) {
         const int r1 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 1);
         const int r2 = ConsoleGlobal.get_relative_alt(facing_x, facing_y, 2);

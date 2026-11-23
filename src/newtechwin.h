@@ -38,14 +38,9 @@ class NewTechWin : public GraphicWin {
 
   NewTechWin();
   void exec(int technology_id, int other_faction_id);
-  // WORKAROUND(decl): the image's ??1NewTechWin (0x00484810) is
-  // compiler-generated: it stores no NewTechWin tables before member
-  // teardown, which a user-declared destructor (even an empty one) always
-  // does. newtechwin.cpp, the emitting unit, defines NEWTECHWIN_IMPLICIT_DTOR;
-  // other includers keep the declaration until the header is reconciled.
-#ifndef NEWTECHWIN_IMPLICIT_DTOR
-  ~NewTechWin();
-#endif
+  // No destructor is declared: the image's ??1NewTechWin (0x00484810) is
+  // compiler-generated - it stores no NewTechWin tables before member
+  // teardown, which a user-declared destructor (even an empty one) does.
   virtual int on_link_clicked(int id, char *link);
   // help_tech_info's cdecl text callback (Mac NewTechWin::info): static, it
   // appends to the current technology box of the NewTechWindow singleton.

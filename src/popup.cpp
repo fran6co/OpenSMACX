@@ -1,5 +1,3 @@
-// veh_pick uses BasePop::set_sprite_layout, which only this TU sees.
-#define BASEPOP_SET_SPRITE_LAYOUT
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -279,7 +277,8 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
 
     if (caller_picture != 0) {
         popup.set_picture(caller_picture, 0, 0);
-        popup.set_sprite_layout(2, 1);
+        popup.field_3104_ = 2;
+        popup.field_3108_ = 1;
     }
 
     // WORKAROUND(inline): see popb_budget_probe.
@@ -430,7 +429,8 @@ int __cdecl veh_pick(int veh_id, const char *label, int flags) {
     sprite.create_blank(0x64, 0x4B, WinFillColour);
     popup.start(PopupStartCaption, label, -1, 0, (flags != 0 ? 0x40 : 0) | 0x800);
 
-    popup.set_sprite_layout(1, 2);
+    popup.field_3104_ = 1;
+    popup.field_3108_ = 2;
     popup.dialogs().SpriteBox::field_1C_ = 1;
     popup.dialogs().SpriteBox::field_20_ = 2;
 

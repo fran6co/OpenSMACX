@@ -360,7 +360,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62772 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62789 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -376,7 +376,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62777 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62794 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -1874,7 +1874,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63553 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63570 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2163,7 +2163,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63691 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63708 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2178,8 +2178,8 @@ void NetDaemon::unlock() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63699 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63704 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63716 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63721 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", UnkGlobal0093A934, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2279,7 +2279,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63722 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63739 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2605,7 +2605,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63817 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63834 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -2722,7 +2722,7 @@ int NetDaemon::order_veh(int veh_id, int direction, int mode) {
                                         other_faction_found = other_faction;
                                     }
                                 }
-                                veh_id = veh_next_stack_id(veh_id);
+                                veh_id = veh_down(veh_id);
                             }
                         }
                     }
@@ -3184,7 +3184,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl rebuild_vehicle_bits() {
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, tile++) {
             tile->bit &= ~BIT_VEH_IN_TILE;
@@ -3226,7 +3226,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl rebuild_base_bits() {
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, tile++) {
             tile->bit &= ~BIT_BASE_IN_TILE;
@@ -3244,12 +3244,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64278 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64284 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64276 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64280 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64282 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64286 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64295 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64301 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64293 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64297 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64299 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64303 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 
@@ -5544,20 +5544,25 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x1508:
         log_say("Received CLEAR OFFER", packet->faction_, 0, 0);
-        // WORKAROUND(decl): DiploWin's offer fields are private; the image stores offer_count_[1] directly.
-        DiploWindow.receive_clear_offer();
+        DiploWindow.offer_count_[1] = 0;
+        DiploWindow.redraw();
         break;
 
     case 0x1509:
         log_say("Received CHANNEL STATUS", packet->faction_, packet->payload_10_, 0);
-        // WORKAROUND(decl): the image stores offer_state_[1] and calls check_done/redraw in place.
-        DiploWindow.receive_channel_status(packet->payload_10_);
+        DiploWindow.offer_state_[1] = packet->payload_10_;
+        DiploWindow.check_done();
+        DiploWindow.redraw();
         break;
 
     case 0x150A:
         log_say("Received MAYBE DEAL", packet->faction_, 0, 0);
-        // WORKAROUND(decl): the image tests offer_state_[0/1] in place.
-        DiploWindow.receive_maybe_deal(packet->faction_);
+        if (DiploWindow.offer_state_[0] == 1 && DiploWindow.offer_state_[1] == 1) {
+            message_data(0x150B, packet->faction_, 0, 0, 0, 0);
+        } else {
+            message_data(0x150C, packet->faction_, DiploWindow.offer_state_[0],
+                         DiploWindow.offer_state_[1], 0, 0);
+        }
         break;
 
     case 0x150C:

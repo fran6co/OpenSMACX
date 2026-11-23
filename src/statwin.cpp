@@ -878,10 +878,10 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
         && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
         StringTemp[0] = '\0';
-        say_open_paren();
+        paren_on();
         _itoa(region_at(x, y), digits, 10);
         strcat(StringTemp, digits);
-        say_close_paren();
+        paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         MainInterfaceGlobal.write_l(StringTemp, area.left + 2, area.bottom - row_pitch);
     }
@@ -889,14 +889,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
          && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE))
         || line_y < area.bottom - row_pitch) {
         StringTemp[0] = '\0';
-        say_open_paren();
+        paren_on();
         _itoa(x, digits, 10);
         strcat(StringTemp, digits);
         space();
         say_comma();
         _itoa(y, digits, 10);
         strcat(StringTemp, digits);
-        say_close_paren();
+        paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
         MainInterfaceGlobal.write_right_l(StringTemp, area.right - 2,
                                           area.bottom - row_pitch);
@@ -930,7 +930,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     if (!GameDataStateStorage.fields_.turn_current_num_) {
         return;
     }
-    int item_width = zoom_scale(100, -8) + 11;
+    int item_width = by_zoom(100, -8) + 11;
     row = MainInterfaceGlobal.status_hit_rect().bottom
         - MainInterfaceGlobal.status_hit_rect().top - 12;
     int count = 0;
@@ -945,7 +945,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         }
     }
     for (int stacked = veh_top(veh); stacked >= 0;
-         stacked = veh_next_stack_id(stacked)) {
+         stacked = veh_down(stacked)) {
         count++;
     }
     col = (area.right - area.left) / (item_width + 5);
@@ -1000,7 +1000,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         stack_sort_2(veh);
     }
     for (int v = veh_top(veh); v >= 0 && drawn < col;
-         v = veh_next_stack_id(v), drawn++) {
+         v = veh_down(v), drawn++) {
         area.left -= 2;
         area.top -= 2;
         area.right += 2;
@@ -1036,10 +1036,10 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
                 char id_digits[80];
                 space();
-                say_open_paren();
+                paren_on();
                 _itoa(v, id_digits, 10);
                 strcat(StringTemp, id_digits);
-                say_close_paren();
+                paren_off();
             }
             MainInterfaceGlobal.set_text_color(TextColourTable[20], TextColourTable[21], 1, 1);
         }
@@ -1136,22 +1136,20 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         MainInterfaceGlobal.set_clip(&area);
         Buffer *buffer = &MainInterfaceGlobal;
         veh_draw(buffer, vehicle_id,
-                 (area.right - (MapWinCaptionScale > 0
-                     ? MapWinCaptionScale * 100 / MapWinCaptionDivisor : 75)
+                 (area.right - by_zoom(100, -4)
                   - area.left) / 2 + content_x,
                  content_y, -4, 0x48, 0);
         veh_draw(&MainInterfaceGlobal, vehicle_id, content_x, content_y, 0,
                  0x1800, 0);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
-        line_y = (MapWinCaptionScale > 0
-            ? MapWinCaptionScale * 75 / MapWinCaptionDivisor : 56) + content_y + 8;
+        line_y = by_zoom(75, -4) + content_y + 8;
         StringTemp[0] = '\0';
         strcat(StringTemp, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
         if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
             (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
-            say_open_paren();
+            paren_on();
             say_num(vehicle_id);
-            say_close_paren();
+            paren_off();
         }
         MainInterfaceGlobal.set_text_color(TextColourTable[12], TextColourTable[13], 1, 1);
         line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
@@ -1164,19 +1162,19 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 strcat(StringTemp,
                        Players[Vehs[vehicle_id].faction_id].adj_name_faction);
             } else {
-                say_open_paren();
+                paren_on();
                 parse_set(Players[Vehs[vehicle_id].faction_id].noun_gender,
                           Players[Vehs[vehicle_id].faction_id].is_noun_plural);
                 strcat(StringTemp,
                        Players[Vehs[vehicle_id].faction_id].noun_faction);
-                say_close_paren();
+                paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        area.right - area.left);
         }
 
         StringTemp[0] = '\0';
-        say_open_paren();
+        paren_on();
         say_stats_3(StringTemp, Vehs[vehicle_id].proto_id);
         if (Vehs[vehicle_id].state & VSTATE_DESIGNATE_DEFENDER) {
             strcat(StringTemp, "#");
@@ -1188,7 +1186,7 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 strcat(StringTemp, table_text(Ability[ability].abbreviation));
             }
         }
-        say_close_paren();
+        paren_off();
         line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                    area.right - area.left);
         if ((Vehs[vehicle_id].faction_id != 0
@@ -1367,18 +1365,20 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         // call, not the argument expression.
         Buffer *buffer = &MainInterfaceGlobal;
         base_draw(buffer, base_id,
-                  (area.right - (MapWinCaptionScale > 0
-                      ? MapWinCaptionScale * 100 / MapWinCaptionDivisor : 75)
+                  (area.right - by_zoom(100, -4)
                    - area.left) / 2 + content_x,
                   content_y, -4, 0x40);
         buffer = &MainInterfaceGlobal;
         base_draw(buffer, base_id,
-                  (area.right - (MapWinCaptionScale > 0
-                      ? MapWinCaptionScale * 100 / MapWinCaptionDivisor : 75)
+                  (area.right - by_zoom(100, -4)
                    - area.left) / 2 + content_x,
                   content_y, 0, 0x1800);
         MainInterfaceGlobal.set_text_color(TextColourTable[14], TextColourTable[15], 1, 1);
         MainInterfaceGlobal.set_font(&font1_, 0, 0, 0);
+        // WORKAROUND(inline): by_zoom(75, -4) here (the folded 56 is its
+        // fingerprint) spends one expansion too many: draw_active then calls
+        // range at 0x004B59DC instead of expanding it (23 rows). The other
+        // four by_zoom sites of this function fit the budget.
         line_y = (MapWinCaptionScale > 0
             ? MapWinCaptionScale * 75 / MapWinCaptionDivisor : 56) + content_y + 8;
         StringTemp[0] = '\0';
@@ -1386,9 +1386,9 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
         if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) &&
             (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
             space();
-            say_open_paren();
+            paren_on();
             say_num(base_id);
-            say_close_paren();
+            paren_off();
         }
         line_y = MainInterfaceGlobal.wrap_cent(&font3_, StringTemp, content_x, line_y,
                                    area.right - area.left);
@@ -1398,12 +1398,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
                 strcat(StringTemp,
                        Players[Bases[base_id].faction_id_current].adj_name_faction);
             } else {
-                say_open_paren();
+                paren_on();
                 parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
                           Players[Bases[base_id].faction_id_current].is_noun_plural);
                 strcat(StringTemp,
                        Players[Bases[base_id].faction_id_current].noun_faction);
-                say_close_paren();
+                paren_off();
             }
             line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
                                        area.right - area.left);
@@ -1467,12 +1467,12 @@ void StatusWin::draw_active(int vehicle_id, int base_id, int add_spot) {
             }
             if (Bases[base_id].queue_production_id[0] != -69) {
                 space();
-                say_open_paren();
+                paren_on();
                 say_num(Bases[base_id].minerals_accumulated);
                 strcat(StringTemp, "/");
                 cost *= cost_factor(Bases[base_id].faction_id_current, 1, -1);
                 say_num(cost);
-                say_close_paren();
+                paren_off();
             }
             if (strlen(StringTemp)) {
                 line_y = MainInterfaceGlobal.wrap_cent(StringTemp, content_x, line_y,
@@ -1730,11 +1730,11 @@ void __cdecl say_morale(LPSTR morale_output, int veh_id, int faction_id_vs_nativ
         }
         if(VehMoraleModifierCount) {
             strcat_space(morale_output);
-            strcat_open_paren(morale_output);
+            paren_on(morale_output);
             for (int i = 0; i < VehMoraleModifierCount; i++) {
                 strcat(morale_output, "+");
             }
-            strcat_close_paren(morale_output);
+            paren_off(morale_output);
         }
         VehMoraleModifierCount -= morale_penalty;
         if (Vehs[veh_id].state & VSTATE_DESIGNATE_DEFENDER) {
@@ -1774,7 +1774,7 @@ void __cdecl say_orders(char *text, int veh_id) {
     if ((state & 0x00000200u) != 0
         && (state & 0x01000200u) != 0x01000200u
         && ((state & 0x02000200u) != 0x02000200u || prefix_state)) {
-        strcat_open_paren(text);
+        paren_on(text);
         if (Vehs[veh_id].order_auto_type == 10) {
             prefix[0] = '\0';
             ::strcat(prefix, label_get(0x6F0 / 4));
@@ -1797,7 +1797,7 @@ void __cdecl say_orders(char *text, int veh_id) {
             }
             ::strcat(text, label);
         }
-        strcat_close_paren(text);
+        paren_off(text);
         strcat_space(text);
     }
 
@@ -1839,14 +1839,14 @@ void __cdecl say_orders(char *text, int veh_id) {
             strcat_space(text);
             say_base(text, Vehs[veh_id].home_base_id);
         } else {
-            strcat_open_paren(text);
+            paren_on(text);
             const int yield = resource_yield(
                 Vehs[veh_id].order_auto_type, Vehs[veh_id].faction_id,
                 Vehs[veh_id].home_base_id, Vehs[veh_id].x, Vehs[veh_id].y);
             _itoa(yield, number, 10);
             ::strcat(text, number);
             ::strcat(text, label_get(0x5EC / 4));
-            strcat_close_paren(text);
+            paren_off(text);
             strcat_space(text);
         }
     }

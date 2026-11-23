@@ -91,7 +91,7 @@ FontQueue::FontQueue() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned5592D0..5593D9 computes signed scale and height in two division stages, substitutes11 for10, and reads the shared691E6C/70 override only when its numerator is positive. The constructor559290 establishes three Font objects of stride28 followed by height/style/order arrays at78/84/90.", "Original559334..559374 rotates the oldest slot, publishes keys before calling actual Font::init618F40 with the source-owned DefaultFontFace, ignores the status result and returns the same Font pointer. Original559382..5593D9 promotes a cache hit without initialization; missing order entries leave the order unchanged. Retain the unclaimed seed and catalogue signature as historical evidence."], "reason": "Recover the three-slot font-height/style LRU as the existing FontQueue owner, returning its actual Font member rather than a synthetic integer address."}
 // symbol    ?get_zoom@FontQueue@@QAEPAVFont@@HHHH@Z
 Font *FontQueue::get_zoom(int zoom, int numerator, int denominator, int style) {
-    int scale = zoom_scale(50, zoom);
+    int scale = by_zoom(50, zoom);
     int height = (scale * numerator) / denominator;
     if (height == 10) {
         height = 11;
@@ -210,9 +210,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             return 0;
         }
         set_rectangle_dimensions(&rect, screen_x, screen_y,
-                                 zoom_scale(100, zoom), zoom_scale(50, zoom));
+                                 by_zoom(100, zoom), by_zoom(50, zoom));
         if (!(flags & 0x200)) {
-            base_draw_shrink_rect(&rect, zoom_scale(8, zoom), zoom_scale(8, zoom));
+            base_draw_shrink_rect(&rect, by_zoom(8, zoom), by_zoom(8, zoom));
         } else {
             base_draw_shrink_rect(&rect, -2, -2);
         }
@@ -233,11 +233,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
     if (MapWinCaptionScale > 0) {
-        SpriteScaleNumerator = MapWinCaptionScale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleNumerator = zoom + 16;
-        SpriteScaleDenominator = 16;
+        Sprite::set_global_scale(zoom + 16, 16);
     }
 
     const int prototype = Vehs[veh_id].proto_id;
@@ -282,11 +280,11 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     if (!(flags & 0x1000)) {
         // The x offset is scaled written out (the image reads the table
         // entry once per arm: no inline parameter), the y offset through
-        // zoom_scale (one read); rotscan put the phase break here.
+        // by_zoom (one read); rotscan put the phase break here.
         x = screen_x + (MapWinCaptionScale > 0
             ? MapWinCaptionScale * Chassis[category].sprite_flag_x_off[variation] / MapWinCaptionDivisor
             : (zoom + 16) * Chassis[category].sprite_flag_x_off[variation] / 16);
-        y = screen_y + zoom_scale(Chassis[category].sprite_flag_y_off[variation], zoom);
+        y = screen_y + by_zoom(Chassis[category].sprite_flag_y_off[variation], zoom);
     } else {
         x = screen_x;
         y = screen_y;
@@ -298,8 +296,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             Sprite *sprite = &g_VEH_SPRITES[category * 8 + variation];
             sprite->draw_dest(buffer, sprite->cTransparentIndex_, screen_x, screen_y, ShadowColorTable);
         }
-        SpriteScaleNumerator = 1;
-        SpriteScaleDenominator = 1;
+        Sprite::set_global_scale(1, 1);
         if (!(flags & 0x80) && category < 9) {
             if (flags & 0x10) {
                 vehdraw_turn(buffer, screen_x, screen_y, frame, zoom);
@@ -312,11 +309,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
     if (MapWinCaptionScale > 0) {
-        SpriteScaleNumerator = MapWinCaptionScale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleNumerator = zoom + 16;
-        SpriteScaleDenominator = 16;
+        Sprite::set_global_scale(zoom + 16, 16);
     }
 
     if (((flags & 0x40) || (flags & 0x400)) && !no_sprite) {
@@ -341,18 +336,18 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
 
         if ((flags & 2) && stack_check(veh_id, 1, -1, -1, -1) > 1) {
             if (Chassis[category].sprite_flag_x_off[variation] > 50) {
-                x -= zoom_scale(6, zoom);
+                x -= by_zoom(6, zoom);
             }
             Sprite *stack_flag = &g_FLAGS_VEH_SPRITES[(faction * 7 + morale) * 2 + exhausted];
             stack_flag->draw_mono(buffer, stack_flag->cTransparentIndex_, x, y,
                                   InfoFactionShadowColors[faction]);
-            x += zoom_scale(6, zoom);
+            x += by_zoom(6, zoom);
         }
         Sprite *flag = &g_FLAGS_VEH_SPRITES[(faction * 7 + morale) * 2 + exhausted];
         flag->draw(buffer, flag->cTransparentIndex_, x, y);
 
-        set_rectangle_dimensions(&rect, x + zoom_scale(6, zoom), y + zoom_scale(6, zoom),
-                                 zoom_scale(2, zoom), zoom_scale(21, zoom));
+        set_rectangle_dimensions(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
+                                 by_zoom(2, zoom), by_zoom(21, zoom));
         buffer->fill(&rect, 0);
 
         // Health is re-expanded at every use (five proto_power copies,
@@ -377,8 +372,8 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
         buffer->set_text_color(strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0, -1, 1, 1);
 
         const int order = range(Vehs[veh_id].order, 0, 29);
-        set_rectangle_dimensions(&rect, x + zoom_scale(10, zoom), y + zoom_scale(5, zoom),
-                                 zoom_scale(11, zoom), zoom_scale(14, zoom));
+        set_rectangle_dimensions(&rect, x + by_zoom(10, zoom), y + by_zoom(5, zoom),
+                                 by_zoom(11, zoom), by_zoom(14, zoom));
 
         // Original 559F40 copies the complete label before the later byte
         // clears. Preserve its unchecked four-byte scratch, not a safe prefix
@@ -448,8 +443,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
 tail:
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     if (!no_sprite) {
         return category < 9;
     }
@@ -686,10 +680,10 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
     // At distant zoom, show the base as a colored lozenge.
     if ((style < -8 || (flags & 0x100)) && !(flags & 8) && !(flags & 0x800)) {
         set_rectangle_dimensions(&rect, pixel_x, pixel_y,
-                                 zoom_scale(100, style), zoom_scale(50, style));
+                                 by_zoom(100, style), by_zoom(50, style));
         const int outline = flags & 0x200;
         if (!outline) {
-            base_draw_shrink_rect(&rect, zoom_scale(4, style), zoom_scale(4, style));
+            base_draw_shrink_rect(&rect, by_zoom(4, style), by_zoom(4, style));
         } else {
             base_draw_shrink_rect(&rect, -2, -2);
         }
@@ -699,8 +693,8 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
         int trim = (rect.top + rect.right - rect.left - rect.bottom) / 2;
         rect.left += trim;
         rect.right -= trim;
-        const int inset = outline ? 2 : zoom_scale(4, style);
-        int shift = zoom_scale(6, style) - inset;
+        const int inset = outline ? 2 : by_zoom(4, style);
+        int shift = by_zoom(6, style) - inset;
         rect.top += shift;
         rect.bottom += shift;
         int border = strcmp(Players[faction].search_key, "SPARTANS") == 0 ? 44 : 0;
@@ -714,11 +708,9 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
     }
 
     if (MapWinCaptionScale > 0) {
-        SpriteScaleNumerator = MapWinCaptionScale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleNumerator = style + 16;
-        SpriteScaleDenominator = 16;
+        Sprite::set_global_scale(style + 16, 16);
     }
 
     int mode = 3;
@@ -840,8 +832,7 @@ void __cdecl base_draw(Buffer *target, int base_id, int pixel_x, int pixel_y,
             }
         }
     }
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
 }
 
 /*

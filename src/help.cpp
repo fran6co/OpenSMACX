@@ -340,10 +340,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             TechnologyHelpEntryKind = 0x62;
             TechnologyHelpEntryName = record.offsv_1_name;
             strcat_space(buf);
-            strcat_open_paren(buf);
+            paren_on(buf);
             _itoa(record.speed, numbuf, 10);
             strcat(buf, numbuf);
-            strcat_close_paren(buf);
+            paren_off(buf);
             flushed = *buf;
             if (a4 >= 0 && flushed) {
                 a1(buf);
@@ -379,7 +379,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             TechnologyHelpEntryKind = 0x63;
             TechnologyHelpEntryName = Weapon[idx].name;
             strcat_space(buf);
-            strcat_open_paren(buf);
+            paren_on(buf);
             if (Weapon[idx].offense_rating < 0) {
                 strcat(buf, label_get(0x310 / 4));
             } else if (Weapon[idx].mode < 3) {
@@ -388,7 +388,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             } else {
                 strcat(buf, label_get(0x200 / 4));
             }
-            strcat_close_paren(buf);
+            paren_off(buf);
             if (a4 >= 0) {
                 flushed = *buf;
                 if (flushed) {
@@ -428,14 +428,14 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             TechnologyHelpEntryKind = 0x64;
             TechnologyHelpEntryName = Armor[idx].name;
             strcat_space(buf);
-            strcat_open_paren(buf);
+            paren_on(buf);
             if (Armor[idx].defense_rating < 0) {
                 strcat(buf, label_get(0x310 / 4));
             } else {
                 _itoa(Armor[idx].defense_rating, numbuf, 10);
                 strcat(buf, numbuf);
             }
-            strcat_close_paren(buf);
+            paren_off(buf);
             if (a4 >= 0) {
                 flushed = *buf;
                 if (flushed) {
@@ -542,7 +542,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 strcat(buf, "^");
             }
             if (record.free_tech == a2) {
-                strcat_open_paren(buf);
+                paren_on(buf);
             }
             int category = (ctr >= 0x46) ? 0xB : 0xA;
             DatalinkMain.construct_id(idbuf,
@@ -554,7 +554,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                 strcat_space(buf);
                 char *s2 = StringTable.get(Labels.strings_ptr[0x4DC / 4]);
                 strcat(buf, s2);
-                strcat_close_paren(buf);
+                paren_off(buf);
             }
             if (a4 >= 0 && *buf != 0) {
                 a1(buf);
@@ -1064,7 +1064,7 @@ Status: Complete
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54768 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54805 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

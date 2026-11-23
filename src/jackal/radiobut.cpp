@@ -412,10 +412,6 @@ int RadioButton::calculate_dimensions() {
     return 0;
 }
 
-static inline char *current_text(ClassList<StringStruct> &items) {
-    return items.head_ != 0 ? items.current_->string_payload()->text : 0;
-}
-
 // Seed identity: ?draw_item@RadioButton@@QAEXHH@Z at 0x0060D750.
 // The state argument selects the checked/unchecked sprite and also controls
 // the focus rectangle, as shown by the original post-draw branch.
@@ -490,23 +486,23 @@ void RadioButton::draw_item(int position, int state) {
 
     area.left += Dialog::field_34_;
     if (Dialog::item_list_.current_flags() == 1) {
-        char *separator = strchr(current_text(Dialog::item_list_), '|');
+        char *separator = strchr(Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::write_l(current_text(Dialog::item_list_), &area);
+            Buffer::write_l(Dialog::item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::write_l(current_text(Dialog::item_list_), &area);
+            Buffer::write_l(Dialog::item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
             Buffer::write_right_l(separator, &area);
         }
     } else {
-        char *separator = strchr(current_text(Dialog::item_list_), '|');
+        char *separator = strchr(Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::wrap(current_text(Dialog::item_list_), &area);
+            Buffer::wrap(Dialog::item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::wrap(current_text(Dialog::item_list_), &area);
+            Buffer::wrap(Dialog::item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
             Buffer::write_right_l(separator, &area);
@@ -885,4 +881,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42655 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42661 0x0060E4D0

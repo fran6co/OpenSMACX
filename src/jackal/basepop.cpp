@@ -1,6 +1,3 @@
-// WORKAROUND(decl): exec expands current_entry (0x006030B9 `mov ecx,[ecx+8];
-// mov eax,[ecx+4]` under its current_/head_ tests); see stringstruct.h.
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 /*
  * OpenSMACX - an open source clone of Sid Meier's Alpha Centauri.
  * Copyright (C) 2013-2021 Brendan Casey
@@ -868,9 +865,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         // 0x1000 requests centering; negative coordinates select the far-edge
         // offsets.
         if (owner_window_ == this) {
-            // WORKAROUND(type): iSomeFlag_ is protected in Win; the image tests the
-            // owner's flag word ([owner+0x9c]), and the owner is this popup here.
-            if ((static_cast<BasePop *>(owner_window_)->iSomeFlag_ & 2) != 0) {
+            // The image tests the owner's flag word ([owner+0x9c]).
+            if ((owner_window_->iSomeFlag_ & 2) != 0) {
                 if (loc_a_ == 0x1000) {
                     field_30B4_ = (owner_window_->client_rect().left -
                                    owner_window_->client_rect().right +
@@ -1835,10 +1831,12 @@ BasePopButtonStyle BasePopButtonDefaults = {247, {0, 0, 0}, 7, 248, 2};
 // into text_block_[0] / text_block_[1]. All zero until popups_normal and the
 // set_def_* setters fill them; BasePop::close (0x00600f00) restores them
 // from here 70 dwords at a time.
-// RECOVERY_OBJECT: v2 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3PAIA 0x00600F00
-uint32_t BasePopDefaultBlock2E64[70];
-// RECOVERY_OBJECT: v2 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3PAIA 0x00600F00
-uint32_t BasePopDefaultBlock2F7C[70];
+// Historical integer-array symbols: ?BasePopDefaultBlock2E64@@3PAIA and
+// ?BasePopDefaultBlock2F7C@@3PAIA; the structure copies type them.
+// RECOVERY_OBJECT: v2 0x009B8AB8 0x009B8BD0 ?BasePopDefaultBlock2E64@@3UBasePopTextBlock@@A 0x00600F00
+BasePopTextBlock BasePopDefaultBlock2E64;
+// RECOVERY_OBJECT: v2 0x009B8BD0 0x009B8CE8 ?BasePopDefaultBlock2F7C@@3UBasePopTextBlock@@A 0x00600F00
+BasePopTextBlock BasePopDefaultBlock2F7C;
 
 // Copied to +0x3094, the head of the object's third block-sized region.
 // RECOVERY_OBJECT: v2 0x009B8CF8 0x009B8CFC ?BasePopDefaultField3094@@3P6AXPAUBasePopTextBlock@@H@ZA 0x00445CD0
@@ -1981,10 +1979,8 @@ BasePop::BasePop() {
     field_30A4_ = static_cast<int>(BasePopDefaultField30A4);
     field_3094_ = BasePopDefaultField3094;
 
-    // WORKAROUND(type): structure assignments (70-dword rep movsd each); the
-    // default blocks are declared as their 70 words.
-    text_block_[0] = *reinterpret_cast<BasePopTextBlock *>(BasePopDefaultBlock2E64);
-    text_block_[1] = *reinterpret_cast<BasePopTextBlock *>(BasePopDefaultBlock2F7C);
+    text_block_[0] = BasePopDefaultBlock2E64;
+    text_block_[1] = BasePopDefaultBlock2F7C;
     {
         // A STRAIGHT COPY OF ALL 27 DWORDS, not a transpose. The image's loop
         // loads 0x9b8d10 + 4*column + 0xC*row and stores 0x31b8 + 4*column +
@@ -2149,8 +2145,8 @@ void BasePop::close() {
     field_30A4_ = BasePopDefaultField30A4;
     field_3094_ = BasePopDefaultField3094;
 
-    text_block_[0] = *reinterpret_cast<BasePopTextBlock *>(BasePopDefaultBlock2E64);
-    text_block_[1] = *reinterpret_cast<BasePopTextBlock *>(BasePopDefaultBlock2F7C);
+    text_block_[0] = BasePopDefaultBlock2E64;
+    text_block_[1] = BasePopDefaultBlock2F7C;
 
     if (ok_text_ != 0) {
         free(ok_text_);

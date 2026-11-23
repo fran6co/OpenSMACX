@@ -15,11 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(decl): opt in to the header's inline StringStruct::current_entry
-// (PopMenu::exec expands it inside current_text at 0x0059D310).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
-// WORKAROUND(decl): PopMenu::exec reads BasePop::dialogs_ (basepop.h).
-#define BASEPOP_FRIEND_POPMENU
 #include "stdafx.h"
 #include "popmenu.h"
 #include "dialog.h"

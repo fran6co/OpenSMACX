@@ -360,7 +360,7 @@ Status: Complete - testing
 */
 void __cdecl build_continent(int size) {
     int count = 0;
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (int i = 0; i < MapArea; i++) {
         tile->region = 0;
         tile++;
@@ -499,7 +499,7 @@ Return Value: n/a
 Status: Complete - testing
 */
 void __cdecl world_riverbeds() {
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     // The clearing loop rereads MapArea after each write; VC6 reuses that
     // last load in the target product below.
     int riverbed_count = 0;
@@ -900,7 +900,7 @@ void __cdecl world_analysis() {
     for (uint32_t i = 0; i < MaxContinentNum; i++) {
         Continents[i].open_terrain = 0;
     }
-    Map *flag_tile = map_tiles();
+    Map *flag_tile = MapTiles;
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, ++flag_tile) {
             int region = region_at(x, y);
@@ -1225,7 +1225,7 @@ void __cdecl world_shorelines() {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
             int tile_index = MapLongitude * y + (x >> 1);
             int altitude = 0;
-            Map *tile = &map_tiles()[tile_index];
+            Map *tile = &MapTiles[tile_index];
             int depth = tile->contour - MapSeaLevel;
 
             for (int natural_index = 6; natural_index >= 0; natural_index--) {
@@ -1252,7 +1252,7 @@ void __cdecl world_shorelines() {
         for (int y = 0; y < MapLatitudeBounds; y++) {
             for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
                 int tile_index = MapLongitude * y + (x >> 1);
-                Map *tile = &map_tiles()[tile_index];
+                Map *tile = &MapTiles[tile_index];
                 int rocky = tile->climate >> 5;
                 if (rocky == natural) {
                     world_alt_set(x, y, rocky, 1);
@@ -1290,7 +1290,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58340 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58377 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -1314,7 +1314,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58349 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58386 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }
@@ -2727,7 +2727,7 @@ void __cdecl world_rocky() {
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
             int half_x = x >> 1;
-            Map *rec = &map_tiles()[MapLongitude * y + half_x];
+            Map *rec = &MapTiles[MapLongitude * y + half_x];
             // offset 0xc is the tile's bit2: a landmark code already on the
             // tile disqualifies it from being re-rolled.
             uint32_t val3 = rec->bit2;
@@ -2750,7 +2750,7 @@ void __cdecl world_rocky() {
             int minerals = minerals_at(x, y);
             rocky_set(x, y, minerals);
 
-            Map *tile = &map_tiles()[MapLongitude * y + half_x];
+            Map *tile = &MapTiles[MapLongitude * y + half_x];
             uint32_t flags = tile->bit2;
 
             if ((flags & 0x80) != 0 && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
@@ -2819,7 +2819,7 @@ Purpose: Carve rivers. Every land tile is tried as a source in turn: the
 void __cdecl world_rivers() {
     int river_count = 0;  // incremented per source and never read
     int i;
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (i = 0; i < MapArea; i++, tile++) {
         tile->bit &= ~(BIT_RIVER | BIT_RIVER_LAKE);
     }
@@ -2830,7 +2830,7 @@ void __cdecl world_rivers() {
                 continue;
             }
             // A fresh source: forget every earlier river's path first.
-            tile = map_tiles();
+            tile = MapTiles;
             for (i = 0; i < MapArea; i++, tile++) {
                 tile->bit2 &= 0xff7fffff;
             }
@@ -3004,7 +3004,7 @@ void __cdecl world_rivers() {
                 map_loc(cur_x, cur_y)->bit |= BIT_RIVER_LAKE;
             }
             river_count++;
-            tile = map_tiles();
+            tile = MapTiles;
             for (i = 0; i < MapArea; i++, tile++) {
                 if (tile->bit2 & 0x800000) {
                     tile->bit |= BIT_RIVER;
@@ -3013,7 +3013,7 @@ void __cdecl world_rivers() {
         }
         do_all_non_input();
     }
-    tile = map_tiles();
+    tile = MapTiles;
     for (i = 0; i < MapArea; i++, tile++) {
         tile->bit2 &= 0xff7fffff;
     }
@@ -3334,7 +3334,7 @@ void __cdecl world_rainfall() {
     int saved_faction = ConsoleGlobal.faction_id_;
     TerraformDrownedBaseId = -1;
     TerraformTileFaction = -1;
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (int i = 0; i < MapArea; i++, tile++) {
         tile->unk_1 = 0;
     }

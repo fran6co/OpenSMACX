@@ -508,10 +508,6 @@ int CheckBox::calculate_dimensions() {
     return 0;
 }
 
-static inline char *current_text(ClassList<StringStruct> &items) {
-    return items.head_ != 0 ? items.current_->string_payload()->text : 0;
-}
-
 // Seed identity: ?draw_item@CheckBox@@QAEXHHH@Z at 0x0060F030.
 // This is the product implementation corresponding to the archived seed.
 // The original reads the state argument before selecting the sprite: a
@@ -587,23 +583,23 @@ void CheckBox::draw_item(int position, int state, int) {
     area.top += Buffer::fonts_[0]->descent_;
     area.left += Dialog::field_34_;
     if (Dialog::item_list_.current_flags() == 1) {
-        char *separator = strchr(current_text(Dialog::item_list_), '|');
+        char *separator = strchr(Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::write_l(current_text(Dialog::item_list_), &area);
+            Buffer::write_l(Dialog::item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::write_l(current_text(Dialog::item_list_), &area);
+            Buffer::write_l(Dialog::item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
             Buffer::write_right_l(separator, &area);
         }
     } else {
-        char *separator = strchr(current_text(Dialog::item_list_), '|');
+        char *separator = strchr(Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
-            Buffer::wrap(current_text(Dialog::item_list_), &area);
+            Buffer::wrap(Dialog::item_list_.current_text(), &area);
         } else {
             *separator = 0;
-            Buffer::wrap(current_text(Dialog::item_list_), &area);
+            Buffer::wrap(Dialog::item_list_.current_text(), &area);
             *separator = '|';
             ++separator;
             Buffer::write_right_l(separator, &area);
@@ -1017,4 +1013,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42838 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42844 0x0060FC60

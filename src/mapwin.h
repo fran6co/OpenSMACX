@@ -120,6 +120,10 @@ class MapWin : public virtual GraphicWin {
  public:
   // homed from 0046fe00.cpp
   int get_relative_alt(int x, int y, int detail);
+  // Header inlines (bodies in basewin.h, after map.h): one cached corner
+  // altitude / altitude-detail nibble, without get_alt's fill.
+  int get_alt_raw(int x, int y, int corner);
+  int get_relative_alt_raw(int x, int y, int corner);
 
  public:
   // homed from 0046fce0.cpp
@@ -568,10 +572,16 @@ extern int MapWinCaptionDivisor;  // 0x00691E70, initially -1
 // is active, otherwise by the window zoom step out of 16. boom (0x00505123)
 // loads each scaled value once, the fingerprint of an inline parameter; at
 // constant zooms the second arm folds (zoom -4: 100 -> 75, 75 -> 56).
-// WORKAROUND(decl): the original name and owning header are unknown.
-inline int zoom_scale(int value, int zoom) {
-    return MapWinCaptionScale > 0 ? MapWinCaptionScale * value / MapWinCaptionDivisor
-                                  : (zoom + 16) * value / 16;
+// Mac by_zoom__Fii (56 bytes, value multiplied first): 23 calls from boom,
+// get_alt, calculate_dimensions, base_draw, hq_list_draw and draw_base_names.
+// CodeWarrior compiles `?:` and if/else alike; measured 2026-11-23 over the
+// 13 host units, the `?:` keeps every exact host except get_alt (8 rows, all
+// forms) and calculate_dimensions (4; exact only with a named result).
+// If/else costs base_draw, design_workshop and vehdraw_construct_armor; a
+// named result breaks base_draw, tech_wizard_unk2, boom, setup_text and more.
+inline int by_zoom(int value, int zoom) {
+    return MapWinCaptionScale > 0 ? value * MapWinCaptionScale / MapWinCaptionDivisor
+                                  : value * (zoom + 16) / 16;
 }
 
 // Per-window "this window is live" dword. The MapWin constructor clears it

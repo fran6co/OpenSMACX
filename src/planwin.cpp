@@ -201,7 +201,10 @@ void PlanWin::opticenter(int x1, int y1, int x2, int y2, int force_redraw) {
         const int left_x = (x1 < x2) ? x1 : x2;
         const int middle_x = left_x + x_distance / 2;
         // The pinned body calls xrange here and discards the returned value.
-        (void)xrange(middle_x);
+        // WORKAROUND(noinline): the image calls the header inline's copy
+        // 0x0048BEE0 here; ours has the budget to expand it.
+        int (__cdecl *const xrange_call)(int) = xrange;
+        (void)xrange_call(middle_x);
     }
     center_x_ = x1;
     center_y_ = y1;
@@ -677,6 +680,7 @@ void PlanWin::back_redraw() {
 /*
 Purpose: Bounds check and handling of x coordinate for round maps.
 // ORIGINAL: 0x0048BEE0 ?xrange@@YAHH@Z 0x0048BEE0-0x0048BF05 BYTE_EXACT
+// body src/map.h
 // LEVER: `!(MapIsFlat & 1)`, not `!MapIsFlat` - the image reads the low BYTE
 //   and tests bit zero, matching every other MapIsFlat site in the tree
 //   (game.cpp, veh.cpp, terraforming.cpp already do this). Also, the guard's
@@ -694,14 +698,6 @@ Purpose: Bounds check and handling of x coordinate for round maps.
 Return Value: X coordinate
 Status: Complete
 */
-// The canonical `xrange` symbol is emitted out of line here. Its body is
-// map.h's cached-bound xrange_inline (not the flat-first wrap_map_x).
-// opticenter calls this out of line and discards the result.
-// WORKAROUND(noinline): the copy at 0x0048BEE0 sits after ~PlanWin among the
-// unit's generated COMDATs (??_GPlanWin follows): a header inline refused by
-// opticenter's budget; enemy_move, base_build and battle_fight call it too.
-#pragma auto_inline(off)
-int __cdecl xrange(int x) {
-    return xrange_inline(x);
-}
-#pragma auto_inline(on)
+// BODY IN map.h, as `MEASURED inline`: the copy at 0x0048BEE0 sits after
+// ~PlanWin among the unit's generated COMDATs (??_GPlanWin follows), a header
+// inline refused by opticenter's budget.

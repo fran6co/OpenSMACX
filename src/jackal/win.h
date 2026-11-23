@@ -415,7 +415,6 @@ class Win : public AutoSound {
   // Takes pointer ownership; callers test that no window holds it.
   void take_pointer();
   void grab_pointer();
-  int has_dialog_focus_flag() const { return iFlags_ & 0x1000; }
   // ?client_to_screen@Win@@QAEXPAURECT@@@Z at 0x005ECFE0 - the RECT
   // overload, distinct from the (int*, int*) one above. Not yet recovered,
   // a pending_bodies forwarder.
@@ -445,10 +444,14 @@ class Win : public AutoSound {
  // iFlags_ is public: NetWin::exec ORs flags into its editBox_ member
  // directly (0x482A63..0x482A73, member offset folded, no member pointer),
  // which an inline setter does not reproduce (it keeps &editBox_ in edi).
+ // FlatButton/PushButton::on_redraw (Mac witness too: `lwz 0xc4; lwz 0x98;
+ // nor; rlwinm` with no call), ListBox::attach and Dialog's window procedure
+ // test another window's `iFlags_ & 0x1000` straight off its pointer, and
+ // BasePop::init its owner's iSomeFlag_ (0x9c): both words are public data.
  public:
   uint32_t iFlags_;         // 0x98, immediately after AutoSound's 0x98 bytes
- protected:
   uint32_t iSomeFlag_;
+ protected:
   unsigned char *color_table_;     // +0xA0, single-destination remap table
   ColorTable *multi_color_tables_; // +0xA4, source/destination table rows
   // 0xA8. A `Win *`, not a word: `Win::construct` stores `this` here and

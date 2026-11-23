@@ -534,7 +534,7 @@ int ListBox::attach(GraphicWin *a1, int a2, int a3, int a4) {
         }
     }
 
-    if (!a1->has_dialog_focus_flag()) {
+    if (!(a1->iFlags_ & 0x1000)) {
         flags |= 0x100000;
     }
     if (flags & 0x40) {
@@ -655,33 +655,10 @@ void ListBox::on_right_down(int a1, int a2) {
 }
 
 
-// The current payload, or null when the list head is null.
-static inline StringStruct *listbox_current_payload(ClassList<StringStruct> *list) {
-    return list->head_ != 0 ? list->current_->string_payload() : 0;
-}
-
-// WORKAROUND(decl): StringStruct::current_entry's body (0x00402530); a
-// visible header body (STRINGSTRUCT_CURRENT_ENTRY_INLINE) also expands it in
-// on_left_down, which the image calls out of line.
-static inline StringStruct *listbox_current_entry(ClassList<StringStruct> *list) {
-    if (list->head_) {
-        return list->current_->string_payload();
-    }
-    return 0;
-}
-
 // The current entry's line count, or zero when the list head is null.
 static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     if (list->head_) {
-        return static_cast<int32_t>(listbox_current_entry(list)->field_C_);
-    }
-    return 0;
-}
-
-// The current entry's text, or null when the list head is null.
-static inline char *listbox_current_text(ClassList<StringStruct> *list) {
-    if (list->head_) {
-        return listbox_current_entry(list)->text;
+        return static_cast<int32_t>(list->current_entry()->field_C_);
     }
     return 0;
 }
@@ -772,10 +749,10 @@ void ListBox::on_left_down(int x, int y) {
             StringList *const list = &this->Dialog::item_list_;
             // The test reads through the member (not `list`), so the image
             // reloads head_ for the stores instead of keeping it live.
-            if (listbox_current_payload(&this->Dialog::item_list_)->field_8_ != 0) {
-                listbox_current_payload(list)->field_8_ = 0;
+            if (this->Dialog::item_list_.current_entry()->field_8_ != 0) {
+                list->current_entry()->field_8_ = 0;
             } else {
-                listbox_current_payload(list)->field_8_ = 1;
+                list->current_entry()->field_8_ = 1;
             }
         }
     }
@@ -911,7 +888,7 @@ int ListBox::on_key_down(int key) {
             // The original reads through a null payload when a cursor
             // survives after the list head has been cleared.
             const char *text = list->current_ != 0
-                ? listbox_current_payload(list)->text : 0;
+                ? list->current_entry()->text : 0;
             const char first = *text;
             if (first == typed || first == tolower(typed)) {
                 set_selected_pos(Dialog::item_list_.current_position_, 1);
@@ -1040,7 +1017,7 @@ void ListBox::draw_item(int index) {
         selected = Dialog::selected_position_ == index;
     } else {
         this->Dialog::item_list_.seek_pos(index);
-        selected = static_cast<int>(listbox_current_payload(&this->Dialog::item_list_)->field_8_);
+        selected = static_cast<int>(this->Dialog::item_list_.current_entry()->field_8_);
     }
 
     Buffer::set_clip(&row);
@@ -1136,7 +1113,7 @@ void ListBox::draw_item(int index) {
 
     if (write_callback_ != 0) {
         if (write_callback_(this, Dialog::pos_to_id(index), index, &row,
-                            listbox_current_text(&this->Dialog::item_list_)) != 0) {
+                            this->Dialog::item_list_.current_text()) != 0) {
             return;
         }
     }
@@ -1151,19 +1128,19 @@ void ListBox::draw_item(int index) {
         }
         Buffer::set_clip(&row);
 
-        char *separator = strchr(listbox_current_text(&this->Dialog::item_list_), '|');
+        char *separator = strchr(this->Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
             if (listbox_current_lines(&this->Dialog::item_list_) > 1) {
-                Buffer::wrap(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::wrap(this->Dialog::item_list_.current_text(), &row);
             } else {
-                Buffer::write_l(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::write_l(this->Dialog::item_list_.current_text(), &row);
             }
         } else {
             *separator = 0;
             if (listbox_current_lines(&this->Dialog::item_list_) > 1) {
-                Buffer::wrap(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::wrap(this->Dialog::item_list_.current_text(), &row);
             } else {
-                Buffer::write_l(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::write_l(this->Dialog::item_list_.current_text(), &row);
             }
             *separator = '|';
             ++separator;
@@ -1195,19 +1172,19 @@ void ListBox::draw_item(int index) {
         }
         Buffer::set_clip(&row);
 
-        char *separator = strchr(listbox_current_text(&this->Dialog::item_list_), '|');
+        char *separator = strchr(this->Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
             if (listbox_current_lines(&this->Dialog::item_list_) > 1) {
-                Buffer::wrap(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::wrap(this->Dialog::item_list_.current_text(), &row);
             } else {
-                Buffer::write_l(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::write_l(this->Dialog::item_list_.current_text(), &row);
             }
         } else {
             *separator = 0;
             if (listbox_current_lines(&this->Dialog::item_list_) > 1) {
-                Buffer::wrap(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::wrap(this->Dialog::item_list_.current_text(), &row);
             } else {
-                Buffer::write_l(listbox_current_text(&this->Dialog::item_list_), &row);
+                Buffer::write_l(this->Dialog::item_list_.current_text(), &row);
             }
             *separator = '|';
             ++separator;

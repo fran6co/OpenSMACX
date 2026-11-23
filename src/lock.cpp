@@ -311,7 +311,7 @@ void Lock::clear() {
     }
     // reset_map()'S BODY, INLINED: `osmx calls` names zero call targets.
     // NOT CACHED: see reset_map() above.
-    Map *const table = map_tiles();
+    Map *const table = MapTiles;
     for (int32_t index = 0; index < MapArea; ++index) {
         table[index].val3 &= 0xC7;
     }
@@ -334,7 +334,7 @@ Status: Complete
 void Lock::reset_map() {
     // NOT CACHED: the image RE-READS *LockMapCount at every iteration's
     // test rather than hoisting it into a local once.
-    Map *const table = map_tiles();
+    Map *const table = MapTiles;
     for (int32_t index = 0; index < MapArea; ++index) {
         table[index].val3 &= 0xC7;
     }

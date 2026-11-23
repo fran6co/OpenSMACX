@@ -442,7 +442,7 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
         strcat(stat, "<");
     }
     if (can_arty(proto_id, true)) {
-        strcat_open_paren(stat);
+        paren_on(stat);
     }
     int off_rating = offense_proto(proto_id, -1, 0);
     _itoa(off_rating, num_buf, 10);
@@ -463,7 +463,7 @@ void __cdecl say_offense(LPSTR stat, int proto_id) {
         strcat(stat, "!");
     }
     if (can_arty(proto_id, true)) {
-        strcat_close_paren(stat);
+        paren_off(stat);
     }
     if (has_abil(proto_id, ABL_AIR_SUPERIORITY)) {
         strcat(stat, ">");
@@ -490,32 +490,32 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61733 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61785 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     _itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61736 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61788 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61738 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61790 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61740 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61792 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61743 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61795 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61746 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61798 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -548,29 +548,29 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61754 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61806 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61757 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61809 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61759 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61811 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61761 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61813 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61763 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61815 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     _itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61766 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61818 0x0057D7D0
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
@@ -702,10 +702,10 @@ append_spacer:
             char *full_name = PlansFullName[Weapon[VehPrototypes[proto_id].weapon_id].mode];
             strcat(stat, StringTable.get(full_name));
             if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
-                strcat_open_paren(stat);
+                paren_on(stat);
                 _itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
                 strcat(stat, num_buf);
-                strcat_close_paren(stat);
+                paren_off(stat);
             }
             if (get_proto_triad(proto_id)) { // sea, air
                 strcat_comma(stat); // Original separator; the later triad space remains.
@@ -717,10 +717,10 @@ append_spacer:
             strcat(stat, StringTable.get(name));
         }
         if (VehPrototypes[proto_id].plan == PLAN_NAVAL_TRANSPORT) {
-            strcat_open_paren(stat);
+            paren_on(stat);
             _itoa(VehPrototypes[proto_id].carry_capacity, num_buf, 10);
             strcat(stat, num_buf);
-            strcat_close_paren(stat);
+            paren_off(stat);
         }
         strcat_comma(stat);
     }
@@ -750,11 +750,11 @@ append_triad:
     }
     if (VehPrototypes[proto_id].reactor_id > 1) {
         strcat_space(stat);
-        strcat_open_paren(stat);
+        paren_on(stat);
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
-        strcat_close_paren(stat);
+        paren_off(stat);
     }
 }
 
@@ -1474,7 +1474,7 @@ static inline void parse_prototype_report(int parse_id, int design_id) {
     StringTemp[0] = '\0';
     ::strcat(StringTemp, VehPrototypes[design_id].veh_name);
     space();
-    say_open_paren();
+    paren_on();
     say_stats_2(StringTemp, design_id);
     if (VehPrototypes[design_id].ability_flags != 0) {
         space();
@@ -1485,7 +1485,7 @@ static inline void parse_prototype_report(int parse_id, int design_id) {
                 Ability[ability_id].abbreviation));
         }
     }
-    say_close_paren();
+    paren_off();
     parse_says(parse_id, StringTemp, -1, -1);
 }
 
@@ -2984,18 +2984,15 @@ void __cdecl design_new_veh(int faction_id, int prototype_id) {
 void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
                           int x, int y, int height) {
     const int zoom = WorkshopPreviewZoom;
-    const int scale = MapWinCaptionScale;
-    x += (flags & 1) ? zoom_scale(132, WorkshopPreviewZoom) : 0;
+    x += (flags & 1) ? by_zoom(132, WorkshopPreviewZoom) : 0;
     if ((VehPrototypes[prototype].flags & 1) == 0) return;
 
-    const int draw_height = zoom_scale(75, WorkshopPreviewZoom);
+    const int draw_height = by_zoom(75, WorkshopPreviewZoom);
     y += (height - draw_height) / 2;
-    if (scale > 0) {
-        SpriteScaleNumerator = scale;
-        SpriteScaleDenominator = MapWinCaptionDivisor;
+    if (MapWinCaptionScale > 0) {
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleDenominator = 16;
-        SpriteScaleNumerator = WorkshopPreviewZoom + 16;
+        Sprite::set_global_scale(WorkshopPreviewZoom + 16, 16);
     }
     const int vehicle = veh_fake(prototype, WorkshopFaction);
     if (VehPrototypes[prototype].obsolete_factions & (1 << WorkshopFaction))
@@ -3003,8 +3000,7 @@ void __cdecl hq_list_draw(GraphicWin *window, int prototype, int flags,
     veh_draw(window ? static_cast<Buffer *>(window) : 0,
              vehicle, x, y, zoom, 0x2044, 0);
     // The original publishes unity, rather than restoring the previous scale.
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
 }
 
 extern uint32_t UpgradePromptAnswered;
@@ -3063,9 +3059,9 @@ again:
     PopupModalState = 5;
     popup.dialogs().set_draw_callback(&hq_list_draw);
     const int zoom = WorkshopPreviewZoom;
-    int width = zoom_scale(132, WorkshopPreviewZoom);
+    int width = by_zoom(132, WorkshopPreviewZoom);
     popup.dialogs().set_field_34(width * 2 + 3);
-    popup.dialogs().field_48_ = zoom_scale(75, zoom);
+    popup.dialogs().field_48_ = by_zoom(75, zoom);
     popup.dialogs().set_field_50(8);
 
     for (int row = 0; row < 128; ++row) {

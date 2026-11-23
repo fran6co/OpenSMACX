@@ -6,7 +6,6 @@
 // RECOVERY_BINDING: v1 {"evidence": ["historical deleting-thunk source src/deleting_thunks.cpp; original full spans retained: 0x0047A6C0-0x0047A6E1", "Pinned class constructor ??0MultiWin@@QAE@XZ at 0x0047A590 stores original class/view table VA 0x66c9f0 at 0x0047A69B (mov dword ptr [esi], 0x66c9f0); the current genuine owner vftable ??_7MultiWin@@6BWin@@@ selects generated ??_GMultiWin@@UAEPAXI@Z in slot 0 (+0x0) through weak entry ??_EMultiWin@@UAEPAXI@Z (mode 2).", "Pinned ??_GMultiWin@@UAEPAXI@Z at 0x0047A6C0 calls the source-mapped ??1MultiWin@@QAE@XZ at 0x0047A430, then tests byte ptr [ebp + 8], 1; je 0x47a6da bypasses scalar delete when bit 0 is clear, while bit 0 set calls 0x0064557F; it save original this; call destructor; delete only when flags bit 0 is set; return saved this with ret 4.", "The real class lifetime is owned by src/multiwin.cpp; its compiler-emitted deleting symbol and vftable slot carry this original identity. Hand-written adapter bodies with live adjustor callers remain until those callers are independently qualified and transferred. The linked weak/COMDAT copy is not used to choose source ownership.", "the source writer preserves the historical mapping's exactness state (historical exactness obligation retained); current compiler extent is not asserted equal to the original span"], "reason": "Bind the original MultiWin scalar deleting-destructor identity to the actual compiler-emitted class deleting destructor in its genuine owner translation unit. The original constructor's pinned vptr store and the current owner's physical table slot identify this class/view; no callback/thunk body is hand-authored here."}
 // symbol    ??_GMultiWin@@UAEPAXI@Z
 // kind      game
-#define FLATBUTTON_SLICE_COLOURS_PUBLIC  // direct field_ABC_ stores in init (WORKAROUND(decl) in flatbutton.h)
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "multiwin.h"
@@ -298,7 +297,7 @@ void MultiWin::on_right_click(int x, int y) {
         parse_says(1, Players[faction].name_leader, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
-        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58442 0x00478150
+        // RECOVERY_LITERAL: v1 0x0068677C 0x00686787 $SG58479 0x00478150
         NetMsgPrimary.pop("ELIMINATED", 5000, 0, 0);
         return;
     }

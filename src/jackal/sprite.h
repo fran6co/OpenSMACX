@@ -190,6 +190,9 @@ class Sprite {
   // 2026-08-30 naming - the body is the one close() and the bytes do not
   // change with the static-member spelling).
   static void close_class();
+  // Mac set_global_scale__6SpriteFii (20 bytes: numerator store, then
+  // denominator); defined below, after the two globals it writes.
+  static void set_global_scale(int numerator, int denominator);
   Sprite();
   // `jmp ?close@Sprite@@QAEXXZ` in the image - see Palette.
   ~Sprite() { close(); }   // 00406850
@@ -428,6 +431,10 @@ extern Sprite g_FLAGS_VEH_SPRITES[112];  // 0x0078B778
 extern Sprite g_XI_BOOM_VEH_SPRITES[144];
 extern Sprite g_XF_BOOM_VEH_SPRITES[64];
 extern int SpriteScaleDenominator;  // 0x00696D1C, initially 1
+inline void Sprite::set_global_scale(int numerator, int denominator) {
+  SpriteScaleNumerator = numerator;
+  SpriteScaleDenominator = denominator;
+}
 extern int SpriteCachedScaleNumerator;    // 0x00696D20, initially -1
 extern int SpriteCachedScaleDenominator;  // 0x00696D24, initially -1
 // load_cursors populates these existing sprite objects. Human citizens have

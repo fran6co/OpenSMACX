@@ -416,7 +416,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             // colonists and terraformers keep clear of vendetta enemies: mode 1
             // is the enemy holding the tile itself, mode 2 a cardinal neighbour
             for (int i = 0; i < 9; i++) {
-                int x_threat = xrange_inline(x_dst + RadiusOffsetX[i]);
+                int x_threat = xrange(x_dst + RadiusOffsetX[i]);
                 int y_threat = y_dst + RadiusOffsetY[i];
                 if (on_map(x_threat, y_threat) && (!i || i & 1)
                     && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
@@ -492,7 +492,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             }
         }
         for (i = 0; i < 8; i++) {
-            int x_next = xrange_inline(x_cur + VehMoveDeltaX[i]);
+            int x_next = xrange(x_cur + VehMoveDeltaX[i]);
             int y_next = y_cur + VehMoveDeltaY[i];
             if (!on_map(x_next, y_next)) {
                 continue;
@@ -1006,7 +1006,7 @@ int Path::move(int veh_id, int faction_id) {
         flags |= 0x10;
     }
     if (get_proto_triad(Vehs[veh_id].proto_id) != TRIAD_AIR
-        && map_range(veh_x, veh_y, x_waypoint, y_waypoint) != 0) {
+        && cursor_dist(veh_x, veh_y, x_waypoint, y_waypoint) != 0) {
         int dir = find(veh_x, veh_y, x_waypoint, y_waypoint, Vehs[veh_id].proto_id,
             faction_id, flags,
             (Vehs[veh_id].state & VSTATE_UNK_10000) ? Vehs[veh_id].facing : -1);
@@ -1029,7 +1029,7 @@ int Path::move(int veh_id, int faction_id) {
         if (!on_map(x_scan, y_scan)) {
             continue;
         }
-        int dist = map_range(x_scan, y_scan, x_waypoint, y_waypoint);
+        int dist = cursor_dist(x_scan, y_scan, x_waypoint, y_waypoint);
         if (dist == 0) {
             return i; // already adjacent to the waypoint: take this step
         }
@@ -1048,7 +1048,7 @@ int Path::move(int veh_id, int faction_id) {
                 continue;
             }
             cost = dist * 32
-                + map_dist(x_scan, y_scan, x_waypoint, y_waypoint);
+                + vector_dist(x_scan, y_scan, x_waypoint, y_waypoint);
         } else {
             if (((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) != (triad == TRIAD_SEA)) {
                 continue;
@@ -1163,7 +1163,7 @@ void Path::make_abstract() {
 void Path::merge(int region_old, int region_new) {
     Continents[region_new].tile_count += Continents[region_old].tile_count;
     Continents[region_old].tile_count = 0;
-    Map *tiles = map_tiles();
+    Map *tiles = MapTiles;
     // IMAGE ORDER: the pointer step comes FIRST in the increment clause - that
     // is what puts `add eax, 0x2c` ahead of `inc ecx` at the back edge of the
     // image's loop, and `i++, tiles++` is the reverse. BYTE_EXACT on it.
@@ -1393,7 +1393,7 @@ void Path::continents() {
     int y;
     int land_region = 0;
     int ocean_region = 64;
-    Map *tiles = map_tiles();
+    Map *tiles = MapTiles;
     for (int i = 0; i < MapArea; tiles++, i++) {
         tiles->region = 0;
     }
@@ -1466,7 +1466,7 @@ void Path::continents() {
             int region = region_at(x, y);
             if (region < MaxRegionLandNum) {
                 for (int i = 0; i < 8; i++) {
-                    int x_radius = xrange_inline(x + VehMoveDeltaX[i]);
+                    int x_radius = xrange(x + VehMoveDeltaX[i]);
                     int y_radius = y + VehMoveDeltaY[i];
                     if (on_map(x_radius, y_radius)) {
                         int region_rad = region_at(x_radius, y_radius);
@@ -1602,7 +1602,7 @@ BOOL Path::sensors(int faction_id, int *x_sensor, int *y_sensor) {
             for (i = 0; i < 25; i++) {
                 // The image adds the bounds first here (0x0059CEE9, lea esi,[edx+eax])
                 // with MapLongitudeBounds held in edx: xrange's hoisted form.
-                int x_radius = xrange_inline(x + RadiusOffsetX[i]);
+                int x_radius = xrange(x + RadiusOffsetX[i]);
                 int y_radius = y + RadiusOffsetY[i];
                 if (on_map(x_radius, y_radius)
                     && ((is_sensor(x_radius, y_radius)

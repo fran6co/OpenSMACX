@@ -553,7 +553,7 @@ void WorldWin::draw_box() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004C3EC0-0x004C4227 disassembly via recover inspect; src/recovered/units/004c3ec0.cpp seed has no implementation."], "reason": "Recover WorldWin redraw control flow through owned MapWin and Buffer subobjects while recording base-only overlay as an unfinished dependency."}
 // symbol    ?on_redraw@WorldWin@@UAEXXZ
 void WorldWin::on_redraw() {
-    int scale = zoom_scale(50, -14);
+    int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
     if (field_239BC_ & 8) {
         field_239BC_ |= 4;
@@ -623,7 +623,7 @@ void WorldWin::refresh_world_map(int resize_buffers) {
     }
     WorldWinRebuildBusy = 1;
 
-    int scale = zoom_scale(50, -14);
+    int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
 
     field_A14_ = static_cast<int32_t>(

@@ -40,7 +40,6 @@
 // ~Dialogs in place (0x41D0xx: close@Dialogs, ~EditGroup, ~SpriteBox, ...).
 #define DIALOGS_DTOR_INLINE
 #define BASEWIN_INLINE_BODIES  // recompute/delete_queue/exit bodies in basewin.h
-#define FLATBUTTON_SLICE_COLOURS_PUBLIC  // direct field_ABC_ stores in init
 #include "stdafx.h"
 #include "font_metrics.h"
 #include "interface_fonts.h"
@@ -135,8 +134,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62261 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62262 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62313 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62314 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -374,9 +373,9 @@ void BaseWin::draw_support() {
     mapWin_.field_1DD70_ = 0x200402;
     int zoom;
     for (zoom = 2; zoom > -15; --zoom) {
-        const int horizontal = zoom_scale(50, zoom);
+        const int horizontal = by_zoom(50, zoom);
         if ((MapLongitudeBounds / 2) * horizontal <= width) {
-            const int vertical = zoom_scale(25, zoom);
+            const int vertical = by_zoom(25, zoom);
             if ((MapLatitudeBounds / 2) * vertical <= height) break;
         }
     }
@@ -961,8 +960,8 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     }
     if (Vehs[vehicle_id].home_base_id == BaseIDCurrentSelected
         && (Vehs[vehicle_id].x != BaseCurrent->x || Vehs[vehicle_id].y != BaseCurrent->y)) {
-        if (map_tiles()[Vehs[vehicle_id].y * MapLongitude + (Vehs[vehicle_id].x >> 1)].region
-                == map_tiles()[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].region
+        if (MapTiles[Vehs[vehicle_id].y * MapLongitude + (Vehs[vehicle_id].x >> 1)].region
+                == MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].region
             || Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].triad != 0) {
             menu.add_separator(99);
             menu.add_item(30, StringTable.get(Labels.strings_ptr[0xB84 / 4]));
@@ -984,12 +983,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62735 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62787 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62739 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62791 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1017,12 +1016,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62750 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62802 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62754 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62806 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1033,7 +1032,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62762 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62814 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1129,7 +1128,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 popp(ScriptPopupFile, "HQRECYCLE", 0, "facblt_sm.pcx", 0);
                 return;
             }
-            if (facility == 26 && (map_tiles()[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].climate & ~0x1F) < 0x60) {
+            if (facility == 26 && (MapTiles[BaseCurrent->y * MapLongitude + (BaseCurrent->x >> 1)].climate & ~0x1F) < 0x60) {
                 if (Players[faction].rule_flags & 0x80) {
                     popp(ScriptPopupFile, "PRESSURERECYCLE", 0, "alfacblt_sm.pcx", 0);
                     return;
@@ -1167,7 +1166,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                     int possessed = 0;
                     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                         if (Bases[base].faction_id_current != faction) continue;
-                        if (facility == 26 && (map_tiles()[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
+                        if (facility == 26 && (MapTiles[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
                         if (has_fac(facility, base, 0)) {
                             ++possessed;
                             if (!(BaseCurrent->state & BSTATE_FACILITY_SCRAPPED) || (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) ++count;
@@ -1205,7 +1204,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
                 if (selection == 3) {
                     for (int base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                         if (Bases[base].faction_id_current != faction) continue;
-                        if (facility == 26 && (map_tiles()[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
+                        if (facility == 26 && (MapTiles[Bases[base].y * MapLongitude + (Bases[base].x >> 1)].climate & ~0x1F) < 0x60) continue;
                         Bases[base].state |= BSTATE_FACILITY_SCRAPPED;
                         set_fac(facility, base, 0);
                         if (base != BaseIDCurrentSelected) synch_base(base);
@@ -1255,18 +1254,15 @@ void BaseWin::draw_supported(int update_mode) {
     MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[0]);
     expand_rect(&content, -3, -3);
     const int faction = BaseCurrent->faction_id_current;
-    const int scale = MapWinCaptionScale, divisor = MapWinCaptionDivisor;
-    if (scale > 0) {
-        SpriteScaleNumerator = scale;
-        SpriteScaleDenominator = divisor;
+    if (MapWinCaptionScale > 0) {
+        Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
     } else {
-        SpriteScaleNumerator = 10;
-        SpriteScaleDenominator = 16;
+        Sprite::set_global_scale(10, 16);
     }
-    const int vehicle_width = scale > 0 ? scale * 100 / divisor : 62;
-    const int vehicle_height = scale > 0 ? scale * 75 / divisor : 46;
-    const int icon_width = scale > 0 ? scale * 22 / divisor : 13;
-    const int icon_offset = scale > 0 ? scale * 22 / divisor : 13;
+    const int vehicle_width = by_zoom(100, -6);
+    const int vehicle_height = by_zoom(75, -6);
+    const int icon_width = by_zoom(22, -6);
+    const int icon_offset = by_zoom(22, -6);
     int count = 0;
     for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; ++i)
         if (Vehs[i].faction_id == BaseCurrent->faction_id_current
@@ -1304,11 +1300,9 @@ void BaseWin::draw_supported(int update_mode) {
             || ordinal >= (field_40B14_ + rows) * columns)) continue;
         veh_draw(&MainInterfaceGlobal, vehicle_id, x, y, -6, 72, 0);
         if (MapWinCaptionScale > 0) {
-            SpriteScaleNumerator = MapWinCaptionScale;
-            SpriteScaleDenominator = MapWinCaptionDivisor;
+            Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
         } else {
-            SpriteScaleNumerator = 10;
-            SpriteScaleDenominator = 16;
+            Sprite::set_global_scale(10, 16);
         }
         const int icon_y = y - icon_offset + vehicle_height;
         int support, total = 0, convoy_yield; // native yield only read in convoy arm
@@ -1375,7 +1369,7 @@ void BaseWin::draw_supported(int update_mode) {
             if (++drawn_rows >= rows) break;
         }
     }
-    SpriteScaleNumerator = SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     if (update_mode) MainInterfaceGlobal.update(&interface_help_rect_, 0);
     else MainInterfaceGlobal.soft_update(&interface_help_rect_);
     MainInterfaceGlobal.set_clip(&saved_clip);
@@ -1466,7 +1460,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     int y = area.top;
     const int line = font_line_advance(normal);
     StringTemp[0] = 0;
-    say_open_paren();
+    paren_on();
     say_stats_3(Vehs[vehicle_id].proto_id);
     for (int ability = 0; ability < 29; ++ability) {
         if (has_abil(Vehs[vehicle_id].proto_id, 1 << ability)
@@ -1475,7 +1469,7 @@ void BaseWin::draw_flash(int redraw_mode) {
             strcat(StringTemp, table_text(Ability[ability].abbreviation));
         }
     }
-    say_close_paren();
+    paren_off();
     y = MainInterfaceGlobal.wrap_cent(StringTemp, x, y, area.right - area.left);
     if ((Vehs[vehicle_id].faction_id && VehPrototypes[Vehs[vehicle_id].proto_id].plan < 8)
         || (VehPrototypes[Vehs[vehicle_id].proto_id].plan == 11
@@ -1958,7 +1952,7 @@ void BaseWin::draw_farm(int update_mode) {
     } else {
 draw_map:
         // EBP-20 keeps only the doubled quarter-scale tile step.
-        const int half_tile = (zoom_scale(50, 0) + 1) / 4 * 2;
+        const int half_tile = (by_zoom(50, 0) + 1) / 4 * 2;
         const int origin_x = (rect->right - rect->left) / 2
             - half_tile * 2 + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
@@ -2000,7 +1994,7 @@ draw_map:
         FarmMapWindow.clear_terrain();
         FarmMapWindow.field_1DD6C_ <<= 2;
         MapWinCaptionScale = MapWinCaptionDivisor = 1;
-        SpriteScaleNumerator = SpriteScaleDenominator = 1;
+        Sprite::set_global_scale(1, 1);
         Base *base = BaseCurrent;
         int longitude = MapLongitudeBounds;
         for (tile = 0; tile < 21; ++tile) {
@@ -2043,19 +2037,19 @@ draw_map:
                     int width;
                     if (empty) {
                         const int sw = g_NULL_RESOURCE_ICON_SPRITE.width();
-                        width = zoom_scale(sw, 1);
+                        width = by_zoom(sw, 1);
                     } else {
                         width = 0;
                         for (resource = 0; resource < 4; ++resource) {
                             if (yield[resource]) {
                                 const int index = range(yield[resource] - 1, 0, 7);
                                 const int sw = g_RESOURCE_ICON_SPRITES[resource * 8 + index].source_width();
-                                width += zoom_scale(sw, 1);
+                                width += by_zoom(sw, 1);
                             }
                         }
                     }
                     int cursor = half_tile * 2 * 2 / 2 - width / 2 + px;
-                    const int icon_y = py - (zoom_scale(40, 1) >> 1) + half_tile;
+                    const int icon_y = py - (by_zoom(40, 1) >> 1) + half_tile;
                     for (resource = 0; resource < 4; ++resource) {
                         if (yield[resource]) {
                             const int actual = range(yield[resource] - 1, 0, 7);
@@ -2122,7 +2116,7 @@ draw_map:
         }
         Buffer::write_right_l(StringTemp, text_right, text_top);
     }
-    SpriteScaleNumerator = SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     MapWinCaptionScale = MapWinCaptionDivisor = -1;
     if (update_mode) update(&rect1_, 0);
     else soft_update(&rect1_);
@@ -2188,8 +2182,8 @@ void BaseWin::draw_facilities(int update_mode) {
         } else Buffer::set_text_color(TextColourTable[122], TextColourTable[123], 1, 1);
         strcat(StringTemp, table_text(Facility[facility].name));
         if (facility == 8 && (BaseCurrent->state & 0x400u)) {
-            space(); say_open_paren();
-            strcat(StringTemp, label_get(0x3A0 / 4)); say_close_paren();
+            space(); paren_on();
+            strcat(StringTemp, label_get(0x3A0 / 4)); paren_off();
         }
         const int width = content.right - content.left;
         while (font.width(StringTemp) > width) {
@@ -2258,7 +2252,7 @@ void BaseWin::draw_garrison(int update_mode) {
     // it lays the row spots out again.
     spot1_.kill_type(6);
 
-    int spacing = zoom_scale(100, -7);
+    int spacing = by_zoom(100, -7);
 
     // stand-in: named coordinates load x before y, as the image does.
     const int base_x = BaseCurrent->x;
@@ -2317,16 +2311,16 @@ void BaseWin::draw_garrison(int update_mode) {
             && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
             char number[80];
             space();
-            say_open_paren();
+            paren_on();
             _itoa(vehicle, number, 10);
             strcat(StringTemp, number);
-            say_close_paren();
+            paren_off();
         }
         MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
         MainInterfaceGlobal.set_text_color(TextColourTable[112], TextColourTable[113], 1, 1);
         // Text width is recomputed after the calls above, independently of
         // overflow-adjusted column spacing (0x41074A..0x41079D).
-        int text_spacing = zoom_scale(100, -7);
+        int text_spacing = by_zoom(100, -7);
         MainInterfaceGlobal.write_cent_text(StringTemp, column_left,
                              frame_rect.bottom - line_height + 6, text_spacing);
         const int cell_height = frame_rect.bottom - frame_rect.top;
@@ -2485,14 +2479,14 @@ void BaseWin::draw_commerce(int update_mode) {
                 Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
                 strcat(StringTemp, label_get(450));
                 space();
-                say_open_paren();
+                paren_on();
                 char turns[80];
                 _itoa(PlayersData[faction].sanction_turns > PlayersData[partner].sanction_turns
                           ? PlayersData[faction].sanction_turns
                           : PlayersData[partner].sanction_turns,
                       turns, 10);
                 strcat(StringTemp, turns);
-                say_close_paren();
+                paren_off();
                 CharUpperA(StringTemp);
                 Buffer::write_l(StringTemp, detail_x, detail_y);
             }
@@ -3940,11 +3934,11 @@ void BaseWin::draw_info(int update_mode) {
     strcat(StringTemp, BaseCurrent->name_string);
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_) {
         space();
-        say_open_paren();
+        paren_on();
         const int faction = BaseCurrent->faction_id_current;
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         strcat(StringTemp, Players[faction].noun_faction);
-        say_close_paren();
+        paren_off();
     }
     CharUpperA(StringTemp);
 
@@ -4568,7 +4562,7 @@ setup:
                 || (BaseCurrent->queue_production_id[0] > 0x40
                     && !(VehPrototypes[BaseCurrent->queue_production_id[0]].flags & 4))) {
                 for (int veh_id = veh_at(BaseCurrent->x, BaseCurrent->y); veh_id >= 0;
-                     veh_id = veh_next_stack_id(veh_id)) {
+                     veh_id = veh_down(veh_id)) {
                     if (Vehs[veh_id].faction_id == BaseCurrent->faction_id_current) {
                         const uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                         if (plan == 12 || plan == 10) {
@@ -4893,7 +4887,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64314 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64364 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -4975,7 +4969,7 @@ void BaseWin::check_base(int base_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["Original41A7F3 uses focusedBaseID_+40B0C and Bases stride134;41A80A/11 sign extend y/x before distance calculation. Win visibility gates every coordinate access. MapIsFlat bit0, MapLongitude half-width and MapLongitudeBounds width govern the wrapped x difference.", "Original41A81B..41A87D is x_dist followed by abs(y-base_y) and the two-distance vector_dist metric;41A882 accepts distance equal to radius. The refresh chain forces base_compute once, virtual this redraw, then direct main-interface GraphicWin redraw, without selecting another current base. Existing helpers retain the finite valid-coordinate domain; no new malformed-index or overflow policy is introduced."], "reason": "Recover the visible base screen proximity refresh using typed Base coordinates and existing cylindrical-map hex distance helpers."}
 void BaseWin::check_loc(int x, int y, int radius) {
     if (Win::is_visible()) {
-        if (map_dist(x, y, Bases[focusedBaseID_].x, Bases[focusedBaseID_].y) <= radius) {
+        if (vector_dist(x, y, Bases[focusedBaseID_].x, Bases[focusedBaseID_].y) <= radius) {
             base_compute(1);
             redraw();
             MainInterfaceGlobal.GraphicWin::redraw();

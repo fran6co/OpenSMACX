@@ -122,14 +122,6 @@ void ConsoleCommandsTopPad39();
 #include <cstring>
 #include "buttongroup.h"
 #include "console_commands.h"
-// WORKAROUND(decl): has_treaty is a header inline in the original (see
-// faction_inline.h, which holds the shared body and the out-of-line copy's
-// marker). use_ability expands it at 0x004D82D4; the whole header is not
-// included here because its other statics shift this unit's symbol counter
-// (upgrade is counter-sensitive).
-inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
-    return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;
-}
 #include "win_pointer.h"  // corner_the_market (0x4E2000) needs Win::grab_pointer's inline body visible in this TU
 // WORKAROUND(decl): counter alignment. corner_the_market's `add ecx, edx;
 // push ecx` (image) against `add edx, ecx; push edx` is a tie-break on the
@@ -1187,7 +1179,7 @@ void Console::hold(int veh_id, int waypoint_y) {
 
     const int x_coord = Vehs[veh_id].x;
     const int y_coord = Vehs[veh_id].y;
-    Map *tile = &map_tiles()[MapLongitude * y_coord + (x_coord >> 1)];
+    Map *tile = &MapTiles[MapLongitude * y_coord + (x_coord >> 1)];
     if (((tile->climate & ~0x1F) < 0x60
          && Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
          && base_who(x_coord, y_coord) < 0)
@@ -1720,7 +1712,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         veh_battle_msg(StringTemp, nullptr);
         return;
     }
-    if (!is_sea && rocky_at(x, y) > 0x40 &&
+    if (!is_sea && rocky_at(x, y) > 1 &&
         (Terraforming[terraform_id].bit & 0x208000u) != 0) {
         veh_battle_msg("NOTINROCKY", nullptr);
         return;
@@ -2320,9 +2312,9 @@ void Console::go_to(int subject, int order, int grouped) {
             ::clear();
             says(table_text(Triad[i]));
             space();
-            say_open_paren();
+            paren_on();
             say_base(StringTemp, Bases[base_id].auto_forward_slots[i]);
-            say_close_paren();
+            paren_off();
             popup.item(StringTemp, i);
         }
         triad = popup.exec();
@@ -2445,9 +2437,9 @@ void Console::go_to(int subject, int order, int grouped) {
         int count = 0;
         if (order == -1) {
             ::clear();
-            say_open_paren();
+            paren_on();
             say_label(0xFB);
-            say_close_paren();
+            paren_off();
             popup.item(StringTemp, 9999);
             count = 1;
         }
@@ -2459,7 +2451,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 scores[i] = Bases[i].population_size;
                 break;
             case 2:
-                scores[i] = -map_range(source_x, source_y, Bases[i].x, Bases[i].y);
+                scores[i] = -cursor_dist(source_x, source_y, Bases[i].x, Bases[i].y);
                 break;
             }
         }
@@ -2520,12 +2512,12 @@ void Console::go_to(int subject, int order, int grouped) {
                     }
                 } else if (triad == TRIAD_AIR) {
                     if (order == 128) {
-                        if (map_range(centre_x, centre_y, Bases[id].x, Bases[id].y) > base_id) {
+                        if (cursor_dist(centre_x, centre_y, Bases[id].x, Bases[id].y) > base_id) {
                             continue;
                         }
                     } else if (order >= 0) {
                         if (Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].range) {
-                            if (map_range(source_x, source_y, Bases[id].x, Bases[id].y)
+                            if (cursor_dist(source_x, source_y, Bases[id].x, Bases[id].y)
                                 > (speed(subject, 0)
                                        * (Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].range
                                           - Vehs[subject].terraforming_turns - 1)
@@ -2547,21 +2539,21 @@ void Console::go_to(int subject, int order, int grouped) {
             says("|");
             if (Bases[id].faction_id_current != faction) {
                 space();
-                say_open_paren();
+                paren_on();
                 says(get_noun(Bases[id].faction_id_current));
-                say_close_paren();
+                paren_off();
             }
             if (artifact && Bases[id].faction_id_current == faction) {
                 if (id == GameDataStateStorage.fields_.secret_project_.universal_translator()) {
                     space();
-                    say_open_paren();
+                    paren_on();
                     says(table_text(Facility[FAC_UNIVERSAL_TRANSLATOR].name));
-                    say_close_paren();
+                    paren_off();
                 } else if (has_fac(FAC_NETWORK_NODE, id, 0) && !(Bases[id].state & 0x400)) {
                     space();
-                    say_open_paren();
+                    paren_on();
                     say_label(0x131);
-                    say_close_paren();
+                    paren_off();
                 }
             }
             if (order == -3) {
@@ -2571,7 +2563,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 space();
                 say_label(0xFA);
                 say_colon();
-                say_num(map_range(source_x, source_y, Bases[id].x, Bases[id].y));
+                say_num(cursor_dist(source_x, source_y, Bases[id].x, Bases[id].y));
                 if (sorting == 1) {
                     say_comma();
                     say_label(0x243);
@@ -2700,7 +2692,7 @@ void Console::road_to(int veh_id, int cursor_mode) {
         NetMsgPrimary.pop(RoadToNotInTriad, 5000, 0, 0);
         return;
     }
-    const Map &tile = map_tiles()[vehicle.y * MapLongitude + (vehicle.x >> 1)];
+    const Map &tile = MapTiles[vehicle.y * MapLongitude + (vehicle.x >> 1)];
     if ((tile.climate & ~0x1F) < 0x60) {
         NetMsgPrimary.pop(RoadToNotInOcean, 5000, 0, 0);
         return;
@@ -3099,17 +3091,17 @@ void Console::set_road_to(int veh_id, int x_coord, int y_coord, int order) {
         return;
     }
 
-    if (map_range(x_coord, y_coord, Vehs[veh_id].x, Vehs[veh_id].y) < 1) {
+    if (cursor_dist(x_coord, y_coord, Vehs[veh_id].x, Vehs[veh_id].y) < 1) {
         return;
     }
 
     const int target_index = MapLongitude * y_coord + (x_coord >> 1);
-    if ((map_tiles()[target_index].climate & ~0x1F) < 0x60) {
+    if ((MapTiles[target_index].climate & ~0x1F) < 0x60) {
         NetMsgPrimary.pop(SetRoadToNotInOcean, 5000, 0, 0);
         return;
     }
-    if (map_tiles()[target_index].region !=
-        map_tiles()[MapLongitude * Vehs[veh_id].y + (Vehs[veh_id].x >> 1)].region) {
+    if (MapTiles[target_index].region !=
+        MapTiles[MapLongitude * Vehs[veh_id].y + (Vehs[veh_id].x >> 1)].region) {
         return;
     }
 
@@ -3162,8 +3154,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64035 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64043 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64082 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64090 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3412,10 +3404,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64166 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64168 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64171 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64173 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64213 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64215 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64218 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64220 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -5275,10 +5267,10 @@ void Console::editor_view() {
         StringTemp[0] = 0;
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         strcat(StringTemp, Players[faction].formal_name_faction);
-        say_open_paren();
+        paren_on();
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         strcat(StringTemp, Players[faction].noun_faction);
-        say_close_paren();
+        paren_off();
         popup.dialogs().item(StringTemp, faction);
         if (faction == ConsoleGlobal.faction_id_) {
             popup.set_value(faction);
@@ -6060,7 +6052,7 @@ void Console::editor_generate() {
 void Console::editor_fast() {
     auto_undo();
     unsigned int state = GameDataStateStorage.fields_.game_state_ | 4;
-    Map *base = map_tiles();
+    Map *base = MapTiles;
     GameDataStateStorage.fields_.vehicle_current_count_ = 0;
     GameDataStateStorage.fields_.base_current_count_ = 0;
     ConsoleGlobal.cursor_active_ = 0;
@@ -6154,7 +6146,7 @@ void Console::editor_randomize() {
     int guard = MapArea;
     MapRandSeed = r + 1;
     int i = 0;
-    Map *record = map_tiles();
+    Map *record = MapTiles;
     if (0 < guard) {
         do {
             record->bit &= 0xcfeffbff;
@@ -6297,7 +6289,7 @@ void Console::editor_clear_terrain() {
     auto_undo();
     // The mask 0x420347A3 is the image's own immediate, kept verbatim - it
     // clears the rocky/lock/using channels of tile->bit in one go.
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     int i = 0;
     for (; i < MapArea; i++, tile++) {
         tile->bit &= 0x420347A3u;
@@ -6366,7 +6358,7 @@ void Console::editor_fungus() {
             // loop counter, all precede the positive-area guard in the image.
             // The loop back edge separately reloads signed MapArea each pass.
             const int initial_area = MapArea;
-            Map *tile = map_tiles();
+            Map *tile = MapTiles;
             int i = 0;
             if (initial_area > 0) {
                 do {
@@ -6534,7 +6526,7 @@ void Console::editor_natural(int place) {
         // the clearing pass is centred on it.
         int found = 0;
         for (int probe_offset = 0; probe_offset < limit; ++probe_offset) {
-            const int tile_x = xrange_inline(x + RadiusOffsetX[probe_offset]);
+            const int tile_x = xrange(x + RadiusOffsetX[probe_offset]);
             const int tile_y = y + RadiusOffsetY[probe_offset];
             if (on_map(tile_x, tile_y)) {
                 const uint32_t bits = map_loc(tile_x, tile_y)->bit2;

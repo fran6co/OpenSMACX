@@ -287,7 +287,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
     * pointer is not reset between rows.
     */
     if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_TERRAIN_ENH_COUNT_OBJ) {
-        Map *tile = map_tiles();
+        Map *tile = MapTiles;
         for (int y = 0; y < MapLatitudeBounds; y++) {
             for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
                 if (tile->territory == faction_id) {
@@ -298,7 +298,7 @@ int __cdecl num_objectives(int faction_id, BOOL count_pact_factions) {
         }
     }
     if (GameDataStateStorage.fields_.game_state_ & STATE_SCN_VICT_TERRITORY_COUNT_OBJ) {
-        Map *tile = map_tiles();
+        Map *tile = MapTiles;
         for (int y = 0; y < MapLatitudeBounds; y++) {
             for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
                 if (tile->territory == faction_id) {

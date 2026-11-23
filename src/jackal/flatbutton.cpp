@@ -444,10 +444,9 @@ void FlatButton::on_redraw() {
     if (field_A94_ != 0xFFFFFFFFU) {
       box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
       expand_rect(&rectangle, -1, -1);
-      // WORKAROUND(decl): the image tests `not edx; test dh,0x10` on the
-      // parent's flags (0x00608238), the form of `~iFlags_ & 0x1000`; Win
-      // has no accessor for it and iFlags_ is protected.
-      if ((~get_parent()->has_dialog_focus_flag() & 0x1000) && is_dialog_focus() != 0) {
+      // The image tests `not edx; test dh,0x10` on the parent's flags
+      // (0x00608238); the Mac twin reads win_parent_ and iFlags_ directly.
+      if ((~win_parent_->iFlags_ & 0x1000) && is_dialog_focus() != 0) {
         box(&rectangle, static_cast<int>(field_A94_), static_cast<int>(field_A94_));
         expand_rect(&rectangle, -1, -1);
         count = 1;

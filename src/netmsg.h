@@ -40,14 +40,9 @@
 class NetMsg : public Popup {
  public:
   NetMsg(int a1, int a2, int a3);
-  // WORKAROUND(decl): the image's ??1NetMsg (0x0047ADA0) is compiler-generated:
-  // it stages no NetMsg tables before Time and Popup teardown, which a
-  // user-declared destructor (even an empty one) always does. netmsg.cpp, the
-  // emitting unit, defines NETMSG_IMPLICIT_DTOR; other includers keep the
-  // declaration until the header is reconciled.
-#ifndef NETMSG_IMPLICIT_DTOR
-  ~NetMsg();
-#endif
+  // No destructor is declared: the image's ??1NetMsg (0x0047ADA0) is
+  // compiler-generated - it stages no NetMsg tables before Time and Popup
+  // teardown, which a user-declared destructor (even an empty one) does.
   void close();
   // No out-of-line copy exists in the image; its callers expand it.
   bool is_active() const { return field_5384_ != 0; }

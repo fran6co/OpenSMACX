@@ -310,7 +310,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61982 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62034 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -325,7 +325,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61986 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62038 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -1367,7 +1367,7 @@ void __cdecl base_kill(int base_id) {
     if (is_ocean(x, y)) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_NAVAL_TRANSPORT
-                && !map_range(Vehs[veh_id].x, Vehs[veh_id].y, x, y)) {
+                && !cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y)) {
                 stack_veh(veh_id, 0);
             }
         }
@@ -1375,7 +1375,7 @@ void __cdecl base_kill(int base_id) {
         // Do not silently repair that stale-slot/error-path read with a new guard.
         for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_; veh_id >= 0; veh_id--) {
             if (get_triad(veh_id) == TRIAD_LAND
-                && !map_range(Vehs[veh_id].x, Vehs[veh_id].y, x, y)
+                && !cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y)
                 && (Vehs[veh_id].order != ORDER_SENTRY_BOARD || Vehs[veh_id].waypoint_x[0] < 0)) {
                 kill(veh_id);
             }
@@ -1385,7 +1385,7 @@ void __cdecl base_kill(int base_id) {
         // counter shares faction_id's home (loopreuse, slot swap resolved).
         for (faction_id = GameDataStateStorage.fields_.vehicle_current_count_; faction_id >= 0; faction_id--) {
             if (get_triad(faction_id) == TRIAD_SEA
-                && !map_range(Vehs[faction_id].x, Vehs[faction_id].y, x, y)) {
+                && !cursor_dist(Vehs[faction_id].x, Vehs[faction_id].y, x, y)) {
                 kill(faction_id);
             }
         }
@@ -1891,13 +1891,13 @@ void __cdecl farm_compute() {
             continue;
         }
         if (position < 21 && BaseUpkeepStage == 1 && goody_at(x, y)
-            && (map_tiles()[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+            && (MapTiles[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
             add_goal(faction, 3, 1, x, y, -1);
             add_goal(faction, 2, 1, x, y, -1);
             add_goal(faction, 0, 1, x, y, -1);
         }
         if (!(PlayersData[faction].flags & 0x200)
-            && !(map_tiles()[y * (int)MapLongitude + (x >> 1)].visibility & (1 << faction))) {
+            && !(MapTiles[y * (int)MapLongitude + (x >> 1)].visibility & (1 << faction))) {
             FarmStatus[position] = 2;
             continue;
         }
@@ -1946,7 +1946,7 @@ void __cdecl farm_compute() {
                 continue;
             }
             if (other->faction_id_current != faction
-                && (map_tiles()[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
+                && (MapTiles[y * (int)MapLongitude + (x >> 1)].climate & ~0x1F) >= 0x60) {
                 continue;
             }
             if (vector_dist(base_x, base_y, x, y) > 2) {
@@ -2487,7 +2487,7 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
             // Each adjacent echelon mirror belonging to the current base's
             // faction reflects one more energy onto this collector.
             for (int i = 0; i < 8; i++) {
-                int x_adj = xrange_inline(x + VehMoveDeltaX[i]);
+                int x_adj = xrange(x + VehMoveDeltaX[i]);
                 int y_adj = y + VehMoveDeltaY[i];
                 if (!on_map(x_adj, y_adj)) {
                     continue;
@@ -4342,7 +4342,7 @@ int __cdecl base_connect(int priority) {
         if (region_at(Bases[i].x, Bases[i].y) != region) {
             continue;
         }
-        int dist = map_range(BaseCurrent->x, BaseCurrent->y, Bases[i].x, Bases[i].y);
+        int dist = cursor_dist(BaseCurrent->x, BaseCurrent->y, Bases[i].x, Bases[i].y);
         if (Bases[i].faction_id_current != BaseCurrent->faction_id_current) {
             if (dist > 5
                 || !(PlayersData[BaseCurrent->faction_id_current]
@@ -5833,7 +5833,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
             StringTemp[0] = '\0';
             strcat(StringTemp, VehPrototypes[proto_id_old].veh_name);
             space();
-            say_open_paren();
+            paren_on();
             say_stats_2(StringTemp, proto_id_old);
             if (VehPrototypes[proto_id_old].ability_flags) {
                 space();
@@ -5843,13 +5843,13 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                     }
                 }
             }
-            say_close_paren();
+            paren_off();
             parse_says(0, StringTemp, -1, -1);
 
             StringTemp[0] = '\0';
             strcat(StringTemp, VehPrototypes[proto_id_new].veh_name);
             space();
-            say_open_paren();
+            paren_on();
             say_stats_2(StringTemp, proto_id_new);
             if (VehPrototypes[proto_id_new].ability_flags) {
                 space();
@@ -5859,7 +5859,7 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
                     }
                 }
             }
-            say_close_paren();
+            paren_off();
             parse_says(1, StringTemp, -1, -1);
 
             parse_num(0, cost);
@@ -6626,9 +6626,9 @@ production_again:
     if (facility_id == FAC_NETWORK_NODE) {
         BaseCurrent->state &= ~(BSTATE_ARTIFACT_LINKED | BSTATE_ARTIFACT_ALREADY_LINKED);
         // The step re-tests veh_id < 0 before reading the link (0x4F221A):
-        // veh_next_stack_id expanded in place.
+        // veh_down expanded in place.
         for (int veh_id = stack_fix(veh_at(BaseCurrent->x, BaseCurrent->y));
-             veh_id >= 0; veh_id = veh_next_stack_id(veh_id)) {
+             veh_id >= 0; veh_id = veh_down(veh_id)) {
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
                 Vehs[veh_id].order = ORDER_NONE;
             }
@@ -7303,7 +7303,7 @@ void __cdecl base_check_support() {
         if (rnd(divisor, "BASECHECKSUPPORT")) {
             continue;
         }
-        int score = map_range(Vehs[veh_id].x, Vehs[veh_id].y, BaseCurrent->x, BaseCurrent->y) * 100
+        int score = cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, BaseCurrent->x, BaseCurrent->y) * 100
             / range(VehPrototypes[Vehs[veh_id].proto_id].cost, 1, 99);
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_DEFENSIVE) {
             score += score;
@@ -8501,7 +8501,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65464 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65516 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

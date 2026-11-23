@@ -20,12 +20,6 @@
 // symbol    ??_GSetupWin@@UAEPAXI@Z
 // kind      game
 #define SETUPWIN_DTOR_CLOSE_WRITTEN_OUT
-// WORKAROUND(decl): basepop.h's guarded friend; image 0x004AE225..0x004AE22E
-// reaches pos_to_id through the popup's dialogs_ member, not dialogs().
-#define BASEPOP_FRIEND_SETUPWIN
-// WORKAROUND(decl): stringstruct.h's gated current_entry/current_text
-// bodies, expanded in draw_item (0x004AE5D0, 0x004AE616).
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "stdafx.h"
 #include "interface_fonts.h"
 #include "setupwin.h"

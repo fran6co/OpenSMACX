@@ -100,7 +100,7 @@ void __cdecl say_reactor(char *text, int reactor_id, int with_detail) {
     strcat(text, strings->get(name));
     if (with_detail != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR label = Labels.strings_ptr[0x13C / 4];
         LPSTR detail = strings->get(label);
         strcat(StringTemp, detail);
@@ -108,7 +108,7 @@ void __cdecl say_reactor(char *text, int reactor_id, int with_detail) {
         char number[80];
         _itoa(reactor_id + 1, number, 10);
         strcat(text, number);
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -123,7 +123,7 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
     strcat(output, strings->get(name));
     if (with_detail != 0) {
         strcat_space(output);
-        strcat_open_paren(output);
+        paren_on(output);
         if (Weapon[weapon_id].offense_rating != 0) {
             LPSTR label = Labels.strings_ptr[0x204 / 4];
             strcat(output, strings->get(label));
@@ -143,7 +143,7 @@ void __cdecl say_weapon(char *text, int weapon_id, int with_detail) {
             LPSTR label = Labels.strings_ptr[0x284 / 4];
             strcat(output, strings->get(label));
         }
-        strcat_close_paren(output);
+        paren_off(output);
     }
 }
 
@@ -158,7 +158,7 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
     strcat(output, strings->get(name));
     if (with_detail != 0) {
         strcat_space(output);
-        strcat_open_paren(output);
+        paren_on(output);
         LPSTR label = Labels.strings_ptr[0x154 / 4];
         LPSTR detail = strings->get(label);
         strcat(StringTemp, detail);
@@ -174,7 +174,7 @@ void __cdecl say_armor(char *text, int armor_id, int with_detail) {
         for (int i = 0; i < Armor[armor_id].mode; ++i) {
             strcat(output, SayArmorModeStarText);
         }
-        strcat_close_paren(output);
+        paren_off(output);
     }
 }
 
@@ -188,7 +188,7 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
     strcat(text, strings->get(name));
     if (with_detail != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR label = Labels.strings_ptr[0x140 / 4];
         LPSTR detail = strings->get(label);
         strcat(StringTemp, detail);
@@ -211,7 +211,7 @@ void __cdecl say_chassis(char *text, int chassis_id, int with_detail) {
         }
         strcat(text, StringTable.get(triad_label));
 close_detail:
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -252,11 +252,11 @@ void __cdecl say_facility(char *text, int facility_id, int with_cost) {
     strcat(text, strings->get(name));
     if (with_cost != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR label = Labels.strings_ptr[0x9B];
         LPSTR detail = strings->get(label);
         strcat(StringTemp, detail);
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -305,10 +305,10 @@ void __cdecl say_project(char *output, int project_id, int with_cost) {
     strcat(output, string_table.get(project_name));
     if (with_cost != 0) {
         strcat_space(output);
-        strcat_open_paren(output);
+        paren_on(output);
         LPSTR cost_label = Labels.strings_ptr[179];
         strcat(StringTemp, StringTable.get(cost_label));
-        strcat_close_paren(output);
+        paren_off(output);
     }
 }
 
@@ -339,10 +339,10 @@ void __cdecl say_society(char *text, int society_id, int with_model) {
     strcat(text, strings->get(type));
     if (with_model != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         char *model = label_get(0x45);
         strcat(StringTemp, model);
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -374,13 +374,13 @@ void __cdecl say_ability(char *text, int ability_id, int with_detail) {
     strcat(text, s1);
     if (with_detail != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR *label_table = Labels.strings_ptr;
         Strings *strings = &StringTable;
         LPSTR label = label_table[0xA4];
         LPSTR detail = strings->get(label);
         strcat(StringTemp, detail);
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -392,12 +392,12 @@ void __cdecl say_techs(char *text, int tech_id, int with_detail) {
     say_tech(text, tech_id, with_detail);
     if (with_detail != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR *label_table = Labels.strings_ptr;
         LPSTR label = label_table[0x274 / 4];
         LPSTR detail = StringTable.get(label);
         strcat(StringTemp, detail);
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 
@@ -466,10 +466,10 @@ void __cdecl say_vehicles(char *text, int chassis_id, int with_height) {
     strcat(text, VehPrototypes[chassis_id].veh_name);
     if (with_height != 0) {
         strcat_space(text);
-        strcat_open_paren(text);
+        paren_on(text);
         LPSTR label = Labels.strings_ptr[0x314 / 4];
         strcat(StringTemp, StringTable.get(label));
-        strcat_close_paren(text);
+        paren_off(text);
     }
 }
 

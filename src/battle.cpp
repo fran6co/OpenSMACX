@@ -152,7 +152,7 @@ void __cdecl sub_500380(int faction_id, int x, int y) {
             && !(Vehs[i].state & VSTATE_MADE_AIRDROP) && !Vehs[i].moves_expended) {
             int veh_x = Vehs[i].x;
             int veh_y = Vehs[i].y;
-            if (map_range(x, y, veh_x, veh_y) <= threshold
+            if (cursor_dist(x, y, veh_x, veh_y) <= threshold
                 && (base_who(veh_x, veh_y) >= 0 || bit_at(veh_x, veh_y) & BIT_AIRBASE)) {
                 return;
             }
@@ -357,7 +357,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
         parse_says(3, Bases[nearest_base].name_string, -1, -1);
 
         const char *const sound =
-            (map_range(Bases[nearest_base].x, Bases[nearest_base].y, x, y) <= bust_level)
+            (cursor_dist(Bases[nearest_base].x, Bases[nearest_base].y, x, y) <= bust_level)
             ? "baseobl_sm.pcx" : "astp_sm.pcx";
         popp(ScriptPopupFile, "PLANETBUSTER", 0, sound, 0);
     }
@@ -1181,9 +1181,9 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     StringTemp[0] = '\0';
                     says(StringTable.get(Labels.strings_ptr[331])); // "Terrain"
                     space();
-                    say_open_paren();
+                    paren_on();
                     says(StringTable.get(VehBattleDisplayTerrain));
-                    say_close_paren();
+                    paren_off();
                     add_bat(1, (terrain_def - 2) * 50, StringTemp);
                 }
                 // Raw label pointers: StringTable.get runs once, at the add_bat.
@@ -1768,16 +1768,16 @@ int __cdecl boom(int x, int y, int flags) {
         if (animation_state) {
             sprite_explosion = 0;
             const int width = size_or_psi * 300 / divisor_or_bank;
-            pixel_x[slot] -= zoom_scale(width, MapWinTable[slot]->zoom_offset_) / 2;
+            pixel_x[slot] -= by_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
             const int height = size_or_psi * 248 / divisor_or_bank;
             // [C3] 0x504F97..0x504FB4: the image scales the height, then
             // computes size*60/div once before the scale test (one idiv
             // [ebp-0xC], no per-arm copy), then updates pixel_y in one go.
-            pixel_y[slot] = pixel_y[slot] - zoom_scale(height, MapWinTable[slot]->zoom_offset_) +
-                zoom_scale(size_or_psi * 60 / divisor_or_bank, MapWinTable[slot]->zoom_offset_);
+            pixel_y[slot] = pixel_y[slot] - by_zoom(height, MapWinTable[slot]->zoom_offset_) +
+                by_zoom(size_or_psi * 60 / divisor_or_bank, MapWinTable[slot]->zoom_offset_);
             {
-                const int rect_height = zoom_scale(height, MapWinTable[slot]->zoom_offset_);
-                const int rect_width = zoom_scale(width, MapWinTable[slot]->zoom_offset_);
+                const int rect_height = by_zoom(height, MapWinTable[slot]->zoom_offset_);
+                const int rect_width = by_zoom(width, MapWinTable[slot]->zoom_offset_);
                 rects[slot].left = pixel_x[slot];
                 rects[slot].top = pixel_y[slot];
                 rects[slot].right = pixel_x[slot] + rect_width;
@@ -1789,11 +1789,11 @@ int __cdecl boom(int x, int y, int flags) {
                 // [C4] 0x5050E4..0x5050F6: width()/2 is formed once before
                 // the scale test (`mov edx,eax; sar edx,1; test ebx,ebx`).
                 const int half_width = g_XI_BOOM_VEH_SPRITES[0].width() / 2;
-                pixel_x[slot] -= zoom_scale(half_width, MapWinTable[slot]->zoom_offset_);
-                pixel_y[slot] -= zoom_scale(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                pixel_x[slot] -= by_zoom(half_width, MapWinTable[slot]->zoom_offset_);
+                pixel_y[slot] -= by_zoom(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
                 {
-                    const int rect_height = zoom_scale(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
-                    const int rect_width = zoom_scale(g_XI_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_height = by_zoom(g_XI_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_width = by_zoom(g_XI_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
                     rects[slot].left = pixel_x[slot];
                     rects[slot].top = pixel_y[slot];
                     rects[slot].right = pixel_x[slot] + rect_width;
@@ -1802,11 +1802,11 @@ int __cdecl boom(int x, int y, int flags) {
             } else {
                 // [C4] 0x5051DC..0x5051EE: same for the XF bank.
                 const int half_width = g_XF_BOOM_VEH_SPRITES[0].width() / 2;
-                pixel_x[slot] -= zoom_scale(half_width, MapWinTable[slot]->zoom_offset_);
-                pixel_y[slot] -= zoom_scale(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                pixel_x[slot] -= by_zoom(half_width, MapWinTable[slot]->zoom_offset_);
+                pixel_y[slot] -= by_zoom(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
                 {
-                    const int rect_height = zoom_scale(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
-                    const int rect_width = zoom_scale(g_XF_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_height = by_zoom(g_XF_BOOM_VEH_SPRITES[0].height(), MapWinTable[slot]->zoom_offset_);
+                    const int rect_width = by_zoom(g_XF_BOOM_VEH_SPRITES[0].width(), MapWinTable[slot]->zoom_offset_);
                     rects[slot].left = pixel_x[slot];
                     rects[slot].top = pixel_y[slot];
                     rects[slot].right = pixel_x[slot] + rect_width;
@@ -1945,11 +1945,9 @@ int __cdecl boom(int x, int y, int flags) {
             // conversion (0x505999, 0x505A20).
             const int zoom = MapWinTable[slot]->zoom_offset_;
             if (MapWinCaptionScale > 0) {
-                SpriteScaleNumerator = MapWinCaptionScale;
-                SpriteScaleDenominator = MapWinCaptionDivisor;
+                Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
             } else {
-                SpriteScaleDenominator = 16;
-                SpriteScaleNumerator = zoom + 16;
+                Sprite::set_global_scale(zoom + 16, 16);
             }
             if (animation_state) {
                 animation.decode_stored_frame();
@@ -2060,8 +2058,7 @@ int __cdecl boom(int x, int y, int flags) {
         clock_wait(0x32);
     }
     TimerHoldFlag = 0;
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     return 1;
 }
 
@@ -2394,7 +2391,7 @@ static inline BOOL interceptor_ready(int veh_id, int faction_id, int x, int y) {
         && (base_who(Vehs[veh_id].x, Vehs[veh_id].y) >= 0
             || bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_AIRBASE
             || stack_check(veh_id, 6, ABL_CARRIER, -1, -1))
-        && map_range(Vehs[veh_id].x, Vehs[veh_id].y, x, y) <= 2;
+        && cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y) <= 2;
 }
 
 // Mac interceptor: health first, then the offense floor as one value
@@ -2439,7 +2436,7 @@ int __cdecl interceptor(int faction_id, int opposing_faction,
         ConsoleGlobal.focus(opposing_faction, y, faction_id);
         NetMsgPrimary.pop("AIRSCRAMBLE", 5000, 0, 0);
         // Animate the interceptor one step at a time toward the target.
-        while (map_range(opposing_faction, y, target_x, target_y)) {
+        while (cursor_dist(opposing_faction, y, target_x, target_y)) {
             best = -1;
             best_score = 999;
             int next_x;
@@ -2448,7 +2445,7 @@ int __cdecl interceptor(int faction_id, int opposing_faction,
                 const int x_step = wrap_map_x(VehMoveDeltaX[faction_id] + opposing_faction);
                 const int y_step = VehMoveDeltaY[faction_id] + y;
                 if (on_map(x_step, y_step)) {
-                    const int distance = map_range(x_step, y_step, target_x, target_y);
+                    const int distance = cursor_dist(x_step, y_step, target_x, target_y);
                     if (distance < best_score) {
                         best_score = distance;
                         best = faction_id;
@@ -3167,8 +3164,8 @@ L_50835D:
 
         // 0x508513: inlined veh_top. On a negative def_id the image jumps to the
         // sweep without storing (the stored value would be the same -1).
-        // 0x508A0D: the step is inlined veh_next_stack_id ([ebp-0x18] is the walker)
-        for (def_id = veh_top(def_id); def_id >= 0; def_id = veh_next_stack_id(def_id)) {
+        // 0x508A0D: the step is inlined veh_down ([ebp-0x18] is the walker)
+        for (def_id = veh_top(def_id); def_id >= 0; def_id = veh_down(def_id)) {
             // 0x508550 ([ebp-0x08] rebased onto def_id)
             if (get_triad(def_id) == TRIAD_AIR &&
                 !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY) &&
@@ -3266,7 +3263,7 @@ L_50835D:
                 PlayersData[att_faction].diplo_unk3[def_faction]++;
                 PlayersData[att_faction].diplo_unk4[def_faction]++;
             } else {
-                k = veh_next_stack_id(k);   // inlined
+                k = veh_down(k);   // inlined
             }
         }
         // 0x508B12
@@ -3395,7 +3392,7 @@ L_50835D:
                     old_def_faction = Vehs[def_id].faction_id;
                     captor = Vehs[veh_id].faction_id;
                     if (def_id >= 0) {
-                        for (int c = veh_top(def_id); c >= 0; c = veh_next_stack_id(c)) {   // edi
+                        for (int c = veh_top(def_id); c >= 0; c = veh_down(c)) {   // edi
                             Vehs[c].faction_id = Vehs[veh_id].faction_id;
                             parse_says(0, VehPrototypes[Vehs[c].proto_id].veh_name, -1, -1);
                             int home = base_find(target_x, target_y);
@@ -3713,7 +3710,7 @@ L_50835D:
             // 0x50A904: damage the whole defending stack
             stack_veh(def_id, 0);
             // veh_top(def_id) inlined; the first prev-link read goes through [ebp-0x08]
-            for (int v = veh_top(def_id); v >= 0; v = veh_next_stack_id(v)) {   // next inlined at 0x50AACD
+            for (int v = veh_top(def_id); v >= 0; v = veh_down(v)) {   // next inlined at 0x50AACD
                 int v_proto = Vehs[v].proto_id;
                 // 0x50A94B
                 if (Chassis[VehPrototypes[v_proto].chassis_id].triad == TRIAD_LAND
@@ -3902,7 +3899,7 @@ L_50b203:
             int ny = target_y + VehMoveDeltaY[dir_i];
             if (on_map(nx, ny)) {   // called (0x4712A0)
                 for (stack_id = veh_at(nx, ny); stack_id >= 0;
-                     stack_id = veh_next_stack_id(stack_id)) {   // called (0x50B8F0)
+                     stack_id = veh_down(stack_id)) {   // called (0x50B8F0)
                     if (Vehs[stack_id].faction_id == 0) {
                         // flags bits 3..4: +1, clamped by range(.., 0, 3) (called)
                         int16_t f = Vehs[stack_id].flags;
@@ -4097,7 +4094,7 @@ Status: Complete
 // ORIGINAL: 0x0050B8F0 sub_50b8f0 0x0050B8F0-0x0050B90A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:a1347e25:src/recovered/0050b8f0.cpp complete original identity/spans and historical claims/findings.", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x50b8f0 full native body review.", "source:src/veh.cpp existing real state owners; no executable-address alias or synthetic receiver."], "reason": "Recover the complete short helper through established source-owned diplomacy, vehicle, text or window state; preserve signed sentinel behavior, original receiver/argument order and conditional callbacks."}
 // body src/veh.h
-// symbol    ?veh_next_stack_id@@YAHH@Z
+// symbol    ?veh_down@@YAHH@Z
 // BODY IN veh.h, as `MEASURED inline`.
 
 // ===== veh.cpp, P2 wave 2: the order verbs =====

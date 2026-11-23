@@ -2297,9 +2297,9 @@ void ReportWin::draw_labs() {
                     TechnologyHelpEntryKind = 0x62;
                     TechnologyHelpEntryName = Chassis[v_4].offsv_1_name;
                     space();
-                    say_open_paren();
+                    paren_on();
                     say_num(Chassis[v_4].speed);
-                    say_close_paren();
+                    paren_off();
                 }
             }
             if (StringTemp[0]) {
@@ -2332,7 +2332,7 @@ void ReportWin::draw_labs() {
                     TechnologyHelpEntryKind = 0x63;
                     TechnologyHelpEntryName = Weapon[v_4].name;
                     space();
-                    say_open_paren();
+                    paren_on();
                     // The two label arms share their get/strcat tail.
                     if (Weapon[v_4].offense_rating < 0) {
                         strcat(StringTemp, label_get(0x310 / 4));
@@ -2342,7 +2342,7 @@ void ReportWin::draw_labs() {
                     } else {
                         strcat(StringTemp, label_get(0x200 / 4));
                     }
-                    say_close_paren();
+                    paren_off();
                 }
             }
             if (StringTemp[0]) {
@@ -2375,14 +2375,14 @@ void ReportWin::draw_labs() {
                     TechnologyHelpEntryKind = 0x64;
                     TechnologyHelpEntryName = Armor[v_4].name;
                     space();
-                    say_open_paren();
+                    paren_on();
                     if (Armor[v_4].defense_rating < 0) {
                         strcat(StringTemp, label_get(0x310 / 4));
                     } else {
                         say_num(
                                                 Armor[v_4].defense_rating);
                     }
-                    say_close_paren();
+                    paren_off();
                 }
             }
             if (StringTemp[0]) {
@@ -2468,7 +2468,7 @@ void ReportWin::draw_labs() {
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
                     if (Facility[v_4].free_tech == tech) {
-                        say_open_paren();
+                        paren_on();
                     }
                     if (!datalink) {
                         strcat(StringTemp, table_text(Facility[v_4].name));
@@ -2484,7 +2484,7 @@ void ReportWin::draw_labs() {
                     if (Facility[v_4].free_tech == tech) {
                         space();
                         strcat(StringTemp, label_get(0x4DC / 4));
-                        say_close_paren();
+                        paren_off();
                     }
                 }
             }
@@ -3508,10 +3508,10 @@ void ReportWin::draw_ops() {
         // pitch / 2 is CSE'd into [ebp-0x14] and reused by the 0x8B4 page.
         const int text_y = pitch / 2 - field_E268_ / 2 + text.top;  // [ebp-0x5c]
         rect1_.left = (field_59A0_
-            - zoom_scale(100, -6))
+            - by_zoom(100, -6))
             / 2 + icon.left + 1;
         rect1_.top = (field_59A4_
-            - zoom_scale(75, -6))
+            - by_zoom(75, -6))
             / 2 + icon.top + 1;
         base_draw(this, ReportIfGlobal.sort_entries_[list_index].base_id, rect1_.left, rect1_.top, -6, 0x40);
         Buffer::set_text_color(0xE1, -1, 1, 1);
@@ -3595,7 +3595,7 @@ void ReportWin::draw_ops() {
             Buffer::write_l(StringTemp, rect1_.left, text_y);
             Buffer::set_text_color(0xF2, -1, 1, 1);
             StringTemp[0] = 0;
-            say_open_paren();
+            paren_on();
             // Five separate _itoa buffers in the image ([ebp-0xe8], -0x1d8,
             // -0x138, -0x188, -0x228) = five inline expansions.
             if (facility == FAC_STOCKPILE_ENERGY) {   // stale on the unit path (see above)
@@ -3606,7 +3606,7 @@ void ReportWin::draw_ops() {
             strcat(StringTemp, "/");
             int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * v_10;  // edi
             say_num(cost);
-            say_close_paren();
+            paren_off();
             space();
             space();
             space();
@@ -4600,13 +4600,13 @@ void ReportWin::draw_score() {
                     compute_score(other, 0, 0, 0);
                     if (PlayersData[other].score_items_[7]) {
                         space();
-                        say_open_paren();
+                        paren_on();
                         PluralityDefault = 0;
                         GenderDefault = Players[other].is_leader_female;
                         strcat(StringTemp, Players[other].name_leader);
                         space();
                         strcat(StringTemp, label_get(0x101C / 4));
-                        say_close_paren();
+                        paren_off();
                         break;
                     }
                 }
@@ -4635,13 +4635,13 @@ void ReportWin::draw_score() {
                     strcat(StringTemp, label_get(0xE14 / 4));
                     if (leader > 0) {
                         space();
-                        say_open_paren();
+                        paren_on();
                         PluralityDefault = 0;
                         GenderDefault = Players[leader].is_leader_female;
                         strcat(StringTemp, Players[leader].name_leader);
                         space();
                         strcat(StringTemp, label_get(0x101C / 4));
-                        say_close_paren();
+                        paren_off();
                     }
                     outcome = 0;
                 }
@@ -4681,9 +4681,9 @@ void ReportWin::draw_score() {
                 say_num(num_objectives(other, 0));
                 if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000)
                     > num_objectives(other, 0)) {
-                    say_open_paren();
+                    paren_on();
                     say_num(num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000));
-                    say_close_paren();
+                    paren_off();
                 }
                 parse_says(3, StringTemp, -1, -1);
                 StringTemp[0] = 0;
@@ -6022,9 +6022,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63387 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63402 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63413 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63439 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63454 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63465 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6265,8 +6265,8 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // TRIED: MISMATCH #0, sim ~0.58 (best of /O1 framed). Full structural transcription (all branches, both list modes, all 4 category bars). Approximated: the ListBox virtual-base (GraphicWin) adjustment at self+0xa384/+0x24/+0x28 uses the flattened `virtual_base_` member instead of the runtime vtable+8 lookup the original performs, so that handful of instructions differ in shape though not in intent.
 // The 21 one-character marker literals ("|", "[", "]", "+", ".", "%") are this function's own unpooled
 // copies in the pinned image, 0x6872CC..0x68731E in source order.
-// The strings.h punctuation helpers (space, say_comma, say_colon, say_open_paren,
-// say_close_paren) push the shared ??_C COMDATs instead, which LINK kept from
+// The strings.h punctuation helpers (space, say_comma, say_colon, paren_on,
+// paren_off) push the shared ??_C COMDATs instead, which LINK kept from
 // earlier units (apopup.cpp's " ", basewin.cpp's ", " ": " ")" "("): " " at
 // 0x00682820 (0x004A72F1 and 24 more), ", " 0x00682E90 (0x004A76C8), ": "
 // 0x00682E94 (0x004A77C4, 0x004A785C, 0x004A795D), ")" 0x00682E98
@@ -6276,27 +6276,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63528 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63543 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63552 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63553 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63556 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63589 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63590 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63594 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63595 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63596 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63599 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63600 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63601 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63580 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63582 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63591 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63595 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63604 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63605 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63608 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63636 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63637 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63638 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63641 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63642 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63643 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63646 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63647 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63648 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63651 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63652 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63653 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -6374,7 +6374,7 @@ void ReportIF::draw_labs() {
                 _itoa(Bases[base].labs_total, lab_text, 10);
                 strcat(StringTemp, lab_text);
                 space();
-                say_open_paren();
+                paren_on();
                 int scaled = (range(PlayersData[report_faction_id_].soc_effect_pending
                                         .values_[SocialEffect::RESEARCH], -5, 5) + 10)
                              * Bases[base].labs_total * 10;
@@ -6385,7 +6385,7 @@ void ReportIF::draw_labs() {
                     _itoa(scaled % 100 / 10, text, 10);
                     strcat(StringTemp, text);
                 }
-                say_close_paren();
+                paren_off();
                 strcat(StringTemp, label_get(0x17B));
                 list->item(StringTemp, base + 0x400);
             }

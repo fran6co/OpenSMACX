@@ -277,11 +277,7 @@ class ClassList : public virtual HeapNew {
   ~ClassList() { close(); }
   // Drain the list and reset the cursor; the destructor runs exactly this.
   int close() {
-#ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
-    remove_all_walk();
-#else
     remove_all();
-#endif
     current_position_ = 0;
     return 0;
   }
@@ -291,49 +287,9 @@ class ClassList : public virtual HeapNew {
   // (ProdPicker::calculate 0x00492FBB..0x00492FF1, NetSessionPickerWin
   // 0x0063C874): init(0) expanded.
   void init(Heap *heap) {
-#ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
-    // WORKAROUND(inline): under the Datalink gate close() names the
-    // destructor's expanded walk, while the drawers' explicit init(0) calls
-    // 0x00402970 (0x0042CB5F); write close() out so the call stays.
-    remove_all();
-    current_position_ = 0;
-#else
     close();
-#endif
     allocator_ = heap;
   }
-#ifdef STRINGSTRUCT_REMOVE_ALL_CALLED
-  // WORKAROUND(inline): Datalink's drawers call 0x00402970 out of line for
-  // their explicit clear (0x0042CB5F, 0x0042D7CA) while the destructor walks
-  // at the end of the same functions expand the same body inline. This twin
-  // is the destructor's expansion; the TU sees remove_all() as a declaration.
-  // Where the walk is not expanded (draw_terraform's teardown, 0x00431BD1
-  // and 0x00431C04), the image calls 0x00402970, so the twin's out-of-line
-  // copy is that same original body.
-  // RECOVERY_SHARED: v1 0x00402970 0x004029E3 ?remove_all_walk@?$ClassList@VStringStruct@@@@QAEXXZ 0x00431180
-  void remove_all_walk() {
-    if (!head_) {
-      return;
-    }
-    int index = 0;
-    if (entry_count_ > 0) {
-      do {
-        LinkListEntry *const entry = head_;
-        current_ = entry->next;
-        T *const payload = (T *)entry->payload;
-        kill_entry(payload);
-        delete payload;
-        head_->payload = nullptr;
-        delete head_;
-        head_ = current_;
-        ++index;
-      } while (index < entry_count_);
-    }
-    head_ = nullptr;
-    current_position_ = 0;
-    entry_count_ = 0;
-  }
-#endif
   int seek_pos(int a1);
   int current_id();
   // The Mac's ClassList<T>::num() (ClassList<StringStruct> 0x544CC,
@@ -421,27 +377,18 @@ template <class T>
 // RECOVERY_SHARED: v1 0x00404270 0x00404273 ?kill_entry@?$ClassList@VStringStruct@@@@UAEXPAVStringStruct@@@Z 0x00401000
 void ClassList<T>::kill_entry(T *) { }
 
-// Shared by the standalone mapped entry and callers whose original
-// construction sequence contains these five stores inline. A TU that defines
-// STRINGSTRUCT_CTOR_OUT_OF_LINE sees only the declaration and calls the
-// out-of-line 0x00401000, whose body stringstruct.cpp owns.
-// WORKAROUND(decl): the image calls 0x00401000 from 12 functions, once each,
-// all through a StringList local: Datalink::draw_unit, draw_chassis,
-// draw_reactor, draw_weapon, draw_defense, draw_ability (0x0042CA13 ..
-// 0x0042EE83), MonuWin::on_redraw (0x00473733), NetWin::draw_session_info
-// (0x00480956), PickTech::draw_tech (0x00485361), QuayleWin::on_redraw
-// (0x00495723), ReportIF::draw_projects (0x004AA103) and
-// UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). In
-// datalink, picktech and uv2player (the units that define the macro) the
-// visible body is expanded instead (measured 2026-11-20 without the macro:
-// draw_reactor exact -> 154 rows, draw_tech 290 -> 389,
-// show_post_movie_text exact -> 157); a call at depth 2 (StringList's
-// constructor expanded, its base constructor refused) is a budget effect not
-// yet reproduced. MonuWin, NetWin, QuayleWin and ReportIF call it out of line
-// with the body visible; they needed the macro only while the out-of-line
-// copy was a plain definition (LNK2005), which the template's COMDAT
-// instantiation removed (w4, 0 functions changed).
-#ifndef STRINGSTRUCT_CTOR_OUT_OF_LINE
+// 0x00401000: the header inline every unit sees (the Mac keeps it out of
+// line, 108 bytes, 21 sites in 18 functions); stringstruct.cpp's explicit
+// instantiation keeps the copy emitted. The image calls it from 12
+// functions, once each, all through a StringList local: Datalink::draw_unit,
+// draw_chassis, draw_reactor, draw_weapon, draw_defense, draw_ability
+// (0x0042CA13 .. 0x0042EE83), MonuWin::on_redraw (0x00473733),
+// NetWin::draw_session_info (0x00480956), PickTech::draw_tech (0x00485361),
+// QuayleWin::on_redraw (0x00495723), ReportIF::draw_projects (0x004AA103)
+// and UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). A
+// call at depth 2 (StringList's constructor expanded, its base constructor
+// refused) is a budget effect not yet reproduced in Datalink, PickTech and
+// UV2Player, which expand it.
 template <class T>
 inline ClassList<T>::ClassList() {
     head_ = 0;
@@ -450,7 +397,6 @@ inline ClassList<T>::ClassList() {
     current_position_ = 0;
     allocator_ = 0;
 }
-#endif
 
 class StringList : public ClassList<StringStruct> {
  public:
@@ -480,8 +426,7 @@ class StringList : public ClassList<StringStruct> {
   // StringList::current_flags, which CheckBox/RadioButton::draw_item call
   // (the image expands it twice per max() there).
   int current_flags() {
-    return head_ != 0
-        ? static_cast<int>(current_->string_payload()->field_8_) : 0;
+    return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
   // Provisional name: advance the cursor and return the new entry's text.
   // The image expands it whole (head_ read once, the null-payload
@@ -594,9 +539,7 @@ inline int ClassList<T>::seek_pos(int a1) {
 
 // 0x00402970 is both called and expanded inline (StringList's destructor
 // walks the list twice); stringstruct.cpp's instantiation emits the copy.
-// A TU that defines STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE sees only the
-// declaration and calls 0x00402970 (NetSessionPickerWin 0x0063C7C0).
-#if !defined(STRINGSTRUCT_REMOVE_ALL_OUT_OF_LINE) && !defined(STRINGSTRUCT_REMOVE_ALL_CALLED)
+// The Mac keeps it out of line (244 bytes).
 template <class T>
 inline void ClassList<T>::remove_all() {
     if (!head_) {
@@ -623,7 +566,6 @@ inline void ClassList<T>::remove_all() {
     current_position_ = 0;
     entry_count_ = 0;
 }
-#endif
 
 template <class T>
 inline void ClassList<T>::kill(int id) {
@@ -653,14 +595,10 @@ inline void ClassList<T>::kill(int id) {
     }
 }
 
-// WORKAROUND(decl): a TU that defines STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
-// sees only the declaration and calls 0x00402500 (StringBox::add_fixup at
-// 0x006296D3 makes the call). Measured 2026-11-19: with the body visible
-// everywhere POP2 (0x00405140, 7 -> 107 rows) and add_fixup (55 -> 77)
-// expand it where the image calls it (9 sites: POP2, POP3, AlphaNet
-// pick_service/join, both Buffer string writers, add_fixup, two Net
-// helpers): a budget split, not a declaration-count effect.
-#ifndef STRINGSTRUCT_NEXT_ENTRY_OUT_OF_LINE
+// 0x00402500: the header inline every unit sees (the Mac keeps it out of
+// line, 28 sites in 24 functions). The image calls the copy from 9 sites
+// (POP2, POP3, AlphaNet choose/pick_service, both Buffer string writers,
+// StringBox::add_fixup, two Net helpers) and expands it elsewhere.
 template <class T>
 inline T *ClassList<T>::next_entry() {
     if (!head_) {
@@ -673,26 +611,14 @@ inline T *ClassList<T>::next_entry() {
     }
     return (T *)current_->payload;
 }
-#endif
 
-// 0x00402530 is called out of line (Buffer::write_strings, ListBox,
-// CheckBox/RadioButton draw_item, ...) and expanded inline under a head test
-// elsewhere: sub_441040's `mov eax,[eax+8]; mov edx,[eax+4]` chase at
-// 0x004410AF and StringList::current_text 0x005E3630. stringstruct.cpp keeps
-// the out-of-line copy, defined `inline` there (pick-any COMDAT) so that
-// buffer.cpp, which both expands it and calls it, can see this body.
-// Measured 2026-11-21 (w4): as a non-inline template member visible in every
-// unit it expands at the same sites as the explicit inline, so neither the
-// template nor auto-inlining explains the split.
-// WORKAROUND(decl): the body is visible only in TUs that define
-// STRINGSTRUCT_CURRENT_ENTRY_INLINE. Measured 2026-11-19: with the body
-// visible everywhere, ListBox::on_left_down (0x0060AA60, 49 rows),
-// RadioButton/CheckBox::draw_item (111 -> 131) and StringBox::add_fixup
-// expand it where the image calls 0x00402530 (19 call sites, 9 functions),
-// so the split is not a declaration-count effect; the original spelling
-// that gives it (budget, or a plain function in the 0x00401000 unit with
-// written-out expansions elsewhere) is not yet found.
-#ifdef STRINGSTRUCT_CURRENT_ENTRY_INLINE
+// 0x00402530: the header inline every unit sees (the Mac keeps it out of
+// line, 32 bytes, at 120 sites in 39 functions). The image calls a copy from
+// 19 sites in 9 functions (Buffer::write_strings, ListBox, CheckBox/
+// RadioButton::draw_item, ...) and expands it under a head test elsewhere
+// (sub_441040 0x004410AF, StringList::current_text 0x005E3637);
+// stringstruct.cpp's explicit instantiation keeps the out-of-line copy
+// emitted.
 template <class T>
 inline T *ClassList<T>::current_entry() {
     if (head_) {
@@ -711,7 +637,6 @@ inline char *StringList::current_text() {
     }
     return 0;
 }
-#endif
 
 // 0x00401640 has one caller in the image (Buffer::write_strings' plain-text
 // arm, 0x005DB3B6) and is expanded everywhere else with the receiver formed

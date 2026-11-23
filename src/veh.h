@@ -908,8 +908,10 @@ int __cdecl veh_fake(int proto_id, int faction_id);
 // One return expression: the guard-clause body (same copy 0x005799A0) is one
 // /Ob2 cost class dearer, and with veh_who's two returns enemy_move then
 // runs out of budget one site before the image does (0x56CA61).
-// WORKAROUND(decl): the inline level's name is ours. Every out-of-line
-// range(reactor, 1, 100) in the image copies the zero-extended reactor byte
+// The inline level and its name are original: Mac `reactor_power__Fi`
+// (44 bytes: range(reactor, 1, 100) * 10) is called from Mac proto_power,
+// whose body (artifact plan 0xC ? 1 : reactor_power(reactor)) is this one.
+// Every out-of-line range(reactor, 1, 100) in the image copies the zero-extended reactor byte
 // before the push (13 of 13 sites: battle_fight x8, enemy_move 0x56B7B8 and
 // 0x56B80C, interceptor 0x5067B7, battle_report 0x4221B9, draw_active
 // 0x4B5A17: `xor r,r; mov rl,[reactor]; mov eax,r; push eax`), the shape of an
@@ -1015,7 +1017,8 @@ void __cdecl monolith(int vehicle_id);
 // loops leave from the step's negative test straight to the loop exit
 // (0x5720AD jl 0x5720C4) and draw_status keeps the test after its count
 // (0x4B820C), which the if/return body does not give.
-MEASURED inline int __cdecl veh_next_stack_id(int veh_id) {   // 0050B8F0
+// The Mac names it veh_down__Fi (same body).
+MEASURED inline int __cdecl veh_down(int veh_id) {   // 0050B8F0
   return veh_id >= 0 ? Vehs[veh_id].next_veh_id_stack : veh_id;
 }
 

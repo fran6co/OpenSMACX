@@ -15,10 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-// WORKAROUND(noinline): show_post_movie_text's StringList local calls
-// StringStruct::StringStruct (0x00401000) out of line (0x004BEF71), giving
-// its three-state EH layout; see stringstruct.h.
-#define STRINGSTRUCT_CTOR_OUT_OF_LINE
 #include "stdafx.h"
 #include "uv2player.h"
 #include <mmsystem.h>
@@ -420,7 +416,7 @@ void UV2Player::close() {
         // Pinned 4BF43D passes the NUL-terminated preference key at 687AC8
         // to prefs_get. Its eleven literal bytes match the independent COFF
         // literal; this does not describe the surrounding allocation.
-        // RECOVERY_LITERAL: v1 0x00687AC8 0x00687AD3 $SG51523 0x004BF400
+        // RECOVERY_LITERAL: v1 0x00687AC8 0x00687AD3 $SG51545 0x004BF400
         if (prefs_get("DirectDraw", 1, 0) != 0) {
             if (WinScreenWidth >= 0x400) {
                 Win::set_display_mode(0x400, 0x300, 8, 0);

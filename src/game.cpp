@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
-#define STRINGSTRUCT_CURRENT_ENTRY_INLINE
 #include "stdafx.h"
 
 #include <shellapi.h>

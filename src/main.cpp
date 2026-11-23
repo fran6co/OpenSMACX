@@ -920,7 +920,7 @@ expansion_gate:
                     strcat(StringTemp, table_text(Order[i + 4].order[sea]));
                     turns = action_terraform(veh_id, i, 0);
                     space();
-                    say_open_paren();
+                    paren_on();
                     _itoa(turns + 1, turn_text, 10);
                     strcat(StringTemp, turn_text);
                     space();
@@ -929,7 +929,7 @@ expansion_gate:
                     } else {
                         strcat(StringTemp, label_get(0x31));
                     }
-                    say_close_paren();
+                    paren_off();
                     strcat(StringTemp, "|");
                     strcat(StringTemp, table_text(Terraforming[i].shortcuts));
                     rename_menu_item(9, i + 0x900, StringTemp);

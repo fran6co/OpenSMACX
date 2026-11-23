@@ -231,7 +231,7 @@ int __cdecl supply_options(int veh_id, int base_id) {
         return 0;
     }
     if (Vehs[veh_id].order == ORDER_MOVE_TO
-        && map_range(Vehs[veh_id].x, Vehs[veh_id].y, Vehs[veh_id].waypoint_x[0],
+        && cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, Vehs[veh_id].waypoint_x[0],
                        Vehs[veh_id].waypoint_y[0]) > 1) {
         return 0;
     }
@@ -586,7 +586,7 @@ L_5949b3:
                     && faction == ConsoleGlobal.faction_id_
                     && base_who(dest_x, dest_y) < 0
                     && (bit_at(dest_x, dest_y) & BIT_AIRBASE) == 0) {
-                for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                     // Tests the mover, not the stack member (bug kept).
                     if (has_abil(Vehs[veh_id].proto_id, ABL_CARRIER))
                         goto L_596573;
@@ -1123,7 +1123,7 @@ L_595be6:
 
 L_595e1b:
                 {
-                for (v = veh_top(target_veh); v >= 0; v = veh_next_stack_id(v)) {
+                for (v = veh_top(target_veh); v >= 0; v = veh_down(v)) {
                     Vehs[v].faction_id = (uint8_t)faction;
                     Vehs[v].morale = (uint8_t)morale_alien(v, 0);
                     int b = base_find(dest_x, dest_y);
@@ -1235,7 +1235,7 @@ L_596052:
                             {
                                 int last_moving = -1;
                                 int attached = 0;
-                                for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                                     if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id) {
                                         attached++;
                                         if (veh_moves(v)) {
@@ -1671,7 +1671,7 @@ L_597350:
                                     int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     int y = dest_y + RadiusOffsetY[i];
                                     if (on_map(x, y)) {
-                                        for (v = stack_fix(veh_at(x, y)); v >= 0; v = veh_next_stack_id(v)) {
+                                        for (v = stack_fix(veh_at(x, y)); v >= 0; v = veh_down(v)) {
                                             if (can_arty(Vehs[v].proto_id, 1)
                                                     && get_triad(v) == TRIAD_LAND
                                                     && Vehs[v].faction_id != faction
@@ -1702,7 +1702,7 @@ L_597350:
                                     && (Vehs[veh_id].order != ORDER_MOVE_TO
                                         || (Vehs[veh_id].waypoint_x[0] == dest_x
                                             && Vehs[veh_id].waypoint_y[0] == dest_y))) {
-                                for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                                     if (Vehs[v].faction_id == faction
                                             && Vehs[v].order == ORDER_SENTRY_BOARD
                                             && (Vehs[v].waypoint_x[0] < 0 || Vehs[v].waypoint_x[0] == veh_id)) {
@@ -1730,7 +1730,7 @@ L_597350:
                                     }
                                 }
                                 if (found) {
-                                    for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                                         if (get_triad(v) == TRIAD_LAND
                                                 && Vehs[v].order == ORDER_SENTRY_BOARD
                                                 && veh_moves(v)) {
@@ -1938,7 +1938,7 @@ L_599154:
                             if (flag_68) {
                                 sleep(veh_id);
                                 veh_skip(veh_id);
-                                for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                                for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                                     if (!veh_cargo(v)) {
                                         if (Vehs[v].moves_expended > speed(v, 0)) {
                                             Vehs[v].order = ORDER_NONE;
@@ -1965,7 +1965,7 @@ L_599154:
                                 if (zoc_any(Vehs[veh_id].x, Vehs[veh_id].y, faction)
                                         || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & Vehs[veh_id].visibility)
                                         || Vehs[veh_id].move_to_ai_type == 0x75) {
-                                    for (v = veh_top(veh_id); v >= 0; v = veh_next_stack_id(v)) {
+                                    for (v = veh_top(veh_id); v >= 0; v = veh_down(v)) {
                                         if (Vehs[v].order == ORDER_SENTRY_BOARD && Vehs[v].waypoint_x[0] == veh_id)
                                             Vehs[veh_id].order = ORDER_NONE;
                                     }

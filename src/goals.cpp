@@ -360,7 +360,7 @@ void __cdecl del_site(int faction_id, int type, int x, int y, int proximity) {
     Goal *sites = PlayersData[faction_id].sites;
     for (int i = 0; i < MaxSitesNum; i++, sites++) {
         if (sites->type == type) {
-            if (map_dist(x, y, sites->x, sites->y) <= proximity) {
+            if (vector_dist(x, y, sites->x, sites->y) <= proximity) {
                 sites->type = AI_GOAL_UNUSED;
                 sites->priority = 0;
                 Goal *goal_compare = PlayersData[faction_id].goals;
@@ -793,7 +793,7 @@ reroll:
                 && anything_at(tx, ty) < 0 && !zoc_any(tx, ty, faction_id)
                 && !(PlayersData[faction_id].flags & 0x200)
                 && !(map_loc(tx, ty)->visibility & (1 << faction_id))
-                && map_range(x, y, tx, ty) > 4 && map_range(x, y, tx, ty) <= radius) {
+                && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= radius) {
                 break;
             }
         }

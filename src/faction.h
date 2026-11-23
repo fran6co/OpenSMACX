@@ -902,7 +902,11 @@ int __cdecl act_of_aggression(int faction_id, int target_faction_id);
 void __cdecl treaty_off(int faction_id, int faction_id_with, int treaty);
 void __cdecl agenda_on(int faction_id, int faction_id_with, int agenda);
 void __cdecl agenda_off(int faction_id, int faction_id_with, int agenda);
-MEASURED int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda);
+// Header inline (Mac has_agenda__Fiii, out of line there): the image expands
+// it in place and keeps one out-of-line copy (marker in faction.cpp).
+MEASURED inline int __cdecl has_agenda(int faction_id, int faction_id_with, int agenda) {
+    return PlayersData[faction_id].diplo_agenda[faction_id_with] & agenda;
+}
 // `int`, NOT `uint32_t`. The image's symbol is `?wants_to_attack@@YAHHHH@Z` -
 // three H, three ints - and `faction.cpp` defines it that way. This declared a
 // `uint32_t` overload nothing defined, which stayed latent only because
@@ -1011,7 +1015,13 @@ void __cdecl pact_ends(int faction_id, int faction_id_with);
 void __cdecl wait_loop();
 int __cdecl spying(int subject);
 
-MEASURED int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty);
+// Header inline for every unit (Mac has_treaty__Fiii: enemy_move calls it
+// 118 times, enemy_strategy 24, air_power 8). The image expands it in place
+// and keeps one out-of-line copy (marker in faction.cpp) that the
+// budget-exhausted callers (base_build, communicate, probe, battle_fight) call.
+MEASURED inline int __cdecl has_treaty(int faction_id, int faction_id_with, int treaty) {
+    return PlayersData[faction_id].diplo_treaties[faction_id_with] & treaty;
+}
 // Header inline: the image expands get_adjective in place across many units
 // and only budget-exhausted giants (battle_fight, communicate, probe) call
 // the out-of-line copy at 0x0050B910, emitted at the end of battle's unit.

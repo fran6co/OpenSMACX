@@ -1547,7 +1547,7 @@ int Console::selecting(int tile_x, int tile_y) {
     }
     if (field_23D10_ != 0) {
         if (field_23D14_ >= 0) {
-            if (map_range(tile_x, tile_y, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y) > field_23D14_) {
+            if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y) > field_23D14_) {
                 cursor_on(5);
                 return 1;
             }
@@ -1998,7 +1998,7 @@ int Console::ready_search(int veh_id) {
                 int vehX = vehicle.x;
                 int vehY = vehicle.y;
 
-                int score = map_dist(coordA, coordB, vehX, vehY);
+                int score = vector_dist(coordA, coordB, vehX, vehY);
 
                 if (score < bestScore) {
                     bestScore = score;
@@ -2430,7 +2430,7 @@ void Console::give_hints() {
                     continue;
                 }
                 if ((map_loc(x, y)->bit & 0x20u) != 0 &&
-                    (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
+                    alt_at(x, y) >= ALT_OCEAN_SHELF) {
                     continue;
                 }
                 if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
@@ -3525,7 +3525,7 @@ void Console::move_cursor(int direction) {
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63799 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63851 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
@@ -3538,7 +3538,7 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63803 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63855 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
@@ -3562,8 +3562,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63821 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63822 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63873 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63874 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3595,7 +3595,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63830 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63882 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -4581,7 +4581,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64106 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64158 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4592,7 +4592,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64109 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64161 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4617,7 +4617,7 @@ void Console::zoom_to_upkeep_base() {
         const Base &base = Bases[base_id];
         if (base.faction_id_current == ConsoleGlobal.faction_id_ &&
             (base.state & BSTATE_UNK_10) != 0) {
-            const int distance = map_dist(camera_x, camera_y, base.x, base.y);
+            const int distance = vector_dist(camera_x, camera_y, base.x, base.y);
             if (distance <= best_distance) {
                 best_base = base_id;
                 best_distance = distance;
@@ -4995,25 +4995,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64237 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64289 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64240 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64292 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64242 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64294 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64244 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64296 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
@@ -5304,10 +5304,10 @@ int Console::on_key_click(int a1, int a2) {
     if (a2 == 0x0D && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
         (MapWinTable[0]->field_1DD70_ & 0x4000) != 0) {
         // 0x517B39 retests the current id for < 0 after the order test:
-        // the step is veh_next_stack_id's guarded read.
+        // the step is veh_down's guarded read.
         for (int veh_id = veh_at(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                                  ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]);
-             veh_id >= 0; veh_id = veh_next_stack_id(veh_id)) {
+             veh_id >= 0; veh_id = veh_down(veh_id)) {
             if (Vehs[veh_id].order == 0x18) {
                 Paths.move(veh_id, Vehs[veh_id].faction_id);
                 break;

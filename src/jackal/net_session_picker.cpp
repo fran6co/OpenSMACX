@@ -1,8 +1,3 @@
-// The original TU calls StringStruct::remove_all out of line (0x0063C7C0).
-// WORKAROUND(inline): and expands the same template body for the session
-// list (close 0x0063BD10, refresh_player_list 0x0063C7C0): the destructor
-// gate's twin remove_all_walk() is that expansion (stringstruct.h).
-#define STRINGSTRUCT_REMOVE_ALL_CALLED
 #include "stdafx.h"
 #include "net_session_picker.h"
 #include "alphanet_inline.h"
@@ -457,15 +452,10 @@ int NetSessionPickerWin::join_selected_session() {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?refresh_player_list@NetSessionPickerWin@@QAEXXZ
 // TRIED: `__thiscall` function-pointer casts for the dynamically adjusted vtable dispatches (C4234, VC6 refuses them) - routed through a second VCall-style shim (VCallSlot0) instead, one per distinct slot/arity pair, matching the brief's guidance. Did not chase the remaining register-allocation divergence (first mismatch at instruction #2) further given the size and structural complexity of this function (three raw vtable adjustor dispatches plus ListBox::attach/item/update_changes).
-// Inline cursor read: the image reloads head_ after it for the step back.
-static inline SessionStruct *ledger_current_id(SessionList *list) {
-  return list->head_ != 0 ? (SessionStruct *)(list->current_->payload) : 0;
-}
-
 void NetSessionPickerWin::refresh_player_list() {
   // The list implementation owns the observed hook/delete/cursor-reset
   // sequence; it preserves the original callback and allocator protocol.
-  sessions_.remove_all_walk();  // WORKAROUND(inline): see the top of the file
+  sessions_.remove_all();
 
   // Direct pinned call 0x62E420: ECX is net_, arguments are this exact ledger
   // and a null password. A nonzero result returns before the UI lists change.
@@ -491,7 +481,7 @@ void NetSessionPickerWin::refresh_player_list() {
     if (sessions_.entry_count_ > 0) {
       do {
         SessionList *list = &sessions_;
-        SessionStruct *item_id = ledger_current_id(&sessions_);
+        SessionStruct *item_id = sessions_.current_entry();
         if (list->head_ != 0) {
           list->current_ = list->current_->previous;
           if (--list->current_position_ == -1) {
@@ -704,7 +694,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49717 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49733 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

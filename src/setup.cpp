@@ -314,8 +314,7 @@ void __cdecl crash_landing(int faction_id) {
 
 flush_and_continue:
     flush_input();
-    SpriteScaleNumerator = 1;
-    SpriteScaleDenominator = 1;
+    Sprite::set_global_scale(1, 1);
     if (!vehicle_start) {
         char base_name[256];
         strcpy(base_name, Bases[base_id].name_string);
@@ -574,7 +573,7 @@ void __cdecl time_warp() {
                     int nearest = base_find(cx, cy);
                     if (base_id != nearest) {
                         int16_t y = Bases[nearest].y;
-                        if (map_range(cx, cy, Bases[nearest].x, y) < 4) continue;
+                        if (cursor_dist(cx, cy, Bases[nearest].x, y) < 4) continue;
                     }
                     if (Bases[nearest].faction_id_current != faction_id) {
                         // Original quirk: the same tile as `region`, so always equal.
@@ -968,7 +967,7 @@ void __cdecl scenario_setup() {
             int best_distance = 9999;
             for (int other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; ++other_id) {
                 if (vehicle_id != other_id) {
-                    int distance = map_range(x, y, Vehs[other_id].x, Vehs[other_id].y);
+                    int distance = cursor_dist(x, y, Vehs[other_id].x, Vehs[other_id].y);
                     if (distance < best_distance) {
                         best_distance = distance;
                     }

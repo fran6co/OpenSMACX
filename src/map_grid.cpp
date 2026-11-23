@@ -115,14 +115,14 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl map_shutdown() {
-    if (map_tiles()) {
-        free(map_tiles());
+    if (MapTiles) {
+        free(MapTiles);
     }
-    if (MapAbstract()) {
-        free(MapAbstract());
+    if (MapAbstractTiles) {
+        free(MapAbstractTiles);
     }
-    map_tiles() = 0;
-    MapAbstract() = 0;
+    MapTiles = 0;
+    MapAbstractTiles = 0;
 }
 /*
 Purpose: Initialize map variables.
@@ -166,14 +166,14 @@ BOOL __cdecl map_init() {
     MapLongitude = MapLongitudeBounds / 2;
     MapArea = (MapLongitudeBounds / 2) * MapLatitudeBounds;
     MapAreaSqRoot = quick_root(MapArea);
-    map_tiles() = 0;
-    map_tiles() = (Map *)mem_get(MapArea * sizeof(Map));
-    if (map_tiles()) {
+    MapTiles = 0;
+    MapTiles = (Map *)mem_get(MapArea * sizeof(Map));
+    if (MapTiles) {
         MapAbstractLongBounds = (MapLongitudeBounds + 4) / 5;
         MapAbstractLatBounds = (MapLatitudeBounds + 4) / 5;
         MapAbstractArea = MapAbstractLatBounds * ((MapAbstractLongBounds + 1) / 2);
-        MapAbstract() = (uint8_t *)mem_get(MapAbstractArea);
-        if (MapAbstract()) {
+        MapAbstractTiles = (uint8_t *)mem_get(MapAbstractArea);
+        if (MapAbstractTiles) {
             mapwin_terrain_fixup();
             result = false;
         }
@@ -214,7 +214,7 @@ void __cdecl map_wipe() {
     MapLandmarkCount = 0;
     MapSeaLevel = 0;
     MapRandSeed = random(0, 0x7FFF) + 1;
-    Map *tile = map_tiles();
+    Map *tile = MapTiles;
     for (int i = 0; i < MapArea; ++i, ++tile) {
         tile->climate = ALT_BIT_OCEAN;
         tile->contour = 20;
@@ -265,10 +265,10 @@ BOOL __cdecl map_write(FILE *map_file) {
     if (!fwrite(&MapStorage, 0xAA4, 1, map_file)) {
         return true;
     }
-    if (!fwrite(map_tiles(), MapArea * sizeof(Map), 1, map_file)) {
+    if (!fwrite(MapTiles, MapArea * sizeof(Map), 1, map_file)) {
         return true;
     }
-    return !fwrite(MapAbstract(), MapAbstractArea, 1, map_file);
+    return !fwrite(MapAbstractTiles, MapAbstractArea, 1, map_file);
 }
 /*
 Purpose: Read the map data from a file and write it into memory.
@@ -289,15 +289,15 @@ BOOL __cdecl map_read(FILE *map_file) {
     if (!fread(&MapStorage, 0xAA4, 1, map_file)) {
         return true;
     }
-    map_tiles() = 0;
-    MapAbstract() = 0;
+    MapTiles = 0;
+    MapAbstractTiles = 0;
     if (map_init()) {
         return true;
     }
-    if (!fread(map_tiles(), MapArea * sizeof(Map), 1, map_file)) {
+    if (!fread(MapTiles, MapArea * sizeof(Map), 1, map_file)) {
         return true;
     }
-    if (!fread(MapAbstract(), MapAbstractArea, 1, map_file)) {
+    if (!fread(MapAbstractTiles, MapAbstractArea, 1, map_file)) {
         return true;
     }
     fixup_landmarks();
@@ -356,7 +356,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl abstract_set(int x, int y, uint8_t region) {
-    (MapAbstract())[(x >> 1) + y * (MapAbstractLongBounds >> 1)] = region;
+    (MapAbstractTiles)[(x >> 1) + y * (MapAbstractLongBounds >> 1)] = region;
 }
 /*
 Purpose: Set the altitude details for the specified tile.
@@ -1301,13 +1301,13 @@ skip_first_check:
 
 trailer:
     if (trailer_mode == 1 || (trailer_mode == 2 && base_id < 0)) {
-        strcat_open_paren(text);
+        paren_on(text);
         _itoa(x, number, 10);
         strcat(text, number);
         strcat_comma(text);
         _itoa(y, number, 10);
         strcat(text, number);
-        strcat_close_paren(text);
+        paren_off(text);
 
         int flags = GameDataStateStorage.fields_.game_state_;
         if ((flags & 0x40) != 0 && (flags & 0x1000) != 0) {
@@ -1707,7 +1707,7 @@ void __cdecl set_dirty() {
 
 void __cdecl clear_dirty() {
     int i = 0;
-    Map *record = map_tiles();
+    Map *record = MapTiles;
     if (MapLatitudeBounds > 0) {
         int threshold = MapLongitudeBounds;
         do {
@@ -1736,8 +1736,8 @@ void __cdecl map_resample(int width, int height) {
     if (width >= MapLongitudeBounds || height >= MapLatitudeBounds) {
         return;
     }
-    MapResamplePreviousTiles = map_tiles();
-    map_tiles() = 0;
+    MapResamplePreviousTiles = MapTiles;
+    MapTiles = 0;
     MapLongitudeBounds = width;
     MapLatitudeBounds = height;
     // The original does not release the previous abstract allocation here,
@@ -1748,13 +1748,13 @@ void __cdecl map_resample(int width, int height) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
             int source_x = MapResamplePreviousWidth * x / MapLongitudeBounds;
             int source_y = MapResamplePreviousHeight * y / MapLatitudeBounds;
-            map_tiles()[MapLongitude * y + (x >> 1)].contour =
+            MapTiles[MapLongitude * y + (x >> 1)].contour =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].contour;
-            map_tiles()[MapLongitude * y + (x >> 1)].bit =
+            MapTiles[MapLongitude * y + (x >> 1)].bit =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit;
-            map_tiles()[MapLongitude * y + (x >> 1)].bit2 =
+            MapTiles[MapLongitude * y + (x >> 1)].bit2 =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit2;
-            map_tiles()[MapLongitude * y + (x >> 1)].val3 =
+            MapTiles[MapLongitude * y + (x >> 1)].val3 =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].val3 & 0xc0;
         }
     }
