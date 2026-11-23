@@ -2293,20 +2293,17 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     if (has_tech(Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0], faction_id) && has_farm
         && !has_soil_enricher) {
-        BOOL enrich = false;
+        // Mac twin: each rule stores ORDER_FARM itself (no enrich flag).
         if (crop > 1
             && (crop != 2 || has_tech(Rules.tech_three_nutrients_sqr, faction_id))) {
             if (has_solar || has_mine) {
                 order = ORDER_FARM;
             }
             if (base_id >= 0 && (Bases[base_id].state & BSTATE_UNK_4000)) {
-                enrich = true;
+                order = ORDER_FARM;
             }
         }
-        if (!enrich && order == ORDER_NONE && (force_improve || crop > 1)) {
-            enrich = true;
-        }
-        if (enrich) {
+        if (order == ORDER_NONE && (force_improve || crop > 1)) {
             order = ORDER_FARM;
         }
     }

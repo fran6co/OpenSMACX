@@ -992,6 +992,9 @@ int NetDaemon::send_files() {
     int group_handle = 0;
     Filemap filemap;
     uint32_t send_mask;
+    // Function scope: the image homes it at [ebp-0x2C] above ready_count
+    // ([ebp-0x34]); a block-local declaration swaps the two slots.
+    unsigned long compressed_capacity;
     NetDaemonNet.field_1BDC_ = 0;
     const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_);
     NetDaemonNet.file_index_records_ =
@@ -1120,7 +1123,7 @@ int NetDaemon::send_files() {
 
             if (filemap.open_read(
                     NetDaemonNet.file_index_records_[file_index].filename, TRUE) != 0) {
-                unsigned long compressed_capacity = static_cast<unsigned long>(
+                compressed_capacity = static_cast<unsigned long>(
                     GetFileSize(filemap.get_handle(), 0) * 1.01f);
                 unsigned char *compressed =
                     static_cast<unsigned char *>(mem_get(static_cast<int>(compressed_capacity)));
