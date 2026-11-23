@@ -99,7 +99,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45451 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45465 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -142,7 +142,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45455 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45469 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -245,7 +245,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45522 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45536 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = shared_sprite1_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -528,18 +528,9 @@ void FileWin::UNK2(int) {
 }
 
 // WORKAROUND(inline): free sites at the end of populate_directory standing
-// for later inline sites of the original that ours lacks: with 0..2 the
-// list's remove_all expands, 4..32 call it as the image does (0x006143D7;
-// fe screens 2026-11-23 with filewin_remove_all below).
+// for later inline sites of the original that ours lacks: with 0 the
+// clear_items remove_all expands, 2..32 call it as the image does.
 static inline void filewin_populate_directory_pad() {}
-
-// WORKAROUND(inline): stand-in depth level for the list reset's remove_all.
-// Open-coded at depth 1 it is a pass-1 site that /Ob2 always expands (no
-// charged site precedes it), while the image calls 0x00402970 here; one
-// level deeper it is a pass-2 site that the trailing pads refuse
-// (MATCHING_GUIDE 2.8 rules 1 and 4). The original provider of that depth is
-// unknown; the selection/scroll stores stay open-coded as the Mac writes them.
-static inline void filewin_remove_all(StringList *items) { items->remove_all(); }
 
 // ORIGINAL: 0x00614360 ?UNK3@FileWin@@QAEHPAD@Z 0x00614360-0x00614694 BYTE_EXACT
 // TRIED: MISMATCH #0 'sub' vs 'push' - original is FPO'd (no ebp frame, ebp free as a GP register); the rebuilt body gets a standard ebp frame instead. Not chased (820B, heaviest Win32-API surface in this batch: GetCurrentDirectoryA/ SetCurrentDirectoryA/DlgDirListA/FindFirstFileA/FindClose/ SendMessageA/GetLastError all called indirectly through the IAT-slot globals, matching the disasm's `call dword ptr [addr]` sites). `edi` = self+0x286c (the embedded ListBox) is constant for the whole function body past its one `lea`; the two vbtable-adjusted calls (remove_all, final slot001) go through a `StringStructThunk`/`VCall` shim built from the raw `*(int*)(*(int*)lb+N)` displacement, not from a modelled virtual-base layout.
@@ -564,10 +555,7 @@ int FileWin::populate_directory(char *directory) {
 
     ListBox *list = &list_box_;
     // Native6143DC reloads the virtual Dialog view after the clear call.
-    filewin_remove_all(&list->item_list_);
-    list->selected_position_ = 0;
-    list->field_18_ = 0;
-    list->field_20_ = 0;
+    list->clear_items();
 
     char entry[260];
     // The original consumes this record even if FindFirstFileA fails. Keep
@@ -897,8 +885,8 @@ int __cdecl FileWin::init_class() {
         free(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45801 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45802 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45812 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45813 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

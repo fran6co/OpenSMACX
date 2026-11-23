@@ -421,6 +421,32 @@ class StringList : public ClassList<StringStruct> {
   int current_flags() {
     return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
+  // Advance the cursor and return the new entry's text / field_8_ /
+  // field_C_. Provisional names: no build keeps a copy (the Mac 2000 and
+  // 1.5.2 builds and Carbon show the pair `next_entry(); current_ ?
+  // current_entry()->F : 0` open-coded, CodeWarrior having inlined it). The
+  // VC6 image shows one inline level over the pair: POP2/POP3, AlphaNet::
+  // pick_service and Net::choose_service call next_entry (0x00402500) out of
+  // line, ListBox::on_left_down and CheckBox/RadioButton::draw_item call
+  // current_entry (0x00402530) in their walks while expanding it at their
+  // depth-1 sites, which needs the pair at depth 2. The same members stay
+  // exact at every other converted site (the calculate_dimensions family,
+  // Popup::on_exec, ListBox::draw_item/on_mouse_move, RadioButton::
+  // on_left_down/on_mouse_move, EditGroup, SpriteBox, BasePop, Buffer).
+  // StringList::sort keeps the open-coded pair (next_text there: 0 -> 31).
+  // Preserves the null+4 read when current_ is live with a null head_.
+  char *next_text() {
+    next_entry();
+    return current_ ? current_entry()->text : 0;
+  }
+  int next_flags() {
+    next_entry();
+    return current_ ? static_cast<int>(current_entry()->field_8_) : 0;
+  }
+  int next_lines() {
+    next_entry();
+    return current_ ? static_cast<int>(current_entry()->field_C_) : 0;
+  }
 
   // Sort the circular list by payload text, retaining each ID with its
   // payload. The int argument is unused by the original implementation.

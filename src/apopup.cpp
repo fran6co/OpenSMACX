@@ -706,13 +706,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59891 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59908 0x004050A0
     if (_stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59893 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59892 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59910 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59909 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -757,7 +757,7 @@ int Popup::on_link_clicked(int id, char *link) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59904 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59921 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -765,8 +765,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59911 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59910 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59928 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59927 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -780,8 +780,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59926 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59925 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59943 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59942 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -876,23 +876,6 @@ Scroll *Popup::on_listbox_scroll_create() {
 // InterfaceMessageWin, BaseIDCurrentSelected - so the homing carries no
 // fixed-slot bindings and no cast of this.
 
-// WORKAROUND(inline): POP2 and POP3 call next_entry (0x00402500) out of line
-// (POP2 at 0x0040523B) where Popup::on_exec expands it; the Mac
-// open-codes this walk in all three (POP2: bl next_entry, current_ test, bl
-// current_entry). Written out in POP2/POP3, next_entry is a level-1 site that
-// /Ob2 accepts; this helper puts it at depth 2, where their later teardown
-// sites leave it too little room, as in the image. The original's spelling
-// of that budget is not known.
-static inline void history_text(StringList *list, int total) {
-    for (int i = 0; i < total; i++) {
-        if (i != 0) {
-            space();
-        }
-        list->next_entry();
-        strcat(StringTemp, list->current_ ? list->current_entry()->text : 0);
-    }
-}
-
 int Popup::on_exec() {
     const int value = field_30AC_;
     if (value / 10000 == 1000 || value % 10000 == 0) {
@@ -900,22 +883,17 @@ int Popup::on_exec() {
     }
     const int code = value % 10000;
 
-    // One pointer to the list (the Mac keeps its address in one register for
-    // next_entry, the current_ test and current_entry): head_ and current_
-    // stay in registers across next_entry's stores, as in the image.
-    StringList *const list = &unit_ids_;
-    const int total = list->num();
+    const int total = unit_ids_.num();
     StringTemp[0] = 0;
 
-    list->seek_pos(-1);
+    unit_ids_.seek_pos(-1);
 
     for (int i = 0; i < total; i++) {
         if (i != 0) {
             space();
         }
 
-        list->next_entry();
-        strcat(StringTemp, list->current_ ? list->current_entry()->text : 0);
+        strcat(StringTemp, unit_ids_.next_text());
     }
 
     switch (code) {
@@ -952,9 +930,10 @@ int Popup::on_exec() {
 // historical Status: Coverage transcription - unclaimed body; the BasePop member walks
 // TRIED: a real `Popup pop;` local forces the compiler to synthesise and EMIT its own ~Popup() (Scroll has a declared, non-trivial dtor), which fails the one-external-symbol check; split into `BasePop pop; Scroll scroll;` locals instead (both already declare their own ctor/dtor) and call Popup::start() through a `(Popup*)&pop` cast. Reaches MISMATCH #19 in the construction/frame-setup area; did not chase the exact stack-slot layout (BasePop's true size vs. the scaffold's estimate) further.
 // Queues StringTemp with an id on a deferred message list.
-// WORKAROUND(inline): POP3 only. POP2 writes it out at all three sites (with
-// history_text, any helper site there makes its first `return 0` call ~Scroll
-// where the image expands it, 0x004053BF; fe 2026-11-23). The original's
+// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
+// and keeps it in its faction loop; with the helper at all three (or at none)
+// its first `return 0` calls ~Scroll where the image expands it (0x004053BF;
+// fe 2026-11-23, any two of the three written out match). The original's
 // spelling of the spend is not known.
 static inline void queue_message(StringList &pending, int id) {
     pending.pending_text_ = StringTemp;
@@ -972,18 +951,24 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
     int total = pop.unit_ids_.num();
     *StringTemp = 0;
     pop.unit_ids_.seek_pos(-1);
-    history_text(&pop.unit_ids_, total);
+
+    int i;
+    for (i = 0; i < total; i++) {
+        if (i != 0) {
+            space();
+        }
+        // StringList::next_text: next_entry sits at depth 2 there, where
+        // /Ob2 refuses it (0x0040523B calls 0x00402500); the image reads
+        // payload+4 even when the current entry exists without a list head.
+        strcat(StringTemp, pop.unit_ids_.next_text());
+    }
 
     if (IsMultiplayerPBEM != 0) {
         if (a3 == -1) {
             int idx = 1;
             do {
                 if (is_human(idx) && is_alive(idx)) {
-                    StringList *queue = &MessageWinDeferredBaseMessages[idx];
-                    queue->pending_text_ = StringTemp;
-                    queue->field_20_ = 0;
-                    queue->field_24_ = 0;
-                    queue->add(0x10000000);
+                    queue_message(MessageWinDeferredBaseMessages[idx], 0x10000000);
                 }
                 ++idx;
             } while (idx < 8);
@@ -1034,7 +1019,12 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
     const int total = popup.unit_ids_.num();
     StringTemp[0] = 0;
     popup.unit_ids_.seek_pos(-1);
-    history_text(&popup.unit_ids_, total);
+    for (int i = 0; i < total; i++) {
+        if (i != 0) {
+            space();
+        }
+        strcat(StringTemp, popup.unit_ids_.next_text());
+    }
 
     if (IsMultiplayerPBEM != 0) {
         if (recipient > 0) {

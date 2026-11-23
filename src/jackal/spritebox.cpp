@@ -429,9 +429,7 @@ int SpriteBox::calculate_dimensions() {
     for (int i = list_.num(); i > 0; --i) {
         // The image reads payload+4 even without a list head.
         Sprite *const sprite = next_sprite(list_);
-        StringList *const list = &(Dialog::item_list_);
-        list->next_entry();
-        char *const label = list->current_ ? list->current_entry()->text : 0;
+        char *const label = Dialog::item_list_.next_text();
         int width = sprite->width() * static_cast<int>(field_1C_)
                     / static_cast<int>(field_20_);
         if (field_54_ > width) width = field_54_;

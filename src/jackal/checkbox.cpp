@@ -462,10 +462,7 @@ int CheckBox::calculate_dimensions() {
     Dialog::row_count_ = Dialog::item_list_.num();
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        StringList *const list = &(Dialog::item_list_);
-        list->next_entry();
-        const int width = Buffer::text_width(
-            list->current_ ? list->current_entry()->text : 0);
+        const int width = Buffer::text_width(Dialog::item_list_.next_text());
         if (width > max_text_width) {
             max_text_width = width;
         }
@@ -495,19 +492,11 @@ int CheckBox::calculate_dimensions() {
     return 0;
 }
 
-// WORKAROUND(inline): the image calls current_entry (0x00402530) in
-// draw_item's row walk and expands it in the current_flags sites after it
-// (RadioButton::draw_item has the same shape). An early call is a pass-2
-// site (MATCHING_GUIDE 2.8 rules 1 and 4): checkbox_next_flags is the walk's
-// missing inline level, the Mac's open-coded `next_entry(); current_ ?
-// current_entry()->field_8_ : 0` pair one level down (as caviar's
-// caviar_append_next_unit). The free checkbox_pad sites at the end of
-// draw_item stand for inline sites the original has and ours lacks: 5..17
-// call it as the image does (fe 55 -> 4), 0..4 expand it, 18+ worse.
-static inline int checkbox_next_flags(StringList *list) {
-    list->next_entry();
-    return list->current_ ? static_cast<int>(list->current_entry()->field_8_) : 0;
-}
+// WORKAROUND(inline): free inline sites at the end of draw_item. With the
+// row walk through StringList::next_flags the image calls current_entry
+// (0x00402530) there and expands it in the current_flags sites after it;
+// these pads stand for inline sites the original has and ours lacks: 5..17
+// call it as the image does (fe 55 -> 4), 0..4 expand it, 20 worse.
 static inline void checkbox_pad() {}
 
 // Seed identity: ?draw_item@CheckBox@@QAEXHHH@Z at 0x0060F030.
@@ -527,7 +516,7 @@ void CheckBox::draw_item(int position, int state, int) {
     int extra_height = 0;
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        if (checkbox_next_flags(&(Dialog::item_list_)) > 1) {
+        if (Dialog::item_list_.next_flags() > 1) {
             extra_height += max(Dialog::field_68_,
                                 Buffer::text_line_height() *
                                     Dialog::item_list_.current_flags())
@@ -1021,4 +1010,4 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0067059C ? ??_7CheckBox@@6B@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705A8 ? ??_7CheckBox@@6BBuffer@@@ 0x0060E670
 // RECOVERY_GENERATED: v1 vtable 0x006705B0 ? ??_7CheckBox@@6BWin@@@ 0x0060E670
-// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42825 0x0060FC60
+// RECOVERY_LITERAL: v1 0x0069710C 0x00697117 $SG42831 0x0060FC60

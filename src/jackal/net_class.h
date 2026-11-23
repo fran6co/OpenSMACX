@@ -255,7 +255,16 @@ struct ServiceList : public ClassList<ServiceStruct> {
     virtual int fill_entry(ServiceStruct *);
     virtual void kill_entry(ServiceStruct *);
     virtual ~ServiceList();
-    const char *name_;           // +1C, borrowed enumeration input
+    // Provisional name: StringList::next_text's twin over name_ (the Mac
+    // expands it in AlphaNet::pick_service: next_entry, then `current_ ?
+    // current_entry()->name_ : 0`). As an inline it puts next_entry at
+    // depth 2, where /Ob2 refuses it as the image does (0x004E285B and
+    // 0x00630F2A call 0x00402500).
+    char *next_name() {
+        next_entry();
+        return current_ ? current_entry()->name_ : 0;
+    }
+    const char *name_;          // +1C, borrowed enumeration input
     const GUID *provider_guid_;  // +20, borrowed enumeration input
 };
 

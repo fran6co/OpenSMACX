@@ -11272,6 +11272,18 @@ field_1DDE0_ are int (signed imul division). Findings: the Mac open-codes
 StringList::next_text is ours (tagged WORKAROUND(decl)); no by_zoom body
 satisfies every host (named result loses 10); is_human/is_alive unresolved.
 
+### 4.0zh Header H7: the list pair inlines are real (2026-11-23)
+
+H6 removed next_text/next_name/clear_items because the Mac open-codes the
+pair at 27 sites. VC6 evidence reverses it: in nine functions the image calls
+next_entry/current_entry exactly as if the pair sits one inline level deeper
+(the R2/r29 one-level stand-ins). CodeWarrior inlined the helper, so the Mac
+cannot show it. Restored as StringList::next_text / next_flags / next_lines,
+ServiceList::next_name, ListBox::clear_items (names provisional); six
+stand-ins retired; RadioButton::draw_item 55 -> 4. Rule: a Mac open-coded
+sequence is weak evidence against a header inline when the VC6 call depth
+says the original had one level more. StringList::sort stays open-coded.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

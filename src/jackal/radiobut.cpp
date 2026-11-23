@@ -363,10 +363,7 @@ int RadioButton::calculate_dimensions() {
     }
     int max_text_width = 0;
     for (int i = 0; i < Dialog::item_list_.num(); ++i) {
-        StringList *const list = &(Dialog::item_list_);
-        list->next_entry();
-        const int width = Buffer::text_width(
-            list->current_ ? list->current_entry()->text : 0);
+        const int width = Buffer::text_width(Dialog::item_list_.next_text());
         if (width > max_text_width) {
             max_text_width = width;
         }
@@ -396,6 +393,13 @@ int RadioButton::calculate_dimensions() {
     return 0;
 }
 
+// WORKAROUND(inline): free inline sites at the end of draw_item. With the
+// row walk through StringList::next_flags the image calls current_entry
+// (0x00402530) there and expands it in the current_flags sites after it;
+// these pads stand for inline sites the original has and ours lacks: 5..17
+// call it as the image does (fe 55 -> 4), 0..4 expand it, 20 worse.
+static inline void radiobutton_pad() {}
+
 // Seed identity: ?draw_item@RadioButton@@QAEXHH@Z at 0x0060D750.
 // The state argument selects the checked/unchecked sprite and also controls
 // the focus rectangle, as shown by the original post-draw branch.
@@ -413,10 +417,7 @@ void RadioButton::draw_item(int position, int state) {
     int extra_height = 0;
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
-        ClassList<StringStruct> &items = Dialog::item_list_;
-        items.next_entry();
-        if ((items.current_ != 0 &&
-            static_cast<int>(items.current_entry()->field_8_) > 1) != 0) {
+        if (Dialog::item_list_.next_flags() > 1) {
             extra_height += max(Dialog::field_68_,
                                 Buffer::text_line_height() *
                                     Dialog::item_list_.current_flags())
@@ -496,6 +497,18 @@ void RadioButton::draw_item(int position, int state) {
         offset_rect(&area, Dialog::field_34_, y);
         Buffer::dotted_box(&area, Dialog::field_B8_);
     }
+    // WORKAROUND(inline): budget pads, see radiobutton_pad.
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
+    radiobutton_pad();
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -512,14 +525,7 @@ void RadioButton::on_left_down(int x, int y) {
             return;
         }
         first = 0;
-        ClassList<StringStruct> &items = Dialog::item_list_;
-        items.next_entry();
-        int lines;
-        if (items.current_ != 0) {
-            lines = static_cast<int>(items.current_entry()->field_8_);
-        } else {
-            lines = 0;
-        }
+        int lines = Dialog::item_list_.next_flags();
         int item_height = Buffer::text_line_height() * lines;
         if ((Dialog::field_44_ + Dialog::field_68_) > item_height) {
             item_height = Dialog::field_44_ + Dialog::field_68_;
@@ -717,14 +723,7 @@ void RadioButton::on_mouse_move(int x, int y) {
             return;
         }
         first = 0;
-        ClassList<StringStruct> &items = Dialog::item_list_;
-        items.next_entry();
-        int lines;
-        if (items.current_ != 0) {
-            lines = static_cast<int>(items.current_entry()->field_8_);
-        } else {
-            lines = 0;
-        }
+        int lines = Dialog::item_list_.next_flags();
         int item_height = Buffer::text_line_height() * lines;
         if ((Dialog::field_44_ + Dialog::field_68_) > item_height) {
             item_height = Dialog::field_44_ + Dialog::field_68_;
@@ -846,4 +845,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42626 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42628 0x0060E4D0

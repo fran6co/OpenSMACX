@@ -396,11 +396,7 @@ int EditGroup::calculate_dimensions() {
     edit_width_ = 0;
     const int count = item_list_.num();
     for (int i = 0; i < count; i++) {
-        // The Mac takes &item_list_ once per pass (one register for
-        // next_entry and the current_ test); 43 -> 7 fe rows.
-        StringList *const list = &(Dialog::item_list_);
-        list->next_entry();
-        const int label_width = text_width(list->current_ ? list->current_entry()->text : 0);
+        const int label_width = text_width(item_list_.next_text());
         if (label_width > label_width_) {
             label_width_ = label_width;
         }
@@ -464,9 +460,7 @@ void EditGroup::on_redraw() {
 
         int row = 0;
         while (row < Dialog::row_count_) {
-            StringList *const list = &item_list_;
-            list->next_entry();
-            char *const label = list->current_ ? list->current_entry()->text : 0;
+            char *const label = item_list_.next_text();
             Buffer::write_l(label, &label_area);
 
             offset_rect(&label_area, 0, static_cast<int>(Dialog::field_68_));
