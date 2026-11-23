@@ -29,13 +29,9 @@ NetFifo::~NetFifo() {
   EnterCriticalSection(&lock_);
   while (head_ != 0) {
     NetFifoNode *next = head_->next_;
-    if (head_->data_ != 0) {
-      free(head_->data_);
-    }
+    free_if_set(head_->data_);
     head_->data_ = 0;
-    if (head_ != 0) {
-      free(head_);
-    }
+    free_if_set(head_);
     head_ = next;
   }
   tail_ = 0;
@@ -67,13 +63,9 @@ void NetFifo::close() {
   EnterCriticalSection(&lock_);
   while (head_ != 0) {
     NetFifoNode *next = head_->next_;
-    if (head_->data_ != 0) {
-      free(head_->data_);
-    }
+    free_if_set(head_->data_);
     head_->data_ = 0;
-    if (head_ != 0) {
-      free(head_);
-    }
+    free_if_set(head_);
     head_ = next;
   }
   tail_ = 0;
@@ -251,9 +243,7 @@ int NetFifo::remove_key_caller(void *payload_buffer, unsigned int key, int calle
         if (payload_buffer != 0) {
             memcpy(payload_buffer, node->data_, node->data_size_);
         }
-        if (node->data_ != 0) {
-            free(node->data_);
-        }
+        free_if_set(node->data_);
         node->data_ = 0;
     }
     const int result = node->result_;
@@ -262,9 +252,7 @@ int NetFifo::remove_key_caller(void *payload_buffer, unsigned int key, int calle
     } else {
         previous->next_ = node->next_;
     }
-    if (node != 0) {
-    free(node);
-  }
+    free_if_set(node);
     this->count_ -= 1;
     LeaveCriticalSection(&this->lock_);
     return result;
@@ -312,9 +300,7 @@ int NetFifo::get(void *data, int key, int *type, int *len) {
     if (data != 0) {
       memcpy(data, cur->data_, cur->data_size_);
     }
-    if (cur->data_ != 0) {
-      free(cur->data_);
-    }
+    free_if_set(cur->data_);
     cur->data_ = 0;
   }
 
@@ -328,9 +314,7 @@ int NetFifo::get(void *data, int key, int *type, int *len) {
     *type = cur->caller_value_;
   }
   int result = cur->result_;
-  if (cur != 0) {
-    free(cur);
-  }
+  free_if_set(cur);
   --count_;
   LeaveCriticalSection(&lock_);
   return result;
@@ -385,9 +369,7 @@ int NetFifo::remove_caller(void *payload_buffer, unsigned int *key_out, int call
     }
     if (node->data_ != 0 && payload_buffer != 0) {
         memcpy(payload_buffer, node->data_, node->data_size_);
-        if (node->data_ != 0) {
-            free(node->data_);
-        }
+        free_if_set(node->data_);
         node->data_ = 0;
     }
 
@@ -401,9 +383,7 @@ int NetFifo::remove_caller(void *payload_buffer, unsigned int *key_out, int call
         *key_out = node->key_;
     }
     const int result = node->result_;
-    if (node != 0) {
-    free(node);
-  }
+    free_if_set(node);
     this->count_ -= 1;
     LeaveCriticalSection(&this->lock_);
     return result;
@@ -434,9 +414,7 @@ int NetFifo::get(void *data, unsigned long *key, int *type,
   }
   if (node->data_ != 0 && data != 0) {
     memcpy(data, node->data_, node->data_size_);
-    if (node->data_ != 0) {
-      free(node->data_);
-    }
+    free_if_set(node->data_);
     node->data_ = 0;
   }
   // 633FD5 reloads the receiver's head after the output copy/free; the
@@ -449,9 +427,7 @@ int NetFifo::get(void *data, unsigned long *key, int *type,
     *type = node->caller_value_;
   }
   int result = node->result_;
-  if (node != 0) {
-    free(node);
-  }
+  free_if_set(node);
   --count_;
   LeaveCriticalSection(&lock_);
   return result;

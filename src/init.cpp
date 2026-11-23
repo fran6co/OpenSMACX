@@ -636,7 +636,7 @@ BOOL __cdecl read_basic_rules() {
     return false;
 }
 
-// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG64358 0x00585E30
+// RECOVERY_LITERAL: v1 0x0068F2FC 0x0068F30A $SG64365 0x00585E30
 /*
 Purpose: Parse the #TECHNOLOGY section inside the alpha(x).txt with a duplicate entry check.
 // ORIGINAL: 0x00585E30 ?read_tech@@YAHXZ 0x00585E30-0x00585FDB BYTE_EXACT
@@ -2520,13 +2520,13 @@ char ConfigRandomLeaderInitial[4];
 
 // ORIGINAL: 0x005898A0 ?thumb_routine@@YAXH@Z 0x005898A0-0x00589A24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical seed:src/recovered/units/005898a0.cpp", "pinned:5898A0..589A24; preview9403E0; detail945818; diplomacy art78EE48 with65C faction stride", "source:Popup537C and PickWin redraw/ListBox cdecl(int) callback contract; allocation/lifetime selection still requires native qualification"], "reason": "Typed shared faction preview callback with real Popup/SpriteBox/FactionArt owners and genuine global storage; no executable-address aliases or manual vtables."}
-// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG65090 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG65092 0x005898A0
-// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG65094 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5C0 0x0068F5CB $SG65097 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5CC 0x0068F5D2 $SG65099 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5D4 0x0068F5DF $SG65101 0x005898A0
 void __cdecl thumb_routine(int faction) {
     if (ExpansionEnabled) {
         PickWinGlobal.GraphicWin::redraw();
-// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG65088 0x005898A0
+// RECOVERY_LITERAL: v1 0x0068F5B8 0x0068F5C0 $SG65095 0x005898A0
         if (strcmp(Players[faction].filename, "JENN282") == 0) {
             ConfigFactionPreview.close();
             return;
@@ -2685,14 +2685,16 @@ inline int __cdecl init_opening(const char *filename) {
 // left, divided by 1 + the inline sites after it in the same body
 // (MATCHING_GUIDE 2.8 rule 8). The image calls ~StringList 0x004066C0 inside
 // the expanded ~SetupWin at both early `return 1` teardowns (0x00589F1C,
-// 0x0058A09E); ours expanded it there until 48..80 more inline sites follow
+// 0x0058A09E); ours expanded it there until 48..80 (now 26..62) more inline sites follow
 // the second return (46 flips only the first; dead charged spend at the top,
 // 1..64 probes, moves nothing). Position after that return does not matter.
-// 56 sites (the window's middle) give the image's unwind map and named call
+// 56 sites (the window's middle) gave the image's unwind map and named call
 // multiset. The original's extra sites are code-invisible free inlines that
-// our spelling lacks (label_get at its 20 label sites counts as the sites
+// our spelling lacked (label_get at its 20 label sites counts as the sites
 // but changes the label loads, so it is not them); the StringList and
-// SetupWin declarations are not the cause.
+// SetupWin declarations are not the cause. The rules readback's 18
+// popup_get_check_bit expansions (the Mac's twin) are some of them: with
+// them the window is 26..62 pads, so 44 (its middle) remain.
 static inline void config_game_site_pad() {}
 
 // Full config_game candidate. Original identities/claims remain on the owning
@@ -2759,21 +2761,8 @@ rules_menu:
             return 1;
         }
         AlphaIniPrefs.customize = choice;
-        // WORKAROUND(inline): 56 site pads, see config_game_site_pad.
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
+        // WORKAROUND(inline): 44 site pads, see config_game_site_pad.
+        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
 
         if (choice == 0) {
             GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;
@@ -2840,24 +2829,24 @@ custom_rules:
         AlphaIniPrefs.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
         goto custom_rules;
     }
-    if (PopupWriteCheckState & 0x1) GameDataStateStorage.fields_.game_rules_ |= 0x800;
-    if (PopupWriteCheckState & 0x2) GameDataStateStorage.fields_.game_rules_ |= 0x2;
-    if (PopupWriteCheckState & 0x4) GameDataStateStorage.fields_.game_rules_ |= 0x8;
-    if (PopupWriteCheckState & 0x8) GameDataStateStorage.fields_.game_rules_ |= 0x4;
-    if (PopupWriteCheckState & 0x10) GameDataStateStorage.fields_.game_rules_ |= 0x1000;
-    if (PopupWriteCheckState & 0x20) GameDataStateStorage.fields_.game_rules_ |= 0x1;
-    if (PopupWriteCheckState & 0x40) GameDataStateStorage.fields_.game_rules_ |= 0x10;
-    if (PopupWriteCheckState & 0x80) GameDataStateStorage.fields_.game_rules_ |= 0x20;
-    if (PopupWriteCheckState & 0x100) GameDataStateStorage.fields_.game_rules_ |= 0x4000;
-    if (PopupWriteCheckState & 0x200) GameDataStateStorage.fields_.game_rules_ |= 0x200;
-    if (PopupWriteCheckState & 0x400) GameDataStateStorage.fields_.game_rules_ |= 0x40;
-    if (!(PopupWriteCheckState & 0x800)) GameDataStateStorage.fields_.game_rules_ |= 0x100;
-    if (PopupWriteCheckState & 0x1000) GameDataStateStorage.fields_.game_rules_ |= 0x2000;
-    if (PopupWriteCheckState & 0x2000) GameDataStateStorage.fields_.game_rules_ |= 0x8000;
-    if (PopupWriteCheckState & 0x4000) GameDataStateStorage.fields_.game_rules_ |= 0x80;
-    if (PopupWriteCheckState & 0x8000) GameDataStateStorage.fields_.game_rules_ |= 0x400;
-    if (PopupWriteCheckState & 0x10000) GameDataStateStorage.fields_.game_state_ |= 0x00800000;
-    if (PopupWriteCheckState & 0x20000) GameDataStateStorage.fields_.game_state_ |= 0x01000000;
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x2;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x8;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x4;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x1000;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x1;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x10;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x20;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x4000;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= 0x200;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= 0x40;
+    if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x100;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x2000;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= 0x8000;
+    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= 0x80;
+    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= 0x400;
+    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= 0x00800000;
+    if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= 0x01000000;
     AlphaIniPrefs.rules = GameDataStateStorage.fields_.game_rules_;
     AlphaIniPrefs.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000;
     ConfigFactionDetailMode = 0;
@@ -3711,9 +3700,9 @@ static inline void map_menu_budget_probe(int x) {
 // map_menu's string operands, each read from the image's push operand at
 // 0x0058D710 ("MAPMENU"), 0x0058D840 ("maps\\xplanet.mp") and 0x0058D847
 // ("maps\\xplanetx.mp") and checked against the literal text in the body.
-// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65663 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65681 0x0058D6B0
-// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65684 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A0 0x0068F8A8 $SG65670 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8A8 0x0068F8B8 $SG65688 0x0058D6B0
+// RECOVERY_LITERAL: v1 0x0068F8B8 0x0068F8C9 $SG65691 0x0058D6B0
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058D6B0 0x0058DB18 0x0058DB2C 0x0058D778
 // ORIGINAL: 0x0058D6B0 ?map_menu@@YAHH@Z 0x0058D6B0-0x0058DB17;0x00660989-0x00660A96 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:newgame-menu-owner", "historical seed:src/unrecovered/0058d6b0.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:complete mapped native control flow", "source:existing SetupWin/Popup/Buffer/NetDaemon owner declarations; provisional bounded945820 and9B2074 objects, not raw image aliases"], "reason": "Source-owned new-game/menu family preserving complete original identity, auxiliary spans and historical seed findings; existing genuine object lifetimes and typed member owners. Unfinished bodies remain explicit, not implementation coverage."}
@@ -3961,20 +3950,20 @@ do_cleanup:
 // top_menu's string operands, each read from the image's push operand and
 // checked against the literal text in the body; the repeated file names are
 // separate unpooled copies at distinct addresses.
-// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65771 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65775 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65776 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65778 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65779 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65784 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65785 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65787 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65788 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65789 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65790 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65815 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65833 0x0058E360
-// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65834 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F8F4 0x0068F908 $SG65778 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F908 0x0068F916 $SG65782 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F918 0x0068F926 $SG65783 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F928 0x0068F935 $SG65785 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F938 0x0068F945 $SG65786 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F948 0x0068F956 $SG65791 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F958 0x0068F966 $SG65792 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F968 0x0068F975 $SG65794 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F978 0x0068F985 $SG65795 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F988 0x0068F990 $SG65796 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F990 0x0068F998 $SG65797 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F998 0x0068F9A5 $SG65822 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9A8 0x0068F9AE $SG65840 0x0058E360
+// RECOVERY_LITERAL: v1 0x0068F9B0 0x0068F9B9 $SG65841 0x0058E360
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0058E360 0x0058EE34 0x0058EE4C 0x0058E758
 
 // ORIGINAL: 0x0058E360 ?top_menu@@YAHH@Z 0x0058E360-0x0058EE31;0x00660A96-0x00660BD7 BYTE_EXACT
@@ -4588,42 +4577,42 @@ char * __cdecl sub_58f4f0(char *output, int faction_id, int plurality, int gende
         gender = GenderDefault;
     }
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65923 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA70 0x0068FA73 $SG65930 0x0058F4F0
     strcat(buffer, "$<");
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65925 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA74 0x0068FA76 $SG65932 0x0058F4F0
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65928 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA78 0x0068FA7A $SG65935 0x0058F4F0
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65931 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA7C 0x0068FA7E $SG65938 0x0058F4F0
         strcat(buffer, "N");
     }
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65933 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA80 0x0068FA82 $SG65940 0x0058F4F0
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65936 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA84 0x0068FA86 $SG65943 0x0058F4F0
         strcat(buffer, "2");
     }
-// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65937 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA88 0x0068FA8A $SG65944 0x0058F4F0
     strcat(buffer, ":");
     strcat(buffer, Players[faction_id].adj_name_faction);
-// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65938 0x0058F4F0
+// RECOVERY_LITERAL: v1 0x0068FA8C 0x0068FA8E $SG65945 0x0058F4F0
     strcat(buffer, ">");
     parse_string(buffer, parsed);
     return strcat(output, parsed);
 }
 
 
-// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65963 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65958 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65952 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65955 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65949 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65962 0x0058F610
-// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65947 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAAC 0x0068FAAE $SG65970 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA0 0x0068FAA2 $SG65965 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA98 0x0068FA9A $SG65959 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA9C 0x0068FA9E $SG65962 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA94 0x0068FA96 $SG65956 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FAA8 0x0068FAAA $SG65969 0x0058F610
+// RECOVERY_LITERAL: v1 0x0068FA90 0x0068FA93 $SG65954 0x0058F610
 // ORIGINAL: 0x0058F610 ?say_special@@YAXPADPADH@Z 0x0058F610-0x0058F6F6 BYTE_EXACT
 // LEVER: the eight fixed-address bindings are .rdata STRING LITERALS, read
 //         out of the image with image_data.py and spelled as the text, the
@@ -4728,32 +4717,32 @@ void __cdecl say_fac_special(char *output, char *text, int faction_id) {
     int gender = Players[faction_id].noun_gender;
 
     buffer[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65973 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB0 0x0068FAB3 $SG65980 0x0058F700
     strcat(buffer, "$<");
 
     if (gender == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65975 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB4 0x0068FAB6 $SG65982 0x0058F700
         strcat(buffer, "M");
     } else if (gender == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65978 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAB8 0x0068FABA $SG65985 0x0058F700
         strcat(buffer, "F");
     } else if (gender == 2) {
-// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65981 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FABC 0x0068FABE $SG65988 0x0058F700
         strcat(buffer, "N");
     }
 
     if (plurality == 0) {
-// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65983 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC0 0x0068FAC2 $SG65990 0x0058F700
         strcat(buffer, "1");
     } else if (plurality == 1) {
-// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65986 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC4 0x0068FAC6 $SG65993 0x0058F700
         strcat(buffer, "2");
     }
 
-// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65987 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FAC8 0x0068FACA $SG65994 0x0058F700
     strcat(buffer, ":");
     strcat(buffer, text);
-// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65988 0x0058F700
+// RECOVERY_LITERAL: v1 0x0068FACC 0x0068FACE $SG65995 0x0058F700
     strcat(buffer, ">");
 
     parse_string(buffer, parsed);
@@ -4781,7 +4770,7 @@ char *__cdecl get_phrase(int faction_id, int phrase_id) {
         if (ok != 0) {
             parse_says(0, search_key, -1, -1);
             parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG65998 0x0058F810
+// RECOVERY_LITERAL: v1 0x0068FAD0 0x0068FADB $SG66005 0x0058F810
             X_pop("PLAYERFILE", 0);
             return StringTable.get(0);
         }
@@ -4824,7 +4813,7 @@ char *__cdecl get_noun_phrase(int faction_id, int phrase_id) {
         && (text_open(filename, filename) != 0)) {
         parse_says(0, search_key, -1, -1);
         parse_says(1, filename, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG66011 0x0058F8B0
+// RECOVERY_LITERAL: v1 0x0068FADC 0x0068FAE7 $SG66018 0x0058F8B0
         X_pop("PLAYERFILE", 0);
         return StringTable.get(0);
     }

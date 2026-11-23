@@ -18,6 +18,7 @@
 #pragma once
 #include <cstdlib>
 #include <stdint.h>
+#include "general.h"  // free_if_set
 
 class Heap; // allocator borrowed by the list
 
@@ -81,13 +82,9 @@ class PointerList {
           if (allocator_ == 0) {
               for (int i = 0; i < count_; ++i) {
                   current_ = head_->next;
-                  if (head_->payload != 0) {
-                      free(head_->payload);
-                  }
+                  free_if_set(head_->payload);
                   head_->payload = 0;
-                  if (head_ != 0) {
-                      free(head_);
-                  }
+                  free_if_set(head_);
                   // The Mac copy (0x27FF14) stores this zero before the
                   // advance; VC6 drops it as a dead store.
                   head_ = 0;
@@ -229,13 +226,9 @@ void PointerList<T>::remove(int id) {
             }
             current_ = current_->next;
             if (allocator_ == 0) {
-                if (node->payload != 0) {
-                    free(node->payload);
-                }
+                free_if_set(node->payload);
                 node->payload = 0;
-                if (node != 0) {
-                    free(node);
-                }
+                free_if_set(node);
             }
             count_ = count_ - 1;
             break;

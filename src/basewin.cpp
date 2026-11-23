@@ -126,8 +126,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62290 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62291 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62297 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62298 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -969,12 +969,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62761 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62768 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62765 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62772 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1002,12 +1002,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62776 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62783 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62780 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62787 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1018,7 +1018,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62788 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62795 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4750,25 +4750,25 @@ int BaseWin::governor(int settings_only) {
         return 1;
     }
     BaseCurrent->governor &= 0x0F000000u;
-    if (PopupWriteCheckState & 0x1) BaseCurrent->governor |= 0x80000000u;
-    if (PopupWriteCheckState & 0x2) BaseCurrent->governor |= 0x200000u;
-    if (PopupWriteCheckState & 0x4) BaseCurrent->governor |= 0x80u;
-    if (PopupWriteCheckState & 0x8) BaseCurrent->governor |= 0x40u;
-    if (PopupWriteCheckState & 0x10) BaseCurrent->governor |= 0x1u;
-    if (PopupWriteCheckState & 0x20) BaseCurrent->governor |= 0x400000u;
-    if (PopupWriteCheckState & 0x40) BaseCurrent->governor |= 0x200u;
-    if (PopupWriteCheckState & 0x80) BaseCurrent->governor |= 0x400u;
-    if (PopupWriteCheckState & 0x100) BaseCurrent->governor |= 0x800u;
-    if (PopupWriteCheckState & 0x200) BaseCurrent->governor |= 0x1000u;
-    if (PopupWriteCheckState & 0x400) BaseCurrent->governor |= 0x2000u;
-    if (PopupWriteCheckState & 0x800) BaseCurrent->governor |= 0x80000u;
-    if (PopupWriteCheckState & 0x1000) BaseCurrent->governor |= 0x800000u;
-    if (PopupWriteCheckState & 0x2000) BaseCurrent->governor |= 0x100000u;
-    if (PopupWriteCheckState & 0x4000) BaseCurrent->governor |= 0x8000u;
-    if (PopupWriteCheckState & 0x8000) BaseCurrent->governor |= 0x20000u;
-    if (PopupWriteCheckState & 0x10000) BaseCurrent->governor |= 0x10000u;
-    if (PopupWriteCheckState & 0x20000) BaseCurrent->governor |= 0x40000u;
-    if (PopupWriteCheckState & 0x40000) BaseCurrent->governor |= 0x20u;
+    if (popup_get_check_bit(0)) BaseCurrent->governor |= 0x80000000u;
+    if (popup_get_check_bit(1)) BaseCurrent->governor |= 0x200000u;
+    if (popup_get_check_bit(2)) BaseCurrent->governor |= 0x80u;
+    if (popup_get_check_bit(3)) BaseCurrent->governor |= 0x40u;
+    if (popup_get_check_bit(4)) BaseCurrent->governor |= 0x1u;
+    if (popup_get_check_bit(5)) BaseCurrent->governor |= 0x400000u;
+    if (popup_get_check_bit(6)) BaseCurrent->governor |= 0x200u;
+    if (popup_get_check_bit(7)) BaseCurrent->governor |= 0x400u;
+    if (popup_get_check_bit(8)) BaseCurrent->governor |= 0x800u;
+    if (popup_get_check_bit(9)) BaseCurrent->governor |= 0x1000u;
+    if (popup_get_check_bit(10)) BaseCurrent->governor |= 0x2000u;
+    if (popup_get_check_bit(11)) BaseCurrent->governor |= 0x80000u;
+    if (popup_get_check_bit(12)) BaseCurrent->governor |= 0x800000u;
+    if (popup_get_check_bit(13)) BaseCurrent->governor |= 0x100000u;
+    if (popup_get_check_bit(14)) BaseCurrent->governor |= 0x8000u;
+    if (popup_get_check_bit(15)) BaseCurrent->governor |= 0x20000u;
+    if (popup_get_check_bit(16)) BaseCurrent->governor |= 0x10000u;
+    if (popup_get_check_bit(17)) BaseCurrent->governor |= 0x40000u;
+    if (popup_get_check_bit(18)) BaseCurrent->governor |= 0x20u;
     PlayersData[faction].base_governor_adv = BaseCurrent->governor;
     if (!settings_only) {
         gov_activate();
@@ -4863,7 +4863,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64332 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64339 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

@@ -108,15 +108,13 @@ void Sprite::close() {
                   * static_cast<uint32_t>(iSpriteWidth_));
         // A SECOND TEST OF THE SAME POINTER, which the image really does: it
         // re-tests `[esi+4]` at 0x005E3845 before the free, even though the
-        // outer condition already proved it non-zero, and the `je` target is
-        // the zero-store - so that store sits OUTSIDE the inner guard.
-        if (pcBits_ != 0) {
-            free(pcBits_);
-        }
+        // outer condition already proved it non-zero: general.h's
+        // free_if_set, whose `je` target is the zero-store.
+        free_if_set(pcBits_);
         pcBits_ = 0;
     }
     if (ppszFileName_ != 0) {
-        free(ppszFileName_);
+        free_if_set(ppszFileName_);
         ppszFileName_ = 0;
     }
     // The type byte at 0x08 is deliberately preserved. One chained statement
@@ -338,7 +336,7 @@ int Sprite::extract(Buffer *buffer, int transparent, int left, int top,
             pcBits_ = static_cast<unsigned char *>(mem_get(iSpriteWidth_ * iSpriteHeight_));
             if (pcBits_ == 0) {
                 if (ppszFileName_ != 0) {
-                    free(ppszFileName_);
+                    free_if_set(ppszFileName_);
                     ppszFileName_ = 0;
                 }
                 iSpriteWidth2_ = 0;
@@ -7694,13 +7692,11 @@ int Sprite::copy(Sprite *destination) {
             static_cast<uint32_t>(SpriteMemoryUsed)
             - static_cast<uint32_t>(destination->iSpriteHeight_)
                   * static_cast<uint32_t>(destination->iSpriteWidth_));
-        if (destination->pcBits_ != 0) {
-            free(destination->pcBits_);
-        }
+        free_if_set(destination->pcBits_);
         destination->pcBits_ = 0;
     }
     if (destination->ppszFileName_ != 0) {
-        free(destination->ppszFileName_);
+        free_if_set(destination->ppszFileName_);
         destination->ppszFileName_ = 0;
     }
     destination->iSpriteWidth2_ = 0;
@@ -7877,7 +7873,7 @@ int SpriteList::fill_entry(SpriteStruct *payload) {
 void SpriteList::kill_entry(SpriteStruct *payload) {
     if (allocator_ == 0) {
         if (payload->label_ != 0) {
-            free(payload->label_);
+            free_if_set(payload->label_);
         }
     }
 }
@@ -7918,13 +7914,11 @@ int Sprite::init(char *filename, int width, int height) {
             static_cast<uint32_t>(SpriteMemoryUsed)
             - static_cast<uint32_t>(iSpriteHeight_)
                   * static_cast<uint32_t>(iSpriteWidth_));
-        if (pcBits_ != 0) {
-            free(pcBits_);
-        }
+        free_if_set(pcBits_);
         pcBits_ = 0;
     }
     if (ppszFileName_ != 0) {
-        free(ppszFileName_);
+        free_if_set(ppszFileName_);
         ppszFileName_ = 0;
     }
     iSpriteWidth2_ = 0;

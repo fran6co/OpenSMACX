@@ -139,7 +139,7 @@ void EditGroup::close() {
             limits_[index] = 10;
         }
         if (text_buffers_[index] != nullptr) {
-            free(text_buffers_[index]);
+            free_if_set(text_buffers_[index]);
             text_buffers_[index] = nullptr;
         }
     }
@@ -247,7 +247,7 @@ int EditGroup::edit(char *label_text, char *initial_text, int limit_value) {
     }
     if (initial_text != 0) {
         if (text_buffers_[index] != 0) {
-            free(text_buffers_[index]);
+            free_if_set(text_buffers_[index]);
         }
         text_buffers_[index] =
             static_cast<char *>(mem_get(strlen(initial_text) + 1));
@@ -363,7 +363,7 @@ int EditGroup::set_default(char *default_text, int index) {
         return 0;
     }
     if (text_buffers_[index] != 0) {
-        free(text_buffers_[index]);
+        free_if_set(text_buffers_[index]);
     }
     text_buffers_[index] =
         static_cast<char *>(mem_get(strlen(default_text) + 1));

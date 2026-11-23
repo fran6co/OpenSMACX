@@ -3134,8 +3134,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64036 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64044 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64043 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64051 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3285,9 +3285,8 @@ void Console::assemble() { // 0x004D95F0
     clear_group();
     uint32_t active_filters = 0;
     for (int selected_filter = 0; selected_filter < 12; ++selected_filter) {
-        const uint32_t bit = 1u << selected_filter;
-        if (PopupWriteCheckState & (1 << selected_filter)) {
-            active_filters |= bit;
+        if (popup_get_check_bit(selected_filter)) {
+            active_filters |= 1u << selected_filter;
         }
     }
 
@@ -3384,10 +3383,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64167 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64169 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64172 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64174 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64173 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64175 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64178 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64180 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -3430,13 +3429,6 @@ static inline void popup_faction_items(Popup &popup, int first_faction) {
     for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         popup.dialogs().item(Players[faction].noun_faction, faction);
-    }
-}
-
-// Copies one accepted check-state bit back into a rules/state word.
-static inline void popup_accept(unsigned int accepted, unsigned int bit, uint32_t &field, uint32_t flag) {
-    if (accepted & bit) {
-        field |= flag;
     }
 }
 
@@ -4424,24 +4416,24 @@ void Console::editor_personality() {
 
     PlayersData[faction].flags &= ~0x03C00000u;
     PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x20u;
-    const char low = static_cast<char>(PopupWriteCheckState);
-    PlayersData[faction].ai_growth = (low & 1) != 0;
-    PlayersData[faction].ai_tech = ((low & 2) >> 1) != 0;
-    PlayersData[faction].ai_wealth = ((low & 4) >> 2) != 0;
-    PlayersData[faction].ai_power = ((low & 8) >> 3) != 0;
-    const unsigned int accepted = PopupWriteCheckState;
-    if ((accepted & 0x10u) && !(accepted & 0x20u)) {
+    // The image's `movsx; and; shr; test; setne` per store is still open
+    // (MATCHING_GUIDE readback idiom); the Mac's double conversion is this.
+    PlayersData[faction].ai_growth = popup_get_check_bit(0) != 0;
+    PlayersData[faction].ai_tech = popup_get_check_bit(1) != 0;
+    PlayersData[faction].ai_wealth = popup_get_check_bit(2) != 0;
+    PlayersData[faction].ai_power = popup_get_check_bit(3) != 0;
+    if (popup_get_check_bit(4) && !popup_get_check_bit(5)) {
         PlayersData[faction].ai_fight = 1;
-    } else if ((accepted & 0x20u) && !(accepted & 0x10u)) {
+    } else if (popup_get_check_bit(5) && !popup_get_check_bit(4)) {
         PlayersData[faction].ai_fight = -1;
     } else {
         PlayersData[faction].ai_fight = 0;
     }
-    if (accepted & 0x40u) PlayersData[faction].flags |= 0x00800000u;
-    if (accepted & 0x80u) PlayersData[faction].flags |= 0x00400000u;
-    if (accepted & 0x100u) PlayersData[faction].flags |= 0x01000000u;
-    if (accepted & 0x200u) PlayersData[faction].flags |= 0x02000000u;
-    if (accepted & 0x400u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20u;
+    if (popup_get_check_bit(6)) PlayersData[faction].flags |= 0x00800000u;
+    if (popup_get_check_bit(7)) PlayersData[faction].flags |= 0x00400000u;
+    if (popup_get_check_bit(8)) PlayersData[faction].flags |= 0x01000000u;
+    if (popup_get_check_bit(9)) PlayersData[faction].flags |= 0x02000000u;
+    if (popup_get_check_bit(10)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4482,22 +4474,21 @@ void Console::editor_strategy() {
     if (result < 0) {
         return;
     }
-    const unsigned int accepted = PopupWriteCheckState;
     PlayersData[faction].flags &= ~0xFC200000u;
     PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x5Fu;
-    if (accepted & 1u) PlayersData[faction].flags |= 0x04000000u;
-    if (accepted & 2u) PlayersData[faction].flags |= 0x08000000u;
-    if (accepted & 4u) PlayersData[faction].flags |= 0x10000000u;
-    if (accepted & 8u) PlayersData[faction].flags |= 0x80000000u;
-    if (accepted & 0x10u) PlayersData[faction].flags |= 0x40000000u;
-    if (accepted & 0x20u) PlayersData[faction].flags |= 0x20000000u;
-    if (accepted & 0x40u) PlayersData[faction].flags |= 0x00200000u;
-    if (accepted & 0x80u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1u;
-    if (accepted & 0x100u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2u;
-    if (accepted & 0x200u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4u;
-    if (accepted & 0x400u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8u;
-    if (accepted & 0x800u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10u;
-    if (accepted & 0x1000u) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40u;
+    if (popup_get_check_bit(0)) PlayersData[faction].flags |= 0x04000000u;
+    if (popup_get_check_bit(1)) PlayersData[faction].flags |= 0x08000000u;
+    if (popup_get_check_bit(2)) PlayersData[faction].flags |= 0x10000000u;
+    if (popup_get_check_bit(3)) PlayersData[faction].flags |= 0x80000000u;
+    if (popup_get_check_bit(4)) PlayersData[faction].flags |= 0x40000000u;
+    if (popup_get_check_bit(5)) PlayersData[faction].flags |= 0x20000000u;
+    if (popup_get_check_bit(6)) PlayersData[faction].flags |= 0x00200000u;
+    if (popup_get_check_bit(7)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1u;
+    if (popup_get_check_bit(8)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2u;
+    if (popup_get_check_bit(9)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4u;
+    if (popup_get_check_bit(10)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8u;
+    if (popup_get_check_bit(11)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10u;
+    if (popup_get_check_bit(12)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4541,25 +4532,24 @@ void Console::editor_rules() {
         AlphaIniPrefs.rules = GameDataStateStorage.fields_.game_rules_;
         AlphaIniPrefs.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000u;
     }
-    const unsigned int accepted = PopupWriteCheckState;
-    if (accepted & 0x1u) GameDataStateStorage.fields_.game_rules_ |= 0x800u;
-    if (accepted & 0x2u) GameDataStateStorage.fields_.game_rules_ |= 0x2u;
-    if (accepted & 0x4u) GameDataStateStorage.fields_.game_rules_ |= 0x8u;
-    if (accepted & 0x8u) GameDataStateStorage.fields_.game_rules_ |= 0x4u;
-    if (accepted & 0x10u) GameDataStateStorage.fields_.game_rules_ |= 0x1000u;
-    if (accepted & 0x20u) GameDataStateStorage.fields_.game_rules_ |= 0x1u;
-    if (accepted & 0x40u) GameDataStateStorage.fields_.game_rules_ |= 0x10u;
-    if (accepted & 0x80u) GameDataStateStorage.fields_.game_rules_ |= 0x20u;
-    if (accepted & 0x100u) GameDataStateStorage.fields_.game_rules_ |= 0x4000u;
-    if (accepted & 0x200u) GameDataStateStorage.fields_.game_rules_ |= 0x200u;
-    if (accepted & 0x400u) GameDataStateStorage.fields_.game_rules_ |= 0x40u;
-    if (!(accepted & 0x800u)) GameDataStateStorage.fields_.game_rules_ |= 0x100u;
-    if (accepted & 0x1000u) GameDataStateStorage.fields_.game_rules_ |= 0x2000u;
-    if (accepted & 0x2000u) GameDataStateStorage.fields_.game_rules_ |= 0x8000u;
-    if (accepted & 0x4000u) GameDataStateStorage.fields_.game_rules_ |= 0x80u;
-    if (accepted & 0x8000u) GameDataStateStorage.fields_.game_rules_ |= 0x400u;
-    if (accepted & 0x10000u) GameDataStateStorage.fields_.game_state_ |= 0x00800000u;
-    if (accepted & 0x20000u) GameDataStateStorage.fields_.game_state_ |= 0x01000000u;
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x800u;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x2u;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x8u;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x4u;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x1000u;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x1u;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x10u;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x20u;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x4000u;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_rules_ |= 0x200u;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_rules_ |= 0x40u;
+    if (!popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x100u;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x2000u;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.game_rules_ |= 0x8000u;
+    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.game_rules_ |= 0x80u;
+    if (popup_get_check_bit(15)) GameDataStateStorage.fields_.game_rules_ |= 0x400u;
+    if (popup_get_check_bit(16)) GameDataStateStorage.fields_.game_state_ |= 0x00800000u;
+    if (popup_get_check_bit(17)) GameDataStateStorage.fields_.game_state_ |= 0x01000000u;
     AlphaIniPrefs.rules = GameDataStateStorage.fields_.game_rules_;
     AlphaIniPrefs.semaphore = GameDataStateStorage.fields_.game_state_ & 0x01800000u;
     prefs_save(0);
@@ -4593,21 +4583,21 @@ void Console::editor_scen_rules() {
 
     GameDataStateStorage.fields_.game_rules_ &= 0x7808FFFFu;
     GameDataStateStorage.fields_.net_turn_flags_ &= 0xFFFFFFF0u;
-    popup_accept(PopupWriteCheckState, 0x0001u, GameDataStateStorage.fields_.game_rules_, 0x00200000u);
-    popup_accept(PopupWriteCheckState, 0x0002u, GameDataStateStorage.fields_.game_rules_, 0x00400000u);
-    popup_accept(PopupWriteCheckState, 0x0004u, GameDataStateStorage.fields_.game_rules_, 0x00800000u);
-    popup_accept(PopupWriteCheckState, 0x0008u, GameDataStateStorage.fields_.game_rules_, 0x04000000u);
-    popup_accept(PopupWriteCheckState, 0x0010u, GameDataStateStorage.fields_.game_rules_, 0x02000000u);
-    popup_accept(PopupWriteCheckState, 0x0020u, GameDataStateStorage.fields_.game_rules_, 0x80000000u);
-    popup_accept(PopupWriteCheckState, 0x0040u, GameDataStateStorage.fields_.game_rules_, 0x00040000u);
-    popup_accept(PopupWriteCheckState, 0x0080u, GameDataStateStorage.fields_.game_rules_, 0x00020000u);
-    popup_accept(PopupWriteCheckState, 0x0100u, GameDataStateStorage.fields_.game_rules_, 0x00010000u);
-    popup_accept(PopupWriteCheckState, 0x0200u, GameDataStateStorage.fields_.net_turn_flags_, 1u);
-    popup_accept(PopupWriteCheckState, 0x0400u, GameDataStateStorage.fields_.net_turn_flags_, 2u);
-    popup_accept(PopupWriteCheckState, 0x0800u, GameDataStateStorage.fields_.game_rules_, 0x01000000u);
-    popup_accept(PopupWriteCheckState, 0x1000u, GameDataStateStorage.fields_.game_rules_, 0x00100000u);
-    popup_accept(PopupWriteCheckState, 0x2000u, GameDataStateStorage.fields_.net_turn_flags_, 4u);
-    popup_accept(PopupWriteCheckState, 0x4000u, GameDataStateStorage.fields_.net_turn_flags_, 8u);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x00200000u;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x00400000u;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_rules_ |= 0x00800000u;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x04000000u;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x02000000u;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_rules_ |= 0x80000000u;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_rules_ |= 0x00040000u;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_rules_ |= 0x00020000u;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_rules_ |= 0x00010000u;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.net_turn_flags_ |= 1u;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.net_turn_flags_ |= 2u;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x01000000u;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_rules_ |= 0x00100000u;
+    if (popup_get_check_bit(13)) GameDataStateStorage.fields_.net_turn_flags_ |= 4u;
+    if (popup_get_check_bit(14)) GameDataStateStorage.fields_.net_turn_flags_ |= 8u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4636,19 +4626,19 @@ void Console::editor_scen_victory() {
 
     GameDataStateStorage.fields_.game_rules_ &= 0x87F7FFFFu;
     GameDataStateStorage.fields_.game_state_ &= 0x19F37FFFu;
-    popup_accept(PopupWriteCheckState, 0x001u, GameDataStateStorage.fields_.game_rules_, 0x08000000u);
-    popup_accept(PopupWriteCheckState, 0x002u, GameDataStateStorage.fields_.game_rules_, 0x10000000u);
-    popup_accept(PopupWriteCheckState, 0x004u, GameDataStateStorage.fields_.game_state_, 0x00040000u);
-    popup_accept(PopupWriteCheckState, 0x008u, GameDataStateStorage.fields_.game_rules_, 0x40000000u);
-    popup_accept(PopupWriteCheckState, 0x010u, GameDataStateStorage.fields_.game_rules_, 0x20000000u);
-    popup_accept(PopupWriteCheckState, 0x020u, GameDataStateStorage.fields_.game_state_, 0x02000000u);
-    popup_accept(PopupWriteCheckState, 0x040u, GameDataStateStorage.fields_.game_state_, 0x04000000u);
-    popup_accept(PopupWriteCheckState, 0x080u, GameDataStateStorage.fields_.game_state_, 0x00008000u);
-    popup_accept(PopupWriteCheckState, 0x100u, GameDataStateStorage.fields_.game_state_, 0x80000000u);
-    popup_accept(PopupWriteCheckState, 0x200u, GameDataStateStorage.fields_.game_state_, 0x20000000u);
-    popup_accept(PopupWriteCheckState, 0x400u, GameDataStateStorage.fields_.game_state_, 0x40000000u);
-    popup_accept(PopupWriteCheckState, 0x800u, GameDataStateStorage.fields_.game_rules_, 0x00080000u);
-    popup_accept(PopupWriteCheckState, 0x1000u, GameDataStateStorage.fields_.game_state_, 0x00080000u);
+    if (popup_get_check_bit(0)) GameDataStateStorage.fields_.game_rules_ |= 0x08000000u;
+    if (popup_get_check_bit(1)) GameDataStateStorage.fields_.game_rules_ |= 0x10000000u;
+    if (popup_get_check_bit(2)) GameDataStateStorage.fields_.game_state_ |= 0x00040000u;
+    if (popup_get_check_bit(3)) GameDataStateStorage.fields_.game_rules_ |= 0x40000000u;
+    if (popup_get_check_bit(4)) GameDataStateStorage.fields_.game_rules_ |= 0x20000000u;
+    if (popup_get_check_bit(5)) GameDataStateStorage.fields_.game_state_ |= 0x02000000u;
+    if (popup_get_check_bit(6)) GameDataStateStorage.fields_.game_state_ |= 0x04000000u;
+    if (popup_get_check_bit(7)) GameDataStateStorage.fields_.game_state_ |= 0x00008000u;
+    if (popup_get_check_bit(8)) GameDataStateStorage.fields_.game_state_ |= 0x80000000u;
+    if (popup_get_check_bit(9)) GameDataStateStorage.fields_.game_state_ |= 0x20000000u;
+    if (popup_get_check_bit(10)) GameDataStateStorage.fields_.game_state_ |= 0x40000000u;
+    if (popup_get_check_bit(11)) GameDataStateStorage.fields_.game_rules_ |= 0x00080000u;
+    if (popup_get_check_bit(12)) GameDataStateStorage.fields_.game_state_ |= 0x00080000u;
 
     if (GameDataStateStorage.fields_.game_state_ & 0x04000000u) {
         popup.start(PopupStartCaption, "FACOBJ", -1, nullptr, 0);
@@ -4887,7 +4877,10 @@ static inline void editor_veh_set_faction(int vehicle_id, int faction) {
 // the ~Popup return sites have the image's depths 1,2,2,2,5,5,5,7,11,7,13
 // (without them the early cancel teardowns expand ~Scroll: 5 states where the
 // image has 2). Found by a probe hill-climb scored on the image diff; the
-// original's spend before the EDITVEH confirmation is not identified.
+// original's spend before the EDITVEH confirmation is not identified. The
+// readback's seven popup_get_check_bit expansions (Mac twin) replaced one of
+// the two probes after it (same bytes; without the getter, dropping it
+// costs 70 rows).
 static inline int editor_edit_veh_budget_probe4(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
@@ -4937,15 +4930,14 @@ void Console::editor_edit_veh(int vehicle_id) {
 
     Vehs[vehicle_id].flags &= 0xF81F;
     editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
-    editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
     Vehs[vehicle_id].state &= ~VSTATE_MONOLITH_UPGRADED;
-    if (PopupWriteCheckState & 0x01) Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
-    if (PopupWriteCheckState & 0x02) Vehs[vehicle_id].flags |= 0x0080;
-    if (PopupWriteCheckState & 0x04) Vehs[vehicle_id].flags |= 0x0100;
-    if (PopupWriteCheckState & 0x08) Vehs[vehicle_id].flags |= 0x0200;
-    if (PopupWriteCheckState & 0x10) Vehs[vehicle_id].flags |= VFLAG_LURKER;
-    if (PopupWriteCheckState & 0x20) Vehs[vehicle_id].flags |= VFLAG_INVISIBLE;
-    if (PopupWriteCheckState & 0x40) Vehs[vehicle_id].state |= VSTATE_MONOLITH_UPGRADED;
+    if (popup_get_check_bit(0)) Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
+    if (popup_get_check_bit(1)) Vehs[vehicle_id].flags |= 0x0080;
+    if (popup_get_check_bit(2)) Vehs[vehicle_id].flags |= 0x0100;
+    if (popup_get_check_bit(3)) Vehs[vehicle_id].flags |= 0x0200;
+    if (popup_get_check_bit(4)) Vehs[vehicle_id].flags |= VFLAG_LURKER;
+    if (popup_get_check_bit(5)) Vehs[vehicle_id].flags |= VFLAG_INVISIBLE;
+    if (popup_get_check_bit(6)) Vehs[vehicle_id].state |= VSTATE_MONOLITH_UPGRADED;
     if (Vehs[vehicle_id].flags & VFLAG_INVISIBLE) {
         owner_set(Vehs[vehicle_id].x, Vehs[vehicle_id].y, -1);
     }

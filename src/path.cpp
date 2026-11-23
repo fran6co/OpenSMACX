@@ -91,15 +91,9 @@ void Path::init() {
  Status: Complete
 */
 void Path::shutdown() {
-    if (map_table_) {
-        free(map_table_);
-    }
-    if (x_table_) {
-        free(x_table_);
-    }
-    if (y_table_) {
-        free(y_table_);
-    }
+    free_if_set(map_table_);
+    free_if_set(x_table_);
+    free_if_set(y_table_);
     // IMAGE ORDER: y_table_ is nulled before x_table_.
     map_table_ = nullptr;
     y_table_ = nullptr;

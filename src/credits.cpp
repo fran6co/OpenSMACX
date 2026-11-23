@@ -66,7 +66,7 @@ Credits::Credits() {
 void Credits::unload() {
   for (int i = 0; i < 512; ++i) {
     if (lines_[i] != 0) {
-      free(lines_[i]);
+      free_if_set(lines_[i]);
       lines_[i] = 0;
     }
   }
@@ -124,7 +124,7 @@ void Credits::close() {
 // The roll owns its outer window, a child drawing surface, font, timer and
 // line storage. The retained seed's virtual slots 1/57/90 are Win::show,
 // Win::set_modal and FlatButton::close on these real subobjects.
-// ORIGINAL: 0x004289F0 ?exec@Credits@@QAEXXZ 0x004289F0-0x00428BF2 FILE
+// ORIGINAL: 0x004289F0 ?exec@Credits@@QAEXXZ 0x004289F0-0x00428BF2 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["retired seed git:2911e1d2:src/recovered/units/004289f0.cpp records the 514-byte call order", "Win virtual slots 1 and 57 are show and set_modal; Credits::close owns the same Time/GraphicWin/FlatButton teardown"], "reason": "Run the credits lifecycle through real C++ owners instead of an empty link placeholder and hand-built vtable calls."}
 void Credits::exec() {
   close();

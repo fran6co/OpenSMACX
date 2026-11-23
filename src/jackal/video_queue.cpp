@@ -16,12 +16,10 @@ void VideoFrameQueue::set_limit(int limit) {
     while (head_ != 0) {
         VideoFrameNode *const next = head_->next;
         if (head_->bytes != 0) {
-            free(head_->bytes);
+            free_if_set(head_->bytes);
             head_->bytes = 0;
         }
-        if (head_ != 0) {
-            free(head_);
-        }
+        free_if_set(head_);
         head_ = next;
     }
     tail_ = 0;
@@ -35,14 +33,12 @@ void VideoFrameQueue::clear() {
     while (head_ != 0) {
         VideoFrameNode *const next = head_->next;
         if (head_->bytes != 0) {
-            free(head_->bytes);
+            free_if_set(head_->bytes);
             head_->bytes = 0;
         }
-        // Native reloads head_ after freeing bytes and keeps its redundant
-        // null test instead of freeing the cached node pointer directly.
-        if (head_ != 0) {
-            free(head_);
-        }
+        // Native reloads head_ after freeing bytes; the redundant null test
+        // is free_if_set's own (general.h).
+        free_if_set(head_);
         head_ = next;
     }
     tail_ = 0;
@@ -133,11 +129,11 @@ void VideoFrameQueue::discard_head() {
     if (head_ != 0) {
         VideoFrameNode *const node = head_;
         if (node->bytes != 0) {
-            free(node->bytes);
+            free_if_set(node->bytes);
             node->bytes = 0;
         }
         head_ = head_->next;
-        if (node != 0) free(node);
+        free_if_set(node);
         --count_;
     }
 }

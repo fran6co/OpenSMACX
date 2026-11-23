@@ -50,7 +50,7 @@ Status: Complete
 // callers permits that split without exposing the body in every owner TU.
 void Spot::shutdown() {
     if (spots_) {
-        free(spots_);
+        free_if_set(spots_);
         spots_ = nullptr;
     }
     clear();

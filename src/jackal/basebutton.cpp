@@ -177,7 +177,7 @@ void BaseButton::close() {
     field_AA0_ = DialogDefaults[4];
 
     if (name_ != nullptr) {
-        free(name_);
+        free_if_set(name_);
         name_ = nullptr;
     }
     // THE RESIDUE IS THE IMAGE'S, NOT OURS. EAX at 0x00607179 holds whatever
@@ -186,7 +186,7 @@ void BaseButton::close() {
     // cost exactly one instruction (`xor eax,eax`) at the close of the body,
     // which is why this is void now.
     if (bubble_text_ != nullptr) {
-        free(bubble_text_);
+        free_if_set(bubble_text_);
         bubble_text_ = nullptr;
     }
     group_ = nullptr;
@@ -520,7 +520,7 @@ Status: Complete. Historical note: an earlier DLL/CRT migration recorded a
 */
 int BaseButton::set_name(LPCSTR input) {
     if (name_) {
-        free(name_);
+        free_if_set(name_);
         name_ = 0;
     }
     size_t len = 0;
@@ -563,7 +563,7 @@ Status: Complete. Historical note: an earlier DLL/CRT migration recorded a
 */
 int BaseButton::set_bubble_text(LPCSTR input) {
     if (bubble_text_) {
-        free(bubble_text_);
+        free_if_set(bubble_text_);
         bubble_text_ = 0;
     }
     if (input) {

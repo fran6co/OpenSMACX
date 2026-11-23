@@ -137,7 +137,7 @@ Heap::~Heap() {
     // as after it, and the store order is err_flags_, current_, base_,
     // free_size_, base_size_ - not declaration order.
     if (base_) {
-        free(base_);
+        free_if_set(base_);
         base_ = nullptr;
     }
     err_flags_ = 0;
@@ -154,7 +154,7 @@ Heap::~Heap() {
 // RECOVERY_SHARED: v1 0x005D45B0 0x005D45DA ?shutdown@Heap@@QAEXXZ 0x005FDF60
 void Heap::shutdown() {
     if (base_) {
-        free(base_);
+        free_if_set(base_);
         base_ = nullptr;
     }
     err_flags_ = 0;
@@ -210,7 +210,7 @@ BOOL Heap::init(int req_size) {
     // skips ALL FIVE stores, not just the free() call, when base_ is
     // already null.
     if (base_) {
-        free(base_);
+        free_if_set(base_);
         err_flags_ = 0;
         current_ = nullptr;
         base_ = nullptr;

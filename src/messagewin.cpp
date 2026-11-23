@@ -63,8 +63,6 @@ Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 
 // The 0x009393D0 message counter is ConsoleGlobal.message_count_; its
 // historical object identity is retained beside ConsoleGlobal in console.cpp.
-// RECOVERY_OBJECT: v2 0x007F9F54 0x007F9F58 ?MessageWinMenuBusy@@3HA 0x004718C0
-int MessageWinMenuBusy;  // 0x007F9F54; initial storage passed both trials.
 // The two text colours (0x0068A5A4, 0x0068A5B0) are elements of
 // icons.cpp's IfaceColorTable; their identities moved there.
 
@@ -75,8 +73,13 @@ int MessageWinMenuBusy;  // 0x007F9F54; initial storage passed both trials.
 // ORIGINAL: 0x004718C0 ?on_selected@MessageWin@@QAEXHH@Z 0x004718C0-0x00471D36;0x00655F60-0x00655F75
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004718c0.cpp", "image:0x004718C0"], "reason": "The archived selection handler owns the three-action PullDown, map/base navigation and embedded ListBox row removal."}
 void MessageWin::on_selected(int code, int) {
+    // Function-local busy flag: the Mac twin guards and zero-initialises a
+    // local static before the PullDown; the image's 0x007F9F54 is .bss
+    // referenced only from this function (0x4718F0, 0x471A22, 0x471D0F).
+// RECOVERY_OBJECT: v2 0x007F9F54 0x007F9F58 _?menu_busy@?1??on_selected@MessageWin@@QAEXHH@Z@4HA 0x004718C0
+    static int menu_busy = 0;
     PullDown menu;
-    if (MessageWinMenuBusy) {
+    if (menu_busy) {
         return;
     }
 
@@ -94,7 +97,7 @@ void MessageWin::on_selected(int code, int) {
     const int remove = action & 2;
 
     if (navigate) {
-        MessageWinMenuBusy = 1;
+        menu_busy = 1;
         if (code & 0x40000000) {
             const unsigned int base_id = code & 0xBFFFFFFF;
             if (static_cast<int>(base_id) >= 0 &&
@@ -135,7 +138,7 @@ void MessageWin::on_selected(int code, int) {
         }
     }
     listBox_.set_selected_pos(-1, 1);
-    MessageWinMenuBusy = 0;
+    menu_busy = 0;
 }
 
 // 0x00471530. The archived scaffold walks ListBox's virtual Dialog base

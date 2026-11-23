@@ -106,6 +106,16 @@ void __cdecl purge_spaces(LPSTR input);
 void __cdecl kill_lf(LPSTR str);
 void __cdecl add_lf(LPSTR str);
 LPVOID __cdecl mem_get(int size);
+// The release half of mem_get: a null-testing free, inline in every build.
+// The Mac build (CodeWarrior) shows it at each owned-pointer release: the
+// idiom `if (p) { free_if_set(p); p = 0; }` tests the pointer twice
+// (`cmplwi; beq; beq`: ~PullDown, Win::set_caption, Net::close, BasePop,
+// MapWin ...), and under a compound guard the inner test survives in both
+// builds (Net::join_session, Sprite::close). The name is not witnessed: no
+// out-of-line copy exists in either image.
+inline void free_if_set(void *memory) {
+    if (memory != 0) free(memory);
+}
 FILE *__cdecl env_open(LPCSTR source, LPCSTR mode);
 int __cdecl parse_num(int id, int value);
 int __cdecl parse_say(int id, LPSTR input, int gender, int pluralality);

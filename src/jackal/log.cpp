@@ -138,7 +138,7 @@ Log::Log(LPCSTR input) {
 */
 Log::~Log() {
     if (log_file_) {
-        free(log_file_);
+        free_if_set(log_file_);
         log_file_ = nullptr;
     }
 }
@@ -191,10 +191,10 @@ Log Logging(LogDefaultFilename);  // 0x009BBFF8
 
 // The five named arrays above preserve distinct filename/write/reset/append/
 // hex-append storage targets; the four format literals below remain separate.
-// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG37887 0x006260F0
-// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG37888 0x006260F0
-// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG37901 0x00626190
-// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG37902 0x00626190
+// RECOVERY_LITERAL: v1 0x0069738C 0x0069739C $SG37891 0x006260F0
+// RECOVERY_LITERAL: v1 0x0069739C 0x006973A9 $SG37892 0x006260F0
+// RECOVERY_LITERAL: v1 0x006973B0 0x006973C6 $SG37905 0x00626190
+// RECOVERY_LITERAL: v1 0x006973C8 0x006973DB $SG37906 0x00626190
 
 /*
 Purpose: Reset the log file.

@@ -1363,7 +1363,7 @@ inline int __cdecl BasePop::set_def_ok_text(LPSTR text) {
         return 3;
     }
     if (BasePopDefaultOkText != nullptr) {
-        free(BasePopDefaultOkText);
+        free_if_set(BasePopDefaultOkText);
         BasePopDefaultOkText = nullptr;
     }
     BasePopDefaultOkText = static_cast<char *>(mem_get(strlen(text) + 1));
@@ -1396,7 +1396,7 @@ inline int __cdecl BasePop::set_def_cancel_text(LPSTR text) {
         return 3;
     }
     if (BasePopDefaultCancelText != nullptr) {
-        free(BasePopDefaultCancelText);
+        free_if_set(BasePopDefaultCancelText);
         BasePopDefaultCancelText = nullptr;
     }
     BasePopDefaultCancelText = static_cast<char *>(mem_get(strlen(text) + 1));
@@ -2149,11 +2149,11 @@ void BasePop::close() {
     text_block_[1] = BasePopDefaultBlock2F7C;
 
     if (ok_text_ != 0) {
-        free(ok_text_);
+        free_if_set(ok_text_);
         ok_text_ = 0;
     }
     if (cancel_text_ != 0) {
-        free(cancel_text_);
+        free_if_set(cancel_text_);
         cancel_text_ = 0;
     }
 
@@ -2188,7 +2188,7 @@ void BasePop::close() {
     value_ = -1;
 
     if (owned_text_ != 0) {
-        free(owned_text_);
+        free_if_set(owned_text_);
         owned_text_ = 0;
     }
     field_21C8_ = 0;
@@ -2532,11 +2532,11 @@ void __cdecl BasePop::close_class() {
     BasePopDefaultButtonFonts[0] = 0;
 
     if (ok_text != 0) {
-        free(ok_text);
+        free_if_set(ok_text);
         BasePopDefaultOkText = 0;
     }
     if (BasePopDefaultCancelText != 0) {
-        free(BasePopDefaultCancelText);
+        free_if_set(BasePopDefaultCancelText);
         BasePopDefaultCancelText = 0;
     }
     if (PopupInstanceSlotA != 0) {
@@ -2873,7 +2873,7 @@ int BasePop::UNK1(char *text) {
         return 3;
     }
     if (owned_text_ != 0) {
-        free(owned_text_);
+        free_if_set(owned_text_);
         owned_text_ = 0;
     }
     owned_text_ = static_cast<char *>(mem_get(strlen(text) + 1));
@@ -2905,7 +2905,7 @@ int BasePop::set_ok_text(char *text) {
         return 3;
     }
     if (ok_text_ != 0) {
-        free(ok_text_);
+        free_if_set(ok_text_);
         ok_text_ = 0;
     }
     ok_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));
@@ -2933,7 +2933,7 @@ int BasePop::set_cancel_text(char *text) {
         return 3;
     }
     if (cancel_text_ != 0) {
-        free(cancel_text_);
+        free_if_set(cancel_text_);
         cancel_text_ = 0;
     }
     cancel_text_ = static_cast<LPSTR>(mem_get(strlen(text) + 1));

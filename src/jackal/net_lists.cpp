@@ -75,7 +75,7 @@ int ServiceList::fill_entry(ServiceStruct *payload) {
 // symbol    ?kill_entry@ServiceList@@UAEXPAUServiceStruct@@@Z
 void ServiceList::kill_entry(ServiceStruct *payload) {
     if (allocator_ == 0 && payload->name_ != 0) {
-        free(payload->name_);
+        free_if_set(payload->name_);
         payload->name_ = 0;
     }
 }
@@ -126,11 +126,11 @@ int SessionList::fill_entry(SessionStruct *payload) {
 void SessionList::kill_entry(SessionStruct *payload) {
     if (allocator_ == 0) {
         if (payload->session_name_ != 0) {
-            free(payload->session_name_);
+            free_if_set(payload->session_name_);
             payload->session_name_ = 0;
         }
         if (payload->password_ != 0) {
-            free(payload->password_);
+            free_if_set(payload->password_);
             payload->password_ = 0;
         }
     }
@@ -282,7 +282,7 @@ int PlayerList::fill_entry(PlayerStruct *payload) {
 void PlayerList::kill_entry(PlayerStruct *payload) {
     if (allocator_ == 0) {
         if (payload->text != 0) {
-            free(payload->text);
+            free_if_set(payload->text);
             payload->text = 0;
         }
     }

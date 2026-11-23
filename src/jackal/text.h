@@ -195,11 +195,11 @@ inline void __cdecl text_shutdown_source(Text *text) {
     value->text_file_ = 0;
   }
   if (value->buffer_get_) {
-    free(value->buffer_get_);
+    free_if_set(value->buffer_get_);
     value->buffer_get_ = 0;
   }
   if (value->buffer_item_) {
-    free(value->buffer_item_);
+    free_if_set(value->buffer_item_);
     value->buffer_item_ = 0;
   }
 }

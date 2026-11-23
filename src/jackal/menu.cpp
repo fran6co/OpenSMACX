@@ -148,7 +148,7 @@ Status: Coverage transcription - unclaimed body
 Menu::~Menu() {
     for (int i = 0; i < 15; i++) {
         if (entries_[i].text != nullptr) {
-            free(entries_[i].text);
+            free_if_set(entries_[i].text);
             entries_[i].text = nullptr;
         }
         entries_[i].id = -1;
@@ -261,7 +261,7 @@ int Menu::add_menu(int menu_id, char *text, int left_justified) {
 
     const int slot = count_ - 1;
     entries_[slot].id = menu_id;
-    if (entries_[slot].text) free(entries_[slot].text);
+    if (entries_[slot].text) free_if_set(entries_[slot].text);
     entries_[slot].text = static_cast<char *>(mem_get(strlen(text) + 3));
     if (!entries_[slot].text) {
         --count_;

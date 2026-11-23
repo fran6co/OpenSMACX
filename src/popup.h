@@ -299,6 +299,18 @@ MEASURED inline void __cdecl popup_set_write_check_bit(int bit_index, int enable
     }
 }
 
+// Read-back twin of popup_set_write_check_bit; descriptive name, not original
+// debug spelling. Every Mac reader of the check state (set_ai, assemble,
+// config_game, editor_personality, editor_strategy, editor_rules,
+// editor_scen_rules, editor_scen_victory, editor_edit_veh, BaseWin::governor)
+// converts each bit with `(state & k) ? 1 : 0` before its own test or store,
+// assemble with a variable bit: this inline expanded in place. Its sites are
+// /Ob2 spend: they replace one editor_edit_veh budget probe and 12 of
+// config_game's site pads.
+inline int __cdecl popup_get_check_bit(int bit_index) {
+    return (PopupWriteCheckState & (1 << bit_index)) ? 1 : 0;
+}
+
 // Fill an existing popup with all six original time-control rows.
 void __cdecl time_controls_dialog(Popup *popup);
 

@@ -357,15 +357,15 @@ Status: Complete
 void Caviar::close() {
     for (int index = 0; index < 200; ++index) {
         if (slots_[index].instance_colour_ != nullptr) {
-            free(slots_[index].instance_colour_);
+            free_if_set(slots_[index].instance_colour_);
             slots_[index].instance_colour_ = nullptr;
         }
         if (slots_[index].instance_vector_ != nullptr) {
-            free(slots_[index].instance_vector_);
+            free_if_set(slots_[index].instance_vector_);
             slots_[index].instance_vector_ = nullptr;
         }
         if (slots_[index].instance_matrix_ != nullptr) {
-            free(slots_[index].instance_matrix_);
+            free_if_set(slots_[index].instance_matrix_);
             slots_[index].instance_matrix_ = nullptr;
         }
     }
@@ -2429,7 +2429,7 @@ void Caviar::close_class() {
         CaviarSceneBufferA.buffer().close();
         CaviarSceneBufferB.buffer().close();
         if (CaviarSceneMemory != 0) {
-            free(CaviarSceneMemory);
+            free_if_set(CaviarSceneMemory);
             CaviarSceneMemory = 0;
         }
         CaviarScene.created_->setup_block_->colour_buffer_ = 0;

@@ -101,12 +101,8 @@ The compiler owns table staging and base teardown. Earlier destroy()-helper
 experiments are retained in Git; they do not describe this real destructor.
 */
 // Mac witness (__dt__8PullDownFv): each release tests the pointer twice
-// (`cmplwi; beq; beq`), an inline null-testing free inside the field test.
-// The inline's parameter is the register candidate that leaves edi unused
-// and gives `this` ebx in the image (14 -> 0 rows).
-static inline void free_if_set(void *memory) {
-    if (memory != 0) free(memory);
-}
+// (`cmplwi; beq; beq`): general.h's free_if_set inside the field test.
+// Its parameter leaves edi unused and gives `this` ebx in the image.
 
 PullDown::~PullDown() {
     // Sixty-four items with two owned strings each, released directly
@@ -487,11 +483,11 @@ int PullDown::rename_item(int id, char *text) {
     }
 
     if (items_[index].text != nullptr) {
-        free(items_[index].text);
+        free_if_set(items_[index].text);
         items_[index].text = nullptr;
     }
     if (items_[index].right_text != nullptr) {
-        free(items_[index].right_text);
+        free_if_set(items_[index].right_text);
         items_[index].right_text = nullptr;
     }
 

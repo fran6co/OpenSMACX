@@ -417,7 +417,7 @@ void Palette::close() {
             internal_[i].time = nullptr;
         }
         if (internal_[i].colours) {
-            free(internal_[i].colours);
+            free_if_set(internal_[i].colours);
             internal_[i].colours = nullptr;
         }
         internal_[i].first = 0;
@@ -635,7 +635,7 @@ int Palette::init_cycle(int key, int first, int count, unsigned long interval) {
             internal_[slot].time = 0;
         }
         if (internal_[slot].colours != 0) {
-            free(internal_[slot].colours);
+            free_if_set(internal_[slot].colours);
             internal_[slot].colours = 0;
         }
     }

@@ -116,10 +116,10 @@ Status: Complete
 */
 void __cdecl map_shutdown() {
     if (MapTiles) {
-        free(MapTiles);
+        free_if_set(MapTiles);
     }
     if (MapAbstractTiles) {
-        free(MapAbstractTiles);
+        free_if_set(MapAbstractTiles);
     }
     MapTiles = 0;
     MapAbstractTiles = 0;
