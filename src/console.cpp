@@ -4376,7 +4376,7 @@ static int parse_turn_time_clamped(int value) {
 /*
 Purpose: Open the multiplayer time-controls dialog, and on a CUSTOMTIME accept
          re-parse and clamp the seven per-faction turn times and resync.
-// ORIGINAL: 0x00515900 ?time_controls@Console@@QAEXXZ 0x00515900-0x00515EE6;0x0065D2EF-0x0065D3F3 FILE
+// ORIGINAL: 0x00515900 ?time_controls@Console@@QAEXXZ 0x00515900-0x00515EE6;0x0065D2EF-0x0065D3F3 FILE BYTE_EXACT
 // TRIED (seed history): a single automatic `Popup popup;` local standing in
 //        for the ~20 individual unwind funclets of the original's Popup
 //        sub-objects (Spot/Dialogs/Dialog/Sprite/FlatButton x2/Heap inside
@@ -4412,38 +4412,43 @@ void Console::time_controls() {
         // then the accept path re-parses and clamps all seven fields of the
         // active TimeControl row. Written out rather than through
         // parse_field_number: the extra helper level spends inline budget
-        // the image keeps for its teardown.
+        // the image keeps for its teardown. One pointer to the custom row
+        // (the Mac keeps each field's address in a register from the read
+        // to the accept path's store). Through it the say_num scratch
+        // registers and the teardown's call/expand split match the image;
+        // direct TimeControl[5] reads are one register phase off (34 rows).
+        RulesTimeControl *const custom = &TimeControl[5];
         ::clear();
-        say_num(TimeControl[5].base);
+        say_num(custom->base);
         parse_says(0, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].unit);
+        say_num(custom->unit);
         parse_says(1, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].event);
+        say_num(custom->event);
         parse_says(2, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].turn);
+        say_num(custom->turn);
         parse_says(3, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].extra);
+        say_num(custom->extra);
         parse_says(4, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].refresh);
+        say_num(custom->refresh);
         parse_says(result, StringTemp, -1, -1);
         ::clear();
-        say_num(TimeControl[5].accumulated);
+        say_num(custom->accumulated);
         parse_says(6, StringTemp, -1, -1);
 
         popup.start(PopupStartCaption, ConsoleStrCustomTime, -1, nullptr, 0x44, nullptr);
         if (popup.exec(0, 0) >= 0) {
-            TimeControl[5].base = parse_turn_time_clamped(atoi(ParseStrBuffer[0].str));
-            TimeControl[5].unit = parse_turn_time_clamped(atoi(ParseStrBuffer[1].str));
-            TimeControl[5].event = parse_turn_time_clamped(atoi(ParseStrBuffer[2].str));
-            TimeControl[5].turn = parse_turn_time_clamped(atoi(ParseStrBuffer[3].str));
-            TimeControl[5].extra = parse_turn_time_clamped(atoi(ParseStrBuffer[4].str));
-            TimeControl[5].refresh = parse_turn_time_clamped(atoi(ParseStrBuffer[5].str));
-            TimeControl[5].accumulated = parse_turn_time_clamped(atoi(ParseStrBuffer[6].str));
+            custom->base = parse_turn_time_clamped(atoi(ParseStrBuffer[0].str));
+            custom->unit = parse_turn_time_clamped(atoi(ParseStrBuffer[1].str));
+            custom->event = parse_turn_time_clamped(atoi(ParseStrBuffer[2].str));
+            custom->turn = parse_turn_time_clamped(atoi(ParseStrBuffer[3].str));
+            custom->extra = parse_turn_time_clamped(atoi(ParseStrBuffer[4].str));
+            custom->refresh = parse_turn_time_clamped(atoi(ParseStrBuffer[5].str));
+            custom->accumulated = parse_turn_time_clamped(atoi(ParseStrBuffer[6].str));
 
             NetDaemonNet.synch(0x85, 0, 0, 0, nullptr, 1, 0x2101);
         }
@@ -4581,7 +4586,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64139 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64140 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4592,7 +4597,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64142 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64143 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -4995,25 +5000,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64270 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64271 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64273 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64274 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64275 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64276 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64277 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64278 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }

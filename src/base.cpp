@@ -4414,39 +4414,36 @@ int __cdecl base_connect(int priority) {
     }
     x = BaseCurrent->x;
     y = BaseCurrent->y;
-    int goal_x;
-    int goal_y;
     if (on_map(best_x, best_y)) {
-        if (!found
-            || (is_human(BaseCurrent->faction_id_current)
-                && !(GameDataStateStorage.fields_.game_more_preferences_
-                     & MPREF_AUTO_FORMER_BUILD_SENSORS))
-            || Paths.sensors(BaseCurrent->faction_id_current, &x, &y)
-            || vector_dist(BaseCurrent->x, BaseCurrent->y, x, y)
-                >= vector_dist(BaseCurrent->x, BaseCurrent->y, best_x, best_y)) {
-            // The image has one add_goal call (0x004ECB67): this arm pushes
-            // best_x/best_y and jumps into the shared call. Routing both
-            // paths through goal_x/goal_y keeps the single call without
-            // storing best_x/best_y back into x/y (the image has no such
-            // stores); the per-path argument pushes are not reproduced yet.
-            goal_x = best_x;
-            goal_y = best_y;
-        } else {
-            goal_x = x;
-            goal_y = y;
-        }
-    } else if ((!is_human(BaseCurrent->faction_id_current)
+        // Mac structure: nested tests and one add_goal per arm; VC6 merges
+        // the arms' tails before scheduling into the image's single call.
+        if (found) {
+            if (!is_human(BaseCurrent->faction_id_current)
                 || (GameDataStateStorage.fields_.game_more_preferences_
-                    & MPREF_AUTO_FORMER_BUILD_SENSORS))
-               && !Paths.sensors(BaseCurrent->faction_id_current, &x, &y)) {
-        goal_x = x;
-        goal_y = y;
-    } else {
-        return 0;
+                    & MPREF_AUTO_FORMER_BUILD_SENSORS)) {
+                if (!Paths.sensors(BaseCurrent->faction_id_current, &x, &y)) {
+                    if (vector_dist(BaseCurrent->x, BaseCurrent->y, x, y)
+                        < vector_dist(BaseCurrent->x, BaseCurrent->y, best_x, best_y)) {
+                        add_goal(BaseCurrent->faction_id_current, AI_GOAL_TERRAFORM_LAND,
+                                 priority, x, y, BaseIDCurrentSelected);
+                        return 1;
+                    }
+                }
+            }
+        }
+        add_goal(BaseCurrent->faction_id_current, AI_GOAL_TERRAFORM_LAND, priority,
+                 best_x, best_y, BaseIDCurrentSelected);
+        return 1;
     }
-    add_goal(BaseCurrent->faction_id_current, AI_GOAL_TERRAFORM_LAND, priority, goal_x, goal_y,
-             BaseIDCurrentSelected);
-    return 1;
+    if ((!is_human(BaseCurrent->faction_id_current)
+         || (GameDataStateStorage.fields_.game_more_preferences_
+             & MPREF_AUTO_FORMER_BUILD_SENSORS))
+        && !Paths.sensors(BaseCurrent->faction_id_current, &x, &y)) {
+        add_goal(BaseCurrent->faction_id_current, AI_GOAL_TERRAFORM_LAND, priority, x, y,
+                 BaseIDCurrentSelected);
+        return 1;
+    }
+    return 0;
 }
 
 /*
@@ -7459,10 +7456,10 @@ void __cdecl drone_riot() {
     if (attempt <= tries) {
         set_fac(facility_id, BaseIDCurrentSelected, false);
         parse_say(1, Facility[facility_id].name, -1, -1);
-        if (!(Players[faction_id].rule_flags & RFLAG_ALIEN)) {
-            popb("DRONERIOT", 8, -1, "drone_sm.pcx", 0);
-        } else {
+        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
             popb("DRONERIOT", 8, -1, "ALdrone_sm.pcx", 0);
+        } else {
+            popb("DRONERIOT", 8, -1, "drone_sm.pcx", 0);
         }
         return;
     }
@@ -8467,7 +8464,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65480 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65477 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

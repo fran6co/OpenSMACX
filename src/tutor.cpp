@@ -2009,7 +2009,6 @@ void __cdecl TutWin::base_draw(Sprite *, GraphicWin *window, int mode,
 int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
                     Sprite *picture, int flags, int arrow_x, int arrow_y) {
     Sprite local_sprite;
-    int mode;
     int popup_flags;
     int screen_width;
     int screen_height;
@@ -2020,8 +2019,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         field_53D0_ = flags & 0xFFFF0000;
         flags &= 0xFFFF;
     }
-    mode = flags & 0xFF;
-    switch (mode) {
+    switch (flags & 0xFF) {
     case 0:
         popup_flags = 0x4000;
         break;
@@ -2042,7 +2040,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     field_53D4_ = owner;
     if (flags & 0xFF00) {
         TutWinShownFlag = 1;
-        flags = mode;
+        flags &= 0xFF;
     }
 
     start(TutorialPopupCaption, text, -1, 0, popup_flags, 0);
