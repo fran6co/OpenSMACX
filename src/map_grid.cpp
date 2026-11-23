@@ -223,13 +223,12 @@ void __cdecl map_wipe() {
         tile->visibility = 0;
         tile->bit = 0;
         tile->val3 = 0;
-        // WORKAROUND(type): one `rep stosd` of 8 from +0xC (0x0059109D): an
-        // eight-dword array clear; map.h models it as bit2 + bit_visible[7].
+        // One `rep stosd` of 8 from +0xC (0x0059109D): Map::visible[8].
         // do/while, not for: the for form costs more inline budget and
         // map_resample (0x00592B40) then calls map_wipe instead of expanding it.
         int k = 0;
         do {
-            (&tile->bit2)[k] = 0;
+            tile->visible[k] = 0;
         } while (++k < 8);
     }
 }
@@ -399,7 +398,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
             for (int i = 1; i < 8; i++) {
                 if (i != 0) {
                     Map *tile = map_loc(x, y);
-                    tile->bit_visible[i - 1] = tile->bit;
+                    tile->visible[i] = tile->bit;
                 }
             }
             if (GameDataStateStorage.fields_.turn_current_num_ != 0 &&
@@ -629,7 +628,7 @@ void __cdecl climate_set(int x, int y, int rainfall) {
     Map *tile = map_loc(x, y);
     tile->climate &= 0xE7;
     tile->climate |= (rainfall & 3) << 3;
-    tile->bit2 |= 0x400000; // TODO: identify value
+    tile->visible[0] |= 0x400000; // TODO: identify value
     WorldClimateWorldWin.field_239BC_ |= 1;
 }
 // BODY IN map.h, as `MEASURED inline`: the image writes it out at
@@ -777,7 +776,7 @@ Status: Complete
 void __cdecl rocky_set(int x, int y, int rocky) {
     Map *tile = map_loc(x, y);
     tile->val3 = static_cast<uint8_t>((tile->val3 & 0x3F) | (rocky << 6));
-    tile->bit2 |= 0x400000; // TODO: identify value
+    tile->visible[0] |= 0x400000; // TODO: identify value
     WorldClimateWorldWin.field_239BC_ |= 1;
 }
 /*
@@ -928,7 +927,7 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl bit2_set(int x, int y, int bit2, BOOL set) {
-    int *const field = &map_loc(x, y)->bit2; // same LEVER as bit_set: fold the offset once.
+    int *const field = &map_loc(x, y)->visible[0]; // same LEVER as bit_set: fold the offset once.
     if (set) {
         *field |= bit2;
     } else {
@@ -952,7 +951,7 @@ void __cdecl code_set(int x, int y, int code) {
     // the address computation - `lea eax, [ecx + eax*4 + 0xc]` at 0x00591E29 -
     // and reading and writing `tile->bit2` twice puts the 0xc on the `mov`
     // instead. Taking `&tile->bit2` once is what produces the image's lea.
-    int *const field = &map_loc(x, y)->bit2;
+    int *const field = &map_loc(x, y)->visible[0];
     *field = (*field & 0xFFFFFF) | (static_cast<uint32_t>(code) << 24);
     WorldClimateWorldWin.field_239BC_ |= 4;
 }
@@ -975,7 +974,7 @@ Status: Complete
 void __cdecl synch_bit(int x, int y, int faction_id) {
     if (faction_id) {
         Map *tile = map_loc(x, y);
-        tile->bit_visible[faction_id - 1] = tile->bit;
+        tile->visible[faction_id] = tile->bit;
     }
 }
 /*
@@ -1519,7 +1518,7 @@ void __cdecl delete_landmark(int x, int y) {
         return;
     }
     bit2_set(x, y, 0x80, 0);
-    const int type = map_loc(x, y)->bit2 >> 24;
+    const int type = map_loc(x, y)->visible[0] >> 24;
     if (type < 0) {
         return;
     }
@@ -1610,12 +1609,12 @@ void __cdecl fixup_landmarks() {
 
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
-            const uint32_t bit2 = map_loc(x, y)->bit2;
+            const uint32_t bit2 = map_loc(x, y)->visible[0];
             if (bit2 == 0) {
                 continue;
             }
             // Native5929F3 uses SAR, not an unsigned top-byte extraction.
-            int type = map_loc(x, y)->bit2 >> 24;
+            int type = map_loc(x, y)->visible[0] >> 24;
             if (type >= 0) {
                 continue;
             }
@@ -1714,7 +1713,7 @@ void __cdecl clear_dirty() {
             int j = i & 1;
             if (j < threshold) {
                 do {
-                    record->bit2 |= 0x400000;
+                    record->visible[0] |= 0x400000;
                     j += 2;
                     ++record;
                     threshold = MapLongitudeBounds;
@@ -1752,8 +1751,8 @@ void __cdecl map_resample(int width, int height) {
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].contour;
             MapTiles[MapLongitude * y + (x >> 1)].bit =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit;
-            MapTiles[MapLongitude * y + (x >> 1)].bit2 =
-                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].bit2;
+            MapTiles[MapLongitude * y + (x >> 1)].visible[0] =
+                MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].visible[0];
             MapTiles[MapLongitude * y + (x >> 1)].val3 =
                 MapResamplePreviousTiles[(MapResamplePreviousWidth >> 1) * source_y + (source_x >> 1)].val3 & 0xc0;
         }

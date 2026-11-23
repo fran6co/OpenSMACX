@@ -2046,8 +2046,8 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     uint32_t has_soil_enricher = bit & BIT_SOIL_ENRICHER;
     uint32_t has_forest = bit & BIT_FOREST;
     BOOL is_special = (bit & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE))
-        || (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
-            && !(tile->bit2 & 0xFF000000));  // landmark code zero, ie. the volcano's own tile
+        || (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
+            && !(tile->visible[0] & 0xFF000000));  // landmark code zero, ie. the volcano's own tile
     int fungus_value = PlayersData[faction_id].tech_fungus_[RSC_NUTRIENTS]
         + PlayersData[faction_id].tech_fungus_[RSC_MINERALS]
         + PlayersData[faction_id].tech_fungus_[RSC_ENERGY];
@@ -2271,7 +2271,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         Map *const farm_tile = map_loc(x, y);
         const uint32_t farm_bits = farm_tile->bit;
         if (!(farm_bits & BIT_THERMAL_BORE)
-            && (farm_tile->bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) != BIT2_VOLCANO
+            && (farm_tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) != BIT2_VOLCANO
             && !(farm_bits & BIT_ECH_MIRROR)
             && (crop < 2 || has_tech(Rules.tech_three_nutrients_sqr, faction_id)
                 || bonus == 1 /* nutrient */)) {

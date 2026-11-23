@@ -1236,7 +1236,7 @@ search:
                 int rx = wrap_map_x(x + RadiusOffsetX[offset]);
                 int ry = y + RadiusOffsetY[offset];
                 if (on_map(rx, ry)) {
-                    uint32_t landmark = map_loc(rx, ry)->bit2;
+                    uint32_t landmark = map_loc(rx, ry)->visible[0];
                     if (landmark && static_cast<int>(landmark & 0xff000000) > 0) {
                         isolation = ring;
                         ring = 99;

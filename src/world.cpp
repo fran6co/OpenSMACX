@@ -778,7 +778,7 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
                 special += i ? 2 : -1;
             }
             Map *landmark_tile = site_tile(x_radius, y_radius);
-            int bit2 = landmark_tile->bit2;
+            int bit2 = landmark_tile->visible[0];
             // The top byte is the landmark's tile sequence code; past nine the
             // tile is too far along the landmark to be worth anything.
             if ((bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO
@@ -806,7 +806,7 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
         int elevation = terrain_tile->climate >> 5;
         elevation = (elevation - 2 < 0) ? 0 : elevation - 2;
         if (rockiness == ROCKINESS_ROCKY
-            || (terrain_tile->bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO))
+            || (terrain_tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO))
                 == BIT2_VOLCANO) {
             rainfall = 0;
         }
@@ -1290,7 +1290,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58335 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58334 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -1314,7 +1314,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58344 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58343 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }
@@ -2730,7 +2730,7 @@ void __cdecl world_rocky() {
             Map *rec = &MapTiles[MapLongitude * y + half_x];
             // offset 0xc is the tile's bit2: a landmark code already on the
             // tile disqualifies it from being re-rolled.
-            uint32_t val3 = rec->bit2;
+            uint32_t val3 = rec->visible[0];
 
             bool skip = false;
             if ((val3 & 0x80000001) == 1 && static_cast<int>(val3 & 0xff000000) < 0x15000000) {
@@ -2751,7 +2751,7 @@ void __cdecl world_rocky() {
             rocky_set(x, y, minerals);
 
             Map *tile = &MapTiles[MapLongitude * y + half_x];
-            uint32_t flags = tile->bit2;
+            uint32_t flags = tile->visible[0];
 
             if ((flags & 0x80) != 0 && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                 continue;
@@ -2832,7 +2832,7 @@ void __cdecl world_rivers() {
             // A fresh source: forget every earlier river's path first.
             tile = MapTiles;
             for (i = 0; i < MapArea; i++, tile++) {
-                tile->bit2 &= 0xff7fffff;
+                tile->visible[0] &= 0xff7fffff;
             }
             random_reseed(y * 0x2f + x * 0x1f);
             int river_dir = random(0, 4);
@@ -2840,7 +2840,7 @@ void __cdecl world_rivers() {
             int cur_y = y;
             int band = map_loc(x, y)->climate >> 5;
             int contour = map_loc(x, y)->contour;
-            map_loc(x, y)->bit2 |= 0x800000;
+            map_loc(x, y)->visible[0] |= 0x800000;
             int steps = 0;
             int joined = 0;      // stepped into an existing river
             int to_sea = 1;      // the walk has not been abandoned
@@ -2933,7 +2933,7 @@ void __cdecl world_rivers() {
                                     break;
                                 }
                             }
-                            if (around->bit2 & 0x800000) {
+                            if (around->visible[0] & 0x800000) {
                                 if (joined || (around->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                                     weight = 0;
                                     break;
@@ -2989,7 +2989,7 @@ void __cdecl world_rivers() {
                     if (++steps >= 1000) {
                         goto river_done;
                     }
-                    map_loc(cur_x, cur_y)->bit2 |= 0x800000;
+                    map_loc(cur_x, cur_y)->visible[0] |= 0x800000;
                     step_parity++;
                     hill_run++;
                 }
@@ -3006,7 +3006,7 @@ void __cdecl world_rivers() {
             river_count++;
             tile = MapTiles;
             for (i = 0; i < MapArea; i++, tile++) {
-                if (tile->bit2 & 0x800000) {
+                if (tile->visible[0] & 0x800000) {
                     tile->bit |= BIT_RIVER;
                 }
             }
@@ -3015,7 +3015,7 @@ void __cdecl world_rivers() {
     }
     tile = MapTiles;
     for (i = 0; i < MapArea; i++, tile++) {
-        tile->bit2 &= 0xff7fffff;
+        tile->visible[0] &= 0xff7fffff;
     }
 }
 
@@ -3446,9 +3446,9 @@ void __cdecl world_rainfall() {
                 int rainfall_class = 0;
                 Map *tile = map_loc(x, y);
                 int climate = tile->climate;
-                uint32_t coastal = tile->bit2 & 0x80000040;
+                uint32_t coastal = tile->visible[0] & 0x80000040;
                 int temperature = climate & 7;
-                if (coastal == 0x40 || (tile->bit2 & 0x80000100) == 0x100) {
+                if (coastal == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
                     rain_carry = 1;
                 }
                 uint8_t scratch = cursor->unk_1;
@@ -3524,8 +3524,8 @@ void __cdecl world_rainfall() {
                 } else if (cloud_cover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
                     rainfall_class++;
                 }
-                if ((tile->bit2 & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
-                    int distance = (int)tile->bit2 >> 24;
+                if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
+                    int distance = (int)tile->visible[0] >> 24;
                     if (distance < 0) {
                         distance = -distance;
                     }
@@ -3540,7 +3540,7 @@ void __cdecl world_rainfall() {
                 if (coastal == 0x40) {
                     rainfall_class = 0;
                 }
-                if ((tile->bit2 & 0x80004000) == 0x4000) {
+                if ((tile->visible[0] & 0x80004000) == 0x4000) {
                     rainfall_class = 0;
                 } else {
                     rainfall_class = range(rainfall_class, 0, 2);

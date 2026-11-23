@@ -419,8 +419,8 @@ Purpose: Add the special sites visible from a tile's eight neighbours.
 //           The image's catalogue name is an uninformative `sub_`; this tree
 //           names what the body does. Renames update this fact, not the bytes.
 // HOMED from src/recovered/00579ff0.cpp, 2026-09-04. The archive's raw
-// `base + 0xc + offset * 4` is the map tile's bit_visible run: +0x0C is
-// Map::bit2, so +0x0C + i * 4 for i in 1..7 is bit_visible[0..6], and 0x2000
+// `base + 0xc + offset * 4` is the map tile's Map::visible[offset]: +0x0C is
+// visible[0] (the landmark word), +0x0C + i * 4 for i in 1..7 the factions, and 0x2000
 // is the special-site bit. `11 ints` is the 0x2C tile stride spelled as a
 // multiply.
 Return Value: n/a
@@ -431,7 +431,7 @@ void __cdecl veh_site_scan(int x, int y) {
     const int half = x >> 1;
     for (int i = 1; i < 8; i++) {
         const Map *tile = map_loc(x, y);
-        if (tile->bit_visible[i - 1] & 0x2000) {
+        if (tile->visible[i] & 0x2000) {
             add_site(i, 0, 2, x, y);
         }
     }
@@ -495,7 +495,7 @@ void __cdecl monolith(int veh_id) {
         }
         if (!value) {
             for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
-                if (map_loc(x, y)->bit_visible[site_id - 1] & 0x2000u) {
+                if (map_loc(x, y)->visible[site_id] & 0x2000u) {
                     add_site(site_id, 0, 2, x, y);
                 }
             }
@@ -508,7 +508,7 @@ void __cdecl monolith(int veh_id) {
             draw_tile(x, y, 2);
         }
         for (int site_id = 1; site_id < MaxPlayerNum; site_id++) {
-            if (map_loc(x, y)->bit_visible[site_id - 1] & 0x2000u) {
+            if (map_loc(x, y)->visible[site_id] & 0x2000u) {
                 add_site(site_id, 0, 2, x, y);
             }
         }

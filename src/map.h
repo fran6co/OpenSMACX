@@ -177,8 +177,13 @@ struct Map {
     uint8_t unk_1; // flags? bitfield
     int8_t territory; // physical owner factionID of geographic area or -1 for unclaimed
     uint32_t bit; // see terrain_bit
-    int bit2; // bitwho[0]? FF FF FFFF | code (landmark tile sequence); unk flags; landmark id
-    uint32_t bit_visible[7]; // how each faction sees tile (ex. pods another faction already got)
+    // One eight-dword array (H17): map_wipe clears it with a single `rep stosd`
+    // of 8 from +0xC (0x0059109D); the Mac's synch_bit__Fiii stores `bit` at
+    // +0xC + faction * 4 (faction 0 skipped) and code_at__Fii reads +0xC with
+    // `srawi` (signed). [0] is the landmark word (FF FF FFFF | code (landmark tile
+    // sequence); unk flags; landmark id, set by bit2_set); [1..7] is how each
+    // faction sees the tile (ex. pods another faction already got).
+    int visible[8];
 };
 
 // THE STRIDE THE IMAGE INDEXES `MapTiles` BY, at 0x0040CEBC and six other
@@ -777,12 +782,12 @@ inline int __cdecl rocky_at(int x, int y) {
 
 // INLINE: the image has no bit2_at - it open-codes what this names.
 inline uint32_t __cdecl bit2_at(uint32_t x, uint32_t y) {
-    return map_loc(x, y)->bit2;
+    return map_loc(x, y)->visible[0];
 }
 
 // INLINE: the image has no code_at - it open-codes what this names.
 inline uint32_t __cdecl code_at(uint32_t x, uint32_t y) {
-    return map_loc(x, y)->bit2 >> 24;
+    return map_loc(x, y)->visible[0] >> 24;
 }
 
 // The halved |dy| + x_dist reach. alien_move, enemy_planet_buster and

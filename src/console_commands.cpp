@@ -3154,8 +3154,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64032 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64040 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64031 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64039 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3404,10 +3404,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64163 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64165 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64168 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64170 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64162 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64164 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64167 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64169 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6150,7 +6150,7 @@ void Console::editor_randomize() {
     if (0 < guard) {
         do {
             record->bit &= 0xcfeffbff;
-            uint32_t *dest = record->bit_visible;
+            int *dest = &record->visible[1];
             int n = 7;
             do {
                 *dest = record->bit;
@@ -6182,8 +6182,8 @@ void Console::editor_clear_random() {
         for (int i = 0; i < MapArea; ++i, ++tile) {
             if ((tile->bit & 0x400) != 0 && (tile->bit & 0x20000000) == 0) {
                 tile->bit &= 0xdffffbff;
-                for (int j = 0; j < 7; ++j) {
-                    tile->bit_visible[j] = tile->bit;
+                for (int j = 1; j < 8; ++j) {
+                    tile->visible[j] = tile->bit;
                 }
             }
         }
@@ -6232,8 +6232,8 @@ void Console::editor_clear_vehicles() {
     Map *tile = MapTiles;
     for (int count = 0; count < MapArea; ++count, ++tile) {
         tile->bit &= 0xfffffffcU;
-        for (int i = 0; i < 7; ++i) {
-            tile->bit_visible[i] = tile->bit;
+        for (int i = 1; i < 8; ++i) {
+            tile->visible[i] = tile->bit;
         }
     }
     reset_territory();
@@ -6293,7 +6293,7 @@ void Console::editor_clear_terrain() {
     int i = 0;
     for (; i < MapArea; i++, tile++) {
         tile->bit &= 0x420347A3u;
-        uint32_t *dst = &tile->bit_visible[0];
+        int *dst = &tile->visible[1];
         int j = 7;
         do {
             *dst = tile->bit;
@@ -6365,7 +6365,7 @@ void Console::editor_fungus() {
                     tile->bit &= 0xFFFFFFDFu;
                     faction_id_ = 1;
                     do {
-                        tile->bit_visible[faction_id_ - 1] = tile->bit;
+                        tile->visible[faction_id_] = tile->bit;
                         faction_id_ = faction_id_ + 1;
                     } while (faction_id_ < 8);
                     i++;
@@ -6491,7 +6491,7 @@ void Console::editor_natural(int place) {
         // Only a fresh-water ocean tile names a lake; clear every tile of
         // its region (each row's own checkerboard parity).
         Map *center = map_loc(x, y);
-        if (!(center->bit2 & BIT2_FRESH) || (center->climate & ~0x1F) >= 0x60) {
+        if (!(center->visible[0] & BIT2_FRESH) || (center->climate & ~0x1F) >= 0x60) {
             return;
         }
         const int region = center->region;
@@ -6529,7 +6529,7 @@ void Console::editor_natural(int place) {
             const int tile_x = xrange(x + RadiusOffsetX[probe_offset]);
             const int tile_y = y + RadiusOffsetY[probe_offset];
             if (on_map(tile_x, tile_y)) {
-                const uint32_t bits = map_loc(tile_x, tile_y)->bit2;
+                const uint32_t bits = map_loc(tile_x, tile_y)->visible[0];
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
                     x = tile_x;
                     y = tile_y;
@@ -6544,7 +6544,7 @@ void Console::editor_natural(int place) {
         for (place = 0; place < limit; ++place) {
             const int tile_x = wrap_map_x(x + RadiusOffsetX[place]);
             const int tile_y = y + RadiusOffsetY[place];
-            if (on_map(tile_x, tile_y) && ((map_loc(tile_x, tile_y)->bit2) & (1u << selected))) {
+            if (on_map(tile_x, tile_y) && ((map_loc(tile_x, tile_y)->visible[0]) & (1u << selected))) {
                 bit2_set(tile_x, tile_y, 1u << selected, 0);
                 code_set(tile_x, tile_y, 0);
                 if (selected == 4) {

@@ -755,36 +755,36 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 else max_width = rain_width;
                 line_y += row_pitch;
                 StringTemp[0] = '\0';
-                if ((map_loc(x, y)->bit2 & 0x80000002) == BIT2_VOLCANO) {
+                if ((map_loc(x, y)->visible[0] & 0x80000002) == BIT2_VOLCANO) {
                     strcat(StringTemp, StringTable.get(Natural[1].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000001) == BIT2_CRATER) {
+                if ((map_loc(x, y)->visible[0] & 0x80000001) == BIT2_CRATER) {
                     strcat(StringTemp, StringTable.get(Natural[0].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000004) == BIT2_JUNGLE
+                if ((map_loc(x, y)->visible[0] & 0x80000004) == BIT2_JUNGLE
                     && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                     strcat(StringTemp, table_text(Natural[2].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000008) == BIT2_URANIUM) {
+                if ((map_loc(x, y)->visible[0] & 0x80000008) == BIT2_URANIUM) {
                     strcat(StringTemp, StringTable.get(Natural[3].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000040) == BIT2_DUNES) {
+                if ((map_loc(x, y)->visible[0] & 0x80000040) == BIT2_DUNES) {
                     strcat(StringTemp, StringTable.get(Natural[6].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000100) == BIT2_MESA) {
+                if ((map_loc(x, y)->visible[0] & 0x80000100) == BIT2_MESA) {
                     strcat(StringTemp, StringTable.get(Natural[8].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000200) == BIT2_CANYON) {
+                if ((map_loc(x, y)->visible[0] & 0x80000200) == BIT2_CANYON) {
                     strcat(StringTemp, StringTable.get(Natural[9].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000800) == BIT2_RIDGE) {
+                if ((map_loc(x, y)->visible[0] & 0x80000800) == BIT2_RIDGE) {
                     strcat(StringTemp, StringTable.get(Natural[11].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80002000) == BIT2_NEXUS) {
+                if ((map_loc(x, y)->visible[0] & 0x80002000) == BIT2_NEXUS) {
                     strcat(StringTemp, table_text(Natural[13].name_short));
                 }
                 if (ExpansionEnabled
-                    && (map_loc(x, y)->bit2 & 0x80004000) == BIT2_UNITY) {
+                    && (map_loc(x, y)->visible[0] & 0x80004000) == BIT2_UNITY) {
                     strcat(StringTemp, table_text(Natural[14].name_short));
                 }
                 if (strlen(StringTemp)) {
@@ -814,14 +814,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             } else {
                 StringTemp[0] = '\0';
                 if (ExpansionEnabled
-                    && (map_loc(x, y)->bit2 & 0x80008000) == BIT2_FOSSIL) {
+                    && (map_loc(x, y)->visible[0] & 0x80008000) == BIT2_FOSSIL) {
                     strcat(StringTemp, StringTable.get(Natural[15].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & BIT2_FRESH)
+                if ((map_loc(x, y)->visible[0] & BIT2_FRESH)
                     && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                     strcat(StringTemp, StringTable.get(Natural[7].name_short));
                 }
-                if ((map_loc(x, y)->bit2 & 0x80000400) == BIT2_GEOTHERMAL) {
+                if ((map_loc(x, y)->visible[0] & 0x80000400) == BIT2_GEOTHERMAL) {
                     strcat(StringTemp, StringTable.get(Natural[10].name_short));
                 }
                 if ((map_loc(x, y)->bit & BIT_FUNGUS)

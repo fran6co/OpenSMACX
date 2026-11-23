@@ -69,7 +69,7 @@ void __cdecl spot_tile(int x, int y, int faction_id) {
     if (faction_id == ConsoleGlobal.faction_id_ && !(tile->visibility & (1 << faction_id))
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
-        tile->bit2 |= 0x400000; // TODO: identify value
+        tile->visible[0] |= 0x400000; // TODO: identify value
         WorldClimateWorldWin.field_239BC_ |= 1;
     }
     tile->visibility |= (uint8_t)(1 << faction_id);
@@ -515,7 +515,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) {
                 continue;
             }
-            if (i >= (sensor ? 25 : 9) && (map_loc(x, y)->bit2 & 0x200000)) {
+            if (i >= (sensor ? 25 : 9) && (map_loc(x, y)->visible[0] & 0x200000)) {
                 continue;
             }
             if (i < (sensor ? 25 : 9)) {
@@ -582,7 +582,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     }
                 }
             }
-            if (map_loc(x, y)->bit2 & 0x200000) {
+            if (map_loc(x, y)->visible[0] & 0x200000) {
                 if (v_30) {
                     radius_tier = max(radius_tier, i < 9 ? 1 : (i < 25 ? 2 : 3));
                 }
@@ -598,7 +598,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             continue;
         }
         Map *tile = map_loc(x, y);
-        if ((tile->bit2 & 0x80002000) == 0x2000) {
+        if ((tile->visible[0] & 0x80002000) == 0x2000) {
             count++;
         }
         // `i >= 9`, not `9 <= i`: the image compares i itself (0x005B6A0D
@@ -612,16 +612,16 @@ void __cdecl spot_all(int veh_id, int toggle) {
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
             if (!(tile->visibility & faction_mask)) {
-                tile->bit2 |= 0x400000;
+                tile->visible[0] |= 0x400000;
                 WorldClimateWorldWin.field_239BC_ |= 1;
             }
-            if (((tile->bit_visible[faction_id - 1] ^ tile->bit) & 0xFFFFFFFC)
+            if (((tile->visible[faction_id] ^ tile->bit) & 0xFFFFFFFC)
                 || !(tile->visibility & faction_mask)) {
                 radius_tier = max(radius_tier, i < 9 ? 2 : 3);
             }
         }
         if (faction_id) {
-            tile->bit_visible[faction_id - 1] = tile->bit;
+            tile->visible[faction_id] = tile->bit;
         }
         tile->visibility |= faction_mask;
     }
@@ -660,11 +660,11 @@ void __cdecl spot_all(int veh_id, int toggle) {
         if (faction_id == ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
-            tile->bit2 |= 0x400000;
+            tile->visible[0] |= 0x400000;
             WorldClimateWorldWin.field_239BC_ |= 1;
         }
         if (faction_id) {
-            tile->bit_visible[faction_id - 1] = tile->bit;
+            tile->visible[faction_id] = tile->bit;
         }
         tile->visibility |= faction_mask;
         int base_id = base_at(x, y);

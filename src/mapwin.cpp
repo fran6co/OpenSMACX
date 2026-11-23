@@ -897,13 +897,13 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 26:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_JUNGLE)) ==
                                       BIT2_JUNGLE &&
                                   !is_ocean(x, y);
                         bit2_set(x, y, BIT2_JUNGLE, 0);
                     } else {
-                        changed = !((map_loc(x, y)->bit2 &
+                        changed = !((map_loc(x, y)->visible[0] &
                                      (BIT2_UNK_80000000 | BIT2_JUNGLE)) ==
                                         BIT2_JUNGLE &&
                                     !is_ocean(x, y));
@@ -913,12 +913,12 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 27:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_DUNES)) ==
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 0);
                     } else {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_DUNES)) !=
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 1);
@@ -927,12 +927,12 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 28:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_URANIUM)) ==
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 0);
                     } else {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_URANIUM)) !=
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 1);
@@ -941,12 +941,12 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                     break;
                 case 29:
                     if (erase != 0) {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) ==
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 0);
                     } else {
-                        changed = (map_loc(x, y)->bit2 &
+                        changed = (map_loc(x, y)->visible[0] &
                                    (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) !=
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 1);
@@ -3512,7 +3512,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
         return 0;
     }
     local_14 = a7 >> 1;
-    int *const tile_bit2_ptr = &MapTiles[MapLongitude * a8 + local_14].bit2;
+    int *const tile_bit2_ptr = &MapTiles[MapLongitude * a8 + local_14].visible[0];
     local_34 = *tile_bit2_ptr;
     if (window != 0 && window == &WorldClimateWorldWin.mapWin_ &&
         (a6 & 0x80000000) == 0 && (local_34 & 0x400000) == 0) {
@@ -3527,7 +3527,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     // No else: [ebp-0x90] is stored only here (0x4633F0); the shipped code
     // reads it uninitialized for tiles without a landmark code.
     if ((local_34 & 0x103) != 0) {
-        local_94 = MapTiles[MapLongitude * a8 + local_14].bit2 >> 24;
+        local_94 = MapTiles[MapLongitude * a8 + local_14].visible[0] >> 24;
     }
     iVar5 = by_zoom(50, a3);
     local_98 = (iVar5 + 1) / 4;
@@ -3551,8 +3551,8 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     local_38 = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].val3 >> 6);
     if (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0) {
         // 0x463529 indexes `+0xC + 4 * a4` with no faction-zero branch:
-        // bit_visible[-1] is bit2 in the original layout.
-        local_24 = MapTiles[MapLongitude * a8 + local_14].bit_visible[a4 - 1];
+        // visible[0] is the landmark word.
+        local_24 = MapTiles[MapLongitude * a8 + local_14].visible[a4];
     } else {
         local_24 = MapTiles[MapLongitude * a8 + local_14].bit;
     }
@@ -3747,7 +3747,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
                             local_40 |= 1 << iVar5;
                         }
                         if (local_30 != 0 &&
-                            (neighbor->bit2 & 0x80000004) == 4 &&
+                            (neighbor->visible[0] & 0x80000004) == 4 &&
                             (neighbor->climate & ~0x1F) >= 0x60) {
                             local_2c |= 1 << iVar5;
                         }
@@ -4198,7 +4198,7 @@ LAB_0046441f:
 
     // THE LANDMARK RESOURCE SPRITE (site 21).
     if ((a6 & 0x200) != 0 && local_70 == 0) {
-        uVar12 = MapTiles[MapLongitude * a8 + local_14].bit2;
+        uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80000008) == 8) {
             g_TER1_LANDMARK_RESOURCE_SPRITES[4].draw(
                 buffer, a9, a10);
@@ -4220,7 +4220,7 @@ LAB_0046441f:
             if (ny >= 0 && ny < MapLatitudeBounds && nx >= 0 &&
                 nx < MapLongitudeBounds) {
                 Map *const ntile = &MapTiles[MapLongitude * ny + (nx >> 1)];
-                if ((ntile->bit2 & 0x80000004) == 4 &&
+                if ((ntile->visible[0] & 0x80000004) == 4 &&
                     (ntile->climate & ~0x1F) >= 0x60) {
                     a5 |= 1 << k;
                 }
@@ -4546,9 +4546,9 @@ LAB_00465605:;
                             // formed before the tile bits are read.
                             iVar13 = (k + 2) % 8;
                             // 0x465BFF: one [+0xC + 4*a4] read; faction 0
-                            // reads bit2 through bit_visible[-1].
+                            // reads the landmark word visible[0].
                             if (a4 >= 0) {
-                                local_44 = MapTiles[iVar19].bit_visible[a4 - 1];
+                                local_44 = MapTiles[iVar19].visible[a4];
                             } else {
                                 local_44 = road_neighbor->bit;
                             }
@@ -4708,7 +4708,7 @@ LAB_00465605:;
                 buffer, a9, a10);
         }
         if ((local_24 & 0x1000000) != 0 && -8 < a3) {
-            if ((MapTiles[MapLongitude * a8 + local_14].bit2 & 0x80001000) ==
+            if ((MapTiles[MapLongitude * a8 + local_14].visible[0] & 0x80001000) ==
                 0x1000) {
                 g_TER1_BOREHOLE_CLUSTER_SPRITE.draw(
                     buffer, a9, a10);
@@ -4723,7 +4723,7 @@ LAB_00465605:;
             g_TER1_SOIL_ENRICHER_SPRITES[0].draw(
                 buffer, a9, a10);
         }
-        uVar12 = MapTiles[MapLongitude * a8 + local_14].bit2;
+        uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80002000) == 0x2000) {
             // 0x466179: each arm shifts the code byte itself.
             if ((int)(uVar12 & 0xff000000) < 0x2000000) {
@@ -4739,7 +4739,7 @@ LAB_00465605:;
 nexus_done:
         // 0x4661F8-0x4663CA: every arm draws its own constant receiver
         // (tail-merged calls), not one through a selected pointer.
-        uVar12 = MapTiles[MapLongitude * a8 + local_14].bit2;
+        uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80004000) == 0x4000 && ExpansionEnabled != 0) {
             uVar16b = uVar12 & 0xff000000;
             if (uVar16b == 0) {
@@ -4804,7 +4804,7 @@ nexus_done:
                     a9, a10);
             }
         }
-        uVar12 = MapTiles[MapLongitude * a8 + local_14].bit2;
+        uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80008000) == 0x8000 && ExpansionEnabled != 0 &&
             (int)(uVar12 & 0xff000000) < 0x6000000) {
             g_FOSSIL_FIELD_RIDGE_SPRITES[(int)uVar12 >> 0x18].draw(
@@ -4815,7 +4815,7 @@ nexus_done:
     // THE POD/MONOLITH/GRID OVERLAYS (sites 38-41).
     if (local_a8 != 0 && -8 < a3) {
         if (goody_at(a7, a8) != 0) {
-            uVar12 = MapTiles[MapLongitude * a8 + local_14].bit2;
+            uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
             if ((uVar12 & 0x80004000) != 0x4000 ||
                 ((uVar12 = uVar12 & 0xff000000, uVar12 != 0 &&
                   uVar12 != 0x8000000) &&
@@ -5058,37 +5058,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62591 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62590 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62593 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62592 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62595 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62594 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62597 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62596 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62599 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62598 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62601 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62600 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62603 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62602 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5864,11 +5864,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62946 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62945 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62965 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62964 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {
@@ -6624,18 +6624,18 @@ int MapWin::get_alt(int x, int y, int corner) {
         return static_cast<signed char>(cached);
     }
     int bonus = 0;
-    const int direction = tile->bit2 >> 24;
+    const int direction = tile->visible[0] >> 24;
     // Original 0x0046FF47 zero-extends Arid; the other four table loads
     // sign-extend their bytes.
-    if (tile->bit2 & 2) {
+    if (tile->visible[0] & 2) {
         bonus = AltBonusArid[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->bit2 & 1) {
+    } else if (tile->visible[0] & 1) {
         bonus = AltBonusMoist[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->bit2 & 0x200) {
+    } else if (tile->visible[0] & 0x200) {
         bonus = AltBonusRainy[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->bit2 & 0x100) {
+    } else if (tile->visible[0] & 0x100) {
         bonus = AltBonusFlat[AltDirectionTable[corner + direction * 5]];
-    } else if (tile->bit2 & 0x800) {
+    } else if (tile->visible[0] & 0x800) {
         bonus = AltBonusOcean[AltDirectionTable[corner + direction * 5]];
     }
     if (corner == 0) {
@@ -7178,7 +7178,7 @@ int MapWin::get_point_light(int x, int y, int corner) {
     int total = 0;
     int localLight = 0;
 
-    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].bit2;
+    unsigned int rec = MapTiles[static_cast<int>(MapLongitude) * y + (x >> 1)].visible[0];
     if (rec & 1) {
         const int shade = static_cast<int>(rec) >> 0x18;
         if (shade >= 0) {

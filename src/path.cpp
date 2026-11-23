@@ -1311,7 +1311,7 @@ void Path::continent(int x, int y, int region) {
                 && (tile = map_loc(x_radius, y_radius),
                     is_ocean(x_radius, y_radius) == is_ocean_tile
                     && !tile->region)) {
-                if (is_ocean_tile && tile->bit2 & BIT2_FRESH
+                if (is_ocean_tile && tile->visible[0] & BIT2_FRESH
                     && is_ocean(x_radius, y_radius)) {
                     fresh_water_count++;
                 }

@@ -310,7 +310,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61992 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61991 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -325,7 +325,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61996 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61995 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -2025,9 +2025,9 @@ int __cdecl crop_yield(int faction_id, int base_id, int x, int y,
     // is_ocean_tile above - the image re-reads that byte twice here instead
     // of referencing the earlier local.
     BOOL landmark_bonus =
-        (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_JUNGLE)) == BIT2_JUNGLE)
+        (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_JUNGLE)) == BIT2_JUNGLE)
             && (tile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE)
-        || ((tile->bit2 & BIT2_FRESH) && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE);
+        || ((tile->visible[0] & BIT2_FRESH) && (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE);
     int crop;
 
     if (has_base_in_tile) {
@@ -2209,18 +2209,18 @@ int __cdecl mine_yield(int faction_id, int base_id, int x, int y,
     // that are not taken. Read directly off tile->bit2, not a cached local:
     // the image re-reads bit2 from memory for the landmark_bonus mask below,
     // rather than keeping this value live across the bonus_at() call.
-    int code = tile->bit2 >> 24;
+    int code = tile->visible[0] >> 24;
     // Bonus id 2 is the mineral bonus.
     BOOL has_mineral_bonus = bonus_at(x, y, 0) == 2;
     tile = map_loc(x, y);
     BOOL landmark_bonus =
-        (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
+        (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
             && code < 9)
-        || (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_CRATER)) == BIT2_CRATER)
+        || (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_CRATER)) == BIT2_CRATER)
             && code < 9)
-        || (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_FOSSIL)) == BIT2_FOSSIL)
+        || (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_FOSSIL)) == BIT2_FOSSIL)
             && code < 6)
-        || ((tile->bit2 & (BIT2_UNK_80000000 | BIT2_CANYON)) == BIT2_CANYON);
+        || ((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_CANYON)) == BIT2_CANYON);
     int mineral = (has_mineral_bonus ? ResourceInfo[RSCINFO_BONUS_SQ].minerals
                                      : 0)
                   + (landmark_bonus ? 1 : 0);
@@ -2389,17 +2389,17 @@ int __cdecl energy_yield(int faction_id, int base_id, int x, int y,
     // image re-reads it from memory the second time rather than keeping the
     // pre-shift value live across the bonus_at() call - same shape as
     // mine_yield's borehole/landmark computation.
-    int code = tile->bit2 >> 24;
+    int code = tile->visible[0] >> 24;
     BOOL is_ocean_tile = (tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE;
     BOOL has_base_in_tile = base_who(x, y) >= 0;
     // Bonus id 3 is the energy bonus.
     BOOL has_energy_bonus = bonus_at(x, y, 0) == 3;
     tile = map_loc(x, y);
-    BOOL landmark_bonus = (((tile->bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
+    BOOL landmark_bonus = (((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
             && code < 9)
-        || ((tile->bit2 & (BIT2_UNK_80000000 | BIT2_URANIUM)) == BIT2_URANIUM)
-        || ((tile->bit2 & (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) == BIT2_GEOTHERMAL)
-        || ((tile->bit2 & (BIT2_UNK_80000000 | BIT2_RIDGE)) == BIT2_RIDGE);
+        || ((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_URANIUM)) == BIT2_URANIUM)
+        || ((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) == BIT2_GEOTHERMAL)
+        || ((tile->visible[0] & (BIT2_UNK_80000000 | BIT2_RIDGE)) == BIT2_RIDGE);
     if (has_base_in_tile) {
         energy = ResourceInfo[RSCINFO_BASE_SQ].energy;
         // Legacy: read BEFORE the base_id sign check at 0x004E7896, so a base_id
@@ -6604,7 +6604,7 @@ production_again:
             for (int i = 0; i < MapArea; tile++, i++) {
                 tile->visibility |= bit;
                 if (faction_id) {
-                    tile->bit_visible[faction_id - 1] = tile->bit;
+                    tile->visible[faction_id] = tile->bit;
                 }
             }
             for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
@@ -8080,7 +8080,7 @@ void __cdecl base_ecology() {
         if (base_who(x, y) >= 0) {
             continue;
         }
-        if ((tile->bit2 & 0x80000002) == 2) {
+        if ((tile->visible[0] & 0x80000002) == 2) {
             continue;
         }
         if (report_terraform < 0) {
@@ -8501,7 +8501,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65474 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65473 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
