@@ -242,20 +242,25 @@ void __cdecl crash_landing(int faction_id) {
     float y = static_cast<float>(MapWinTable[0]->pixel_height() - 0x197);
     float target_x;
     float target_y;
+    float x_step;
+    float y_step;
+    // x_step per arm: the image's fungus arm (0x5AE58E..5AE5CE) skips the
+    // `fsub x` (x is the known 0.0f there) and joins the other arm at the fmul.
     if (fungus) {
         x = 0.0f;
         target_x = static_cast<float>(
             MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8);
         target_y = static_cast<float>(
             MapWinTable[0]->tile_pixel_height_ / 2 + tile_pixel_y - 0xc0);
+        x_step = (target_x - x) * (1.0f / 30.0f);
     } else {
         target_x = static_cast<float>(
             MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8);
         target_y = static_cast<float>(
             MapWinTable[0]->tile_pixel_height_ / 2 + tile_pixel_y - 0xc0);
+        x_step = (target_x - x) * (1.0f / 30.0f);
     }
-    const float x_step = (target_x - x) * (1.0f / 30.0f);
-    const float y_step = (target_y - y) * (1.0f / 30.0f);
+    y_step = (target_y - y) * (1.0f / 30.0f);
     y = y + 15.0f;
 
     RECT previous_rect;
@@ -754,7 +759,7 @@ void __cdecl time_warp() {
     GameDataStateStorage.fields_.turn_current_num_ = scenario_turn;
 }
 
-// ORIGINAL: 0x005B0420 ?balance@@YAXXZ 0x005B0420-0x005B0A2C
+// ORIGINAL: 0x005B0420 ?balance@@YAXXZ 0x005B0420-0x005B0A2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retained game-setup-owner-wave full body and seed005B0420; independent pinned-span review by report_draw_labs_review; actual-source test_setup_balance_behavior controls. Native faction rule bit0x100 is aquatic; no historical match claim copied."], "reason": "Recover the complete starting-position balance operation with genuine vehicle, faction, continent and map owners, retaining native neighbor scoring, defender gating and the mutable resource-placement bound."}
 // TRIED: array-index form for vehDir/dirScore instead of the original's pointer-walk locals (lea + running ptr in [ebp-0x14]/[ebp-8]); diverges by instruction #3, before the veh_find loop even starts, so this is a stack-layout/register-allocation gap, not a logic one - full instruction-level transcription of both passes (7-direction scoring, deficit-driven placement) landed and is structurally faithful, just not byte-identical.
 void __cdecl balance() {
@@ -771,10 +776,13 @@ void __cdecl balance() {
         }
     }
 
-    // x/y are shared by both passes (image slot weights); the score is its own
+    // x/y and tile_x/tile_y are shared by both passes (image slot weights; tile
+    // pair: map_loc's `mov r,[MapLongitude]; imul r,y` form); the score is its own
     // variable, not nearest (Mac witness r27 vs r31).
     int x;
     int y;
+    int tile_x;
+    int tile_y;
     int best_score = 0;
     for (faction_id = 1; faction_id < MaxPlayerNum; ++faction_id) {
         const int vehicle_id = vehicles_by_faction[faction_id];
@@ -821,8 +829,8 @@ void __cdecl balance() {
         int land_count = 0;
         for (int i = 0; i < 21; ++i) {
             const int x_raw = RadiusOffsetX[i] + x;
-            const int tile_x = wrap_map_x(x_raw);
-            const int tile_y = RadiusOffsetY[i] + y;
+            tile_x = wrap_map_x(x_raw);
+            tile_y = RadiusOffsetY[i] + y;
             if (!on_map(tile_x, tile_y)) {
                 continue;
             }
@@ -858,7 +866,7 @@ void __cdecl balance() {
         }
         x = Vehs[vehicle_id].x;
         y = Vehs[vehicle_id].y;
-        const int seed = rnd(16, "SETUPRAD");
+        int seed = rnd(16, "SETUPRAD");
         int placed = 0;
         int deficit = best_score - faction_scores[faction_id];
         for (int bonus = 0; bonus < Players[faction_id].faction_bonus_count; ++bonus) {
@@ -881,12 +889,13 @@ void __cdecl balance() {
         if (GameDataStateStorage.fields_.diff_level_current_ < 2) {
             deficit = (deficit + 1) / 2;
         }
-        int angle = seed * 7;
+        // `++seed; seed * 7`: VC6 strength-reduces it to seed*7 computed in
+        // the loop preheader (0x5B08F4) and `add 7` at the top, as the Mac does.
         for (int count = 0; count < deficit; ++count) {
-            angle += 7;
-            const int index = angle % 16 + 9;
-            const int tile_x = wrap_map_x(RadiusOffsetX[index] + x);
-            const int tile_y = RadiusOffsetY[index] + y;
+            ++seed;
+            const int index = seed * 7 % 16 + 9;
+            tile_x = wrap_map_x(RadiusOffsetX[index] + x);
+            tile_y = RadiusOffsetY[index] + y;
             if (!on_map(tile_x, tile_y)) {
                 continue;
             }

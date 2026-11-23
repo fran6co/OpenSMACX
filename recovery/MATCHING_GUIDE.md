@@ -11143,6 +11143,29 @@ Rules measured this round:
   instructions); GraphicWin::fill `POINT extent` 36 -> 27 but moves the ebp
   save (rung 6 -> 5); crash_landing per-arm steps need a slot-weight fix.
 
+### 4.0zb Round 26 (2026-11-23)
+
+Exact: balance. Near: crash_landing 30 -> 22, DDInit::init 49 -> 41,
+_sub_5cdd10 18 -> 15.
+Rules measured this round:
+- **Strength reduction**: a Mac `mulli rS,K` before the loop with `addi K`
+  at the top, and the image computing `v*K` in the preheader after the entry
+  test, is source `++v; ... v * K ...`; a named `angle = v*K; angle += K`
+  computes the product before the test (balance 39 -> 2).
+- **Shared tile coordinates across exclusive passes** (4.0m) give map_loc's
+  `mov eax,[MapLongitude]; imul eax,y` form (balance 2 -> 0).
+- **A float set to a constant in one arm, whose following computation the
+  image skips in that arm,** is the computation written per arm
+  (crash_landing x_step).
+- **The product computed before a field store from the same load**
+  (`mov r2,r1; mov [f],r1; imul r2,...`) needs the computation first
+  (Sprite::load lead).
+- Leads: wants_prototype named first armor result gives call order, layout
+  and slots but shrinks the frame (0xc -> 8); draw_factions shared
+  say_colon after the if/else grows the frame; colortables_init_faction
+  late `&weight[f]` gives block positions with an ebx/edi swap;
+  ReportIF::draw_projects lea and label sites follow one local-count tie.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

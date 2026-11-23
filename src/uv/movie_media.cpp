@@ -1532,12 +1532,12 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
     do {
       *cursor += 0x1c;
       input = input + 2;
-      unsigned int lo = input[-2] & 0xf;
       unsigned int hi = input[-2] >> 4;
+      unsigned int lo = input[-2] & 0xf;
       int hi_b = media_decoder_lookup_b[hi];
       int hi_a = media_decoder_lookup_a[hi];
-      int shift_hi = (input[-1] >> 4) + 8;
       int lo_b = media_decoder_lookup_b[lo];
+      int shift_hi = (input[-1] >> 4) + 8;
       int lo_a = media_decoder_lookup_a[lo];
       int shift_lo = (input[-1] & 0xf) + 8;
       short *end = output + 0x38;
