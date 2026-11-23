@@ -913,7 +913,7 @@ void __cdecl balance() {
 }
 
 
-// ORIGINAL: 0x005B0A30 ?scenario_setup@@YAXXZ 0x005B0A30-0x005B0D69
+// ORIGINAL: 0x005B0A30 ?scenario_setup@@YAXXZ 0x005B0A30-0x005B0D69 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover complete descending vehicle-placement retries with real prototypes/chassis/Map records, native odd-y x adjustment and failed-placement deletion. Original68FAF0 is MapLongitude for tile-row stride and wrap threshold, not full MapLongitudeBounds; air-only placement does not form a terrain pointer. No byte/reference or runtime claim is granted.","evidence":["git:3f579310:src/unrecovered/005b0a30.cpp","image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","recovery/tasks/scenario-artifact-unity-owner-coverage.json","Original full span and native physical COFF emitted symbol ?scenario_setup@@YAXXZ; existing source owns all referenced storage and services."]}
 // TRIED: literal asm-mirrored translation (nested short-circuit accept flags for zone/tile/veh-stack checks, best-distance search loop) compiles and matches through instr #4; diverges at #5 (test vs mov, prologue-adjacent) - landed at MISMATCH.
 void __cdecl scenario_setup() {
@@ -927,12 +927,13 @@ void __cdecl scenario_setup() {
         int x;
         int y;
         for (counter = 0; counter < 10000; counter++) {
-            // WORKAROUND(type): 0x005B0A7D reads the flag as a signed byte
-            // (movsx; the image's only byte-sign read of is_flat_) and computes
-            // the latitude bound before the x offset; a char-typed term gives
-            // both. The original operand's declared type is unknown.
-            x = rnd(MapLongitudeBounds - (char)((MapIsFlat & 1) * 4), "SCENSETUP2") + (MapIsFlat & 1) * 2;
-            y = rnd(MapLatitudeBounds - 4, "SCENSETUP3") + 2;
+            // The Mac's form (li 2, doubled for the bound): one margin for
+            // both axes, as the start-site search spells it with a computed
+            // margin; it gives the image's movsx of the flag (0x005B0A7D).
+            int margin = 2;
+            x = ((MapIsFlat & 1) ? margin : 0)
+                + rnd(MapLongitudeBounds - ((MapIsFlat & 1) ? margin * 2 : 0), "SCENSETUP2");
+            y = margin + rnd(MapLatitudeBounds - margin * 2, "SCENSETUP3");
             if (x & 1) {
                 x--;
             }
