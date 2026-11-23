@@ -42,6 +42,9 @@ void VehicleRenderTopPad11();
 // 51-62, so 56.
 // After veh_stack_top (veh.h, 2026-11-20): exact at 3, 15-17, 31-40 and 44-55, so 50.
 // After vehdraw_construct_chassis's split cases (2026-11-20): exact at 3, 16-17, 32, 45 and 49, so 16.
+// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 24-25,
+// 29-30, 32 and 48 (vehdraw_construct_chassis 0x004C2470 2 rows and/or vehdraw_construct_armor 0x004C3090
+// 12 rows elsewhere), so 25.
 // HEADER-PADS: function VehicleRenderHeaderPad
 void VehicleRenderHeaderPad0();
 void VehicleRenderHeaderPad1();
@@ -68,7 +71,6 @@ void VehicleRenderHeaderPad21();
 void VehicleRenderHeaderPad22();
 void VehicleRenderHeaderPad23();
 void VehicleRenderHeaderPad24();
-void VehicleRenderHeaderPad25();
 
 #include "general.h"  // range is used by veh.h inline members.
 #include "veh.h"

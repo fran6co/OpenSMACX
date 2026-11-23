@@ -652,6 +652,24 @@ static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     return 0;
 }
 
+// WORKAROUND(decl): advance the cursor and return the new entry's line
+// count, probably a StringList header inline of unknown name with next_text's
+// shape over field_C_ (the Mac's on_left_down y-walk: next_entry, then
+// `current_ ? current_entry()->field_C_ : 0`). As a depth-1 helper its
+// current_entry is a depth-2 site, which the image calls (0x0060AB8C) while
+// expanding next_entry before it (MATCHING_GUIDE 2.8 rule 8).
+static inline int listbox_next_lines(StringList *list) {
+    list->next_entry();
+    return list->current_ != 0
+        ? static_cast<int>(list->current_entry()->field_C_) : 0;
+}
+
+// WORKAROUND(inline): free sites after listbox_next_lines in on_left_down.
+// They stand for inline sites of the original that ours lacks: with 0..3 the
+// helper's current_entry expands, 4..12 call it as the image does (fe-exact),
+// 40 breaks the function. Eight sit at the end of on_left_down.
+static inline void listbox_on_left_down_pad() {}
+
 // Instruction/caller provenance retained in Git history of the deleted seed
 // src/recovered/units/0060aa60.cpp (span 0x0060AA60..0x0060AF84): publish the
 // parent as the callback receiver, hit-test the clicked row, update selected
@@ -681,11 +699,8 @@ void ListBox::on_left_down(int x, int y) {
         position = 0;
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
-            StringList *const list = &this->Dialog::item_list_;
-            list->next_entry();
-            const int span = list->current_ != 0
-                ? static_cast<int>(list->current_entry()->field_C_) : 0;
-            y -= (Dialog::field_68_ + Dialog::field_44_) * span;
+            y -= (Dialog::field_68_ + Dialog::field_44_)
+                 * listbox_next_lines(&this->Dialog::item_list_);
         }
         if (position == 0) return;
         --position;
@@ -732,6 +747,8 @@ void ListBox::on_left_down(int x, int y) {
     if ((Dialog::field_20_ & 4) != 0 && get_parent() != 0) {
         get_parent()->on_button_clicked(-1);
     }
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
+    listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad(); listbox_on_left_down_pad();
 }
 
 // 0x0060AF90's table at 0x60B4EC maps VK_LEFT/UP/RIGHT/DOWN to four

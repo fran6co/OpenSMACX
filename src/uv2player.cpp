@@ -27,9 +27,13 @@
 #include "wave_device.h"
 // WORKAROUND(inline): show_post_movie_text's early-return teardown calls
 // ~StringStruct out of line (0x004BEFD2) while the final teardown expands
-// it. That depth needs two more small /Ob2 expansions after the early
-// return than the written-out body spends; their original spelling (list
-// clear helper, member getters) is unknown, so an empty inline stands in.
+// it, and its StringList local's expanded constructor calls the ClassList
+// base constructor (0x00401000) out of line at 0x004BEF71 (three EH states).
+// Both are depth-2 sites that need more inline sites after them than the
+// written-out body has (MATCHING_GUIDE 2.8 rule 8); their original spelling
+// (list clear helper, member getters) is unknown, so empty inlines stand in.
+// 6..12 sites after text_close are fe-exact (with 2, the round-28 count,
+// the base constructor expands; 14+ differ by 18 rows); eight are used.
 static inline void uv2_probe_flat(int) {}
 
 
@@ -321,9 +325,9 @@ void UV2Player::show_post_movie_text() {
             help_line = text_get();
         }
         text_close();
-        // WORKAROUND(inline): four expansions, see uv2_probe_flat.
-        uv2_probe_flat(0);
-        uv2_probe_flat(0);
+        // WORKAROUND(inline): eight free sites, see uv2_probe_flat.
+        uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0);
+        uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0); uv2_probe_flat(0);
 
         ExtDirectDraw display;
         // Original4BF11D..4BF147 borrows the existing Surface2 pointer

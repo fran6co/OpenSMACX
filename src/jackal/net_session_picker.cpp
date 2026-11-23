@@ -457,15 +457,11 @@ void NetSessionPickerWin::refresh_player_list() {
   if (net_->enumerate_sessions(&sessions_, 0) != 0) return;
   ListBox *view = &sessions_view_;
 
-  {
-    StringList &items = sessions_view_.item_list_;
-    items.remove_all();
-    items.current_position_ = 0;
-  }
-  // Native63C874 reloads the virtual Dialog view between the two clears.
-  // Each call's following stores use that call's captured list receiver.
-  StringList &items = sessions_view_.item_list_;
-  items.init(0);
+  // close() then init(0): both reach remove_all one level down, where /Ob2
+  // calls 0x00402970 (0x0063C868, 0x0063C882). Native63C874 reloads the
+  // virtual Dialog view between the two clears.
+  sessions_view_.item_list_.close();
+  sessions_view_.item_list_.init(0);
 
   if (sessions_.entry_count_ == 0) {
     view->item("NO SESSIONS (Translate this)", 0);
@@ -684,7 +680,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49705 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49703 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

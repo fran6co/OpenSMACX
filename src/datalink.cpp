@@ -2512,6 +2512,20 @@ void Datalink::draw_chassis() {
     soft_update(&description_rect_);
 }
 
+// WORKAROUND(inline): Datalink's reactor, weapon, defense and ability drawers
+// call the ClassList<StringStruct> constructor 0x00401000 out of line at depth
+// 2 (StringList's constructor expanded) and, except draw_weapon, the
+// explicit init(0)'s remove_all 0x00402970 at depth 3, while their teardown
+// still expands ~ClassList's remove_all (0x0042E1FF call, then the walk).
+// Under the /Ob2 model (MATCHING_GUIDE 2.8 rule 8) that needs about four
+// more inline sites between the list's construction and init(0) and four
+// after init(0) than these bodies spell (fe screens 2026-11-23: reactor
+// exact with 2..10 after init, ability >= 4, defense >= 4 after plus >= 2
+// before, weapon 3..4 after plus >= 4 before; charged Buffer-setter
+// forwarders refuted). The original providers of those sites are unknown;
+// each call to this empty inline stands in for one of them.
+static inline void dl_list_budget_site() {}
+
 // ORIGINAL: 0x0042DEF0 ?draw_reactor@Datalink@@QAEXXZ 0x0042DEF0-0x0042E2D3;0x0065377A-0x006537AE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/recovered/units/0042def0.cpp"], "reason": "The Datalink owner implements this original topic renderer through typed rules, real Buffer/Caviar members and constructed Popup/StringList lifetimes; original intervals and seed provenance remain restoration inputs."}
 void Datalink::draw_reactor() {
@@ -2538,8 +2552,10 @@ void Datalink::draw_reactor() {
     parse_says(1, tech_name(tech, 0), -1, -1);
     const int link = tech + 140000;
     parse_num(1, link);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     description.init(0);
     description.load(DatalinkHelpFile, "HELPREACTOR", 1, 0);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, tech >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -2612,9 +2628,10 @@ void Datalink::draw_weapon() {
         _itoa(2, number, 10);
         strcat(StringTemp, number);
     }
-    description.close();
-    description.allocator_ = 0;
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
+    description.init(0);
     description.load(DatalinkHelpFile, StringTemp, 1, 0);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -2675,9 +2692,11 @@ void Datalink::draw_defense() {
     parse_says(2, tech_name(technology, 0), -1, -1);
     const int link = technology + 140000;
     parse_num(2, link);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     help.init(0);
     help.load(DatalinkHelpFile,
               Armor[armor_id].defense_rating < 0 ? "HELPDEFENSE2" : "HELPDEFENSE", 1, 0);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -2762,8 +2781,10 @@ void Datalink::draw_ability() {
     parse_say(2, Ability[ability_id].description, -1, -1);
     parse_says(3, StringTemp, -1, -1);
     parse_num(0, technology + 140000);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     help.init(0);
     help.load(DatalinkHelpFile, "HELPABIL", 1, 0);
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, &link_font_);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);
@@ -3025,7 +3046,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55642 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55644 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3216,7 +3237,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55714 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55716 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3225,10 +3246,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55715 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55717 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55716 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55717 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55718 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55719 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);

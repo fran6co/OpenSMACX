@@ -930,26 +930,16 @@ int Popup::on_exec() {
 // historical Status: Coverage transcription - unclaimed body; the BasePop member walks
 // TRIED: a real `Popup pop;` local forces the compiler to synthesise and EMIT its own ~Popup() (Scroll has a declared, non-trivial dtor), which fails the one-external-symbol check; split into `BasePop pop; Scroll scroll;` locals instead (both already declare their own ctor/dtor) and call Popup::start() through a `(Popup*)&pop` cast. Reaches MISMATCH #19 in the construction/frame-setup area; did not chase the exact stack-slot layout (BasePop's true size vs. the scaffold's estimate) further.
 // Queues StringTemp with an id on a deferred message list.
+// WORKAROUND(inline): POP2 writes this out at its two single-faction sites
+// and keeps it in its faction loop; with the helper at all three (or at none)
+// its first `return 0` calls ~Scroll where the image expands it (0x004053BF;
+// fe 2026-11-23, any two of the three written out match). The original's
+// spelling of the spend is not known.
 static inline void queue_message(StringList &pending, int id) {
     pending.pending_text_ = StringTemp;
     pending.field_20_ = 0;
     pending.field_24_ = 0;
     pending.add(id);
-}
-
-// POP2 and POP3 build the same joined history text (identical loops, both
-// joining with BufferJoinSpace and calling next_entry out of line).
-static inline void popup_history_text(StringList &history, int count) {
-    for (int i = 0; i < count; i++) {
-        if (i != 0) {
-            space();
-        }
-        history.next_entry();
-        // The image reads payload+4 even when the current entry exists
-        // without a list head; preserve that unchecked address-4 load.
-        strcat(StringTemp,
-               history.current_ ? history.current_entry()->text : 0);
-    }
 }
 
 int __cdecl POP2(const char *a1, const char *a2, int a3) {
@@ -967,11 +957,10 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         if (i != 0) {
             space();
         }
-        pop.unit_ids_.next_entry();
-        // The image reads payload+4 even when the current entry exists
-        // without a list head; preserve that unchecked address-4 load.
-        strcat(StringTemp,
-               pop.unit_ids_.current_ ? pop.unit_ids_.current_entry()->text : 0);
+        // StringList::next_text: next_entry sits at depth 2 there, where
+        // /Ob2 refuses it (0x0040523B calls 0x00402500); the image reads
+        // payload+4 even when the current entry exists without a list head.
+        strcat(StringTemp, pop.unit_ids_.next_text());
     }
 
     if (IsMultiplayerPBEM != 0) {
@@ -986,12 +975,20 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
         } else if (a3 >= 0) {
             const int idx2 = Bases[a3].faction_id_current;
             if (is_human(idx2)) {
-                queue_message(MessageWinDeferredBaseMessages[idx2], a3 | 0x40000000);
+                StringList *queue = &MessageWinDeferredBaseMessages[idx2];
+                queue->pending_text_ = StringTemp;
+                queue->field_20_ = 0;
+                queue->field_24_ = 0;
+                queue->add(a3 | 0x40000000);
             }
         } else if (a3 < -1) {
             int neg = -1 - a3;
             if (is_human(neg) && is_alive(neg)) {
-                queue_message(MessageWinDeferredBaseMessages[neg], 0x10000000);
+                StringList *queue = &MessageWinDeferredBaseMessages[neg];
+                queue->pending_text_ = StringTemp;
+                queue->field_20_ = 0;
+                queue->field_24_ = 0;
+                queue->add(0x10000000);
             }
         }
         return 0;
@@ -1022,7 +1019,13 @@ int __cdecl POP3(const char *section, const char *unused, int recipient,
     const int total = popup.unit_ids_.num();
     StringTemp[0] = 0;
     popup.unit_ids_.seek_pos(-1);
-    popup_history_text(popup.unit_ids_, total);
+    for (int i = 0; i < total; i++) {
+        if (i != 0) {
+            space();
+        }
+        // StringList::next_text, as in POP2 (next_entry called out of line).
+        strcat(StringTemp, popup.unit_ids_.next_text());
+    }
 
     if (IsMultiplayerPBEM != 0) {
         if (recipient > 0) {

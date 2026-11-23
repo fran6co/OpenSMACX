@@ -6675,13 +6675,19 @@ int MapWin::get_alt(int x, int y, int corner) {
         }
     }
     int value = sum >> 2;
+    // WORKAROUND(decl): the neighbour arms scale through a named local. Any
+    // two of the four bonus sites named give the image's register choice at
+    // 0x00470234 (none, one, three or all four do not): a local-count tie
+    // that appeared with the by_zoom header inline, not a known source form.
     if (bonus > 0) {
-        value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
+        int scale = by_zoom(field_1DD6C_, zoom_offset_);
+        value += scale * bonus / 100;
         if (value >= 0x7F) {
             value = 0x7F;
         }
     } else if (bonus < 0) {
-        value += by_zoom(field_1DD6C_, zoom_offset_) * bonus / 100;
+        int scale = by_zoom(field_1DD6C_, zoom_offset_);
+        value += scale * bonus / 100;
         if (value <= -0x7F) {
             value = -0x7F;
         }
@@ -7287,15 +7293,20 @@ void MapWin::calculate_dimensions() {
     }
     field_1DDA4_ = ((field_1DDA4_ ^ field_1DDA8_) & 1) ^ field_1DDA4_;
     int fog_width;
+    // WORKAROUND(decl): each fog extent goes through a block-local scaled
+    // value, so by_zoom's shift finishes in eax before the copy as in the
+    // image (0x00462CC7, 0x00462D0E); the Mac stores by_zoom's result directly.
     if ((field_1DD70_ & 2) && zoom_offset_ > -11) {
-        fog_width = by_zoom(12, zoom_offset_);
+        int scaled = by_zoom(12, zoom_offset_);
+        fog_width = scaled;
     } else {
         fog_width = 0;
     }
     field_1DDDC_ = fog_width;
     int fog_height;
     if ((field_1DD70_ & 2) && zoom_offset_ > -11) {
-        fog_height = by_zoom(4, zoom_offset_);
+        int scaled = by_zoom(4, zoom_offset_);
+        fog_height = scaled;
     } else {
         fog_height = 0;
     }

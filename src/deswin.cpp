@@ -105,6 +105,9 @@ void DesignWinTopPad54();
 // Re-tuned 2026-11-19 against the sprite.h/popup.h headers (declpad padfree): draw_armor exact at 20-35 and 40-63, so 51.
 // After par-1's header batch (3974fcd826), whole-unit fe sweep: every fe-exact function of the unit exact at 2-20 and 24-42, so 33.
 // After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 36, so 36.
+// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 4, 27,
+// 32-34, 37, 39, 51-53 and 57-59 (draw_vehicle 0x00436090 2-5 rows elsewhere, draw_armor 0x00435400 2 rows
+// at 9-24), so 33.
 // HEADER-PADS: function DesignWinHeaderPad
 void DesignWinHeaderPad0();
 void DesignWinHeaderPad1();
@@ -139,9 +142,6 @@ void DesignWinHeaderPad29();
 void DesignWinHeaderPad30();
 void DesignWinHeaderPad31();
 void DesignWinHeaderPad32();
-void DesignWinHeaderPad33();
-void DesignWinHeaderPad34();
-void DesignWinHeaderPad35();
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
@@ -1848,7 +1848,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61519 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61516 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1894,7 +1894,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61532 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61529 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3965,7 +3965,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62352 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62349 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

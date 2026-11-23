@@ -95,6 +95,9 @@ void ReportIfTopPad56();
 // 6-9, 30-34 and 50-55, so 31.
 // CANARY: 0x004A6330 ?on_iface_button_clicked@ReportIF@@UAEXH@Z residues 1,7-10,21-27,38
 // After the ListBox one-value setters (listbox.h set_list_field_8/2C, h1-w2), partial sweep: every fe-exact function of the unit stays exact at 12 (8 flips on_iface_button_clicked), so 12.
+// After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: every fe-exact marker exact at 0-11, 20-21,
+// 30-31, 40-41 and 49-63 (on_iface_button_clicked 0x004A6330 2 rows elsewhere); sat_attack 0x004A0260 15 rows
+// at 58-62 (17 at 63 and 0-10), so 60.
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -108,6 +111,54 @@ void ReportIfDeclFnPad8();
 void ReportIfDeclFnPad9();
 void ReportIfDeclFnPad10();
 void ReportIfDeclFnPad11();
+void ReportIfDeclFnPad12();
+void ReportIfDeclFnPad13();
+void ReportIfDeclFnPad14();
+void ReportIfDeclFnPad15();
+void ReportIfDeclFnPad16();
+void ReportIfDeclFnPad17();
+void ReportIfDeclFnPad18();
+void ReportIfDeclFnPad19();
+void ReportIfDeclFnPad20();
+void ReportIfDeclFnPad21();
+void ReportIfDeclFnPad22();
+void ReportIfDeclFnPad23();
+void ReportIfDeclFnPad24();
+void ReportIfDeclFnPad25();
+void ReportIfDeclFnPad26();
+void ReportIfDeclFnPad27();
+void ReportIfDeclFnPad28();
+void ReportIfDeclFnPad29();
+void ReportIfDeclFnPad30();
+void ReportIfDeclFnPad31();
+void ReportIfDeclFnPad32();
+void ReportIfDeclFnPad33();
+void ReportIfDeclFnPad34();
+void ReportIfDeclFnPad35();
+void ReportIfDeclFnPad36();
+void ReportIfDeclFnPad37();
+void ReportIfDeclFnPad38();
+void ReportIfDeclFnPad39();
+void ReportIfDeclFnPad40();
+void ReportIfDeclFnPad41();
+void ReportIfDeclFnPad42();
+void ReportIfDeclFnPad43();
+void ReportIfDeclFnPad44();
+void ReportIfDeclFnPad45();
+void ReportIfDeclFnPad46();
+void ReportIfDeclFnPad47();
+void ReportIfDeclFnPad48();
+void ReportIfDeclFnPad49();
+void ReportIfDeclFnPad50();
+void ReportIfDeclFnPad51();
+void ReportIfDeclFnPad52();
+void ReportIfDeclFnPad53();
+void ReportIfDeclFnPad54();
+void ReportIfDeclFnPad55();
+void ReportIfDeclFnPad56();
+void ReportIfDeclFnPad57();
+void ReportIfDeclFnPad58();
+void ReportIfDeclFnPad59();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -6021,9 +6072,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63388 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63403 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63414 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63436 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63451 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63462 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6275,27 +6326,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63531 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63541 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63544 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63553 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63554 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63557 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63590 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63592 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63595 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63596 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63597 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63600 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63601 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63602 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63577 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63578 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63579 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63592 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63601 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63602 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63605 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63633 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63634 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63635 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63638 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63639 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63640 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63643 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63644 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63645 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63648 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63649 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63650 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
