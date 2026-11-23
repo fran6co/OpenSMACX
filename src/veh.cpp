@@ -895,8 +895,19 @@ int __cdecl is_bunged(int faction_id, int chassis_id, int weapon_id,
     }
     return false;
 }
+// WORKAROUND(inline): name_proto's two collision suffixes (0x0057EDDD,
+// 0x0057EE52) fetch the "#" label through a one-level inline WITHOUT
+// label_get's named local: the label value takes a round-robin scratch
+// register (VC6 cursor) where label_get's named local does not, and the
+// inline call spends the /Ob2 budget the plain written-out form does not
+// (written out: 428 rows). game.cpp's load_game_label_branch and
+// console_commands.cpp's dip_label are the same plain helper; the original
+// header name is unknown.
+static inline LPSTR name_proto_label(int label_offset) {
+    return StringTable.get(Labels.strings_ptr[label_offset]);
+}
 #pragma auto_inline(on)
-// ORIGINAL: 0x0057E040 ?name_proto@@YAXPADHHHHHHH@Z 0x0057E040-0x0057EF95
+// ORIGINAL: 0x0057E040 ?name_proto@@YAXPADHHHHHHH@Z 0x0057E040-0x0057EF95 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/unrecovered/0057e040.cpp;image:0x0057E040-0x0057EF95", "pinned image:0x0057EE10 or esi,-1;0x0057EE13 test edi,edi;0x0057EE1B..0x0057EE35 builds VehPrototypes[-1].veh_name and calls strcmp", "pinned image:0x0057EF67..0x0057EF71 resets ESI after a matched alternate suffix and increments/restarts at zero", "Owned accidental storage:Ability base0x009AB538,stride0x1C,abbreviation+8 =>0x009AB834 = VehPrototypes base0x009AB868-0x34;source:src/veh.h RulesAbility;source:src/alpha.cpp ability loader", "git:ac10bd60dec2a76c1be67a8532d76f2d7dda30e0:src/unrecovered/0057e040.cpp"], "reason": "Complete the original duplicate-name candidate loop, including its unconditional primary-collision restart before the differing-form alternate compare and its alternate-collision restart. The -1 candidate name view points to the source-owned object representation of Ability[27].abbreviation, preserving the native pointer-field-byte comparison instead of resolving the pointed-to rule string. The original unbounded strcmp read extent beyond that member remains unresolved; preserve its unsafe read/overflow behavior as an obligation. Full span and prior source/history remain intact; no byte-exact or runtime acceptance is claimed."}
 
 // Rewritten from the image 2026-11-08 (0.94 mnemonic); the image keeps output in ebx for the
@@ -1144,7 +1155,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                 } else {
                     char number[80];
                     strcat_space(output);
-                    strcat(output, label_get(0xE5C / 4));
+                    strcat(output, name_proto_label(0xE5C / 4));
                     _itoa(2, number, 10);
                     strcat(output, number);
                 }
@@ -1160,7 +1171,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
         {
             char *found = 0;
             do {
-                found = strstr(found ? found + 1 : alternate, table_text(Labels.strings_ptr[0xE5C / 4]));
+                found = strstr(found ? found + 1 : alternate, StringTable.get(Labels.strings_ptr[0xE5C / 4]));
             } while (found && strstr(found + 1, StringTable.get(Labels.strings_ptr[0xE5C / 4])));
             if (found && strlen(found) <= strlen(StringTable.get(Labels.strings_ptr[0xE5C / 4])) + 1) {
                 char *last = &alternate[strlen(alternate) - 1];
@@ -1172,7 +1183,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
             } else {
                 char number[80];
                 strcat_space(alternate);
-                strcat(alternate, StringTable.get(Labels.strings_ptr[0xE5C / 4]));
+                strcat(alternate, name_proto_label(0xE5C / 4));
                 _itoa(2, number, 10);
                 strcat(alternate, number);
             }

@@ -1593,7 +1593,9 @@ Purpose: Paint the custom-rules panel: the panel and title frames, the
          is set. The standing free-technology checkbox (row id 100, the
          inverted 0x10 bit) is drawn before the text opens; row 15 draws
          nothing; after row 7 the walk jumps to the second column.
-// ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE
+// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57593 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57595 0x0047F960
+// ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE BYTE_EXACT
 // symbol    ?draw_custom_rules@NetWin@@QAEXXZ
 // size      1230 bytes
 // prototype void (__thiscall ?draw_custom_rules@NetWin@@QAEXXZ)(NetWin* this)
@@ -1666,12 +1668,9 @@ void NetWin::draw_custom_rules() {
         line = text_get();
     }
 
-    // WORKAROUND(decl): the row counter reuses `top` (dead after the first
-    // rect): a separate `row` takes the loop slot pair in the opposite
-    // order (image -0x14 line, -0x18 row; 16 -> 4 rows).
-    for (top = 0; top < 0x12; ++top) {
+    for (int row = 0; row < 0x12; ++row) {
         unsigned int state;
-        switch (top) {
+        switch (row) {
         case 0:
             state = NetWinSessionOptions.fields_.rule_bits_a_ & 0x800;
             break;
@@ -1723,8 +1722,13 @@ void NetWin::draw_custom_rules() {
         case 17:
             state = NetWinSessionOptions.fields_.rule_bits_b_ & 0x1000000;
             break;
-        default:
+        case 15:
             // Row 15 draws nothing - the separator line in the RULES text.
+            line = text_get();
+            continue;
+        default:
+            // The Mac keeps this arm apart from case 15; its extra `line`
+            // store sets the image's frame-slot order (line/top above row).
             line = text_get();
             continue;
         }
@@ -1733,7 +1737,7 @@ void NetWin::draw_custom_rules() {
         Sprite &check = g_IFACE_CLOSE_X_SPRITES[state != 0 ? 2 : 0];
         check.draw(buffer, check.transparent_index(), rect.left, rect.top);
         if (NetDaemonNet.primary_state_.leading_words_[0] != 0) {
-            spot_.add(top, 1, rect.left, rect.top, rect_width(&rect),
+            spot_.add(row, 1, rect.left, rect.top, rect_width(&rect),
                       rect_height(&rect));
         }
         rect.left += 0x19;
@@ -1746,7 +1750,7 @@ void NetWin::draw_custom_rules() {
             Buffer::write_l(line, &rect);
         }
         rect.left -= 0x19;
-        if (top == 7) {
+        if (row == 7) {
             // The second column: back to the top, 0x18A to the right.
             rect.left += 0x18A;
             rect.right += 0x18A;
@@ -2745,7 +2749,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57866 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57868 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2810,7 +2814,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57881 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57883 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2839,7 +2843,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57894 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57896 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2852,7 +2856,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57901 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57903 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2861,7 +2865,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57906 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57908 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2894,7 +2898,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57917 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57919 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
