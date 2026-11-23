@@ -893,17 +893,25 @@ void PullDown::mouse_move(int, int y) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F9640 0x005F9840 0x005F9854 0x005F966D
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005F9640 0x005F9854 0x005F98B0 0x005F9667
-// ORIGINAL: 0x005F9640 ?on_key_click@PullDown@@QAEHHH@Z 0x005F9640-0x005F9840
+// ORIGINAL: 0x005F9640 ?on_key_click@PullDown@@QAEHHH@Z 0x005F9640-0x005F9840 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/005f9640.cpp", "image:Menu6700B0/AlphaMenu66ED88/PullDown66FF40 constructor-selected primary tables; Buffer secondary subobject+444", "recovery/tasks/popup-font-configuration-owner-closure.json"], "reason": "Recover this complete operation in its genuine Menu/PullDown owner, using native constructor-selected virtual dispatch, real members and shared source-owned dependencies; preserve original identity, retained seed and historical restoration obligations."}
 // symbol    ?on_key_click@PullDown@@UAEHHH@Z
 int PullDown::on_key_click(int key_input, int key) {
   const int old_selected = selected_;
   key &= 0xFFFBFFFF;
 
+  // Mac case order: Enter, Escape, arrows, default, each releasing per arm.
+  // The image cross-jumps Enter into the mnemonic match's release tail, so
+  // that tail is one shared block after the switch.
   switch (key) {
+  case 0x0D:
+    release_modal();
+    return 1;
+
   case 0x1B:
     selected_ = -1;
-    goto release;
+    release_modal();
+    return 1;
 
   case 0x26:
   case 0x68: {
@@ -971,12 +979,10 @@ int PullDown::on_key_click(int key_input, int key) {
     }
     return 0;
   }
-
-  case 0x0D:
-  release:
-    release_modal();
-    return 1;
   }
+release:
+  release_modal();
+  return 1;
 }
 
 // ORIGINAL: 0x005F98B0 ?on_redraw@PullDown@@QAEXXZ 0x005F98B0-0x005F9CFF BYTE_EXACT

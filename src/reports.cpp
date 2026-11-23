@@ -7366,6 +7366,9 @@ void ReportIF::draw_sat() {
     char line[256];
     int base;
     int elevators;
+    // One counter for the faction-button pass and the satellite-kind pass:
+    // the image keeps both in one frame slot (-0xC); 35 -> 25 fe rows.
+    int i;
     MainInterfaceGlobal.Buffer::set_clip(&field_20_);
     if (ReportWinGlobal.buttonGroup2_.field_84_ == 0xD3C) {
         field_C_ = field_20_.left + 6;
@@ -7426,18 +7429,18 @@ void ReportIF::draw_sat() {
         strcat(StringTemp, label_get(0x3C6));
         strcat(StringTemp, "]");
         MainInterfaceGlobal.Buffer::write_cent_text(StringTemp, field_C_, field_10_ + 4, field_14_);
-        for (int other = 1; other < 8; ++other) {
-            if (other != ConsoleGlobal.faction_id_) {
+        for (i = 1; i < 8; ++i) {
+            if (i != ConsoleGlobal.faction_id_) {
                 elevators = 0;
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
-                    if (Bases[base].faction_id_current == other && has_fac(41, base, 0)) ++elevators;
+                    if (Bases[base].faction_id_current == i && has_fac(41, base, 0)) ++elevators;
                 }
-                if (PlayersData[other].satellites_[0] + PlayersData[other].satellites_[1]
-                    + PlayersData[other].satellites_[2] + PlayersData[other].satellites_[3]
+                if (PlayersData[i].satellites_[0] + PlayersData[i].satellites_[1]
+                    + PlayersData[i].satellites_[2] + PlayersData[i].satellites_[3]
                     + elevators)
-                    flatButtonsC_[other - 1].show(0);
+                    flatButtonsC_[i - 1].show(0);
                 else
-                    flatButtonsC_[other - 1].hide();
+                    flatButtonsC_[i - 1].hide();
             }
         }
     }
@@ -7543,10 +7546,10 @@ void ReportIF::draw_sat() {
             int selected = buttonGroup4_.field_84_;
             if (selected < 65 || selected >= 70) selected = -1;
             buttonGroup4_.init(0xCE, 0);
-            for (int kind = 0; kind < 5; ++kind) {
+            for (i = 0; i < 5; ++i) {
                 char *name;
                 StringTemp[0] = 0;
-                if (kind == 4) {
+                if (i == 4) {
                     if (!ExpansionEnabled) {
                         flatButtonsD_[4].hide();
                         field_1E234_ = 0;
@@ -7555,13 +7558,16 @@ void ReportIF::draw_sat() {
                     }
                     name = Facility[41].name;
                 } else {
-                    name = Facility[kind + 65].name;
+                    name = Facility[i + 65].name;
                 }
                 strcat(StringTemp, StringTable.get(name));
                 set_rectangle_dimensions(&draw_workspace_rect_, field_C_, field_10_, field_14_, 20);
-                FlatButton *button = &flatButtonsD_[kind];
-                button->init(StringTemp, kind + 65, &draw_workspace_rect_,
-                                   &MainInterfaceGlobal, 0);
+                FlatButton *button = &flatButtonsD_[i];
+                // Edges spelled at the call (not the RECT overload): the
+                // image reads top before left here; 25 -> 17 fe rows.
+                button->init(StringTemp, i + 65, draw_workspace_rect_.left, draw_workspace_rect_.top,
+                             rect_width(&draw_workspace_rect_), rect_height(&draw_workspace_rect_),
+                             &MainInterfaceGlobal, 0);
                 button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();
                 button->hide();
@@ -7569,10 +7575,10 @@ void ReportIF::draw_sat() {
                 for (base = 0; base < GameDataStateStorage.fields_.base_current_count_; ++base) {
                     if (Bases[base].faction_id_current == target && has_fac(41, base, 0)) ++elevators;
                 }
-                if ((kind == 4 && elevators)
-                    || (kind != 4 && kind < 4 && PlayersData[target].satellites_[kind])) {
-                    flatButtonsD_[kind].show(0);
-                    buttonGroup4_.add(&flatButtonsD_[kind]);
+                if ((i == 4 && elevators)
+                    || (i != 4 && i < 4 && PlayersData[target].satellites_[i])) {
+                    flatButtonsD_[i].show(0);
+                    buttonGroup4_.add(&flatButtonsD_[i]);
                     field_10_ += 22;
                 }
             }

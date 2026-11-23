@@ -396,8 +396,11 @@ int EditGroup::calculate_dimensions() {
     edit_width_ = 0;
     const int count = item_list_.num();
     for (int i = 0; i < count; i++) {
-        item_list_.next_entry();
-        const int label_width = text_width(item_list_.current_ ? item_list_.current_entry()->text : 0);
+        // The Mac takes &item_list_ once per pass (one register for
+        // next_entry and the current_ test); 43 -> 7 fe rows.
+        StringList *const list = &(Dialog::item_list_);
+        list->next_entry();
+        const int label_width = text_width(list->current_ ? list->current_entry()->text : 0);
         if (label_width > label_width_) {
             label_width_ = label_width;
         }

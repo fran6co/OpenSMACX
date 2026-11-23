@@ -50,7 +50,7 @@ static char HallOfFameReadFilename[] = "hallfame.jhh";
 // RECOVERY_OBJECT: v2 0x00759194 0x00759198 ?HallOfFameIOMode@@3HA 0x0044AF90
 int HallOfFameIOMode;  // 0x00759194
 
-// ORIGINAL: 0x00448400 ?init@FameWin@@QAEHXZ 0x00448400-0x00448D60;0x00654E90-0x00654EA5 FILE
+// ORIGINAL: 0x00448400 ?init@FameWin@@QAEHXZ 0x00448400-0x00448D60;0x00654E90-0x00654EA5 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00448400.cpp", "Pinned original owner review: original clip resets and absent-record branches, CharUpperA import, difficulty-label capitalization and exact demote tail copying."], "reason": "Recover FameWin owner behavior through existing GraphicWin/Buffer bases, owned buttons and sprites, and typed HallOfFame/Player records; retain historical seed identity and extents without a measurement claim."}
 // TRIED: full transcription landed (MISMATCH #1, no SEH frame reproduced). Used a plain local `Buffer localBuf;` since ~Buffer() is declared here (unlike the sibling StringStruct cases) - RAII reproduces the real destructor call on every return path, matching the disassembly exactly. Did not use the now-retired hypothesis umbrella's FameWin field names per the brief's warning; every FameWin/BaseButton field access is a raw self+offset cast, cross-checked against the raw bytes (not Ghidra) for both BaseButton::init 8-arg calls.
 int FameWin::init() {
@@ -105,8 +105,10 @@ int FameWin::init() {
   for (int column = 0; column < 6; ++column) {
     field_A18_ = 1;
     for (int row = 0; row < 2; ++row) {
-      sprites_[column][row].extract(&icon_sheet, WinFillColour, field_A14_,
-                                    field_A18_, 0x4F, 0x4F, 0);
+      // Mac order: the y field is read before x (lwz 0xa7c, then 0xa78).
+      int y = field_A18_;
+      int x = field_A14_;
+      sprites_[column][row].extract(&icon_sheet, WinFillColour, x, y, 0x4F, 0x4F, 0);
       field_A18_ += 0x50;
     }
     field_A14_ += 0x50;
@@ -865,7 +867,7 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59036 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59038 0x44AE50
     FILE *file = fopen(HallOfFameWriteFilename, "wb");
     if (file == 0) {
         return 1;
@@ -893,7 +895,7 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59041 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59043 0x44AE50
     FILE *f = fopen(HallOfFameReadFilename, "rb");
     if (f == 0) {
         clear_hall_of_fame();
