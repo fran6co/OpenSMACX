@@ -99,7 +99,7 @@ FileWin::FileWin() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45457 0x00613850
+// RECOVERY_LITERAL: v1 0x00697118 0x0069711A $SG45451 0x00613850
     strcat(directory_, ".");
     modal_window_ = 0;
     directory_list_handle_ = 0;
@@ -142,7 +142,7 @@ void FileWin::close() {
     file_name_[0] = 0;
     extension_count_ = 0;
     directory_[0] = 0;
-// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45461 0x00613900
+// RECOVERY_LITERAL: v1 0x0069711C 0x0069711E $SG45455 0x00613900
     strcat(directory_, ".");
     shared_sprite1_.close();
     shared_sprite0_.close();
@@ -245,7 +245,7 @@ int FileWin::init(char *, GraphicWin *parent, FileWinConstruct *parameters) {
 int FileWin::prepare_sprites() {
     Buffer sheet;
     int result;
-// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45528 0x00613BA0
+// RECOVERY_LITERAL: v1 0x00697128 0x00697133 $SG45522 0x00613BA0
     if (sheet.load_pcx("jackal.pcx", 0, 10, 0xEC) != 0) {
         result = shared_sprite1_.create_blank(0x10, 0x10, 9);
         if (result != 0) return result;
@@ -529,7 +529,8 @@ void FileWin::UNK2(int) {
 
 // WORKAROUND(inline): free sites at the end of populate_directory standing
 // for later inline sites of the original that ours lacks: with 0 the
-// clear_items remove_all expands, 2..32 call it as the image does.
+// list's remove_all expanded, 2..32 called it as the image does (tuned
+// with the clear behind a ListBox inline; re-tune).
 static inline void filewin_populate_directory_pad() {}
 
 // ORIGINAL: 0x00614360 ?UNK3@FileWin@@QAEHPAD@Z 0x00614360-0x00614694 BYTE_EXACT
@@ -555,7 +556,10 @@ int FileWin::populate_directory(char *directory) {
 
     ListBox *list = &list_box_;
     // Native6143DC reloads the virtual Dialog view after the clear call.
-    list->clear_items();
+    list->item_list_.remove_all();
+    list->selected_position_ = 0;
+    list->field_18_ = 0;
+    list->field_20_ = 0;
 
     char entry[260];
     // The original consumes this record even if FindFirstFileA fails. Keep
@@ -885,8 +889,8 @@ int __cdecl FileWin::init_class() {
         free(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45804 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45805 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45798 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45799 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }

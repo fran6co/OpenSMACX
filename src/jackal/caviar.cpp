@@ -2182,7 +2182,7 @@ Purpose: Boot the CAVIAR voxel renderer. Hands the vx_* file-IO callbacks to
 //        0x17`, three `return 4`), while the last two returns CALL ??1BasePop
 //        0x004064D0; the unwind funclets 0x00663150 measure BYTE_EXACT. Call
 //        multiset equal (callseq): the list walk is `seek_pos(-1)` and
-//        `next_text()` expanded (next_entry inline, current_entry called);
+//        next_entry/current_entry pair (next_entry inline, current_entry called);
 //        the record is addressed through CaviarScene.created_ at every store
 //        and in the ramp loop (reloaded each iteration, no local), with the
 //        ramp offset a second induction variable. Frame 0x3248.
@@ -2294,7 +2294,8 @@ int Caviar::init_class() {
             StringTemp[0] = 0;
             unit_ids.seek_pos(-1);
             for (int i = 0; i < unit_ids.entry_count_; ++i) {
-                strcat(StringTemp, unit_ids.next_text());
+                unit_ids.next_entry();
+                strcat(StringTemp, unit_ids.current_ ? unit_ids.current_entry()->text : 0);
                 space();
             }
             // The shipped image has this statement patched out (see the

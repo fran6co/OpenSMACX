@@ -349,7 +349,8 @@ int ListBox::calculate_dimensions() {
 
     int max_width = 0;
     for (int n = 0; n < Dialog::item_list_.num(); ++n) {
-        char *name = this->Dialog::item_list_.next_text();
+        this->Dialog::item_list_.next_entry();
+        char *name = this->Dialog::item_list_.current_ ? this->Dialog::item_list_.current_entry()->text : 0;
         int width = Buffer::text_width(name);
         if (width > max_width) max_width = width;
     }
@@ -652,22 +653,11 @@ static inline int listbox_current_lines(ClassList<StringStruct> *list) {
     return 0;
 }
 
-// WORKAROUND(decl): advance the cursor and return the new entry's line
-// count, probably a StringList header inline of unknown name with next_text's
-// shape over field_C_ (the Mac's on_left_down y-walk: next_entry, then
-// `current_ ? current_entry()->field_C_ : 0`). As a depth-1 helper its
-// current_entry is a depth-2 site, which the image calls (0x0060AB8C) while
-// expanding next_entry before it (MATCHING_GUIDE 2.8 rule 8).
-static inline int listbox_next_lines(StringList *list) {
-    list->next_entry();
-    return list->current_ != 0
-        ? static_cast<int>(list->current_entry()->field_C_) : 0;
-}
-
-// WORKAROUND(inline): free sites after listbox_next_lines in on_left_down.
-// They stand for inline sites of the original that ours lacks: with 0..3 the
-// helper's current_entry expands, 4..12 call it as the image does (fe-exact),
-// 40 breaks the function. Eight sit at the end of on_left_down.
+// WORKAROUND(inline): free sites after the y-walk in on_left_down.
+// They stand for inline sites of the original that ours lacks (tuned while
+// the walk went through a depth-1 helper; re-tune against the open-coded
+// walk): with 0..3 current_entry expanded, 4..12 called it as the image
+// does, 40 broke the function. Eight sit at the end of on_left_down.
 static inline void listbox_on_left_down_pad() {}
 
 // Instruction/caller provenance retained in Git history of the deleted seed
@@ -699,8 +689,14 @@ void ListBox::on_left_down(int x, int y) {
         position = 0;
         for (int rows = Dialog::item_list_.num(); rows > 0 && y >= 0; --rows) {
             ++position;
+            // The Mac's y-walk: next_entry, then `current_ ?
+            // current_entry()->field_C_ : 0` (the entry's line count).
+            this->Dialog::item_list_.next_entry();
             y -= (Dialog::field_68_ + Dialog::field_44_)
-                 * listbox_next_lines(&this->Dialog::item_list_);
+                 * (this->Dialog::item_list_.current_
+                        ? static_cast<int>(
+                              this->Dialog::item_list_.current_entry()->field_C_)
+                        : 0);
         }
         if (position == 0) return;
         --position;
@@ -872,7 +868,9 @@ int ListBox::on_key_down(int key) {
         }
         Dialog::item_list_.seek_pos(Dialog::selected_position_);
         for (int index = 0; index < Dialog::item_list_.num(); ++index) {
-            const char *text = this->Dialog::item_list_.next_text();
+            this->Dialog::item_list_.next_entry();
+            const char *text =
+                this->Dialog::item_list_.current_ ? this->Dialog::item_list_.current_entry()->text : 0;
             const char first = *text;
             if (first == typed || first == tolower(typed)) {
                 set_selected_pos(Dialog::item_list_.current_position_, 1);
@@ -1479,7 +1477,8 @@ int ListBox::UNK2(char *text) {
     int result = -1;
     int position = Dialog::item_list_.current_position_;
     for (int n = 0; n < Dialog::item_list_.entry_count_; ++n) {
-        char *name = Dialog::item_list_.next_text();
+        Dialog::item_list_.next_entry();
+        char *name = Dialog::item_list_.current_ ? Dialog::item_list_.current_entry()->text : 0;
         if (_strcmpi(name, text) == 0) {
             result = Dialog::item_list_.current_position_;
             break;

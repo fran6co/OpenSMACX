@@ -1040,8 +1040,9 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             item_ids_.seek_pos(-1);
             for (int index = 0; index < item_ids_.num(); index++) {
                 item_buttons_[index] = new FlatButton();
+                item_ids_.next_entry();
                 item_buttons_[index]->init(
-                    item_ids_.next_text(),
+                    item_ids_.current_ ? item_ids_.current_entry()->text : 0,
                     index + 1, x, y, static_cast<int>(field_30CC_),
                     static_cast<int>(field_30D0_), this, row_style);
                             basepop_set_tiles(item_buttons_[index], 0, default_block_[0], default_block_[1], default_block_[2]);
@@ -3145,7 +3146,8 @@ int BasePop::UNK2() {
 
     StringList *list = &item_ids_;
     for (int i = 0; i < item_ids_.entry_count_; ++i) {
-        char *text = list->next_text();
+        list->next_entry();
+        char *text = list->current_ ? list->current_entry()->text : 0;
         int width = button_font1_->width(text);
         if (width > max_width) {
             max_width = width;
@@ -3727,10 +3729,11 @@ int BasePop::calculate_dimensions() {
 
     // The remaining items, each reached through the inline next_entry().
     for (int index = 0; index < unit_ids_.num() - 1; ++index) {
-        // StringList::next_text. BUG IN THE original: with a cursor but no
-        // head the text is read through a null payload (address 4); the
-        // image emits `xor eax,eax / mov ebp,[eax+4]` there.
-        char *text = unit_ids_.next_text();
+        // BUG IN THE original: with a cursor but no head the text is read
+        // through a null payload (address 4); the image emits
+        // `xor eax,eax / mov ebp,[eax+4]` there.
+        unit_ids_.next_entry();
+        char *text = unit_ids_.current_ ? unit_ids_.current_entry()->text : 0;
 
         // Only the wrap-kind-2 arm uses `text`; every other arm reads the
         // current entry's text afresh (`head_ ? payload->text : 0`).

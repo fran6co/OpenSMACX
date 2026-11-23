@@ -151,20 +151,6 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // ListBox object right after a direct field_2C_ store, before the
   // vbtable load (mov [esi+0xa2fc],eax; mov [esi+0xa2e4],-1).
   void clear_selection_index() { field_14_ = static_cast<uint32_t>(-1); }
-  // Provisional name: empty the rows and reset the selection/scroll state.
-  // Written whole at three sites in three units (MessageWin::clear
-  // 0x004717A0, Datalink::set_cat 0x0042A2C0, FileWin::populate_directory
-  // 0x00614360); the Mac expands it in both of its twins (MessageWin::clear,
-  // Datalink::set_cat: remove_all, then the Dialog's +0xF0 and the list's
-  // +0x20/+0x28 zeroed), with no out-of-line copy. As an inline it puts
-  // remove_all at depth 2, where populate_directory's /Ob2 budget refuses
-  // it as the image does (0x006143D7 calls 0x00402970).
-  void clear_items() {
-    item_list_.remove_all();
-    selected_position_ = 0;
-    field_18_ = 0;
-    field_20_ = 0;
-  }
   // WORKAROUND(decl): names are ours (the fields are unnamed; the Mac
   // inlines the store). One-value inline setters are alias barriers: the
   // image reloads the list's vbptr only after these stores (DipEdit::init

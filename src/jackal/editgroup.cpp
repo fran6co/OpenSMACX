@@ -396,7 +396,8 @@ int EditGroup::calculate_dimensions() {
     edit_width_ = 0;
     const int count = item_list_.num();
     for (int i = 0; i < count; i++) {
-        const int label_width = text_width(item_list_.next_text());
+        item_list_.next_entry();
+        const int label_width = text_width(item_list_.current_ ? item_list_.current_entry()->text : 0);
         if (label_width > label_width_) {
             label_width_ = label_width;
         }
@@ -460,7 +461,8 @@ void EditGroup::on_redraw() {
 
         int row = 0;
         while (row < Dialog::row_count_) {
-            char *const label = item_list_.next_text();
+            item_list_.next_entry();
+            char *const label = item_list_.current_ ? item_list_.current_entry()->text : 0;
             Buffer::write_l(label, &label_area);
 
             offset_rect(&label_area, 0, static_cast<int>(Dialog::field_68_));

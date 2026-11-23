@@ -292,7 +292,8 @@ int AlphaNet::pick_service(int *allow_pbem) {
         if (result == 0) {
             providers.seek_pos(-1);
             for (int row = 0; row < providers.num(); ++row) {
-                popup->item(providers.next_name(), row);
+                providers.next_entry();
+                popup->item(providers.current_ ? providers.current_entry()->name_ : 0, row);
             }
             if (allow_pbem != 0) popup->item(StringTable.get(Labels.strings_ptr[0x1128 / 4]), 9999);
             const int selected = popup->exec();
@@ -336,8 +337,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56872 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56873 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56863 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56864 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {

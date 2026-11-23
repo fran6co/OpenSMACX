@@ -421,27 +421,6 @@ class StringList : public ClassList<StringStruct> {
   int current_flags() {
     return head_ != 0 ? static_cast<int>(current_entry()->field_8_) : 0;
   }
-  // Provisional name: advance the cursor and return the new entry's text.
-  // The image expands it whole (head_ read once, the null-payload
-  // `xor eax,eax; mov eax,[eax+4]` arm) in EditGroup's label walks and
-  // SpriteBox::calculate_dimensions, and as `call next_entry; cmp
-  // [list+0xc],0; je; call current_entry` in Buffer's writers (0x005DAF3C,
-  // 0x005DB24F). StringList::sort expands the same pair (0x00608847..
-  // 0x0060887E) but measures better calling next_entry/current_entry
-  // directly. Defined in the class: an out-of-class definition after
-  // current_entry flips Datalink::set_cat_social (0x0042B630). Mac twins
-  // (next_entry, then `current_ ? current_entry()->text : 0`): the
-  // calculate_dimensions of RadioButton, CheckBox and ListBox, ListBox's
-  // key and name searches, Popup::on_exec.
-  // WORKAROUND(decl): the Mac has no such member. It open-codes `next_entry();
-  // current_ ? current_entry()->F : 0` at 27 sites in 23 functions (F = text,
-  // field_8_ or field_C_) while CodeWarrior keeps even num() (8 bytes) and
-  // current_flags (56 bytes) out of line, so the original spelled the pair
-  // at each site (or through a macro); this helper level stands in for it.
-  char *next_text() {
-    next_entry();
-    return current_ ? current_entry()->text : 0;
-  }
 
   // Sort the circular list by payload text, retaining each ID with its
   // payload. The int argument is unused by the original implementation.
