@@ -5421,6 +5421,7 @@ static inline int bg_budget_probe(int x) {
 // symbol    ?base_growth@@YAHXZ
 // TRIED: DAT_0090ea30 is Ghidra-typed `short*` throughout, so every `DAT_0090ea30[N]`/`DAT_0090ea30+N` is byte offset N*2 off the Base* (confirmed against raw disasm: index 0x1e/0x68 -> bytes 0x3c/0xd0, index 3 -> byte 6, the growth-stage counter); two has_fac() calls use the local `owner` byte, not DAT_00689370, per raw push order (Ghidra swapped these). Compiles; diverges at #3 (prologue field-read order).
 int __cdecl base_growth() {
+    int bad_farms;
     const int owner = BaseCurrent->faction_id_current;
     const int x = BaseCurrent->x;
     const int y = BaseCurrent->y;
@@ -5514,8 +5515,8 @@ int __cdecl base_growth() {
         && BaseCurrent->nutrients_accumulated - BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
         && BaseCurrent->nutrients_accumulated + BaseCurrent->surplus[RSC_NUTRIENTS] * 5 < 0
         && (BaseCurrent->governor & 0x80000040u) != 0x80000040u) {
-        int improvable = 0;  // unworked/fixable squares a former could farm
-        int bad_farms = 0;   // BUG(original): counted but never read
+        int improvable = 0;
+        bad_farms = 0;
         for (int i = 1; i < 21; i++) {
             int x2 = wrap_map_x(x + RadiusOffsetX[i]);
             int y2 = y + RadiusOffsetY[i];
@@ -5778,7 +5779,7 @@ int __cdecl upgrade_cost(int faction_id, int proto_id_init, int proto_id_upg) {
     return cost;
 }
 
-// ORIGINAL: 0x004EFE80 ?upgrade_prototype@@YAHHHHH@Z 0x004EFE80-0x004F045B
+// ORIGINAL: 0x004EFE80 ?upgrade_prototype@@YAHHHHH@Z 0x004EFE80-0x004F045B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004efe80.cpp", "recovery/tasks/base-colony-economy-coverage-wave.json", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; complete original function extent reviewed against native instructions and VC6 CodeView owners.", "recovery/tests/test_base_colony_production.py", "Native4EFE8E..94 rejects statebit1 set with bit8 clear; 4F03A8/4F0414 choose UPGRADEPROTOCOST2 when prototypeflag4 is clear. Ability iterator9AB540 reads abbreviation(+8)."], "reason": "Recover complete prototype-upgrade decision, naming/prompt and network dispatch through typed owners. Four arguments follow the native caller and body; five H tokens include the int return. Replace central executable-address forwarder, preserve seed and historical obligations, no new byte claim."}
 // symbol    ?upgrade_prototype@@YAHHHHH@Z
 // TRIED: near-verbatim transcription of the (clean) Ghidra output, substituting catalogued globals/callees; the leading `if (cost==0) { if(a4!=0) return 0; if(!bit) return 0; }` three-branch guard was collapsed via De Morgan into one `if (!(cost != 0 || (a4 == 0 && bit))) return 0;` - logically equivalent (confirmed against raw asm) but restructures the control flow, so it does not reproduce the original's branch-by-branch codegen. The four `popp(...)` calls needed the 2nd/4th arguments swapped from Ghidra's printed order (confirmed via push-order tracing: 1st param dereferences g_00691b0c rather than using the address itself). Reaches MISMATCH #10 ('je' vs 'jne'); did not chase the exact branch-for-branch shape further.
@@ -5816,8 +5817,8 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
             }
         }
         if (cost - minerals > (((VehPrototypes[proto_id_new].plan == 2)
-                + PlayersData[faction_id].ai_power
-                + PlayersData[faction_id].ai_tech) * 2 + 1) * energy / 8) {
+                + PlayersData[faction_id].ai_tech
+                + PlayersData[faction_id].ai_power) * 2 + 1) * energy / 8) {
             return 0;
         }
     } else if (faction_id == ConsoleGlobal.faction_id_) {
@@ -5895,34 +5896,31 @@ int __cdecl upgrade_prototype(int faction_id, int proto_id_new,
         message_data(0x2411, 0, faction_id, proto_id_new, proto_id_old, 0);
         while (NetDaemonNet.receive()) {
         }
-        // Mac twin: one `li r3,1` shared with the do_upgrade path.
-        goto done;
+    } else {
+        // Mac twin: do_upgrade is the else arm, one `return 1` after both.
+        do_upgrade(faction_id, proto_id_new, proto_id_old);
     }
-    if (0) {
-no_energy:
-        // Mac twin: no_energy is the else arm of the energy test and every
-        // failure is its own `return 0`; the image lays this block after the
-        // network then-block, so it stays a goto target here.
-        if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
-            if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                popp(ScriptPopupFile,
-                    flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                    Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
-                        : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
-            }
-        } else {
-            if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
-                popp(ScriptPopupFile,
-                    flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
-                    Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
-                        : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
-            }
-        }
-        return 0;
-    }
-    do_upgrade(faction_id, proto_id_new, proto_id_old);
-done:
     return 1;
+
+    // The Mac makes no_energy the else arm of the energy test; the image
+    // lays it after the shared `return 1`, so it stays a goto target here.
+no_energy:
+    if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
+        if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+            popp(ScriptPopupFile,
+                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
+                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "alair_sm.pcx"
+                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "alunit_sm.pcx", 0);
+        }
+    } else {
+        if (!set_flag || (GameDataStateStorage.fields_.game_warnings_ & 4)) {
+            popp(ScriptPopupFile,
+                flag_clear ? "UPGRADEPROTOCOST2" : "UPGRADEPROTOCOST", 0,
+                Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 2 ? "air_sm.pcx"
+                    : Chassis[VehPrototypes[proto_id_new].chassis_id].triad == 1 ? "navun_sm.pcx" : "unit_sm.pcx", 0);
+        }
+    }
+    return 0;
 }
 
 // ORIGINAL: 0x004F0460 ?upgrade_prototypes@@YAXHH@Z 0x004F0460-0x004F064F FILE BYTE_EXACT
@@ -8476,7 +8474,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65476 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65474 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

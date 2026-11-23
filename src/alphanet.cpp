@@ -369,7 +369,14 @@ int AlphaNet::do_create() {
     return NetDaemonNet.local_player_id();
 }
 
+// SessionList's twin of ServiceList::next_name (next_entry, then the guarded
+// current name): as an inline it puts next_entry at depth 2, where /Ob2
+// calls it (0x004E2FB7 calls 0x00402500) and expands current_entry, as the
+// image does; it also gives the closing ~Popup the image's depth (the two
+// pick_service_probe budget pads it needed are gone).
+// WORKAROUND(decl): likely a SessionList header inline (name provisional).
 static inline char *alphanet_ledger_name(ClassList<SessionStruct> *list) {
+    list->next_entry();
     return list->current_ != 0 ? list->current_entry()->session_name_ : 0;
 }
 
@@ -395,7 +402,6 @@ again:
     popup.start(AlphaNetSessionsScript, "NETCONNECT_SESSIONS", -1, 0, 0x42);
     ledger_.seek_pos(-1);
     for (int row = 0; row < ledger_.entry_count_; ++row) {
-        ledger_.next_entry();
         popup.item(alphanet_ledger_name(&ledger_), row);
     }
     selected = popup.exec();
@@ -410,11 +416,6 @@ again:
 cancel:
         selected = 0;
     }
-    // WORKAROUND(inline): two dead budget probes give the closing ~Popup the
-    // image's depth (EH predecessor tuples equal with them, one level deep
-    // without); the natural spend is still unknown.
-    pick_service_probe(0);
-    pick_service_probe(0);
     ledger_.close();
     return selected;
 }

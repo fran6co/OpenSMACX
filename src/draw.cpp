@@ -255,7 +255,11 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
     // Separate stores per arm (0x5597D4..0x5597F2): not one `||` test.
-    int variation = 0;
+    // WORKAROUND(volatile): the image keeps variation in its frame slot only
+    // (a store in each arm, a reload at each use: 0x5597CB..0x559816,
+    // 0x55982F, 0x55986F); the construct that makes it memory-resident is
+    // unknown.
+    volatile int variation = 0;
     if (category == 12) {
         variation = morale;
     }
@@ -278,12 +282,9 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     int x;
     int y;
     if (!(flags & 0x1000)) {
-        // The x offset is scaled written out (the image reads the table
-        // entry once per arm: no inline parameter), the y offset through
-        // by_zoom (one read); rotscan put the phase break here.
-        x = screen_x + (MapWinCaptionScale > 0
-            ? MapWinCaptionScale * Chassis[category].sprite_flag_x_off[variation] / MapWinCaptionDivisor
-            : (zoom + 16) * Chassis[category].sprite_flag_x_off[variation] / 16);
+        // Both offsets through by_zoom: the image reads each table entry
+        // once before the scale test (0x55983A, 0x559874), as the Mac does.
+        x = screen_x + by_zoom(Chassis[category].sprite_flag_x_off[variation], zoom);
         y = screen_y + by_zoom(Chassis[category].sprite_flag_y_off[variation], zoom);
     } else {
         x = screen_x;

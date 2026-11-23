@@ -835,7 +835,7 @@ void MonuWin::on_redraw() {
     }
     for (row = 0; row < 15; row++) {
       if (order[row] != -1
-          && (rec = &FactionMonuments[preview_faction_or_page_].records_[order[row]])->achieved_) {
+          && FactionMonuments[preview_faction_or_page_].records_[order[row]].achieved_) {
         scratch_rect_ = rects_3134_[row + 3];
         sprites_2C0C_[order[row]].draw(this, scratch_rect_.left, scratch_rect_.top);
         spot_.add(order[row], 0, &scratch_rect_);

@@ -118,11 +118,41 @@ void ProdPicker::on_mousewheel(int delta) {
 }
 
 
-// ORIGINAL: 0x004927C0 ?draw_item@ProdPicker@@QAEXHH@Z 0x004927C0-0x00492F9F
+// WORKAROUND(inline): budget pads for draw_item. The image expands the
+// prod_c_ current_text -> current_entry pair twice and then calls
+// current_entry from prod_b_'s current_text (pass-2 room runs out there);
+// ours has room to spare, so the original spent more /Ob2 budget before it
+// than this body does. 14 charged sites at the function head (13 or fewer
+// expand prod_b_'s current_entry, 16 shift later sites); the real inline
+// sites are still unknown.
+static int prodpicker_pad_sink;
+static inline void prodpicker_pad(int v) {
+    if (v == 1) prodpicker_pad_sink = v;
+    if (v == 2) prodpicker_pad_sink = 5;
+    if (v == 3) prodpicker_pad_sink = v + 1;
+    if (v == 4) prodpicker_pad_sink = 9;
+}
+
+// ORIGINAL: 0x004927C0 ?draw_item@ProdPicker@@QAEXHH@Z 0x004927C0-0x00492F9F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004927c0.cpp", "source:src/prodpicker.h", "source:src/stringstruct.h", "source:src/buffer.h", "source:src/sprite.h", "source:src/veh.h"], "reason": "Paint production-picker cells through typed item lists, buffer/base services, sprite tables and Caviar rendering; preserve observed wrapped icon and panel-style data views."}
 // TRIED: direct translation of Ghidra's (already-clean) pseudocode into RD()-based offset access, matching the bounds check / grid position calc / set_clip+ box_sprite / three seek-list blocks / mandate_color+wrap_cent name draw / veh_fake+veh_draw+Caviar render-or-Sprite::draw_mono branch / veh_cost string; MISMATCH #0 (prologue/frame) not chased further. Typed source now measures 583 compiled instructions versus 672 original, with first divergence in stack-frame setup. The original sign-based icon dispatch conflicts with the positive IDs visible from StringList::current_id(); this source preserves the ID unchanged and leaves that producer/consumer discrepancy unresolved.
 void ProdPicker::draw_item(int item, int update) {
     if ((item < field_A77C_ || item >= field_A77C_ + field_A82C_) != 0) return;
+    // WORKAROUND(inline): see prodpicker_pad.
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
+    prodpicker_pad(0);
 
     // Function scope: the image gives it a slot of its own ([ebp-0x38]);
     // block-local it packed with the vehicle arm's float temporaries.
@@ -180,9 +210,10 @@ void ProdPicker::draw_item(int item, int update) {
     wrap_cent(prod_c_.current_text(), &area);
     area.bottom = area.top;
     area.top -= font_line_advance(font3_);
-    if (prod_b_.head_) {
-        write_cent_l(prod_b_.current_entry()->text, &area);
-    }
+    // Image 0x00492BC5: one head test (the receiver formed before it) that
+    // also skips write_cent_l's null test: StringList::current_text, its
+    // current_entry called out of line (0x00402530).
+    write_cent_l(prod_b_.current_text(), &area);
 
     if (id >= 0) {
         size = row_height_ * 2 / 3;
@@ -525,13 +556,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60162 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60169 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60166 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60167 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60173 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60174 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60200 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60201 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60207 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60208 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;

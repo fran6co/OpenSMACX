@@ -2209,7 +2209,7 @@ void BaseWin::draw_facilities(int update_mode) {
 
 // Garrison frames use style3. Original 0x410485 loads style9's mask pointer
 // from 0x78D6B0; that address is a member slot, not a Buffer object itself.
-// ORIGINAL: 0x004103B0 ?draw_garrison@BaseWin@@QAEXH@Z 0x004103B0-0x00410868;0x00651B0D-0x00651B22 FILE
+// ORIGINAL: 0x004103B0 ?draw_garrison@BaseWin@@QAEXH@Z 0x004103B0-0x00410868;0x00651B0D-0x00651B22 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004104DD-0x004107F9 starts from the veh_at result, counts from the previous-link head, invokes overflow buttons, then walks previous links again before rendering; no scroll offset is loaded", "image:0x00410573-0x004105E5 controls at 0x007B5080/5BCC/6718 are MainInterfaceGlobal.flat_button_[8..10] by 0xB4C stride", "image:0x004105A7-0x004105CD overflow bounds use adjacent MainInterface rectangles", "image:0x004104E2-0x004104FB and 0x0041074A-0x00410768 fall back only for nonpositive scale and otherwise divide by divisor", "image:0x0041056A-0x00410571 divides by spacing+5 after counting a present stack; overflow 0x004105BD-0x004105C0 divides by capacity without a guard", "image:0x0041074A-0x00410768 rereads pitch after text-color calls for write width; 0x004107FF-0x00410846 clips to Buffer::rect2_, updates, then restores saved clip", "src/veh.h:Vehs and veh_at", "src/veh.cpp:say_stats_3 and veh_draw", "src/basewin.h:BaseWin garrison_rect_ and spot1_", "src/maininterface.h:MainInterfaceGlobal"], "reason": "Preserve the pinned stack traversal, callback-visible rereads, unchecked signed divisions, Font/clip/update ordering and source-owned receivers. The original body has no independent scroll-offset read."}
 // size      1208 bytes
 // prototype void (__thiscall ?draw_garrison@BaseWin@@QAEXH@Z)(BaseWin* this, int)
@@ -2258,14 +2258,11 @@ void BaseWin::draw_garrison(int update_mode) {
     const int base_x = BaseCurrent->x;
     const int base_y = BaseCurrent->y;
     int initial_vehicle = veh_at(base_x, base_y);
-    int vehicle = initial_vehicle;
+    int vehicle;
     int capacity;
-    if (vehicle >= 0) {
+    if (initial_vehicle >= 0) {
         int stack_count = 0;
-        while (Vehs[vehicle].prev_veh_id_stack >= 0) {
-            vehicle = Vehs[vehicle].prev_veh_id_stack;
-        }
-        for (int at = vehicle; at >= 0; at = Vehs[at].next_veh_id_stack) {
+        for (int at = veh_top(initial_vehicle); at >= 0; at = Vehs[at].next_veh_id_stack) {
             ++stack_count;
         }
         // Original 0x410571 divides without guarding zero/negative pitch.
@@ -2287,52 +2284,47 @@ void BaseWin::draw_garrison(int update_mode) {
     int column_left = frame_rect.left;
     int top = frame_rect.top;
     // Keep the veh_at result across the button callbacks, then find the head
-    // again: the original rereads previous links at 0x4105F6..0x410626.
-    vehicle = initial_vehicle;
-    int column;
-    if (vehicle >= 0) {
-        column = 0;
-        while (Vehs[vehicle].prev_veh_id_stack >= 0) {
-            vehicle = Vehs[vehicle].prev_veh_id_stack;
+    // again with veh_top (the Mac expands it twice; the image rereads the
+    // previous links at 0x4105F6..0x410626). The column loop sits inside the
+    // stack test, as the Mac's branch past it shows.
+    if (initial_vehicle >= 0) {
+        int column = 0;
+        for (vehicle = veh_top(initial_vehicle); vehicle >= 0 && column < capacity;) {
+            MainInterfaceGlobal.set_clip(column_left, top, spacing,
+                             frame_rect.bottom - frame_rect.top);
+            veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, -7, 72, 0);
+            veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, 0, 0x1800, 0);
+
+            StringTemp[0] = 0;
+            const int proto = Vehs[vehicle].proto_id;
+            say_stats_3(StringTemp, proto);
+            if ((GameDataStateStorage.fields_.game_state_ & 0x40)
+                && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
+                char number[80];
+                space();
+                paren_on();
+                _itoa(vehicle, number, 10);
+                strcat(StringTemp, number);
+                paren_off();
+            }
+            MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
+            MainInterfaceGlobal.set_text_color(TextColourTable[112], TextColourTable[113], 1, 1);
+            // Text width is recomputed after the calls above, independently of
+            // overflow-adjusted column spacing (0x41074A..0x41079D).
+            int text_spacing = by_zoom(100, -7);
+            MainInterfaceGlobal.write_cent_text(StringTemp, column_left,
+                                 frame_rect.bottom - line_height + 6, text_spacing);
+            const int cell_height = frame_rect.bottom - frame_rect.top;
+            frame_rect.left = column_left;
+            frame_rect.top = top;
+            frame_rect.right = column_left + spacing + 5;
+            frame_rect.bottom = top + cell_height;
+            spot1_.add(vehicle, 6, frame_rect.left, frame_rect.top,
+                       frame_rect.right - frame_rect.left, frame_rect.bottom - frame_rect.top);
+            column_left += spacing + 5;
+            if (vehicle >= 0) vehicle = Vehs[vehicle].next_veh_id_stack;
+            ++column;
         }
-    }
-
-
-    while (vehicle >= 0 && column < capacity) {
-        MainInterfaceGlobal.set_clip(column_left, top, spacing,
-                         frame_rect.bottom - frame_rect.top);
-        veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, -7, 72, 0);
-        veh_draw(&MainInterfaceGlobal, vehicle, column_left, top, 0, 0x1800, 0);
-
-        StringTemp[0] = 0;
-        const int proto = Vehs[vehicle].proto_id;
-        say_stats_3(StringTemp, proto);
-        if ((GameDataStateStorage.fields_.game_state_ & 0x40)
-            && (GameDataStateStorage.fields_.game_state_ & 0x1000)) {
-            char number[80];
-            space();
-            paren_on();
-            _itoa(vehicle, number, 10);
-            strcat(StringTemp, number);
-            paren_off();
-        }
-        MainInterfaceGlobal.set_font(&font, nullptr, nullptr, nullptr);
-        MainInterfaceGlobal.set_text_color(TextColourTable[112], TextColourTable[113], 1, 1);
-        // Text width is recomputed after the calls above, independently of
-        // overflow-adjusted column spacing (0x41074A..0x41079D).
-        int text_spacing = by_zoom(100, -7);
-        MainInterfaceGlobal.write_cent_text(StringTemp, column_left,
-                             frame_rect.bottom - line_height + 6, text_spacing);
-        const int cell_height = frame_rect.bottom - frame_rect.top;
-        frame_rect.left = column_left;
-        frame_rect.top = top;
-        frame_rect.right = column_left + spacing + 5;
-        frame_rect.bottom = top + cell_height;
-        spot1_.add(vehicle, 6, frame_rect.left, frame_rect.top,
-                   frame_rect.right - frame_rect.left, frame_rect.bottom - frame_rect.top);
-        column_left += spacing + 5;
-        if (vehicle >= 0) vehicle = Vehs[vehicle].next_veh_id_stack;
-        ++column;
     }
 
     MainInterfaceGlobal.restore_clip();
@@ -4887,7 +4879,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64335 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64329 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
