@@ -68,6 +68,14 @@ class SessionList : public ClassList<SessionStruct> {
   virtual void kill_entry(SessionStruct *payload);
   // 0x005D49D0, between the hooks and PlayerList's in the image.
   void sort_sessions();
+  // Provisional name: ServiceList::next_name's twin over session_name_.
+  // As an inline it puts next_entry at depth 2, where /Ob2 calls it
+  // (0x004E2FB7 and the session chooser call 0x00402500) and expands
+  // current_entry, as the image does.
+  char *next_name() {
+    next_entry();
+    return current_ ? current_entry()->session_name_ : 0;
+  }
   // session_picker_dialog sees this body: /Ob2 expands it only at its
   // no-password exit (0x00631997); its other exits call 0x004E3350 or the
   // complete-object copy 0x004E34B0.

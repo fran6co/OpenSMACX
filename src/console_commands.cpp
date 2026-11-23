@@ -3115,8 +3115,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64009 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64017 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64015 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64023 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3365,10 +3365,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64140 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64142 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64145 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64147 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64146 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64148 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64151 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64153 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -3502,15 +3502,6 @@ Status: Complete
 void DipEdit::on_redraw() {
 }
 
-// WORKAROUND(inline): a plain /Ob2 label lookup instead of alpha.h's label_get;
-// it reads the label before loading StringTable, as the image does,
-// and costs the inline budget that keeps the -1 row's Popup teardown shallow.
-// Measured 2026-11-20: label_get at either DipEdit site gives 13/5 rows (both
-// 18), written out 56; custom_my_faction (0x004DD1B0, 5 rows) 61 with
-// label_get, 137 written out. The original's spelling is still unknown.
-static inline char *dip_label(int offset) {
-    return StringTable.get(Labels.strings_ptr[offset]);
-}
 
 /*
 Purpose: The handler the diplomatic-edit window's FlatButtons share. The int is
@@ -3655,11 +3646,11 @@ void DipEdit::on_button_clicked(int button_id) {
 
         StringTemp[0] = '\0';
         say_num(PlayersData[faction_index_].atrocities);
-        popup.dialogs().edit(dip_label(877), StringTemp, 20);
+        popup.dialogs().edit(label_text(877), StringTemp, 20);
 
         StringTemp[0] = '\0';
         say_num(PlayersData[faction_index_].major_atrocities);
-        popup.dialogs().edit(dip_label(878), StringTemp, 20);
+        popup.dialogs().edit(label_text(878), StringTemp, 20);
 
         if (popup.exec(0, 0) == 0) {
             PlayersData[faction_index_].atrocities
@@ -4030,7 +4021,7 @@ records originally at 0x78D690/0x78D528.
 //   written-out `close(); X.Dialog::init()` folds esi+0xa4c into a `lea`
 //   instead. Likewise `clear_style_bits(4)` gives the image's store through
 //   the Dialog base (`[eax+0x20]`). Round 13: 124 -> 3 rows with the raw
-//   check-box labels, dip_label for the buttons and the Mac's button-rect
+//   check-box labels, label_text for the buttons and the Mac's button-rect
 //   order (inset all four edges, then top, then right).
 // LEVER: `width_`/`height_` are SIGNED (dipedit.h) - the /3 at 0x004DB259 and
 //   the /2 at 0x004DB426 both compile to the signed division sequences.
@@ -4174,7 +4165,7 @@ void DipEdit::init(int faction_index) {
     rect.top = rect.bottom - 0x14;
     rect.right = (rect.right - rect.left + 2) / 4 + rect.left - 2;
 
-    flat_button5_.init(dip_label(876), 3, rect.left, rect.top,
+    flat_button5_.init(label_text(876), 3, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button5_.redraw();
     flat_button5_.show(0);
@@ -4183,7 +4174,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button4_.init(dip_label(222), 2, rect.left, rect.top,
+    flat_button4_.init(label_text(222), 2, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button4_.redraw();
     flat_button4_.show(0);
@@ -4192,7 +4183,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button3_.init(dip_label(867), 1, rect.left, rect.top,
+    flat_button3_.init(label_text(867), 1, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button3_.redraw();
     flat_button3_.show(0);
@@ -4201,7 +4192,7 @@ void DipEdit::init(int faction_index) {
         rect.left += step;
         rect.right += step;
     }
-    flat_button1_.init(dip_label(101), -1, rect.left, rect.top,
+    flat_button1_.init(label_text(101), -1, rect.left, rect.top,
                        rect.right - rect.left, rect.bottom - rect.top, this, 0);
     flat_button1_.redraw();
     flat_button1_.show(0);
@@ -4784,13 +4775,13 @@ void Console::custom_my_faction() {
     }
 
     popup.start(PopupStartCaption, ConsoleStrCustomNames, -1, nullptr, 0x44);
-    popup.dialogs().edit(dip_label(0x2B8 / 4), Players[faction_idx].name_leader, 0x17);
-    popup.dialogs().edit(dip_label(0x2BC / 4), Players[faction_idx].formal_name_faction, 0x27);
-    popup.dialogs().edit(dip_label(0x2C0 / 4), Players[faction_idx].noun_faction, 0x17);
-    popup.dialogs().edit(dip_label(0x2C4 / 4), Players[faction_idx].adj_name_faction, 0x17);
-    popup.dialogs().edit(dip_label(0x78C / 4), Players[faction_idx].title_leader, 0x17);
-    popup.dialogs().edit(dip_label(0x790 / 4), Players[faction_idx].adj_leader, 0x17);
-    popup.dialogs().edit(dip_label(0x794 / 4), name_buf, 0x17);
+    popup.dialogs().edit(label_text(0x2B8 / 4), Players[faction_idx].name_leader, 0x17);
+    popup.dialogs().edit(label_text(0x2BC / 4), Players[faction_idx].formal_name_faction, 0x27);
+    popup.dialogs().edit(label_text(0x2C0 / 4), Players[faction_idx].noun_faction, 0x17);
+    popup.dialogs().edit(label_text(0x2C4 / 4), Players[faction_idx].adj_name_faction, 0x17);
+    popup.dialogs().edit(label_text(0x78C / 4), Players[faction_idx].title_leader, 0x17);
+    popup.dialogs().edit(label_text(0x790 / 4), Players[faction_idx].adj_leader, 0x17);
+    popup.dialogs().edit(label_text(0x794 / 4), name_buf, 0x17);
 
     if (popup.exec() < 0) {
         return;

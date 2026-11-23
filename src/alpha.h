@@ -834,6 +834,19 @@ inline LPSTR __cdecl label_get(int label_offset) {
     return StringTable.get(label_value);
 }
 
+// The header's second label reader: a plain one-level inline with no named
+// local. Its expansion spends /Ob2 budget like label_get's, but the label
+// value is an anonymous temporary that takes the S1 round-robin scratch
+// register (label_get's named local takes the lowest free one). The image
+// needs both: name_proto 0x0057E040 (two collision suffixes), save_game
+// 0x005A9EB0 and DipEdit/custom_my_faction (console_commands.cpp) each need
+// the inline level for the budget and the rotated register for the label.
+// WORKAROUND(decl): name provisional; the Mac build (CodeWarrior) inlines
+// every label reader and keeps no out-of-line copy to name it.
+inline LPSTR __cdecl label_text(int label_offset) {
+    return StringTable.get(Labels.strings_ptr[label_offset]);
+}
+
 // say_label is a header inline like says and space: the image calls it out
 // of line only from probe (one site), whose object contributes the copy just
 // after probe (0x005A5880, beside space's), and expands it elsewhere.

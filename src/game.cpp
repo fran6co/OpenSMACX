@@ -1952,14 +1952,6 @@ SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
 
 // load_game's header-context stand-ins. The image expands each of these in
 // load_game (0x005AAAB0); their real header spellings are not recovered yet.
-// WORKAROUND(inline): save_game (0x005A9EB0) only. load_game writes the plain
-// StringTable.get(Labels.strings_ptr[k]) out, as 326 other sites do, and is
-// exact that way; in save_game the written-out form adds one out-of-line
-// teardown call at its last return (42 -> 45 rows), label_get 133 rows, so
-// this /Ob2-charged plain inline stands in for budget the original spent.
-inline LPSTR load_game_label_branch(int label_offset) {
-    return StringTable.get(Labels.strings_ptr[label_offset]);
-}
 
 static int load_map_budget_probe(int x);
 
@@ -2021,7 +2013,7 @@ int __cdecl save_game(int mode) {
     name[0] = 0;
     strcat(name, "*.");
     strcat(name, mode != 0 ? ScenarioFileExtension : SaveGameFileExtension);
-    file_box.add_filter(name, mode != 0 ? load_game_label_branch(0x9C8 / 4) : load_game_label_branch(0x674 / 4));
+    file_box.add_filter(name, mode != 0 ? label_text(0x9C8 / 4) : label_text(0x674 / 4));
 
     name[0] = 0;
     strcat(name, ".");

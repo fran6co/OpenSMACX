@@ -508,10 +508,14 @@ static_assert(sizeof(StringList) == 0x30,
 // makes two, while `abs` of a compile-time constant folds away and the calls
 // vanish.
 //
-// One shared current_position_ store after both walks (`a1 += entry_count_`
-// on the negative arm): the out-of-line 0x004015B0 still duplicates the tail
-// per arm, and the expanded copies (BasePop::UNK2 0x00604F75, Popup::on_exec,
-// Dialog/ListBox walks) keep the single store.
+// One shared current_position_ store after both walks: the out-of-line
+// 0x004015B0 still duplicates the tail per arm, and the expanded copies
+// (BasePop::UNK2 0x00604F75, Popup::on_exec, Dialog/ListBox walks) keep the
+// single store. The negative arm is `a1 = entry_count_ + a1` as in all three
+// Mac instantiations (ClassList<StringStruct>/<ServiceStruct>, PointerList:
+// `add r31, r0, r31`, count first). Measured flat against `a1 += ...`; the
+// CheckBox/RadioButton::draw_item expansions still differ in operand order
+// (image `mov ecx,[count]; mov eax,ebx; add eax,ecx`, 4 rows each).
 
 typedef int (__cdecl *AbsFnT)(int);
 
@@ -531,7 +535,7 @@ inline int ClassList<T>::seek_pos(int a1) {
             --i;
             current_ = current_->previous;
         }
-        a1 += entry_count_;
+        a1 = entry_count_ + a1;
     } else {
         int i = a1;
         while (i > 0) {

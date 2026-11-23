@@ -336,8 +336,8 @@ int AlphaNet::do_join_or_create() {
     // 4E 45 54 43 4F 4E 4E 45 43 54 5F 4A 4F 49 4E 5F 4F 52 5F 43 52 45 41
     // 54 45 00 at 0x689240. This writable-data correspondence does not claim
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56880 0x4E29E0
-    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56881 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x689240 0x68925A $SG56886 0x4E29E0
+    // RECOVERY_LITERAL: v1 0x68925C 0x689263 $SG56887 0x4E29E0
     const int selected = x_pop_caption_flags("jackal", "NETCONNECT_JOIN_OR_CREATE", 0x50, 0);
     if (selected < 0) return 1;
     if (selected == 1) {
@@ -369,17 +369,6 @@ int AlphaNet::do_create() {
     return NetDaemonNet.local_player_id();
 }
 
-// SessionList's twin of ServiceList::next_name (next_entry, then the guarded
-// current name): as an inline it puts next_entry at depth 2, where /Ob2
-// calls it (0x004E2FB7 calls 0x00402500) and expands current_entry, as the
-// image does; it also gives the closing ~Popup the image's depth (the two
-// pick_service_probe budget pads it needed are gone).
-// WORKAROUND(decl): likely a SessionList header inline (name provisional).
-static inline char *alphanet_ledger_name(ClassList<SessionStruct> *list) {
-    list->next_entry();
-    return list->current_ != 0 ? list->current_entry()->session_name_ : 0;
-}
-
 int AlphaNet::do_join() {
     Popup popup;
     prefs_get("Net Name", "---", 0);
@@ -402,7 +391,7 @@ again:
     popup.start(AlphaNetSessionsScript, "NETCONNECT_SESSIONS", -1, 0, 0x42);
     ledger_.seek_pos(-1);
     for (int row = 0; row < ledger_.entry_count_; ++row) {
-        popup.item(alphanet_ledger_name(&ledger_), row);
+        popup.item(ledger_.next_name(), row);
     }
     selected = popup.exec();
     // Original 4E3006 branches negative cancellation directly to 4E311C;

@@ -134,8 +134,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62284 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62285 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62290 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62291 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -983,12 +983,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62758 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62764 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62762 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62768 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1016,12 +1016,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62773 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62779 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62777 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62783 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1032,7 +1032,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62785 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62791 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4879,7 +4879,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64329 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64335 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -5671,8 +5671,8 @@ again:
 // WORKAROUND(inline): dead /Ob2 budget probe for base_editor_proj (folds
 // away). The image's first cancel return calls ~Scroll and ~BasePop out of
 // line (0x0041BD5D, 0x0041BD6F) while the second expands ~BasePop fully.
-// With the PICKAPLACE labels read through label_get (as base_editor_copy
-// does) and passed straight to popup.item, the owner store written on
+// With the PICKAPLACE labels read through label_text (base_editor_copy uses
+// label_get) and passed straight to popup.item, the owner store written on
 // project_base, and the first two owner-status labels appended through the
 // header's say_label, two one-test expansions after the first return give the
 // image's unwind map and call multiset exactly (the closing ??_DDialogs and
@@ -5683,7 +5683,7 @@ static inline int base_editor_proj_budget_probe(int x) {
     return x;
 }
 
-// ORIGINAL: 0x0041BBC0 ?base_editor_proj@BaseWin@@QAEXXZ 0x0041BBC0-0x0041C231;0x0065255E-0x006526E3
+// ORIGINAL: 0x0041BBC0 ?base_editor_proj@BaseWin@@QAEXXZ 0x0041BBC0-0x0041C231;0x0065255E-0x006526E3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0041bbc0.cpp", "source:src/basewin.h", "image:0x41bbc0"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
 void BaseWin::base_editor_proj() {
     Popup popup;
@@ -5708,7 +5708,7 @@ void BaseWin::base_editor_proj() {
                          BaseCurrent->faction_id_current)) {
                 say_label(0x3DC / 4);
             } else {
-                strcat(StringTemp, label_get(0x4D8 / 4));
+                strcat(StringTemp, label_text(0x4D8 / 4));
             }
         } else {
             // Original41BCCD..41BCDD computes Base's0x134 stride, not
@@ -5730,8 +5730,8 @@ void BaseWin::base_editor_proj() {
     parse_say(0, Facility[facility_id].name, -1, -1);
     PopupModalState = 6;
     popup.start("PICKAPLACE", 0x42);
-    popup.item(label_get(0xD64 / 4), 9999);
-    popup.item(label_get(0xD68 / 4), 9998);
+    popup.item(label_text(0xD64 / 4), 9999);
+    popup.item(label_text(0xD68 / 4), 9998);
     // Current-faction bases precede other bases, preserving original index IDs.
     // Re-read BaseCurrent and the live base count after each item call, as
     // original41BEBA..41EC2 does; neither is captured as immutable UI state.
