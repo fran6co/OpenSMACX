@@ -2037,9 +2037,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     Map *tile = map_loc(x, y);
     uint32_t bit = tile->bit;
     // Fungus in deep water does not count: the altitude is the tile's own.
-    BOOL has_fungus = (bit & BIT_FUNGUS)
-        && static_cast<int>(static_cast<uint32_t>(tile->climate) & ~0x1Fu)
-            >= ALT_BIT_OCEAN_SHELF;
+    BOOL has_fungus = (bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF;
     uint32_t has_mine = bit & BIT_MINE;
     uint32_t has_solar = bit & BIT_SOLAR_TIDAL;
     uint32_t has_farm = bit & BIT_FARM;
@@ -2088,7 +2086,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             return has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[1], faction_id)
                 ? ORDER_REMOVE_FUNGUS : ORDER_NONE;
         }
-        if (static_cast<int>(map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF) {
+        if (alt_at(x, y) < ALT_OCEAN_SHELF) {
             return terrain_avail(TERRA_RAISE_LAND, true, faction_id)
                 ? ORDER_TERRAFORM_UP : ORDER_NONE;
         }
@@ -3287,7 +3285,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             continue;
                         }
                         if ((map_loc(x, y)->bit & BIT_FUNGUS)
-                            && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
+                            && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                             continue;
                         }
                         if (anything_at(x, y) >= 0) {

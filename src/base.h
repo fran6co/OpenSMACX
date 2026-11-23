@@ -661,6 +661,17 @@ int __cdecl base_find(int x, int y, int faction_id);
 int __cdecl base_find(int x, int y, int faction_id, int region, int faction_id_2,
                                 int faction_id_3);
 uint32_t  __cdecl best_specialist();
+// Specialist type of slot i of the selected base: packed nibbles for the
+// first sixteen, best_specialist() past them. The Mac build (2000-05-03) has
+// it out of line as get_specialist(int) (.get_specialist__Fi, emitted after
+// BaseWin::pop_click, its only non-inlined use) and expands it in base_yield,
+// base_doctors, psych_row, farm_click, draw_pop, on_mouse_move,
+// on_iface_mouse_move and ReportWin::draw_ops; the Windows image has no
+// out-of-line copy (every best_specialist call lies inside those hosts).
+inline int __cdecl get_specialist(int i) {
+    if (i >= 16) return best_specialist();
+    return (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
+}
 void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final,
                                  BOOL is_sea_base);
 void __cdecl base_mark(int base_id);

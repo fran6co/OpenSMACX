@@ -303,7 +303,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62010 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62014 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -318,7 +318,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62014 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62018 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -2695,17 +2695,10 @@ MEASURED inline int __cdecl farm_unyield(int radius_index) {
     return sum;
 }
 
-// Recovery names (original names unknown): the packed specialist nibbles of
-// the selected base. Slots past the sixteen stored nibbles report
-// best_specialist(); writes past them are dropped. base_yield expands both
-// inline; best_specialist stays a real call inside the getter's copies.
-static inline int base_specialist_type(int index) {
-    if (index >= 16) {
-        return best_specialist();
-    }
-    return (BaseCurrent->spec[index >> 3] >> ((index & 7) * 4)) & 0xF;
-}
-
+// Recovery name (original name unknown; the Mac has no out-of-line setter):
+// stores a packed specialist nibble of the selected base, the counterpart of
+// get_specialist (base.h). Writes past the sixteen stored nibbles are dropped.
+// base_yield expands it inline.
 static inline void base_specialist_set(int index, int type) {
     if (index < 16) {
         int word = index >> 3;
@@ -2780,7 +2773,7 @@ void __cdecl base_yield() {
     if (!automatic || !UnkGlobal0093A934) {
         if (automatic) {
             for (i = 0; i < BaseCurrent->specialist_total; i++) {
-                if (!Citizen[base_specialist_type(i)].bonus[1]) {
+                if (!Citizen[get_specialist(i)].bonus[1]) {
                     BaseCurrent->specialist_unk_1++;
                 }
             }
@@ -2809,9 +2802,9 @@ void __cdecl base_yield() {
     // outer index without re-testing the slot that moved into it.
     if (automatic && BaseCurrent->specialist_total) {
         for (i = 0; i < BaseCurrent->specialist_unk_1 + BaseCurrent->specialist_total; i++) {
-            if (!Citizen[base_specialist_type(i)].bonus[1]) {
+            if (!Citizen[get_specialist(i)].bonus[1]) {
                 for (int j = i; j < BaseCurrent->specialist_unk_1 + BaseCurrent->specialist_total; j++) {
-                    base_specialist_set(j, base_specialist_type(j + 1));
+                    base_specialist_set(j, get_specialist(j + 1));
                 }
                 if (BaseCurrent->specialist_unk_1) {
                     BaseCurrent->specialist_unk_1--;
@@ -4164,7 +4157,7 @@ void __cdecl base_energy() {
     // The original indexes Citizen[].bonus[] and Base::energy_total_[]
     // together.
     for (int citizen = 0; citizen < BaseCurrent->specialist_total; citizen++) {
-        int specialist = range(base_specialist_type(citizen), 0, 6);
+        int specialist = range(get_specialist(citizen), 0, 6);
         if (has_tech(Citizen[specialist].obsol_tech, faction)) {
             for (int candidate = 0; candidate < 7; candidate++) {
                 if (has_tech(Citizen[candidate].preq_tech, faction)

@@ -104,14 +104,6 @@ void __cdecl slide_show(GraphicWin *window, int mode);
 void __cdecl slide_hide(GraphicWin *window, int mode);
 
 
-
-// The Mac build (2000-05-03) names this helper get_specialist(int).
-static inline int get_specialist(int i) {
-    if (i >= 16) return best_specialist();
-    return (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
-}
-
-
 /*
 // ORIGINAL: 0x00408410 ?load_inverts@@YAXXZ 0x00408410-0x0040846B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x408424 branches to the RET at 0x40846A; POP ESI at 0x408469 and RET at 0x40846A establish exclusive end 0x40846B."], "reason": "The complete original operation includes its terminal POP ESI and RET, not alignment or a separate function."}
@@ -215,11 +207,6 @@ static inline void psych_sprite_at(Buffer *destination, Sprite *table, int row, 
     table[row * 4 + type].draw(destination, x, y);
 }
 
-static inline int psych_specialist_type(int i) {
-    return i >= 16 ? best_specialist()
-        : (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
-}
-
 // Draw one row using the original population-sized spacing. The stage counts
 // are snapshots, but the number of content citizens and specialists is read
 // again after each Sprite draw. Packed specialist types must be valid 0..6;
@@ -260,7 +247,7 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->specialist_total; i++) {
-            g_AL_SPECIALIST_SM_CURSOR_SPRITES[psych_specialist_type(i)].draw(this, x, y);
+            g_AL_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(i)].draw(this, x, y);
             x += spacing;
         }
     } else {
@@ -279,7 +266,7 @@ void BaseWin::psych_row(int x, int y, int width, int sprite_width,
             x += spacing;
         }
         for (i = 0; i < BaseCurrent->specialist_total; i++) {
-            g_SPECIALIST_SM_CURSOR_SPRITES[psych_specialist_type(i)].draw(this, x, y);
+            g_SPECIALIST_SM_CURSOR_SPRITES[get_specialist(i)].draw(this, x, y);
             x += spacing;
         }
     }
@@ -637,8 +624,7 @@ void BaseWin::farm_click(int x, int y, int) {
             BaseCurrent->resource_sqr_radius |= bit;
             for (int i = field_40B50_; i < BaseCurrent->specialist_total; ++i) {
                 const int next = i + 1;
-                const int type = next >= 16 ? best_specialist()
-                    : (BaseCurrent->spec[next >> 3] >> ((next & 7) * 4)) & 15;
+                const int type = get_specialist(next);
                 if (next < 17) {
                     int word = i >> 3;
                     BaseCurrent->spec[word] &= ~(15 << ((i & 7) * 4));
@@ -983,12 +969,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62764 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62761 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62768 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62765 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1016,12 +1002,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62779 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62776 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62783 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62780 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1032,7 +1018,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62791 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62788 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -3622,8 +3608,7 @@ void BaseWin::draw_pop(int update_mode) {
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
-                const int type = specialist >= 16 ? best_specialist()
-                    : (BaseCurrent->spec[specialist >> 3] >> ((specialist & 7) * 4)) & 15;
+                const int type = get_specialist(specialist);
                 specialist_counts[type]++;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
                 g_AL_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
@@ -3649,8 +3634,7 @@ void BaseWin::draw_pop(int update_mode) {
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
-                const int type = specialist >= 16 ? best_specialist()
-                    : (BaseCurrent->spec[specialist >> 3] >> ((specialist & 7) * 4)) & 15;
+                const int type = get_specialist(specialist);
                 specialist_counts[type]++;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
                 g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
@@ -4879,7 +4863,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64335 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64332 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -5440,8 +5424,7 @@ void BaseWin::on_mouse_move(int x, int y) {
     if (field_40B4C_ == 1) {
         const int specialist = field_40B50_;
         if (specialist >= 0) {
-            cursor = (specialist >= 16 ? best_specialist()
-                : (BaseCurrent->spec[specialist >> 3] >> ((specialist & 7) * 4)) & 15) + 4;
+            cursor = get_specialist(specialist) + 4;
         } else {
             cursor = 1;
         }
@@ -6553,8 +6536,7 @@ void BaseWin::on_iface_mouse_move(int a1, int a2) {
         if (field_40B4C_ == 1) {
             const int specialist = field_40B50_;
             if (specialist >= 0) {
-                cursor = (specialist >= 16 ? best_specialist()
-                    : (BaseCurrent->spec[specialist >> 3] >> ((specialist & 7) * 4)) & 15) + 4;
+                cursor = get_specialist(specialist) + 4;
                 if (cursor < 4) cursor = 1;
             }
         }
