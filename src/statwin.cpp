@@ -179,7 +179,7 @@ void StatusWin::on_right_click(int x, int y, int) {
                 // that shared type/loader disagreement needs coupled recovery.
                 const int production = Bases[base_id].queue_production_id[0];
                 strcat(StringTemp, production < 0
-                    ? StringTable.get(Facility[-production].name)
+                    ? StringTable.get(Facility[ABS(production)].name)
                     : VehPrototypes[production].veh_name);
                 menu.add_item(52, StringTemp);
                 ::clear();
@@ -708,9 +708,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                                                         : Labels.strings_ptr[0x30 / 4]));
             say_colon();
             int elevation = elev_at(x, y);
-            if (elevation < 0) {
-                elevation = -elevation;
-            }
+            elevation = ABS(elevation);
             _itoa(elevation, digits, 10);
             strcat(StringTemp, digits);
             strcat(StringTemp, label_get(0x34 / 4));

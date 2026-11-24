@@ -126,8 +126,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62300 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62301 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62279 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62280 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -417,7 +417,6 @@ int BaseWin::UNK1(int a1) {
     return 0;
 }
 
-#undef EXPENSE_ABS
 
 /*
 Purpose: Map a click on the base screen's farm panel back to the tile it
@@ -969,12 +968,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62771 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62750 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62775 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62754 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1002,12 +1001,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62786 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62765 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62790 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62769 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1018,7 +1017,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62798 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62777 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -2601,8 +2600,8 @@ void BaseWin::draw_nutrients(int update_mode) {
         turns = (BaseCurrent->surplus[RSC_NUTRIENTS] + remaining - 1)
                 / BaseCurrent->surplus[RSC_NUTRIENTS] + 1;
     } else if (BaseCurrent->surplus[RSC_NUTRIENTS] < 0) {
-        const int deficit = -BaseCurrent->surplus[RSC_NUTRIENTS];
-        turns = (deficit + nutrients - 1) / deficit + 1;
+        turns = (ABS(BaseCurrent->surplus[RSC_NUTRIENTS]) + nutrients - 1)
+                / ABS(BaseCurrent->surplus[RSC_NUTRIENTS]) + 1;
     } else {
         // Bug-for-bug: a stalled base reports the update-mode argument.
         turns = update_mode;
@@ -2943,9 +2942,7 @@ void BaseWin::draw_energy_alloc(int update_mode) {
 
 // ORIGINAL: 0x00412AA0 ?draw_expenses@BaseWin@@QAEXH@Z 0x00412AA0-0x00414B38;0x00651B61-0x00651B76
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00412AA0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/00412aa0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_expenses panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
-// The image's absolute values are branchy (test; jl/jge; neg) rather than the
-// /Oi intrinsic (cdq; xor; sub).
-#define EXPENSE_ABS(x) ((x) >= 0 ? (x) : -(x))
+// The image's absolute values are branchy (test; jl/jge; neg): alpha.h's ABS.
 
 void BaseWin::draw_expenses(int update_mode) {
     Font font;
@@ -3013,8 +3010,8 @@ void BaseWin::draw_expenses(int update_mode) {
     mineral_cost = BaseCurrent->inefficiency[RSC_MINERALS] + mineral_cons;
     mineral = BaseCurrent->surplus[RSC_MINERALS];
 
-    total = max(EXPENSE_ABS(energy) + energy_cost,
-               max(EXPENSE_ABS(mineral) + mineral_cost, EXPENSE_ABS(nutrient) + count));
+    total = max(ABS(energy) + energy_cost,
+               max(ABS(mineral) + mineral_cost, ABS(nutrient) + count));
     unit = (int)max(1.0f, min(5.0f, 194.0f / total));
     span = 194 / unit + 1;
     width = unit * span;
@@ -3064,19 +3061,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 100 && v >= 0) {
+    if (ABS(v) < 100 && v >= 0) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3096,7 +3093,7 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3133,7 +3130,7 @@ void BaseWin::draw_expenses(int update_mode) {
             tile.right += unit;
             count++;
         }
-        for (i = 0; i < EXPENSE_ABS(nutrient); i++) {
+        for (i = 0; i < ABS(nutrient); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
@@ -3164,19 +3161,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
     }
     StringTemp[0] = 0;
-    if (EXPENSE_ABS(v) < 100) {
+    if (ABS(v) < 100) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     Buffer::write_l(StringTemp, &line);
 
@@ -3214,19 +3211,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 100 && v >= 0) {
+    if (ABS(v) < 100 && v >= 0) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3247,7 +3244,7 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3288,7 +3285,7 @@ void BaseWin::draw_expenses(int update_mode) {
             tile.right += unit;
             count++;
         }
-        for (i = 0; i < EXPENSE_ABS(mineral); i++) {
+        for (i = 0; i < ABS(mineral); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
@@ -3320,19 +3317,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
     }
     StringTemp[0] = 0;
-    if (EXPENSE_ABS(v) < 100) {
+    if (ABS(v) < 100) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     if (v >= 0 && BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY) {
         strcat(StringTemp, "*");
@@ -3374,19 +3371,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 100 && v >= 0) {
+    if (ABS(v) < 100 && v >= 0) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
@@ -3406,7 +3403,7 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     space();
     space();
@@ -3444,7 +3441,7 @@ void BaseWin::draw_expenses(int update_mode) {
             tile.right += unit;
             count++;
         }
-        for (i = 0; i < EXPENSE_ABS(energy); i++) {
+        for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
@@ -3475,19 +3472,19 @@ void BaseWin::draw_expenses(int update_mode) {
         line.left = Buffer::write_l(StringTemp, &line);
     }
     StringTemp[0] = 0;
-    if (EXPENSE_ABS(v) < 100) {
+    if (ABS(v) < 100) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    if (EXPENSE_ABS(v) < 10) {
+    if (ABS(v) < 10) {
         _itoa(0, number, 10);
         strcat(StringTemp, number);
         line.left = Buffer::write_l(StringTemp, &line);
         StringTemp[0] = 0;
     }
-    _itoa(EXPENSE_ABS(v), number, 10);
+    _itoa(ABS(v), number, 10);
     strcat(StringTemp, number);
     line.left = Buffer::write_l(StringTemp, &line);
     Buffer::set_text_color(TextColourTable[84], TextColourTable[85], 1, 1);
@@ -4251,7 +4248,7 @@ void BaseWin::add_queue(int production_id, int insert) {
     }
 
     if (production_id < 0
-        && (-production_id < 0x41 || -production_id > 0x44)) {
+        && (ABS(production_id) < 0x41 || ABS(production_id) > 0x44)) {
         int slot;
         for (slot = 1; slot < 9; ++slot) {
             if (BaseCurrent->queue_production_id[slot] == production_id) break;
@@ -4863,7 +4860,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64342 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64320 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

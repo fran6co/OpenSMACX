@@ -20,6 +20,26 @@
 #include "strings.h"  // StringTable, which label_get below inlines
 #include "jackal/graphics_language.h"
 
+// The game's own absolute value is a header MACRO (the CRT abs() is a
+// separate thing: without /Oi it is `call _abs`, as in cursor_dist). Evidence:
+// - the image's branchy |x| re-derives the operand in the negative arm:
+//   find_font 0x005882F0 and its ten config_popups expansions compute
+//   `size - candidate`, is_sensor 0x005BF010 `Bases[base_id].y - y` although
+//   `dist_y` holds the positive difference; an inline function body evaluates
+//   its argument once and breaks both (find_font 0 -> 21 rows, measured);
+// - the Mac build (CodeWarrior) shows the same `cmpwi 0; blt; mr; b; neg`
+//   expansion at 262 sites in 45 functions with no out-of-line helper, and
+//   expands it again inside arms that already tested the sign (base_hurry,
+//   base_making, StatusWin::on_right_click, BaseWin::add_queue), which only a
+//   macro or helper call written at those sites produces;
+// - four units carried private copies (SOCIAL_ABS/SOCIAL_MAGNITUDE in
+//   socwin.cpp, EXPENSE_ABS in basewin.cpp, SPLIT_ABS in console.cpp); this
+//   `>= 0` polarity keeps every one of their sites and every converted
+//   `< 0 ? -x : x` site byte-identical (the `< 0` polarity breaks
+//   draw_social, draw_info and Console::on_nc_left_down).
+// WORKAROUND(decl): the name is ours; a macro leaves no name in either build.
+#define ABS(x) ((x) >= 0 ? (x) : -(x))
+
  /*
   * Parsing alpha/x.txt, 'Alpha Centauri.ini' and labels.txt
   */

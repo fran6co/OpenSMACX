@@ -1326,7 +1326,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58410 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58389 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -1350,7 +1350,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58419 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58398 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }
@@ -3562,9 +3562,7 @@ void __cdecl world_rainfall() {
                 }
                 if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
                     int distance = (int)tile->visible[0] >> 24;
-                    if (distance < 0) {
-                        distance = -distance;
-                    }
+                    distance = ABS(distance);
                     if (distance < 0x31) {
                         rainfall_class += 2;
                     } else if (distance < 0x51 && altitude_20 < 5) {

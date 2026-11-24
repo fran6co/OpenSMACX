@@ -303,7 +303,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62024 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62003 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -318,7 +318,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62028 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62007 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -880,7 +880,7 @@ int __cdecl base_making(int production_id, int base_id) {
     if (production_id < 0) { // facility or SP to build
         int queue_id = Bases[base_id].queue_production_id[0]; // current production item
         if (queue_id < 0) { // non-Veh
-            queue_id = -queue_id;
+            queue_id = ABS(queue_id);
             if (queue_id < FacilityRepStart && has_fac(queue_id, base_id, 0)) {
                 return -1; // facility completed outside normal process, no retool penalty to change
             }
@@ -1443,16 +1443,16 @@ void __cdecl base_change(int base_id, int production_id) {
     } else {
         old_relevant = 0;
     }
-    if (old_relevant && has_project((previous < 0 ? -previous : previous) - 70, faction)) old_relevant = 0;
+    if (old_relevant && has_project(ABS(previous) - 70, faction)) old_relevant = 0;
     if (!new_unbuilt && !old_relevant) return;
     if ((GameDataStateStorage.fields_.game_state_ & 1) && !(GameDataStateStorage.fields_.game_state_ & 8)) return;
-    const int facility = (next < 0 ? -next : next);
+    const int facility = ABS(next);
     const int project = facility - 70;
     int word, mask;
     if (new_unbuilt) {
         bitmask(project, &word, &mask);
     } else {
-        bitmask((previous < 0 ? -previous : previous) - 70, &word, &mask);
+        bitmask(ABS(previous) - 70, &word, &mask);
     }
     int old_count = 0, new_count = 0;
     int other;
@@ -1495,13 +1495,13 @@ void __cdecl base_change(int base_id, int production_id) {
         if (GameDataStateStorage.fields_.sunspot_duration_ > 0) return;
         parse_says(0, Players[faction].adj_name_faction, -1, -1);
         // RulesFacility's existing name field is already an LPSTR.
-        parse_say(1, Facility[(previous < 0 ? -previous : previous)].name, -1, -1);
+        parse_say(1, Facility[ABS(previous)].name, -1, -1);
         parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
         parse_says(2, Players[faction].noun_faction, -1, -1);
         parse_say(3, Facility[facility].name, -1, -1);
         popp(ScriptPopupFile, "CHANGEPROJECT", 0, "secproj_sm.pcx", 0);
         PlayersData[faction].secret_project_intel[word] |= mask;
-        bitmask((previous < 0 ? -previous : previous) - 70, &word, &mask);
+        bitmask(ABS(previous) - 70, &word, &mask);
         PlayersData[faction].secret_project_intel[word] &= ~mask;
     }
 }
@@ -1560,7 +1560,7 @@ void __cdecl base_reset(int base_id, int force) {
     if (Bases[base_id].queue_production_id[0] >= 0) {
         location = Bases[base_id].queue_production_id[0];
     } else {
-        location = -Bases[base_id].queue_production_id[0];
+        location = ABS(Bases[base_id].queue_production_id[0]);
     }
     int choice = 3;
     while (choice == 3) {
@@ -6466,7 +6466,7 @@ production_again:
     }
 
     // ---- Facility / secret project production ----
-    int facility_id = -BaseCurrent->queue_production_id[0];
+    int facility_id = ABS(BaseCurrent->queue_production_id[0]);
     int project_id;
     if (facility_id >= FacilitySPStart) {
         project_id = facility_id - FacilitySPStart;
@@ -7008,7 +7008,7 @@ void __cdecl base_hurry() {
         return;
     }
     int production_id = BaseCurrent->queue_production_id[0];
-    int facility_index = production_id < 0 ? -production_id : 0;
+    int facility_index = production_id < 0 ? ABS(production_id) : 0;
     int hurry = 0;
     int cost = facility_index
         ? Facility[facility_index].cost
@@ -8194,15 +8194,11 @@ void __cdecl base_ecology() {
             MapSeaLevelCouncil += best_index;
             GameDataStateStorage.fields_.climate_sea_level_delta_ += rises * best_index / 3;
             GameDataStateStorage.fields_.climate_rise_step_ =
-                GameDataStateStorage.fields_.climate_sea_level_delta_ < 0
-                    ? -GameDataStateStorage.fields_.climate_sea_level_delta_
-                    : GameDataStateStorage.fields_.climate_sea_level_delta_;
+                ABS(GameDataStateStorage.fields_.climate_sea_level_delta_);
             GameDataStateStorage.fields_.climate_rise_limit_ = 20;
             GameDataStateStorage.fields_.climate_rise_accum_ = 0;
             parse_num(0, 20);
-            int change = GameDataStateStorage.fields_.climate_sea_level_delta_ < 0
-                ? -GameDataStateStorage.fields_.climate_sea_level_delta_
-                : GameDataStateStorage.fields_.climate_sea_level_delta_;
+            int change = ABS(GameDataStateStorage.fields_.climate_sea_level_delta_);
             parse_num(1, change * 1000 / 15);
             if (faction == ConsoleGlobal.faction_id_) {
                 popp(ScriptPopupFile, "TRIGGERWARMING", 0, "searis_sm.pcx", nullptr);
@@ -8464,7 +8460,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65487 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65466 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

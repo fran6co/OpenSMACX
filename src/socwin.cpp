@@ -670,13 +670,8 @@ void __stdcall main_interface_bubble_callback(char *text, int x, int y) {
 
 
 
-// Operand-twice magnitude, as the image re-derives it at each use.
-#define SOCIAL_ABS(x) ((x) < 0 ? -(x) : (x))
-// The same magnitude with the opposite branch polarity (draw_info, and
-// draw_social's zero test, where the image threads it per switch case).
-#define SOCIAL_MAGNITUDE(x) ((x) >= 0 ? (x) : -(x))
 // ORIGINAL: 0x004AF310 ?draw_social@SocialWin@@QAEXH@Z 0x004AF310-0x004AF8BC FILE BYTE_EXACT
-// TRIED: transcribed directly from the disassembly (Ghidra's own decompilation agreed on the control flow and formulas once its confusing overlapping-stack-slot local numbering was resolved against the raw ebp-relative offsets) - the header/derived RECT pair, the per-row avail==0 header-only path, the count-then- draw two-pass loop over the fixed 11-entry table at 0x94b2cc (index 3 excluded), and the `this!=0 ? obj : 0` guard before each Sprite::draw. Draw receivers are the big/small Sprite sub-objects themselves (`bigIcon->draw(buffer, ...)`), not the Buffer - an early draft called the wrong receiver and was fixed before landing. Byte-exact once the zero test used SOCIAL_MAGNITUDE (the image's shared neg block has the `x >= 0 ? x : -x` polarity) and the icon index multiplied effect by 9 inside each arm (the image keeps a separate effect*9 induction variable).
+// TRIED: transcribed directly from the disassembly (Ghidra's own decompilation agreed on the control flow and formulas once its confusing overlapping-stack-slot local numbering was resolved against the raw ebp-relative offsets) - the header/derived RECT pair, the per-row avail==0 header-only path, the count-then- draw two-pass loop over the fixed 11-entry table at 0x94b2cc (index 3 excluded), and the `this!=0 ? obj : 0` guard before each Sprite::draw. Draw receivers are the big/small Sprite sub-objects themselves (`bigIcon->draw(buffer, ...)`), not the Buffer - an early draft called the wrong receiver and was fixed before landing. Byte-exact once the zero test used the `x >= 0 ? x : -x` polarity (now alpha.h's ABS) and the icon index multiplied effect by 9 inside each arm (the image keeps a separate effect*9 induction variable).
 // working copy - scaffold materialised by --work
 // size      1452 bytes
 // prototype void (__thiscall ?draw_social@SocialWin@@QAEXH@Z)(SocialWin* this, int socCategory)
@@ -743,8 +738,8 @@ void SocialWin::draw_social(int a1) {
                 continue;
             }
             const int value = SocialCategories[a1].model_effect[row].values_[effect];
-            icon_count += SOCIAL_ABS(value) != 0;
-            number_count += SOCIAL_ABS(value) > 1;
+            icon_count += ABS(value) != 0;
+            number_count += ABS(value) > 1;
         }
         if (icon_count < 1) {
             icon_count = 1;
@@ -788,11 +783,11 @@ void SocialWin::draw_social(int a1) {
                     }
                     break;
                 }
-                if (SOCIAL_MAGNITUDE(value) == 0) {
+                if (ABS(value) == 0) {
                     continue;
                 }
-                if (SOCIAL_ABS(value) > 1) {
-                    Sprite *number = &socEngModifierNums_[(value <= 0) + SOCIAL_ABS(value) * 2 - 4];
+                if (ABS(value) > 1) {
+                    Sprite *number = &socEngModifierNums_[(value <= 0) + ABS(value) * 2 - 4];
                     number->draw(this, x, rect.bottom - number->height(), 1, 1);
                     x += socEngModifierNums_[0].source_width() + 1;
                 }
@@ -1094,7 +1089,7 @@ void SocialWin::draw_faction_basal() {
     for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
         if (effect != 3) {
             const int value = PlayersData[factionID_].soc_effect_base.values_[effect];
-            total += value < 0 ? -value : value;
+            total += ABS(value);
         }
     }
 
@@ -1106,7 +1101,7 @@ void SocialWin::draw_faction_basal() {
         const int y = (title.bottom - effectIcons_[0].height() - title.top) / 2 + title.top;
         for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
             const int value = PlayersData[factionID_].soc_effect_base.values_[effect];
-            for (int icon = 0; icon < (value < 0 ? -value : value); ++icon) {
+            for (int icon = 0; icon < ABS(value); ++icon) {
                 effectIcons_[6 + (effect < 3 ? effect : effect - 1) * 9 + (value >= 1 ? 2 : 1)].draw(
                                  this, x, y, 1, 1);
                 x += step;
@@ -1598,7 +1593,7 @@ void SocialWin::draw_info() {
             - PlayersData[factionID_].se_alloc_psych;
     }
     imbalance /= 2;
-    const int shift = SOCIAL_MAGNITUDE(range(socEffect_.values_[1], -4, 4) - 4) * 2;
+    const int shift = ABS(range(socEffect_.values_[1], -4, 4) - 4) * 2;
 
     if (imbalance != 0 && shift != 0) {
         StringTemp[0] = 0;
@@ -1606,14 +1601,14 @@ void SocialWin::draw_info() {
             > 10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs) {
             _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG59245 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687480 0x00687483 $SG59224 0x004AFB60
             strcat(StringTemp, "% ");
             strcat(StringTemp, label_get(60));
             if (10 - PlayersData[factionID_].se_alloc_psych - PlayersData[factionID_].se_alloc_labs != 0) {
                 say_comma();
                 _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG59247 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687484 0x00687487 $SG59226 0x004AFB60
                 strcat(StringTemp, "% ");
                 strcat(StringTemp, label_get(169));
             }
@@ -1621,14 +1616,14 @@ void SocialWin::draw_info() {
             if (PlayersData[factionID_].se_alloc_labs != 0) {
                 _itoa(-range(shift * imbalance * 2, 0, 0x50), number, 10);
                 strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG59250 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687488 0x0068748B $SG59229 0x004AFB60
                 strcat(StringTemp, "% ");
                 strcat(StringTemp, label_get(60));
                 say_comma();
             }
             _itoa(-range(shift * imbalance, 0, 0x28), number, 10);
             strcat(StringTemp, number);
-// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG59251 0x004AFB60
+// RECOVERY_LITERAL: v1 0x0068748C 0x0068748F $SG59230 0x004AFB60
             strcat(StringTemp, "% ");
             strcat(StringTemp, label_get(169));
         }
@@ -1641,7 +1636,7 @@ void SocialWin::draw_info() {
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(350));
         say_colon();
-// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG59253 0x004AFB60
+// RECOVERY_LITERAL: v1 0x00687490 0x00687492 $SG59232 0x004AFB60
         strcat(StringTemp, "+");
         _itoa(upheaval_magnitude(upheaval), number, 10);
         strcat(StringTemp, number);
@@ -1723,7 +1718,7 @@ void SocialWin::draw_overview() {
         }
 
         StringTemp[0] = 0;
-// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG59278 0x004B0410
+// RECOVERY_LITERAL: v1 0x0068749C 0x006874A0 $SG59257 0x004B0410
         strcat(StringTemp, "SOC");
         strcat(StringTemp, SocialEffects[effect].set1);
         if (text_open(0, StringTemp) != 0) {
@@ -1770,7 +1765,7 @@ void SocialWin::draw_overview() {
 
         StringTemp[0] = 0;
         if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG59298 0x004B0410
+// RECOVERY_LITERAL: v1 0x006874A0 0x006874A2 $SG59277 0x004B0410
             strcat(StringTemp, "+");
         }
         char number[80];
@@ -1967,7 +1962,7 @@ void SocialWin::draw_mouseover() {
             }
             int value;
             if (hover_selection_ == -2) {
-                value = SOCIAL_ABS(PlayersData[factionID_].soc_effect_base.values_[effect]);
+                value = ABS(PlayersData[factionID_].soc_effect_base.values_[effect]);
                 count += value != 0;
             } else {
                 if (has_project(SP_CLONING_VATS, factionID_)
@@ -1979,7 +1974,7 @@ void SocialWin::draw_mouseover() {
                     && SocialCategories[3].model_effect[1].values_[effect] < 0) {
                     continue;
                 }
-                value = SOCIAL_ABS(SocialCategories[category].model_effect[model].values_[effect]);
+                value = ABS(SocialCategories[category].model_effect[model].values_[effect]);
                 count += value != 0;
             }
         }
@@ -2024,16 +2019,16 @@ void SocialWin::draw_mouseover() {
 
                 StringTemp[0] = 0;
                 if (value < 0) {
-// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG59393 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A4 0x006874A6 $SG59372 0x004B1080
                     strcat(StringTemp, "-");
                     MainInterfaceGlobal.Buffer::set_text_color(0x67, -1, 1, 1);
                 } else {
-// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG59395 0x004B1080
+// RECOVERY_LITERAL: v1 0x006874A8 0x006874AA $SG59374 0x004B1080
                     strcat(StringTemp, "+");
                     MainInterfaceGlobal.Buffer::set_text_color(0x98, -1, 1, 1);
                 }
                 char number[80];
-                _itoa(SOCIAL_ABS(value), number, 10);
+                _itoa(ABS(value), number, 10);
                 strcat(StringTemp, number);
                 MainInterfaceGlobal.Buffer::write_l(StringTemp, &rect);
 
@@ -2128,7 +2123,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 
     StringTemp[0] = 0;
     if (socEffect_.values_[effect] > 0) {
-// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG59425 0x004B17A0
+// RECOVERY_LITERAL: v1 0x006874AC 0x006874AE $SG59404 0x004B17A0
         strcat(StringTemp, "+");
     }
     char number[80];
@@ -2145,8 +2140,8 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 
 // Existing source owners behind the original storage used by init:
 // InterfaceRegistry[2] is the SubInterface pointer slot at 0x007AE7F8;
-// MainInterfaceGlobal.main_frame_rect() is the RECT at 0x007AF5A0, and its
-// right_frame_rect()/lower_frame_rect() own the RECTs at 0x007AF5B0/0x007AF5D0.
+// MainInterfaceGlobal.rect4_ is the RECT at 0x007AF5A0, and its
+// right_frame_rect_/lower_frame_rect_ are the RECTs at 0x007AF5B0/0x007AF5D0.
 // The info panel RECT at 0x007AF5C0 is copied through info_panel_frame().
 // TutorialWindow owns stage dword 0x008CC228 at field_53C0_. The tutorial
 // social RECT 0x008C5380 is TutWinSocWindow.categoryHeaders_[0], not this init
@@ -2210,9 +2205,7 @@ void SocialWin::init(int faction_id) {
     register_iface(2);
     int a1 = faction_id;
     int positive = (a1 < 0) ? 1 : 0;
-    if (a1 < 0) {
-        a1 = -a1;
-    }
+    a1 = ABS(a1);
     factionID_ = a1;
     int wide_screen = WinScreenWidth != 800;
 
@@ -2269,8 +2262,8 @@ void SocialWin::init(int faction_id) {
     // left edge, inset by 4 then by 3 (0x4B2BDF: two unfolded adds), split
     // into thirds; each next panel is the previous one shifted by its width
     // plus the 3-pixel gap. 0x4B2BD7 keeps the copy's dead left store.
-    rect = MainInterfaceGlobal.lower_frame_rect();
-    rect.left = MainInterfaceGlobal.main_frame_rect().left;
+    rect = MainInterfaceGlobal.lower_frame_rect_;
+    rect.left = MainInterfaceGlobal.rect4_.left;
     expand_rect(&rect, -4, -4);
     expand_rect(&rect, -3, -3);
     rect.right = rect.left + (rect.right - rect.left + 3) / 3 - 3;
@@ -2279,15 +2272,15 @@ void SocialWin::init(int faction_id) {
     tooltipPsych_ = rect;
     offset_rect(&rect, rect.right - rect.left + 3, 0);
     // 0x4B2C5F re-reads the lower frame's right edge (add eax,-7).
-    rect.right = MainInterfaceGlobal.lower_frame_rect().right - 7;
+    rect.right = MainInterfaceGlobal.lower_frame_rect_.right - 7;
     tooltipLabs_ = rect;
 
-    rect = MainInterfaceGlobal.main_frame_rect();
+    rect = MainInterfaceGlobal.rect4_;
     expand_rect(&rect, -4, -4);
     rect.bottom = tooltipLabs_.top - 6;
     tutRect9_ = rect;
 
-    tooltipEffects_ = MainInterfaceGlobal.right_frame_rect();
+    tooltipEffects_ = MainInterfaceGlobal.right_frame_rect_;
     expand_rect(&tooltipEffects_, -4, -4);
 
     // Header toggle boxes, two per panel: economy -> [3],[4], psych ->
@@ -2362,7 +2355,7 @@ void SocialWin::init(int faction_id) {
     font9_.init(DefaultLargeFontFace, 0xe, 1);
 
     if (!effectIcons_[0].has_pixel_pointer()) {
-// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59459 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59437 0x004B2740
         sheet.load_pcx("socwin.pcx", 0, 10, 0xec);
         // Ten rows of three triplets; x restarts in the row clause.
         Sprite *icon = effectIcons_;
@@ -2415,7 +2408,7 @@ void SocialWin::init(int faction_id) {
     {
         int cx = (WinScreenWidth - 0x321) / 2;
         // Original 0x007AF59C is MainInterface::field_D7C_ at +0xD7C.
-        int cy = (WinScreenHeight - MainInterfaceGlobal.panel_height()) - 0x162;
+        int cy = (WinScreenHeight - MainInterfaceGlobal.field_D7C_) - 0x162;
         GraphicWin::init(cx, cy, 0x341, 0x162, 0x1000000,
             static_cast<Win *>(&ConsoleGlobal));
     }
@@ -2663,7 +2656,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = window == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59566 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59544 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }

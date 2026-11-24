@@ -1993,33 +1993,32 @@ void MapWin::draw_map(int draw_type) {
         vertical_pixels.left = vertical_pixels.right;
         horizontal_pixels.left = horizontal_pixels.right;
 
-        // Seam test on the live origin; each |x| is an expanded
-        // `x >= 0 ? x : -x` (sub/jns at 46A976, test/jl at 46A997).
-        if ((field_1DDA4_ - old_x >= 0 ? field_1DDA4_ - old_x
-                                       : -(field_1DDA4_ - old_x)) >
+        // Seam test on the live origin; each |x| is alpha.h's ABS macro
+        // (sub/jns at 46A976, test/jl at 46A997).
+        if (ABS(field_1DDA4_ - old_x) >
             field_1DDD4_ + field_1DDCC_) {
             if (field_1DDA4_ < old_x) {
                 set_rectangle_dimensions(
                     &horizontal_pixels,
-                    Buffer::dib_.bmiHeader.biWidth - (dx >= 0 ? dx : -dx), 0,
-                    dx >= 0 ? dx : -dx, -Buffer::dib_.bmiHeader.biHeight);
+                    Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                    ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
                 GraphicWin::fill(
-                    Buffer::dib_.bmiHeader.biWidth - (dx >= 0 ? dx : -dx), 0,
-                    dx >= 0 ? dx : -dx, -Buffer::dib_.bmiHeader.biHeight, 0);
+                    Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                    ABS(dx), -Buffer::dib_.bmiHeader.biHeight, 0);
             } else {
                 set_rectangle_dimensions(&horizontal_pixels, 0, 0,
-                                         dx >= 0 ? dx : -dx,
+                                         ABS(dx),
                                          -Buffer::dib_.bmiHeader.biHeight);
-                GraphicWin::fill(0, 0, dx >= 0 ? dx : -dx,
+                GraphicWin::fill(0, 0, ABS(dx),
                                  -Buffer::dib_.bmiHeader.biHeight, 0);
             }
         } else if (dx < 0) {
             // 46AA64: neg edi, then width - edi: the same |dx| form as the
             // branch above (the abs value is materialised, then subtracted).
             set_rectangle_dimensions(&horizontal_pixels,
-                                     Buffer::dib_.bmiHeader.biWidth - (dx >= 0 ? dx : -dx), 0,
-                                     (dx >= 0 ? dx : -dx), -Buffer::dib_.bmiHeader.biHeight);
-            GraphicWin::fill(Buffer::dib_.bmiHeader.biWidth - (dx >= 0 ? dx : -dx), 0, (dx >= 0 ? dx : -dx),
+                                     Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0,
+                                     ABS(dx), -Buffer::dib_.bmiHeader.biHeight);
+            GraphicWin::fill(Buffer::dib_.bmiHeader.biWidth - ABS(dx), 0, ABS(dx),
                              -Buffer::dib_.bmiHeader.biHeight, 0);
         } else {
             set_rectangle_dimensions(&horizontal_pixels, 0, 0, dx,
@@ -2029,10 +2028,10 @@ void MapWin::draw_map(int draw_type) {
 
         if (dy < 0) {
             set_rectangle_dimensions(&vertical_pixels, 0,
-                                     -Buffer::dib_.bmiHeader.biHeight - (dy >= 0 ? dy : -dy),
-                                     Buffer::dib_.bmiHeader.biWidth, dy >= 0 ? dy : -dy);
-            GraphicWin::fill(0, -Buffer::dib_.bmiHeader.biHeight - (dy >= 0 ? dy : -dy),
-                             Buffer::dib_.bmiHeader.biWidth, dy >= 0 ? dy : -dy, 0);
+                                     -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
+                                     Buffer::dib_.bmiHeader.biWidth, ABS(dy));
+            GraphicWin::fill(0, -Buffer::dib_.bmiHeader.biHeight - ABS(dy),
+                             Buffer::dib_.bmiHeader.biWidth, ABS(dy), 0);
         } else {
             set_rectangle_dimensions(&vertical_pixels, 0, 0,
                                      Buffer::dib_.bmiHeader.biWidth, dy);
@@ -2597,7 +2596,7 @@ void MapWin::draw_vehicles(int x, int y, int radius, int faction) {
         // Not a symmetric diamond: negative rows narrow by distance,
         // positive rows by parity.
         int half_width =
-            extent - (row <= 0 ? (row < 0 ? -row : row) : (row & 1));
+            extent - (row <= 0 ? ABS(row) : (row & 1));
         const int tile_y = y + row;
         if (radius == 0) {
             half_width += 2;
@@ -2783,7 +2782,7 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
     if (skip_terrain == 0) {
         for (row = -span; row <= span + 1; ++row) {
             int half_width = span -
-                (row <= 0 ? (row >= 0 ? row : -row) : (row & 1));
+                (row <= 0 ? ABS(row) : (row & 1));
             if (radius == 0) {
                 half_width += 2;
             }
@@ -2836,7 +2835,7 @@ void MapWin::gen_radius(int x, int y, int radius, int faction, int skip_terrain)
         span += 2;
         for (row = -span; row <= span + 1; ++row) {
             const int half_width = span -
-                (row <= 0 ? (row >= 0 ? row : -row) : (row & 1));
+                (row <= 0 ? ABS(row) : (row & 1));
             const int tile_y = y + row;
             for (int column = -half_width; column <= half_width; column += 2) {
                 const int column_x = x + column;
@@ -5058,37 +5057,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62632 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62611 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62634 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62613 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62636 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62615 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62638 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62617 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62640 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62619 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62642 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62621 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62644 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62623 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5096,7 +5095,7 @@ void MapWin::gen_overlays(int x, int y) {
 
         const int16_t priority = PlayersData[faction].goals[goal_index].priority;
         char number[80];
-        _itoa(priority < 0 ? -priority : priority, number, 10);
+        _itoa(ABS(priority), number, 10);
         strcat(StringTemp, number);
 
         Buffer::set_text_color(color, 0, 1, 1);
@@ -5437,7 +5436,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
             space();
             const int production = Bases[base_id].queue_production_id[0];
             if (production < 0) {
-                const int fac = -production;
+                const int fac = ABS(production);
                 strcat(StringTemp, StringTable.get(Facility[fac].name));
             } else {
                 strcat(StringTemp, VehPrototypes[production].veh_name);
@@ -5864,11 +5863,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62987 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62966 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG63006 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62985 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {

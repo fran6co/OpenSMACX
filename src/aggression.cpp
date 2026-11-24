@@ -289,10 +289,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62745 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62724 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62746 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62725 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -312,7 +312,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62751 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62730 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
@@ -384,9 +384,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     if (faction_id == ConsoleGlobal.faction_id_) {
         int item_id = Bases[base_id].queue_production_id[0];
         if (item_id <= -FAC_HUMAN_GENOME_PROJ) {
-            if (item_id < 0) {
-                item_id = -item_id;
-            }
+            item_id = ABS(item_id);
             if (base_project(item_id - FAC_HUMAN_GENOME_PROJ) == -1) {
                 int survivor;
                 for (survivor = 0; survivor < GameDataStateStorage.fields_.base_current_count_; survivor++) {
@@ -407,15 +405,11 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     parse_says(1, get_name(faction_id_def), -1, -1);
                     parse_says(2, get_noun(faction_id_def), -1, -1);
                     int halted_id = Bases[base_id].queue_production_id[0];
-                    if (halted_id < 0) {
-                        halted_id = -halted_id;
-                    }
+                    halted_id = ABS(halted_id);
                     parse_say(3, Facility[halted_id].name, -1, -1);
                     popp("HALTPROJECT", "secproj_sm.pcx", 0);
                     halted_id = Bases[base_id].queue_production_id[0];
-                    if (halted_id < 0) {
-                        halted_id = -halted_id;
-                    }
+                    halted_id = ABS(halted_id);
                     bitmask(halted_id - FAC_HUMAN_GENOME_PROJ, &intel_offset, &intel_mask);
                     PlayersData[faction_id_def].secret_project_intel[intel_offset] &= ~intel_mask;
                 }
@@ -792,12 +786,9 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         int near_id = base_find(base_x, base_y, faction_id_def);
         if (near_id >= 0) {
             int near_x = Bases[near_id].x;
-            int dx = near_x - base_x >= 0 ? near_x - base_x : base_x - near_x;
+            int dx = ABS(near_x - base_x);
             int near_y = Bases[near_id].y;
-            int dy = near_y - base_y;
-            if (dy < 0) {
-                dy = base_y - near_y;
-            }
+            int dy = ABS(near_y - base_y);
             if (dx * 3 / 2 >= dy) {
                 int wrap_dx = base_x - near_x;
                 if (wrap_dx > MapLongitudeBounds / 2) {

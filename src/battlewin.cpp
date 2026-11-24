@@ -59,8 +59,8 @@ void BattleWin::init() {
     // it does not use it. Keep that lifetime visible to C++ and to unwind.
     Buffer scratch;
 
-    const RECT &layout = MainInterfaceGlobal.main_layout_rect();
-    const RECT &frame = MainInterfaceGlobal.main_frame_rect();
+    const RECT &layout = MainInterfaceGlobal.rect1_;
+    const RECT &frame = MainInterfaceGlobal.rect4_;
 
     field_70_ = frame;
     field_90_ = layout;
@@ -535,7 +535,7 @@ Purpose: The interface-mode entry point: put the battle up, or take it down.
 void BattleWin::on_status(int mode) {
     if (mode != 0) {
         MainInterfaceGlobal.set_clip(
-            0, 0, MainInterfaceGlobal.right_frame_rect().left,
+            0, 0, MainInterfaceGlobal.right_frame_rect_.left,
             -MainInterfaceGlobal.dib_.bmiHeader.biHeight);
         MainInterfaceGlobal.restore_back(0);
         MainInterfaceGlobal.flat_button_[3].show(0);

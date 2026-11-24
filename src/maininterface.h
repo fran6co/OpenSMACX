@@ -135,8 +135,6 @@ class MainInterface : public GraphicWin, public SubInterface {
   const RECT &title_bounds() const { return title_bounds_; }
   StringBox &shared_string_box() { return string_box_; }
   FlatButton &flat_button(int index) { return flat_button_[index]; }
-  const RECT &main_frame_rect() const { return rect4_; }
-  RECT &main_layout_rect() { return rect1_; }
   const RECT &bottom_bounds() const { return bottom_bounds_; }
   Sprite &slide_frame_sprite(int index) { return sprites2_[index]; }
   // Original sprites1_ starts at 0x7CFF14; Sprite height is +0x1C.
@@ -146,13 +144,7 @@ class MainInterface : public GraphicWin, public SubInterface {
   // slide_hide 0x45DDF3 draws the existing iface_up Sprite at 0x7D1750.
   // MainInterface::init loads this element beside iface_down, not a new object.
   Sprite &interface_up_sprite() { return sprites13_[0]; }
-  const RECT &rect2() const { return rect2_; }
-  const RECT &rect3() const { return rect3_; }
   const RECT &info_frame_rect() const { return info_panel_frame_; }
-  const RECT &right_frame_rect() const { return right_frame_rect_; }
-  const RECT &lower_frame_rect() const { return lower_frame_rect_; }
-  // Console screen geometry reads the original panel height at +0xD7C.
-  int panel_height() const { return field_D7C_; }
   // homed from 00459680.cpp
   int init(int a1);
 
@@ -342,8 +334,11 @@ class MainInterface : public GraphicWin, public SubInterface {
   RECT menu_button_rect_;
   RECT multiplayer_button_rect_;
   RECT end_turn_rect_;
+ public:
+  // Read directly by DiploPop and other windows (no accessor; H12).
   RECT rect2_;
   RECT rect3_;
+ private:
   RECT stack_button_rect_;
   // 0x0043C89C copies the second four-word run as one RECT. The garrison
   // overflow path at 0x004105A7 reads the gap from the first run's right
@@ -378,18 +373,22 @@ class MainInterface : public GraphicWin, public SubInterface {
   RECT editor_tools_rect_;
   RECT editor_text_rect_;
  public:
-  // Read directly by AlphaSave::init (the Mac's `lwz 0xde0`): the inline
-  // panel_height() accessor loads it ahead of WinScreenHeight (2026-11-22).
+  // Panel height. Every reader reads the field directly (Mac `lwz 0xde0`,
+  // no out-of-line accessor); an inline panel_height() accessor flipped
+  // register ties in AlphaSave::init and DiploPop::init (H12).
   int field_D7C_;
- private:
+  // The frame RECTs below are likewise read directly by other windows.
   RECT rect4_;  // 0xD80, the IDB names the 16 bytes at 0xD80 rect4
   RECT right_frame_rect_;
+ private:
   // InfoWin::init reads all four coordinates at MainInterfaceGlobal+0xDA0;
   // SocialWin copies the same original interval as one panel rectangle.
   // RECOVERY_MEMBER: v2 MainInterface info_panel_frame_ tagRECT 0xDA0 0x004592A0
   RECT info_panel_frame_;
+ public:
   RECT lower_frame_rect_;
   RECT rect1_;
+ private:
   RECT lower_animation_bounds_;
   RECT menu_animation_bounds_;
   RECT multiplayer_animation_bounds_;

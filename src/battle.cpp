@@ -3511,9 +3511,8 @@ L_50835D:
                 if (who >= 0 && who != def_faction &&
                     !has_treaty(who, def_faction, DTREATY_PACT)) continue;
                 // 0x5095CC: angular distance from the reversed attack direction
-                // 0x5095D4: non-negative arm inline, negative arm after the jmp
-                int angle = (move_charge - (dir ^ 4) >= 0 ? move_charge - (dir ^ 4)
-                                                       : (dir ^ 4) - move_charge) & 7;
+                // 0x5095D4: ABS, non-negative arm inline, negative arm after the jmp
+                int angle = ABS(move_charge - (dir ^ 4)) & 7;
                 if (angle > 4) angle = 8 - angle;
                 if (angle > 2 && angle > best_angle) {
                     best_angle = angle;

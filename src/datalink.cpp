@@ -455,15 +455,15 @@ void Datalink::init() {
     int side_width;
     if (WinScreenWidth == 800) {
         side_width = 0;
-        content_height = 600 - MainInterfaceGlobal.panel_height();
+        content_height = 600 - MainInterfaceGlobal.field_D7C_;
     } else {
         side_width = 0x8a;
-        content_height = 0x2e2 - MainInterfaceGlobal.panel_height();
+        content_height = 0x2e2 - MainInterfaceGlobal.field_D7C_;
     }
     const int left = (WinScreenWidth - 800) / 2;
-    const int top = WinScreenHeight - MainInterfaceGlobal.panel_height() - content_height;
+    const int top = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - content_height;
 
-    interface_update_rect_ = MainInterfaceGlobal.main_layout_rect();
+    interface_update_rect_ = MainInterfaceGlobal.rect1_;
     // [A] 0x004293FB..0x00429411 stores left, right, top, bottom; written
     // left, top, right, bottom through a reference, VC6 schedules them that
     // way and holds 7/0xE6 in the image's ecx/eax (direct member stores
@@ -524,7 +524,7 @@ void Datalink::init() {
 
     // Native row stores establish eighteen consecutive RECTs; index 16 is
     // deliberately overwritten after the two panel-row loops.
-    RECT rect = MainInterfaceGlobal.main_frame_rect();
+    RECT rect = MainInterfaceGlobal.rect4_;
     rect.left += 4;
     rect.right -= 4;
     rect.bottom -= 4;
@@ -536,7 +536,7 @@ void Datalink::init() {
         rect.top -= 0x18;
         rect.bottom -= 0x18;
     }
-    rect = MainInterfaceGlobal.right_frame_rect();
+    rect = MainInterfaceGlobal.right_frame_rect_;
     rect.left += 4;
     rect.right -= 4;
     rect.bottom -= 4;
@@ -3039,7 +3039,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55675 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55654 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3230,7 +3230,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55747 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55726 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3239,10 +3239,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55748 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55727 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55749 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55750 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55728 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55729 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);

@@ -813,22 +813,22 @@ proposal values themselves match CouncilProposals.
 // ORIGINAL: 0x0052BF60 ?council_action@@YAXHH@Z 0x0052BF60-0x0052C650 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052bf60.cpp", "src/council.h", "src/game.cpp", "recovery/tests/test_council_action_behavior.py"], "reason": "Recovered complete proposal dispatch in its Council owner with genuine shared resolution arrays, Player and PlayerData members, Console lifetime references and shared climate state; preserves callback-sensitive faction reloads. Existing seed retains original extent/provenance."}
 // TRIED: literal Ghidra transcription of the switch(a1){1,2,5,6,7} body, using the already-declared g_ADDR globals with pointer arithmetic scaled to match each DAT_ symbol's Ghidra-inferred width (uint*/byte* casts per site) compiles and preserves the case order and every call, but several popp() call sites show 4 explicit pushes in the raw disassembly against a 5-arg cdecl cleanup (`add esp,0x14`) - trusted Ghidra's resolved 5-arg call form over the raw push count, which is an unreconciled discrepancy. Diverges from the framed-prologue build around #2.
-// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57795 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57796 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57797 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57798 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57803 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57804 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57805 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57806 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57818 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57819 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57839 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57840 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57830 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57831 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57835 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57836 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57773 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57774 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57775 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57776 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57780 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57781 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57782 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57783 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57795 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57796 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57816 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57817 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57807 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57808 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57812 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57813 0x0052BF60
 void __cdecl council_action(int proposal, int faction_id) {
     // Preserve the native proposal index before dispatch. Unsupported proposal
     // values still update their in-range resolution records, then fall through.
@@ -852,9 +852,7 @@ void __cdecl council_action(int proposal, int faction_id) {
         {
             int step = GameDataStateStorage.fields_.climate_sea_level_delta_ -=
                 WorldBuilder.sea_level_rises;
-            if (step < 0) {
-                step = -step;
-            }
+            step = ABS(step);
             GameDataStateStorage.fields_.climate_rise_step_ = step;
         }
         GameDataStateStorage.fields_.climate_rise_limit_ = 20;
@@ -873,9 +871,7 @@ void __cdecl council_action(int proposal, int faction_id) {
         {
             int step = GameDataStateStorage.fields_.climate_sea_level_delta_ +=
                 WorldBuilder.sea_level_rises;
-            if (step < 0) {
-                step = -step;
-            }
+            step = ABS(step);
             GameDataStateStorage.fields_.climate_rise_step_ = step;
         }
         GameDataStateStorage.fields_.climate_rise_limit_ = 20;

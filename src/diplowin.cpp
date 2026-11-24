@@ -1161,10 +1161,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57411 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57390 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57412 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57391 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1214,14 +1214,14 @@ void DiploWin::draw_offers() {
 void DiploWin::on_redraw() {
   MainInterfaceGlobal.restore_back(1);
 
-  RECT area = MainInterfaceGlobal.right_frame_rect();
+  RECT area = MainInterfaceGlobal.right_frame_rect_;
   area.left += 4;
   area.right -= 4;
   area.top += 4;
   area.bottom -= 4;
   MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
-  area = MainInterfaceGlobal.main_frame_rect();
+  area = MainInterfaceGlobal.rect4_;
   area.left += 4;
   area.top += 4;
   area.right -= 4;
@@ -1669,9 +1669,9 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   faction_id_ = faction_id;
   faction_id_with_ = faction_id_with;
 
-  int window_height = 0x254 - MainInterfaceGlobal.panel_height();
+  int window_height = 0x254 - MainInterfaceGlobal.field_D7C_;
   int window_x = (WinScreenWidth - 0x320) / 2;
-  int window_y = WinScreenHeight - MainInterfaceGlobal.panel_height() - window_height;
+  int window_y = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - window_height;
 
   // 0x443F82: the outer window, shrunk 0x17 each side, then 0x20 more on the right.
   set_rectangle_dimensions(&rect_EDC_, 0, 0, 0x340, window_height);
@@ -1769,7 +1769,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
 
   // 0x444421: MainInterface frames inset 7, each split into a 0x14 header
   // and the body 3 below it.
-  rc = MainInterfaceGlobal.main_frame_rect();
+  rc = MainInterfaceGlobal.rect4_;
   rc.left += 7;
   rc.top += 7;
   rc.right -= 7;
@@ -1779,7 +1779,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   rect_EFC_ = rc;
   rect_EFC_.top = rect_EEC_.bottom + 3;
 
-  rc = MainInterfaceGlobal.right_frame_rect();
+  rc = MainInterfaceGlobal.right_frame_rect_;
   rc.left += 7;
   rc.top += 7;
   rc.right -= 7;
@@ -1802,7 +1802,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   portrait_rect_[1] = rc;
 
   // 0x444572: chat transcript and the 0x14-tall edit line 3 below it.
-  rc = MainInterfaceGlobal.main_layout_rect();
+  rc = MainInterfaceGlobal.rect1_;
   rc.left += 4;
   rc.top += 4;
   rc.right -= 4;

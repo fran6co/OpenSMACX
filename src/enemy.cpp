@@ -4212,8 +4212,8 @@ int __cdecl enemy_move(int veh_id) {
     stay = 0;
     no_moves = 0;
     if (veh_id < 0) {
-        // Hint mode: the caller passes -(veh_id + 1); the image open-codes |veh_id + 1|.
-        veh_id = (veh_id + 1 < 0) ? -(veh_id + 1) : veh_id + 1;
+        // Hint mode: the caller passes -(veh_id + 1); the image expands ABS(veh_id + 1).
+        veh_id = ABS(veh_id + 1);
         hint = 1;
     } else {
         hint = 0;

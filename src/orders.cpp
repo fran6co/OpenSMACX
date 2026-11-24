@@ -128,7 +128,7 @@ int __cdecl hex_cost(int proto_id, int faction_id, int x_src, int y_src, int x_d
     }
     // The image open-codes the y distance; only the x distance calls abs().
     if (bit_src & BIT_RIVER && bit_dst & BIT_RIVER && x_dist(x_src, x_dst) == 1
-        && (y_src - y_dst < 0 ? y_dst - y_src : y_src - y_dst) == 1 && faction_id) {
+        && ABS(y_src - y_dst) == 1 && faction_id) {
         return 1;
     }
     if (VehPrototypes[proto_id].chassis_id == CHSI_HOVERTANK
@@ -549,8 +549,7 @@ L_5949b3:
                         if (Bases[base_id].queue_production_id[0] <= -70) {
                             StringTemp[0] = 0;
                             int facility = Bases[base_id].queue_production_id[0];
-                            if (facility < 0)
-                                facility = -facility;
+                            facility = ABS(facility);
                             parse_say(1, Facility[facility].name, -1, -1);
                             parse_string(text, StringTemp);
                             popup.dialogs().item(StringTemp, 2);

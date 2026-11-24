@@ -555,8 +555,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                         if (base_id != -1) {
                             if ((x_dist(x0, Bases[base_id].x) == 0 || x_dist(x0, Bases[base_id].x) == 2)
                                 && (y0 - Bases[base_id].y == 0
-                                    || (y0 - Bases[base_id].y >= 0 ? y0 - Bases[base_id].y
-                                                                    : Bases[base_id].y - y0) == 2)
+                                    || ABS(y0 - Bases[base_id].y) == 2)
                                 && has_fac(FAC_GEOSYNC_SURVEY_POD, base_id, 0)) {
                                 v_30 = 1;
                                 break;

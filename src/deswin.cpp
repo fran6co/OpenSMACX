@@ -1858,7 +1858,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61560 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61539 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1904,7 +1904,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61573 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61552 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -3981,7 +3981,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62395 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62374 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;
@@ -4377,8 +4377,8 @@ int DesignWin::init() {
     prototype_stack_start_ = 0;
 
     field_B0C_rect_ = MainInterfaceGlobal.status_hit_rect();
-    field_B0C_rect_.left = MainInterfaceGlobal.main_frame_rect().left + 4;
-    preview_panel_rect_ = MainInterfaceGlobal.main_frame_rect();
+    field_B0C_rect_.left = MainInterfaceGlobal.rect4_.left + 4;
+    preview_panel_rect_ = MainInterfaceGlobal.rect4_;
     preview_panel_rect_.bottom = field_B0C_rect_.top;
     expand_rect(&preview_panel_rect_, -3, -3);
     // 0x0043C4AF copies +0xDA0 (0x007AF5C0), the info panel frame, not
@@ -4389,7 +4389,7 @@ int DesignWin::init() {
     // frame through the caption to A7C; each rectangle is a whole-RECT copy
     // through its own pointer (lea ebx), and the caption bottom is kept in a
     // frame temporary for A80.
-    RECT edge = MainInterfaceGlobal.right_frame_rect();
+    RECT edge = MainInterfaceGlobal.right_frame_rect_;
     edge.left += 4;
     edge.top += 4;
     edge.right -= 4;
@@ -4470,7 +4470,7 @@ int DesignWin::init() {
     text_close();
 
     RECT stack = MainInterfaceGlobal.stack_button_rect();
-    offset_rect(&stack, MainInterfaceGlobal.main_frame_rect().left - stack.left + 8, 0);
+    offset_rect(&stack, MainInterfaceGlobal.rect4_.left - stack.left + 8, 0);
     field_CBC_rect_ = stack;
     field_CCC_rect_ =
         MainInterfaceGlobal.adjacent_panel_right_rect();
@@ -5620,7 +5620,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
     }
 
     protoID_ = prototype_id;
-    if (faction_id < 0) faction_id = -faction_id;
+    faction_id = ABS(faction_id);
     factionID_ = faction_id;
     enemy_capabilities(faction_id);
     mineralCostFactor_ = static_cast<uint32_t>(
