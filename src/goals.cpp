@@ -437,7 +437,7 @@ void __cdecl veh_site_scan(int x, int y) {
     }
 }
 
-// ORIGINAL: 0x0057A050 ?monolith@@YAXH@Z 0x0057A050-0x0057A659
+// ORIGINAL: 0x0057A050 ?monolith@@YAXH@Z 0x0057A050-0x0057A659 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b34e6d99635022d29b9b9831a6b0c37bd11d9692:src/unrecovered/0057a050.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json; complete typed owner migration, preserve original spans and seed lessons. Literal content provenance does not assert original allocation or game acceptance."], "reason": "Native monolith lifecycle: exclude prototype IDs16-18, use Veh.state monolith-upgraded bit0x100 and per-faction Map.bit_visible rows. Preserve live console/prototype reads after callbacks and clamp stored morale to6 independently of morale helper output."}
 // TRIED: faithful port of Ghidra's structure using real Veh field offsets (x/y/state/proto_id/faction_id/dmg_incurred/order/waypoint/morale from src/veh.h) as typed globals; matches through instr #10 (address calc). Diverges at #11: original re-reads proto_id with plain 16-bit `mov ax` at the first use and a separate `movsx` at each later use, never caching the sign-extended value; my single `short sVar1` local gets sign-extended once at declaration instead. Not chased further.
 void __cdecl monolith(int veh_id) {
@@ -465,7 +465,7 @@ void __cdecl monolith(int veh_id) {
             draw_tile(x, y, 2);
             if (faction == ConsoleGlobal.faction_id_) {
                 veh_battle_msg("MONOLITHHEAL", "monolith_sm.pcx");
-                GameDataStateStorage.fields_.game_state_ |= 4u;
+                goto flag_redraw;
             }
         } else if (!(Vehs[veh_id].state & VSTATE_MONOLITH_UPGRADED)) {
             Vehs[veh_id].state |= VSTATE_MONOLITH_UPGRADED;
@@ -473,12 +473,13 @@ void __cdecl monolith(int veh_id) {
                 && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x800u)
                 && !IsMultiplayerNet) {
                 NetMsg::pop("SEEMONOLITH", "monolith_sm.pcx");
-                GameDataStateStorage.fields_.game_state_ |= 4u;
+                goto flag_redraw;
             }
         }
         return;
     }
-    for (int i = 1; i < MaxPlayerNum; i++) {
+    int i;
+    for (i = 1; i < MaxPlayerNum; i++) {
         del_site(i, 0, x, y, 0);
     }
     if (is_human(faction)) {
@@ -525,7 +526,7 @@ void __cdecl monolith(int veh_id) {
                 } else {
                     NetMsg::pop("MONOLITHHEAL", "monolith_sm.pcx");
                 }
-                GameDataStateStorage.fields_.game_state_ |= 4u;
+                goto flag_redraw;
             }
             return;
         }
@@ -570,6 +571,9 @@ void __cdecl monolith(int veh_id) {
             } else {
                 NetMsg::pop(StringTemp, "monolith_sm.pcx");
             }
+        // The image cross-jumps every `game_state_ |= 4` tail into this last copy; the Mac
+        // keeps per-arm stores (MATCHING_GUIDE "Shared tail-merge target").
+        flag_redraw:
             GameDataStateStorage.fields_.game_state_ |= 4u;
         }
     }
