@@ -59,33 +59,22 @@ void BattleWin::init() {
     // it does not use it. Keep that lifetime visible to C++ and to unwind.
     Buffer scratch;
 
-    const RECT &layout = MainInterfaceGlobal.rect1_;
-    const RECT &frame = MainInterfaceGlobal.rect4_;
+    field_70_ = MainInterfaceGlobal.rect4_;
+    field_90_ = MainInterfaceGlobal.rect1_;
 
-    field_70_ = frame;
-    field_90_ = layout;
-
-    RECT pane = layout;
-    pane.left += 4;
-    pane.top += 4;
-    pane.right -= 4;
-    pane.bottom -= 4;
+    RECT pane = MainInterfaceGlobal.rect1_;
+    expand_rect(&pane, -4, -4);
     pane.right = (pane.right - pane.left + 3) / 2 + pane.left - 3;
     battle_rects_[0] = pane;
-    const int delta = pane.right - pane.left + 3;
-    pane.left += delta;
-    pane.right += delta;
+    offset_rect(&pane, pane.right - pane.left + 3, 0);
     battle_rects_[1] = pane;
 
-    pane = frame;
-    pane.left += 4;
-    pane.top += 4;
-    pane.right -= 4;
-    pane.bottom -= 4;
+    pane = MainInterfaceGlobal.rect4_;
+    expand_rect(&pane, -4, -4);
     pane.right = (pane.right - pane.left + 3) / 2 + pane.left - 3;
     battle_rects_[2] = pane;
-    pane.left = pane.right + 3;
-    pane.right = frame.right - 4;
+    offset_rect(&pane, pane.right - pane.left + 3, 0);
+    pane.right = MainInterfaceGlobal.rect4_.right - 4;
     battle_rects_[3] = pane;
     field_4_ = 10;
 

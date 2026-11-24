@@ -1980,11 +1980,9 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                             highest_plus++;
                         }
                         if (offense_factor < highest
-                            && ((offense_factor - other_offense >= 0)
-                                ? offense_factor - other_offense : other_offense - offense_factor) < 2
+                            && ABS(offense_factor - other_offense) < 2
                             && defense_factor < highest_plus
-                            && ((defense_factor - other_defense >= 0)
-                                ? defense_factor - other_defense : other_defense - defense_factor) < 2
+                            && ABS(defense_factor - other_defense) < 2
                             && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                             && strcmp(Players[faction_id].filename, "UNIV")) {
                             return slot;

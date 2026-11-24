@@ -2982,7 +2982,8 @@ void __cdecl base_yield() {
 
         if (!replacing) {
             if (i_c < 0) {
-                base_specialist_set(BaseCurrent->specialist_unk_1, -i_c - 1);
+                i_c = ABS(i_c);
+                base_specialist_set(BaseCurrent->specialist_unk_1, i_c - 1);
                 BaseCurrent->specialist_unk_1++;
             } else if (i_c > 0) {
                 worked |= 1 << i_c;
@@ -4285,16 +4286,10 @@ void __cdecl base_energy() {
 
     int labs_share = PlayersData[faction].se_alloc_labs;
     int psych_share = PlayersData[faction].se_alloc_psych;
-    int imbalance = psych_share + labs_share * 2 - 10;
-    if (imbalance < 0) {
-        imbalance = (5 - labs_share) * 2 - psych_share;
-    }
-    imbalance /= 2;
+    int imbalance = ABS(labs_share - (10 - psych_share - labs_share)) / 2;
     int efficiency = PlayersData[faction].soc_effect_pending.values_[SocialEffect::EFFICIENCY];
-    // The image evaluates the clamp three times (an abs()-style expansion).
-    int penalty = (range(efficiency, -4, 4) - 4 >= 0
-                   ? range(efficiency, -4, 4) - 4
-                   : 4 - range(efficiency, -4, 4)) * 2;
+    // The image evaluates the clamp three times: alpha.h's ABS expansion.
+    int penalty = ABS(range(efficiency, -4, 4) - 4) * 2;
     if (imbalance && penalty) {
         if (labs_share > 10 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych) {
             BaseCurrent->energy_total_[2] =
@@ -8489,7 +8484,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65492 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

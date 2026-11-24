@@ -982,7 +982,7 @@ int __cdecl POP2(const char *a1, const char *a2, int a3) {
                 queue->add(a3 | 0x40000000);
             }
         } else if (a3 < -1) {
-            int neg = -1 - a3;
+            int neg = ABS(a3) - 1;
             if (is_human(neg) && is_alive(neg)) {
                 StringList *queue = &MessageWinDeferredBaseMessages[neg];
                 queue->pending_text_ = StringTemp;

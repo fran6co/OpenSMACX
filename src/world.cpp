@@ -672,9 +672,7 @@ void __cdecl world_temperature() {
                 || ((int)bit2_at(x, y) >> 24) >= 21) {
                 int rand_seed = random(0, thermal_deviance * 2);
                 int rand_orbit = random(0, MapPlanetaryOrbit + 1);
-                int val1 = ((MapLatitudeBounds / 2) - rand_seed - y + thermal_deviance >= 0)
-                    ? (MapLatitudeBounds / 2) - rand_seed - y + thermal_deviance
-                    : -((MapLatitudeBounds / 2) - rand_seed - y + thermal_deviance);
+                int val1 = ABS((MapLatitudeBounds / 2) - rand_seed - y + thermal_deviance);
                 int val2 = (thermal_banding / 2 + (val1 - temp_heat * (MapPlanetaryOrbit - 1)
                     - MapSeaLevelCouncil * global_warming) * 2) / thermal_banding;
                 int temperature = (val2 <= 2) ? 3 : (val2 <= 9) + 1;
