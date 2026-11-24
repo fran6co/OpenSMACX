@@ -904,7 +904,7 @@ void DiploPop::release_modal() {
     Win::release_modal();
 }
 
-// ORIGINAL: 0x00440700 ?init@DiploPop@@QAEXXZ 0x00440700-0x00440D4B;0x006548F4-0x0065491F
+// ORIGINAL: 0x00440700 ?init@DiploPop@@QAEXXZ 0x00440700-0x00440D4B;0x006548F4-0x0065491F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00440700.cpp", "image:terranx_original.exe:0x00440700", "source:src/diplopop.h:DiploPop"], "reason": "Recover the complete DiploPop initializer with temporary Flic, MainInterface geometry, owned fonts/buttons, and native state."}
 // TRIED: the SEH __try/__finally frame and its per-object unwind-state byte; the layout arithmetic (0x004407B3-0x00440A21) is transcribed as algebraically-simplified named quantities rather than a literal register-by-register replay, so it matches the VALUES the original computes but not the register shuffling that produces them.
 void DiploPop::init() {
@@ -929,7 +929,8 @@ void DiploPop::init() {
     layout_flic.close();
 
     rect = MainInterfaceGlobal.rect2();
-    int x = MainInterfaceGlobal.right_frame_rect().right - MainInterfaceGlobal.rect3().right + MainInterfaceGlobal.right_frame_rect().left;
+    int x = MainInterfaceGlobal.right_frame_rect().right - MainInterfaceGlobal.rect3().right;
+    x += MainInterfaceGlobal.right_frame_rect().left;
     rect.right = MainInterfaceGlobal.rect2().left - 3;
     rect.left = x;
     right_panel_button_rect_ = rect;
@@ -963,8 +964,8 @@ void DiploPop::init() {
     expand_rect(&rect, -4, -4);
     rect.right = portrait_text_rect_.left - 3;
     bioscan_title_rect_ = rect;
-    bioscan_picture_rect_ = rect;
     bioscan_title_rect_.bottom = bioscan_title_rect_.top + 20;
+    bioscan_picture_rect_ = rect;
     bioscan_picture_rect_.top = bioscan_title_rect_.bottom + 2;
 
     register_iface(4);
@@ -978,12 +979,17 @@ void DiploPop::init() {
         font3_.init(DefaultFontFace, 12, 1);
     }
 
+    // The panel height is read as the field, not through panel_height():
+    // the accessor's expansion takes the other register for the parent's
+    // null-checked virtual-base conversion (ecx instead of the image's eax at
+    // 0x00440AB7) and reorders the move() operands. The Mac twin also reads
+    // +0xDE0 directly at both sites.
     GraphicWin::init(0, 0, 0x2BC,
                      (WinScreenWidth == 0x320)
-                         ? (0x258 - MainInterfaceGlobal.panel_height()) : 0x1C2, 0x05000000, static_cast<Win *>(&ConsoleGlobal));
+                         ? (0x258 - MainInterfaceGlobal.field_D7C_) : 0x1C2, 0x05000000, static_cast<Win *>(&ConsoleGlobal));
     field_16C_ = 0x1A;
     move((WinScreenWidth - pixel_width() + 0x20) / 2,
-         WinScreenHeight - pixel_height() - MainInterfaceGlobal.panel_height());
+         WinScreenHeight - pixel_height() - MainInterfaceGlobal.field_D7C_);
     Buffer::sync_to_palette(PaletteCurrent);
     GraphicWin::fill(9);
 

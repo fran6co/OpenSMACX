@@ -40,6 +40,7 @@
 #include "win_callbacks.h"
 #include "spritebox.h"
 #include "sprite.h"
+#include "rectangle_operations.h"
 
 #include <cstring>
 
@@ -604,11 +605,16 @@ int GraphicWin::fill(RECT *area, int color) {
     // across that call. The original ignores both drawing return codes.
     unsigned char *const table = GraphicWinColorMapTable;
     if (table != nullptr) {
-        const int top = area->top;
-        const int height = area->bottom - top;
-        const int left = area->left;
-        const int width = area->right - left;
-        Buffer::map_colors(left, top, left + width - 1, top + height - 1, table);
+        // The remap bounds go through a local RECT built from origin and
+        // inclusive extents: the Mac twin (.fill__10GraphicWinFP7tagRECTi)
+        // reserves a 16-byte local and forms each edge as
+        // `left + (width - 1)`, and the aggregate restores the image's frame
+        // and prologue (ebp saved up front). Open: the image keeps
+        // `(b - t) + t - 1` (0x005D53FE); this form gives `(t - t) + b - 1`.
+        RECT box;
+        set_rectangle_dimensions(&box, area->left, area->top,
+                                 rect_width(area) - 1, rect_height(area) - 1);
+        Buffer::map_colors(box.left, box.top, box.right, box.bottom, table);
     }
     return 0;
 }

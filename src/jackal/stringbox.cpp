@@ -197,6 +197,29 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     return 0;
 }
 
+// WORKAROUND(decl): stand-in for a StringList::prev_text() header inline,
+// next_text's mirror. The Mac (add_fixup 0x15C..0x180) calls prev_entry and
+// then open-codes `current_ ? current_entry()->text : 0`, the same pair
+// next_text inlines; the image expands prev_entry and calls current_entry
+// (0x006296A1), which needs current_entry one level down, as next_text puts
+// next_entry (0x006296D1).
+static inline char *string_list_prev_text(StringList *list) {
+    list->prev_entry();
+    return list->current_ ? list->current_entry()->text : 0;
+}
+
+// WORKAROUND(inline): zero-code budget stand-in (folds away with a constant
+// argument). With prev_text/next_text the image refuses both depth-2 cursor
+// steps (current_entry in the loop, next_entry after it) and expands the dead
+// current_entry; 2-4 if-units of pass-1 spend reproduce that call sequence,
+// none leaves current_entry expanded, 5 also calls the dead current_entry.
+// The original's spend is not identified.
+static inline int add_fixup_budget(int x) {
+    if (x == 0) x = 1;
+    if (x == 2) x = 3;
+    return x;
+}
+
 // Refit the selected list to the visible row budget and keep the embedded
 // scrollbar's range, paging and cursor synchronized with the measured text.
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -234,27 +257,21 @@ void StringBox::add_fixup() {
     if (is_visible() != 0) {
         if ((scroll_.iSomeFlag_ & WinFlagVisible) != 0) {
             list->seek_pos(0);
-            if (-(text_line_height() + dib_.bmiHeader.biHeight) >= 0) {
-                int measured = 0;
-                do {
-                    int width = dib_.bmiHeader.biWidth;
-                    if (list->head_ != 0) {
-                        list->current_ = list->current_->previous;
-                        if (--list->current_position_ == -1) {
-                            list->current_position_ = list->entry_count_ - 1;
-                        }
-                    }
-                    char *text = list->current_ != 0
-                                     ? list->current_entry()->text : 0;
-                    measured += wrap_height(text, width);
-                } while (measured <= -(text_line_height() + dib_.bmiHeader.biHeight));
+            int measured = 0;
+            while (measured <= pixel_height() - text_line_height()) {
+                // pixel_width(): the image loads the width before the cursor
+                // step and spills it across the current_entry call.
+                measured += wrap_height(string_list_prev_text(list),
+                                        pixel_width());
             }
-            list->next_entry();
+            // The Mac's next_entry, current_ test and dead current_entry.
+            list->next_text();
             scroll_.set_pos(list->current_position_);
             top_line_ = scroll_.position_;
         }
         redraw();
     }
+    add_fixup_budget(1000); // WORKAROUND(inline)
 }
 
 /*
