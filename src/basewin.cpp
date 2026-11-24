@@ -4325,9 +4325,6 @@ void BaseWin::production(int a1, int a2) {
     int displayed_id;
     int i;
     int slot;
-    (void)popup_design;
-    (void)popup_secondary;
-    (void)popup_tertiary;
 
     focus();
     if (Bases[focusedBaseID_].faction_id_current != ConsoleGlobal.faction_id_
@@ -4417,9 +4414,9 @@ setup:
             break;
         case 1:
             if (sel < 0) {
-                sel = -sel;
-                if (sel < 0x46) help_topic(10, sel);
-                else help_topic(11, sel);
+                const int topic = ABS(sel);
+                if (topic < 0x46) help_topic(10, topic);
+                else help_topic(11, topic);
             } else if (sel != 9999) {
                 if (sel < 0x200) {
                     TutWinDesWindow.exec(BaseCurrent->faction_id_current, sel);
