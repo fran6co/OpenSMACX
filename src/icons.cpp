@@ -4011,15 +4011,12 @@ static char PaletteGammaPreferenceName[] = "Gamma Correction";
 // RECOVERY_OBJECT: v2 0x00684FB0 0x00684FBC _PaletteSheetName 0x00451A10
 static char PaletteSheetName[] = "PALETTE.PCX";
 
-// ORIGINAL: 0x00451A10 ?load_palette@@YAXXZ 0x00451A10-0x00451C44;0x00655042-0x006550F9
+// ORIGINAL: 0x00451A10 ?load_palette@@YAXXZ 0x00451A10-0x00451C44;0x00655042-0x006550F9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: historical seed:src/recovered/units/00451a10.cpp", "task:asset-startup-loader-owner", "Native Buffer then Gamma lifetime; prefs key/default100; float operand66C540(0.01f) and existing PrefWinGammaCorrection6846A8; Palette1 PCX range10/236, Palette2 copy direction and Gamma apply1. Separate VGA port helper5D4240 is not this loader or a proved equivalent device path."], "reason": "Recover the complete asset loader through source-owned C++ objects, arrays and normal lifecycle while retaining original mappings and historical findings; no asset/runtime acceptance claimed."}
 void __cdecl load_palette() {
     Buffer buffer;
     Gamma gamma;
-    int gamma_percent;
-
-    gamma_percent = prefs_get(PaletteGammaPreferenceName, 100, 0);
-    PrefWinGammaCorrection = static_cast<float>(gamma_percent) * 0.01f;
+    PrefWinGammaCorrection = 0.01f * (static_cast<float>(prefs_get(PaletteGammaPreferenceName, 100, 0)));
 
     buffer.load_pcx(PaletteSheetName, &g_PALETTE1, 0x0A, 0xEC);
     g_PALETTE2.copy_from(&g_PALETTE1);
@@ -4052,7 +4049,7 @@ void __cdecl load_terrain() {
     unsigned char remap[256];
 
     TextureRasterKey = 9;
-    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68870 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68869 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
     g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
@@ -4143,7 +4140,7 @@ void __cdecl load_terrain() {
         }
     }
 
-    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68955 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68954 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
     sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
     remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
@@ -4177,7 +4174,7 @@ void __cdecl load_terrain() {
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
     g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
 
-    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68980 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68979 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
     sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
     sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
@@ -4207,7 +4204,7 @@ void __cdecl load_terrain() {
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
-    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68981 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68980 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
@@ -4424,7 +4421,7 @@ void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
-    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG69047 0x00453A70
+    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG69046 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
@@ -4548,8 +4545,11 @@ BoxSpriteParams InterfaceBoxStyles[51];
 // After header H12 (74c245c22c), whole-unit fe sweep: load_vehicles 0x00454270 and load_interface 0x00455610 both
 // exact at 0 only (load_vehicles at 0-11, 29-35, 49-53 and 58-63; load_interface at 0 and 44-48; every fe-exact
 // marker kept), so 0 (empty block).
+// After load_palette dropped its gamma_percent local (round 37), whole-unit fe sweep: every claimed marker
+// exact at 1 only (load_interface 0x00455610 5-10 rows elsewhere), so 1.
 // HEADER-PADS: function IconsDeclFnPad
 
+void IconsDeclFnPad0();
 // ORIGINAL: 0x00453F70 ?load_flags@@YAXXZ 0x00453F70-0x00454261;0x0065513A-0x0065515A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction flag sprite loader with real local lifetimes and shared palette/asset owners.","evidence":["Original453F70..454261 and unwind65513A..65515A construct fourteen local Sprites and destroy successful constructions in reverse. UNITS extracts seven pairs at y700/731; FLAGS extracts the same locals at y1/32, with repeated recolors before each extraction.","Every faction receives fourteen copies from UNITS, each followed by foreground then shadow recoloring. FLAGS replaces only factions whose live Players.rule_flags contains RFLAG_ALIEN; no expansion-aware extra guard. Color entries are reloaded after the preceding service call.","The shared PCX buffer closes once on ordinary completion, not during local Sprite exception cleanup. All service return values are ignored. Existing empty placeholder and obsolete image-string aliases are replaced; separate original-only callers and asset startup remain unfinished."]}
 
