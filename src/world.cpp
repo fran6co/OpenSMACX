@@ -23,6 +23,8 @@
 // other headers. fe sweep 2026-11-19, 0-63 pads: exact at 5-61, no other
 // function of the unit changes. Re-tune after header batches.
 // After the dead-helper batch (d64959c815), whole-unit fe sweep: exact at 5-61, so 20.
+// After header H11 (fe9d322807), whole-unit fe sweep: exact at 26-63 and 0-18 (a run that wraps mod 64), no
+// other function of the unit changes, so 54, the middle of that run.
 // HEADER-PADS: function WorldHeaderPad
 void WorldHeaderPad0();
 void WorldHeaderPad1();
@@ -44,6 +46,40 @@ void WorldHeaderPad16();
 void WorldHeaderPad17();
 void WorldHeaderPad18();
 void WorldHeaderPad19();
+void WorldHeaderPad20();
+void WorldHeaderPad21();
+void WorldHeaderPad22();
+void WorldHeaderPad23();
+void WorldHeaderPad24();
+void WorldHeaderPad25();
+void WorldHeaderPad26();
+void WorldHeaderPad27();
+void WorldHeaderPad28();
+void WorldHeaderPad29();
+void WorldHeaderPad30();
+void WorldHeaderPad31();
+void WorldHeaderPad32();
+void WorldHeaderPad33();
+void WorldHeaderPad34();
+void WorldHeaderPad35();
+void WorldHeaderPad36();
+void WorldHeaderPad37();
+void WorldHeaderPad38();
+void WorldHeaderPad39();
+void WorldHeaderPad40();
+void WorldHeaderPad41();
+void WorldHeaderPad42();
+void WorldHeaderPad43();
+void WorldHeaderPad44();
+void WorldHeaderPad45();
+void WorldHeaderPad46();
+void WorldHeaderPad47();
+void WorldHeaderPad48();
+void WorldHeaderPad49();
+void WorldHeaderPad50();
+void WorldHeaderPad51();
+void WorldHeaderPad52();
+void WorldHeaderPad53();
 // No direct popup.h include: world.cpp uses no Popup, and popup.h ahead of
 // map.h flips the x/y reload order in world_volcano (0x005C6DB0). It still
 // arrives later through netmsg.h, which is harmless.
@@ -1290,7 +1326,7 @@ Status: Complete
 */
 void __cdecl world_climate() {
     do_checksums(2);
-// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58376 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E2C 0x00691E4A $SG58410 0x005C5A30
     log_say("-- ADJUSTING WORLD CLIMATE --", 0, 0, 0);
     world_shorelines();
     world_temperature();
@@ -1314,7 +1350,7 @@ void __cdecl world_climate() {
         WorldClimateWorldWin.clear_terrain();
     }
 
-// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58385 0x005C5A30
+// RECOVERY_LITERAL: v1 0x00691E4C 0x00691E69 $SG58419 0x005C5A30
     log_say("-- WORLD CLIMATE COMPLETE --", 0, 0, 0);
     do_checksums(3);
 }

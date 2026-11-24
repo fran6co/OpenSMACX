@@ -24,7 +24,35 @@
 #include "strings.h"
 #include "map.h"
 #include "faction_inline.h"  // has_treaty, expanded in corner_market
+// WORKAROUND(decl): unit symbol-counter position (guide 2.5) for probe 0x0059F120 (not yet exact). After header
+// H11 (fe9d322807), whole-unit fe sweep of this block: probe 691 rows at 24 and 47 (737 at 0, 691-750 elsewhere),
+// no other marker of the unit moves at any count, so 24. Re-tune after header batches.
+// HEADER-PADS: function ProbeTopPad
 
+void ProbeTopPad0();
+void ProbeTopPad1();
+void ProbeTopPad2();
+void ProbeTopPad3();
+void ProbeTopPad4();
+void ProbeTopPad5();
+void ProbeTopPad6();
+void ProbeTopPad7();
+void ProbeTopPad8();
+void ProbeTopPad9();
+void ProbeTopPad10();
+void ProbeTopPad11();
+void ProbeTopPad12();
+void ProbeTopPad13();
+void ProbeTopPad14();
+void ProbeTopPad15();
+void ProbeTopPad16();
+void ProbeTopPad17();
+void ProbeTopPad18();
+void ProbeTopPad19();
+void ProbeTopPad20();
+void ProbeTopPad21();
+void ProbeTopPad22();
+void ProbeTopPad23();
 extern uint32_t LockEnableMask;  // 0x009A64E8, defined in lock.cpp
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30

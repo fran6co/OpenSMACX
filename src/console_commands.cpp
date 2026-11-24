@@ -138,6 +138,8 @@ void ConsoleCommandsTopPad39();
 // at 14, 17-25 and 32-62; Console::upgrade/terraform/go_to at their best (317/97/476) only at 17-18 and 35, so 18.
 // After header H9 (184da4804b), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
 // at 8-9, 12-20 and 29-59; Console::upgrade/terraform/go_to at their best (317/97/476) only at 35, 54 and 59, so 35.
+// After header H11 (fe9d322807), whole-unit fe sweep of this block: every fe-exact marker and corner_the_market exact
+// at 4-34, 43-44, 50-52 and 55-56; Console::upgrade/terraform/go_to at their best (317/97/476) only at 5, 9 and 51, so 9.
 // CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 0-4,7-29,35-38,53-55
 // CANARY-PADS: function ConsoleCommandsDeclFnPad
 void ConsoleCommandsDeclFnPad0();
@@ -149,32 +151,6 @@ void ConsoleCommandsDeclFnPad5();
 void ConsoleCommandsDeclFnPad6();
 void ConsoleCommandsDeclFnPad7();
 void ConsoleCommandsDeclFnPad8();
-void ConsoleCommandsDeclFnPad9();
-void ConsoleCommandsDeclFnPad10();
-void ConsoleCommandsDeclFnPad11();
-void ConsoleCommandsDeclFnPad12();
-void ConsoleCommandsDeclFnPad13();
-void ConsoleCommandsDeclFnPad14();
-void ConsoleCommandsDeclFnPad15();
-void ConsoleCommandsDeclFnPad16();
-void ConsoleCommandsDeclFnPad17();
-void ConsoleCommandsDeclFnPad18();
-void ConsoleCommandsDeclFnPad19();
-void ConsoleCommandsDeclFnPad20();
-void ConsoleCommandsDeclFnPad21();
-void ConsoleCommandsDeclFnPad22();
-void ConsoleCommandsDeclFnPad23();
-void ConsoleCommandsDeclFnPad24();
-void ConsoleCommandsDeclFnPad25();
-void ConsoleCommandsDeclFnPad26();
-void ConsoleCommandsDeclFnPad27();
-void ConsoleCommandsDeclFnPad28();
-void ConsoleCommandsDeclFnPad29();
-void ConsoleCommandsDeclFnPad30();
-void ConsoleCommandsDeclFnPad31();
-void ConsoleCommandsDeclFnPad32();
-void ConsoleCommandsDeclFnPad33();
-void ConsoleCommandsDeclFnPad34();
 
 
 void __cdecl base_kill(int base_id);
@@ -3134,8 +3110,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64046 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64054 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64020 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64028 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3383,10 +3359,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64176 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64178 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64181 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64183 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64150 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64152 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64155 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64157 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
