@@ -439,6 +439,13 @@ class StringList : public ClassList<StringStruct> {
     next_entry();
     return current_ ? current_entry()->text : 0;
   }
+  // The mirror of next_text: the Mac's StringBox::add_fixup calls prev_entry,
+  // then open-codes the current_ test and current_entry (0x15C-0x180); the
+  // image expands prev_entry and calls current_entry one level down.
+  char *prev_text() {
+    prev_entry();
+    return current_ ? current_entry()->text : 0;
+  }
   int next_flags() {
     next_entry();
     return current_ ? static_cast<int>(current_entry()->field_8_) : 0;

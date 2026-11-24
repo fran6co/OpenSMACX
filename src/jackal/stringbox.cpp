@@ -197,17 +197,6 @@ int StringBox::init(int x, int y, int width, int height, Win *parent,
     return 0;
 }
 
-// WORKAROUND(decl): stand-in for a StringList::prev_text() header inline,
-// next_text's mirror. The Mac (add_fixup 0x15C..0x180) calls prev_entry and
-// then open-codes `current_ ? current_entry()->text : 0`, the same pair
-// next_text inlines; the image expands prev_entry and calls current_entry
-// (0x006296A1), which needs current_entry one level down, as next_text puts
-// next_entry (0x006296D1).
-static inline char *string_list_prev_text(StringList *list) {
-    list->prev_entry();
-    return list->current_ ? list->current_entry()->text : 0;
-}
-
 // WORKAROUND(inline): zero-code budget stand-in (folds away with a constant
 // argument). With prev_text/next_text the image refuses both depth-2 cursor
 // steps (current_entry in the loop, next_entry after it) and expands the dead
@@ -261,7 +250,7 @@ void StringBox::add_fixup() {
             while (measured <= pixel_height() - text_line_height()) {
                 // pixel_width(): the image loads the width before the cursor
                 // step and spills it across the current_entry call.
-                measured += wrap_height(string_list_prev_text(list),
+                measured += wrap_height(list->prev_text(),
                                         pixel_width());
             }
             // The Mac's next_entry, current_ test and dead current_entry.
