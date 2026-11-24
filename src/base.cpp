@@ -28,6 +28,8 @@
 // symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
 // After header batches H1-H4 (e3964f871c), whole-unit fe sweep of this block: base_energy 0x004EB560 exact at 6-23 and
 // 25-41 (2 rows elsewhere), no other marker moves, so 15.
+// After header H12 (74c245c22c), whole-unit fe sweep of this block: base_energy 0x004EB560 exact at 0-12, 16-19 and
+// 21-63 (2 rows elsewhere), no other marker moves, so 42.
 // HEADER-PADS: function BaseTopPad
 void BaseTopPad0();
 void BaseTopPad1();
@@ -44,6 +46,33 @@ void BaseTopPad11();
 void BaseTopPad12();
 void BaseTopPad13();
 void BaseTopPad14();
+void BaseTopPad15();
+void BaseTopPad16();
+void BaseTopPad17();
+void BaseTopPad18();
+void BaseTopPad19();
+void BaseTopPad20();
+void BaseTopPad21();
+void BaseTopPad22();
+void BaseTopPad23();
+void BaseTopPad24();
+void BaseTopPad25();
+void BaseTopPad26();
+void BaseTopPad27();
+void BaseTopPad28();
+void BaseTopPad29();
+void BaseTopPad30();
+void BaseTopPad31();
+void BaseTopPad32();
+void BaseTopPad33();
+void BaseTopPad34();
+void BaseTopPad35();
+void BaseTopPad36();
+void BaseTopPad37();
+void BaseTopPad38();
+void BaseTopPad39();
+void BaseTopPad40();
+void BaseTopPad41();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -303,7 +332,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62003 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG62030 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -318,7 +347,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62007 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG62034 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -8460,7 +8489,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65466 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

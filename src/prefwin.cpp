@@ -112,11 +112,28 @@ void PrefWinTopPad38();
 // 17-20, 23-24, 27, 29, 31-32, 34-36, 39, 42-45, 47, 51, 53-56 and 59-63, so 8.
 // After header H10 (e154b5a33c), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 0-7,
 // 10-13, 16-17, 20, 22, 24-25, 27-29, 32, 35-38, 40, 44, 46-49, 52-57 and 59-63, so 4.
+// After header H12 (74c245c22c), whole-unit fe sweep: every fe-exact marker and PrefWin::init exact at 0-3, 6-11,
+// 13-25, 28-31, 34-35, 38, 40, 42-43, 45-47, 50, 53-56, 58 and 62, so 19.
 // CANARY-PADS: function PrefWinDeclFnPad
 void PrefWinDeclFnPad0();
 void PrefWinDeclFnPad1();
 void PrefWinDeclFnPad2();
 void PrefWinDeclFnPad3();
+void PrefWinDeclFnPad4();
+void PrefWinDeclFnPad5();
+void PrefWinDeclFnPad6();
+void PrefWinDeclFnPad7();
+void PrefWinDeclFnPad8();
+void PrefWinDeclFnPad9();
+void PrefWinDeclFnPad10();
+void PrefWinDeclFnPad11();
+void PrefWinDeclFnPad12();
+void PrefWinDeclFnPad13();
+void PrefWinDeclFnPad14();
+void PrefWinDeclFnPad15();
+void PrefWinDeclFnPad16();
+void PrefWinDeclFnPad17();
+void PrefWinDeclFnPad18();
 
 
 
@@ -1247,17 +1264,17 @@ void PrefWin::init() {
   volumeMusicScroll_.set_range(0, 0x7F);
 
   // 0x48F3DD: set_pos and its on_scrolling (virtual, vtable +0xC4) interleaved.
-// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG56004 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D00 0x00686D0C $SG56019 0x0048D840
   volumeMainScroll_.set_pos(prefs_get("Main Volume", 0x7F, 0));    // 0x686D00 "Main Volume"
   on_scrolling(0x50, volumeMainScroll_.position());                     // [esi+0xB1B8]
-// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG56005 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D0C 0x00686D19 $SG56020 0x0048D840
   volumeVoiceScroll_.set_pos(prefs_get("Voice Volume", 0x55, 0));  // 0x686D0C "Voice Volume"
   on_scrolling(0x51, volumeVoiceScroll_.position());
-// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG56006 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D1C 0x00686D27 $SG56021 0x0048D840
   volumeSFXScroll_.set_pos(prefs_get("SFX Volume", 0x5F, 0));      // 0x686D1C "SFX Volume"
   on_scrolling(0x52, volumeSFXScroll_.position());
   if (FactionMusic) {  // 0x74DAA0; the shared `push 0` precedes the cmp
-// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG56008 0x0048D840
+// RECOVERY_LITERAL: v1 0x00686D28 0x00686D35 $SG56023 0x0048D840
     volumeMusicScroll_.set_pos(prefs_get("Music Volume", 0x3F, 0));  // 0x686D28 "Music Volume"
     on_scrolling(0x53, volumeMusicScroll_.position());
   } else {
@@ -1414,13 +1431,13 @@ void PrefWin::destroy() {
     AlphaIniPrefs.announce = warningsFinal_;
     prefs_use();
     prefs_save(0);
-// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56027 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D38 0x00686D44 $SG56042 0x0048FDD0
     prefs_put("Main Volume", volumeMainScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56028 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D44 0x00686D51 $SG56043 0x0048FDD0
     prefs_put("Voice Volume", volumeVoiceScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56029 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D54 0x00686D61 $SG56044 0x0048FDD0
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
-// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56030 0x0048FDD0
+// RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG56045 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
     field_A5C_ = 0;
   }

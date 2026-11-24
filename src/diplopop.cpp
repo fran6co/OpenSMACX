@@ -929,8 +929,7 @@ void DiploPop::init() {
     layout_flic.close();
 
     rect = MainInterfaceGlobal.rect2_;
-    int x = MainInterfaceGlobal.right_frame_rect_.right - MainInterfaceGlobal.rect3_.right;
-    x += MainInterfaceGlobal.right_frame_rect_.left;
+    int x = MainInterfaceGlobal.right_frame_rect_.left - MainInterfaceGlobal.rect3_.right + MainInterfaceGlobal.right_frame_rect_.right;
     rect.right = MainInterfaceGlobal.rect2_.left - 3;
     rect.left = x;
     right_panel_button_rect_ = rect;
