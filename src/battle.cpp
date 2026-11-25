@@ -2653,9 +2653,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int def_id;             // [ebp-0x18] best defender; bombard: stack walker
     int def_strength;       // [ebp-0x1c] battle_compute defense out
     int base_id;            // [ebp-0x20] base_at(target) or -1
-    int move_charge;        // [ebp-0x24] movement charged for the attack; one
-                            //   variable, reused as the withdraw HP budget
-                            //   (0x508C9F) and the withdraw scan index (0x509400)
+    int move_charge;        // [ebp-0x24] movement charged for the attack
     int src_y;              // [ebp-0x28] attacker tile y
     int src_x;              // [ebp-0x2c] attacker tile x
     int booty_count;        // [ebp-0x30] battle_kill 3rd out
@@ -2694,6 +2692,11 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom
     int damaged_count;      // [ebp+0x18] collateral-damaged unit count
     int dir_i;              // [ebp+0x08] neighbour loop index
+    int withdraw;           // [ebp-0x24] withdraw HP budget (0x508C9F), then the
+                            //   withdraw scan index (0x509400). Its own variable:
+                            //   slot-map difference 249 -> 238. The image shares
+                            //   move_charge's slot; ours packs it at +0x1c (open)
+    int target_faction;     // interceptor() faction (0x506CD8, kept in a register)
 
     // WORKAROUND(inline): caller size (dead blocks, no code; guide 2.8 rule 7
     // and "Late free helpers ... size pad"). The original body is larger than
@@ -2744,10 +2747,10 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         allow_interceptor &&
         (NetDaemonNet.action_mode_ & 2)) {
         // 0x506CD8: the faction is formed before att_faction is loaded (a value
-        // stored to a local first; the store is dead, def_faction is reassigned
-        // at 0x506D2B).
-        def_faction = Vehs[target_veh].faction_id;
-        intercepted = interceptor(def_faction, att_faction,
+        // stored to a local first). Its own variable, not def_faction: one name
+        // for both roles packs intercepted at -0x38 instead of the image's -0x34.
+        target_faction = Vehs[target_veh].faction_id;
+        intercepted = interceptor(target_faction, att_faction,
                                   target_x, target_y);
     }
 
@@ -3374,7 +3377,7 @@ L_50835D:
     }
 
     // 0x508C99: withdraw threshold. speed(def_id) is called before speed(veh_id).
-    move_charge = 0;
+    withdraw = 0;
     if (speed(def_id, 1) > speed(veh_id, 1)
         && mode == 0
         && get_offense_rating(def_id) != 0
@@ -3387,7 +3390,7 @@ L_50835D:
         && base_id < 0
         && !(map_loc(target_x, target_y)->bit & (BIT_BUNKER | BIT_AIRBASE))
         && stack_check(def_id, 1, -1, -1, -1) == 1) {
-        move_charge = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
+        withdraw = (veh_health(def_id) + 1) / 2;   // 0x508DFE calls range
     }
 
     // 0x508E30: marine detachment threshold
@@ -3496,19 +3499,19 @@ L_50835D:
                 }
             }
             // 0x50936C: withdrawal (the defender's HP, [ebp-0x08])
-            if (move_charge == 0) continue;
+            if (withdraw == 0) continue;
             if (veh_health(def_id) == 0) continue;
-            move_charge -= def_step;
-            if (move_charge > 0) continue;
+            withdraw -= def_step;
+            if (withdraw > 0) continue;
 
             // 0x5093F1: pick the free tile that turns furthest from the attack.
             // rx/ry are written for every examined direction.
             best_dir = -1;
             best_angle = 0;
-            for (move_charge = 0; move_charge < 8; move_charge++) {
-                int x = wrap_map_x(VehMoveDeltaX[move_charge] + target_x);
+            for (withdraw = 0; withdraw < 8; withdraw++) {
+                int x = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
                 rx = x;
-                int y = VehMoveDeltaY[move_charge] + target_y;
+                int y = VehMoveDeltaY[withdraw] + target_y;
                 ry = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;
                 if (zoc_move(x, y, def_faction)) continue;
@@ -3530,11 +3533,11 @@ L_50835D:
                     !has_treaty(who, def_faction, DTREATY_PACT)) continue;
                 // 0x5095CC: angular distance from the reversed attack direction
                 // 0x5095D4: ABS, non-negative arm inline, negative arm after the jmp
-                int angle = ABS(move_charge - (dir ^ 4)) & 7;
+                int angle = ABS(withdraw - (dir ^ 4)) & 7;
                 if (angle > 4) angle = 8 - angle;
                 if (angle > 2 && angle > best_angle) {
                     best_angle = angle;
-                    best_dir = move_charge;
+                    best_dir = withdraw;
                 }
             }
             // 0x509612
@@ -3546,7 +3549,7 @@ L_50835D:
                 disengaged = 1;
                 break;
             }
-            move_charge = 0;
+            withdraw = 0;
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
             Vehs[veh_id].dmg_incurred += static_cast<uint8_t>(atk_step);
