@@ -2314,9 +2314,11 @@ done:
 // early return teardown (0x005AB77E) expands ~AlphaSave one level only and
 // its final teardown expands ~FileWin's members; ten zero-code expansions
 // after the early return reproduce both (31 EH states, sites 8 and 21).
+// Round 40 (2026-11-25): the body needs no test (one test spends the same;
+// two or more overspend); ten calls are still the minimum, and save_game's
+// single call stays best (two calls fix its named calls but not its EH map).
 static int load_map_budget_probe(int x)
 {
-    if (x == 1) x = 4;
     return x;
 }
 

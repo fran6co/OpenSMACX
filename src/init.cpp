@@ -2742,7 +2742,8 @@ inline int __cdecl init_opening(const char *filename) {
 // but changes the label loads, so it is not them); the StringList and
 // SetupWin declarations are not the cause. The rules readback's 18
 // popup_get_check_bit expansions (the Mac's twin) are some of them: with
-// them the window is 26..62 pads, so 44 (its middle) remain.
+// them the window is 26..62 pads, so 44 (its middle) remain. Round 40
+// (2026-11-25): the window is still 26..63; the minimum, 26, is kept.
 static inline void config_game_site_pad() {}
 
 // Full config_game candidate. Original identities/claims remain on the owning
@@ -2809,8 +2810,8 @@ rules_menu:
             return 1;
         }
         AlphaIniPrefs.customize = choice;
-        // WORKAROUND(inline): 44 site pads, see config_game_site_pad.
-        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
+        // WORKAROUND(inline): 26 site pads, see config_game_site_pad.
+        config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad(); config_game_site_pad();
 
         if (choice == 0) {
             GameDataStateStorage.fields_.game_rules_ &= 0xFFFF0000;

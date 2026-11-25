@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49942 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49941 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -2061,11 +2061,11 @@ void __cdecl dispatch_mouse_wheel(int unused, int keys, int delta, int x, int y)
 // and WM_PALETTECHANGED handlers (0x005F073D/0x005F0D48) while still
 // expanding OnQueryNewPalette and, at pass 2, OnSysCommand's
 // publish_callback_window; that copy's own play_if_idle (0x005F0946), a
-// third-level site, stays a call even with no probe. Five calls after the switch give the
+// third-level site, stays a call even with no probe. Five calls after the switch (a body with no test spends the
+// same, 2026-11-25 r40) give the
 // image's decisions (four or fewer expand get_hdc, six or more refuse
 // publish_callback_window). The original spending is not identified.
 static int window_proc_budget_probe(int x) {
-    if (x == 1) x = 2;
     return x;
 }
 
@@ -2226,8 +2226,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49613 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49612 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49612 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49611 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -2239,8 +2239,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49617 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49616 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49616 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49615 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -2843,7 +2843,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49818 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49817 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -2852,7 +2852,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49821 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49820 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -5073,7 +5073,7 @@ Win *Win::get_key_window() {
 // folds to nothing, but spends the budget the image had already used before
 // its rect block: nonclient_to_screen(RECT *) then calls client_to_screen(int *)
 // and client_to_screen(RECT *) calls offset_rect, as at 0x005EDB78/0x005EDC8D.
-// The window is 4-10 tests since the raise is the expanded bring_to_top()
+// The window is 4-10 tests (4 kept, 2026-11-25 r40) since the raise is the expanded bring_to_top()
 // (2026-11-20 par-6; with no probe call at all bring_parent_to_top expands,
 // so the probe also counts as one later site of bring_to_top). It was 8-12
 // once the closing play_if_idle(val_3_) was the real call, 22-25 while that
@@ -5086,9 +5086,6 @@ static int show_budget_probe(int x) {
     if (x == 2) x = 3;
     if (x == 3) x = 4;
     if (x == 4) x = 5;
-    if (x == 5) x = 6;
-    if (x == 6) x = 7;
-    if (x == 7) x = 8;
     return x;
 }
 
@@ -5481,7 +5478,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50605 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50601 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -6301,11 +6298,10 @@ int Win::minimize() {
 // RECT conversions called the way the image shows, VC6 here still expands
 // one level deeper than the image in the first section and the "before"
 // rect (the image calls 0x005ED2D0 from screen_to_nonclient's body and
-// 0x005ED240/0x005ED3F0 from the rect helpers' bodies). 15-26 calls placed
+// 0x005ED240/0x005ED3F0 from the rect helpers' bodies). 15-26 calls (a body with no test spends the same) placed
 // after the "before" rect give the image's decisions there; the original
 // spending is not identified.
 static int do_tracking_budget_probe(int x) {
-    if (x == 1) x = 2;
     return x;
 }
 
@@ -9304,7 +9300,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52013 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52008 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

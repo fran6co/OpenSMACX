@@ -89,11 +89,14 @@ void __cdecl parse_it(char *file_name, const char *section) {
 // three-if expansions (anywhere in the body) reproduced the image's 7-state
 // teardown and its call sequence exactly (the earlier six 6-if chains did
 // too); with the picture block as the popup_load_picture owner (popup.h) six
-// remain. The rest of the original's spend is not identified.
+// remain. Round 40 (2026-11-25): four four-if expansions give the same
+// result (16 ifs; 2x8, 3x6, 6x3 or 9x2 also do). The rest of the original's
+// spend is not identified.
 static inline int popp_budget(int x) {
     if (x == 0) x = 7;
     if (x == 1) x = 8;
     if (x == 2) x = 9;
+    if (x == 3) x = 10;
     return x;
 }
 
@@ -104,8 +107,7 @@ static inline int popp_budget(int x) {
 int __cdecl popp(LPCSTR caption, LPCSTR label, int flags, LPCSTR picture,
                  int (__cdecl *callback)()) {
     Popup popup;
-    popp_budget(1000); popp_budget(1001); popp_budget(1002); // WORKAROUND(inline)
-    popp_budget(1003); popp_budget(1004); popp_budget(1005); // WORKAROUND(inline)
+    popp_budget(1000); popp_budget(1001); popp_budget(1002); popp_budget(1003); // WORKAROUND(inline)
     if (strcmp(caption, ScriptPopupFile) == 0
         || strcmp(caption, "SCRIPT.txt") == 0) {
         char *alternative;
