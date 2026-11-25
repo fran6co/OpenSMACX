@@ -671,12 +671,22 @@ void NetWin::on_left_click(int x, int y) {
 // RECOVERY_NOTE: The pinned modal branch, default/player copies, seventh gender
 // field, and signed-positive packet condition are now represented below using
 // the existing Popup, Player, ParseStrBuffer, and lobby packet owners.
+// WORKAROUND(inline): a free inline site standing in for an unidentified
+// inline site after pick_player's closing ~Popup teardown (MATCHING_GUIDE 2.8
+// rule 8: it counts in later_j of the closing teardown, which otherwise gets
+// the whole rest of the budget). With it and one caller-size statement both
+// popup teardowns take the image's split (??_DDialogs called at the
+// cancel return, ~StringList called at the closing one).
+static inline void pick_player_tail_site(void) {}
 void NetWin::pick_player() {
     // Native 47BC1B constructs the owner even on the saved-mode early exit.
     Popup popup;
     // Native 47BC2D..47BC4A resets the copy row after the popup exists.
     NetWinLobbyRow updated;
     updated.reset();
+    // WORKAROUND(inline): caller-size statement (folds to no code); see
+    // pick_player_tail_site. One to four work, eight refuse ~Dialogs early.
+    if (0) { NetWinLobbyRows.rows_[0].tail_[0] = 1; }
     if (NetWinSessionData.fields_.mode_ == 3 || NetWinSessionData.fields_.mode_ == 2) {
         return;
     }
@@ -759,6 +769,8 @@ void NetWin::pick_player() {
 
     // Native 47C1E8..47C268: sub_47b1d0 inline.
     sub_47b1d0(slot, &updated);
+    return;
+    pick_player_tail_site();  // WORKAROUND(inline): see pick_player_tail_site
 }
 
 // The option pick itself: mouse position to screen coordinates, then the
@@ -1593,8 +1605,8 @@ Purpose: Paint the custom-rules panel: the panel and title frames, the
          is set. The standing free-technology checkbox (row id 100, the
          inverted 0x10 bit) is drawn before the text opens; row 15 draws
          nothing; after row 7 the walk jumps to the second column.
-// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57592 0x0047F960
-// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57594 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57596 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57598 0x0047F960
 // ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE BYTE_EXACT
 // symbol    ?draw_custom_rules@NetWin@@QAEXXZ
 // size      1230 bytes
@@ -2749,7 +2761,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57867 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57871 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2814,7 +2826,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57882 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57886 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2843,7 +2855,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57895 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57899 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2856,7 +2868,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57902 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57906 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2865,7 +2877,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57907 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57911 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2898,7 +2910,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57918 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57922 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =

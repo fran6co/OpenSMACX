@@ -1097,43 +1097,28 @@ int __cdecl can_call_council(int faction_id, int announce) {
     }
 }
 
-// WORKAROUND(decl): name ours. call_council's two cooldown refusals (recent
-// call, recent proposal) show their notice through inline owners: written out,
-// the late ~Popup teardowns expand two levels deeper than the image's (EH runs
-// ...,6,7,9,7,9,6 against 6,6,6,6) and stop sharing the closing teardown;
-// with both owners the runs are ...,6,6,6,7. Names and homes unknown; no
-// out-of-line copy in the image.
-static inline void council_recent_call(int faction_id) {
-    if (faction_id == ConsoleGlobal.faction_id_
-            && is_human(faction_id)) {
-        parse_num(0, game_year(PlayersData[ConsoleGlobal.faction_id_].council_call_turn));
-        parse_num(1, Rules.min_turns_councils);
-        parse_num(2, Rules.min_turns_councils / 2);
-        NetMsgPrimary.pop("COUNCILRECENTCALL", "council_sm.pcx");
-    }
-}
-static inline void council_recent_prop(int faction_id, int last_turn) {
-    if (faction_id == ConsoleGlobal.faction_id_
-            && is_human(faction_id)) {
-        parse_num(0, game_year(last_turn));
-        parse_num(1, Rules.min_turns_councils);
-        NetMsgPrimary.pop("COUNCILRECENTPROP", "council_sm.pcx");
-    }
-}
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0052C880 0x0052DA98 0x0052DAC0 0x0052CE00
 // ORIGINAL: 0x0052C880 ?call_council@@YAXH@Z 0x0052C880-0x0052DA98;0x0065DB70-0x0065DF45
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction-taking council dialog in its existing owner with genuine automatic Popup and Sprite lifetimes, typed game/faction storage and live post-modal reads.","evidence":["Pinned52C880 and its65DB70 lifetime tail establish the proposal selection, cooldown and network dispatch paths.","Existing Rules.min_turns_councils and Players/PlayersData members account for the observed storage; no executable-address aliases or manual vtable writes.","The original s14 local is initialized only on eligible proposal1 paths; alternate_selection retains that unresolved stack-residue obligation rather than inventing a default."]}
 // TRIED: literal register/goto transcription of all ~85 branches and the 10-entry switch resolved from the image; Popup+embedded Scroll+ 2 embedded FlatButton locals (BasePop+0x3230=Scroll start, Scroll+0xAAC/0x15F8=flat_button_left_/right_, matching the SEH thunks at 0x65DB99/0x65DBA7); vtable-reassert writes before every close() and the per-site EH state bytes are compiler artifacts, not transcribed. #18 first divergence still open.
+// WORKAROUND(inline): free inline sites standing in for two unidentified
+// inline sites after call_council's closing ~Popup teardown (dead code or a
+// scope end; the bytes cannot show which). MATCHING_GUIDE 2.8 rule 8: each one
+// counts in later_j of every teardown before it, so the closing teardown no
+// longer gets the whole rest of the budget. With them (and the cooldown
+// notices written out as the Mac does) every one of the 16 teardowns takes
+// the image's expand/call split, and EH, calls, frame and layout match.
+static inline void call_council_late_site() {}
 void __cdecl call_council(int faction_id) {
     Popup popup;
-    // WORKAROUND(inline): one caller-size statement (folds to no code). The
-    // lock-mask header batch removed a member level at every human_mask_
-    // test; without this statement pass 2 refuses ~Scroll at the SIMULNO
-    // return (0x0052CCEB expands it) and the closing ~FlatButton pair
-    // expands. Any one statement works (`if (0) {}`, a dead store or call),
-    // two give three ~FlatButton expansions. The closing copy still expands
-    // its second ~FlatButton (image 0x0052DA61 calls it).
-    if (0) { }
+    // WORKAROUND(inline): caller-size statements (fold to no code). With the
+    // two late sites below, three or fewer leave the SIMULNO return's ~Scroll
+    // (0x0052CCEB expands it) out of line; four to five give the image's
+    // teardowns, six expand the closing copy's second ~FlatButton.
+    if (0) { CouncilPendingMessageArgs[0] = 0; }
+    if (0) { CouncilPendingMessageArgs[0] = 0; }
+    if (0) { CouncilPendingMessageArgs[0] = 0; }
+    if (0) { CouncilPendingMessageArgs[0] = 0; }
 
     if (is_alien_faction(faction_id)) {
         return;
@@ -1359,7 +1344,13 @@ void __cdecl call_council(int faction_id) {
                  && is_human(faction_id))) {
         int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? delay / 2 : delay;
         if (turn - PlayersData[faction_id].council_call_turn < due) {
-            council_recent_call(faction_id);
+            if (faction_id == ConsoleGlobal.faction_id_
+                    && is_human(faction_id)) {
+                parse_num(0, game_year(PlayersData[ConsoleGlobal.faction_id_].council_call_turn));
+                parse_num(1, Rules.min_turns_councils);
+                parse_num(2, Rules.min_turns_councils / 2);
+                NetMsgPrimary.pop("COUNCILRECENTCALL", "council_sm.pcx");
+            }
             return;
         }
     }
@@ -1368,7 +1359,12 @@ void __cdecl call_council(int faction_id) {
             && !((GameDataStateStorage.fields_.game_state_ & 0x80)
                  && (GameDataStateStorage.fields_.game_state_ & 0x1000)
                  && is_human(faction_id))) {
-        council_recent_prop(faction_id, last_turn);
+        if (faction_id == ConsoleGlobal.faction_id_
+                && is_human(faction_id)) {
+            parse_num(0, game_year(last_turn));
+            parse_num(1, Rules.min_turns_councils);
+            NetMsgPrimary.pop("COUNCILRECENTPROP", "council_sm.pcx");
+        }
         return;
     }
 
@@ -1399,5 +1395,8 @@ void __cdecl call_council(int faction_id) {
     } else {
         council(faction_id, selection, selected_faction);
     }
+    return;
+    call_council_late_site();  // WORKAROUND(inline): see call_council_late_site
+    call_council_late_site();
 }
 
