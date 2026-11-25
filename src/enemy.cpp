@@ -5184,7 +5184,12 @@ L_56e4a4:
             && !(Vehs[veh_id].state & 0x20)
             && !((uint8_t)faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
             && damage < 4) {
-            if ((!near_dist || (map_loc(x, y)->bit & 0x40000)) != 0)
+            // `||` goto (every term jumps, guide 3.7 "Label block placement"):
+            // L_56e6a9 stays after L_56e62d's block (0x56E6A9) and the
+            // whose_territory test is the fall-through (0x56E5E0). As one
+            // `(..) != 0` test it claims the label and the airdrop body was
+            // laid here, which also merged 0x56C2D1's return into 0x56EF00's.
+            if (!near_dist || (map_loc(x, y)->bit & 0x40000))
                 goto L_56e6a9;
             if (whose_territory(faction_id, x, y, NULL, 0) == faction_id
                 && Vehs[veh_id].order != 0x18 && home_base >= 0)
@@ -5323,8 +5328,12 @@ L_56e96b:
                         action_airdrop(veh_id, tile_owner, n, 3);
                         return 1;
                     }
-                }
-                goto L_56e62d;
+                    goto L_56e62d;
+                } else
+                    // Last site reaching L_56e62d as `if (c) {..} else goto`
+                    // (not claiming): its block stays at 0x56E62D, after the
+                    // drop-pod go_to, instead of being laid after this body.
+                    goto L_56e62d;
             }
         }
     }

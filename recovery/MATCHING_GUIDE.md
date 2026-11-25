@@ -1354,7 +1354,9 @@ Candidates and order
    redefined after its last read is a new candidate (`redef` in g_factors2);
    two variables with disjoint ranges reuse one register (`disjoint3`,
    `stagger` in g_split). Declaration order and position have no effect; only
-   references do (`c_2222d`, `decl`).
+   references do (`c_2222d`, `decl`). Two measured exceptions in real
+   functions, both moving an initialised definition rather than a bare
+   declaration, are under "Two body levers for register swaps" below.
 2. **Registers go out in the order esi, edi, ebx, and ebp fourth under /Oy**
    (high; p01_count, both flag sets). Candidates are served in priority order
    and each takes the first of these that no interfering, already served
@@ -1649,6 +1651,69 @@ Using it
   a register (or the reverse), count the candidates that overlap it on each
   register. A constant stored several times (`mov ebx, 6; mov [order], ebx`)
   is a piece of the stored variable, not a constant temporary.
+
+Two body levers for register swaps (2026-11-25, rounds 46-47, r41-c)
+
+Both are natural source changes that made a register-rung function exact. Both
+move or split an *initialised definition*; neither contradicts rule 1 for a
+bare declaration.
+
+- **A named local defined before or after the first use of a member address
+  the compiler CSEs** (high for the function, measured once).
+  FileWin::UNK4 0x006146A0: `char *const typed_name = edit_box_.text_;`
+  (an array member, so the initialiser is `lea r,[this+0x270c]`, no load) and
+  the compiler's `&edit_box_` temporary (`lea r,[this+0x1cf8]`, regprio
+  `T:this+0x1cf8`) both lose esi/edi to `this` and the zero and share
+  ebx/ebp. Positions of the `typed_name` line among the first statements,
+  same source otherwise: before the inlined `current_id()` (another block,
+  its branches end it): 105 rows; after it and before
+  `edit_focused = entry_focus == &edit_box_` (the first use of the address):
+  **exact**, the temporary in ebx and typed_name in ebp as at 0x006146C8;
+  after that compare: 22; after `edit_box_.select_all()`: 23. The image keeps
+  this order: the named local defined *before* the temporary's first use
+  gives the temporary the earlier register, the reverse of 4c's "earlier
+  first reference wins" for two named locals. regprio scores both orders the
+  same (typed_name 11, temporary 12), so this is decided by how the compiler
+  forms the temporary's web, not by the source count. Conditions, all
+  needed: (1) the swap is between a named local and an address temporary
+  (`T:this+K` or `T:expr@line` in regprio); (2) the local's initialiser has
+  no load or call whose position the image shows (an address: array member
+  decay, `&member`, `this + K`), so moving it changes nothing else; (3) the
+  move stays inside one basic block (crossing a branch, a join or an inline
+  expansion with branches changes rule 4's blocks and cost 83 more rows here).
+  Round 47 screened every single-line local initialised from a member, field
+  or subscript in the 94 rung 5-7 functions (`analysis/tiescreen.py --only
+  decl`, 1,230 moves of +-1..3 statements): 11 cut rows and every one moved a
+  *load* against the image's order (propose_proto `other_armor` above the
+  weap_strat call 91 -> 68, image loads it after at 0x580C8B;
+  SocialWin::init `MapWinTable[0]` above three calls 109 -> 96, image reads it
+  after at 0x4B3C05; draw_nutrients `cell_height` before `cell_width`
+  107 -> 104, image divides by columns first at 0x41153E; draw_labs and
+  right_menu 1-5 rows). Fewer rows from a moved load is register noise, not
+  this lever: check the image's load order before keeping one.
+- **Fresh locals for parameters stepped in place** (high for the function).
+  Buffer::tile(Sprite*) 0x005DA9F0 steps both origin parameters
+  (`x -= src_x % tileWidth; ... x += tileWidth; y += tileHeight;`) after
+  their entry values were read (`clipRect.left = x`, `w + x`). Spelled
+  `int tileX = x - src_x % tileWidth; int tileY = y - src_y % tileHeight;`
+  with every later use renamed: **exact**. Measured variants: both in place
+  29 rows (also `x = x - ...`), only `y` fresh 29, only `x` fresh 85 (worse:
+  three more instructions), both fresh 0. The in-place form gives
+  the tile width ebp and the sprite edi (swapped against
+  0x005DAA8E-0x005DAB67). Probes with the same shape and four candidates
+  (`p_step2`: a parameter stepped in place against a fresh local, inside a
+  loop, with and without later reads) give identical code, so this is not a
+  general web rule (rule 1 already splits webs at a redefinition); it acts
+  through which parameter home and which webs exist when the register
+  pressure is high. Conditions: a parameter whose entry value is read and
+  which is then stepped through a loop; try every parameter of that kind
+  fresh together, then singly (one alone can be worse than none). Round 47
+  screened every parameter written in place in the 94 rung 5-7 functions
+  (`tiescreen.py --only split --mode2`, 108 variants, singly and in pairs):
+  one cut rows, veh_scoot 0x0055A150 123 -> 70 with a whole-function copy
+  `int tile_y_f = tile_y;` (not natural; the image stores a temporary into
+  the dead `flags` home `[ebp+0x18]` at 0x55A438 and ours puts the loop
+  setup there at 0x55A290: a slot-packing lead for rung 5, not this lever).
 
 Measuring a margin and the 2026-11-25 regprio check (r43-c)
 

@@ -4088,9 +4088,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 break;
             }
             case 0x8D: {
-                for (k = 0; k < MaxSocialCatNum; k++) {
+                // Image 0x00533EEE walks a stage pointer (0x93AD90 += 0xD4)
+                // like the neighbouring cases; reading model_effect through
+                // the staging row gives the image's frame (0x7C; the plain
+                // stage walk is 0x80, the plain row form 0x78).
+                RulesSocialCategory *stage = NetDaemonRulesSyncStaging.social_category;
+                for (k = 0; k < MaxSocialCatNum; k++, stage++) {
                     for (j = 0; j < 4; j++) {
-                        SocialCategories[k].preq_tech[j] = NetDaemonRulesSyncStaging.social_category[k].preq_tech[j];
+                        SocialCategories[k].preq_tech[j] = stage->preq_tech[j];
                         SocialCategories[k].model_effect[j] = NetDaemonRulesSyncStaging.social_category[k].model_effect[j];
                     }
                 }

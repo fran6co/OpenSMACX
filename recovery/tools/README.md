@@ -162,6 +162,14 @@ an explicit `--pfx` is only needed to pick another lane.
   penalty (43, 46 webs; 0.5 stays). Remaining misses by class (classified over the 60): variables predicted in a
   register that ours keeps in scratch or folds (112, the source count cannot see scratch pressure), address
   temporaries ranked low (29) and register names shifted by one unmodelled candidate (about 120 web rows).
+- `analysis/tiescreen.py <work.json> [--only decl|split] [--mode2] [--K 3] [--out F.jsonl]` the two round-46 body
+  levers as tree screens (MATCHING_GUIDE 2.7 "Two body levers for register swaps"): `decl` moves every single-line
+  named local initialised from a member/field/subscript expression +-1..K statements in its block, `split` gives every
+  parameter that is written in place a fresh local from its first top-level write (`--mode2`: also a whole-function
+  copy and a function-scope local from the first plain store), singly and in pairs. One compile per variant, rows only.
+  2026-11-25 over the 94 rung 5-7 functions (1,230 decl and 108 split variants, 35 min on 5 lanes): 11 decl and 1
+  split variants cut rows, none valid (each hit moves a load or an idiv against the image's order, or adds an
+  unnatural whole-function parameter copy). Run it after a header batch; check every hit's load order by hand.
 - `analysis/regflip.py <unit> <0xADDR> --var V[,V..] [--lines A-B] [--copies 1,2] [--top N]` empirical margins: the
   compiler is the priority model. For every statement line (or A-B) and K, a copy of the unit gets K extra references
   of V after the line (`{ extern int __rp_sink0; __rp_sink0 = (int)(V); }`, one global per copy since repeated stores
