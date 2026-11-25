@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""constreg.py [unit ...] [--addr 0xADDR] [--src ALT.cpp] [--all] [--agree] [--json FILE]
+"""constreg.py [unit ...] [--addr 0xADDR] [--src ALT.cpp] [--all] [--agree] [--json FILE] [--pieces] [--ctr]
 Constant-register diagnosis (MATCHING_GUIDE "Constant registers").
 
 For every non-exact function (same list as feall.py) find, on the image side and on ours, each
@@ -19,6 +19,12 @@ VC6's threshold is four memory stores (loop x2, nested x4, counted before mergin
 "imm st" on our side against "st" in the image's stretch shows how many stores are missing.
 
 Short local stretches (a known-zero register reused for two stores) are hidden unless --weak.
+
+--ctr (MATCHING_GUIDE 2.7 Z13/Z14): every loop counter whose init is `xor R,R` of a callee-saved register,
+on the image side (and ours for non-exact functions; --all adds the exact ones), classified `coal` (the
+init is the zero web's: zero uses go through R before the counter's first step) or `own`, with the zero
+references (st/pu/cm/te) from 24 instructions before the xor to the step.  Prints the rows the store
+rule does not explain (coal/nost, own/st; every row with --addr) and the tally; --json keeps all rows.
 Run from the worktree root:  FE_PFX_BASE=27 FE_JOBS=5 uv run python recovery/tools/analysis/constreg.py
 Screen only; uses the fe.py compile (one per unit)."""
 import sys,os,re,json,argparse
@@ -161,6 +167,39 @@ def scratch_pieces(seq):
             if m2.startswith('call') or m2.startswith('j') or m2=='ret': break
         if len(st)>=2: out.append((row,r,k,st))
     return out
+def zref(text,names=()):
+    """kind of zero reference of one instruction: 'st' (`mov [m],0` or `mov [m],R`), 'pu', 'cm' (`cmp x,0`,
+    `cmp x,R`), 'te' (`test r,r`), or None."""
+    mn,ops=ops_of(text)
+    if mn=='mov' and len(ops)==2 and ismem(ops[0]) and (ops[1] in names or sval(ops[1],width(ops[0]))==0): return 'st'
+    if mn=='push' and ops and (ops[0] in names or ops[0]=='0'): return 'pu'
+    if mn=='cmp' and len(ops)==2 and (ops[1] in names or ops[0] in names or sval(ops[1])==0): return 'cm'
+    if mn=='test' and len(ops)==2 and ops[0]==ops[1] and ops[0] not in names: return 'te'
+    return None
+def counters(ins,back=24):
+    """Z14 screen (MATCHING_GUIDE 2.7): every `xor R,R` of a callee-saved register whose stretch ends
+    in `inc/add/dec R` (a loop counter's init).  -> [(addr, reg, uses, feat)] where uses counts zero uses
+    through R before the counter's first step (> 0: the init is the zero web's) and feat the zero
+    references (st/pu/cm/te, immediate or through R) from `back` instructions before the xor to the step."""
+    out=[]
+    for i,(addr,text) in enumerate(ins):
+        mn,ops=ops_of(text)
+        if mn!='xor' or len(ops)!=2 or ops[0]!=ops[1] or ops[0] not in SUB: continue
+        r=ops[0]; names=SUB[r]; uses=0; end=None; j=i+1
+        feat=dict(st=0,pu=0,cm=0,te=0)
+        for a2,t2 in ins[max(0,i-back):i]:
+            k=zref(t2)
+            if k: feat[k]+=1
+        for j,(a2,t2) in enumerate(ins[i+1:i+400]):
+            m2,o2=ops_of(t2)
+            if o2 and o2[0] in names and (m2 in WRITERS or m2.startswith('set')):
+                end=m2; break
+            k=zref(t2,names)
+            if k: feat[k]+=1
+            if k and k!='te' and any(n in o2 for n in names): uses+=1
+        if end not in('inc','add','dec'): continue
+        out.append((addr,r,uses,feat))
+    return out
 def imm_store(text,k):
     mn,ops=ops_of(text)
     return mn=='mov' and len(ops)==2 and ismem(ops[0]) and sval(ops[1],width(ops[0]))==k
@@ -189,6 +228,7 @@ def main():
     ap.add_argument('--agree',action='store_true',help='also print stretches that agree'); ap.add_argument('--json'); ap.add_argument('--weak',action='store_true',help='also print short local stretches (fewer than 3 stores and under 60 instructions)')
     ap.add_argument('--jobs',type=int,default=int(os.environ.get('FE_JOBS','14')))
     ap.add_argument('--pieces',action='store_true',help='list store runs that are a scratch piece (xor eax + register stores) on one side and immediates on the other')
+    ap.add_argument('--ctr',action='store_true',help='Z14 screen: loop counters whose `xor` is or is not the zero web (image side; with --all over exact functions too), tallied against the store rule')
     a=ap.parse_args(); base=int(os.environ.get('FE_PFX_BASE','21'))
     cc=json.load(open(fe.MAIN+'/build/compile_commands.json'))
     units=[e['file'][len(fe.MAIN)+1:] for e in cc if e['file'].startswith(fe.MAIN+'/src/')]
@@ -206,6 +246,25 @@ def main():
     with ThreadPoolExecutor(a.jobs) as ex:
         for o in ex.map(lane,range(a.jobs)): comp+=o
     found=[]
+    if a.ctr:
+        tal={}; rows=[]
+        for (u,p,t,ad),(c,err) in comp:
+            if c is None: continue
+            for addr in ad:
+                r=fe.evaluate(c,t,addr)
+                if 'error' in r: continue
+                O,C,omap=sides(r)
+                for side,seq in (('img',O),('ours',C)):
+                    if side=='ours' and r['exact']: continue
+                    for at,reg,uses,feat in counters(seq):
+                        kind=('coal' if uses else 'own')+('/st' if feat['st'] else '/nost')
+                        tal[(side,kind)]=tal.get((side,kind),0)+1
+                        rows.append((side,kind,addr,r['sym'][:40],at,reg,uses,feat['st'],feat['pu'],feat['cm'],feat['te'],r['exact']))
+        if a.json: json.dump(rows,open(a.json,'w'))
+        rows=[x for x in rows if a.addr or x[1] in('coal/nost','own/st')]
+        for x in rows[:int(os.environ.get('CTR_SHOW','40'))]: print('%-4s %-9s %08X %-40s at %x %s uses=%d st=%d pu=%d cm=%d te=%d exact=%s'%x)
+        print(' '.join('%s:%s=%d'%(s,k,v) for (s,k),v in sorted(tal.items())))
+        return
     if a.pieces:
         n=0
         for (u,p,t,ad),(c,err) in comp:

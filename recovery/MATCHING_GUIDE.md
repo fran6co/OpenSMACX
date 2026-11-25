@@ -2329,6 +2329,94 @@ Zero webs on one side only (2026-11-20 par-1; candset.py over the 288 rung
   read the "one side only" block for `#0`; then probe single references as
   in Z7 to find which side of the threshold the source sits on.
 
+Zero webs and the variables that carry them (2026-11-25 r41-c;
+`analysis/probes/constweb/`, about 150 probes, game flags, /Oy- unless stated)
+
+Z1-Z10 treat the constant as a web of its own. Most one-sided zero registers in
+the remaining functions are instead a zero-initialised *variable* (`hurry = 0`,
+a loop counter's `i = 0`) that the constant 0 joins or does not join. Two
+mechanisms, measured apart:
+
+- Z11 (high, `kv.py`). **A store of 0 merges the constant into a zero
+  variable's web; the variable's `xor` then moves to the zero web's first
+  reference.** With `int v = 0;` (v callee-saved: live across a call and
+  redefined in an arm), one zero store anywhere in v's known-zero stretch (same
+  block, an if-arm, after a join, after a call: `in_st`, `in_ast`,
+  `j_armcall_st`, `j_call_st`) or in a block that dominates v's definition
+  (`pre_st`) makes every zero store of the stretch `mov [m],v`. Once merged,
+  earlier compares join too: `if (gx[1] == 0) ..; int v = 0; gx[2] = 0;`
+  compiles to `xor esi,esi` at the function entry and `cmp eax,esi` for the
+  earlier compare (`pre_cm1_in1st`); without the store the compare stays
+  `test eax,eax` and the `xor` sits at v's statement (`pre_cm1`). A ternary arm
+  that assigns 0 to a memory-homed variable (`fi = p < 0 ? -p : 0;` with fi in a
+  frame slot) is such a store: the arm becomes `mov [fi],v`.
+- Z12 (high, `kv.py`). **Pushes and compares only borrow the register inside
+  the definition's extended block.** A `push 0` right after `v = 0` (same
+  block, or an if-arm entered from it, calls in between allowed) becomes
+  `push v` (`in_pu`, `in_apu1`, `j_call_pu`); after the first join it is
+  `push 0` again (`in_apu2` second arm, `j_armpu_pu`, `j_armnocall_pu`), and a
+  push inside a ternary arm stays immediate (`in_tpu`). Pushes never move the
+  `xor`. Compares are never substituted (`in_cm`, `in_cv`: `test r,r` for every
+  count 1-4) unless Z11 merged the web. So `push r` right after `xor r,r`
+  without any `cmp x,r` is Z12 (no merge), and `cmp x,r` / `cmp [m],r` through a
+  variable's register is Z11 (a zero store exists in its stretch).
+- Z13 (high, `th.py`, TexHeap::configure). **A loop counter's `i = 0` joins the
+  zero web of an inline expansion when one zero reference precedes the loop in
+  the same expansion.** The inline release (`if (base_) { free; base_ = 0; }
+  if (blocks_) { for (i = 0; ..) {..; blocks_[i] = 0;} ..; blocks_ = 0; }
+  count_ = 0; cap_ = 0;`) in a loop's failure arm compiles three ways:
+  I (the image's arm): `test eax,eax` for blocks_, the counter's own `xor edi`
+  inside the if, the three tail stores immediates; E (ours): `xor edi,edi`
+  hoisted above the blocks_ test (`cmp eax,edi`), and a second `xor edi` for the
+  three tail stores (edi is the counter's register, so the piece is
+  materialised, Z4); X: the zero in a free register (ebx) for the whole arm,
+  every compare and store through it. With nothing before the blocks_ test
+  (`B_none`), or the base_ part moved after the tail (`B_full_after`): I. Any
+  one zero reference before it, a memory compare (`B_cmp`, `B_cmp_g`, a
+  compare of an unrelated global) or a store (`D_basecmp`): E. A call at the
+  arm's head (`B_call`, `B_st`, `B_push`, `B_cmpcall`): X. Zero references
+  outside the arm never change it (`C_*`: entry tests, the other two
+  expansions, `return 0`), so the arm's piece is decided inside the arm.
+  Removing the counter's zero init (`D_i0`) or the first blocks_ compare
+  (`D_blkcmp`) turns the tail stores into a scratch piece (`xor eax,eax`, Z1).
+  Open: the image is I with the base_ part first (a compare and a store before
+  the loop); no probe spelling gives that.
+- Z14 (medium, `ctr.py`; tree screen `constreg.py --ctr`). **Calling-loop
+  counters and the entry zero web.** In probes the counter's init is the zero
+  web's (`xor` once, every earlier zero push and compare through the counter's
+  register) when one zero store precedes the loop (`s1p2`, `s1c1`); pushes alone
+  (`p2`) or compares alone (`c2`) leave the counter its own `xor` for 1, 2 and 4
+  loops, `unsigned` or `while`. Over 991 image counters (`xor R,R` of a
+  callee-saved register whose stretch ends in `inc/add R`), the counter joins
+  the zero web in 441; "any zero reference (store, push or compare, immediate
+  or through the register) from 24 instructions before the `xor` to the
+  counter's first step" predicts 825 (83%), the best weighted count
+  (store 1, push 3, compare 3, threshold 2: any push or compare, or two stores)
+  845 (85%). Real functions therefore also join on pushes and compares that the
+  synthetic shape does not; read `--ctr` rows as evidence of which side of the
+  line the source sits on, not as a rule.
+
+Reading a one-sided zero register with Z11-Z14: find the variable whose first
+value the register is (`xor r,r` followed by `mov r,X` / `inc r` later). `cmp ..,r`
+in its stretch means a zero *store* reaches it (Z11): look for the store (a
+ternary arm, an inline's reset, a field cleared before the variable's
+statement). `push r` only next to the `xor` is Z12 and says nothing about
+stores. Measured catalogue (round 41-c; image against ours):
+
+| function | constant's uses, image | ours | reading |
+| --- | --- | --- | --- |
+| base_hurry 0x004F3FE0 | `xor ebx` (hurry) before the `p < 0` ternary, `test edx`, arm `xor eax`, `push 0`: no merge | `xor ebx` at the ternary's join (source order P, F, V) | Z11: every order that puts `hurry = 0` before the ternary merges because the ternary's `: 0` arm stores 0 into fi's frame home (`mov [ebp-4],ebx`); with that arm non-constant (`: BaseIDCurrentSelected`, diagnostic only) hurry's `xor` sits before the ternary unmerged, the image's shape. Tried: 4 positions x 6 ternary spellings, if/else, an inline helper returning the value (still merges), `(short)` cast. The original's 0 arm is not a constant store; not found. 4 rows. |
+| TexHeap::configure 0x00635050 | third expansion (loop failure arm) I | E | Z13; open. 9 rows. |
+| internal_receive 0x006327E0 | edi = thread_info, counters own `xor`, `push 0`/`test` | zero web in edi from the entry (`cmp`, 13 pushes, `from = 0` store) joined with the counters, thread_info in ebp | Z14 side; `from` placement and spellings move nothing (145). |
+| write_strings_height 0x005DAD70 | zero edi (rank 2), 14 `cmp ..,edi`, wrap_height_flying resets through it | zero ebp (rank 4) | rank, not formation: the image's inline wrap expansions carry more zero stores (0x5DADFE-0x5DAE20 against ours' `xor eax` piece); an inlining question first (2.8). |
+| DDInit::init 0x00635510 | zero ebp | zero edi | rank (REG row): see "Measuring a margin" above. |
+| write_pcx 0x005DF590 | zero edi | zero ebx | rank; not probed. |
+| tut_win 0x004BDFE0 | zero piece edi from the inlined draw_arrow's `head >= 0` (0x4BE405) | piece starts at 0x4BE4CE | Z10 piece boundary under pressure; the rows before it are ebx/edi home swaps (not probed). |
+| MonuWin::init 0x00472230 | 0x1F3 in ebx from 0x4724A8 | from 0x4724CF | START row of a nonzero constant; not probed. |
+
+Rejected: none of the spellings above made a function fe-exact; no source
+change was kept.
+
 What the model does not predict
 
 - success_rates 0x0059EEE0: the image enregisters `morale` (ebx; its home
@@ -4760,6 +4848,84 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   window where the count diverges, not to predict a single row. Much of the
   rest is S7: values used twice, zero tests and named values take the lowest
   free register and do not move the cursor.
+  **Refined model: two passes** (r41-b 2026-11-25; probe family
+  `analysis/probes/rotation/`, 14 families, about 130 variants, one compile
+  each; high in isolated probes). What a step is, exactly:
+  - *Pass 1 first.* Values used twice or more (CSE'd addresses, a pointer
+    base read twice, a switch value), values tested against zero (`test r,r`,
+    `test r,K`), the *second* loaded operand of a compare (`mov eax,a; mov
+    ecx,b; cmp eax,ecx`: b), and values defined on two paths (a `?:` result,
+    a variable assigned in both arms) are allocated before every
+    temporary, each the lowest register free over its whole live range. They
+    never move the cursor, and temporaries scheduled *earlier* than them skip
+    their register: `int v = gf; gs.a = gd + 1; gs.b = ge + 1; gs.c = v;
+    gs.d = v;` gives v eax, gd ecx, ge edx (K_twopass). So "a register still
+    busy is skipped" includes registers a pass-1 value takes later in the
+    same live range.
+  - *Pass 2, the cursor.* Every other value takes the first register after
+    the last cursor value, in eax -> ecx -> edx order, that no live value
+    holds. One step per *new* register: a load (also through a register:
+    `gps->b` is two steps, base and field), a byte or word load (`xor r,r;
+    mov r8,[m]` is one), an untied result (`lea ecx,[eax*8]` for `x << 3`,
+    each `lea` of a `* 2099` chain, a register copy `mov ecx,eax`), a
+    single-use constant (`mov eax,1; shl eax,cl`). No step: a tied
+    two-operand result (`inc`, `add r,..`, `neg`, `imul r,[m]`,
+    `lea eax,[eax+eax*2]`, `mov eax,[eax+4]` reusing its base), immediates,
+    pushes, call results (`g0() + 1` too), memory read-modify-write (`gd += 5`,
+    `++gd`), compares and tests folded into a memory operand (no hidden
+    allocation behind `cmp [m],K` or `test byte [m],K`), fixed registers (shift
+    count in cl, `cdq/idiv` operands, the eax/edx shuffle of a magic-constant
+    division), a `return x;` load (precoloured eax; `return x + 1;` steps
+    once for x).
+  - *Order.* The cursor walks the code in layout order: the then arm, then the
+    else arm, return arms and loop bodies included; nothing resets it (labels,
+    joins, loops, calls, inline expansion boundaries: an expanded helper has
+    no cursor of its own). A rotated loop test steps in both copies (guard and
+    bottom). Compare-chain switch arms step in their layout order (by case
+    value), not in source order. Dead values never reach the allocator (dead
+    stores, dead locals, `if (0)` arms, folded constants).
+  - *Hidden steps: copies removed after allocation.* Tail merging and
+    cross-jumping run after allocation, so a statement written in both arms
+    and merged into one copy has stepped the cursor once per copy, while the
+    listing looks like the statement written once after the join, with the
+    else arm and the merged tail rotated by the removed copy's steps
+    (L_xjump2: `if (p) { f0(); S; } else { A; B; S; }` against `if (p) f0();
+    else { A; B; } S;`). This is the only invisible source of a step found:
+    dead code, folds, peepholes and inline boundaries are all neutral. When a
+    rotation starts at a join with exact code before it, try the statement(s)
+    after the join written into each arm (or the reverse, the arms' common
+    tail written once); the copies merge only when their registers come out
+    equal, so the duplicated form can need the arm before it to land on the
+    same phase. NetWin::draw_factions 0x0047FED0 is such a case (lead, not
+    exact): the image adds its say_colon/space/strcat pops as one 0x18 with
+    no join flush and the then arm jumps straight into the else arm's copy;
+    writing `say_colon(); space(); strcat(..)` in both arms puts the else
+    arm's first label_get on the image's edx, but our then-arm copy keeps
+    ecx where the else copy takes edx, so the two do not merge (22 -> 27
+    rows; not kept).
+  - *Predictor.* `analysis/cursorsim.py <unit> <addr>` replays this model
+    over both listings and flags each cursor value whose register the side's
+    own preceding code does not predict (`+k`): a flag on the image side only
+    marks a window with a hidden step or a class difference. Validated on the
+    image listings of 248 fe-exact functions (council, control, faction,
+    netwin, base): 67% of cursor values predicted (S1 alone 73% over another
+    sample; "lowest free" 75%), because scheduling, liveness across branches
+    and argument order are read from the listing; the probes, not the replay,
+    are the evidence. Use it to compare the two sides, not to predict a row.
+  Case notes (none exact, all measured on r41-b): join_session 0x0062E540
+  (the password strcat destination reload is the only off value and the next
+  rows resync at once, so it is a class difference at that site, not a phase:
+  named dest, local dest, else-arm spellings of `session_name_ = mem_get(1);
+  = 0;`, nv() on every window operand are 2 rows or worse); set_time_controls
+  0x00523C60 (`accumulated` is used twice, image ecx = lowest free beside
+  next_bonus, ours edx; cap local, min, ternary, if/else, inc forms, refresh
+  inline/named, declaration orders: 3 rows or worse); council_get_vote
+  0x0052BE60 (the else arm's `* 2099` chain starts one step late in ours: the
+  then arm, laid out first, has one cursor step fewer than the original;
+  `unk_29[0]`, split ifs, named direct, PlayerData reference: worse);
+  pact_ends 0x0053C650 (the inline ~Popup's first subobject `lea` follows the
+  last cursor value of the second local-player arm in the image, ours is one
+  ahead; 6-argument/5-argument start forms and a shared parse_num: worse).
 - **S2. Evaluation order sets allocation order.** Call arguments are
   evaluated right to left, and the receiver temporary of `p++->f(...)` is
   created before the arguments that follow it in the push order (p08): the
@@ -4991,6 +5157,79 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   look for a different data flow (a value stored and re-read, a different
   type for one field, a value computed in another statement that is used
   twice).
+
+- **S9. The instruction scheduler** (r41-a 2026-11-25; probes in
+  `recovery/tools/analysis/probes/sched/`, see its README). What is measured:
+  1. *Model.* No `/G` flag is the Pentium (P5) scheduler: default, `/G5`,
+     `/GB`, `/G3` and `/G4` give identical code, and VC5 (CL 11) schedules the
+     probes identically; `/G6` is a different scheduler (34-126 rows worse on
+     the uV functions). It works after register allocation, top down, one
+     cycle at a time, with U/V pairing: the instruction with the longest
+     path to the end of its region goes in U, then the highest ready
+     instruction that is independent of it and pairable goes in V. `mov
+     [m], imm` with displacement and immediate counts as pairable here (it is
+     placed in V, R::c of s04), and so does a load right after a store to a
+     possibly aliasing address (`mov [ga], 0; mov eax, [esi]` share a cycle).
+  2. *Base order.* Arguments are generated in push order with an immediate
+     pushed before the address computation that follows it: `f(&d->state, 3)`
+     is generated as `push 3; mov eax,[esi]; add eax,K; push eax` (visible
+     when the load is volatile: s06 R::b, and when a window boundary falls
+     there: s12). The scheduler hoists the load above the push because it has
+     the longer path, then fills the load's V slot with the push. So the
+     normal result is form A, `mov eax,[esi]; push 3; add eax,K; push eax`.
+  3. *Form B* (`mov eax,[esi]; add eax,K; push 3; push eax`) appears only
+     when something independent already shares the load's cycle: a store
+     before it (`ga = 0`), the import pointer of the next call loaded into a
+     register (`mov ebx,[__imp_IE]`), a copy of the previous call's result
+     into a callee-saved register (`mov edi, eax`), a cdecl `add esp, 4`, or
+     a dead volatile read (s04, s07, s10). Then the add takes the next U slot
+     and the push pairs with it.
+  4. *Ties* between equal-height ready instructions go to the base order,
+     which is the statement order for independent stores (s14; Win::
+     update_screen's RECT stores follow the statement order exactly), while
+     the register plan follows the order of first references (S4). When the
+     image's store order and register plan need different statement orders,
+     no reordering of the statements reaches both.
+  5. *Windows.* A block is scheduled in windows: nothing moves across the
+     first boundary, near the 80th instruction from the block start (s11,
+     s12: with 38 load/store pairs in front, the call's `push 3` is left in
+     front of the load, and from 40 pairs on the call's first push is no
+     longer hoisted to the top of the block). The next boundary sits much
+     further on (about the 240th instruction with load/store filler), so the
+     windows are not a fixed period. Function size and earlier blocks do not
+     move them (s05). Use this when a scheduling difference sits more than 80
+     instructions into a long straight-line block: an instruction more or
+     fewer earlier in that block moves the boundary.
+  6. *False dependences.* The scheduler sees physical registers, so a
+     reused scratch register pins the order (WAR). ProdPicker::exec 0x00494700
+     (image loads the Labels pointer into ecx after the store of ecx, ours
+     into edx and hoists it) and draw_pop / draw_flash (image computes the
+     `neg/sbb/and` this-conversion in ecx before the `push 1`s, ours in edx,
+     which `cdq` holds until `sub eax, edx`) are register-choice differences
+     (S1 cursor) shown as order: fix the register and the order follows.
+  Corpus check (`probes/sched/corpus.py`): over the whole image, a load right
+  after a call followed by a dependent op and an independent `push imm` is
+  form A in every fe-exact function (6 sites) and form B only in sub_5cb220
+  0x005CB220 (two sites, after `call ebx` and `call 0x5ce620`); sub_5cb6c0
+  0x005CB6C0 has the same first cycle left alone twice (the second Blt, with
+  two pushes, and the palette SetEntries after Flip, with a second load),
+  while the exact sibling sub_5caab0 has form A in the same block shape
+  with the same instructions before it. Their instruction streams are
+  otherwise identical to ours, so the image had something in that first
+  cycle that later disappeared, or the scheduler saw a different dependence.
+  None of these reproduce it without a visible instruction: a temporary or
+  inline helper for the address, a cast, a volatile pointer or field, the
+  call in the loop condition, a named constant, a dead or path-dead call
+  result, call kind (cdecl, fastcall, __int64, double, virtual, thiscall), a
+  live ebp pointer, 0..256 calls or blocks of filler before it, any /G, /O or
+  /Z option, VC5. Leave these four sites, and setup_sound_device's `xor
+  eax,eax` (S3), until new evidence.
+  Not scheduling: encrypt_read 0x005A67B0 (image `inc esi; mov cl,[esi-1];
+  inc esi`, ours `add esi,2; mov cl,[esi-2]`) is two increments VC6 did not
+  combine; `*src++; src++`, `++src`, `src += 1`, `*(src++); src = src + 1`,
+  a second `*src++` read, an int-cast increment and statement orders all
+  combine them. Video::decode_frame 0x00637910's `mov ebp, eax` copies are a
+  register plan (a value held in ebp), not an order.
 
 - **Operand order of commutatives.** See S4 above: the destination is the
   operand referenced later in the function. For `f(a) OP f(b)` it calls the

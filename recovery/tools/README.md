@@ -298,6 +298,13 @@ an explicit `--pfx` is only needed to pick another lane.
   `CTR_GREADS=1` also flags paired loops (sizes within 1/8) whose per-use global reads differ, with the
   in-loop non-frame store counts of both sides (`greads I/O stores I/O`): the aliasing-blocks-hoist screen
   (2026-11-20: 27 loops in 17 functions; on reading, pressure or strength reduction, not aliasing).
+- `analysis/cursorsim.py <unit> <addr[,..]> [--src ALT] [--show] | --validate [unit ..] [--from FEALL.json] [--max N]`
+  scratch-cursor simulator (MATCHING_GUIDE 3.2 S1, "Refined model: two passes"; seconds per unit): classifies every
+  scratch value of both listings (tied / excluded / pass 1 / cursor) and flags each cursor value whose register its own
+  side's preceding code does not predict (`+k`). A flag on the image side only is a hidden step (a cross-jumped copy)
+  or a class difference in that window. `--validate` replays the image listings of fe-exact functions: 67% of cursor
+  values over 248 functions (2026-11-25), so read flags comparatively, never as a prediction of one row.
+  `DUMP=N` prints every N-th misprediction with context. `analysis/probes/rotation/run.py` is the probe family.
 - `analysis/rotscan.py <unit> <addr[,..]> [--src ALT] [--track] | --tree [unit ..] [--from FEALL.json] [--all] [--json F]`
   scratch-rotation scan (MATCHING_GUIDE 3.2 S1/S7, 3.7 "Cross-jumping ground truth"; 40 s tree-wide with FE_JOBS=5):
   aligns both listings with eax/ecx/edx abstracted, pairs every scratch load (return-value `mov eax, K` excluded) and
@@ -375,7 +382,13 @@ an explicit `--pfx` is only needed to pick another lane.
   diagnosis for every non-exact function (48 s tree-wide): where the image and ours dedicate a
   callee-saved register to a constant (IMG_ONLY = our source lacks a store, OURS_ONLY = one store too
   many or the register is not free, START, REG), with the stretch's uses and the function-wide
-  immediate store/push/compare counts of that constant on both sides.
+  immediate store/push/compare counts of that constant on both sides. `--ctr [--all] [--json F]` (2.7 Z13/Z14):
+  every loop counter whose init is a callee-saved `xor R,R`, `coal` (the init is the zero web's) or `own`,
+  with the zero references around it; prints the rows the store rule does not explain and the tally
+  (2026-11-25: 441 of 991 image counters coal, 85% predicted by "any zero push/compare, or two stores").
+- `analysis/probes/constweb/run.py SPEC.py [FILTER ..] [--show] [--oy]` constant-web probe family (2.7 Z11-Z14):
+  per variant, the callee-saved registers set to 0 with their store/push/compare uses and the immediate
+  uses; specs `kv.py` (zero variable merge), `ctr.py` (loop counters), `th.py` (TexHeap::configure's arm).
 - `analysis/inlinemap.py <unit> <addr> [--src ALT.cpp] [--seq] [--sig KEY=a,b] [--callee KEY]` /Ob2 decisions:
   for every inline callee (found from call-count differences and the image's out-of-line copies), each site
   expanded (E) or called (c), image row over ours, with the addresses that disagree. Read with
@@ -677,6 +690,8 @@ an explicit `--pfx` is only needed to pick another lane.
   table_text sites flipped against the written-out form (S7): finds the pairs no single flip reaches
   (draw_projects 51 -> 9, ProdPicker::exec 62 -> 29, draw_commerce 60 -> 40).
 - `analysis/sched/` the probe families and runner behind those rules (see its README).
+- `analysis/probes/sched/` instruction-scheduler probes (MATCHING_GUIDE 3.2 S9: P5 pairing, push-in-the-load's-cycle forms A/B,
+  windows near the 80th instruction of a block, store ties in statement order) and `corpus.py FEALL.json`, the image's A/B census.
 - `analysis/webflow.py <unit> <addr> | --from FEALL.json [--list] [--show KEY] [--write]` value-flow screen
   (Buffer::tile 0x005DA860): a parameter adjusted into a separate local (`T L = P op E;`, P not read after it, or
   overwritten first) is rewritten in place (`P = P op E; T L = P;`, IP0/IPALL/IPS) or a plain copy dropped (CPALL),
