@@ -15,6 +15,7 @@ import base64
 import difflib
 import json
 from hashlib import file_digest
+import re
 from pathlib import Path
 import time
 
@@ -39,6 +40,7 @@ from .source_selection import (compilation_context, eh_fragment_group, measureme
 _SCALE = 1000          # one differing instruction outweighs any byte tie-break
 _TOPOLOGY = 1000       # one differing EH unwind state outweighs any instruction distance
 _PROTECTED = ("ORIGINAL:", "BYTE_EXACT")
+_MARKER_TEXT = re.compile(r"(?m)^\s*//\s*ORIGINAL:\s*0x|\bBYTE_EXACT\b")
 
 
 # ---------------------------------------------------------------- distance
@@ -471,7 +473,9 @@ def permute_source(root: Path, target: str, *, image: Path, in_file=None, iterat
     body_last = host_text.count("\n", 0, closing) + 1
     if any(body_first <= row.line <= body_last for row in read_text(host_text, host_path)):
         raise ValueError("target body contains source mapping markers; refusing to mutate it")
-    if any(word in original_body for word in _PROTECTED):
+    # Prose such as "BUG IN THE ORIGINAL:" is allowed; splice() still refuses
+    # any variant that changes the count of protected words.
+    if _MARKER_TEXT.search(original_body):
         raise ValueError("target body contains ORIGINAL/BYTE_EXACT text; refusing to mutate it")
     if probe_calls(original_body):
         raise ValueError("target body already contains permute budget probes; remove them first")
