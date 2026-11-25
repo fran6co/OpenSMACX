@@ -9477,7 +9477,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
     int min_y;
     int max_y;
     int min_x;
-    int max_x;
+    // the right bound (max_x) reuses done, dead until the scan (rolesplit, round 54)
     int top;
     EdgeScan left;
     EdgeScan right;
@@ -9505,7 +9505,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
             max_y = -0x7ffd;
             min_y = 0x7fff;
             min_x = 0x7fff;
-            max_x = -0x7ffd;
+            done = -0x7ffd;
             for (int i = 0; i < count; ++i) {
                 if (vertices[i].y < min_y) {
                     min_y = vertices[i].y;
@@ -9518,8 +9518,8 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                 if (vertices[i].x < min_x) {
                     min_x = vertices[i].x;
                 }
-                if (vertices[i].x > max_x) {
-                    max_x = vertices[i].x;
+                if (vertices[i].x > done) {
+                    done = vertices[i].x;
                 }
             }
             if (min_y < max_y) {

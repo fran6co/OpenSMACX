@@ -1281,7 +1281,7 @@ void TutWin::tour() {
     int y;
     Map *tile;
     int index;
-    int site_x;
+    // the forest site x reuses cursor_x, dead after the terraformer step (rolesplit, round 54)
     int site_y;
     int fungus;
     int fungus_x;
@@ -1457,7 +1457,7 @@ void TutWin::tour() {
     wet_x = -1;
     dry_x = -1;
     site_y = -1;
-    site_x = -1;
+    cursor_x = -1;
     wettest = -1;
     hottest = -1;
     one_rock_score = -1;
@@ -1659,7 +1659,7 @@ void TutWin::tour() {
                 if (site > site_score) {
                     site_score = site;
                     site_y = y;
-                    site_x = x;
+                    cursor_x = x;
                 }
             }
         }
@@ -1721,22 +1721,22 @@ void TutWin::tour() {
     if (flat_x >= 0 && !tut_map("TOURFLAT", flat_x, flat_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (site_x <= 0) {
-        site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    if (cursor_x <= 0) {
+        cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
     }
-    if (!tut_map("TOURFOREST", site_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURFOREST", cursor_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (!tut_map("TOURREVIEW", site_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURREVIEW", cursor_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (!tut_map("TOURADVANCED", site_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURADVANCED", cursor_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
     reset();
     field_53B4_ = 0;
-    tut_map("TOURFORMDONE", site_x, site_y, -1, 0, 2, -1, -1);
+    tut_map("TOURFORMDONE", cursor_x, site_y, -1, 0, 2, -1, -1);
 tour_cleanup:
     desktop_update();
     field_53B4_ = 0;
@@ -1804,11 +1804,11 @@ tour_menu:
     }
     reset();
     field_53B4_ = 0;
-    if (site_x <= 0) {
-        site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    if (cursor_x <= 0) {
+        cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
     }
-    tut_map("TOUROVER", site_x, site_y, ConsoleGlobal.selected_vehicle_, 0, 0, -1, -1);
+    tut_map("TOUROVER", cursor_x, site_y, ConsoleGlobal.selected_vehicle_, 0, 0, -1, -1);
     return;
 }
 

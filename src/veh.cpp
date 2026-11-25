@@ -2319,7 +2319,7 @@ void __cdecl consider_designs(int faction_id) {
                 break;
             case PLAN_COMBAT:
                 if (new_weapon >= 0) {
-                    armor = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id;
+                    arty_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id;
                     if (new_armor >= 0) {
                         scratch = (reactor == 1) ? 2 : 1;
                         int offense = Weapon[new_weapon].offense_rating;
@@ -2330,10 +2330,10 @@ void __cdecl consider_designs(int faction_id) {
                             limit = offense;
                         }
                         if (Armor[new_armor].defense_rating <= limit) {
-                            armor = new_armor;
+                            arty_weapon = new_armor;
                         }
                     }
-                    propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, new_weapon, armor,
+                    propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, new_weapon, arty_weapon,
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].unk_1, 0);
                 } else {
@@ -2829,7 +2829,7 @@ void __cdecl consider_designs(int faction_id) {
             chassis = CHSI_FOIL;
         }
         armor = armor_budget(faction_id, 1);
-        weapon = weapon_budget(faction_id, -9, 0);
+        new_armor = weapon_budget(faction_id, -9, 0);
         add_abil(&ability, ABL_SUPER_TERRAFORMER, faction_id);
         add_abil(&ability, ABL_FUNGICIDAL, faction_id);
         if (ability == ABL_SUPER_TERRAFORMER
@@ -2837,13 +2837,13 @@ void __cdecl consider_designs(int faction_id) {
             && has_tech(Rules.tech_two_spec_abilities, faction_id)) {
             ability |= ABL_FUNGICIDAL;
         }
-        if (weapon >= 0) {
-            propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0xF, 0);
+        if (new_armor >= 0) {
+            propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, 0xF, 0);
         }
         ability = 0;
-        weapon = weapon_budget(faction_id, -8, 0);
-        if (weapon >= 0) {
-            propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0x10, 0);
+        new_armor = weapon_budget(faction_id, -8, 0);
+        if (new_armor >= 0) {
+            propose_proto(faction_id, chassis, new_armor, armor, ability, reactor, 0x10, 0);
         }
     }
     chassis = pick_chassis(faction_id, TRIAD_AIR, 0);

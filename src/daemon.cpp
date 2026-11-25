@@ -3400,7 +3400,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     char *src;
     SyncHeaderPrefix *header;
     int i;
-    int local_turn;
+    // the local-turn flag reuses size, dead after the chunk split (rolesplit, round 54)
 
     if (!IsMultiplayerNet) return;
 
@@ -3929,11 +3929,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     // notification and message blocks; VC6 places them after
                     // that branch's gotos (image 0x533C14/0x533C20), where this
                     // branch's sete and message exits reach them too.
-                    local_turn = 0;
+                    size = 0;
                     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive) {
-                        local_turn = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
+                        size = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
                     }
-                    if (local_turn
+                    if (size
                         || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
                             && NetDaemonNet.primary_state_.leading_words_[0]) {
                     notify_spock:
@@ -3960,11 +3960,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                         X_pop("VEHSYNCH", 0);
                         if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
                     }
-                    local_turn = 0;
+                    size = 0;
                     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive) {
-                        local_turn = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
+                        size = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
                     }
-                    if (local_turn
+                    if (size
                         || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
                             && NetDaemonNet.primary_state_.leading_words_[0]) {
                         goto notify_spock;
@@ -4234,7 +4234,7 @@ int NetDaemon::fixup_message(char * message) {
 // indirect  0x00534EC9 0x00534ED0 0x005374DF 0x00537F83 0x00538561 0x00538573 0x00538595 0x00538611 0x00538623 0x00538645 0x005386E0 0x005386F4 0x00538715 0x00538791 0x005387A5 0x005387C6
 
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
-    int slot;
+    int slot; int slot_L4738;
     Popup popup;
     Filemap filemap;
     int who = pid_2_who(sender_id);
@@ -4735,9 +4735,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                             parse_says(0, get_title(next_faction), -1, -1);
                             parse_says(1, get_name(next_faction), -1, -1);
                             parse_says(2, get_noun(next_faction), -1, -1);
-                            for (slot = 1; slot <= player_count_; ++slot) {
-                                if (process_slots_[slot].state_.identity_ == next_faction) {
-                                    parse_says(3, process_slots_[slot].name_, -1, -1);
+                            for (slot_L4738 = 1; slot_L4738 <= player_count_; ++slot_L4738) {
+                                if (process_slots_[slot_L4738].state_.identity_ == next_faction) {
+                                    parse_says(3, process_slots_[slot_L4738].name_, -1, -1);
                                 }
                             }
                             NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
@@ -4780,9 +4780,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         field_1B6C_ |= bit;
         if (!(primary_state_.trailing_words_[7] & bit)) {
             primary_state_.trailing_words_[7] |= bit;
-            for (slot = 1; slot <= player_count_; ++slot) {
-                if (process_slots_[slot].state_.identity_ != ConsoleGlobal.faction_id_) {
-                    message_data(0x1303, process_slots_[slot].state_.identity_, who, 1,
+            for (slot_L4738 = 1; slot_L4738 <= player_count_; ++slot_L4738) {
+                if (process_slots_[slot_L4738].state_.identity_ != ConsoleGlobal.faction_id_) {
+                    message_data(0x1303, process_slots_[slot_L4738].state_.identity_, who, 1,
                                  GameDataStateStorage.fields_.turn_current_num_, 0);
                 }
             }
@@ -5195,17 +5195,17 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                         if (owner != 0 && owner != *(uint32_t *)(message + 0x188)) {
                             break;
                         }
-                        int row_index;
-                        for (row_index = 0; row_index < NetDaemonNet.player_count_; row_index++) {
-                            if (row_index + 1 != lobby_slot) {
+                        // the lobby row scan counts on faction, dead here (rolesplit, round 54)
+                        for (faction = 0; faction < NetDaemonNet.player_count_; faction++) {
+                            if (faction + 1 != lobby_slot) {
                                 int8_t row_faction =
-                                    NetWinLobbyRows.rows_[row_index + 1].faction_or_color_;
+                                    NetWinLobbyRows.rows_[faction + 1].faction_or_color_;
                                 if (row_faction != -1 && row_faction == lobby_choice) {
                                     break;
                                 }
                             }
                         }
-                        if (row_index < NetDaemonNet.player_count_) {
+                        if (faction < NetDaemonNet.player_count_) {
                             break;
                         }
                     }

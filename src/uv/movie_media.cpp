@@ -769,15 +769,15 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     }
 
     BYTE *source;
-    BYTE *row;
+    BYTE *row; BYTE * row_L774;
     if ((runtime->descriptor->flags & 0x40) != 0) {
-      row = surface + runtime->output_rect_top_18 * pitch +
+      row_L774 = surface + runtime->output_rect_top_18 * pitch +
             runtime->output_rect_left_14 * 4;
       if ((runtime->descriptor->flags & 0x30) != 0) pitch *= 2;
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
            block_y += 16) {
-        BYTE *block = row;
+        BYTE *block = row_L774;
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
           int run = *source++;
@@ -802,7 +802,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
           source += run;
           block += 0x40;
         }
-        row += pitch / 4 * 64;
+        row_L774 += pitch / 4 * 64;
       }
     } else {
       row = surface + runtime->output_rect_top_18 * pitch +

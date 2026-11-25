@@ -2673,7 +2673,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int def_step;           // [ebp-0x68] 1, or the defender's reactor (psi combat):
                             //   HP per hit to the defender and the attacker's odds factor
     int round_div;          // [ebp-0x6c] 3, or 0 for missiles / net game
-    int atk_step;           // [ebp-0x70] 1, or the attacker's reactor (psi combat)
+    int atk_step;           // [ebp-0x70] 1, or the attacker's reactor (psi combat); also the interceptor() faction (0x506CD8)
     int best_dir;           // [ebp-0x74] withdraw direction (-1 none)
     int any_visible;        // [ebp-0x78] attacker or defender visible to the local faction
     int marine;             // [ebp-0x80] marine-detachment HP budget
@@ -2685,18 +2685,18 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
                                  //   ([ebp-0xE8] is the inlined say_num() buffer)
     int target_veh;         // esi: veh_at(target), then stack_fix()
     uint32_t nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
-    int display;            // [ebp+0x1c] show this battle on screen
+    // display (show this battle on screen) is allow_interceptor's [ebp+0x1c] home itself
     int rx;                 // [ebp+0x20] withdraw candidate x
     int old_def_faction;    // [ebp+0x0c] defender faction before the capture
     int atk_left;           // [ebp+0x0c] attacker HP after the rounds (0..9999)
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom
-    int damaged_count;      // [ebp+0x18] collateral-damaged unit count
+    // damaged_count (collateral-damaged unit count) is bombard_boomed itself ([ebp+0x18])
     int dir_i;              // [ebp+0x08] neighbour loop index
     int withdraw;           // [ebp-0x24] withdraw HP budget (0x508C9F), then the
                             //   withdraw scan index (0x509400). Its own variable:
                             //   slot-map difference 249 -> 238. The image shares
                             //   move_charge's slot; ours packs it at +0x1c (open)
-    int target_faction;     // interceptor() faction (0x506CD8, kept in a register)
+    // the interceptor() faction (0x506CD8) is atk_step, dead until the reactor test (rolesplit, round 54)
 
     // WORKAROUND(inline): caller size (dead blocks, no code; guide 2.8 rule 7
     // and "Late free helpers ... size pad"). The original body is larger than
@@ -2749,8 +2749,8 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         // 0x506CD8: the faction is formed before att_faction is loaded (a value
         // stored to a local first). Its own variable, not def_faction: one name
         // for both roles packs intercepted at -0x38 instead of the image's -0x34.
-        target_faction = Vehs[target_veh].faction_id;
-        intercepted = interceptor(target_faction, att_faction,
+        atk_step = Vehs[target_veh].faction_id;
+        intercepted = interceptor(atk_step, att_faction,
                                   target_x, target_y);
     }
 
@@ -3199,9 +3199,9 @@ L_50835D:
     zoom_refresh = 0;
     if (att_faction == ConsoleGlobal.faction_id_ || def_faction == ConsoleGlobal.faction_id_ ||
         (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-        display = 1;
+        allow_interceptor = 1;
     } else {
-        display = 0;
+        allow_interceptor = 0;
     }
 
     // 0x508401: Vehs[].flags (+0x08) masked with 0x440, plus Vehs[].visibility (+0x27)
@@ -3220,7 +3220,7 @@ L_50835D:
     if (has_treaty(ConsoleGlobal.faction_id_, att_faction, DTREATY_PACT)
             ? (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ALLY_VEH)
             : (GameDataStateStorage.fields_.game_preferences_ & PREF_BSC_DONT_QUICK_MOVE_ENEMY_VEH)) {
-        display |= any_visible;
+        allow_interceptor |= any_visible;
     }
 
     // 0x5084A8
@@ -3273,7 +3273,7 @@ L_50835D:
             }
 
             // 0x5087EC
-            if (display) {
+            if (allow_interceptor) {
                 bombard_boomed = 0;
                 VehDrawSelection689F2C = def_id;
                 Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
@@ -3304,7 +3304,7 @@ L_50835D:
                 Vehs[def_id].state |= VSTATE_UNK_8;
             }
             // 0x508936
-            if (display) {
+            if (allow_interceptor) {
                 ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
                 draw_tile(target_x, target_y, 2);
                 VehDrawSelection689F28 = -1;
@@ -3351,7 +3351,7 @@ L_50835D:
         add_goal(def_faction, 0x10, 2, target_x, target_y, -1);
     }
     // 0x508B6B
-    if (display) {
+    if (allow_interceptor) {
         if (IsMultiplayerNet && TutWinBaseWindow.zoom_wait_pending_) {
             zoom_refresh = 1;
         }
@@ -3441,7 +3441,7 @@ L_50835D:
             // 0x5091F4: the stored byte is zero-extended only after the
             // display/round_div tests (no separate int copy)
             Vehs[def_id].dmg_incurred += static_cast<uint8_t>(def_step);
-            if (display && round_div &&
+            if (allow_interceptor && round_div &&
                 Vehs[def_id].dmg_incurred / (round_div * def_step) !=
                     (Vehs[def_id].dmg_incurred - def_step) / (round_div * def_step)) {
                 // ((dmg - def_step) / div is evaluated first and spilled to [ebp-0x74].)
@@ -3553,7 +3553,7 @@ L_50835D:
         } else {
             // 0x509629: the attacker takes atk_step (ties go to the defender)
             Vehs[veh_id].dmg_incurred += static_cast<uint8_t>(atk_step);
-            if (!display) continue;
+            if (!allow_interceptor) continue;
             if (!round_div) continue;
             if (Vehs[veh_id].dmg_incurred / (round_div * atk_step) ==
                 (Vehs[veh_id].dmg_incurred - atk_step) / (round_div * atk_step)) continue;
@@ -3570,12 +3570,12 @@ L_50835D:
 
     // ---- 0x509980: outcome display -------------------------------------------
     atk_left = veh_health(veh_id);
-    if (display || any_visible) {
+    if (allow_interceptor || any_visible) {
         draw_tile_fixup(src_x, src_y, target_x, target_y, 2, 2);   // 0x46B040
         if (disengaged && (src_x != rx || src_y != ry) && (target_x != rx || target_y != ry)) {
             draw_tile_fixup(rx, ry, 2, 2);
         }
-        if (display) {   // 0x509A54
+        if (allow_interceptor) {   // 0x509A54
             ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, mode);
             if (!disengaged) {   // 0x509A7F
                 if (atk_left != 0) {
@@ -3714,7 +3714,7 @@ L_50835D:
     kill_count = 0;
     booty_count = 0;
     husk_energy = 0;
-    damaged_count = 0;
+    bombard_boomed = 0;
     if (captured != 0 || disengaged != 0) {
         goto L_50b203;
     }
@@ -3805,7 +3805,7 @@ L_50835D:
                                   : VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
                 Vehs[v].dmg_incurred += reactor * 3;   // 8-bit imul/add
                 Vehs[v].state |= VSTATE_UNK_4;
-                damaged_count++;
+                bombard_boomed++;
             }
 
             // 0x50AAE0: remove the stack's dead units
@@ -3814,8 +3814,8 @@ L_50835D:
             // 0x50ABD3 (sets/dec/and idiom)
             {
                 // 0x50ABD9: kill is loaded first, then `booty + kill` is one add
-                int t = damaged_count - (booty_count + kill_count);
-                damaged_count = t < 0 ? 0 : t;
+                int t = bombard_boomed - (booty_count + kill_count);
+                bombard_boomed = t < 0 ? 0 : t;
             }
             stack_id = stack_fix(veh_at(target_x, target_y));
             if (stack_id >= 0) {
@@ -3823,7 +3823,7 @@ L_50835D:
                     // only non-combat units are left
                     battle_kill_stack(stack_id, &kill_count, &booty_count, &husk_energy,
                                       veh_id, att_faction);
-                    damaged_count = 0;
+                    bombard_boomed = 0;
                 }
             }
         }
@@ -3984,7 +3984,7 @@ L_50b203:
     }
 
     // 0x50B2FA: on-screen aftermath
-    if (display != 0) {
+    if (allow_interceptor != 0) {
         if (!(!(atk_left != 0))) {
             draw_tile(src_x, src_y, 1);
             draw_tile_fixup(target_x, target_y, 2, 1);
@@ -3998,11 +3998,11 @@ L_50b203:
             // 0x50B378
             parse_num(0, husk_energy);
             veh_battle_msg("HUSKS", 0);
-        } else if (kill_count > 1 || damaged_count != 0) {
+        } else if (kill_count > 1 || bombard_boomed != 0) {
             // 0x50B40E / 0x50B421
             if (att_faction == ConsoleGlobal.faction_id_ || def_faction == ConsoleGlobal.faction_id_) {
                 parse_num(0, kill_count);
-                parse_num(1, damaged_count);
+                parse_num(1, bombard_boomed);
                 clear();
                 // 0x50B471: each arm pushes its literal; the says() calls merge
                 if ((att_faction == ConsoleGlobal.faction_id_) == (atk_left != 0)) {
@@ -4011,10 +4011,10 @@ L_50b203:
                     says("NUMLOST");
                 }
                 if (kill_count > 1) {
-                    if (damaged_count) {
+                    if (bombard_boomed) {
                         says("2");
                     }
-                } else if (damaged_count) {
+                } else if (bombard_boomed) {
                     says("1");
                 }
                 veh_battle_msg(StringTemp, 0);

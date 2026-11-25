@@ -2387,9 +2387,9 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     if (PlayersData[faction].best_weapon_value >= PlayersData[other].best_weapon_value * 2) {
         DiploScratchFA60 = 0;
     }
-    difficulty = intense ? 5 : PlayersData[faction].diff_level;
+    category = intense ? 5 : PlayersData[faction].diff_level;
     // Original 53BA0F is SAR six, not a logical shift.
-    int amount = (difficulty + 1) * (DiploScratchFA78 + 2) * (DiploFriction + 10)
+    int amount = (category + 1) * (DiploScratchFA78 + 2) * (DiploFriction + 10)
         * (ideology + 1) * DiploScratchFA88 >> 6;
     if (demand) {
         amount *= 2;
@@ -7819,8 +7819,8 @@ void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 // candidate and typed host harness. They are not an installed source edit.
 int communicate_stack_2c;
 int communicate_territory_base_id;
-int communicate_ransom_scan;
-int communicate_getout_result;
+// the ransom base scan counts on communicate_report_region (rolesplit, round 54)
+// the get-out popup result is communicate_late_offer_range (rolesplit, round 54)
 int communicate_late_contact_best_tech;
 // One scratch for the scan counters, the energy amounts, the mood codes and
 // the late-contact best tech value (round 53 rolesplit whole merge;
@@ -7979,13 +7979,13 @@ if (dialogue_flags & 0x2C) {
         clear();
         says("GETOUT");
         say_num(random(0, 5) + 1);
-        communicate_getout_result = X_pops(StringTemp, 0x100000,
+        communicate_late_offer_range = X_pops(StringTemp, 0x100000,
                             FactionDiplomacyPortraits[faction_id_with], pop_wait);
-        if (!communicate_getout_result) {
+        if (!communicate_late_offer_range) {
             diplo_lock(0);
             net_withdrawal(faction_id_with, faction_id, 1);
             diplo_unlock();
-        } else if (communicate_getout_result == 1) {
+        } else if (communicate_late_offer_range == 1) {
             if (DiploScratchFA60 &&
                 ((PlayersData[faction_id_with].diplo_treaties[faction_id] & 0x800) ||
                  !DiploScratchFA98) &&
@@ -8695,14 +8695,14 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
     communicate_ransom_base = -1;
     communicate_ransom_size = 999;
-    for (communicate_ransom_scan = 0;
-         communicate_ransom_scan < GameDataStateStorage.fields_.base_current_count_;
-         communicate_ransom_scan++) {
-        if (Bases[communicate_ransom_scan].faction_id_current == faction_id &&
-            Bases[communicate_ransom_scan].faction_id_former == faction_id_with &&
-            Bases[communicate_ransom_scan].population_size < communicate_ransom_size) {
-            communicate_ransom_size = Bases[communicate_ransom_scan].population_size;
-            communicate_ransom_base = communicate_ransom_scan;
+    for (communicate_report_region = 0;
+         communicate_report_region < GameDataStateStorage.fields_.base_current_count_;
+         communicate_report_region++) {
+        if (Bases[communicate_report_region].faction_id_current == faction_id &&
+            Bases[communicate_report_region].faction_id_former == faction_id_with &&
+            Bases[communicate_report_region].population_size < communicate_ransom_size) {
+            communicate_ransom_size = Bases[communicate_report_region].population_size;
+            communicate_ransom_base = communicate_report_region;
         }
     }
     if (communicate_ransom_base >= 0 && wants_to_speak(faction_id, faction_id_with)) {

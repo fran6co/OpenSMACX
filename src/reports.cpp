@@ -1705,7 +1705,7 @@ void ReportWin::on_group_clicked(int group, int, int state) {
 //   image; block scopes are used below so VC6 can overlap them.
 void ReportWin::draw_labs() {
     // [ebp-0x04] (imgmerge.py, par-6): the image keeps the tech rate and the item scan index in one home
-    int v_4;
+    int v_4; int v_4_L1788; int v_4_L2454;
     // Seven technology ids in one array: the tech itself, its two
     // prerequisites and up to four children (image [ebp-0x88]..[ebp-0x70]).
     int ids[7];
@@ -1785,7 +1785,7 @@ void ReportWin::draw_labs() {
         field_A30_ = field_A28_ + 0xBE;
         field_A34_ = field_A2C_ + 0xAE;
         energy_compute(faction, 0);
-        v_4 = tech_rate(faction);
+        v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
         x = header.left + 3;
         y = header.top + 5;
@@ -1886,7 +1886,7 @@ void ReportWin::draw_labs() {
         {
             long bar_right = bar.right;
             bar.right = range(bar.left
-                    + (bar_right - bar.left) * accumulated / v_4,
+                    + (bar_right - bar.left) * accumulated / v_4_L1788,
                     bar.left, bar_right);
         }
         Buffer::set_clip(&bar);
@@ -1912,7 +1912,7 @@ void ReportWin::draw_labs() {
         {
             // UNSURE: the image reads the old bar.left before storing the new
             // one (0x499272/0x499275), so the width term is formed first.
-            int next = (right - bar.left) * EnergyLabsTotal / 100 / v_4;
+            int next = (right - bar.left) * EnergyLabsTotal / 100 / v_4_L1788;
             bar.left = bar.right;
             bar.right = range(bar.left + next, bar.left, right);
         }
@@ -1950,7 +1950,7 @@ void ReportWin::draw_labs() {
         if (EnergyLabsTotal == 0) {
             turns = 9999;
         } else {
-            turns = (range(v_4 - accumulated, 0, 99999999) * 100
+            turns = (range(v_4_L1788 - accumulated, 0, 99999999) * 100
                      + EnergyLabsTotal - 1) / EnergyLabsTotal;
         }
         parse_num(0, turns);
@@ -2270,8 +2270,8 @@ void ReportWin::draw_labs() {
 
             // 0x49A37B..0x49A4E2: reactors.
             StringTemp[0] = 0;
-            for (v_4 = 0; v_4 < 4; v_4++) {
-                if (Reactor[v_4].preq_tech == tech) {
+            for (v_4_L1788 = 0; v_4_L1788 < 4; v_4_L1788++) {
+                if (Reactor[v_4_L1788].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x234 / 4]));
                         say_colon();
@@ -2279,11 +2279,11 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Reactor[v_4].name));
+                        strcat(StringTemp, table_text(Reactor[v_4_L1788].name));
                     } else {
                         // Reactor link ids are one-based.
-                        DatalinkMain.construct_id(id, 5, v_4 + 1);
-                        LPSTR name = StringTable.get(Reactor[v_4].name);
+                        DatalinkMain.construct_id(id, 5, v_4_L1788 + 1);
+                        LPSTR name = StringTable.get(Reactor[v_4_L1788].name);
                         help_create_link(StringTemp, name, id);
                     }
                 }
@@ -2451,9 +2451,9 @@ void ReportWin::draw_labs() {
             // 0x49AC3B..0x49AD80: predefined prototypes. Genuine original:
             // all 64 prototype rows are scanned (0x9AB868..0x9AC568).
             StringTemp[0] = 0;
-            for (v_4 = 0; v_4 < 64; v_4++) {
-                if ((VehPrototypes[v_4].flags & 1)
-                    && VehPrototypes[v_4].preq_tech == tech) {
+            for (v_4_L2454 = 0; v_4_L2454 < 64; v_4_L2454++) {
+                if ((VehPrototypes[v_4_L2454].flags & 1)
+                    && VehPrototypes[v_4_L2454].preq_tech == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x318 / 4]));
                         say_colon();
@@ -2461,10 +2461,10 @@ void ReportWin::draw_labs() {
                         say_comma();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, VehPrototypes[v_4].veh_name);
+                        strcat(StringTemp, VehPrototypes[v_4_L2454].veh_name);
                     } else {
-                        DatalinkMain.construct_id(id, 3, v_4);
-                        help_create_link(StringTemp, VehPrototypes[v_4].veh_name, id);
+                        DatalinkMain.construct_id(id, 3, v_4_L2454);
+                        help_create_link(StringTemp, VehPrototypes[v_4_L2454].veh_name, id);
                     }
                 }
             }
@@ -2480,9 +2480,9 @@ void ReportWin::draw_labs() {
 
             // 0x49AD86..0x49AF76: facilities 1..133.
             StringTemp[0] = 0;
-            for (v_4 = 1; v_4 < 134; v_4++) {
-                if (Facility[v_4].preq_tech == tech
-                    || Facility[v_4].free_tech == tech) {
+            for (v_4_L2454 = 1; v_4_L2454 < 134; v_4_L2454++) {
+                if (Facility[v_4_L2454].preq_tech == tech
+                    || Facility[v_4_L2454].free_tech == tech) {
                     if (!StringTemp[0]) {
                         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x110 / 4]));
                         say_colon();
@@ -2491,21 +2491,21 @@ void ReportWin::draw_labs() {
                     }
                     // Genuine original: the opening parenthesis of the
                     // free-facility note precedes the facility name.
-                    if (Facility[v_4].free_tech == tech) {
+                    if (Facility[v_4_L2454].free_tech == tech) {
                         paren_on();
                     }
                     if (!datalink) {
-                        strcat(StringTemp, table_text(Facility[v_4].name));
+                        strcat(StringTemp, table_text(Facility[v_4_L2454].name));
                     } else {
-                        if (v_4 < 70) {
-                            DatalinkMain.construct_id(id, 0xA, v_4);
+                        if (v_4_L2454 < 70) {
+                            DatalinkMain.construct_id(id, 0xA, v_4_L2454);
                         } else {
-                            DatalinkMain.construct_id(id, 0xB, v_4);
+                            DatalinkMain.construct_id(id, 0xB, v_4_L2454);
                         }
-                        LPSTR name = StringTable.get(Facility[v_4].name);
+                        LPSTR name = StringTable.get(Facility[v_4_L2454].name);
                         help_create_link(StringTemp, name, id);
                     }
-                    if (Facility[v_4].free_tech == tech) {
+                    if (Facility[v_4_L2454].free_tech == tech) {
                         space();
                         strcat(StringTemp, label_get(0x4DC / 4));
                         paren_off();
@@ -6042,9 +6042,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63409 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63424 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63435 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63411 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63426 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63437 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6296,27 +6296,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63550 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63551 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63552 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63561 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63562 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63565 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63575 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63606 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63607 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63608 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63611 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63612 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63613 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63616 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63617 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63618 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63621 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63622 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63623 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63553 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63554 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63563 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63564 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63567 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63576 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63577 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63580 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63608 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63609 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63610 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63613 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63614 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63615 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63618 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63619 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63620 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63623 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63624 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63625 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

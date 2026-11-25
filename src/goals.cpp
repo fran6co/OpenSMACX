@@ -1302,16 +1302,16 @@ reroll:
                 } else {
                     base_find(tx, ty);
                     if (BaseFindDist > 1) {
-                        int worm_id;
+                        // the spawned worm id reuses the dead type parameter (rolesplit, round 54)
                         if (!(rand() % 5) && ExpansionEnabled) {
-                            worm_id = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
+                            type = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
                             value = 1;
                         } else {
-                            worm_id = veh_init(BSC_MIND_WORMS, 0, tx, ty);
+                            type = veh_init(BSC_MIND_WORMS, 0, tx, ty);
                         }
-                        if (worm_id >= 0) {
+                        if (type >= 0) {
                             spawned++;
-                            Vehs[worm_id].visibility |= map_loc(tx, ty)->visibility;
+                            Vehs[type].visibility |= map_loc(tx, ty)->visibility;
                             draw_tile(tx, ty, 2);
                             if ((kind > (GameDataStateStorage.fields_.game_state_ & 0x100000 ? 13 : 12)
                                 || GameDataStateStorage.fields_.turn_current_num_ < 15

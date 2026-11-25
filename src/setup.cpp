@@ -1325,17 +1325,17 @@ search:
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
             int best = -1, best_offset = 0;
-            for (isolation = 0; isolation < 21; ++isolation) {
-                int rx = wrap_map_x(x + RadiusOffsetX[isolation]);
-                score = y + RadiusOffsetY[isolation];
-                if (!on_map(rx, score)) continue;
-                Map &candidate = *map_loc(rx, score);
+            for (nearest = 0; nearest < 21; ++nearest) {
+                int rx = wrap_map_x(x + RadiusOffsetX[nearest]);
+                attempts = y + RadiusOffsetY[nearest];
+                if (!on_map(rx, attempts)) continue;
+                Map &candidate = *map_loc(rx, attempts);
                 int altitude = candidate.climate & 0xe0;
                 if ((altitude < 0x60) != ((Players[faction].rule_flags >> 8) & 1)
                     || candidate.region != region || altitude >= 0xa0
                     || ((candidate.bit & 0x20) && altitude >= 0x40)
-                    || anything_at(rx, score) >= 0) continue;
-                base_find(rx, score);
+                    || anything_at(rx, attempts) >= 0) continue;
+                base_find(rx, attempts);
                 // Original 5B204E measures from the old centre, not from
                 // this candidate. Keep that quirk when choosing a site.
                 for (int vehicle3 = 0; vehicle3 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle3) {
@@ -1345,19 +1345,19 @@ search:
                 if (BaseFindDist < 6) continue;
                 // 5B20F4: map_loc formed again after the calls.
                 int quality;
-                Map *site_tile = map_loc(rx, score);
+                Map *site_tile = map_loc(rx, attempts);
                 if (site_tile->bit & 0x1000) quality = 0;
                 else {
                     int site = site_tile->val2 >> 4;
                     if (site) quality = site;
                     else {
-                        quality = world_site(rx, score, 0);
-                        site_set(rx, score, quality);
+                        quality = world_site(rx, attempts, 0);
+                        site_set(rx, attempts, quality);
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
                     int nx = wrap_map_x(rx + VehMoveDeltaX[neighbor]);
-                    int ny = score + VehMoveDeltaY[neighbor];
+                    int ny = attempts + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (map_loc(nx, ny)->climate >> 5);
                     else {
@@ -1365,7 +1365,7 @@ search:
                         if ((map_loc(nx, ny)->climate >> 5) < ALT_SHORE_LINE) { ++quality; break; }
                     }
                 }
-                if (quality > best) { best = quality; best_offset = isolation; }
+                if (quality > best) { best = quality; best_offset = nearest; }
             }
             x = wrap_map_x(x + RadiusOffsetX[best_offset]);
             y += RadiusOffsetY[best_offset];
@@ -1499,15 +1499,15 @@ search:
     // 5B2AE8: the respawn arm is the then-block; each arm keeps its own
     // pair of veh_init calls (the image tail-merges only the second).
     if (GameDataStateStorage.fields_.turn_current_num_ && conqueror != -282) {
-        int vehicle6;
+        // the escort id reuses the dead retry parameter (rolesplit, round 54)
         if (Players[faction].rule_flags & 0x100) {
             veh_init(0x15, faction, x, y);
-            vehicle6 = veh_init(4, faction, x, y);
+            retry = veh_init(4, faction, x, y);
         } else {
             veh_init(0, faction, x, y);
-            vehicle6 = veh_init(1, faction, x, y);
+            retry = veh_init(1, faction, x, y);
         }
-        veh_demote(vehicle6);
+        veh_demote(retry);
     } else {
         // 5B2B56: the colony-pod arms are laid out before base_init, each
         // with its own complete call.

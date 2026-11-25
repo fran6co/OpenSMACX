@@ -135,7 +135,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int sat_type;  // WORKAROUND(decl): base_build 0x004FED4D forms faction*0x833 + (type - 0x41) before scaling; only a local subscript keeps the -0x41 out of the displacement.
     // Short-lived roles with their own (light) variables; one l_XX name per role
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
-    int halved;     // planet buster: a target faction halved the weight (was l_44)
+    // planet buster's halved flag (was l_44) reuses weight, dead until the weight scan (rolesplit, round 54)
     int fac_id;     // facility loop index (was l_20)
     int rival;      // project rival-faction loop (was l_5c)
     int sp_fac;     // project facility id, or the recreation commons (was l_d8)
@@ -200,7 +200,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_a8;
     int l_a4;
     int l_a0;
-    int l_9c;
+    int l_9c; int l_9c_L870;
     int l_98;
     int l_94;
     int l_90;
@@ -221,7 +221,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_54;
     int l_50;
     int l_4c;
-    int l_48;
+    int l_48; int l_48_L918;
     int l_44;
     int l_40;
     int l_3c;
@@ -238,7 +238,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_10;
     int l_c;
     int l_8;
-    int i, j;
+    int i, j; int i_L308;
     uint32_t gov;
     uint8_t b_50;
     int w, expanding, weight, value, bonus;
@@ -305,8 +305,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_64 = l_3c = l_40 = l_30 = 0;
     }
     l_fc = 0;
-    for (i = 0; i < 128; i++) {
-        if (PlayersData[l_8].region_total_bases[i]) {
+    for (i_L308 = 0; i_L308 < 128; i_L308++) {
+        if (PlayersData[l_8].region_total_bases[i_L308]) {
             l_fc++;
         }
     }
@@ -371,10 +371,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
 
     // Pact partner (a human one preferred).
     l_94 = -1;
-    for (i = 1; i < 8; i++) {
-        if (l_8 != i && (PlayersData[l_8].diplo_treaties[i] & 1)
-            && (is_human(i) || l_94 < 0)) {
-            l_94 = i;
+    for (i_L308 = 1; i_L308 < 8; i_L308++) {
+        if (l_8 != i_L308 && (PlayersData[l_8].diplo_treaties[i_L308] & 1)
+            && (is_human(i_L308) || l_94 < 0)) {
+            l_94 = i_L308;
         }
     }
 
@@ -382,16 +382,16 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_13c = -1;
     l_f8 = -1;
     l_f4 = 0;
-    for (i = 1; i < 8; i++) {
-        if (l_8 == i) {
+    for (i_L308 = 1; i_L308 < 8; i_L308++) {
+        if (l_8 == i_L308) {
             continue;
         }
-        base_id = PlayersData[l_8].diplo_treaties[i];  // param slot reused: treaty flags
+        base_id = PlayersData[l_8].diplo_treaties[i_L308];  // param slot reused: treaty flags
         l_9c = base_id & 0x10;
-        if (l_9c || (is_human(i) && (base_id & 8) && !(base_id & 1))) {
+        if (l_9c || (is_human(i_L308) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == l_8
-                    && (Bases[j].faction_id_current == i || (Bases[j].visibility & (1 << i)))) {
+                    && (Bases[j].faction_id_current == i_L308 || (Bases[j].visibility & (1 << i_L308)))) {
                     l_f4 = 1;
                     break;
                 }
@@ -403,20 +403,20 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (l_c == 7) {
             l_cc = 1;
         }
-        if ((l_94 >= 0 && (PlayersData[l_94].diplo_treaties[i] & 0x10))
-            || (is_human(i) && (GameDataStateStorage.fields_.game_rules_ & 0x40))
-            || ((base_id & 0x20) && PlayersData[i].diff_level >= 3)
+        if ((l_94 >= 0 && (PlayersData[l_94].diplo_treaties[i_L308] & 0x10))
+            || (is_human(i_L308) && (GameDataStateStorage.fields_.game_rules_ & 0x40))
+            || ((base_id & 0x20) && PlayersData[i_L308].diff_level >= 3)
             || (base_id & 0x40)
-            || (PlayersData[i].ranking > PlayersData[l_8].ranking && l_7c >= 0)) {
+            || (PlayersData[i_L308].ranking > PlayersData[l_8].ranking && l_7c >= 0)) {
             if (l_c == 7) {
                 l_70 = 1;
             }
-            if (!PlayersData[i].region_total_bases[l_10]) {
+            if (!PlayersData[i_L308].region_total_bases[l_10]) {
                 if (l_c == 7) {
-                    l_f8 = i;
+                    l_f8 = i_L308;
                 }
             } else {
-                l_13c = i;
+                l_13c = i_L308;
             }
         }
     }
@@ -867,8 +867,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // One store after the chain; the image keeps the value in a register for the
     // governor test below.
     l_28 = (l_88 < 1) ? 3 : (l_88 < l_f0 - 1) ? 2 : (l_88 < l_f0);
-    l_9c = GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c;
-    if (l_9c && BaseCurrent->minerals_accumulated > Rules.retool_exemption
+    l_9c_L870 = GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c;
+    if (l_9c_L870 && BaseCurrent->minerals_accumulated > Rules.retool_exemption
         && !(BaseCurrent->state & 8)) {
         if (!l_64 && !l_3c && !l_40) {
             if (l_30) {
@@ -894,7 +894,7 @@ L_4f9c43:
     // Normal need: lower it when the region looks safe.
     if (l_c == 8
         || (l_c == 7 && (PlayersData[l_8].current_num_bases < 4 || !l_f4))
-        || (l_9c && !l_30)) {
+        || (l_9c_L870 && !l_30)) {
         w = 1;  // no (possibly) hostile units or bases in the region
         for (i = 1; i < 8; i++) {
             if (l_8 != i
@@ -910,16 +910,16 @@ L_4f9c43:
             }
         }
         if (l_28 && w
-            && ((l_9c && !l_30)
+            && ((l_9c_L870 && !l_30)
                 || (BaseCurrent->population_size < 3
                     && (l_a4 || PlayersData[l_8].current_num_bases < 3)
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
-            l_48 = BaseCurrent->y;
-            l_9c = BaseCurrent->x;
+            l_48_L918 = BaseCurrent->y;
+            l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
-                int x = wrap_map_x(RadiusOffsetX[i] + l_9c);
-                int y = RadiusOffsetY[i] + l_48;
+                int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
+                int y = RadiusOffsetY[i] + l_48_L918;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
                     if (sq->region == l_10
@@ -982,7 +982,7 @@ L_4f9e89:
     // Mac witness: the unit loop is a `for` guarded by the vehicle cap
     // (its body keeps its old indentation).
     if (PlayersData[l_8].total_mil_veh < 512) {
-    l_9c = 999999;
+    l_9c_L870 = 999999;
     for (l_14 = 0; l_14 < 512; l_14++) {
     // Unit loop body (l_14 = prototype id); the increment/test is at 0x4fd8f6 (chunk 3).
     if (!veh_avail(l_14, l_8, BaseIDCurrentSelected)) goto L_4fd8f6;
@@ -1363,7 +1363,7 @@ L_4f9e89:
             w /= 2;
         }
         l_54 = 4;  // highest orbital defense of the others
-        halved = 0;  // a target faction halved the weight already
+        weight = 0;  // a target faction halved the weight already
         for (i = 1; i < 8; i++) {
             if (i != l_8
                 && (!has_treaty(l_8, i, 1)
@@ -1371,9 +1371,9 @@ L_4f9e89:
                 if (l_54 <= PlayersData[i].satellites_[3]) {
                     l_54 = PlayersData[i].satellites_[3];
                 }
-                if (!halved && (has_treaty(l_8, i, 0x30) || PlayersData[i].major_atrocities)
+                if (!weight && (has_treaty(l_8, i, 0x30) || PlayersData[i].major_atrocities)
                     && PlayersData[l_8].planet_busters < PlayersData[i].satellites_[3] + 1) {
-                    halved = 1;
+                    weight = 1;
                     w /= 2;
                 }
             }
@@ -2426,10 +2426,10 @@ L_4fcf70:
             s = l_18 + 100000;
         }
         if (s <= a_114[0]) {
-            if (s >= a_114[0] && ((a_130[0] < 0 && l_28 < 3) || w >= l_9c)) {
+            if (s >= a_114[0] && ((a_130[0] < 0 && l_28 < 3) || w >= l_9c_L870)) {
                 l_18 = 999999;
             } else {
-                l_9c = w;
+                l_9c_L870 = w;
                 a_114[0] = s;
                 a_130[0] = l_14;
             }
@@ -3477,8 +3477,8 @@ L_4ff11f:
             l_84 = 0;
         }
         if (a_130[0] <= -FacilitySPStart && !l_84) {
-            if (l_ac < l_9c) {
-                l_9c = l_ac;
+            if (l_ac < l_9c_L870) {
+                l_9c_L870 = l_ac;
                 for (j = 0; j < 2; j++) {
                     int s = weight;
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)

@@ -4833,7 +4833,7 @@ void __cdecl base_terraform(int force_improve) {
         }
 
         Map *sq = map_loc(x, y);
-        rain_sum = sq->climate >> 5;
+        best_region = sq->climate >> 5;  // the altitude reuses best_region, dead after the site test (rolesplit, round 54)
         items = sq->bit;
         uint32_t farm = items & BIT_FARM;
         int solar_or_bore = (items & BIT_SOLAR_TIDAL) || (items & BIT_THERMAL_BORE);
@@ -4853,7 +4853,7 @@ void __cdecl base_terraform(int force_improve) {
         uint32_t forest = items & BIT_FOREST;
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
         uint32_t worked = (1 << tile) & BaseCurrent->resource_sqr_radius;
-        int height = rain_sum - 2 < 0 ? 0 : rain_sum - 2;
+        int height = best_region - 2 < 0 ? 0 : best_region - 2;
         if (!worked && worked_improved == worked_rough && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
                 worked = 1;
@@ -4974,12 +4974,12 @@ void __cdecl base_terraform(int force_improve) {
         }
 
         // Raise land: only one very high square may be considered.
-        if (rain_sum >= 5 && ++high_tiles > 1) {
+        if (best_region >= 5 && ++high_tiles > 1) {
             mirror_score = -99999;
         }
         if (!wet && mirror_score > -99999 && (mirror_score > -9999 || bonus == 1)) {
             score = RadiusOffsetX[tile] * RadiusOffsetX[tile] * 2;
-            if (rain_sum == 3) {
+            if (best_region == 3) {
                 if (rocky == 1) {
                     score += 3;
                 }
@@ -4995,7 +4995,7 @@ void __cdecl base_terraform(int force_improve) {
                 }
             }
             int ocean_left = ocean_tiles;
-            for (int r = 1, level = rain_sum; r < rain_sum + 1; r++, level--) {
+            for (int r = 1, level = best_region; r < best_region + 1; r++, level--) {
                 int found = FALSE;
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
@@ -5177,7 +5177,7 @@ void __cdecl base_terraform(int force_improve) {
                 if ((sq2->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                     continue;
                 }
-                if ((sq2->climate >> 5) < rain_sum) {
+                if ((sq2->climate >> 5) < best_region) {
                     score = -1;
                 }
                 if (sq2->bit & BIT_THERMAL_BORE) {
@@ -6280,11 +6280,11 @@ production_again:
                 return;
             }
         }
-        int new_proto;
+        // the new-prototype flag reuses scan_id's home (rolesplit, round 54)
         if (proto_id >= MaxVehProtoFactionNum) {
-            new_proto = !(VehPrototypes[proto_id].flags & 4);
+            scan_id = !(VehPrototypes[proto_id].flags & 4);
             VehPrototypes[proto_id].flags |= 4;
-            if (new_proto) {
+            if (scan_id) {
                 int base_id = BaseIDCurrentSelected;
                 prune_protos(faction_id, proto_id, 0);
                 BaseIDCurrentSelected = base_id;
@@ -6292,7 +6292,7 @@ production_again:
                 base_compute(0);
             }
         } else {
-            new_proto = 0;
+            scan_id = 0;
         }
         BaseCurrent->minerals_accumulated -= cost;
         if (BaseCurrent->minerals_accumulated
@@ -6346,7 +6346,7 @@ production_again:
             if (has_abil(proto_id, ABL_TRAINED)) {
                 morale++;
             }
-            if (new_proto) {
+            if (scan_id) {
                 morale++;
             }
             morale++;
@@ -6385,8 +6385,8 @@ production_again:
             int popup_flags;
             if ((!queued && !(BaseCurrent->governor & GOV_MANAGES_PRODUCTION
                               && BaseCurrent->governor & GOV_ACTIVE))
-                || (new_proto && GameDataStateStorage.fields_.game_warnings_ & 4) || GameDataStateStorage.fields_.game_warnings_ & 0x2000) {
-                if (new_proto && GameDataStateStorage.fields_.game_warnings_ & 4) {
+                || (scan_id && GameDataStateStorage.fields_.game_warnings_ & 4) || GameDataStateStorage.fields_.game_warnings_ & 0x2000) {
+                if (scan_id && GameDataStateStorage.fields_.game_warnings_ & 4) {
                     parse_num(0, cost_factor(BaseCurrent->faction_id_current,
                                              RSC_MINERALS, -1)
                                  * veh_cost(proto_id, BaseIDCurrentSelected, 0));
@@ -6460,7 +6460,7 @@ production_again:
                 base_reset(BaseIDCurrentSelected, 0);
             }
         }
-        if (new_proto) {
+        if (scan_id) {
             mon_prototype_built(faction_id);
             if (IsMultiplayerNet && is_human(faction_id)) {
                 VehPrototypes[proto_id].flags |= 0x100;
@@ -8491,7 +8491,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65492 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -493,7 +493,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     // Shared image slots: [ebp-0x14] holds the text widths and the visible
     // item count (0x004B731E, 0x004B8237); [ebp-0x24] holds the stack row
     // height (0x004B8179). One reused variable each.
-    int col;
+    int col; int col_L715;
     int row;
     int alt;
     veh = ConsoleGlobal.selected_vehicle_;
@@ -712,7 +712,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             _itoa(elevation, digits, 10);
             strcat(StringTemp, digits);
             strcat(StringTemp, label_get(0x34 / 4));
-            col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+            col_L715 = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (alt < 0) {
                 if (GameDataStateStorage.fields_.climate_sea_level_delta_ < 0
@@ -744,7 +744,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 strcat(StringTemp, "&");
                 space();
             }
-            max_width = max_width > col ? max_width : col;
+            max_width = max_width > col_L715 ? max_width : col_L715;
             if (alt >= 0) {
                 strcat(StringTemp,
                        label_get(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3)));
