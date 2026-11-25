@@ -857,9 +857,13 @@ L_595083:
                         // three or none leave the final teardown 16 deep. The original
                         // spending is not identified. (2026-11-20: three, with the
                         // order_veh_size_pad blocks before the final return.)
-                        supply_options_budget_probe(2);
-                        supply_options_budget_probe(2);
-                        supply_options_budget_probe(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
+                        supply_options_budget_step(2);
                         Vehs[veh_id].order = ORDER_NONE;
                         spot_stack(target_veh, faction);
                         draw_tile(dest_x, dest_y, 2);

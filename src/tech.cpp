@@ -999,19 +999,6 @@ void __cdecl tech_effects(int faction_id) {
 }
 
 
-// WORKAROUND(inline): dead /Ob2 budget probe for tech_achieved. With a
-// constant argument the body folds to no code; each expansion spends inline
-// budget. The image's five early-return Popup teardowns are one level
-// shallower than this source compiles them (EH sites 5,5,5,5,5,7,18 against
-// 6,6,6,6,6,7,18). With the says/say_tech header inlines expanded, two
-// expansions after the last early return reproduce the image's unwind map
-// (ten before). The original spend is not identified.
-static inline void tech_achieved_budget_probe(int x) {
-    if (x == 1) {
-        x = 2;
-    }
-}
-
 // The four integer roles are faction, technology, other faction and freebie.
 // Native phase ordering includes ordinary ownership, map/prototype transfers,
 // scoped popup lifetimes, facilities/abilities, social notices and interludes.
@@ -1109,9 +1096,6 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         PlayersData[faction_id].theory_of_everything++;
     }
 
-    // WORKAROUND(inline): see tech_achieved_budget_probe.
-    tech_achieved_budget_probe(0);
-    tech_achieved_budget_probe(0);
     int reactor_unlock = 0;
     for (int reactor_level = 2; reactor_level <= 4; reactor_level++) {
         if (tech_id == Reactor[reactor_level - 1].preq_tech) {
@@ -1281,7 +1265,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60521 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60517 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2188,7 +2172,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60878 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60874 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2207,8 +2191,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60907 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60893 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60903 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60889 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

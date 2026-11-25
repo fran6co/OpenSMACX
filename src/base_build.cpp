@@ -113,6 +113,9 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 // they replace six unreferenced range/has_project pointer locals that were
 // tuned as size pads (all six are dead with the probe in place). The
 // original's spend there is not identified.
+// Round 39b: after the header-inline batches six full expansions
+// overspent (one site was refused and called the probe out of line);
+// five give the image's call multiset again.
 static inline int base_build_budget_probe(int x) {
     if (x == 0) x = 1;
     else if (x == 1) x = 3;
@@ -1107,7 +1110,6 @@ L_4f9e89:
         base_build_budget_probe(2);  // WORKAROUND(inline)
         base_build_budget_probe_small(0);  // WORKAROUND(inline)
         base_build_budget_probe_small(0);  // WORKAROUND(inline)
-        base_build_budget_probe(0);  // WORKAROUND(inline)
         l_18 = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
         base_build_budget_probe(2);  // WORKAROUND(inline)
