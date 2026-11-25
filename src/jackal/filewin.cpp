@@ -647,8 +647,14 @@ void FileWin::UNK4() {
         // Native 0x614755/0x6147AC call memrchr (0x628AF0), not strrchr.
         char *const suffix = const_cast<char *>(
             memrchr(name_buffer, name_buffer + strlen(name_buffer), '.'));
-        status = 0;
+        // status = 0 in both arms (VC6 merges the two stores ahead of the
+        // test): the image's frame gives status the first slot, below the
+        // strength-reduced filter pointer, which takes one more surviving
+        // reference to status than a single store (round 38; a store VC6
+        // deletes as dead or redundant does not count). Registers ebx/ebp
+        // still swap with this form.
         if (suffix != name_buffer) {
+            status = 0;
             for (int extension_index = 0;
                  extension_index < extension_count_; ++extension_index) {
                 if (suffix == 0) {
@@ -665,6 +671,8 @@ void FileWin::UNK4() {
                 }
                 FindClose(handle);
             }
+        } else {
+            status = 0;
         }
     }
 

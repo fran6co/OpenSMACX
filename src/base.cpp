@@ -7402,7 +7402,7 @@ void __cdecl base_research() {
 
 // Facility indexing follows Base.facilities_built byte and bit indices.
 
-// ORIGINAL: 0x004F4FB0 ?drone_riot@@YAXXZ 0x004F4FB0-0x004F5CD6
+// ORIGINAL: 0x004F4FB0 ?drone_riot@@YAXXZ 0x004F4FB0-0x004F5CD6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["original:0x004F4FB0-0x004F5CD6:pinned drone-riot span and direct callers","original:0x0090EA30:BaseCurrent receiver; pinned offsets correlate to src/base.h Base fields","original:0x004F4FB0-0x004F5CD6:the receiver member displacements correlate with the typed Base fields","source:src/base.h:Base and BaseCurrent own callback-sensitive base state","source:src/veh.h:Veh and VehPrototype own vehicle transfer records and prototype data","source:src/map.h:Map, bit_set and visibility synchronization own tile state"],"reason":"Recover drone riot through current Base, Faction, Vehicle, Facility, and Map owners while preserving native callback reloads, candidate/radius ordering, and literal call-site distinctions."}
 // TRIED: the first ~180 bytes (unrest flag check, draw_tile, the four popb dialog variants) are transcribed and argument-order checked directly against the raw disassembly. Past that, Ghidra typed `DAT_0090ea30` (BaseCurrent) as `short*`, so every offset it prints is HALF the real byte offset - doubled here and cross-checked against src/base.h's `Base` (0x38 governor, 0x4C queue_size, 0x50 queue_production_id, 0x7C specialist_total match exactly). Eight callees (owner_set/kill/best-target-transfer helpers at 0x46B1F0, 0x46B190, 0x580860, 0x591B10, 0x591C10, 0x5ADE80, 0x5B57D0, 0x5C0B00) have no catalogued name or signature in this scaffold and are called with no arguments; the base_energy/minerals/nutrient/support/yield call order is a guess. The nearest-rival-faction base-transfer arithmetic (distance metric, unit disband loop) follows Ghidra's shape but is not verified instruction-for-instruction.
 void __cdecl drone_riot() {
@@ -7455,14 +7455,17 @@ void __cdecl drone_riot() {
     if (BaseCurrent->population_size < 4 && rnd(3, "RIOT0")) {
         return;
     }
-    int tries = BaseCurrent->population_size - PlayersData[faction_id].diff_level
-        - PlayersData[faction_id].ranking + 20;
+    int tries = BaseCurrent->population_size - PlayersData[faction_id].ranking
+        - PlayersData[faction_id].diff_level + 20;
     int attempt = 0;
     int facility_id;
+    BOOL removable;
     // do/while, not for: the image runs the body once even when tries < 0.
+    // The found test is part of the loop condition (no break): only that form
+    // lays out the latch falling into the police-state test with no guard.
     do {
         facility_id = rnd(70, "RIOT1");
-        BOOL removable = true;
+        removable = true;
         for (int k = 0; k < Players[faction_id].faction_bonus_count; k++) {
             if ((Players[faction_id].faction_bonus_id[k] == 2
                 || (Players[faction_id].faction_bonus_id[k] == 12
@@ -7473,10 +7476,8 @@ void __cdecl drone_riot() {
                 break;
             }
         }
-        if (facility_id > 1 && has_fac(facility_id, BaseIDCurrentSelected, 0) && removable) {
-            break;
-        }
-    } while (++attempt <= tries);
+    } while (!(facility_id > 1 && has_fac(facility_id, BaseIDCurrentSelected, 0) && removable)
+        && ++attempt <= tries);
     if (attempt <= tries) {
         set_fac(facility_id, BaseIDCurrentSelected, false);
         parse_say(1, Facility[facility_id].name, -1, -1);
@@ -7591,8 +7592,9 @@ void __cdecl drone_riot() {
     BaseCurrent->minerals_accumulated_2 = 0;
     BaseCurrent->minerals_accumulated = 0;
     for (int q = 0; q <= BaseCurrent->queue_size; q++) {
-        if (BaseCurrent->queue_production_id[q] >= 0) {
-            PlayersData[faction_id].proto_id_queue[BaseCurrent->queue_production_id[q]]--;
+        int prod = BaseCurrent->queue_production_id[q];
+        if (prod >= 0) {
+            PlayersData[faction_id].proto_id_queue[prod]--;
         }
     }
     BaseCurrent->queue_size = 0;
@@ -7625,7 +7627,8 @@ void __cdecl drone_riot() {
         int y2 = y + RadiusOffsetY[r];
         if (on_map(x2, y2)) {
             using_set(x2, y2, target);
-            map_loc(x2, y2)->visibility |= 1 << target;
+            Map *tile = map_loc(x2, y2);
+            tile->visibility |= 1 << target;
             for (int v = GameDataStateStorage.fields_.vehicle_current_count_ - 1; v >= 0; v--) {
                 if (Vehs[v].x == x2 && Vehs[v].y == y2) {
                     if (Vehs[v].faction_id == target) {
@@ -7635,20 +7638,13 @@ void __cdecl drone_riot() {
                         Vehs[v].faction_id = (uint8_t)target;
                         PlayersData[faction_id].proto_id_active[Vehs[v].proto_id]--;
                         if (Vehs[v].proto_id > 64) {
-                            // WORKAROUND(decl): a named 16-bit copy of the prototype id
-                            // for the name argument realigns the frame slots and the
-                            // scratch phase of the whole function (rotscan: 317 -> 119
-                            // rows, phase equal); the image holds proto_id as a word in
-                            // cx across the decrement and the > 64 test (0x4F5967..),
-                            // so the original named it somewhere here.
-                            int16_t name_proto_id = Vehs[v].proto_id;
                             int proto_id = propose_proto(target,
                                 VehPrototypes[Vehs[v].proto_id].chassis_id,
                                 VehPrototypes[Vehs[v].proto_id].weapon_id,
                                 VehPrototypes[Vehs[v].proto_id].armor_id,
                                 VehPrototypes[Vehs[v].proto_id].ability_flags,
                                 VehPrototypes[Vehs[v].proto_id].reactor_id, -2,
-                                VehPrototypes[name_proto_id].veh_name);
+                                VehPrototypes[Vehs[v].proto_id].veh_name);
                             if (proto_id >= 0) {
                                 Vehs[v].proto_id = (int16_t)proto_id;
                             }
