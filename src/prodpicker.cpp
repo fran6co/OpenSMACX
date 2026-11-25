@@ -122,9 +122,9 @@ void ProdPicker::on_mousewheel(int delta) {
 // prod_c_ current_text -> current_entry pair twice and then calls
 // current_entry from prod_b_'s current_text (pass-2 room runs out there);
 // ours has room to spare, so the original spent more /Ob2 budget before it
-// than this body does. 14 charged sites at the function head (13 or fewer
-// expand prod_b_'s current_entry, 16 shift later sites); the real inline
-// sites are still unknown.
+// than this body does. 15 charged sites at the function head with the dead
+// list store below (14 or fewer expand prod_b_'s current_entry, 16 shift
+// later sites); the real inline sites are still unknown.
 static int prodpicker_pad_sink;
 static inline void prodpicker_pad(int v) {
     if (v == 1) prodpicker_pad_sink = v;
@@ -139,6 +139,7 @@ static inline void prodpicker_pad(int v) {
 void ProdPicker::draw_item(int item, int update) {
     if ((item < field_A77C_ || item >= field_A77C_ + field_A82C_) != 0) return;
     // WORKAROUND(inline): see prodpicker_pad.
+    prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
     prodpicker_pad(0);
@@ -180,6 +181,17 @@ void ProdPicker::draw_item(int item, int update) {
     cell.top++;
     cell.bottom--;
 
+    // WORKAROUND(decl): a dead ClassList field store anywhere before the
+    // second seek_pos expansion gives that expansion the image's negative-arm
+    // tail (`mov ecx,[count]; mov eax,ebx; add eax,ecx`) under the shared
+    // walk counter of ClassList::seek_pos (944e770084), while the first and
+    // third keep `mov eax,[count]; add eax,ebx`. Any of head_/current_/
+    // entry_count_/current_position_ of any of the three lists works before
+    // the second site, none after it; other members, locals and reads do
+    // not. It shifts the /Ob2 budget by one pad (15 above). The original
+    // statement it stands for is unknown (the Mac calls seek_pos out of line
+    // three times in a row).
+    prod_c_.current_ = prod_c_.current_;
     prod_a_.seek_pos(item);
     prod_c_.seek_pos(item);
     prod_b_.seek_pos(item);

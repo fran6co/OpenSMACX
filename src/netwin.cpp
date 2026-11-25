@@ -662,7 +662,7 @@ void NetWin::on_left_click(int x, int y) {
     }
 }
 
-// ORIGINAL: 0x0047BBF0 ?pick_player@NetWin@@QAEXXZ 0x0047BBF0-0x0047C527;0x00656740-0x006568F9
+// ORIGINAL: 0x0047BBF0 ?pick_player@NetWin@@QAEXXZ 0x0047BBF0-0x0047C527;0x00656740-0x006568F9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f929e9e6:src/unrecovered/0047bbf0.cpp", "pinned:0x0047BBF0-0x0047C527 reads Popup/BasePop +0x3100 input-poll state, copies the 0x17c row, selects the source row's faction byte, copies Player fields or ParseStrBuffer strings, and reaches packet construction only when signed slot >= 1", "source:src/netwin.h:NetWinLobbyRow and NetWinSessionData", "source:src/faction.h:Players and Player fields", "source:src/general.h:ParseStrBuffer", "source:src/basepop.h:Popup::input_poll_state and dialogs"], "reason": "Retain the substantive typed lobby-name editor and its complete original primary/exceptional mapping; retire the unannotated generated duplicate, not its unresolved radio/default-faction and seventh gender-field behavior. The seed's synthetic stack frame and manual widget teardown are hypotheses, not additional source owners or proof of native lifetime fidelity. Complete the native custom-name modal through the existing Popup, EditGroup, lobby-row, Player, ParseStrBuffer and typed single-row packet owners. Preserve the signed faction selector, unbounded strcpy operations, one-character case-insensitive gender test, accepted/cancel paths, and native signed slot >= 1 packet condition; retain the full original primary and exceptional spans."}
 // TRIED: historical scaffold git:f929e9e6:src/unrecovered/0047bbf0.cpp mixes an approximate
 // stack-frame reconstruction with untyped widget cleanup and custom/default
@@ -696,10 +696,13 @@ void NetWin::pick_player() {
     // precedes the first packet at EBP-31C. Recover that 100h accessed
     // window, not an original array/padding declaration or overflow layout.
     char gender_text[0x100];
-    strcpy(gender_text,
-           table_text(NetWinLobbyRows.rows_[slot].tail_[0] != 0
-                               ? Labels.strings_ptr[0xB8C / 4]
-                               : Labels.strings_ptr[0xB88 / 4]));
+    // The Mac's per-arm copies (two Strings::get + strcpy calls, 0x15CD60..
+    // 0x15CD9C); VC6 merges the arms' tails and hoists the Labels base.
+    if (NetWinLobbyRows.rows_[slot].tail_[0] != 0) {
+        strcpy(gender_text, StringTable.get(Labels.strings_ptr[0xB8C / 4]));
+    } else {
+        strcpy(gender_text, StringTable.get(Labels.strings_ptr[0xB88 / 4]));
+    }
     popup.start(PopupStartCaption, "CUSTOMNAMES", -1, 0, 0x200044, 0);
     {
         char *label = StringTable.get(Labels.strings_ptr[0x2B8 / 4]);
@@ -1605,8 +1608,8 @@ Purpose: Paint the custom-rules panel: the panel and title frames, the
          is set. The standing free-technology checkbox (row id 100, the
          inverted 0x10 bit) is drawn before the text opens; row 15 draws
          nothing; after row 7 the walk jumps to the second column.
-// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57596 0x0047F960
-// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57598 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57598 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57600 0x0047F960
 // ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE BYTE_EXACT
 // symbol    ?draw_custom_rules@NetWin@@QAEXXZ
 // size      1230 bytes
@@ -2761,7 +2764,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57871 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57873 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2826,7 +2829,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57886 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57888 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2855,7 +2858,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57899 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57901 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2868,7 +2871,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57906 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57908 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2877,7 +2880,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57911 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57913 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2910,7 +2913,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57922 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57924 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
