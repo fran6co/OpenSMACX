@@ -2102,8 +2102,7 @@ int __cdecl save_game(int mode) {
         prefs_put("Latest Save", filename_stem);
     }
 
-    const int daemon_result = save_daemon(filename);
-    if (daemon_result != 0) {
+    if (save_daemon(filename) != 0) {
         parse_says(0, filename, -1, -1);
         X_pop("SAVEFAILED", 0);
         do_all_draws();

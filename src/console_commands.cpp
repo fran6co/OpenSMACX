@@ -1788,8 +1788,8 @@ void Console::terraform(int vehicle_id, int terraform_id) {
             }
         }
 
-        log_say("Want to terraform", faction_id_, 0, 0);
         int payment = 0;
+        log_say("Want to terraform", faction_id_, 0, 0);
         if (stack_check(vehicle_id, 9, terraform_id + 4, -1, -1) == 0) {
             payment = terraform_cost(x, y, faction_id_);
             if (payment != 0) {
@@ -1878,15 +1878,14 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         terraform_site();  // WORKAROUND(inline): see terraform_site
         terraform_site();
         terraform_site();
-        const int final_altitude = altitude_at(x, y);
-        if (final_altitude >= 0x40) {
+        if ((map_loc(x, y)->climate & ~0x1F) >= 0x40) {
             const uint32_t conflict =
                 Terraforming[terraform_id].bit_incompatible & bit_at(x, y);
             if (conflict != 0) {
                 for (int i = 0; i < 20; ++i) {
                     if ((Terraforming[i].bit & conflict) != 0) {
                         // name and name_sea are read as a two-entry run.
-                        parse_say(0, Terraforming[i].name[final_altitude < 0x60], -1, -1); // 0x004D4CBF
+                        parse_say(0, Terraforming[i].name[(map_loc(x, y)->climate & ~0x1F) < 0x60], -1, -1); // 0x004D4CBF
                         if (X_pop("MIMIMI", nullptr) == 0) {
                             return;
                         }
@@ -3128,8 +3127,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64010 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64018 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64009 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64017 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3377,10 +3376,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64140 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64142 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64145 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64147 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64139 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64141 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64144 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64146 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
