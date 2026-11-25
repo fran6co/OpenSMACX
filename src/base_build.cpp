@@ -139,7 +139,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int fac_id;     // facility loop index (was l_20)
     int rival;      // project rival-faction loop (was l_5c)
     int sp_fac;     // project facility id, or the recreation commons (was l_d8)
-    int sp_mask;    // a_3e4 project group bits (was l_48)
     int mod_id;     // weapon/armor scan 0..127 (was l_b4)
     int res_tiles;  // resource-bit tiles in the radius (was l_78)
     int need;       // facility need score before range(.., 1, 4) (was l_18)
@@ -3213,7 +3212,9 @@ L_4ff11f:
         }
         l_14 = 0;
         l_84 = a_694[base_id] & l_1c;
-        sp_mask = a_3e4[base_id / 8];
+        // The a_3e4 project group bits reuse l_5c (its faction scans above are
+        // dead here): fe slot-map difference 727 -> 682, rows 2610 -> 2561.
+        l_5c = a_3e4[base_id / 8];
         l_50 = l_d4 * 2 + 8
                - Facility[base_id + FacilitySPStart].sp_ai_fight * l_7c
                - Facility[base_id + FacilitySPStart].sp_ai_power * l_60
@@ -3222,7 +3223,7 @@ L_4ff11f:
                - Facility[base_id + FacilitySPStart].sp_ai_growth * l_a4
                - (PlayersData[l_8].ranking >= 5)
                - BaseCurrent->population_size;
-        l_18 = l_148 / 2 + sp_mask + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
+        l_18 = l_148 / 2 + l_5c + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
         weight = 0x100;
         l_108 = l_40;
         if (l_3c) {
@@ -3353,7 +3354,7 @@ L_4ff11f:
                 }
             }
         }
-        if (!sp_mask && !l_d4) {
+        if (!l_5c && !l_d4) {
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc

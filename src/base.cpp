@@ -6183,6 +6183,9 @@ enum ProductionReportResume {
 // ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6", "git:59cb5d02:src/unrecovered/004f07e0.cpp", "source:src/base.h", "source:src/faction.h", "source:src/popup.h"], "reason": "Recover the complete colony production operation with real Base, PlayerData, Popup and project lifetimes; helper decomposition preserves redispatch, reporting, unit/facility creation and cleanup paths, including native wrapping arithmetic."}
 void __cdecl base_production() {
+    // One index for two of the base scans (the ascent check and the late
+    // ocean-base sweep): the image keeps both in one home ([ebp-0x34]).
+    int scan_id;
     // The only class-typed local: its constructor runs first (0x4F0805) and
     // every return below expands ~Popup in place with its own EH states.
     Popup popup;
@@ -6562,15 +6565,15 @@ production_again:
     // A computer-controlled project waits while a human base building the
     // same project can already pay for it.
     if (project_id >= 0 && !is_human(faction_id)) {
-        for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-            if (is_human(Bases[i].faction_id_current)
-                && Bases[i].queue_production_id[0]
+        for (scan_id = 0; scan_id < GameDataStateStorage.fields_.base_current_count_; scan_id++) {
+            if (is_human(Bases[scan_id].faction_id_current)
+                && Bases[scan_id].queue_production_id[0]
                     == BaseCurrent->queue_production_id[0]) {
-                if (Bases[i].queue_production_id[0]
+                if (Bases[scan_id].queue_production_id[0]
                         != -(FacilitySPStart + SP_ASCENT_TO_TRANSCENDENCE)
-                    || ascending(Bases[i].faction_id_current)) {
-                    if (Bases[i].surplus[RSC_MINERALS] + Bases[i].minerals_accumulated
-                        >= cost_factor(Bases[i].faction_id_current, RSC_MINERALS, -1)
+                    || ascending(Bases[scan_id].faction_id_current)) {
+                    if (Bases[scan_id].surplus[RSC_MINERALS] + Bases[scan_id].minerals_accumulated
+                        >= cost_factor(Bases[scan_id].faction_id_current, RSC_MINERALS, -1)
                             * Facility[facility_id].cost) {
                         return;
                     }
@@ -6852,13 +6855,13 @@ production_again:
             for (int i = 0; i < MaxPlayerNum; i++) {
                 handled[i] = !is_alive(i);
             }
-            for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
-                 base_id++) {
-                int owner_id = Bases[base_id].faction_id_current;
+            for (scan_id = 0; scan_id < GameDataStateStorage.fields_.base_current_count_;
+                 scan_id++) {
+                int owner_id = Bases[scan_id].faction_id_current;
                 if (handled[owner_id]) {
                     continue;
                 }
-                if (is_ocean(Bases[base_id].x, Bases[base_id].y)) {
+                if (is_ocean(Bases[scan_id].x, Bases[scan_id].y)) {
                     continue;
                 }
                 handled[owner_id] = 1;
@@ -6866,8 +6869,8 @@ production_again:
                 int y;
                 do {
                     int offset = rnd(288, "BIGCROD");
-                    x = wrap_map_x(Bases[base_id].x + RadiusOffsetX[offset + 1]);
-                    y = Bases[base_id].y + RadiusOffsetY[offset + 1];
+                    x = wrap_map_x(Bases[scan_id].x + RadiusOffsetX[offset + 1]);
+                    y = Bases[scan_id].y + RadiusOffsetY[offset + 1];
                     if (++tries >= 1000) {
                         break;
                     }
@@ -8484,7 +8487,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65494 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

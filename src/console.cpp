@@ -5323,8 +5323,9 @@ int Console::on_key_click(int a1, int a2) {
     }
 
     normalized = tolower(a1);
-    key_text[0] = static_cast<char>(a1);
+    // Terminator first: the image stores [ebp-0x35] before [ebp-0x36].
     key_text[1] = '\0';
+    key_text[0] = static_cast<char>(a1);
     log_say_hex("Key: ", key_text, a1, a2, 0);
 
     if (IsMultiplayerNet != 0 &&
@@ -5966,7 +5967,7 @@ int Console::on_key_click(int a1, int a2) {
                         value = checksum(reinterpret_cast<char *>(&tile->bit), 4, value);
                         value = checksum(reinterpret_cast<char *>(&tile->contour), 1, value);
                         value = checksum(reinterpret_cast<char *>(&tile->territory), 1, value);
-                        value = checksum(reinterpret_cast<char *>(&tile->visible[1]), 1, value);
+                        value = checksum(reinterpret_cast<char *>(&tile->visible[0]), 1, value);
                         ::clear();
                         say_num(value);
                         says(" (");
@@ -5981,60 +5982,63 @@ int Console::on_key_click(int a1, int a2) {
             }
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("BASE ENUMERATION", 0, 0, 0, 0);
-            for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
+            // A loop-local id (packed into base_id's [ebp-0x1c]): the
+            // Bases[id].field[k] address prints [k+id] only for a later-defined
+            // local (MATCHING_GUIDE 3.4 two-register order; fe 110 -> 109).
+            for (int enum_id = 0; enum_id < GameDataStateStorage.fields_.base_current_count_; ++enum_id) {
                 report_log.say(" ", 0, 0, 0, 0);
                 ::clear();
-                say_num(base_id);
+                say_num(enum_id);
                 space();
-                says(Bases[base_id].name_string);
+                says(Bases[enum_id].name_string);
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].x);
+                say_num(Bases[enum_id].x);
                 says(" X");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].y);
+                say_num(Bases[enum_id].y);
                 says(" Y");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].population_size);
+                say_num(Bases[enum_id].population_size);
                 says(" Size");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].faction_id_former);
+                say_num(Bases[enum_id].faction_id_former);
                 says(" Former");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].nutrients_accumulated);
+                say_num(Bases[enum_id].nutrients_accumulated);
                 says(" Nutrient");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].minerals_accumulated);
+                say_num(Bases[enum_id].minerals_accumulated);
                 says(" Minerals");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].queue_size);
+                say_num(Bases[enum_id].queue_size);
                 says(" Num Making");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].queue_production_id[0]);
+                say_num(Bases[enum_id].queue_production_id[0]);
                 says(" Making");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(Bases[base_id].resource_sqr_radius);
+                say_num(Bases[enum_id].resource_sqr_radius);
                 says(" Radius");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(static_cast<int>(Bases[base_id].spec[0]));
+                say_num(static_cast<int>(Bases[enum_id].spec[0]));
                 says(" Spec 0");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 ::clear();
-                say_num(static_cast<int>(Bases[base_id].spec[1]));
+                say_num(static_cast<int>(Bases[enum_id].spec[1]));
                 says(" Spec 1");
                 report_log.say(StringTemp, 0, 0, 0, 0);
                 for (int facility = 0; facility < 9; ++facility) {
                     ::clear();
-                    say_num(Bases[base_id].facilities_built[facility]);
+                    say_num(Bases[enum_id].facilities_built[facility]);
                     says(" Fac");
                     say_num(facility);
                     report_log.say(StringTemp, 0, 0, 0, 0);

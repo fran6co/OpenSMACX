@@ -6972,6 +6972,23 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
     count packs it before the loop temporaries (ReportIf::draw_ops: the
     vehicle and facility `count`s, 2 + 4 references, slot-map difference
     8 -> 0).
+  - **When two founders tie on count, the image says which one the light
+    role joins; write the light role as the existing variable it joins**
+    (r41-c rounds 52-53, Console::on_key_click 0x005178C0, fe 201 -> 112,
+    slot rows 26 -> 0). `consumed` and `net_lock` both carry 14 references
+    and found their own slots; case '@''s sample counter (`int low_count`,
+    3 references, dead-path: that route never returns, so it interferes
+    with neither) joined net_lock's slot in ours (-0x28 = low_count +
+    net_lock, 17; -0x2c = consumed, 14), while the image counts it in
+    consumed's slot (-0x28 = consumed 17, -0x2c = net_lock 14). The slot
+    totals and offsets were already equal, so only a slot-name read
+    (framescan `--slots --equal`) shows it. Swapping the two declarations
+    does nothing (201, as the tie rule above predicts). Writing the counter
+    as `consumed = 0; ... ++consumed;` (the value is dead on that route)
+    reproduces the image's map exactly. Reading: when the image's slot of
+    one founder carries extra light references that ours puts with an
+    equal-count founder, the original most likely reused that variable
+    for the light role; try the reuse before searching tie orders.
   - **A spilled temporary interferes over its reload tail; boom's residue is
     two light temporaries, not a third tie key** (par-2 2026-11-20, boom
     0x00504AA0, screen only, no probe yet). The &pixel_y[slot] address CSE
@@ -7655,6 +7672,24 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   six write-out spellings), so proposal_menu needs the inline; its order
   depends on the spill context, not on the header spelling. The vtordisp
   pair stays the size-plateau entry above.
+  Applied (r41-c round 53): Console::on_key_click's BASE ENUMERATION loop
+  read `Bases[base_id].field[k]` as `[esi+edi+0x8c]`, image `[edi+esi]`;
+  making the loop counter a for-scope `int enum_id` (it still packs into
+  base_id's slot, slot map unchanged) gives the image's order (rule 2: the
+  later-defined local first), 110 -> 109. A separate loop-local is the
+  first thing to try when a function-scope variable reused as a loop
+  counter prints the wrong order.
+  Same family, open: alien_fauna 0x00522180's last 6 rows are `y * MapLongitude`
+  in three map_loc expansions (is_ocean in the spread scan, `y` spilled; the
+  faction loop's two `map_loc(x, y)`, `y` in edi): the image prints the
+  named-local form `mov eax,[G]; imul eax,y` (mulorder `inl.py`), ours the
+  expression form `mov eax,y; imul eax,[G]`, though both pass a named local.
+  Probes with the same loop shape (`analysis/probes/mulorder/` style, plain,
+  is_ocean-nested, faction-loop) all give the image's form; the spread
+  loop's `y` as a block local (it shares the slot) fixed only the
+  neighbouring `spread->visible | spread_bit` load order (9 -> 7); `y`
+  declaration order, `const`, an extra local, and fnsweep's single-site
+  rules (36 sites, flat) do not move it.
 - **Runtime constant arithmetic is almost absent** (par-6 2026-11-19,
   `analysis/constfold.py`: every straight-line `op r,K2` whose register input
   is a known constant from `mov r,K`/`xor r,r`, both sides, all 5,600
