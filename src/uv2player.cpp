@@ -32,8 +32,11 @@
 // Both are depth-2 sites that need more inline sites after them than the
 // written-out body has (MATCHING_GUIDE 2.8 rule 8); their original spelling
 // (list clear helper, member getters) is unknown, so empty inlines stand in.
-// 6..12 sites after text_close are fe-exact (with 2, the round-28 count,
-// the base constructor expands; 14+ differ by 18 rows); eight are used.
+// 6..12 sites after text_close were fe-exact (with 2, the round-28 count,
+// the base constructor expanded; 14+ differ by 18 rows); eight are used.
+// With the constructor's charged header cost (stringstruct.h, r48) 2..12
+// are exact: the base constructor call no longer depends on these sites,
+// only the ~StringStruct split does (0 or 1 differ).
 static inline void uv2_probe_flat(int) {}
 
 

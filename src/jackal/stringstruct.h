@@ -376,10 +376,28 @@ void ClassList<T>::kill_entry(T *) { }
 // (0x0042CA13 .. 0x0042EE83), MonuWin::on_redraw (0x00473733),
 // NetWin::draw_session_info (0x00480956), PickTech::draw_tech (0x00485361),
 // QuayleWin::on_redraw (0x00495723), ReportIF::draw_projects (0x004AA103)
-// and UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3). A
-// call at depth 2 (StringList's constructor expanded, its base constructor
-// refused) is a budget effect not yet reproduced in Datalink, PickTech and
-// UV2Player, which expand it.
+// and UV2Player::show_post_movie_text (0x004BEF71; image symbol ?UNK3).
+// Each is a StringList local: StringList's implicit constructor expanded,
+// this base constructor called at depth 2. The image expands the whole chain
+// at the ten constructor sites that build a StringList member or base
+// (sub_4450B0, Interlude, ProdPicker x3, SetupWin, BasePop x2, Dialog,
+// StringBox).
+// WORKAROUND(inline): the original constructor is a CHARGED /Ob2 inline;
+// ours with five stores was free (MATCHING_GUIDE 2.8 rule 3), so it expanded
+// at all 22 sites and the depth-2 calls needed local probes (draw_tech
+// 8 x 24-if, draw_weapon 6 sites, uv2player 6+ sites). The out-of-line body
+// 0x00401000 is these five stores in this order after the HeapNew chain, no
+// EH frame, byte-exact, so the extra cost is not in emitted code: the
+// redundant allocator_ stores below are dead (the copy stays exact) and only
+// raise the source cost. Window (r48, 2026-11-25): 9..13 of them reproduce
+// all 22 decisions with the draw_tech and draw_weapon probes removed
+// (8 or fewer: draw_tech, draw_reactor, draw_weapon, draw_defense expand;
+// 14+: ProdPicker's third list is called). Refuted: a dearer HeapNew
+// constructor (8 dead global stores there break the four ClassList<T>::add
+// copies, ProdPicker, NetWin::draw_session_info, AlphaNet::pick_service);
+// later sites in an explicit StringList constructor (free sites there move
+// nothing); init(0) after the stores (it folds remove_all but adds an EH
+// frame the image lacks). Original spelling unknown.
 template <class T>
 inline ClassList<T>::ClassList() {
     head_ = 0;
@@ -387,6 +405,9 @@ inline ClassList<T>::ClassList() {
     entry_count_ = 0;
     current_position_ = 0;
     allocator_ = 0;
+    allocator_ = 0; allocator_ = 0; allocator_ = 0; allocator_ = 0;
+    allocator_ = 0; allocator_ = 0; allocator_ = 0; allocator_ = 0;
+    allocator_ = 0; allocator_ = 0; allocator_ = 0;
 }
 
 class StringList : public ClassList<StringStruct> {

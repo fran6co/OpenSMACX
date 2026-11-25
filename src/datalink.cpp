@@ -2508,17 +2508,18 @@ void Datalink::draw_chassis() {
     soft_update(&description_rect_);
 }
 
-// WORKAROUND(inline): Datalink's reactor, weapon, defense and ability drawers
-// call the ClassList<StringStruct> constructor 0x00401000 out of line at depth
-// 2 (StringList's constructor expanded) and, except draw_weapon, the
-// explicit init(0)'s remove_all 0x00402970 at depth 3, while their teardown
+// WORKAROUND(inline): Datalink's reactor, defense and ability drawers call
+// the explicit init(0)'s remove_all 0x00402970 at depth 3 (the
+// ClassList<StringStruct> constructor's depth-2 call comes from its charged
+// header cost since r48, stringstruct.h; draw_weapon, whose six sites served
+// only that call, needs none now), while their teardown
 // still expands ~ClassList's remove_all (0x0042E1FF call, then the walk).
 // Under the /Ob2 model (MATCHING_GUIDE 2.8 rule 8) that needs about four
 // more inline sites around init(0) than these bodies spell (fe screens
 // 2026-11-23, re-tuned for the Mac remove_all form: reactor exact with 2..3
 // after init and none before, defense and ability 5..10 after (any before),
-// weapon a before plus b after with a + b >= 6, a >= 1 and b <= 5; six
-// before since 2026-11-25, re-measured: 5 or 0 + 6 lose it); charged
+// weapon, before r48, a before plus b after with a + b >= 6, a >= 1 and
+// b <= 5, then six before: 5 or 0 + 6 lost it); charged
 // Buffer-setter forwarders refuted). The original providers of those sites are unknown;
 // each call to this empty inline stands in for one of them.
 static inline void dl_list_budget_site() {}
@@ -2624,7 +2625,6 @@ void Datalink::draw_weapon() {
         _itoa(2, number, 10);
         strcat(StringTemp, number);
     }
-    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     description.init(0);
     description.load(DatalinkHelpFile, StringTemp, 1, 0);
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);

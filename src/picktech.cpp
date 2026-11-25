@@ -274,42 +274,6 @@ int PickTech::on_key_click(int character, int key) {
     return 1;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe (constant arguments fold it to
-// no code). The image calls ClassList<StringStruct>'s constructor
-// (0x00401000) from draw_tech at 0x00485361 at depth 2 (StringList's implicit
-// constructor expanded, its base constructor refused), which also gives the
-// image three root unwind states (vbase, ClassList, StringList) where an
-// expanded base leaves two. The original's pass-1 spend is not identified:
-// say_num at the _itoa sites, 1-16 four-way probes and up to 30 of them do
-// not refuse the site; eight of these 24-if probes before the list do.
-static inline int draw_tech_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-    if (x == 9) x = 28;
-    if (x == 10) x = 31;
-    if (x == 11) x = 34;
-    if (x == 12) x = 37;
-    if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    if (x == 23) x = 70;
-    return x;
-}
-
 // ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484C60; retired seed git:288b790f:src/unrecovered/00484c60.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
 // symbol    ?draw_tech@PickTech@@QAEHHPAUtagRECT@@H@Z
@@ -429,15 +393,6 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     }
     if (tech >= 0x59) return 1;
 
-    // WORKAROUND(inline): see draw_tech_budget_probe.
-    draw_tech_budget_probe(0);
-    draw_tech_budget_probe(1);
-    draw_tech_budget_probe(2);
-    draw_tech_budget_probe(0);
-    draw_tech_budget_probe(1);
-    draw_tech_budget_probe(2);
-    draw_tech_budget_probe(0);
-    draw_tech_budget_probe(1);
     StringList technology_notes;
         StringTemp[0] = '\0';
         strcat(StringTemp, "TECH");
