@@ -618,6 +618,23 @@ an explicit `--pfx` is only needed to pick another lane.
   vector constructor iterator expansion), `mulorder` (index multiply operand order, MapLongitude's type; `scan.py`
   tree screen), `aggreg` (4-byte aggregates in registers), `switchtail` (switch tail-merge direction), `slotshare`
   (frame slot sharing with inlined callees' locals). Rules in MATCHING_GUIDE 2.6, 3.3, 3.4, 3.7.
+- `analysis/ksweep_all.py <unit> <0xADDR[,..]> | --list FILE [--pos top,diff,mid,q1,q3] [--max 41] [--json OUT]
+  [--src ALT.cpp] [--show]` local-counter tie screen (MATCHING_GUIDE 3.4, "imul operand order is a local-counter
+  tie"): K = 1..max-1 dead `int lcN = 0;` definitions at each position (`top` of the body, `diff` before the
+  statement of our first differing row from a /FAsc listing, `mid`/`q1`/`q3` of the body's statement starts), keyed
+  like sdeck plus a frame-size flag (EH, named calls, frame, branch counts, hunks, rows). Prints per position the
+  fe-exact K values and the K values that cut rows with no higher-rung change. `--list` takes `unit addr` lines and
+  `--json` resumes. `--write <unit> <addr> top|L<line> <K> <lo> <hi>` inserts the marked
+  `// WORKAROUND(decl): local-counter tie (MATCHING_GUIDE 3.4), window lo..hi` block. Validated on alien_fauna
+  without its block: top/diff exact at K = 17..21 (window 12..22), mid/q3 flat. About 1-2 min per function at
+  3 positions x 32 K on 5 lanes (`--step 2 --pos top,diff` for a tree pass, `--min` for K beyond 32). Dead defs also
+  count in /Ob2 (facility_avail, tech_trade, design_workshop, base_connect: some K move the call multiset).
+  Tree pass 2026-11-25 (r55-c, 89 non-exact functions under 60 fe rows, top/diff/mid/q3, K 1..64): one fe-exact,
+  calculate_dimensions (K >= 19, a threshold, exact through K = 120). Windows without exact: tech_rate 9 -> 3 (K >= 24,
+  threshold; the tail `diff_factor * MapAreaSqRoot` site never moves), load_box_sprites frame rung fixed and 37 -> 6
+  (K = 10..46 mod 64: the canary's front-end counter period), game_data 42 -> 35 (top only, K 17..32), base_connect
+  6 -> 5 (mid/q3, K 19..27); veh_draw, draw_sat, capture_base scattered single K. Most windows are threshold or mod-64
+  counts, not the mod-32 first-reference window of alien_fauna, and none depends on the insertion position.
 - `analysis/schedscan.py <unit> <addr> [--src ALT.cpp] [--gap N] [--rows]` scheduling / scratch-register
   diagnosis (MATCHING_GUIDE 3.2, rules S1..S6). Merges differing runs into windows and classifies each with
   eax/ecx/edx abstracted: `REGS` (same instructions, other scratch names; `rot+k` when one eax->ecx->edx

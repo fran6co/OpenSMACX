@@ -1124,11 +1124,20 @@ void __cdecl sprite_draw_func(Sprite *sprite, GraphicWin *owner,
     sprite->draw(buffer, transparent, x, y, 1, 1);
 }
 
-// ORIGINAL: 0x00404B10 ?calculate_dimensions@Popup@@QAEHXZ 0x00404B10-0x00404EEF
+// ORIGINAL: 0x00404B10 ?calculate_dimensions@Popup@@QAEHXZ 0x00404B10-0x00404EEF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:popup-dimensions-background-owner", "Native primary tables6695C8/6698D4 slots90..96 and pinned original body", "historical seed:src/unrecovered/00404b10.cpp"], "reason": "Recover a complete typed Popup override of the native BasePop callback hierarchy, using actual shared Dialog/GraphicWin bases and source-owned global objects. Preserve original identity, spans and seed discoveries; no new matching or acceptance claim."}
 // symbol    ?calculate_dimensions@Popup@@UAEHXZ
 // TRIED: Ghidra's decompile reads `*(int*)(self+0x21d0)+8` / `+4` as plain pointer ARITHMETIC on the vbtable slot; the raw disasm (`mov edx,[eax+8]` after `mov eax,[esi+ 0x21d0]`) shows it is a SECOND dereference - vb8/vb4 are themselves loaded from that address, not offset by it. Fixed three sites (0x222c/0x21fc, the 0x2284/0x2210/ 0x2218/0x2214/0x2204 cluster, and 0x2268) that were silently wrong single-indirection before this. Compiles and diverges at #8 (an early `mov`-vs-`cmp` reorder in the `field_0xa14==&DAT_00733990 && DAT_009b7b1c==0x320` guard); not chased further given the function's size.
 int Popup::calculate_dimensions() {
+    // WORKAROUND(decl): local-counter tie (MATCHING_GUIDE 3.4), window 19..120+ (fe-exact for
+    // every K tested from 19 up, a threshold rather than a mod-32 window; top, 1/4 and 1/2
+    // positions alike). The sprite width product prints the image's
+    // `mov eax,[sprite+0x18]; mov ecx,[0x30e0]; imul eax,[0x3104]` only with K >= 19 dead
+    // defs (fe 10 -> 0); the original's extra locals are unknown.
+    int lc0 = 0, lc1 = 0, lc2 = 0, lc3 = 0, lc4 = 0, lc5 = 0, lc6 = 0, lc7 = 0, lc8 = 0, lc9 = 0,
+        lc10 = 0, lc11 = 0, lc12 = 0, lc13 = 0, lc14 = 0, lc15 = 0, lc16 = 0, lc17 = 0, lc18 = 0,
+        lc19 = 0, lc20 = 0, lc21 = 0, lc22 = 0, lc23 = 0, lc24 = 0, lc25 = 0, lc26 = 0, lc27 = 0,
+        lc28 = 0;
     if (caller_sprite_ != nullptr) {
         if (external_window_ == static_cast<Win *>(&DiplomacyPopup)
             && WinScreenWidth == 800) {
