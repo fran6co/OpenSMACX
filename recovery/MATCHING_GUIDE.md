@@ -7850,6 +7850,59 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
      there; never take a K without the sdeck key. When a function's only
      residue is L/M swaps at sites whose registers and slots agree, sweep K
      before respelling.
+  4. Mechanism pinned (r41-c round 56, `analysis/probes/mulorder/mech.py`,
+     `possweep.py`, `kline.py`, `early.py`): the counter is **each variable's own number in
+     first-definition order, compared against a fixed threshold**. It is not
+     the unit's front-end symbol counter, not the function's total local count
+     and not the function's size:
+     - tech_rate 0x005BE6B0: K dead defs at the top flip its last site at
+       K >= 24 and stay flipped to K = 300 (a step, no mod-32/64 wrap). K dead
+       defs at the top of the previous function (tech_advance), K prototypes
+       before the function, and a function before it holding K `$SG` literals
+       move nothing at any K = 0..69 (the canaries' counter is a different
+       one). game_data: the same three unit-level kinds also move nothing.
+     - The step is the same K = 24 whether the defs go before player_factor,
+       before level or just before `int diff_factor = range(...)`, and K = 30
+       inserted anywhere after that line does nothing: what crosses is
+       diff_factor's number, not a total. Declaring `int diff_factor = 0;` at
+       the top (numbered early) makes every later K inert; a declaration
+       without initializer (`int diff_factor;` at the top) does not. Splitting
+       the tail into a later `int f = diff_factor ...` moves the step to K = 22
+       (f is numbered 2 later).
+     - What counts: defined locals (`= 0`, `= param`, `= rand()`, block-scope
+       `{ int dd = p; }`); not: declared-only locals, self-assignment, `if (0)`
+       statements, `static` locals, `(void)sizeof(...)`, extra `return`s.
+     - A function's "windows" (alien_fauna 12..22, game_data 19..32, base_connect
+       19..27) are the superposition of several variables each crossing its own
+       step at a different K: one crossing helps, a later one hurts. A pad only
+       pushes the variables first defined after it, so a single position can
+       select a suffix of the variables; two positions (K1 at the top, K2
+       later) select nested suffixes. To pull ONE variable below the threshold,
+       number it early (`T v = 0;` at the top and `v = E;` in place; the dead
+       store folds) - `early.py` sweeps that per function-level
+       declaration; 2026-11-25 on 56 near-misses it found nothing.
+     - Per-site forms are per-variable: in tech_rate the variable holding the
+       multiply operand decides both the L/m form and the destination register
+       at once (low: `mov esi,[G]; imul esi,eax`, high: `imul eax,[G]; mov
+       ecx,eax`); the image's `mov ecx,[G]; imul ecx,eax` is neither, so its
+       last 3 rows are not this counter. Respelling the site (operand order,
+       split, `cost` numbered early, a named copy of G: 11 forms) changes
+       nothing on either side of the step.
+     - A call added anywhere in a call-free function (tech_rate) changes the
+       allocation independently of the counter; do not use calls as pads.
+     - A flip already at K = 1 (ReportIF::draw_sat's `sub ecx,[ebx]` site,
+       15 -> 13, the same at K = 1, 9, 25, 33) is the relative-order tie of
+       rule 2 (later-numbered first), not the step.
+     - Round-56 residues that are not this counter: game_data (best 35 at
+       K = 19..32 top; second pads of 4/9/14 at every line never beat it;
+       `IfaceScreenWidth != saved_width ||` in the screen-size test gives
+       31, the rest are register names in fread blocks and the StringList
+       `add` argument schedule), base_connect (K = 22 before `int path_length`
+       gives 5; the last site, the j-loop's `region_at(Bases[j].x,
+       Bases[j].y)` computing y*G first in edx, moves with no second pad and
+       no respelling of the test), ReportIF::draw_sat's `button->init(...,
+       rect_width(), rect_height())` argument schedule (raw edges, a RECT
+       pointer, named left/top: all worse).
 - **Runtime constant arithmetic is almost absent** (par-6 2026-11-19,
   `analysis/constfold.py`: every straight-line `op r,K2` whose register input
   is a known constant from `mov r,K`/`xor r,r`, both sides, all 5,600
