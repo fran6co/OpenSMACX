@@ -535,18 +535,19 @@ inline int ClassList<T>::seek_pos(int a1) {
         return 0;
     }
     current_ = head_;
+    int i;
     if (a1 < 0) {
         if (abs_fn(a1) > entry_count_) {
             return 0;
         }
-        int i = abs_fn(a1);
+        i = abs_fn(a1);
         while (i > 0) {
             --i;
             current_ = current_->previous;
         }
         a1 = entry_count_ + a1;
     } else {
-        int i = a1;
+        i = a1;
         while (i > 0) {
             --i;
             current_ = current_->next;

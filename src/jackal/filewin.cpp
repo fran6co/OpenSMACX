@@ -893,8 +893,8 @@ int __cdecl FileWin::init_class() {
         free_if_set(s_filewin_text_ptr);
         s_filewin_text_ptr = nullptr;
     }
-// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45822 0x00614D90
-// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45823 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971CC 0x006971D4 $SG45823 0x00614D90
+// RECOVERY_LITERAL: v1 0x006971D4 0x006971DB $SG45824 0x00614D90
     if (text_open("jackal", "FILEWIN") != 0) {
         return 6;
     }
