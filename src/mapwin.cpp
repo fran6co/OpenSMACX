@@ -7370,20 +7370,6 @@ void MapWin::calculate_dimensions() {
 // flags     frame;hidden;sp_ready;purged_ok
 // calls     0x0046FE70
 
-// WORKAROUND(inline): the last wrap of pixel_to_tile (0x463182) updates its
-// operand in place under the cached flat bit; wrap_map_x's ternary keeps a
-// separate result there and moves the whole corner computation.
-// Measured 2026-11-20: pixel_to_tile is 112 rows with this twin, 113 with
-// wrap_map_x or xrange; xrange respelled in this in-place form
-// loses xrange 0x0048BEE0, Path::continents, Path::sensors and value_of_base.
-static inline int wrap_map_x_in_place(int x) {
-    if (!(MapIsFlat & 1)) {
-        if (x < 0) x += MapLongitudeBounds;
-        else if (x >= MapLongitudeBounds) x -= MapLongitudeBounds;
-    }
-    return x;
-}
-
 int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                           int *out_tile_y) {
     if (x_pixel >= pixel_width() || y_pixel >= pixel_height()) {
@@ -7420,7 +7406,11 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // Pixel offsets of the diamond's left and right corners.
     const int offset = column - field_1DDA4_;
     const int left = field_1DDBC_ * wrap_map_x(offset - 1);
-    const int right = field_1DDBC_ * wrap_map_x_in_place(offset);
+    // Plain wrap_map_x: the image's third wrap (0x463182) has the same
+    // jne/jmp shape as the second, and the in-place twin added a jmp
+    // (jcc/jmp counts now equal the image's; the one control-flow hunk left
+    // is the first wrap's flat arm, `mov esi,eax; jmp`, a register choice).
+    const int right = field_1DDBC_ * wrap_map_x(offset);
     x_pixel -= left;
     const int span = right - left;
     int top;

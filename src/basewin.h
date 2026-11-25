@@ -716,12 +716,19 @@ inline int MapWin::tile_in_view(int x, int y, int margin) {
 // get_relative_alt_raw__6MapWinFiii, 96 bytes, called 4x by get_brighting)
 // reads one corner of the terrain cache record without filling it. Here for
 // the same reason as tile_in_view: they need map.h's MapLongitudeBounds.
+// get_alt_raw returns `char` and tests the cache first, as the Mac's
+// get_relative_alt_raw does: gen_terrain_poly 0x466B5B lays the null arm
+// (`xor eax,eax`) in place and sign-extends after the join (`movsx eax,al`
+// at 0x466B7D), which the off-map arm skips (0x466B40). An int return with
+// the cast inside merged both zero arms (two control-flow hunks).
 // WORKAROUND(type): the Windows reads sign-extend the altitude byte (movsx),
 // the Mac zero-extends it (lbzx): a plain `char` field in the original;
-// TerrainCacheEntry keeps unsigned char, so the cast stands in for it.
-inline int MapWin::get_alt_raw(int x, int y, int corner) {
-    return owned_ ? (signed char)owned_[(x >> 1) + y * (MapLongitudeBounds >> 1)].altitude[corner]
-                  : 0;
+// TerrainCacheEntry keeps unsigned char, so the char return converts it.
+inline char MapWin::get_alt_raw(int x, int y, int corner) {
+    if (owned_ == 0) {
+        return 0;
+    }
+    return owned_[(x >> 1) + y * (MapLongitudeBounds >> 1)].altitude[corner];
 }
 inline int MapWin::get_relative_alt_raw(int x, int y, int corner) {
     if (owned_ == 0) {

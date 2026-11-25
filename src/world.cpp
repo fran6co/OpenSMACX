@@ -2887,11 +2887,14 @@ void __cdecl world_rivers() {
                 int turn = (random(0, 2) + (river_dir - (step_parity & 1))) & 3;
                 int cand_count = 0;
                 int total_weight = 0;
-                int straight = river_dir ^ 2;
                 int best_contour = 9999;
                 int weight_base = 8;
                 for (int dir = 0; dir < 4; dir++) {
-                    if (dir == straight) {
+                    // The reverse direction is written at the test: VC6
+                    // hoists it as its own temporary (0x5C3A3E, edi with a
+                    // home at [ebp-0x58] and a loop-head reload); a named
+                    // local was reloaded into edx every iteration.
+                    if (dir == (river_dir ^ 2)) {
                         continue;
                     }
                     int t = RiverStepX[dir] + cur_x;
