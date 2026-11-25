@@ -151,6 +151,8 @@ extern int ConsoleNoMapOverrideLatch;
 // expansions after the no-vehicle return, that site's teardown expands
 // ~FlatButton where the image calls it (0x00406880); placement after the site
 // does not matter, the count does. The original's spend is not identified.
+// Round 40: after the header-inline batches two calls suffice (two to eight
+// measure the same; none or one leave the ~FlatButton expanded).
 static inline int crash_landing_budget_probe(int x) {
     if (x == 1) x = 2;
     return x;
@@ -192,7 +194,6 @@ void __cdecl crash_landing(int faction_id) {
     }
     crash_landing_budget_probe(3);
     crash_landing_budget_probe(4);
-    crash_landing_budget_probe(5);
 
     clear();
     const int fungus = (Players[ConsoleGlobal.faction_id_].rule_flags >> 7) & 1;
