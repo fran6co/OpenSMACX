@@ -186,7 +186,7 @@ int QuayleWin::on_key_click(int, int) {
 }
 
 
-// ORIGINAL: 0x004956D0 ?on_redraw@QuayleWin@@QAEXXZ 0x004956D0-0x0049649D;0x00658D10-0x00658D4F
+// ORIGINAL: 0x004956D0 ?on_redraw@QuayleWin@@QAEXXZ 0x004956D0-0x0049649D;0x00658D10-0x00658D4F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004956D0; retained seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004956d0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
 // TRIED: local StringStruct/Buffer objects reproduce the ctor/dtor calls but MSVC did not regenerate the original's SEH/EH unwind frame (push -1; push handler; fs:[0] chain) from source-level RAII alone here; body is a faithful, compiling transcription (MISMATCH #0, prologue only) - see call order, field offsets and vtable-adjustor reads below for the parts that are semantically verified against raw disassembly.
 // symbol    ?on_redraw@QuayleWin@@UAEXXZ
@@ -238,7 +238,10 @@ void QuayleWin::on_redraw() {
     restore_clip();
     StringTemp[0] = 0;
     strcat(StringTemp, "artbox");
-    _itoa(field_2144_, number, 10);
+    // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
+    // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
+    const int artbox = field_2144_;
+    _itoa(artbox, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, ".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
@@ -248,9 +251,7 @@ void QuayleWin::on_redraw() {
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x15B,
                         window_rect_.top + 0x1F6, 0x187, 0x26);
       StringTemp[0] = 0;
-      GenderDefault = Players[faction].is_leader_female;
-      PluralityDefault = 0;
-      strcat(StringTemp, Players[faction].title_leader);
+      strcat(StringTemp, get_title(faction));
       space();
       strcat(StringTemp, get_name(faction));
       set_font(ReportIfGlobal.field_1E1AC_, 0, 0, 0);

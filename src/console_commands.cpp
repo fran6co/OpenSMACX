@@ -3471,8 +3471,6 @@ static inline int editor_who_inline(int default_faction, int first_faction) {
     return selected;
 }
 
-static inline int editor_who_raw_inline(int default_faction, int first_faction);
-
 /*
 Purpose: Unknown; the legacy implementation is a constant return that returns.
 // ORIGINAL: 0x004D9DC0 ?on_left_click@DipEdit@@QAEXHH@Z 0x004D9DC0-0x004D9DC3 BYTE_EXACT
@@ -5089,7 +5087,7 @@ void Console::editor_kill_veh(int veh_id) {
 // image's register choices (sites 2-4 still reuse eax where the image does not).
 static inline int veh_cursor_x() { return ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]; }
 static inline int veh_cursor_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
-// ORIGINAL: 0x004DED00 ?editor_veh@Console@@QAEXXZ 0x004DED00-0x004DF4E5;0x0065BD30-0x0065BE73
+// ORIGINAL: 0x004DED00 ?editor_veh@Console@@QAEXXZ 0x004DED00-0x004DF4E5;0x0065BD30-0x0065BE73 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ded00.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: real RAII locals (Popup for the outer/who dialogs, plus individually-declared Scroll/FlatButton/BasePop/Spot/ Dialogs/Dialog/StringStruct/Sprite/Heap locals for the tile-edit-window cleanup block) so VC6 emits the SEH prologue/epilogue and destructor cascade itself, with item()/veh_avail/veh_init/bit_set/synch_bit/draw_tile argument order verified against raw disasm; compiles, MISMATCH #2 (this function has ~15 embedded local aggregates sharing/reusing stack ranges across mutually exclusive branches - true byte-exactness needs the exact source-level object layout, not attempted further here).
 void Console::editor_veh() {
@@ -5121,8 +5119,8 @@ again:
             goto again;
         case 2:
         {
-            // WORKAROUND(inline): the image's editor_who copy calls start 0x0043EF70 out of line.
-            const int chosen = editor_who_raw_inline(ScenarioVehicleFaction, 0);
+            // The image's editor_who copy calls start 0x0043EF70 out of line.
+            const int chosen = editor_who_inline(ScenarioVehicleFaction, 0);
             if (chosen >= 0) ScenarioVehicleFaction = chosen;
             goto again;
         }
@@ -5132,7 +5130,7 @@ again:
             popup.init(0, 0);
             for (int morale = 0; morale <= MORALE_ELITE; ++morale) {
                 ::clear();
-                strcat(StringTemp, StringTable.get(Morale[morale].name));
+                strcat(StringTemp, table_text(Morale[morale].name));
                 popup.item(StringTemp, morale);
                 if (morale == ScenarioVehicleMorale) popup.set_value(morale);
             }
@@ -6758,29 +6756,4 @@ Purpose: Step the receiver back to the subobject ??_GDipEdit@@UAEPAXI@Z
 Return Value: the forwarded call's
 Status: Complete
 */
-
-// WORKAROUND(inline): editor_veh's expansion of editor_who anchors its Players
-// walk at noun_gender and stores GenderDefault first (0x004DEEEC..0x004DEF02).
-// The parse_set spelling (which editor_diplomacy needs for its exact budget)
-// anchors at is_noun_plural and stores PluralityDefault first; only these raw
-// stores, written plurality-first, reproduce the image here. Defined at the
-// end of the unit: defined beside editor_who_inline it flips the
-// corner_the_market canary.
-static inline int editor_who_raw_inline(int default_faction, int first_faction) {
-    Popup popup;
-    PopupModalState = 6;
-    void (Popup::*const start5)(char *, const char *, int, char *, int) = &Popup::start;
-    (popup.*start5)(PopupStartCaption, ConsoleStrEditorWhoListTitle, -1, 0, 0x40);
-    for (int faction = first_faction; faction < MaxPlayerNum; ++faction) {
-        PluralityDefault = Players[faction].is_noun_plural;
-        GenderDefault = Players[faction].noun_gender;
-        popup.dialogs().item(Players[faction].noun_faction, faction);
-    }
-    if (default_faction >= 0) {
-        popup.set_value(default_faction);
-    }
-    const int selected = popup.exec(0, 0);
-    PopupModalState = 0;
-    return selected;
-}
 
