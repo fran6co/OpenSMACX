@@ -1684,6 +1684,30 @@ Losers: memory home, cached pieces, write-back
    registers (rules 7-9: a parameter or loop index held in ebx/edi on one side
    and in memory on the other, 270-870 rows); the skip blocks there follow the
    winner sets and are not separately movable.
+8b. **A loop-invariant written inline is a compiler temporary; a named local
+   is its own web** (high on world_rivers; round 53, `analysis/invscan.py`).
+   An expression of unmodified locals/parameters written inside a loop
+   (`if (dir == (river_dir ^ 2))`) is hoisted by VC6 into an unnamed
+   temporary: it competes for a callee-saved register as a whole-loop
+   candidate (rule 7), gets a frame home when it loses part of its range, and
+   is reloaded at the loop head, with the loop entry jumping over that reload.
+   The same value named before the loop (`int straight = river_dir ^ 2;`) is
+   a variable web with its own reference count: in world_rivers 0x005C3A3E
+   it lost the register and was reloaded into edx at every use. Inline at the
+   test gave the image's edi with a home at [ebp-0x58] and the loop-head
+   reload: jcc/jmp/call/ret counts equal, 0 control-flow hunks (187 -> 161
+   rows). The reverse holds too (a named local where ours writes the
+   expression), so try both spellings when the image has a hoisted temporary
+   (register + home + loop-head reload, or a jump over a reload at loop
+   entry) that ours lacks, or the image recomputes per iteration what ours
+   holds. Memory reads (fields, globals) are not hoisted across calls or
+   stores, so the rule is for arithmetic of locals, parameters and constants.
+   Tree screen 2026-11-25 over 40 non-exact functions with sites (163
+   variants: 10 inline, 153 name): world_rivers is the only real hit; the 17
+   other wins were frame-slot or register noise, or contradicted the image
+   (battle_fight `dir ^ 4`, air_power and consider_designs `1 << faction_id`:
+   the image recomputes per iteration; draw_nutrients `cell_width`,
+   draw_expenses `span`: the image stores the named value).
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
@@ -8186,6 +8210,13 @@ Registers and scratch choice
 - A named per-iteration index `int k = i + C; A[k].f` gives a byte-offset IV
   off the table (`cmp reg,(N+C)*stride; jl`); `A[i + C].f` at each use gives a
   pointer IV tested against the table address (read_rules 0x00587466).
+- A loop-invariant of locals/parameters written inline inside the loop is a
+  hoisted compiler temporary (callee-saved register, frame home, loop-head
+  reload jumped over at entry); a named local before the loop is a variable
+  web reloaded at its uses. world_rivers 0x005C3A3E: `int straight =
+  river_dir ^ 2;` -> `dir == (river_dir ^ 2)` fixed the layout (rule 8b,
+  2.7). Screen: `analysis/invscan.py`; check the image's per-iteration code
+  before taking a hit (most row gains are noise).
 - x87: `fstp st(N)` followed by pops before a libm call means the argument
   was rounded through a `float` local (`float sq = …; sqrt(sq)`); only
   `fstp st(0)` pops and a direct `fstp qword [esp]` mean it was not

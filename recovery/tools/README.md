@@ -196,6 +196,14 @@ an explicit `--pfx` is only needed to pick another lane.
   xor; sub` against `test; jge; neg`, `cmp; jcc; mov` min/max and lone `neg`. 6 s tree-wide on 5 lanes; most rows
   are scheduling or register noise, read each with `fe.py --all` before editing. 2026-11-20: 8 fixes (order_veh,
   base_terraform x2, air_power, draw_supported, enemy_move, right_menu, draw_nutrients).
+- `analysis/invscan.py [unit:addr ..] [--from FEALL.json] [--skip u1,u2] [--json F] [--list] [--write unit:addr:KEY]`
+  loop-invariant spelling screen (MATCHING_GUIDE 2.7 rule 8b): `inline` writes a local assigned once from an
+  invariant expression (int locals/parameters the range never modifies, ALL_CAPS constants; no calls, fields or
+  globals) before a loop that reads it at each use; `name` hoists an invariant arithmetic chain inside a loop into
+  `int inv_N` before the innermost and the outermost loop it is invariant in. Each site alone, ranked by the sdeck
+  key with fnsweep.better (`WIN`). It rediscovers world_rivers (`inline:straight`, counts 1 -> 0, hunks 1 -> 0).
+  2026-11-25 tree pass (`--from` feall --all, 40 functions with sites, 163 variants, about 12 min on 5 lanes): no
+  other real hit; read the image's per-iteration code before taking a WIN.
 - `analysis/widthscan.py [unit ..] [--json F] [--min N]` byte/word-register arithmetic on one side against the same
   mnemonic on a full register on the other, inside fe's differing blocks (MATCHING_GUIDE 3.4 "Narrow locals").
   40 s tree-wide; most rows are register-allocation noise, the clean ones are a bool/uint8_t local the image keeps
