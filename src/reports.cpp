@@ -3196,17 +3196,9 @@ void ReportWin::draw_energy() {
         Buffer::write_cent_l(StringTemp, &list_head);
         ++list_head.top;
         ++list_head.bottom;
-        // WORKAROUND(decl): has_fac's zero queue count is a plain local. With
-        // the literal, the pair of scratch slots used by the nine column
-        // blocks (0x49C0E9..0x49CA1E) comes out as other frame offsets than
-        // the image's [ebp-8]/[ebp-0xc]; with the local they agree (36 slot
-        // rows). A dead local is neutral and this is the only one of the
-        // function's eight literal inline arguments that does it
-        // (MATCHING_GUIDE 3.2, cost_factor).
-        int queue_count = 0;
         for (facility = 0; facility < 0x41; ++facility) {
             if (Bases[base_id].faction_id_current == ReportIfGlobal.report_faction_id_
-                && has_fac(facility, base_id, queue_count)) {
+                && has_fac(facility, base_id, 0)) {
                 StringTemp[0] = 0;
                 say_facility(StringTemp, facility, 0);
                 strcat(StringTemp, "|");
@@ -3214,7 +3206,16 @@ void ReportWin::draw_energy() {
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
-                    const int odd = maint & 1;
+                    // WORKAROUND(volatile): the image computes `maint & 1`
+                    // into its own home ([ebp-4], 0x49CECA/0x49D235) and
+                    // keeps maint in edi. A plain local is rematerialised
+                    // at the test as a byte read of maint (`mov al,[maint];
+                    // test al,1`), and that byte use keeps maint out of
+                    // esi/edi (MATCHING_GUIDE 2.7 rule 4j): maint goes to
+                    // memory and the loop index takes edi. const/non-const,
+                    // function scope, BOOL, `!= 0` and `maint /= 2` forms
+                    // all fold the same way.
+                    volatile int odd = maint & 1;
                     say_num(maint / 2);
                     if (odd) {
                         strcat(StringTemp, ".5");
@@ -3268,7 +3269,8 @@ void ReportWin::draw_energy() {
                 const int maint = fac_maint(facility, ReportIfGlobal.report_faction_id_);
                 if (has_project(SP_SELF_AWARE_COLONY, ReportIfGlobal.report_faction_id_)) {
                     total += maint;
-                    const int odd = maint & 1;
+                    // WORKAROUND(volatile): as in the base-mode loop above.
+                    volatile int odd = maint & 1;
                     say_num(maint / 2);
                     if (odd) {
                         strcat(StringTemp, ".5");
@@ -6040,9 +6042,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63410 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63425 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63436 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63409 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63424 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63435 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6294,27 +6296,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63551 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63552 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63553 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63562 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63563 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63566 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63575 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63607 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63608 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63609 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63612 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63613 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63614 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63617 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63618 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63619 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63622 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63623 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63624 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63550 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63551 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63561 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63562 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63565 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63574 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63575 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63578 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63606 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63607 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63608 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63611 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63612 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63613 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63616 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63617 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63618 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63621 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63622 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63623 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

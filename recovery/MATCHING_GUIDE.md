@@ -10010,6 +10010,61 @@ Counters and tie arms (par-5 2026-11-20, councwin)
   "Host orientation" below); four differ in copy count (facility_avail,
   Buffer::copy: its arms' inline free_data tails, air_power,
   propose_pact).
+- **Return copy orientation: an `if (c) return K;` exit only merges
+  FORWARD, into the last fall-through copy of `return K` in source order;
+  a switch case's `return K` merges into the last copy in either
+  direction** (measured, `analysis/probes/rethost/orient_deck.py`,
+  2026-11-25 r51-d). Copies are the `return K` blocks entered by
+  fall-through (F). Rules, each from the deck:
+  1. Conditional `if (c) return K;` exits all jump into the LAST F copy in
+     source (`base`, and unchanged by an `||` condition on the arm
+     (`orif`), the arm as an else (`els1`), a goto to a label block
+     (`gotoff`) or a bare `if (A || B) return 0;` (`orret`): the `||`
+     toggle of "Host orientation" below does not apply to value returns).
+  2. A conditional exit with no later F copy keeps its own copy, even when
+     identical F copies precede it (`c9`: `if (z == 2) return 0; return
+     r1(c);` gives a fourth copy; `c10` with a later `return 0` merges).
+  3. A switch case's `return K` goes to the last F copy anywhere: backward
+     to the nearer of two earlier copies (`c7`: u2, not u1), forward when
+     one follows (`c8`, `c1` = can_arty's TRIAD_AIR case into the outer
+     `return false`, laid FIRST but written last).
+  4. The host is the copy fused with the epilogue: its value set is
+     scheduled into the pops (`pop edi; pop esi; xor eax,eax; pop ebx`).
+     A private copy keeps the value first (`xor eax,eax; pop edi; ...`).
+     A path that jumps into the host after layout gets a duplicate of the
+     fused block, so it is interleaved too (`ifr`: the final path's copy).
+     Reading the image: an interleaved copy on an unconditional path that
+     no branch enters means the path went to the host (a goto, break or
+     fall into a join) and was tail-duplicated; a `xor`-first copy means
+     its own `return K`.
+  5. A label on an early copy (`fail: return 0;` inside the free path)
+     does not keep the host there: the last claiming `goto` relocates the
+     label (label placement rule above), and a later F `return 0` absorbs
+     it (`lbl`).
+  Applied to sub_5cae80 0x005CAE80 (open, 6 rows): the image hosts the
+  free path's copy and its post-`_endthread` copy is interleaved, so in
+  the original the free path's `return 0` was the last F copy in
+  source and the final path jumped into it (rules 1 and 4). Only `ifr`
+  (free path written after the whole rest, `if (init == 0) { rest }
+  free(runtime); return 0;`) reproduces that routing; it lays the free
+  path last (23 rows), and the image lays it inline after the
+  `initialize_stream` test. Twenty-five real-source spellings measure
+  the same 6 rows: nested single return, `for (;;)`/`do {} while (0)` with
+  `break`, gotos to an end label or to a label on the free path (with
+  claiming and non-claiming last sites), the free path in a then-arm
+  falling to a post-if `return 0`, the sync tail as an inline (void, int
+  or pointer), a `result` local, and `||` exits at four sites. What lays a
+  block that is written last at the front is still open. facility_avail
+  (8 rows) is the mirror case: ours merges `if (!facility_id) return
+  false;` forward into the Skunkworks copy, and the image keeps it private
+  (four spellings of the two tests are the same; `||` of both is 125). The
+  probe does not merge these exits (`d11`), so the merge depends on the
+  whole function, like goody_box above. Buffer::copy's arms 2-3 `jmp`
+  BACKWARD into arm 1's `free_data; return 3` in ours. Rule 2 forbids that
+  for an if-return, so the arms' merged tail is the inline's (a
+  jumper-into-jumper merge, "What stops a jumper-into-jumper
+  cross-jump"), not a return merge; why the image's arms do not merge is
+  open.
 - **The loop counter VC6 keeps is the variable the body's tests read.**
   load_vehicles 0x00454270 loops `chassis` 0..18 with `row = chassis - 9`;
   the image counts `row` (edx from -9, skip test `lea eax,[edx+9]; cmp
