@@ -438,10 +438,11 @@ static_assert(offsetof(NetDaemon, file_index_records_) == 0x1BE0, "flat channel 
 // relocated, and `->` becomes `.`.
 extern NetDaemon NetDaemonNet;  // 0x0093CD90
 
-// The network hang-up block, an inline owner shared by save_game,
-// end_of_game and Console::quit_game (three units). In save_game it is what
-// gives the image's call multiset (fe 2026-11-19: written out, or with the
-// test outside the inline, ~ListBox and FlatButton::close teardowns move).
+// The network hang-up block, an inline owner shared by end_of_game and
+// Console::quit_game. save_game writes it out (2026-11-25 r44-a): as this
+// owner its reset is a depth-2 site at its /Ob2 threshold, so no spend can
+// take the closing teardown's surplus; written out with a charge before it,
+// every teardown matches the image.
 // setup_player, net_control_turn and Console::retire_game run the same three
 // statements in another shape (an extra statement inside the test, or no
 // test at all: the image has none in net_control_turn), so they write it out.

@@ -6122,7 +6122,9 @@ void __cdecl battle_routine(int base_id) {
 // ~Dialogs called ~RadioButton where the image expands it to close(). The
 // charge (not the count) is the lever: 40 or fewer one-line ifs change
 // nothing, 55-90 give all four teardowns the image's split (fe 61 -> 3 rows),
-// 120 expand too little again.
+// 120 expand too little again. 64 (2026-11-25 r44-a), not 70: propose_attack
+// is a front-end counter tie (161 rows at 58, 62, 64-66; 167 at 60, 63,
+// 68-78); 64 restores its round-41 161 rows.
 static inline int proposal_menu_closing_spend(int x)
 {
     if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10; if (x == 4) x = 13;
@@ -6137,8 +6139,7 @@ static inline int proposal_menu_closing_spend(int x)
     if (x == 45) x = 136; if (x == 46) x = 139; if (x == 47) x = 142; if (x == 48) x = 145; if (x == 49) x = 148;
     if (x == 50) x = 151; if (x == 51) x = 154; if (x == 52) x = 157; if (x == 53) x = 160; if (x == 54) x = 163;
     if (x == 55) x = 166; if (x == 56) x = 169; if (x == 57) x = 172; if (x == 58) x = 175; if (x == 59) x = 178;
-    if (x == 60) x = 181; if (x == 61) x = 184; if (x == 62) x = 187; if (x == 63) x = 190; if (x == 64) x = 193;
-    if (x == 65) x = 196; if (x == 66) x = 199; if (x == 67) x = 202; if (x == 68) x = 205; if (x == 69) x = 208;
+    if (x == 60) x = 181; if (x == 61) x = 184; if (x == 62) x = 187; if (x == 63) x = 190;
     return x;
 }
 int __cdecl proposal_menu(int faction_id, int faction_id_with) {
@@ -7598,11 +7599,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65372 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65374 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65403 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65408 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65412 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65366 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65368 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65397 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65402 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65406 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

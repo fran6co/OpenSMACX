@@ -1950,10 +1950,20 @@ void __cdecl yearmotize(char *text) {
 // RECOVERY_OBJECT: v1 0x00945D80 ?SaveNameDefaultStorageGlobal@@3USaveNameDefaultStorage@@A
 SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
 
-// load_game's header-context stand-ins. The image expands each of these in
-// load_game (0x005AAAB0); their real header spellings are not recovered yet.
-
-static int load_map_budget_probe(int x);
+// WORKAROUND(inline): save_game's dead /Ob2 spend before the ironman block
+// (2026-11-25 r44-a; replaces load_map_budget_probe(0) there). With the
+// network hang-up written out, NetDaemon::reset is a depth-1 site decided
+// greedily (no division by later sites), so a charge before it can take the
+// closing teardown's surplus without refusing reset: 12-13 one-line ifs give
+// every teardown the image's split (11: one ~FlatButton deep too many, 14:
+// reset refused). The original's real spend here is not identified.
+static inline int save_game_spend(int x)
+{
+    if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10;
+    if (x == 4) x = 13; if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22;
+    if (x == 8) x = 25; if (x == 9) x = 28; if (x == 10) x = 31; if (x == 11) x = 34;
+    return x;
+}
 
 /*
 // ORIGINAL: 0x005A9EB0 ?save_game@@YAHH@Z 0x005A9EB0-0x005AAAA9;0x00661B40-0x00661E84 FILE
@@ -2104,17 +2114,17 @@ int __cdecl save_game(int mode) {
         ExitTurnLoop = 1;
         return 1;
     }
-    // WORKAROUND(inline): load_map's dead budget probe. One zero-code
-    // expansion here gives the image's first three return teardowns (17, 17
-    // and 16 EH states); the final one stays one state deeper than the
-    // image's 15 at every probe count and placement tried.
-    load_map_budget_probe(0);
+    save_game_spend(7);  // WORKAROUND(inline): see save_game_spend
 
     if (mode == 0 && (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0) {
         auto_save();
         ExitTurnLoop = 1;
 
-        net_hang_up_if_net();
+        if (IsMultiplayerNet != 0) {
+            NetDaemonNet.hang_up();
+            NetDaemonNet.reset();
+            IsMultiplayerNet = 0;
+        }
 
         X_pop("IRONMAN", 0);
         do_all_draws();
