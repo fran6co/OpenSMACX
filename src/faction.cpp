@@ -6114,12 +6114,33 @@ void __cdecl battle_routine(int base_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned54DCF0-54F412 body and65FAE9-65FD5F generated cleanup; native modal keys and selection CFG", "Native54E25F proposalFA34;54EE5D counterofferFAB0;54E419 loopindex8=>other.agenda0;54E9A8/54EFB9 ListBox selection callback54B140", "Fresh COFF Base.visibility0A,facilities8C; Player59C;PlayerData20CC; existing Popup/Dialogs/PlanWin owners", "historical seed:src/unrecovered/0054dcf0.cpp"], "reason": "Recover the complete staged faction proposal and counteroffer menus with a real lexical Popup, typed faction/base/project filters, shared original proposal and counteroffer selectors, PlanWin base previews and ListBox selection notifications. Preserve original loop-index reuse through the declared agenda word rather than an out-of-bounds treaty array view. Preserve both original body and generated cleanup spans and seed findings; compiling coverage is not byte-exact or game acceptance."}
 // symbol    ?proposal_menu@@YAHHH@Z
 // TRIED: byte-exact prologue global-write order (a64cc load/cmp interleaved between fa30/fa7c/f7cc/fab0/fa34/fa5c in the original, sequential here); the six-panel Popup/Dialogs dispatch, item()/exec() gating and faction-loop strides are transcribed from raw disasm + the (uncorrupted for this function) Ghidra hypothesis cross-checked against it - diverges first at #11, in the prologue.
-// WORKAROUND(inline): a free inline site standing in for an unidentified
-// inline site after proposal_menu's closing ~Popup teardown (MATCHING_GUIDE
-// 2.8 rule 8: it counts in later_j of the closing teardown, which otherwise
-// gets the whole rest of the budget). With it the closing teardown calls
-// remove_all at all four StringList sites as the image does.
-static inline void proposal_menu_tail_site(void) {}
+// WORKAROUND(inline): charged dead spend standing in for an unidentified
+// inline expansion between proposal_menu's last early return and its closing
+// ~Popup teardown (2026-11-25 r42-a; replaces round 41's free site after the
+// final return). Without it the closing teardown gets the whole rest of the
+// budget and expands too deep; the free late site halved it, so the closing
+// ~Dialogs called ~RadioButton where the image expands it to close(). The
+// charge (not the count) is the lever: 40 or fewer one-line ifs change
+// nothing, 55-90 give all four teardowns the image's split (fe 61 -> 3 rows),
+// 120 expand too little again.
+static inline int proposal_menu_closing_spend(int x)
+{
+    if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10; if (x == 4) x = 13;
+    if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22; if (x == 8) x = 25; if (x == 9) x = 28;
+    if (x == 10) x = 31; if (x == 11) x = 34; if (x == 12) x = 37; if (x == 13) x = 40; if (x == 14) x = 43;
+    if (x == 15) x = 46; if (x == 16) x = 49; if (x == 17) x = 52; if (x == 18) x = 55; if (x == 19) x = 58;
+    if (x == 20) x = 61; if (x == 21) x = 64; if (x == 22) x = 67; if (x == 23) x = 70; if (x == 24) x = 73;
+    if (x == 25) x = 76; if (x == 26) x = 79; if (x == 27) x = 82; if (x == 28) x = 85; if (x == 29) x = 88;
+    if (x == 30) x = 91; if (x == 31) x = 94; if (x == 32) x = 97; if (x == 33) x = 100; if (x == 34) x = 103;
+    if (x == 35) x = 106; if (x == 36) x = 109; if (x == 37) x = 112; if (x == 38) x = 115; if (x == 39) x = 118;
+    if (x == 40) x = 121; if (x == 41) x = 124; if (x == 42) x = 127; if (x == 43) x = 130; if (x == 44) x = 133;
+    if (x == 45) x = 136; if (x == 46) x = 139; if (x == 47) x = 142; if (x == 48) x = 145; if (x == 49) x = 148;
+    if (x == 50) x = 151; if (x == 51) x = 154; if (x == 52) x = 157; if (x == 53) x = 160; if (x == 54) x = 163;
+    if (x == 55) x = 166; if (x == 56) x = 169; if (x == 57) x = 172; if (x == 58) x = 175; if (x == 59) x = 178;
+    if (x == 60) x = 181; if (x == 61) x = 184; if (x == 62) x = 187; if (x == 63) x = 190; if (x == 64) x = 193;
+    if (x == 65) x = 196; if (x == 66) x = 199; if (x == 67) x = 202; if (x == 68) x = 205; if (x == 69) x = 208;
+    return x;
+}
 int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     int contact_count = 0;
     int commlink_count = 0;
@@ -6448,8 +6469,8 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     if (!DiplomacyProposalMode) {
         DiploScratchFA34 = 0;
     }
+    proposal_menu_closing_spend(7);  // WORKAROUND(inline): see proposal_menu_closing_spend
     return DiploScratchFA34;
-    proposal_menu_tail_site();  // WORKAROUND(inline): see proposal_menu_tail_site
 }
 
 // ORIGINAL: 0x00545E80 ?propose_attack@@YAHHH@Z 0x00545E80-0x00547C08;0x0065F1B4-0x0065F4C4
@@ -7577,11 +7598,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65302 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65304 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65333 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65338 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65342 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65372 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65374 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65403 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65408 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65412 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
