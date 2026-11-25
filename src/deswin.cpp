@@ -3710,6 +3710,10 @@ inline const char *__cdecl select_special_colon_text() { return ": "; }
 inline const char *__cdecl select_special_open_paren_text() { return "("; }
 inline const char *__cdecl select_special_close_paren_text() { return ")"; }
 
+// WORKAROUND(inline): dead /Ob2 budget probe for select_special (folds away;
+// see the five-argument Popup::start site).
+static inline int select_special_budget_probe(int x) { if (x == 0) x = 1; if (x == 2) x = 3; return x; }
+
 /*
 Purpose: The unit-special ability picker both select_special_N thunks tail
          into: gate the popup on the faction's tech state and chassis kind,
@@ -3718,7 +3722,7 @@ Purpose: The unit-special ability picker both select_special_N thunks tail
          store the pick into the prototype's two ability slots, rebuild the
          ability flag word, and repaint the panels.
 
-// ORIGINAL: 0x0043AC70 ?select_special@DesignWin@@QAEXH@Z 0x0043AC70-0x0043BDE9;0x00654410-0x006546C5
+// ORIGINAL: 0x0043AC70 ?select_special@DesignWin@@QAEXH@Z 0x0043AC70-0x0043BDE9;0x00654410-0x006546C5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:prolog 0x43AC7B registers handler 0x6546BB; handler selects FuncInfo 0x674980 and unwind map 0x6749A0 with 64 action rows.", "pinned:HIGHLOW-backed action pointers and complete action/handler decoding establish the cold region 0x654410..0x6546C5; its former six-byte prefix omitted the first tail jump and later cleanup paths."], "reason": "The original method owns its complete borrowed-frame exception-cleanup region; these actions are generated lifetime code, not independent callable C++ functions. Exact generated correspondence remains an obligation."}
 // size      5166 bytes
 // prototype void (__thiscall ?select_special@DesignWin@@QAEXH@Z)(DesignWin* this, int)
@@ -3784,7 +3788,17 @@ void DesignWin::select_special(int which) {
     // expands it. A member pointer or an inline owner keeps it out of line
     // but frees room that moves later teardowns (EH distance 1-2), so the
     // original also spent that room elsewhere (MATCHING_GUIDE 2.8).
-    popup.start(PopupStartCaption, "UNITSPECIAL", -1, nullptr, 0x200042);
+    // WORKAROUND(inline): three dead two-test budget probes spend that room
+    // (round 41 grid, tests x calls x place: three two-test probes just before
+    // or just after this call are exact; three-test pairs, four-test or
+    // larger probes and every probe without the member pointer are not).
+    select_special_budget_probe(1003);  // WORKAROUND(inline)
+    select_special_budget_probe(1004);  // WORKAROUND(inline)
+    select_special_budget_probe(1005);  // WORKAROUND(inline)
+    // WORKAROUND(noinline): the member pointer keeps this one site out of line
+    // (the original's reason for the call is unknown).
+    void (Popup::*start5)(char *, const char *, int, char *, int) = &Popup::start;
+    (popup.*start5)(PopupStartCaption, "UNITSPECIAL", -1, nullptr, 0x200042);
 
     StringTemp[0] = 0;
     say_label(0x88);
@@ -4001,7 +4015,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62392 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62404 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

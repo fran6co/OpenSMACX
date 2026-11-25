@@ -323,7 +323,7 @@ draw:
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00424720 ?set_vote@CouncWin@@QAEXHH@Z 0x00424720-0x0042486C FILE
+// ORIGINAL: 0x00424720 ?set_vote@CouncWin@@QAEXHH@Z 0x00424720-0x0042486C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00424720.cpp", "image:terranx_original.exe:0x00424720", "Council interface/window declarations identify embedded fonts/buttons, voting arrays and existing MainInterface/Console owners; original instructions determine call and state order."], "reason": "Recover the original in its genuine UI owner using typed members, real globals and declared operations. Retain seed spans and evidence; no current matching or runtime claim."}
 void CouncWin::set_vote(int faction_id, int vote) {
     if (field_A24_ != 0) {
@@ -332,10 +332,10 @@ void CouncWin::set_vote(int faction_id, int vote) {
 
     leader_label_kind_[faction_id] = static_cast<uint32_t>(vote);
 
-    GameDataLockMaskBytes status = GameDataStateStorage.fields_.lock_masks_;
     int calculate_computer_votes = 1;
     for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-        if ((status.human_mask_ & (1 << faction)) != 0 &&
+        if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
+             (1 << faction)) != 0 &&
             leader_label_kind_[faction] != 0) {
             calculate_computer_votes = 0;
         }
@@ -346,12 +346,12 @@ void CouncWin::set_vote(int faction_id, int vote) {
         do {
             for (int faction = 0; faction < MaxPlayerNum; ++faction) {
                 const uint32_t bit = 1u << faction;
-                if ((status.alive_mask_ & bit) != 0 &&
-                    (status.human_mask_ & bit) == 0) {
+                // The Mac reads both status bytes directly (no copy).
+                if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & bit) != 0 &&
+                    (GameDataStateStorage.fields_.lock_masks_.human_mask_ & bit) == 0) {
                     leader_label_kind_[faction] = static_cast<uint32_t>(
                         council_get_vote(faction, static_cast<int>(field_A1C_),
                                          static_cast<int>(field_A20_)));
-                    status = GameDataStateStorage.fields_.lock_masks_;
                 }
             }
             --rounds;
@@ -1201,7 +1201,7 @@ void CouncWin::on_button_clicked(int button_id) {
                 if (!council_humans_present(field_A44_)) {
                     // The image pushes this case's own "VOTING" copy at
                     // 0x0068318C (0x004248F9); case 4 has a second one.
-                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG57339 0x00424870
+                    // RECOVERY_LITERAL: v1 0x0068318C 0x00683193 $SG57338 0x00424870
                     NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
                 } else {
                     message_data(0x2601, 0, ConsoleGlobal.faction_id_, -button_id, 0, 0);
@@ -1221,19 +1221,19 @@ void CouncWin::on_button_clicked(int button_id) {
         if (field_A24_ == 0) {
             if (IsMultiplayerNet && !council_humans_present(field_A44_)) {
                 // Case 4's unpooled "VOTING" copy, pushed at 0x0042498C.
-                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG57347 0x00424870
+                // RECOVERY_LITERAL: v1 0x00683194 0x0068319B $SG57346 0x00424870
                 NetMsgPrimary.pop("VOTING", 0x1388, 1, nullptr);
             } else {
                 // The image pushes "GOVVOTE" at 0x0068319C (0x004249A9).
-                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG57349 0x00424870
+                // RECOVERY_LITERAL: v1 0x0068319C 0x006831A4 $SG57348 0x00424870
                 popup.start(PopupStartCaption, "GOVVOTE", -1, nullptr, 0x200040, nullptr);
                 int picture_size[2];  // stand-in: one array keeps the image's frame slots
                 // The two "council_sm.pcx" uses are separate unpooled copies:
                 // 0x006831A4 (pushed at 0x004249C6) and 0x006831B4 (0x004249DF).
-                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG57352 0x00424870
+                // RECOVERY_LITERAL: v1 0x006831A4 0x006831B3 $SG57351 0x00424870
                 if (Buffer::get_pcx_dimensions("council_sm.pcx", &picture_size[1],
                                                &picture_size[0]) == 0
-                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG57353 0x00424870
+                    // RECOVERY_LITERAL: v1 0x006831B4 0x006831C3 $SG57352 0x00424870
                     && popup.owned_picture().init("council_sm.pcx",
                                                   picture_size[1], picture_size[0]) == 0) {
                     popup.select_owned_picture();
