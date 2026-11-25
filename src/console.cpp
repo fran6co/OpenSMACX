@@ -5820,21 +5820,24 @@ int Console::on_key_click(int a1, int a2) {
             report_log.reset();
             report_log.set_state(TRUE);
             report_log.say("BASE CHECKSUMS", 0, 0, 0, 0);
+            // The image keeps each running checksum in eax (`and eax,0xff;
+            // push eax`, an int local, no byte slot) and strength-reduces
+            // Bases[base_id] / Vehs[veh_id] to the pointer of the direct
+            // field reads (no reference local; the Mac re-derives them too).
             for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
-                Base &base = Bases[base_id];
-                uint8_t value = checksum(reinterpret_cast<char *>(&base), 7, 0);
-                value = checksum(reinterpret_cast<char *>(&base.nutrients_accumulated), 4, value);
-                value = checksum(reinterpret_cast<char *>(&base.minerals_accumulated), 4, value);
-                value = checksum(reinterpret_cast<char *>(&base.queue_size), 4, value);
-                value = checksum(reinterpret_cast<char *>(&base.queue_production_id[0]), 4, value);
-                value = checksum(reinterpret_cast<char *>(&base.resource_sqr_radius), 4, value);
-                value = checksum(reinterpret_cast<char *>(&base.spec[0]), 8, value);
-                value = checksum(reinterpret_cast<char *>(&base.facilities_built[0]), 9, value);
+                int value = checksum(reinterpret_cast<char *>(&Bases[base_id]), 7, 0);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].nutrients_accumulated), 4, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].minerals_accumulated), 4, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].queue_size), 4, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].queue_production_id[0]), 4, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].resource_sqr_radius), 4, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].spec[0]), 8, value);
+                value = checksum(reinterpret_cast<char *>(&Bases[base_id].facilities_built[0]), 9, value);
                 ::clear();
                 say_num(value);
                 says(" Base ");
                 say_num(base_id);
-                report_log.say(StringTemp, base.name_string, value, 0, 0);
+                report_log.say(StringTemp, Bases[base_id].name_string, value, 0, 0);
             }
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("LEADER CHECKSUMS", 0, 0, 0, 0);
@@ -5928,21 +5931,20 @@ int Console::on_key_click(int a1, int a2) {
             report_log.say(" ", 0, 0, 0, 0);
             report_log.say("UNIT CHECKSUMS", 0, 0, 0, 0);
             for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; ++veh_id) {
-                Veh &vehicle = Vehs[veh_id];
-                int value = checksum(reinterpret_cast<char *>(&vehicle.x), 2, 0);
-                value = checksum(reinterpret_cast<char *>(&vehicle.y), 2, value);
-                value = checksum(reinterpret_cast<char *>(&vehicle.proto_id), 3, value);
-                value = checksum(reinterpret_cast<char *>(&vehicle.morale), 1, value);
-                value = checksum(reinterpret_cast<char *>(&vehicle.moves_expended), 1, value);
-                value = checksum(reinterpret_cast<char *>(&vehicle.home_base_id), 2, value);
+                int value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].x), 2, 0);
+                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].y), 2, value);
+                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].proto_id), 3, value);
+                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].morale), 1, value);
+                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].moves_expended), 1, value);
+                value = checksum(reinterpret_cast<char *>(&Vehs[veh_id].home_base_id), 2, value);
                 ::clear();
                 say_num(value);
                 says(" Veh ");
                 say_num(veh_id);
                 say_colon();
-                says(get_adjective(vehicle.faction_id));
+                says(get_adjective(Vehs[veh_id].faction_id));
                 space();
-                strcat(StringTemp, VehPrototypes[vehicle.proto_id].veh_name);
+                strcat(StringTemp, VehPrototypes[Vehs[veh_id].proto_id].veh_name);
                 report_log.say(StringTemp, 0, value, 0, 0);
             }
             report_log.say(" ", 0, 0, 0, 0);
@@ -5953,7 +5955,7 @@ int Console::on_key_click(int a1, int a2) {
                 Map *tile = MapTiles;
                 for (y = 0; y < MapLatitudeBounds; ++y) {
                     for (x = y & 1; x < MapLongitudeBounds; x += 2) {
-                        uint8_t value = checksum(reinterpret_cast<char *>(&tile->climate), 1, 0);
+                        int value = checksum(reinterpret_cast<char *>(&tile->climate), 1, 0);
                         value = checksum(reinterpret_cast<char *>(&tile->region), 1, value);
                         value = checksum(reinterpret_cast<char *>(&tile->bit), 4, value);
                         value = checksum(reinterpret_cast<char *>(&tile->contour), 1, value);
