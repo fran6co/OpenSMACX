@@ -1229,12 +1229,6 @@ Constructor implemented through the declared C++ base/member lifecycle; matching
 
 
 
-// ORIGINAL: 0x0062E540 ?join_session@Net@@QAEHPAUSessionStruct@@PADPAD@Z 0x0062E540-0x0062EA97;0x006634DF-0x006634FF
-// kind      game
-// symbol    ?join_session@Net@@QAEHPAVSessionStruct@@PAD1@Z
-// TRIED: real Font locals (SEH-frame lever) + COM-style dispatch through the provided ComSlot004/006/014/022/024 shims, retyped to their real arities, plus an added ComSlot031; diverges at insn #8 of this SEH-wrapped, DirectPlay-COM-heavy ~1400-byte body
-// The image keeps the name test inside the outer guard (0x0062E5C3):
-// general.h's free_if_set.
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
@@ -1262,6 +1256,12 @@ static void __cdecl net_receive_thread(void *argument) {
 }
 
 
+// ORIGINAL: 0x0062E540 ?join_session@Net@@QAEHPAUSessionStruct@@PADPAD@Z 0x0062E540-0x0062EA97;0x006634DF-0x006634FF
+// kind      game
+// symbol    ?join_session@Net@@QAEHPAVSessionStruct@@PAD1@Z
+// TRIED: real Font locals (SEH-frame lever) + COM-style dispatch through the provided ComSlot004/006/014/022/024 shims, retyped to their real arities, plus an added ComSlot031; diverges at insn #8 of this SEH-wrapped, DirectPlay-COM-heavy ~1400-byte body
+// The image keeps the name test inside the outer guard (0x0062E5C3):
+// general.h's free_if_set.
 int Net::join_session(SessionStruct *session, char *player_name,
                       char *password) {
     // Both Font subobjects are constructed in the native prologue and remain
