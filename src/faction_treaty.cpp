@@ -1044,7 +1044,7 @@ void __cdecl enemies_trade_tech(int faction_id, int faction_id_with) {
 }
 
 
-// ORIGINAL: 0x0055D760 ?enemies_treaty@@YAXHHH@Z 0x0055D760-0x0055E370
+// ORIGINAL: 0x0055D760 ?enemies_treaty@@YAXHHH@Z 0x0055D760-0x0055E370 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x0055D760:complete-mapped-spans", "git:2ab1312e:src/unrecovered/0055d760.cpp", "source:src/faction.h:PlayersData-and-diplomacy-interfaces", "original:0x0055D76B:actor-in-ESI;0x0055DDB8:get_noun-actor;0x0055DDC2:slot-4"], "reason": "Recover the complete original truce/treaty/pact decision paths through typed player rows, ranking, rules and genuine parser/NetMsg calls. Initial pact notices use actor noun in slot 6; both lower local-pact notices use the actor faction noun in slot 4, PACTTREATY and treaty bit 2. Keep the original signed random masking and ally scan."}
 // TRIED: shared-tail gotos (LAB_0055dab5/LAB_0055ddb9) replaced with inline duplication at each call site (same call sequence, fewer scope-crossing gotos); parse_says calls normalized to their real 4-arg form (idx, ptr, -1, -1) where Ghidra's own printout dropped the trailing -1,-1 pair pushed by a sibling call and shared across the two (get_noun/get_he_she then parse_says, same push-sharing idiom as veh_lift/veh_drop).
 void __cdecl enemies_treaty(int faction_id, int faction_id_with,
@@ -1117,21 +1117,25 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
                 && !great_satan(candidate, FALSE)) {
                 continue;
             }
-            if (!(has_treaty(faction_id, candidate, DTREATY_PACT))
-                && !(has_treaty(faction_id_with, candidate, DTREATY_PACT))) {
-                if (PlayersData[candidate].diff_level
-                    && (great_satan(candidate, FALSE)
-                        || (!(has_treaty(faction_id, candidate, 7))
-                            && !(has_treaty(faction_id_with, candidate, 7))
-                            && (has_treaty(faction_id, faction_id_with, DTREATY_PACT)
-                                || (has_treaty(faction_id, candidate, DTREATY_VENDETTA)
-                                    && (PlayersData[faction_id].ranking < PlayersData[candidate].ranking
-                                        || PlayersData[faction_id_with].ranking < PlayersData[candidate].ranking)))))) {
-                    break;
+            // Mac twin: the pact arm is tested first and continues; the
+            // break test follows as its own `if` (image layout and slots).
+            if (has_treaty(faction_id, candidate, DTREATY_PACT)
+                || has_treaty(faction_id_with, candidate, DTREATY_PACT)) {
+                if (PlayersData[candidate].ranking >= PlayersData[faction_id].ranking
+                    || PlayersData[candidate].ranking >= PlayersData[faction_id_with].ranking) {
+                    ally_count++;
                 }
-            } else if (PlayersData[candidate].ranking >= PlayersData[faction_id].ranking
-                || PlayersData[candidate].ranking >= PlayersData[faction_id_with].ranking) {
-                ally_count++;
+                continue;
+            }
+            if (PlayersData[candidate].diff_level
+                && (great_satan(candidate, FALSE)
+                    || (!(has_treaty(faction_id, candidate, 7))
+                        && !(has_treaty(faction_id_with, candidate, 7))
+                        && (has_treaty(faction_id, faction_id_with, DTREATY_PACT)
+                            || (has_treaty(faction_id, candidate, DTREATY_VENDETTA)
+                                && (PlayersData[faction_id].ranking < PlayersData[candidate].ranking
+                                    || PlayersData[faction_id_with].ranking < PlayersData[candidate].ranking)))))) {
+                break;
             }
         }
         if (candidate < MaxPlayerNum) {
@@ -1162,31 +1166,6 @@ void __cdecl enemies_treaty(int faction_id, int faction_id_with,
             }
         }
     }
-    // WORKAROUND(inline): with every helper written as a call, /Ob2 expands
-    // has_project inside the truce arm's two spying copies (image: calls at
-    // 0x0055DAE7 and 0x0055DB3D). Three more expression inlines anywhere after
-    // the treaty arm hold enough pass-2 reservation to refuse them (two give
-    // three of the four calls); which three reads of the original were
-    // accessors is not known, so they are spent here as dead tests.
-    // Measured 2026-11-19: any 3 to 8 further free expression inlines after
-    // the treaty arm give the image's calls (an accessor for the candidate's
-    // ranking at its four loop reads, or for every ranking read of the loop,
-    // replaces all three dead tests with the same code; diff_level's one read
-    // does not). Nothing in the image tells which reads were accessors: the
-    // loop's code is the same with them or without.
-    // The candidate loop itself (53 rows) differs in one way: the image keeps
-    // its three strength-reduced pointers in the dead parameter slots
-    // ([ebp+8] ranking, [ebp+0xC] faction_id's treaty row, [ebp+0x10]
-    // faction_id_with's) and reloads them at every use, stepping both rows
-    // through one `mov eax, 4`; ours keeps the second-tested row's pointer in
-    // a register across the back edge and gives it [ebp+0xC]. Testing
-    // faction_id_with first in the first condition gives the image's slots and
-    // preheader but the wrong evaluation order. Neutral for the loop: raw or
-    // has_treaty reads per row, one merged condition, the positive nesting,
-    // split id tests, compare operand orders, the earlier tests' order.
-    has_treaty(faction_id, faction_id_with, 1);
-    has_treaty(faction_id, faction_id_with, 1);
-    has_treaty(faction_id, faction_id_with, 1);
     enemies_unpact(faction_id, faction_id_with);
 }
 
