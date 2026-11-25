@@ -150,6 +150,31 @@ an explicit `--pfx` is only needed to pick another lane.
   CSE'd values) as candidates, since those are usually the candidate a source-only count misses. Screen only:
   on 50 exact functions it orders 64% of interfering register pairs right (strength-reduced loop counters,
   address CSEs that replace an index, and constant pieces are the misses).
+  2026-11-25 (r43-c): constants follow Z9 by default (a literal references a constant web only as a stored value,
+  a compared operand or a call argument; arithmetic operands, subscripts, returns and case labels never; pushes form the
+  web but add no rank; a constant needs a store weight of 4, sum of 2^depth, to take a register unless our compile holds
+  it in one, since inline-helper and tail-merged stores are not in the text; `--no-constform` is the old count). The
+  table's last column is `x`/`f` = the web crosses a call / is call-free. On 60 random exact functions (one per unit,
+  80-400 instructions): source-variable webs given our register 39/167 -> 47/167, interfering pairs ordered 173/268
+  (64.6%) -> 165/246 (67.1%); the eight r43 register near-misses 6/41 -> 10/41 webs. Measured and left off:
+  `--callfree order|scr` (G1 call-free webs served last / in scratch: 44 and 40 webs, a call-free web keeps a
+  callee-saved register when the scratch registers are busy, the usual case) and `REGPRIO_PEN` 0.25/0.125 for the 4b
+  penalty (43, 46 webs; 0.5 stays). Remaining misses by class (classified over the 60): variables predicted in a
+  register that ours keeps in scratch or folds (112, the source count cannot see scratch pressure), address
+  temporaries ranked low (29) and register names shifted by one unmodelled candidate (about 120 web rows).
+- `analysis/regflip.py <unit> <0xADDR> --var V[,V..] [--lines A-B] [--copies 1,2] [--top N]` empirical margins: the
+  compiler is the priority model. For every statement line (or A-B) and K, a copy of the unit gets K extra references
+  of V after the line (`{ extern int __rp_sink0; __rp_sink0 = (int)(V); }`, one global per copy since repeated stores
+  to one global are dead and count nothing), and fe diffs it with the sink stores removed from our side (`rows`; `cs` =
+  differing rows that touch esi/edi/ebx/ebp). V may be any expression: `0` adds zero stores (Z9 store weight), `this`
+  a `this` reference. A site whose `cs` drops is a block where one more reference of V moves our allocation toward
+  the image's; then find the source form that gives V that reference there. 40 s for 20 lines x 3 variables on 5 lanes.
+  2026-11-25: AlphaNet::do_join 0x004E2E50 one more `selected` reference after the join (L403/L408) gives rows 6 -> 3
+  (the second `selected` web ties the `&ledger_` temporary of the inlined close() and loses 4c, so the image's
+  `add ebx,0x144c` rebase becomes our `lea esi`); DDInit::init 0x00635510 one more `this` reference anywhere in
+  L173-202 puts `this` in the image's edi (cs 57 -> 48), the zero then sits in ebx above the width piece the image has
+  there; extra zero stores move nothing (the zero already outranks `this` in ours). tut_win's x'/y' do not move with
+  2, 4 or 8 more `flags` references: not a single-web margin.
 - `analysis/constfold.py [unit ..] [--all|--exact] [--json F]` runtime constant arithmetic on both sides
   (MATCHING_GUIDE 3.4): straight-line `op r,K2` (and `lea r,[s+K]`) whose register input is a known constant from
   `mov r,K`, `xor r,r` or a register copy; image pairs marked `ours-folded` when ours uses the folded value as an

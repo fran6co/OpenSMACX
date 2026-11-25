@@ -9,7 +9,9 @@ Ours (from the /FAsc listing of our compile):
                named in a switch jump table weighs 1/2.
   references   every textual occurrence of a parameter, local, `this` (prologue copy, members ending in `_`,
                and every line whose code uses this) or field of a local struct (`rect.left`) on a source line,
-               and integer literals that occur --const times or more (`#7`, phantom constants; 0 disables).
+               and integer literals in Z9 contexts (`#7`: stored or compared, a call argument forms the web but
+               adds no rank; arithmetic operands never; a register needs store weight 4 or a register in our
+               compile; `--no-constform`: any literal occurring --const times, 0 disables).
                Address-taken locals, arrays and whole-struct names are left out (rule 10).  The listing maps
                the line to its instructions and so to blocks; a line spanning several blocks puts the
                reference in the block whose code names the variable (its `_name$` slot or the register our
@@ -48,6 +50,7 @@ KEYWORDS = set('''return else delete new case goto sizeof if while for do switch
     public private protected virtual using namespace template typename this true false NULL'''.split())
 TYPEWORDS = set('''int char short long unsigned signed void float double bool BOOL DWORD WORD BYTE UINT LPSTR LPCSTR
     size_t uint8_t uint16_t uint32_t int8_t int16_t int32_t HWND HDC RECT POINT'''.split())
+PEN = float(os.environ.get('REGPRIO_PEN', '0.5'))  # rule 4b factor (validation knob)
 REGORD = {'esi': 0, 'edi': 1, 'ebx': 2, 'ebp': 3}
 FIELDS = {0: 'left', 4: 'top', 8: 'right', 12: 'bottom'}  # RECT; other structs show as name.+offset
 
@@ -302,6 +305,22 @@ def declared_names(code, sig):
 ASSIGN = re.compile(r'\s*(=(?!=)|[-+*/|&^%]=|<<=|>>=|\+\+|--)')
 
 
+def const_ctx(code, a, b):
+    """MATCHING_GUIDE 2.7 Z9 context of an integer literal: 'cs' stored (`x = K`, `x[i] = K`), 'cc' compared
+    (`== K`, `< K`, ...), 'cp' an argument (`f(.., K, ..)`), 'cx' anything else (arithmetic operand, subscript,
+    return value, case label: an immediate, never a candidate reference)."""
+    pre = code[:a].rstrip()
+    post = code[b:].lstrip()
+    if re.search(r'(?<![=!<>+\-*/%&|^])=$', pre) and re.match(r'[;,)]', post or ';'):
+        return 'cs'
+    if re.search(r'(==|!=|<=|>=|<|>)$', pre) and not re.search(r'(<<|>>)$', pre) or \
+            re.match(r'(==|!=|<=|>=|<(?!<)|>(?!>))', post):
+        return 'cc'
+    if re.search(r'[(,]$', pre) and re.match(r'[,)]', post) and re.search(r'\w\s*\([^()]*$', pre):
+        return 'cp'
+    return 'cx'
+
+
 def refs_on_line(code, names, structs, member, consts):
     """-> [(key, kind, column)] kind: 'u' use, 'd' definition, 'ud' read and redefined"""
     out = []
@@ -338,7 +357,7 @@ def refs_on_line(code, names, structs, member, consts):
         for m in re.finditer(r'(?<![\w.\[])(-?(?:0x[0-9a-fA-F]+|\d+))[uUlL]*\b(?!\s*\])', code):
             v = m.group(1)
             v = int(v, 16) if v.lstrip('-').startswith('0x') else int(v, 10)
-            out.append(('#%d' % v, 'u', m.start()))
+            out.append(('#%d' % v, const_ctx(code, m.start(), m.end()), m.start()))
     return out
 
 
@@ -483,6 +502,11 @@ def main():
                          'those on one side only, and the instruction-level rule-4 check of both allocations')
     ap.add_argument('--no-bytepref', dest='bytepref', action='store_false',
                     help='drop rule 4j (a web leaves ebx to a lower byte web and takes ebp under /Oy)')
+    ap.add_argument('--no-constform', dest='constform', action='store_false',
+                    help='old constant candidates: any literal occurring --const times (Z9 contexts ignored)')
+    ap.add_argument('--callfree', default='off', choices=('off', 'order', 'scr'),
+                    help='G1: order = webs that cross no call are served after the call-crossing ones; scr = and '
+                         'take a scratch register (default off: both lowered the validation counts)')
     ap.add_argument('--model', default='new', choices=('new', 'old'),
                     help='new: rule 4 minus the live-through penalty, rule-4c tie order (2026-11-19); old: rule 4 only')
     a = ap.parse_args()
@@ -580,9 +604,28 @@ def main():
             if any(re.search(r'_this\$', textof[o]) or (thisreg and regname[o].get(thisreg, {}).get('name') == 'this'
                    and regmap.uses_reg(textof[o], thisreg) and not textof[o].startswith('push ' + thisreg)) for o in oo):
                 raw.append(('this', 'u', ln, 0))
-    cnt = collections.Counter(k for k, kind, ln, col in raw)
-    consts = {k for k in cnt if k.startswith('#') and cnt[k] >= a.const}
-    raw = [x for x in raw if not x[0].startswith('#') or x[0] in consts]
+    if a.constform:
+        # Z9: arithmetic immediates never reference a constant web; pushes form it but add no rank;
+        # stores and compares are references; materialised (a register) only from 4 store weight (2^depth, below)
+        raw = [x for x in raw if not x[0].startswith('#') or x[1] in ('cs', 'cc', 'cp')]
+        cnt = collections.Counter(k for k, kind, ln, col in raw)
+        consts = {k for k in cnt if k.startswith('#') and cnt[k] >= 2}
+        cpush = {(k, ln) for k, kind, ln, col in raw if kind == 'cp'}
+        raw = [x for x in raw if not x[0].startswith('#') or (x[0] in consts and x[1] != 'cp')]
+    else:
+        raw = [(k, 'u' if kind in ('cs', 'cc', 'cp', 'cx') else kind, ln, col) for k, kind, ln, col in raw]
+        cnt = collections.Counter(k for k, kind, ln, col in raw)
+        consts = {k for k in cnt if k.startswith('#') and cnt[k] >= a.const}
+        raw = [x for x in raw if not x[0].startswith('#') or x[0] in consts]
+    ckind = {}
+    if a.constform:
+        raw2 = []
+        for k, kind, ln, col in raw:
+            if k.startswith('#'):
+                ckind[(k, ln, col)] = kind
+                kind = 'u'
+            raw2.append((k, kind, ln, col))
+        raw = raw2
     codelines = sorted(ln for ln in linecode if first <= ln <= last)
 
     def blocks_of_line(ln):
@@ -623,7 +666,7 @@ def main():
             if ev:
                 pick = ev[0] if kind == 'u' else ev[-1]
         seq = ln * 1000 + (999 if kind == 'd' and ln != -1 else col)
-        refs.append(dict(key=k, kind=kind, block=pick, line=ln, seq=seq if ln != -1 else -1))
+        refs.append(dict(key=k, kind=kind, block=pick, line=ln, seq=seq if ln != -1 else -1, ck=ckind.get((k, ln, col))))
     entrydef = set(params) | {'this'} | consts
     webs = build_webs(F, refs, entrydef)
     # compiler temporaries our compile shows: registers loaded with something that is no source variable
@@ -734,10 +777,45 @@ def main():
             for b in webs[w]['live'] - own:
                 B = F.blocks[b]
                 if B['cands']:
-                    pen = 0.5 * len(B['cands']) * 2 ** B['depth'] * (0.5 if B['case'] else 1)
+                    pen = PEN * len(B['cands']) * 2 ** B['depth'] * (0.5 if B['case'] else 1)
                     prio[w] -= pen
                     contrib[w][b] -= pen
                     holes[w].append((b, pen))
+    # Z9 materialisation: a constant takes a register only with a store weight (2^depth per store) of 4
+    ourconst = {t['name'] for t in ten if t.get('name') and t['name'].startswith('#') and t['uses'] >= 2}
+    if a.constform:
+        for w in list(cands):
+            if webs[w]['key'].startswith('#'):
+                sw = sum(2 ** F.blocks[refs[i]['block']]['depth'] for i in webs[w]['refs'] if refs[i].get('ck') == 'cs')
+                webs[w]['storew'] = sw
+                # hidden stores (inline helpers, tail-merged copies) are not in the source text: a constant our
+                # compile holds in a callee-saved register stays a candidate
+                if sw < 4 and webs[w]['key'] not in ourconst:
+                    cands.discard(w)
+    # G1 (2.7 "Call-free loop counters"): does the web live across a call?
+    calls = collections.defaultdict(list)
+    for off, ln, tx in F.ins:
+        if tx.startswith('call'):
+            calls[F.block_of(off)].append(ln)
+    def crosses(w):
+        live = webs[w]['live']
+        if webs[w]['key'] == 'this' or webs[w]['key'].startswith('#'):
+            return True
+        own = collections.defaultdict(list)
+        for i in webs[w]['refs']:
+            own[refs[i]['block']].append(refs[i])
+        for b in live:
+            if not calls.get(b):
+                continue
+            lin = any(p in live for p in F.pred[b]) or (b == 0 and webs[w]['key'] in entrydef)
+            lout = any(q in live and q != b for q in F.succ[b])
+            for lc in calls[b]:
+                before = lin or any(r_['line'] < lc or (r_['line'] == lc and r_['kind'] != 'd') for r_ in own[b])
+                after = lout or any(r_['line'] > lc for r_ in own[b])
+                if before and after:
+                    return True
+        return False
+    xcall = {w: crosses(w) for w in cands}
     first_ref = lambda w: min(webs[w]['refs'], key=lambda i: (F.blocks[refs[i]['block']]['start'], refs[i]['seq']))
     tieseq = lambda w: -refs[first_ref(w)]['seq'] if webs[w]['key'].startswith('#') else refs[first_ref(w)]['seq']
     if a.model == 'old':
@@ -757,9 +835,14 @@ def main():
                     not re.search(r'\b%s\s*\*\s*(?:const\s+)?\b%s\b' % (CH, k), body_all) or
                     re.search(r'(?:\(\s*%s\s*\)\s*|_cast<\s*%s\s*>\s*\(\s*)%s\b' % (CH, CH, k), body_all))
     byteweb = {w for w in cands if a.bytepref and is_byte(webs[w]['key'])}
+    if a.callfree != 'off':
+        order = [w for w in order if xcall[w]] + [w for w in order if not xcall[w]]
     pred = {}
     for k_, w in enumerate(order):
-        taken = {pred[o] for o in pred if pred[o] != 'mem' and webs[o]['live'] & webs[w]['live']}
+        if a.callfree == 'scr' and not xcall[w]:
+            pred[w] = 'scr'
+            continue
+        taken = {pred[o] for o in pred if pred[o] not in ('mem', 'scr') and webs[o]['live'] & webs[w]['live']}
         free = [g for g in regs if g not in taken and (g == 'ebx' or w not in byteweb)]
         pick = free[0] if free else 'mem'
         if pick == 'ebx' and 'ebp' in free and w not in byteweb and any(
@@ -866,10 +949,11 @@ def main():
             agree += oreg == pred[w]
         if prio[w] < a.min or a.quiet:
             continue
-        flag = '' if pred[w] == oreg or (pred[w] == 'mem' and oreg in ('mem', '-')) else '  <- model'
+        flag = '' if pred[w] == oreg or (pred[w] in ('mem', 'scr') and oreg in ('mem', '-')) else '  <- model'
         lns = [refs[i]['line'] for i in webs[w]['refs'] if refs[i]['line'] > 0]
-        print('%-24s %9.1f %4d %-5s %-9s %-9s %s-%s%s' % (nm(w)[:24], prio[w], len(webs[w]['refs']), pred[w], o, imgs.get(w, '?'),
-                                                    min(lns) if lns else '-', max(lns) if lns else '-', flag))
+        print('%-24s %9.1f %4d %-5s %-9s %-9s %s-%s %s%s' % (nm(w)[:24], prio[w], len(webs[w]['refs']), pred[w], o, imgs.get(w, '?'),
+                                                    min(lns) if lns else '-', max(lns) if lns else '-',
+                                                    'x' if xcall[w] else 'f', flag))
     pa = pt = 0
     single = {w: ours[w] for w in order if ours.get(w, '-') in regs}
     for i, x in enumerate(order):

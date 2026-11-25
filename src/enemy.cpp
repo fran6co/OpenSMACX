@@ -4325,11 +4325,15 @@ int __cdecl enemy_move(int veh_id) {
             }
         }
     }
-    if (retreat && Vehs[veh_id].moves_expended >= Rules.move_rate_roads && !zoc_owner
-        && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
-        && stack_check(veh_id, 14, -1, -1, -1)) {
-        veh_skip(veh_id);
-        goto L_578f46;
+    // 0x56BD52/0x56BD57: nested, the reload blocks of the failing edges are
+    // laid out in the image's order (moves/human edges first).
+    if (retreat) {
+        if (Vehs[veh_id].moves_expended >= Rules.move_rate_roads && !zoc_owner
+            && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))
+            && stack_check(veh_id, 14, -1, -1, -1)) {
+            veh_skip(veh_id);
+            goto L_578f46;
+        }
     }
     if (assault && Vehs[veh_id].x == PlayersData[faction_id].x_target
         && Vehs[veh_id].y == PlayersData[faction_id].y_target) {

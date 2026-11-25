@@ -2731,7 +2731,11 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         !stack_check(target_veh, 6, ABL_AIR_SUPERIORITY, -1, -1) &&
         allow_interceptor &&
         (NetDaemonNet.action_mode_ & 2)) {
-        intercepted = interceptor(Vehs[target_veh].faction_id, att_faction,
+        // 0x506CD8: the faction is formed before att_faction is loaded (a value
+        // stored to a local first; the store is dead, def_faction is reassigned
+        // at 0x506D2B).
+        def_faction = Vehs[target_veh].faction_id;
+        intercepted = interceptor(def_faction, att_faction,
                                   target_x, target_y);
     }
 
@@ -2761,11 +2765,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x506E50: movement charge
     if ((mode & 3) && mode < 4) {
         move_charge = veh_moves(veh_id);
-        battle_compute(veh_id, def_id, &att_strength, &def_strength, mode);
     } else {
         move_charge = Rules.move_rate_roads;
-        battle_compute(veh_id, def_id, &att_strength, &def_strength, mode);
     }
+    // 0x506E95: one call, every arm jumps to it. Per-arm copies cost the
+    // Vehs[veh_id] offset temporary its edi piece from 0x506C7A.
+    battle_compute(veh_id, def_id, &att_strength, &def_strength, mode);
 
     // 0x506E95
 
@@ -2818,8 +2823,9 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         // 0x5071A7: in a net game without bit 0 this skips the clear and synch_veh
         // but still runs the 0x5073BC test
         if (!IsMultiplayerNet || (NetDaemonNet.action_mode_ & 1)) {
-            nerve_state = Vehs[veh_id].state & ~VSTATE_USED_NERVE_GAS;
-            Vehs[veh_id].state = nerve_state;
+            // 0x5071D8: the field store precedes the nerve_state store
+            Vehs[veh_id].state &= ~VSTATE_USED_NERVE_GAS;
+            nerve_state = Vehs[veh_id].state;
             battle_nerve_gas_choice(att_faction, att_bit, veh_id, def_faction, nerve_state, "USENERVE", "biohazd_sm.pcx");
             // 0x5073A7
             if (IsMultiplayerNet) {
@@ -3564,11 +3570,11 @@ L_50835D:
                             boom(src_x, src_y,
                                  (veh_health(veh_id) ? 1 : 2) | 8);
                         }
-                        // 0x509B44
-                        boom(target_x, target_y,
-                             (veh_health(def_id) ? 1 : 2) | 8);
+                        goto boom_target;   // 0x509B2C / 0x509AA1 -> 0x509B44
                     } else if (last_hit != 2 && !IsMultiplayerNet) {
-                        // 0x509B2E -> 0x509B44 (the block shared with the duel arm)
+                        // 0x509B2E falls into 0x509B44, the duel arm jumps to it:
+                        // one copy in the image (one inline site)
+                    boom_target:
                         boom(target_x, target_y,
                              (veh_health(def_id) ? 1 : 2) | 8);
                     } else if (IsMultiplayerNet ||

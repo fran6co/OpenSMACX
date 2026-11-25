@@ -1650,6 +1650,46 @@ Using it
   register. A constant stored several times (`mov ebx, 6; mov [order], ebx`)
   is a piece of the stored variable, not a constant temporary.
 
+Measuring a margin and the 2026-11-25 regprio check (r43-c)
+
+- **Loop weight doubles per level with no cap up to depth 5** (high; probe
+  `Dc Dd c{K} <D nested while> d4 </D> c d`, homes.py, game flags): the K at
+  which `c` (entry block) takes esi from `d` (4 uses at depth D) is 4, 5, 9,
+  18, 36, 72 for D = 0..5. 2^depth, not 4^depth or 10^depth.
+- **Source counts miss what decides most real webs.** regprio on 60 random
+  exact functions gives our register to 28% of the source-variable webs and
+  orders 67% of the interfering pairs (after the Z9 constant fix below). The
+  misses: a variable the count puts in a callee-saved register that our
+  compile keeps in a scratch register or folds into its single use (the
+  largest class; scratch pressure is not in the source), a register name
+  shifted by one candidate the count does not form (strength-reduced
+  down-counters, address temporaries of an inlined member call, constants
+  whose stores sit in inline helpers), and long webs that the 4b penalty
+  charges for blocks they only pass through. Serving call-free webs last or
+  in scratch registers (G1 generalised) and a smaller 4b factor both lowered
+  the counts: a call-free web usually keeps its callee-saved register because
+  the scratch registers are busy.
+- **Constant references are contexts, not occurrences** (regprio default
+  since this round, from Z9): `x = K` and `x[i] = K` are stores, `== K`, `< K`
+  compares, `f(.., K)` pushes (formation only); `x / 8`, `x + 5`, `a[2]`,
+  `return 0`, `case 3:` are immediates and never reference a constant web.
+  The old count (any literal seen three times) gave tut_win's 2, 5, 8 and 1
+  priorities above every local.
+- **When the count cannot decide, measure the margin with the compiler**:
+  `analysis/regflip.py <unit> <addr> --var V` adds one reference of V at each
+  statement (a store to a fresh extern global, removed from the diff) and
+  shows which sites move our callee-saved rows toward the image. Margins
+  found this way (2026-11-25): AlphaNet::do_join 0x004E2E50 needs one more
+  reference of the second `selected` web after the join (6 -> 3 rows: the
+  image's `add ebx,0x144c` rebase of `this` for the inlined `ledger_.close()`
+  appears when `selected` outranks the `&ledger_` temporary; tail copies of
+  close/return in both arms are not merged and cost 30+ rows); DDInit::init
+  0x00635510 needs one more `this` reference between L173 and L202 for the
+  image's edi (the zero then needs to fall below the width piece too; the
+  `hr` ternary as if/else or `= DD_OK` first changes nothing). A margin is a
+  target, not a source form: find the original's statement that carries that
+  reference (a reread, a merged tail copy, an inline accessor's use).
+
 Reading a function with regprio.py (2026-11-19 par-1)
 
 `recovery/tools/analysis/regprio.py <unit> <0xADDR>` applies rule 4 to our
