@@ -530,8 +530,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     for (int i = 0; i < 8; i++) {
                         int x2 = wrap_map_x(Bases[base_id].x + VehMoveDeltaX[i]);
                         int y2 = Bases[base_id].y + VehMoveDeltaY[i];
-                        if ((on_map(x2, y2)
-                            && veh_who(x2, y2) == ConsoleGlobal.faction_id_) != 0) {
+                        if (on_map(x2, y2)
+                            && veh_who(x2, y2) == ConsoleGlobal.faction_id_) {
                             a5 = 1;
                             break;
                         }
@@ -749,8 +749,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 strcat(StringTemp,
                        label_get(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3)));
                 int rain_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                if (max_width > rain_width) max_width = max_width;
-                else max_width = rain_width;
+                if (max_width <= rain_width) max_width = rain_width;
                 line_y += row_pitch;
                 StringTemp[0] = '\0';
                 if ((map_loc(x, y)->visible[0] & 0x80000002) == BIT2_VOLCANO) {
