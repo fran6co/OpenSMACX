@@ -4060,7 +4060,8 @@ void ReportWin::draw_sat() {
         }
     }
     field_EE30_ = 0.02f;
-    for (satellite_index_ = 0; satellite_index_ < 16; ++satellite_index_) {
+    satellite_index_ = 0;
+    do {
         radius_x[satellite_index_] = field_59A4_ / 2 - 10;
         radius_y[satellite_index_] = radius_x[satellite_index_];
         // Mac witness: rx*rx + ry*ry from the two arrays (0x0049FC23 imul/lea).
@@ -4091,7 +4092,8 @@ void ReportWin::draw_sat() {
         satellite_acceleration_[satellite_index_] = satellite_acceleration_[satellite_index_]
             * field_EE30_ * satellite_acceleration_[satellite_index_];
         satellite_live_[satellite_index_] = satellite_index_ < field_F918_;
-    }
+        ++satellite_index_;
+    } while (satellite_index_ < 16);
     sat_anim();
     time2_.init(sat_anim_daemon, reinterpret_cast<int>(this), 4000, 5);
     time2_.start();

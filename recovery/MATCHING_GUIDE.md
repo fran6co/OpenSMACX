@@ -7903,6 +7903,67 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
        no respelling of the test), ReportIF::draw_sat's `button->init(...,
        rect_width(), rect_height())` argument schedule (raw edges, a RECT
        pointer, named left/top: all worse).
+- **Commutative operand order: one key for every operator** (r41-d
+  2026-11-25, `analysis/probes/opkey/`, high for the probe table, validated
+  on real code; the mechanism behind the threshold is open). The address
+  rule (rule 2 above) and the imul local-counter tie are two views of one
+  ordering: VC6 orders the two operands of every commutative node (`+`,
+  `*`, `&`, `|`, `^`, a two-register address `[a+b]`, x87 `fadd`/`fmul`)
+  by a per-operand key and emits the higher-keyed operand first (into the
+  destination register, as the address base, or as the `fld`). Measured
+  (`sweep.py`, K dead defs before x's definition, K = 0..100):
+
+  | pair | first | flips |
+  | --- | --- | --- |
+  | local x, scalar global G | G while x's number < 31, x from 31 on | the same K for add, imul, and, or, xor, `[x+G]`, fmul, fadd; no wrap |
+  | local x, later-defined local y | y | never (pads before x, between, or before both) |
+  | local, parameter | the local | never |
+  | parameter, global | the global | never (parameters are numbered first) |
+  | CSE temporary, local or global | the temporary | never |
+  | this-member (indirect) float, float local | the local | never (`fpchain.py m_fadd_x`) |
+
+  x's number counts the parameters and every *defined* local before its
+  first definition, 0-based (0 parameters: the flip is at K = 31; 1: 30;
+  3: 28), so the global behaves as a fixed key of 30.5 among the
+  function's own numbering; a global declared at block scope after x
+  (`extern int G9;`) behaves the same. The imul L/M/m forms of the entry
+  above are this row for `imul` (`mov r,[G]; imul r,y` = G first); the
+  `[r1+r2]` rule 2 is the second row. Rule 3 (a source loop variable is
+  printed second) and the strength-reduced temporary of rule 4 are the
+  exceptions still standing; the vtordisp pair (two compiler temporaries)
+  follows the size plateaus above, so temporaries are ordered among
+  themselves by something outside the source numbering.
+  Validation on real code (`validate.py`, 70 units, every marked function
+  with and without 40 dead defs at its top): 328 global-beside-register
+  sites, 42 move from global-first to register-first, 121 stay global-first
+  (parameters and values the pads do not push), 165 stay register-first,
+  and **none moves the other way**: the key's direction holds at every site.
+  Reading the image: a global loaded first where ours loads the local first
+  means the original's local was numbered below 31 (fewer defined locals
+  before its first definition, or numbered early as in `early.py`); the
+  reverse means it was above 31 or a temporary. Screen:
+  `analysis/opscan.py FEALL.json [--max N]` lists, per non-exact function,
+  every commutative-order site (mem, pair, mulm, fpair, rr) with its operand
+  kinds and that hint. On 2026-11-25 the near-misses whose residue is only
+  this class are proposal_menu, tech_trade (vtordisp temporaries),
+  design_workshop (rule 4), tech_achieved, ReportIF::draw_sat (rule 2
+  relative tie), base_connect (has_fac's `[esi+eax]` flips with 18 dead
+  defs anywhere before the path loop's end, not a natural count; the
+  region_at `(x >> 1) + y * G` subtree order never moves with K: subtree
+  operands are not this key) and ReportWin::draw_sat.
+  **x87 chains follow the loop form, not the key** (`fpchain.py`): `a * a *
+  a` and `a * k * a` of a this-member array indexed by a member counter
+  multiply the CSE copy first (`fld st0; fmul st1; fmul [m]`) inside a
+  `for` or `while` loop and the reload first (`fld st0; fmul [m]; fmul
+  st1`) in a `do { } while` or straight-line code; `*=`, parentheses and
+  factor order never change it, and a global k is reassociated to the end
+  in every form. Applied: ReportWin::draw_sat 0x0049F350's 16-satellite
+  loop as `satellite_index_ = 0; do { ... ++satellite_index_; } while
+  (satellite_index_ < 16);` (the unit's sat_anim and two other loops use
+  the same form; the emitted loop is otherwise identical), 6 -> 4. Its last
+  two sites (`acc * field_EE30_ * acc` and `acc[i] + <CSE of phase_x[i]>`,
+  image member first) do not move with the loop form, K = 0..40 at the
+  top, a named or early-numbered `px` local, or five chain spellings.
 - **Runtime constant arithmetic is almost absent** (par-6 2026-11-19,
   `analysis/constfold.py`: every straight-line `op r,K2` whose register input
   is a known constant from `mov r,K`/`xor r,r`, both sides, all 5,600

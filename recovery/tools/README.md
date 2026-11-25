@@ -850,6 +850,10 @@ an explicit `--pfx` is only needed to pick another lane.
   automatically after every tumap regroup. `NOT EMITTED` = the object's definition is not in the unit.
 - `feall.py --base` compares rows by address, so a marker moved to another unit is compared with its old row; fe/feall
   read a worktree's own `build/compile_commands.json` for units the main database lacks (a unit created by a split).
+- `analysis/opscan.py FEALL.json [--max N] [--unit U ..] [--addr A,..] [--json OUT]` commutative operand order census
+  (MATCHING_GUIDE 3.4 "Commutative operand order: one key"; probes in `analysis/probes/opkey/`): per non-exact function, every
+  site whose only difference is the order of a commutative operation (two-register address, `mov d,X; OP d,Y`, imul forms,
+  x87 `fld X; fOP Y`, swapped register pair) with operand kinds and the key's hint. 45 s over the non-exact set (lane FE_PFX_BASE).
 - `analysis/leascreen.py FEALL.json [--max N] [--mem]` (`--mem`: any two-register memory operand, MATCHING_GUIDE 3.4 "Two-register address operand order"; probes in `analysis/probes/addrorder/`) (lane FE_PFX_BASE) lists non-exact functions whose only differences are lea
   base/index order or a block of the same instructions in another order: the IL-node counter class (MATCHING_GUIDE 3.4).
 - `analysis/packsim.py <unit> <addr> [--src ALT.cpp] [--why] [--sym NAME,..] [--fit last|first|smallest]` frame
