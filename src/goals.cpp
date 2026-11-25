@@ -614,6 +614,13 @@ int __cdecl goody_box(int veh_id, int type) {
     }
     int forced = 0;
     int kind;
+    // Function-scope roles shared across the cases: the image keeps several
+    // of our former block-scoped roles in one slot each (packrev groups at
+    // -0x20 and -0x34; fe 178 -> 128, slot rows 85 -> 46).
+    int k;      // loop counters and the teleport attempt count
+    int value;  // teleport radius, unity spawn flag, data start, spore flag
+    int found;  // forest changed count, clone any-flag
+    int pick;   // forest kind pick, tech roots count
     const int base_id = base_find(x, y);
     Map *tile = map_loc(x, y);
     const int region = tile->region;
@@ -773,15 +780,14 @@ reroll:
             kind = 8;
             continue;
         }
-        int attempts = 0;
+        k = 0;
         const int region = region_at(x, y);
-        int radius;
         if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
             && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
-            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
+            value = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
         } else {
             if (!rnd(2, "GAHOODY2")) goto reroll;
-            radius = 8;
+            value = 8;
         }
         int tx;
         int ty;
@@ -795,16 +801,16 @@ reroll:
             if (ty & 1) {
                 tx++;
             }
-            if (++attempts >= 1000) break;
+            if (++k >= 1000) break;
             if (is_ocean(tx, ty) == is_sea && region_at(tx, ty) == region
                 && anything_at(tx, ty) < 0 && !zoc_any(tx, ty, faction_id)
                 && !(PlayersData[faction_id].flags & 0x200)
                 && !(map_loc(tx, ty)->visibility & (1 << faction_id))
-                && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= radius) {
+                && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= value) {
                 break;
             }
         }
-        if (attempts >= 1000) goto reroll;
+        if (k >= 1000) goto reroll;
         if (is_local) {
             NetMsg::pop(is_sea ? "GOODYWAVE" : "GOODYGATE",
                         is_sea ? 0 : "stars_sm.pcx");
@@ -924,7 +930,7 @@ reroll:
             && !rnd(2, "GOODYWIMPOUT")) {
             goto reroll;
         }
-        int spawned = 0;
+        value = 0;
         int spawn_ok = 0;
         if (rand() % 2 && ExpansionEnabled) {
             spawn_ok = 1;
@@ -941,11 +947,11 @@ reroll:
                 bit_set(tx, ty, 0x20, 1);
                 bit_set(tx, ty, 0x28805C, 0);
                 synch_bit(tx, ty, faction_id);
-                if (!spawned && spawn_ok == 1 && rand() % 2 && anything_at(tx, ty) + 1 == 0
+                if (!value && spawn_ok == 1 && rand() % 2 && anything_at(tx, ty) + 1 == 0
                     && ExpansionEnabled && !is_ocean(tx, ty)) {
                     veh_init(BSC_FUNGAL_TOWER, 0, tx, ty);
                     spawn_ok = 0;
-                    spawned = 1;
+                    value = 1;
                 }
                 draw_tile(tx, ty, 2);
             }
@@ -1094,30 +1100,30 @@ reroll:
                 }
             }
         }
-        const int start = rnd(89, "GOODYDATA");
+        value = rnd(89, "GOODYDATA");
         int i;
         int tech_id;
         for (i = 0; i < 89; i++) {
-            tech_id = (start + i) % 89;
+            tech_id = (value + i) % 89;
             if (has_tech(tech_id, faction_id)) continue;
             if (!tech_avail(tech_id, faction_id)) continue;
             if (tech_is_preq(tech_id, TECH_BRAIN, 9999)
                 && !GameDataStateStorage.fields_.game_tech_achieved_[TECH_BRAIN]) {
                 continue;
             }
-            int roots = 0;
+            pick = 0;
             for (int j = 0; j < 2; j++) {
                 const int preq = (&Technology[tech_id].preq_tech_1)[j];
                 if ((&Technology[tech_id].preq_tech_1)[j] == -1) {
-                    roots++;
+                    pick++;
                 }
                 if (preq >= 0 && Technology[preq].preq_tech_1 == -1
                     && Technology[preq].preq_tech_2 == -1) {
-                    roots++;
+                    pick++;
                     break;
                 }
             }
-            if (roots >= 2) break;
+            if (pick >= 2) break;
         }
         if (i >= 89) goto reroll;
         if (tech_id == 78 || tech_id == 79 || tech_id == 81 || tech_id == 82 || tech_id == 83) {
@@ -1158,32 +1164,31 @@ reroll:
             kind = 12;
             continue;
         }
-        int which;
         if (!is_sea) {
             base_find(x, y);
             if (BaseFindDist < 3) goto reroll;
-            which = rnd(4, "GAHOODY3");
+            pick = rnd(4, "GAHOODY3");
         } else {
-            which = 0;
+            pick = 0;
         }
         site_radius(x, y, 0);
-        int changed = 0;
-        for (int i = 0; i < 9; i++) {
-            if (i && !rnd(3 - (which > 1), "GOODYFOREST2")) continue;
-            const int tx = wrap_map_x(x + RadiusOffsetX[i]);
-            const int ty = y + RadiusOffsetY[i];
+        found = 0;
+        for (k = 0; k < 9; k++) {
+            if (k && !rnd(3 - (pick > 1), "GOODYFOREST2")) continue;
+            const int tx = wrap_map_x(x + RadiusOffsetX[k]);
+            const int ty = y + RadiusOffsetY[k];
             if (!on_map(tx, ty)) continue;
-            if (i && bit_at(tx, ty) & 0x100000) continue;
+            if (k && bit_at(tx, ty) & 0x100000) continue;
             if (!is_sea) {
                 if (is_ocean(tx, ty)) continue;
                 const int rocky = map_loc(tx, ty)->val3 & ~0x3F;
-                if (rocky > 0x40 && which < 2) continue;
-                if (!rocky && which == 2) continue;
+                if (rocky > 0x40 && pick < 2) continue;
+                if (!rocky && pick == 2) continue;
             } else {
                 const int altitude = map_loc(tx, ty)->climate & ~0x1F;
                 if (altitude >= 0x60) continue;
                 if (altitude < 0x40) {
-                    if (i) continue;
+                    if (k) continue;
                     alt_set_both(tx, ty, 2);
                 }
             }
@@ -1191,7 +1196,7 @@ reroll:
             if (is_sea) {
                 bit_set(tx, ty, 0x8000, 1);
             } else {
-                switch (which) {
+                switch (pick) {
                 case 0:
                     bit_set(tx, ty, 0x200000, 1);
                     bit_set(tx, ty, 0x8050, 0);
@@ -1212,15 +1217,15 @@ reroll:
             }
             synch_bit(tx, ty, faction_id);
             draw_tile(tx, ty, 2);
-            changed++;
+            found++;
         }
-        if (!changed) goto reroll;
+        if (!found) goto reroll;
         if (is_local) {
             if (is_sea) {
                 NetMsg::pop("GOODYKELP", "kelp_sm.pcx");
                 break;
             }
-            switch (which) {
+            switch (pick) {
             case 0:
                 NetMsg::pop("GOODYFOREST", "forgr_sm.pcx");
                 break;
@@ -1243,7 +1248,7 @@ reroll:
     case 15:
     case 16:
     case 17: {
-        int spore = 0;
+        value = 0;
         if (GameDataStateStorage.fields_.game_rules_ & 0x200000) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
@@ -1270,8 +1275,8 @@ reroll:
             Vehs[veh_id].moves_expended += Rules.move_rate_roads;
         }
         int spawned = 0;
-        for (int i = 0; i < 8;) {
-            const int dir = (GameDataStateStorage.fields_.turn_current_num_ + i) % 8;
+        for (k = 0; k < 8;) {
+            const int dir = (GameDataStateStorage.fields_.turn_current_num_ + k) % 8;
             const int tx = wrap_map_x(x + VehMoveDeltaX[dir]);
             const int ty = y + VehMoveDeltaY[dir];
             if (on_map(tx, ty) && is_ocean(tx, ty) == is_sea && anything_at(tx, ty) < 0) {
@@ -1287,7 +1292,7 @@ reroll:
                         for (; count > 0; count--) {
                             if (!(rand() % 5) && ExpansionEnabled) {
                                 veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                                spore = 1;
+                                value = 1;
                             } else {
                                 veh_init(BSC_MIND_WORMS, 0, tx, ty);
                             }
@@ -1300,7 +1305,7 @@ reroll:
                         int worm_id;
                         if (!(rand() % 5) && ExpansionEnabled) {
                             worm_id = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                            spore = 1;
+                            value = 1;
                         } else {
                             worm_id = veh_init(BSC_MIND_WORMS, 0, tx, ty);
                         }
@@ -1317,12 +1322,12 @@ reroll:
                     }
                 }
             }
-            i += spawned ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1;
+            k += spawned ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1;
         }
         if (!spawned) goto reroll;
         if (is_local) {
             g_FX.play(0x11);
-            if (spore) {
+            if (value) {
                 NetMsg::pop(is_sea ? "GOODYISLE" : "GOODYWORMS",
                             is_sea ? "isle_sm.pcx" : "sporlnch_sm.pcx");
             } else {
@@ -1341,22 +1346,22 @@ reroll:
         }
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
         if (IsMultiplayerNet) {
-            int any = 0;
+            found = 0;
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i) && is_human(i) && i != faction_id) {
                     if (is_sea) {
                         if (PlayersData[i].unk_70 >= PlayersData[faction_id].unk_70) {
-                            any = 1;
+                            found = 1;
                         }
                     } else if (PlayersData[i].total_mil_veh >= PlayersData[faction_id].total_mil_veh) {
-                        any = 1;
+                        found = 1;
                     }
                     if (PlayersData[i].total_mil_veh < PlayersData[faction_id].total_mil_veh / 2) {
                         goto reroll;
                     }
                 }
             }
-            if (!any) goto reroll;
+            if (!found) goto reroll;
         }
         const int clone_id = veh_init(Vehs[veh_id].proto_id, faction_id, x, y);
         if (clone_id < 0) goto reroll;

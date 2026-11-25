@@ -5697,7 +5697,11 @@ int Console::on_key_click(int a1, int a2) {
             // This route never leaves its sampling/pump loop. The locals sit
             // in dead slots of the parameters and earlier locals.
             int high_count = 0;
-            int low_count = 0;
+            // The low-sample count reuses `consumed` (0 here; the loop never
+            // returns): the image stores 0 to consumed's [ebp-0x28] and counts
+            // there, and packing a separate low_count put it in net_lock's
+            // slot instead (fe 201 -> 112, slot map exact).
+            consumed = 0;
             int widened = 0;
             int range = 0xA0;
             int passes = 1;
@@ -5712,7 +5716,7 @@ int Console::on_key_click(int a1, int a2) {
                         ++high_count;
                     } else {
                         --remaining;
-                        ++low_count;
+                        ++consumed;
                     }
                 }
                 if (remaining == 0) {

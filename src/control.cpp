@@ -1833,11 +1833,11 @@ void __cdecl alien_fauna() {
     // radius scan; the goody spawn below redraws whatever they last held.
     int x2;
     int y2;
-    // WORKAROUND(decl): one counter for the transport search's tries and the
-    // population tail's spawn count. The image keeps them apart from the
-    // final loop's own counter (Mac r14, image [ebp-0x28]); with a separate
-    // spawn counter and a fresh `count` local the frame slots of attempt, y
-    // and owner rotate (fe 26 -> 40), sharing this one gives 18.
+    // One function-scope counter for the transport search's tries and the
+    // sampler's attempts (image [ebp-0x10] holds both); the population
+    // tail's spawn count is a separate variable (image [ebp-0x1c]).
+    // packrev: tries was split across -0x10/-0x1c (fe 13 -> 9, slots exact).
+    int attempt;
     int tries;
     int spawned;
     int region;   // live from the transport search into the population tail
@@ -1923,7 +1923,7 @@ void __cdecl alien_fauna() {
 
     // Sea transport (Isle of the Deep / Sealurk) drop.
     if (GameDataStateStorage.fields_.turn_current_num_ % ((5 - MapNativeLifeForms) * 2) == 0) {
-        tries = 0;
+        attempt = 0;
         // The counter advances before the tests, so the 1000th sample is
         // never tested. Accept: fungus land, or an unoccupied ocean tile in a
         // valid region of at least 50 tiles.
@@ -1932,13 +1932,13 @@ void __cdecl alien_fauna() {
             y = rnd(MapLatitudeBounds, "ALIEN1");
             x = (y & 1) - (x & 1) + x;  // no on_map check in the original
             region = map_loc(x, y)->region;
-            if (++tries >= 1000) break;
+            if (++attempt >= 1000) break;
         } while (!(((map_loc(x, y)->bit & BIT_FUNGUS) &&
                     (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ||
                    (is_ocean(x, y) && anything_at(x, y) < 0 && !bad_reg(region) &&
                     Continents[region].tile_count >= 50)));
 
-        if (tries < 1000) {
+        if (attempt < 1000) {
             int cargo = ((GameDataStateStorage.fields_.game_state_ & STATE_PERIHELION_ACTIVE) ? 2 : 1) *
                         GameDataStateStorage.fields_.turn_current_num_ /
                         (((8 - MapNativeLifeForms) * 4 -
@@ -1982,7 +1982,7 @@ void __cdecl alien_fauna() {
     }
 
     // Native-life sampler. A do/while: no entry test on the limit.
-    int attempt = 0;
+    attempt = 0;
     do {
         x = rnd(MapLongitudeBounds, "Alien2x");
         y = rnd(MapLatitudeBounds, "Alien2y");
