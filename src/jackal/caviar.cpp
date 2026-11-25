@@ -1092,6 +1092,13 @@ int Caviar::init() {
 
     scene_context_.state_.scene_rotation_.values[0][0] = 1.0f;
     scene_context_.state_.scene_rotation_.values[0][1] = 0;
+    {
+        // Read through a pointer: the image stores rotation [0][0] and [0][1]
+        // before the three light-vector loads; a direct member copy at any
+        // position lets VC6 hoist the loads (8 -> 7 fe rows).
+        VOX_Vect *light = &scene_context_.light_vector_;
+        scene_context_.shadow_vector_ = *light;
+    }
     scene_context_.state_.scene_rotation_.values[0][2] = 0;
     scene_context_.state_.scene_rotation_.values[1][0] = 0;
     scene_context_.state_.scene_rotation_.values[1][1] = 1.0f;
@@ -1109,7 +1116,6 @@ int Caviar::init() {
     camera_view_.camera_.rotation.values[2][1] = 0;
     camera_view_.camera_.rotation.values[2][2] = 1.0f;
     scene_context_.shadow_enabled_ = 1;
-    scene_context_.shadow_vector_ = scene_context_.light_vector_;
     scene_context_.shadow_origin_adjustment_ = 0;
     field_4_ |= 1;
     return 0;
