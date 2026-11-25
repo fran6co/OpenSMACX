@@ -3164,13 +3164,14 @@ join:
   // WORKAROUND(inline): dead probes after the password exit; the image
   // expands the local ledger's destructor only at the no-password exit and
   // calls 0x004E34B0 at the fail exit, which needs this much spend here.
+  // Round 41 (2026-11-25): 19 probes (or 20) instead of 26 (104 -> 40 fe
+  // rows); 17-18 give 45, 21 gives 85, 22-23 give 59. Empty sites in place of
+  // charged ones are worse at every mix tried.
   picker_spend(1); picker_spend(2); picker_spend(3); picker_spend(4);
   picker_spend(5); picker_spend(6); picker_spend(7); picker_spend(8);
   picker_spend(9); picker_spend(10); picker_spend(11); picker_spend(12);
   picker_spend(13); picker_spend(14); picker_spend(15); picker_spend(16);
-  picker_spend(17); picker_spend(18); picker_spend(19); picker_spend(20);
-  picker_spend(21); picker_spend(22); picker_spend(23); picker_spend(24);
-  picker_spend(25); picker_spend(26);
+  picker_spend(17); picker_spend(18); picker_spend(19);
   name_buffer[0] = 0;
   strcat(name_buffer, ParseStrBuffer[0].str);
   return join_session(session, name_buffer, 0);

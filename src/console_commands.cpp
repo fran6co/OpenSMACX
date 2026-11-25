@@ -4862,15 +4862,16 @@ static inline void editor_veh_set_faction(int vehicle_id, int faction) {
 // ORIGINAL: 0x004DDA50 ?editor_edit_veh@Console@@QAEXH@Z 0x004DDA50-0x004DE95B;0x0065B97E-0x0065BC13
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4DDA50..4DE95B and65B97E..65BC13; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004dda50.cpp", "Popup=-53DC; Scroll=-21AC and embedded Dialogs/Spot/Sprite/buttons/Heap account for native teardown. Ordinary Popup destructor replaces the entire cleanup, without an extra explicit close.", "Veh+E is faction_id. Mode2 loads prototype+24 chassis_id and Chassis+4A unsigned range, not weapon offense. Initial selection/history comes from ConsoleGlobal absolute storage, not the incoming receiver. Morale and faction menus retain current-value defaults; native tile call pushes type,y,x and reads coordinates after update callbacks.", "recovery/tasks/console-scenario-owner-wave.json; recovery/tests/test_console_editor_edit_veh_host.py actual-source behavior and lifecycle controls"], "reason": "Recover vehicle-editor modes in the genuine Console owner using typed vehicle, prototype, faction and base storage and a lexical Popup. Preserve original identity, seed and historical obligations; this is not current byte or runtime acceptance."}
 // TRIED: like 0x005AE120, this has a real SEH frame with ~40 widget destructor calls; used the same real-RAII-for-Popup + separate-approximate-locals-for-the-rest strategy. The harder problem here was call ARGUMENTS: this compiler emits /EHsc calls through a FIXED scratch-slot area (puStack_20, pcStack_24, ... one slot per 4 bytes, reused across every call) rather than push/pop, because esp must stay constant for the fs:[0] chain - so Ghidra shows every call as `FUN_xxx();` with the real arguments as separate slot assignments beforehand, in scratch-slot order rather than argument order. Confirmed against several call sites' raw asm (veh_at, X_pop, strcat) that argument order is the REVERSE of assignment order (nearest-to-the-call assignment is arg1), and used that rule mechanically to reconstruct all ~50 call sites; ONE callee (itoa) broke the rule and was fixed by hand from its own push sequence. The scratch slots were declared `void *` uniformly (with `int *`/ `unsigned char *` kept only where real pointer arithmetic or dereference was needed) since their type varies call to call - this is why the rebuilt prologue class already diverges at #0. Every FUN_ callee resolved to a real name from the disassembly's own comments; none were guessed.
-// WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
-// arguments fold them away. With them and the two set-and-redraw owners above
-// the ~Popup return sites have the image's depths 1,2,2,2,5,5,5,7,11,7,13
-// (without them the early cancel teardowns expand ~Scroll: 5 states where the
-// image has 2). Found by a probe hill-climb scored on the image diff; the
-// original's spend before the EDITVEH confirmation is not identified. The
-// readback's seven popup_get_check_bit expansions (Mac twin) replaced one of
-// the two probes after it (same bytes; without the getter, dropping it
-// costs 70 rows).
+// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
+// argument folds it away. One charged site after the faction picker's return
+// (between the sixth and seventh ~Popup teardowns) gives every teardown the
+// image's calls (MATCHING_GUIDE 2.8 rules 8-9): it counts as a later site for
+// the six returns before it, and its charge leaves the closing teardown the
+// image's room (both ~ClassList<StringStruct> expanded, remove_all 4 calls).
+// Round 41 (2026-11-25): it replaces five probes (one before and one after
+// the EDITVEH confirmation, three after the EDITVEH2 reads) that kept the
+// early teardowns but starved the closing one (100 -> 71 fe rows). Without
+// a charge (an empty site) the closing teardown stays short (96 rows).
 static inline int editor_edit_veh_budget_probe4(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;
@@ -4910,7 +4911,6 @@ void Console::editor_edit_veh(int vehicle_id) {
     ::clear();
     says(VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
     strcat(StringTemp, console_space_text());
-    editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
     strcat(StringTemp, console_open_paren_text());
     append_decimal(StringTemp, vehicle_id);
     strcat(StringTemp, console_close_paren_text());
@@ -4919,7 +4919,6 @@ void Console::editor_edit_veh(int vehicle_id) {
     }
 
     Vehs[vehicle_id].flags &= 0xF81F;
-    editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
     Vehs[vehicle_id].state &= ~VSTATE_MONOLITH_UPGRADED;
     if (popup_get_check_bit(0)) Vehs[vehicle_id].flags |= VFLAG_IS_OBJECTIVE;
     if (popup_get_check_bit(1)) Vehs[vehicle_id].flags |= 0x0080;
@@ -5005,9 +5004,6 @@ void Console::editor_edit_veh(int vehicle_id) {
         }
         Vehs[vehicle_id].dmg_incurred = static_cast<uint8_t>(atoi(ParseStrBuffer[0].str));
         Vehs[vehicle_id].moves_expended = static_cast<uint8_t>(atoi(ParseStrBuffer[1].str));
-        editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
-        editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
-        editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
         Vehs[vehicle_id].year_end_lurking = static_cast<uint8_t>(atoi(ParseStrBuffer[2].str));
         if (Chassis[VehPrototypes[Vehs[vehicle_id].proto_id].chassis_id].range > 1) {
             Vehs[vehicle_id].terraforming_turns = static_cast<uint8_t>(atoi(ParseStrBuffer[3].str));
@@ -5027,6 +5023,7 @@ void Console::editor_edit_veh(int vehicle_id) {
             return;
         }
         editor_veh_set_faction(vehicle_id, faction);
+        editor_edit_veh_budget_probe4(5);  // WORKAROUND(inline): see editor_edit_veh_budget_probe4
     } else if (ConsoleGroupAction == 4) {
         popup.start(PopupStartCaption, "EDITVEHHOME", -1, nullptr, 0x42);
         StringTemp[0] = '\0';
@@ -6386,12 +6383,17 @@ void Console::editor_rockiness() {
 // "no feature tile found" return tears down one Popup level deeper than the
 // image's unless one branchy inline unit is spent after the clearing loop; a
 // probe sweep matched the image's teardown sequence only there. No natural
-// spelling found yet.
+// spelling found yet. Round 41 (2026-11-25): the closing teardown needs more
+// charge from the same single site (MATCHING_GUIDE 2.8 rules 8-9): with
+// three tests it expands both ~ClassList<StringStruct> where the image calls
+// one; four (or more) give every teardown the image's calls (125 -> 101 fe
+// rows). A second site instead changes the early teardowns' count.
 static int natural_probe_sink;
 static inline void natural_budget_probe(int x) {
     if (x == 1) natural_probe_sink = 3;
     if (x == 2) natural_probe_sink = 5;
     if (x == 3) natural_probe_sink = 7;
+    if (x == 4) natural_probe_sink = 9;
 }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1E9C 0x004E1EDC 0x004E161B
