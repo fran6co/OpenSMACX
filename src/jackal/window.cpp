@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49941 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49939 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -2153,7 +2153,7 @@ int __cdecl Win::set_display_mode(int width, int height, int depth, int tgl) {
     return WinDisplayInit.init(width, height, depth, tgl);
 }
 
-// ORIGINAL: 0x005EBD80 ?init@Win@@QAEHHHHHPADHPAVWin@@PAVMenu@@PAUBorderSizing@@@Z 0x005EBD80-0x005EC621;0x00662C80-0x00662CCC FILE
+// ORIGINAL: 0x005EBD80 ?init@Win@@QAEHHHHHPADHPAVWin@@PAVMenu@@PAUBorderSizing@@@Z 0x005EBD80-0x005EC621;0x00662C80-0x00662CCC FILE BYTE_EXACT
 // symbol    ?init@Win@@QAEHHHHHPADHPAV1@PAVMenu@@PAUBorderSizing@@@Z
 // provenance (retired seed): git:2bf26a9145f971d717f73fcc8193c827f8eec273^:src/unrecovered/005ebd80.cpp
 // Original spans restored from the mapping lost during homing.
@@ -2259,9 +2259,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
         make_rect(&this->client_rect_, x, y, width, height);
         this->outer_rect_ = this->client_rect_;
         this->nonclient_to_client(&this->outer_rect_);
-        int left = this->client_rect_.left;
-        int top = this->client_rect_.top;
-        offset_rect(&this->outer_rect_, -left, -top);
+        // The Mac twin reads both client edges directly (0x3C4..0x3D0).
+        offset_rect(&this->outer_rect_, -this->client_rect_.left, -this->client_rect_.top);
     } else {
         make_rect(&this->outer_rect_, x, y, width, height);
         if ((this->iSomeFlag_ & 2) != 0) {
@@ -2286,20 +2285,23 @@ int Win::init(int x, int y, int width, int height, char * caption,
         }
     }
 
-    {
-        int top;
-        if ((this->iFlags_ & 0x10) != 0) {
-            top = this->caption_height_;
-        } else if ((this->iFlags_ & 0x20) != 0) {
-            goto no_top;
-        } else {
-            top = this->border_thickness_;
-        }
-        this->field_16C_ = top;
-    no_top:;
+    // One inset variable serves both edges: the image loads both 0x16C
+    // values into ecx (a named value, shared store at 0x005EC2AE) and the
+    // 0x170 border read takes ecx outside the scratch cursor too, so the
+    // on_scroll_create vtable load gets eax (0x005EC2DD).
+    int inset;
+    if ((this->iFlags_ & 0x10) != 0) {
+        inset = this->caption_height_;
+    } else if ((this->iFlags_ & 0x20) != 0) {
+        goto no_top;
+    } else {
+        inset = this->border_thickness_;
     }
+    this->field_16C_ = inset;
+no_top:
     if ((this->iFlags_ & 0x400) != 0) {
-        this->field_170_ = this->border_thickness_;
+        inset = this->border_thickness_;
+        this->field_170_ = inset;
     } else {
         this->field_170_ = 0;
     }
@@ -2843,7 +2845,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49817 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49815 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -2852,7 +2854,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49820 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49818 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -5392,14 +5394,21 @@ void Win::set_caption(char * text) {
         field_E0_ = 0;
     }
     if (text != 0) {
-        unsigned int len = strlen(text);
-        void *buf = mem_get(len + 1);
-        field_E0_ = static_cast<char *>(buf);
-        if (buf == 0) {
+        // The Mac twin tests the field itself after the store (lwz 0xE0 at
+        // +0x54), with no length or buffer local.
+        field_E0_ = static_cast<char *>(mem_get(strlen(text) + 1));
+        if (field_E0_ == 0) {
             return;
         }
-        field_E0_[0] = 0;
-        strcat(field_E0_, text);
+        *field_E0_ = 0;
+        // WORKAROUND(inline): the strcat destination is a named value. The
+        // reload after the byte store takes the lowest free register, not the
+        // scratch cursor: Win::init's expansion reloads into eax (0x005EC227)
+        // where a plain `strcat(field_E0_, text)` gets edx. The original
+        // probably passed the field through an inline helper's by-value
+        // parameter; standalone (0x005EDF96) both spellings give eax.
+        char *caption = field_E0_;
+        strcat(caption, text);
     }
     if (is_visible()) {
         this->on_nc_paint(0, -1);
@@ -5478,7 +5487,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50601 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50598 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9300,7 +9309,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52008 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52005 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
