@@ -51,8 +51,6 @@ void TurnTopPad23();
 void TurnTopPad24();
 void TurnTopPad25();
 void TurnTopPad26();
-void TurnTopPad27();
-void TurnTopPad28();
 #include "stdafx.h"
 
 // Original read_tamper/set_tamper at 0x0051E000/0x0051E090 use these registry exports through the SDK.
@@ -360,18 +358,18 @@ Status: Coverage transcription - unclaimed body
 */
 void __cdecl read_tamper() {
     HKEY key;
-// RECOVERY_LITERAL: v1 0x0068AD88 0x0068ADCE $SG65068 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068AD88 0x0068ADCE $SG65066 0x0051E000
     LONG status = RegCreateKeyExA(HKEY_LOCAL_MACHINE,
         "SOFTWARE\\Microsoft\\DirectPlay\\Applications\\Sid Meier's Alpha Centauri", 0, TamperReadClass, 0, 0xf003f, 0, &key, 0);
     if (status == 0) {
         DWORD value_type;
         DWORD byte_count = 4;
-// RECOVERY_LITERAL: v1 0x0068ADD0 0x0068ADD4 $SG65073 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068ADD0 0x0068ADD4 $SG65071 0x0051E000
         RegQueryValueExA(key, "MVM", 0, &value_type,
                          reinterpret_cast<LPBYTE>(&TamperRegistryCursor),
                          &byte_count);
         byte_count = 0x4B0;
-// RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG65075 0x0051E000
+// RECOVERY_LITERAL: v1 0x0068ADD4 0x0068ADD8 $SG65073 0x0051E000
         RegQueryValueExA(key, "MVB", 0, &value_type,
                          reinterpret_cast<LPBYTE>(TamperRegistryRecords),
                          &byte_count);
@@ -383,15 +381,15 @@ void __cdecl read_tamper() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:edbf268ff962712fadc389b8283e4c795b6d27a2:src/recovered/units/0051e090.cpp", "pinned:terranx_original.exe:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tasks/game-logic-seed-owner-coverage.json"], "reason": "game.cpp beside its already-owned TamperWrite* strings, cursor and 50-record array; uses direct Windows registry APIs. Complete reviewed source translation; historical claims remain restoration obligations, not proof of current matching, linked preservation or game acceptance."}
 void __cdecl set_tamper() {
     HKEY key;
-// RECOVERY_LITERAL: v1 0x0068ADD8 0x0068AE1E $SG65081 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068ADD8 0x0068AE1E $SG65079 0x0051E090
     const LONG status = RegCreateKeyExA(
         HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectPlay\\Applications\\Sid Meier's Alpha Centauri", 0, TamperWriteClass, 0,
         0xF003F, 0, &key, 0);
     if (status == ERROR_SUCCESS) {
-// RECOVERY_LITERAL: v1 0x0068AE20 0x0068AE24 $SG65084 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068AE20 0x0068AE24 $SG65082 0x0051E090
         RegSetValueExA(key, "MVM", 0, REG_BINARY,
                        reinterpret_cast<const BYTE *>(&TamperRegistryCursor), 4);
-// RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG65086 0x0051E090
+// RECOVERY_LITERAL: v1 0x0068AE24 0x0068AE28 $SG65084 0x0051E090
         RegSetValueExA(key, "MVB", 0, REG_BINARY,
                        reinterpret_cast<const BYTE *>(TamperRegistryRecords),
                        0x4B0);
@@ -542,33 +540,33 @@ void __cdecl sub_51e6f0(const char *text, int value) {
 }
 
 // The pinned body's 27 unpooled literals, in source order.
-// RECOVERY_LITERAL: v1 0x0068AE34 0x0068AE36 $SG65145 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE38 0x0068AE51 $SG65151 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE54 0x0068AE6C $SG65153 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE6C 0x0068AE89 $SG65155 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AE8C 0x0068AEA8 $SG65157 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEA8 0x0068AEC7 $SG65159 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEC8 0x0068AED9 $SG65165 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEDC 0x0068AEF0 $SG65166 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AEF0 0x0068AF00 $SG65167 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF00 0x0068AF15 $SG65168 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF18 0x0068AF2A $SG65169 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF2C 0x0068AF2E $SG65170 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF30 0x0068AF3D $SG65177 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF40 0x0068AF44 $SG65178 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF44 0x0068AF56 $SG65179 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF58 0x0068AF6D $SG65180 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF70 0x0068AF81 $SG65181 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF84 0x0068AF91 $SG65185 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AF94 0x0068AFAC $SG65186 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFAC 0x0068AFC3 $SG65187 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFC4 0x0068AFD8 $SG65188 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFD8 0x0068AFF0 $SG65189 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068AFF0 0x0068B005 $SG65190 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B008 0x0068B022 $SG65191 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B024 0x0068B037 $SG65192 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B038 0x0068B04E $SG65196 0x0051E760
-// RECOVERY_LITERAL: v1 0x0068B050 0x0068B062 $SG65197 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE34 0x0068AE36 $SG65143 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE38 0x0068AE51 $SG65149 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE54 0x0068AE6C $SG65151 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE6C 0x0068AE89 $SG65153 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AE8C 0x0068AEA8 $SG65155 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEA8 0x0068AEC7 $SG65157 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEC8 0x0068AED9 $SG65163 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEDC 0x0068AEF0 $SG65164 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AEF0 0x0068AF00 $SG65165 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF00 0x0068AF15 $SG65166 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF18 0x0068AF2A $SG65167 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF2C 0x0068AF2E $SG65168 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF30 0x0068AF3D $SG65175 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF40 0x0068AF44 $SG65176 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF44 0x0068AF56 $SG65177 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF58 0x0068AF6D $SG65178 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF70 0x0068AF81 $SG65179 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF84 0x0068AF91 $SG65183 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AF94 0x0068AFAC $SG65184 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFAC 0x0068AFC3 $SG65185 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFC4 0x0068AFD8 $SG65186 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFD8 0x0068AFF0 $SG65187 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068AFF0 0x0068B005 $SG65188 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B008 0x0068B022 $SG65189 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B024 0x0068B037 $SG65190 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B038 0x0068B04E $SG65194 0x0051E760
+// RECOVERY_LITERAL: v1 0x0068B050 0x0068B062 $SG65195 0x0051E760
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0051E760 0x0051F0A8 0x0051F0BC 0x0051E7AD
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0051E760
 // ORIGINAL: 0x0051E760 ?do_checksums@@YAXH@Z 0x0051E760-0x0051F0A7 BYTE_EXACT
@@ -2016,8 +2014,14 @@ void __cdecl alien_fauna() {
                 } else {
                     veh_id = veh_init(8, 0, x2, y2);
                 }
+                // Written out, not alien_tile_vehicle_visible: with the
+                // helper VC6 reloads y after the owner test below, the image
+                // reloads it on this loop's exit edges and the owner <= 0
+                // paths jump past it (MATCHING_GUIDE 2.7 rule 8a).
                 if (veh_id >= 0 &&
-                    alien_tile_vehicle_visible(veh_id, ConsoleGlobal.faction_id_)) {
+                    ((Vehs[veh_id].faction_id == ConsoleGlobal.faction_id_ &&
+                      (Vehs[veh_id].flags & 0x440) != 0x440) ||
+                     (Vehs[veh_id].visibility & (1 << ConsoleGlobal.faction_id_)))) {
                     draw_tile(x2, y2, 2);
                 }
                 break;

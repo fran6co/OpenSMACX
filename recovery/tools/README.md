@@ -91,6 +91,8 @@ an explicit `--pfx` is only needed to pick another lane.
   (MATCHING_GUIDE 3.7 "A loop-local zeroed in the preheader AND in the latch"): per loop, destinations zeroed in
   the preheader and the latch (PL) against those zeroed only at the body top (TOP), image against ours; `SIG` =
   image PL > ours PL. 31 s tree-wide; 2026-11-20: base_build and config_game only.
+- `analysis/probes/reload/fam.py [FILTER ..] [--show KEY]` where VC6 reloads a spilled variable's cached piece after a
+  clobbering arm (MATCHING_GUIDE 2.7 rule 8a): EDGE (on the exits, holders skip it) / LATE (at the first use) per variant.
 - `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets.
 - `objdis.py <unit> <src> <addr>` raw listing of our function with real jump targets (unit as `picktech`, `picktech.cpp`,
   `src/picktech.cpp`, or a basename found in a subdirectory; lane FE_PFX_BASE).

@@ -1645,6 +1645,45 @@ Losers: memory home, cached pieces, write-back
    loser holds the register from its definition up to that point and every
    definition is also stored (`mov ebx, eax; mov [slot], ebx`); after it the
    loser is read from memory.
+8a. **A piece's reload after a clobbering arm goes on the arm's exit edges,
+   before the join's test; holders jump past it** (high on the synthetic
+   family; round 52, `analysis/probes/reload/fam.py`, 864 variants). Shape: a
+   loser `y` cached in a register R, an `if (C) { loop or code that needs R }`
+   arm, a join that tests something without `y`, then uses of `y`. VC6 emits
+   one reload block `mov R, [y]` that every exit of the arm (normal loop
+   exit `jmp`, `break` path, fall-out) enters, placed just before the join's
+   test; the join's other predecessors that still hold the piece in R (the
+   `C` false paths, threaded inline-return paths) jump to the test itself, past
+   the reload (the "reload-skip" block). Measured with the arm exits (break,
+   no break, return in the loop, an inline helper on the break path), joins of
+   one to four `||` terms, a `y` use inside or after the join test, one or two
+   uses after it and `y` used or not after the enclosing loop: 576 of 576 with
+   a piece held before the arm are EDGE. With no use of `y` between its
+   definition and the arm there is no holder unless VC6 starts the piece at
+   the definition (rule 9 write-back, `mov R, eax; mov [y], R`): with a light
+   arm and two uses after the join it does (64 of 64 EDGE); with a heavier
+   break path (one more call and test before the `break`) the piece starts at
+   its first use after the join test instead, a plain `mov R, [y]` in that
+   block with no skip and one block fewer (60 of 96); with one use there is
+   no piece at all (a load at the use). Never a reload at the join head with
+   every predecessor passing through it. So the reload sits at the start of
+   the piece, and the piece reaches back to every join where some
+   predecessor holds it: when the image has the reload-skip block and ours
+   reloads after the join test (or the reverse), the holder set differs, not
+   the join; find what in ours ends the held piece before the join. Measured case: alien_fauna 0x00522B10, ours reloaded y
+   after `owner >= 0`, at the block the threaded veh_who paths enter; the
+   cause was the invented `alien_tile_vehicle_visible` helper on the radius
+   loop's break path. The condition written out gives the image's reload on
+   the exit edges (18 -> 13 rows, jump-target rows 4 -> 1). A synthetic copy
+   of that helper (two-level static inline, global argument, if/else
+   `veh_init` before it) stays EDGE, so the helper's effect is not general:
+   it is a lever to try, not a rule.
+   The other functions that show a reload-skip difference (Path::find
+   0x59A792, diplomacy_check 0x53AE18, setup_player 0x5B180F, world_rainfall
+   0x5C49E0, draw_farm 0x40F21D) differ first in which candidates win the
+   registers (rules 7-9: a parameter or loop index held in ebx/edi on one side
+   and in memory on the other, 270-870 rows); the skip blocks there follow the
+   winner sets and are not separately movable.
 10. **Not candidates** (high): address-taken locals (`addr`), globals and
     members across calls (`global`, `this_field`), a value consumed once from
     eax (`def_use`), a constant initialiser that propagates (`const`). An
@@ -10158,6 +10197,13 @@ Arm-first round (par-1 2026-11-20, round 43):
   esi, 140000` before `push 0xa` of `_itoa(tech + 140000, number, 10)`;
   `int link_id = tech + 140000;` before the call gives that order (the
   nvarg rule of 3.2 S7).
+- **Reload-skip block on the layout rung (round 52, 2.7 rule 8a).** A
+  `mov reg, [slot]` block entered from a loop's exits with a `jmp` from the
+  other paths landing just after it is VC6's default for a cached piece that
+  some paths still hold. If ours reloads after the join's test instead, look
+  for an inline helper or other construct on a clobbering path (alien_fauna:
+  the written-out visibility test, 18 -> 13); if the image has no such block
+  and ours does, compare the winner sets first (rules 7-9).
 - NetWin::pick_pass 0x0047C970 (4 rows, unresolved): the image stores
   `faction_mode = 0` only on the not-mode-2/3 path (0x47CA00, after both
   mode compares, interleaved with the payload load), so the original wrote
