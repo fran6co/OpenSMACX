@@ -212,14 +212,22 @@ static inline int add_fixup_budget(int x) {
 // Refit the selected list to the visible row budget and keep the embedded
 // scrollbar's range, paging and cursor synchronized with the measured text.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00629490 ?add_fixup@StringBox@@QAEXXZ 0x00629490-0x00629703
+// ORIGINAL: 0x00629490 ?add_fixup@StringBox@@QAEXXZ 0x00629490-0x00629703 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x00629490-0x00629703;seed:src/recovered/units/00629490.cpp;source:src/stringbox.h;source:src/stringstruct.h;source:src/scroll.h"], "reason": "Fit the selected StringList to the visible text area and synchronize the embedded Scroll state."}
 void StringBox::add_fixup() {
     int line_height = text_line_height();
     if (line_height == 0) {
         line_height = 12;
     }
-    StringList *list = list_override_ != 0 ? list_override_ : &stringList_;
+    // Two assignments, not a ternary: the image's expanded seek_pos/
+    // remove_current keep source store order and re-read the list fields
+    // (a ternary temp lets VC6 hoist and reuse them).
+    StringList *list;
+    if (list_override_ != 0) {
+        list = list_override_;
+    } else {
+        list = &stringList_;
+    }
 
     if (visible_rows_ > 0) {
         int text_width = dib_.bmiHeader.biWidth;
@@ -234,9 +242,9 @@ void StringBox::add_fixup() {
     }
 
     scroll_.range_maximum_ = list->num();
-    scroll_.paging_ = pixel_height() / line_height - 1;
+    scroll_.set_paging(pixel_height() / line_height - 1);
     if ((scroll_.iSomeFlag_ & WinFlagVisible) == 0) {
-        if (write_strings_height(list, dib_.bmiHeader.biWidth, 0) > -dib_.bmiHeader.biHeight) {
+        if (write_strings_height(list, pixel_width(), 0) > -dib_.bmiHeader.biHeight) {
             scroll_.show(0);
         } else {
             scroll_.hide();

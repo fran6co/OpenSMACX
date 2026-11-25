@@ -314,7 +314,9 @@ class ClassList : public virtual HeapNew {
       current_->next->previous = current_->previous;
       current_->previous->next = current_->next;
       LinkListEntry *const entry = current_;
-      if (entry == head_) head_ = entry->next;
+      // current_->next, not entry->next (the Mac re-uses the current_
+      // load; StringBox::add_fixup 0x00629546 copies it to a new temp).
+      if (entry == head_) head_ = current_->next;
       current_ = current_->next;
       T *payload = (T *)entry->payload;
       kill_entry(payload);

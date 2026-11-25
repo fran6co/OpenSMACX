@@ -2535,8 +2535,12 @@ void BaseWin::draw_nutrients(int update_mode) {
     int cell_width = width / columns;
     int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
+    // Mac and image compute the top inset before the left one (Mac r5
+    // before r0, image esi at 0x411572 before eax at 0x411582) and store
+    // left first.
+    int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
     cell.left = (width - cell_width * columns) / 2 + rect.left;
-    cell.top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
+    cell.top = top;
     // Mac sequence (2000-05-03): full cell edges first, then the inset.
     cell.right = cell.left + cell_width;
     cell.bottom = cell.top + cell_height;
