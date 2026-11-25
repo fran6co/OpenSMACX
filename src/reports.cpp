@@ -3038,9 +3038,13 @@ void ReportWin::draw_energy() {
         rect1_.top += field_E268_;
         StringTemp[0] = 0;
         strcat(StringTemp, "{");
-        strcat(StringTemp, StringTable.get((Players[faction].rule_flags & 0x80)
-                                               ? Labels.strings_ptr[0x1194 / 4]
-                                               : Labels.strings_ptr[0x708 / 4]));
+        // 0x0049C571: each arm makes its own label append (the image flushes
+        // its pop at the join before say_colon, dupscan.py OURS-MERGED); a
+        // conditional expression keeps the unit's symbol counter (an if/else
+        // costs the ReportIF::on_iface_button_clicked/sat_attack canaries).
+        (Players[faction].rule_flags & 0x80)
+            ? strcat(StringTemp, label_get(0x1194 / 4))
+            : strcat(StringTemp, label_get(0x708 / 4));
         say_colon();
         strcat(StringTemp, "}");
         CharUpperA(StringTemp);

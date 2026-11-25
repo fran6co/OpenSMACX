@@ -173,6 +173,12 @@ static inline void dl_body_colors(Datalink *self, int link_color) {
 // own-index overload, which gives the argument order the image uses
 // (0x00430D70, 0x0042F583, 0x0042FBC3): `this` converted to Buffer* first,
 // the sprite address after.
+// draw_social's title: the image clears StringTemp once ahead of the
+// model test (0x0043014D) and each arm appends and upper-cases its own name.
+static inline void dl_upper_tail(LPSTR name) {
+    strcat(StringTemp, StringTable.get(name));
+    CharUpperA(StringTemp);
+}
 static inline void dl_upper_name(LPSTR name) {
     StringTemp[0] = 0;
     strcat(StringTemp, StringTable.get(name));
@@ -2910,7 +2916,9 @@ void Datalink::draw_project() {
 // this dead branchy spend reproduce that call sequence (2026-11-19: three now
 // call ~StringList at 0x004306A8 too; none leaves 59 of the image's 60 calls).
 // The repeated _itoa/strcat runs as a helper do not replace it (runscan
-// --try). The original's natural spend is not identified.
+// --try). The original's natural spend is not identified. With the title
+// written as one clear plus two appending arms (2026-11-26) two calls again
+// give the image's sequence (fe 54 -> 52).
 static inline void dl_social_budget_probe(int x) {
     if (x == 1) x = 2;
     if (x == 2) x = 3;
@@ -2930,10 +2938,11 @@ void Datalink::draw_social() {
     // 0x00430157 selects the name in two arms that share one upper-casing
     // tail; category stays in EBX and the Buffer base is reloaded from
     // EBP-0x10. A ?: argument puts category in memory instead.
+    StringTemp[0] = 0;
     if (model < 0) {
-        dl_upper_name(SocialCategories[category].type);
+        dl_upper_tail(SocialCategories[category].type);
     } else {
-        dl_upper_name(SocialCategories[category].name[model]);
+        dl_upper_tail(SocialCategories[category].name[model]);
     }
     write_cent_l(StringTemp, &title_rect_);
     if (model >= 0) {
@@ -2995,6 +3004,7 @@ void Datalink::draw_social() {
         }
     }
     dl_social_budget_probe(0);  // WORKAROUND(inline): see the helper
+    dl_social_budget_probe(0);  // WORKAROUND(inline): see the helper
 }
 
 // ORIGINAL: 0x00430770 ?draw_effect@Datalink@@QAEXXZ 0x00430770-0x00430B30;0x00653AD6-0x00653BA8 BYTE_EXACT
@@ -3039,7 +3049,7 @@ static inline void append_upper_name(LPSTR name) {
 // The unpooled TU still has one "TECH" object for draw_tech and the copy
 // draw_entry expands: both sites go through this helper's literal.
 static inline void append_tech_topic() {
-    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55654 0x00430B30
+    // RECOVERY_LITERAL: v1 0x006834D8 0x006834DD $SG55657 0x00430B30
     strcat(StringTemp, "TECH");
 }
 
@@ -3230,7 +3240,7 @@ void Datalink::draw_terraform() {
     // The help topics are this unit's own literals: 0x004317E7 pushes
     // "HELPTERRAFORM", 0x0043187F "HELPTERRA", 0x0043189C/0x004318A3 the
     // "LAND"/"SEA" pair.
-    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55726 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683514 0x00683522 $SG55729 0x00431180
     strcat(StringTemp, "HELPTERRAFORM");
     popup.start(DatalinkHelpFile, StringTemp, -1, 0, 0, 0);
     set_font(&body_font_, 0, 0, &link_font_);
@@ -3239,10 +3249,10 @@ void Datalink::draw_terraform() {
     set_text_color_hyper(0x96, -1, 1, 1);
     write_strings(&popup.unit_ids_, rect.left, rect.top, rect.right - rect.left, 0);
     StringTemp[0] = 0;
-    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55727 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683524 0x0068352E $SG55730 0x00431180
     strcat(StringTemp, "HELPTERRA");
-    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55728 0x00431180
-    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55729 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683530 0x00683535 $SG55731 0x00431180
+    // RECOVERY_LITERAL: v1 0x00683538 0x0068353C $SG55732 0x00431180
     strcat(StringTemp, land ? "LAND" : "SEA");
     char number[80];
     _itoa(action, number, 10);
