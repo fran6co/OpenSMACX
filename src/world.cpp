@@ -2913,12 +2913,17 @@ void __cdecl world_rivers() {
                             to_sea = 0;
                             break;
                         }
+                        // One neighbour triple for both scans: the image loads the
+                        // map width global first for the second scan's map_loc
+                        // (0x5C3C5D `mov ecx, [G]; imul ecx, esi`), so its y is a
+                        // local numbered below 31 (MATCHING_GUIDE 3.4).
+                        int tj, jx, jy;
                         if (next->bit & BIT_RIVERBED) {
                             int rivers = 0;
                             for (int j = 0; j < 4; j++) {
-                                int tj = RiverStepX[j] + next_x;
-                                int jx = wrap_map_x(tj);
-                                int jy = RiverStepY[j] + next_y;
+                                tj = RiverStepX[j] + next_x;
+                                jx = wrap_map_x(tj);
+                                jy = RiverStepY[j] + next_y;
                                 if (on_map(jx, jy) && (map_loc(jx, jy)->bit & BIT_RIVERBED)) {
                                     rivers++;
                                 }
@@ -2951,13 +2956,13 @@ void __cdecl world_rivers() {
                             if (k == (dir ^ 2)) {
                                 continue;
                             }
-                            int tk = RiverStepX[k] + next_x;
-                            int kx = wrap_map_x(tk);
-                            int ky = RiverStepY[k] + next_y;
-                            if (!on_map(kx, ky)) {
+                            tj = RiverStepX[k] + next_x;
+                            jx = wrap_map_x(tj);
+                            jy = RiverStepY[k] + next_y;
+                            if (!on_map(jx, jy)) {
                                 continue;
                             }
-                            Map *around = map_loc(kx, ky);
+                            Map *around = map_loc(jx, jy);
                             if ((around->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                                 && (nb_climate & ~0x1F) >= ALT_BIT_SHORE_LINE
                                 && hill_run < 5) {

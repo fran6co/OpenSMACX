@@ -365,6 +365,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
         unk1 &= ~0x40;
     }
     BOOL threat = unk1 & 0x80;
+    int i;
     // Original ([ebp-0x2c], 0x59A8E5..0x59A942 and 0x59B44E): one start-ZOC
     // slot, written only on the gated paths; otherwise it keeps a stale or
     // uninitialised value.
@@ -409,7 +410,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             || VehPrototypes[proto_id].plan == PLAN_COLONIZATION) {
             // colonists and terraformers keep clear of vendetta enemies: mode 1
             // is the enemy holding the tile itself, mode 2 a cardinal neighbour
-            for (int i = 0; i < 9; i++) {
+            for (i = 0; i < 9; i++) {
                 int x_threat = xrange(x_dst + RadiusOffsetX[i]);
                 int y_threat = y_dst + RadiusOffsetY[i];
                 if (on_map(x_threat, y_threat) && (!i || i & 1)
@@ -420,7 +421,6 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             }
         }
     }
-    int i;
     int x_cur;
     int y_cur;
     int cur_cost;
