@@ -416,8 +416,9 @@ static inline int probe_frame_budget_probe(int x) {
 // (MATCHING_GUIDE 2.8 rule 7): the image refuses ~Popup from the
 // `!(action_mode & 2)` return 1 after the FRAME block on (it joins the
 // closing teardown at 0x5A5509). The free-inline spellings above shrink the
-// caller and move that stop later; 36-48 blocks put it back (40 kept: fewest
-// rows; with 6-17 the return-1 site keeps an expanded ~Popup). The statements the
+// caller and move that stop later; 36-48 blocks put it back (36 kept: the
+// image's block and jump counts, 1051 and 156, where 40 gives 1049 and 154;
+// with 6-17 the return-1 site keeps an expanded ~Popup). The statements the
 // original had beyond ours are not identified.
 static int probe_size_pad;
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
@@ -482,7 +483,6 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     if (0) { probe_size_pad = 24; } if (0) { probe_size_pad = 25; } if (0) { probe_size_pad = 26; } if (0) { probe_size_pad = 27; }
     if (0) { probe_size_pad = 28; } if (0) { probe_size_pad = 29; } if (0) { probe_size_pad = 30; } if (0) { probe_size_pad = 31; }
     if (0) { probe_size_pad = 32; } if (0) { probe_size_pad = 33; } if (0) { probe_size_pad = 34; } if (0) { probe_size_pad = 35; }
-    if (0) { probe_size_pad = 36; } if (0) { probe_size_pad = 37; } if (0) { probe_size_pad = 38; } if (0) { probe_size_pad = 39; }
 
     ProbeTargetHasHSA = 0;
     ProbeHasAlgoEnhancement = 0;

@@ -2517,7 +2517,8 @@ void Datalink::draw_chassis() {
 // more inline sites around init(0) than these bodies spell (fe screens
 // 2026-11-23, re-tuned for the Mac remove_all form: reactor exact with 2..3
 // after init and none before, defense and ability 5..10 after (any before),
-// weapon 4 before plus 4 after (any a + b >= 6 with b <= 5); charged
+// weapon a before plus b after with a + b >= 6, a >= 1 and b <= 5; six
+// before since 2026-11-25, re-measured: 5 or 0 + 6 lose it); charged
 // Buffer-setter forwarders refuted). The original providers of those sites are unknown;
 // each call to this empty inline stands in for one of them.
 static inline void dl_list_budget_site() {}
@@ -2623,10 +2624,9 @@ void Datalink::draw_weapon() {
         _itoa(2, number, 10);
         strcat(StringTemp, number);
     }
-    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
+    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     description.init(0);
     description.load(DatalinkHelpFile, StringTemp, 1, 0);
-    dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site(); dl_list_budget_site();
     set_font(&body_font_, 0, 0, technology >= 0 ? &link_font_ : 0);
     set_text_color(0x98, -1, 1, 1);
     set_text_color2(0x96, -1, 1, 1);

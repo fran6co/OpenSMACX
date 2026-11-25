@@ -149,7 +149,8 @@ Status: Coverage transcription - unclaimed body
 */
 // WORKAROUND(inline): dead /Ob2 spend; with it sort_sessions keeps the image's
 // out-of-line seek_pos(walk_index) call (0x005D4B50) and its block layout.
-// The original spelling that spent this budget is unknown.
+// The original spelling that spent this budget is unknown. 2026-11-25: exact
+// with 14..27 tests (13 or fewer, 28 or more lose it); kept at 14.
 static int sort_sessions_budget_probe(int x)
 {
     if (x == 0) x = 1;
@@ -166,16 +167,6 @@ static int sort_sessions_budget_probe(int x)
     if (x == 11) x = 34;
     if (x == 12) x = 37;
     if (x == 13) x = 40;
-    if (x == 14) x = 43;
-    if (x == 15) x = 46;
-    if (x == 16) x = 49;
-    if (x == 17) x = 52;
-    if (x == 18) x = 55;
-    if (x == 19) x = 58;
-    if (x == 20) x = 61;
-    if (x == 21) x = 64;
-    if (x == 22) x = 67;
-    if (x == 23) x = 70;
     return x;
 }
 

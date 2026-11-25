@@ -415,7 +415,12 @@ static inline void order_veh_synch(int veh_id) {
 // 0x0059A0xx, the vehicle-count return expands its ??_DStringList). 26 or fewer
 // leave the closing StringList expanded, 30 or more refuse ??_DStringList
 // (round 15 re-sweep; earlier windows 22-24, then 24-26, drifted with header
-// changes).
+// changes). 2026-11-25 (after the header-inline batches): one to three blocks
+// with two supply_options steps and four two-step probes at the worm site give
+// the image's unwind map and named call multiset (EH distance 1 -> 0, call
+// distance 5 -> 0, rows 1761 -> 1700); so do one block with 19 steps (1702).
+// No block, five blocks, or 7..16 steps with 0..34 blocks keep one teardown
+// a state deeper.
 // The statements the original had beyond ours are not identified.
 static int order_veh_size_pad;
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
@@ -856,14 +861,15 @@ L_595083:
                         // vehicle-count return, whose ??_DStringList the image expands;
                         // three or none leave the final teardown 16 deep. The original
                         // spending is not identified. (2026-11-20: three, with the
-                        // order_veh_size_pad blocks before the final return.)
+                        // order_veh_size_pad blocks before the final return;
+                        // 2026-11-25: two steps and four probes, see
+                        // order_veh_size_pad.)
                         supply_options_budget_step(2);
                         supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_step(2);
-                        supply_options_budget_step(2);
+                        supply_options_budget_probe(2);
+                        supply_options_budget_probe(2);
+                        supply_options_budget_probe(2);
+                        supply_options_budget_probe(2);
                         Vehs[veh_id].order = ORDER_NONE;
                         spot_stack(target_veh, faction);
                         draw_tile(dest_x, dest_y, 2);
@@ -2060,13 +2066,7 @@ L_599b2a:
         }
     }
     // WORKAROUND(inline): see order_veh_size_pad.
-    if (0) { order_veh_size_pad = 0; } if (0) { order_veh_size_pad = 1; } if (0) { order_veh_size_pad = 2; } if (0) { order_veh_size_pad = 3; }
-    if (0) { order_veh_size_pad = 4; } if (0) { order_veh_size_pad = 5; } if (0) { order_veh_size_pad = 6; } if (0) { order_veh_size_pad = 7; }
-    if (0) { order_veh_size_pad = 8; } if (0) { order_veh_size_pad = 9; } if (0) { order_veh_size_pad = 10; } if (0) { order_veh_size_pad = 11; }
-    if (0) { order_veh_size_pad = 12; } if (0) { order_veh_size_pad = 13; } if (0) { order_veh_size_pad = 14; } if (0) { order_veh_size_pad = 15; }
-    if (0) { order_veh_size_pad = 16; } if (0) { order_veh_size_pad = 17; } if (0) { order_veh_size_pad = 18; } if (0) { order_veh_size_pad = 19; }
-    if (0) { order_veh_size_pad = 20; } if (0) { order_veh_size_pad = 21; } if (0) { order_veh_size_pad = 22; } if (0) { order_veh_size_pad = 23; }
-    if (0) { order_veh_size_pad = 24; } if (0) { order_veh_size_pad = 25; } if (0) { order_veh_size_pad = 26; } if (0) { order_veh_size_pad = 27; }
+    if (0) { order_veh_size_pad = 0; }
     return selector;
 }
 
