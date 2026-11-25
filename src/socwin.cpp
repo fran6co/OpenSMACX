@@ -2229,7 +2229,7 @@ void SocialWin::init(int faction_id) {
     // in 0x321, cut to 0xA2 wide, copied, then shifted by its width plus 3
     // for each next panel. VC6 folds it to the image's register-held edges.
     set_rect(&rect, 0, 0x13a, 0x1ec, 0x14e);
-    offset_rect(&rect, (0x321 - (rect.right - rect.left)) / 2, 0);
+    offset_rect(&rect, (0x321 - rect_width(&rect)) / 2, 0);
     rect.right = rect.left + 0xa2;
     tutRect13_ = rect;
     offset_rect(&rect, rect.right - rect.left + 3, 0);

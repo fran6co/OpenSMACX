@@ -4885,7 +4885,7 @@ void ReportWin::draw_intel() {
         space();
         space();
         strcat(StringTemp, "]");
-        strcat(StringTemp, StringTable.get(SocialCategories[shown].name[
+        strcat(StringTemp, table_text(SocialCategories[shown].name[
             PlayersData[subject].soc_category_pending.models_[shown]]));
         CharUpperA(StringTemp);
         Buffer::write_l(StringTemp, rect1_.left + 20,

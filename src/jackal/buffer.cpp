@@ -4749,7 +4749,7 @@ Purpose: Tile a SPRITE across a rectangle. The sprite overload differs from
 
          HOMED from src/unrecovered/005da9f0.cpp. `box_sprite` tiles the four
          edge strips of every frame through this one.
-// ORIGINAL: 0x005DA9F0 ?tile@Buffer@@QAEHPAVSprite@@HHHHHH@Z 0x005DA9F0-0x005DAB8A
+// ORIGINAL: 0x005DA9F0 ?tile@Buffer@@QAEHPAVSprite@@HHHHHH@Z 0x005DA9F0-0x005DAB8A BYTE_EXACT
 // symbol    ?tile@Buffer@@QAEHPAVSprite@@HHHHHH@Z
 // size      410 bytes
 // prototype int (__thiscall ?tile@Buffer@@QAEHPAVSprite@@HHHHHH@Z)(Buffer* this, Sprite*, int, int, int, int, int, int)
@@ -4797,27 +4797,31 @@ int Buffer::tile(Sprite *sprite, int src_x, int src_y, int x, int y, int w,
         tilesY++;
     }
 
-    x -= src_x % tileWidth;
-    const int startX = x;
-    y -= src_y % tileHeight;
+    // The tile origin is a fresh pair of locals, not the x/y parameters
+    // stepped in place as in the Buffer overload: with x and y reused the
+    // tile width loses its register to the sprite (ebp/edi swapped against
+    // 0x005DAA8E-0x005DAB67).
+    int tileX = x - src_x % tileWidth;
+    const int startX = tileX;
+    int tileY = y - src_y % tileHeight;
 
-    if (tilesX * tileWidth + x < rectRight) {
+    if (tilesX * tileWidth + tileX < rectRight) {
         tilesX++;
     }
-    if (tilesY * tileHeight + y < rectBottom) {
+    if (tilesY * tileHeight + tileY < rectBottom) {
         tilesY++;
     }
 
     // The row start is set before the loop and restored at the end of each
     // row, as in Buffer::tile.
-    x = startX;
+    tileX = startX;
     for (int row = 0; row < tilesY; ++row) {
         for (int column = 0; column < tilesX; ++column) {
-            sprite->draw(this, sprite->cTransparentIndex_, x, y, 1, 1);
-            x += tileWidth;
+            sprite->draw(this, sprite->cTransparentIndex_, tileX, tileY, 1, 1);
+            tileX += tileWidth;
         }
-        x = startX;
-        y += tileHeight;
+        tileX = startX;
+        tileY += tileHeight;
     }
 
     set_clip(&selfRect);
@@ -5093,11 +5097,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44376 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44378 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44378 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44380 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44380 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44382 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7451,11 +7455,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45214 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45216 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45216 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45218 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45218 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45220 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:

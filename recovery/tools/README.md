@@ -191,6 +191,19 @@ an explicit `--pfx` is only needed to pick another lane.
   40 s tree-wide; most rows are register-allocation noise, the clean ones are a bool/uint8_t local the image keeps
   as int. A per-local retype sweep (every char/short/bool local of a non-exact function to int) finds the same
   cases more directly.
+- `analysis/maskscan.py [unit ..] [--addr A,..] [--from FEALL.json] [--all] [--json F]` masked-byte read forms
+  (MATCHING_GUIDE 3.4 "Masked byte: inline compare or local"): every byte load (`mov r8`/`movzx`/`movsx` from
+  memory) followed to its first `and/shr/sar/shl/test` with an immediate, recorded as (load kind, register copy,
+  op, expression width, consumer: `cmp8`/`cmp32` with the compare count before the register is redefined, `copy`,
+  `store`, `other`). `and al,imm8` before a dword compare counts as the int form (VC6's short encoding of
+  `and eax,imm8sx`, i.e. the int-mask form allocated to eax). Image and ours sites are paired by fe alignment per
+  (op, mask) key; a pair whose shape differs or an image site with no partner is listed with the image address,
+  ours' offset and the source line (/FAsc listing). 60 s tree-wide on 5 lanes with `--from`. 2026-11-25 (r46-a) on
+  r45a-final: 27 functions, almost all register/block-layout noise (an `is_ocean` read in eax vs ecx, slot swaps);
+  one real form fix, give_hints' fungus band (`& 0xE0` local -> `& ~0x1F` local). Header accessors that return a
+  masked or shifted byte (alt_at, altitude_at, rocky_at, temp_at, bit_at) show no site where ours stores the
+  accessor in a local and the image compares inline, or the reverse. `test 0x1` rows (`mov bl,[MapIsFlat]; test
+  bl,1` in the image against our `test byte ptr [..],1`) are loop-invariant global hoisting, not a mask form.
 - `analysis/aggscan.py <unit> <addr[,..]> | --from FEALL.json [--json F] [--stores] [--sites]` mixed member/pointer
   aggregate screen (MATCHING_GUIDE 3.3 "VC6 never forwards a stored value between a member access and an access
   through a pointer"): per straight-line block, stores to `[R+K]` overwritten with no read between (`dead`) and reads

@@ -3231,6 +3231,24 @@ we cannot see, so the numbers are fitted within about 0.3 unit.
      terraform, the same probe anywhere in lines 1849-1892 adds one or two
      ~Scroll calls to the suffix and still leaves sites 29-30 short. Neither
      is a budget-probe case.
+     terraform after r44-r45 (r46-a, 2026-11-25; 17 rows, call multiset
+     one short): the last miss is item_ids_ (BasePop+0x2150) at the
+     closing site, ~ClassList<StringStruct> expanded in the image
+     (0x4D517B, vtables + remove_all, two `+0x14 = 0` stores) and called by
+     ours; unit_ids_ just before it is called in both. The image's chain is
+     the plain member order (~StringList close, ~ClassList, ~HeapNew
+     expanded), with no explicit close earlier and no other owner, so it is
+     room, not object/scope. The closing and the second TWOBOREHOLES
+     return (L1728, image 0x4D40A5, ~Scroll expanded) compete for the same
+     room: with free `terraform_site()` sites after L1728 the closing needs
+     4 (then it matches the image exactly) and L1728 keeps its expansion
+     only with 3 or fewer. Sites before L1728 move only earlier teardowns
+     (the first TWOBOREHOLES at L1721 drops when one sits above L1722);
+     de-inlining one accessor (alt_at, is_ocean, bit_at, rocky_at, bit2_at
+     to raw fields) anywhere, with 4 sites, never restores L1728. Not
+     closable by free sites or accessor spend; look for a statement the
+     original had between L1728 and the closing that is charged at L1728's
+     level only.
    - Negative (tree-wide `feall --all`, 2026-11-20): editor_edit_veh's
      lead (the image expands ~StringStruct inside ~StringList at its two
      sites, ours calls it) is not a destructor respelling.
@@ -7590,6 +7608,24 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   - A raw `(map_loc(x, y)->climate & ~0x1F) < 0x60` is `is_ocean(x, y)`
     expanded. Respelling usually compiles identically but can move /Ob2
     spend (base_build 0.9511 -> 0.9523); measure each function.
+  - **Masked byte: inline compare or local** (micro-probes, r46-a
+    2026-11-25; screen `analysis/maskscan.py`). Byte-identical groups:
+    `alt_at(x,y) >= 2` = `(climate >> 5) >= 2` = `(climate & ~0x1F) >= 0x40`
+    = `is_ocean` family: `xor r,r; mov rl,[m]; and r,-20h; cmp r,K; jl`.
+    Two such compares with no call between read once (CSE, one `and`, two
+    `cmp`); with a call between, each compare rereads. Locals:
+    `int a = climate & ~0x1F` -> `xor; mov cl; mov esi,ecx; and esi,-20h`
+    (copy, int mask); `int a = alt_at()` -> `...; mov esi,ecx; shr esi,5`
+    (the shift survives, compares against levels); `int a = climate & 0xE0`
+    -> `mov dl,[m]; and edx,0E0h` (no zero extension); inline
+    `(climate & 0xE0) < K` -> `and dl,0E0h; cmp dl,K; jb` (byte compare,
+    unsigned jcc). `and al,0E0h` followed by `cmp eax,K` is NOT a byte
+    form: it is the int form allocated to eax (`and al,imm8` is VC6's
+    2-byte encoding of `and eax,-20h`), which VC6 picks when the tile
+    pointer is already in a register (`[esi]`). Tree screen on r45a-final:
+    the only real form miss was give_hints' fungus band (an `& 0xE0` local
+    where the image has the `& ~0x1F` copy form, both compares CSE'd); no
+    accessor local disagrees with the image.
 - **`cmp reg,v; jle; mov reg,other`, or `f()` called twice** is the windows.h
   `max`/`min` macro.
 - **Float types.** A float temporary kept in x87 is `float`; `double` makes the

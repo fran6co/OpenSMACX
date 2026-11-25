@@ -2738,9 +2738,11 @@ void Console::give_hints() {
     }
 
     // 0x512EA9: the cursor tile's fungus cards. The altitude band is an int
-    // local (`and al,0E0h` then dword compares); the land arm comes first.
+    // local with the int mask (`xor ecx,ecx; mov cl; mov eax,ecx; and al,0E0h`,
+    // the short encoding of `and eax,-20h`, then dword compares; `& 0xE0`
+    // loads without the zero extension); the land arm comes first.
     if ((map_loc(cursor_x, cursor_y)->bit & 0x20u) != 0) {
-        const int altitude = map_loc(cursor_x, cursor_y)->climate & 0xE0;
+        const int altitude = map_loc(cursor_x, cursor_y)->climate & ~0x1F;
         if (altitude >= 0x40) {
             if (altitude >= 0x60) {
                 if (tut_check(0x100) != 0) {

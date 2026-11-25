@@ -1151,8 +1151,8 @@ void NetWin::pick_map() {
                     static_cast<uint8_t>(Players[player_slot].is_leader_female);
 
                 StringTemp[0] = 0;
-                strcat(StringTemp, faction_records_->records_[player_slot].filename_);
-                strcat(StringTemp, ".pcx");
+                says(faction_records_->records_[player_slot].filename_);
+                says(".pcx");
                 if (faction_art.load_pcx(StringTemp, 0, 0x0A, 0xEC) != 0) {
                     faction_art.load_pcx("faction.pcx", 0, 0x0A, 0xEC);
                 }
@@ -1164,7 +1164,7 @@ void NetWin::pick_map() {
                 strcpy(row->leader_name_, Players[player_slot].name_leader);
                 strcpy(row->formal_faction_name_, Players[player_slot].formal_name_faction);
                 strcpy(row->noun_faction_,
-                       label_get(0xFE4 / 4));
+                       label_text(0xFE4 / 4));
                 strcpy(row->adjective_faction_, Players[player_slot].adj_name_faction);
                 strcpy(row->leader_title_, Players[player_slot].title_leader);
                 strcpy(row->adjective_leader_, Players[player_slot].adj_leader);

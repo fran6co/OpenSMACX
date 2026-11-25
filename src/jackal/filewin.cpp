@@ -626,12 +626,14 @@ int FileWin::populate_directory(char *directory) {
 // storage, then releases or refocuses the modal owner through its real controls.
 // Focus is captured before changing the editor selection.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x006146A0 ?UNK4@FileWin@@QAEXXZ 0x006146A0-0x00614B59
+// ORIGINAL: 0x006146A0 ?UNK4@FileWin@@QAEXXZ 0x006146A0-0x00614B59 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/006146a0.cpp", "recovery/tasks/game-save-load-owner-coverage.json", "pinned image sha256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_filewin_unk4_full_branches.py", "recovery/tests/test_filewin_load_contract_behavior.py"], "reason": "Recover the complete FileWin confirmation path through its real selected-path buffers, EditBox/ListBox, modal owner, and focus-list lifecycle."}
 void FileWin::UNK4() {
+    // typed_name is declared between the focus read and its test: in this
+    // order typed_name takes ebp and the edit box ebx as at 0x006146C8.
     Win *entry_focus = (Win *)modal_window_->list_.current_id();
-    const int edit_focused = entry_focus == static_cast<Win *>(&edit_box_);
     char *const typed_name = edit_box_.text_;
+    const int edit_focused = entry_focus == static_cast<Win *>(&edit_box_);
 
     edit_box_.select_all();
     purge_spaces(typed_name);
