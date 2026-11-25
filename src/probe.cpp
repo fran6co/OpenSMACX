@@ -424,6 +424,9 @@ static int probe_size_pad;
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
+    // One function-scope variable for the action cost and the stolen energy:
+    // the image keeps both in one frame slot.
+    int cost;
     Popup popup;
     int local_58 = 0;
     int local_4c = 0;
@@ -733,7 +736,6 @@ L_59fb64:
     sabotage_id = 0;
     prod_name[0] = '\0';
     {
-        int cost;
         if (Bases[base_id].queue_production_id[0] >= 0) {
             strcat(prod_name,
                    VehPrototypes[Bases[base_id].queue_production_id[0]].veh_name);
@@ -1560,28 +1562,28 @@ L_5a2dcd:
         draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
     }
     if (action == 3) {
-        int energy = steal_energy(base_id);
-        morale = morale_veh(veh_id, 1, 0) * energy / 6;
-        energy = range(morale + (int)rnd(energy - morale, "PROBEENERGY") / 2, 0,
+        cost = steal_energy(base_id);
+        morale = morale_veh(veh_id, 1, 0) * cost / 6;
+        cost = range(morale + (int)rnd(cost - morale, "PROBEENERGY") / 2, 0,
                        PlayersData[faction_tgt].energy_reserves);
-        if (energy == 1) {
-            energy = 0;
+        if (cost == 1) {
+            cost = 0;
         }
-        PlayersData[faction_tgt].energy_reserves -= energy;
-        PlayersData[faction].energy_reserves += energy;
+        PlayersData[faction_tgt].energy_reserves -= cost;
+        PlayersData[faction].energy_reserves += cost;
         if (faction == ConsoleGlobal.faction_id_) {
             ConsoleGlobal.update_data(0);
-            parse_num(0, energy);
+            parse_num(0, cost);
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(2, get_adjective(faction_tgt), -1, -1);
-            NetMsgPrimary.pop(energy ? "GOTENERGY" : "GOTNOENERGY",
+            NetMsgPrimary.pop(cost ? "GOTENERGY" : "GOTNOENERGY",
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         } else if (faction_tgt == ConsoleGlobal.faction_id_) {
             ConsoleGlobal.update_data(0);
-            parse_num(0, energy);
+            parse_num(0, cost);
             parse_says(0, Bases[base_id].name_string, -1, -1);
             parse_says(2, get_adjective(faction), -1, -1);
-            NetMsgPrimary.pop(energy ? "TOOKENERGY" : "TOOKNOENERGY",
+            NetMsgPrimary.pop(cost ? "TOOKENERGY" : "TOOKNOENERGY",
                               is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
     }

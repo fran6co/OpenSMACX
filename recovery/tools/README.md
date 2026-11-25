@@ -897,6 +897,7 @@ an explicit `--pfx` is only needed to pick another lane.
   (one of our names over several image slots). First pass: enemy_move (j/k/own_ground/n rank 7-13 places low, the
   spilled induction temporaries all in tile_owner's slot), battle_fight (image slots -0x74/-0x78 have no local of
   ours: the 8 missing frame bytes; stack_id spans -0x18 and -0x40), order_veh, probe, base_build.
+  `varset.collect(unit, src, addr, pfx)` returns the pairing tables for other tools (slotsub.py).
 - `analysis/imgmerge.py <unit> <addr> [--plan] [--sites SLOT,..|all] [--out FILE | --write] [--only SLOT,..] [--all] [--skip NAME,..]`
   image-slot variable merge (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"), the rewrite
   step after varset.py. `--plan` lists, per image slot, our function-scope (f) and block-local (b@line) variables whose
@@ -989,6 +990,20 @@ an explicit `--pfx` is only needed to pick another lane.
   Greedy by (frame, slot diff + rows, slot diff); `--rank slot` ranks by slot diff first, which accepts row-costly
   moves. `--from` runs every non-exact function of a feall report that has slot rows and writes the results only.
   Merged from round 52's sp2.py (worker D) and worker A's combination beam (`--beam`).
+- `analysis/slotsub.py <unit> <addr> MEMBER.. | --image | --same [--max-members K] [--keep DIR]` /
+  `--from FEALL.json --image|--same [--skip-addrs ..] [--max-rows N] [--json F] [--keep DIR]` exhaustive subset merge
+  screen (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"): every subset of two or more members
+  renamed into one function-scope variable (block-local owner hoisted, member declarations split out of declarator
+  lists and turned into assignments, const dropped) and fe'd for frame, slot difference and rows; `KEEP` = image frame
+  and fewer rows, `SLOT` = smaller slot difference within 10 rows. Members: `name` (function scope) or `name@LINE`
+  (block-local or for-init declared there); `--image` takes them per image slot from `varset.collect` (our named
+  variables paired there), `--same` takes same-named block-locals declared twice or more. Complements imgmerge.py
+  (one rename at a time, cumulative) and rolesplit.py --merge (textual safety, greedy): it finds merges that only pay
+  together, and proves nothing, so hand-check that the merged lifetimes are disjoint (block-locals of disjoint scopes
+  are always safe; a function-scope member needs its uses read). Round 41 (2026-11-26, tree `--image` pass, about 25
+  min on 5 lanes): probe 680 -> 629, Console::give_hints 566 -> 546, BaseWin::draw_farm 386 -> 368 (two merges),
+  enemy_move 3701 -> 3658, BaseWin::draw_production 116 -> 115; air_power's two KEEPs (explore_y+target_x,
+  flag+x) overlap and were rejected. Replaces round 41's scratch sub.py/auto.py/same.py.
 - `analysis/workarounds.py --feall F [--table] [--rules] [--json OUT] [--kind K,..] [--file S]` stand-in debt inventory
   (MATCHING_GUIDE 4.1): every WORKAROUND tag, budget probe (definitions and call lines), function-pointer local, pragma
   region, pad block, volatile cast/local and `__forceinline`, with the functions it serves, its evidence comment, their

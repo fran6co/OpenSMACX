@@ -68,24 +68,17 @@ def varname(sym):
     return s
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('unit')
-    ap.add_argument('addr')
-    ap.add_argument('--src')
-    ap.add_argument('--pfx', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
-    ap.add_argument('--min', type=int, default=3)
-    ap.add_argument('--sites', action='store_true')
-    a = ap.parse_args()
-    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
-    src = os.path.abspath(a.src) if a.src else R + '/' + unit
-    addr = int(a.addr, 16)
+def collect(unit, src, addr, pfx):
+    """compile `src` as `unit`; pair our named frame accesses with the image's slots.  Returns None when the
+    unit does not compile, else dict(r=fe result, img, ours, pair, rev, sites): img[slot] = access classes,
+    ours[name][our slot], pair[name][image slot], rev[image slot][name], sites[(name, image slot)] = [(our
+    source line, image address)]."""
     text = open(src, encoding='latin-1').read()
-    c, err = fe.compile_unit(unit, src, a.pfx)
+    c, err = fe.compile_unit(unit, src, pfx)
     if c is None:
-        sys.exit('compile failed: %s' % (err or '')[:300])
+        return None
     r = fe.evaluate(c, text, addr)
-    items, frame = regprio.cod_listing(unit, src, a.pfx, r['sym'])
+    items, frame = regprio.cod_listing(unit, src, pfx, r['sym'])
     # our accesses by offset: variable name from the listing operand
     name_at, line_of, cur = {}, {}, 0
     for it in items:
@@ -119,6 +112,25 @@ def main():
                         pair[nm][si] += 1
                         rev[si][nm] += 1
                         sites[(nm, si)].append((line_of.get(c_[0], 0), r['lo'] + o[0]))
+    return dict(r=r, img=img, ours=ours, pair=pair, rev=rev, sites=sites)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('unit')
+    ap.add_argument('addr')
+    ap.add_argument('--src')
+    ap.add_argument('--pfx', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
+    ap.add_argument('--min', type=int, default=3)
+    ap.add_argument('--sites', action='store_true')
+    a = ap.parse_args()
+    unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
+    src = os.path.abspath(a.src) if a.src else R + '/' + unit
+    addr = int(a.addr, 16)
+    d = collect(unit, src, addr, a.pfx)
+    if d is None:
+        sys.exit('compile failed')
+    r, img, ours, pair, rev, sites = d['r'], d['img'], d['ours'], d['pair'], d['rev'], d['sites']
     islots = sorted((s for s in img if s < 0), reverse=True)
     irank = {s: i for i, s in enumerate(islots)}
     oslots = sorted({s for v in ours.values() for s in v if s < 0}, reverse=True)

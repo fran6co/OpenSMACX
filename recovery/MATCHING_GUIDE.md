@@ -7044,6 +7044,18 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   `l_34` (the supply-convoy counter that shares `w`'s slot by live-range
   packing) where the image read `w` at 0x4FC356; reading `w` restored its
   weight and the slot map (4821 -> 3657 rows).
+- **A loop-reuse that only props a slot rank hides a missing named local**
+  (r41-a 2026-11-26, base_kill 0x004E5250, 64 -> 5 rows, slot map exact). The
+  sea-unit sweep counted on the dead `faction_id`, which kept faction_id above
+  the inline index slot although the image's counter is in veh_id's home. The
+  real differences were elsewhere: `int region = region_at(x, y);` before the
+  two PlayersData decrements (the image reads the region first and holds it in
+  ecx), and the first vehicle loop's `if (veh_id >= count || home != base_id)
+  continue;` guard instead of one nested `if (.. && ..) { .. }`, which keeps
+  base_id/faction_id in edi/ebx over the loop with reloads only after the
+  expanded base_find. With both, veh_id as the counter gives the image's whole
+  slot order. When a stand-in reuse fixes a rank, look for the reference the
+  rest of the function is missing before keeping it.
 
 - **A dead-looking store to a frame home in a small inner loop is a
   function-scope scratch variable** (par-5 2026-11-19, air_power 0x005678C0).

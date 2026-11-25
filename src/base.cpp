@@ -1309,23 +1309,28 @@ void __cdecl base_kill(int base_id) {
         Bases[base_id].population_size = 0;
     }
     replay_base(2, x, y, faction_id);
+    // The image reads the region before the faction record (a named local).
+    int region = region_at(x, y);
     PlayersData[faction_id].current_num_bases--;
-    PlayersData[faction_id].region_total_bases[region_at(x, y)]--;
+    PlayersData[faction_id].region_total_bases[region]--;
     for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
-        if (veh_id < GameDataStateStorage.fields_.vehicle_current_count_
-            && Vehs[veh_id].home_base_id == base_id) {
-            if (Vehs[veh_id].faction_id != faction_id) {
-                Vehs[veh_id].home_base_id = -1;
+        // A guard that skips to the next vehicle: the image keeps base_id and
+        // faction_id in edi/ebx over the loop (the nested if spills both).
+        if (veh_id >= GameDataStateStorage.fields_.vehicle_current_count_
+            || Vehs[veh_id].home_base_id != base_id) {
+            continue;
+        }
+        if (Vehs[veh_id].faction_id != faction_id) {
+            Vehs[veh_id].home_base_id = -1;
+        } else {
+            // Hide the dying base from the search for a new home.
+            Bases[base_id].faction_id_current = 0xFF;
+            int home_id = base_find(x, y, faction_id);
+            Bases[base_id].faction_id_current = static_cast<uint8_t>(faction_id);
+            if (home_id >= 0) {
+                Vehs[veh_id].home_base_id = static_cast<int16_t>(home_id);
             } else {
-                // Hide the dying base from the search for a new home.
-                Bases[base_id].faction_id_current = 0xFF;
-                int home_id = base_find(x, y, faction_id);
-                Bases[base_id].faction_id_current = static_cast<uint8_t>(faction_id);
-                if (home_id >= 0) {
-                    Vehs[veh_id].home_base_id = static_cast<int16_t>(home_id);
-                } else {
-                    kill(veh_id);
-                }
+                kill(veh_id);
             }
         }
     }
@@ -1403,12 +1408,13 @@ void __cdecl base_kill(int base_id) {
             }
         }
     } else {
-        // The sea-unit sweep counts on faction_id (dead here): the image's
-        // counter shares faction_id's home (loopreuse, slot swap resolved).
-        for (faction_id = GameDataStateStorage.fields_.vehicle_current_count_; faction_id >= 0; faction_id--) {
-            if (get_triad(faction_id) == TRIAD_SEA
-                && !cursor_dist(Vehs[faction_id].x, Vehs[faction_id].y, x, y)) {
-                kill(faction_id);
+        // The sea-unit sweep counts on veh_id like the other sweeps (its home
+        // [ebp-4] in the image); the earlier faction_id counter only stood in
+        // for the region local above, which sets faction_id's slot rank.
+        for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_; veh_id >= 0; veh_id--) {
+            if (get_triad(veh_id) == TRIAD_SEA
+                && !cursor_dist(Vehs[veh_id].x, Vehs[veh_id].y, x, y)) {
+                kill(veh_id);
             }
         }
     }
@@ -8491,7 +8497,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65492 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65494 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -846,7 +846,8 @@ void __cdecl enemy_strategy(int faction_id) {
         int threat = 0;
         int strong = 0;
         int weak = 0;
-        int total_combat = 0;
+        // No total-combat accumulator: the image frame (0x288) has no slot for it
+        // (a write-only sum kept one in ours).
         int total_bases = 0;
         int occupied = 0;
         int contact = 0;
@@ -863,7 +864,6 @@ void __cdecl enemy_strategy(int faction_id) {
                 their_combat *= 2;
                 their_bases *= 2;
             }
-            total_combat += their_combat;
             total_bases += their_bases;
             if (their_bases) {
                 occupied++;
@@ -4180,7 +4180,7 @@ int __cdecl enemy_move(int veh_id) {
     // image's k slot (-0x44) also hosts loop temporaries that need its founder
     // lighter than hint (12 references), which one 37-reference k is not
     // (packrev.py, MATCHING_GUIDE 3.3).
-    int moved_count, terraform_order, garrison_count, spot, bias;
+    int moved_count, spot, bias;
     int region, dist, triad, k, keep_count, own_ground, plan, m, n;
     int home_base, tile_owner, home_dist, faction_bit, hint, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
@@ -4210,7 +4210,7 @@ int __cdecl enemy_move(int veh_id) {
     // makes those founders heavy, so VC6 packs the loop temporaries elsewhere
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
-    int best_on_target, goal, ray_y, land_region, site_count, step, ray_x;
+    int best_on_target, goal, ray_y, land_region, ray_x;
     int ring, sea_unit, sea_veh, fights;
     // ---- chunk 0: 0x56b5b0-0x56d265 ----
     best_dir = -1;
@@ -5825,7 +5825,7 @@ L_5702c1:
     if ((Vehs[veh_id].order == ORDER_MOVE_TO && near_dist) || triad || at_sea) {
         goto L_570c89;
     }
-    site_count = 0;           // matching sites in this region
+    goal = 0;           // matching sites in this region
     // garrison doubles as the count of still-worthwhile sites: the image keeps
     // it memory-homed in garrison's slot while the site pointer walks in edi.
     garrison = 0;
@@ -5835,7 +5835,7 @@ L_5702c1:
         if (PlayersData[faction_id].sites[tile_owner].type == plan
             && PlayersData[faction_id].sites[tile_owner].priority >= 1
             && region_at(PlayersData[faction_id].sites[tile_owner].x, PlayersData[faction_id].sites[tile_owner].y) == region) {
-            site_count++;
+            goal++;
             if (plan == PLAN_RECONNAISANCE) {
                 if (goody_at(PlayersData[faction_id].sites[tile_owner].x,
                              PlayersData[faction_id].sites[tile_owner].y)) {
@@ -5855,7 +5855,7 @@ L_5702c1:
         }
     }
     i = (Vehs[veh_id].order == ORDER_MOVE_TO);
-    if (site_count && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (garrison ? 15 : 3))
+    if (goal && ((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & (garrison ? 15 : 3))
         && near_dist) {
         goto L_570bdb;
     }
@@ -5879,7 +5879,7 @@ L_570466:
         m = whose_territory(faction_id, tx, ty, NULL, 0);
         if (!(region_plan != 8 && m != faction_id && m >= 0)) {
             if (base_territory(faction_id, tx, ty) < 0) {
-                if ((!site_count || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
+                if ((!goal || !((GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 15))
                     && (is_known(tx, ty, faction_id)
                         || (GameDataStateStorage.fields_.diff_level_current_ > 3
                             && !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)))
@@ -6012,7 +6012,7 @@ L_570970:
                                                  !(faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_))) {
                                                 del_site(faction_id, 8, tx, ty, 2);
                                                 add_site(faction_id, 8, 2, tx, ty);
-                                                site_count++;
+                                                goal++;
                                             }
                                             if (s > best_score) {
                                                 best_score = s;
@@ -6039,7 +6039,7 @@ L_570ac2:
 L_570ad4:
     if ((plan != 3 && !i) != 0) {
         int count; // ebx; site_count itself is not written back
-        count = site_count;
+        count = goal;
         if (Vehs[veh_id].order == 24) {
             if (!count) count = 1;
             add_site(faction_id, 3, 2, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]);
@@ -6734,7 +6734,7 @@ L_572ffa:
             }
         }
     }
-    terraform_order = can_terraform(faction_id, x, y, at_goal(faction_id, 9, x, y) || auto_former, home_base);
+    goal = can_terraform(faction_id, x, y, at_goal(faction_id, 9, x, y) || auto_former, home_base);
     if (!near_hostile
         && (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 2
             || at_sea == (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == 1))
@@ -6805,7 +6805,7 @@ L_5733d7:
             || (Vehs[veh_id].waypoint_x[0] == x && Vehs[veh_id].waypoint_y[0] == y)
             || stack_check(veh_id, 9, 3, -1, -1)
             || (m && (Bases[home_base].resource_sqr_radius & (1 << m)));
-        if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && terraform_order
+        if ((map_loc(x, y)->bit & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF && goal
             && (has_abil(Vehs[veh_id].proto_id, 0x2000)
                 || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[is_ocean(x, y)], faction_id))
             && (i || (home_dist <= 2
@@ -6815,7 +6815,7 @@ L_5733d7:
         }
         // BUG(original): `&&` where `&` was meant; any nonzero resource word
         // and any m pass (the shifted bit itself is tested).
-        if (terraform_order == 4 && (i || (m && Bases[home_base].resource_sqr_radius && (1 << m)))) {
+        if (goal == 4 && (i || (m && Bases[home_base].resource_sqr_radius && (1 << m)))) {
             Vehs[veh_id].order = 4;
             Vehs[veh_id].move_to_ai_type = 0x2B;
             goto L_578f46;
@@ -6825,7 +6825,7 @@ L_5733d7:
                 || !(GameDataStateStorage.fields_.game_more_preferences_ & 0x400000))
             && (i || (home_dist <= 2
                       && ((map_loc(x, y)->bit & BIT_MINE) || (map_loc(x, y)->bit & BIT_FARM)
-                          || (((map_loc(x, y)->bit & BIT_FOREST) || terraform_order)
+                          || (((map_loc(x, y)->bit & BIT_FOREST) || goal)
                               && (!(map_loc(x, y)->bit & BIT_FUNGUS)
                                   || alt_at(x, y) < ALT_OCEAN_SHELF)))))) {
             uint32_t bits = map_loc(x, y)->bit;
@@ -6843,9 +6843,9 @@ L_5733d7:
                 goto L_578f46;
             }
         }
-        if (terraform_order && (home_dist <= 2 || stack_check(veh_id, 9, 3, -1, -1))
+        if (goal && (home_dist <= 2 || stack_check(veh_id, 9, 3, -1, -1))
             && (i || !Vehs[veh_id].order)) {
-            Vehs[veh_id].order = (int8_t)terraform_order;
+            Vehs[veh_id].order = (int8_t)goal;
             Vehs[veh_id].move_to_ai_type = 0x2B;
             goto L_578f46;
         }
@@ -7224,7 +7224,8 @@ L_574a88:
         del_site(faction_id, plan, x, y, 0);
     }
     hint = 0;
-    garrison_count = 0;
+    // The garrison count reuses moved_count (one frame slot in the image).
+    moved_count = 0;
     m = 0;
     i = 0;
     j = 0;
@@ -7279,8 +7280,8 @@ L_574a88:
                         continue;
                     }
                     if (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_DEFENSIVE
-                        && garrison_count < garrison && !home_dist) {
-                        garrison_count++;
+                        && moved_count < garrison && !home_dist) {
+                        moved_count++;
                         Vehs[other_id].order = ORDER_HOLD;
                     } else if (!home_dist && !healthy) {
                         Vehs[other_id].order = ORDER_HOLD;
@@ -7309,7 +7310,7 @@ L_574a88:
                                 && (VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_COMBAT
                                     || VehPrototypes[Vehs[other_id].proto_id].plan == PLAN_RECONNAISANCE))
                             || !stack_check(other_id, 16, -1, -1, -1))) {
-                        if (++garrison_count <= garrison) {
+                        if (++moved_count <= garrison) {
                             continue;
                         }
                         if (region_plan <= 2 && n) {
@@ -8476,11 +8477,11 @@ L_57717f:
             base_find(tx, ty, faction_id);
             score += BaseFindDist * 2;
         }
-        for (step = 0; step < 8; step++) {
+        for (goal = 0; goal < 8; goal++) {
             // ray_x/ray_y: the ray tile (image slots -0x4c/-0x60, packed with
             // own_ground and tile_owner).
-            ray_x = xrange(tx + RadiusOffsetX[i] * step);
-            ray_y = ty + RadiusOffsetY[i] * step;
+            ray_x = xrange(tx + RadiusOffsetX[i] * goal);
+            ray_y = ty + RadiusOffsetY[i] * goal;
             if (!on_map(ray_x, ray_y))
                 continue;
             if (triad != 2

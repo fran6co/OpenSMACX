@@ -1597,6 +1597,9 @@ void BaseWin::draw_flash(int redraw_mode) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2a28d37f78fd7c77acb7da456247d2c9aac7cb8:src/unrecovered/0040e360.cpp", "pinned:40E360..40F0E5 and651ACD..651AF8; native grid40EB3F..40EDF4", "source:src/basewin.h;src/base.h;src/caviar.h;src/interface_palette.cpp", "source:recovery/tests/test_basewin_production_actual_source.py"], "reason": "Recover the complete production panel through genuine BaseWin members, source-owned Base/Veh/Facility records, MainInterface Buffer operations and automatic two-Font/one-Sprite lifetimes. Both primary and exception-cleanup spans and the seed transcription lessons remain historical obligations. The original nested mineral grid, signed production selection, callback-sensitive live BaseCurrent reads, caption override lifetime and unclamped-surplus numerator are retained; no intentional bug fix or byte claim is granted. The embedded Caviar count is reset through its existing owner, not a new BaseWin field. Text colours use the existing initialized palette table, not executable-address aliases."}
 // TRIED: BaseWin is opaque past field_40b10_ in this scaffold, so every `this`-relative access below 0x40C6C etc. is a raw I32/B8 cast rather than a named member; the two Font locals + one Sprite local (matching the two Font ctor calls and the single Sprite ctor/close pair in the disassembly) reproduce that RAII shape. The header/border setup and the unit-vs-facility info panel are transcribed from the disassembly; the queue-grid cell-size search and its per-item draw loop (~110 instructions) are replaced with a single representative call rather than the original's two-pass sizing + nested row/column loop, since the unnamed FUN_ callees for that section have no recovered signature to transcribe against.
 void BaseWin::draw_production(int update_mode) {
+    // The unit preview width and the grid column counter share one variable
+    // (one frame slot in the image).
+    int render_width;
     int has_proto_cost = 0;
     Font unit_font;
     Font detail_font;
@@ -1674,7 +1677,7 @@ void BaseWin::draw_production(int update_mode) {
     int factor;
     int item_cost;
     if (vehicle_id >= 0) {
-        const int render_width = ((content.right - content.left) * 3) / 4;
+        render_width = ((content.right - content.left) * 3) / 4;
         const int render_height = (render_width * 75) / 100;
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
@@ -1814,7 +1817,7 @@ void BaseWin::draw_production(int update_mode) {
         RECT row_cell = cell;
         int cell_index = 0;
         for (int row = 0; row < rows; ++row) {
-            for (int column = 0; column < columns; ++column) {
+            for (render_width = 0; render_width < columns; ++render_width) {
                 if (cell_index < progress_boundary) {
                     if (cell_height < 8) {
                         MainInterfaceGlobal.fill(&cell, 0x42);
@@ -1904,6 +1907,8 @@ void BaseWin::draw_production(int update_mode) {
 // ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 void BaseWin::draw_farm(int update_mode) {
+    // One row variable for both radius scans (one frame slot in the image).
+    int y;
     int tile; int resource;
     RECT *const rect = &rect1_;
     RECT panel = *rect;
@@ -1936,8 +1941,9 @@ void BaseWin::draw_farm(int update_mode) {
         draw_support();
     } else {
 draw_map:
-        // EBP-20 keeps only the doubled quarter-scale tile step.
-        const int half_tile = (by_zoom(50, 0) + 1) / 4 * 2;
+        // EBP-20 keeps only the doubled quarter-scale tile step; the panel text
+        // reuses it for its right edge (one variable, one slot in the image).
+        int half_tile = (by_zoom(50, 0) + 1) / 4 * 2;
         const int origin_x = (rect->right - rect->left) / 2
             - half_tile * 2 + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
@@ -1949,7 +1955,7 @@ draw_map:
             const int dx = BaseRadiusOffsetX[tile];
             const int x = wrap_map_x(BaseCurrent->x + dx);
             const int dy = BaseRadiusOffsetY[tile];
-            const int y = BaseCurrent->y + dy;
+            y = BaseCurrent->y + dy;
             if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds)
                 continue;
             // 0x40F2E9: the inlined UNK1 radius lookup (miss -> 0).
@@ -1990,7 +1996,7 @@ draw_map:
                 if (x < 0) x += longitude;
                 else if (x >= longitude) x -= longitude;
             }
-            const int y = base->y + dy;
+            y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
                 const int radius = UNK1(tile);
                 if (!(FarmStatus[radius] & 2)
@@ -2059,7 +2065,7 @@ draw_map:
         }
 
         Font *font = find_font(12, 1);
-        const int text_right = rect->right - 2;
+        half_tile = rect->right - 2;
         const int text_top = rect->top + 2;
         Buffer::set_font(font, 0, 0, 0);
         StringTemp[0] = 0;
@@ -2099,7 +2105,7 @@ draw_map:
             strcat(StringTemp, label_get(759));
             Buffer::set_text_color(TextColourTable[86], TextColourTable[87], 1, 1);
         }
-        Buffer::write_right_l(StringTemp, text_right, text_top);
+        Buffer::write_right_l(StringTemp, half_tile, text_top);
     }
     Sprite::set_global_scale(1, 1);
     MapWinCaptionScale = MapWinCaptionDivisor = -1;
@@ -4863,7 +4869,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64321 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64318 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
