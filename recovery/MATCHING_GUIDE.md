@@ -4902,7 +4902,13 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
     writing `say_colon(); space(); strcat(..)` in both arms puts the else
     arm's first label_get on the image's edx, but our then-arm copy keeps
     ecx where the else copy takes edx, so the two do not merge (22 -> 27
-    rows; not kept).
+    rows). Solved by the arm before it landing on the same phase (r41-b
+    2026-11-25, fe-exact): the else arm's first label read as an anonymous
+    temporary (`label_text`, one cursor step for the value) and the second
+    as the direct `StringTable.get(Labels.strings_ptr[k])`; with the append
+    written in both arms the copies then merge into the image's single
+    copy. A sweep of every label-read form per site without the duplicated
+    tail moves nothing (22): the duplicate is what makes the phase matter.
   - *Predictor.* `analysis/cursorsim.py <unit> <addr>` replays this model
     over both listings and flags each cursor value whose register the side's
     own preceding code does not predict (`+k`): a flag on the image side only
