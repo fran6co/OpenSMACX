@@ -2757,7 +2757,7 @@ void __cdecl consider_designs(int faction_id) {
         for (int round = 0; round < 100; round++) {
             int next = weapon;
             BOOL upgraded = false;
-            for (int k = 1; (k < 4 && next == weapon) != 0; k++) {
+            for (int k = 1; k < 4 && next == weapon; k++) {
                 next = weapon_budget(faction_id, Weapon[weapon].offense_rating + k, 0);
             }
             if (next != weapon) {

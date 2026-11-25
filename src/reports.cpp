@@ -3786,7 +3786,10 @@ void ReportWin::draw_projects() {
     // Modes: 0 the viewer's builds, 1 other factions' builds, 2 completed.
     int ordinal = -1;
     for (int mode = 0; mode < 3; ++mode) {
-        for (int project = 0; project < 64; ++project) {
+        // The image's exit test is on the negated-facility induction slot
+        // (`dec; cmp -0x86; jg`, 0x0049F31A), not the project counter or the
+        // Facility pointer: fe 40 -> 30.
+        for (int project = 0; -(project + 70) > -134; ++project) {
             const int facility = project + 70;
             if (mode < 2) {
                 if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) continue;

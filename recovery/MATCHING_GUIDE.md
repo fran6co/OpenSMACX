@@ -1134,6 +1134,22 @@ raw field access where the original used inline accessors.
   GameDataStateStorage stores: rankings reloads `alive` per iteration of
   the faction_rankings_ store loop (0x5AC94B), which a separate object or a
   separate rankings array would hoist.
+  Census (2026-11-25, r48): 724 image references to 0x9A64E8..EB in 187
+  functions (367+74 byte loads, 126+34 byte tests, 87 dword loads, all
+  masked `and r,0xff` or split into `al`/`ah`; 33 byte writes, one `or`;
+  no word access, nothing at +2/+3). Per function, the multiset of
+  reference forms (byte load / folded `test byte ptr [m],r8` / masked dword
+  load / write) of ours equals the image's in 182 of 187 functions,
+  including all 133 fe-exact ones. The other five (double_cross,
+  Console::upgrade, base_build, enemy_strategy, probe) differ only by a
+  folded `test byte ptr [m],r8` where the image loads `mov cl,[m]; test
+  cl,al`; both forms occur in exact functions with the same spelling
+  (setup_game, faction_upkeep, action_home load; dozens fold), so that is
+  scratch allocation, not a declaration. A standalone global for the masks
+  (every `lock_masks_` reader on one `extern GameDataLockMaskBytes`) loses
+  16 fe-exact functions (rankings, net_upkeep, end_of_game, CouncWin
+  on_left_click/on_button_clicked, POP2/POP3, ...) and gains none; it does
+  not move double_cross. Do not reopen the declaration for these sites.
 - **Writable fixed-stride string slots.** strcat sources at a fixed stride
   (e.g. 0x18) with zero padding, in .data before the unit's other globals,
   are a writable `char[N][stride]` table, not literals (load_music's ambience
@@ -7549,6 +7565,57 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   to the image it is the function's only residue (2 rows, ours ii, image
   TT); 1-3 dead `{ int t = actor; }` at four positions and 8-13 dead stores
   in its if(0) stand-in leave ii (more of either moves teardowns).
+- **Two-register address operand order `[r1+r2+K]` (r49, r41-a,
+  `analysis/probes/addrorder/`, high for the probe rules, open for the
+  three real functions).** Screen: `analysis/leascreen.py FEALL --mem`
+  (also canonicalises non-lea memory operands); on 2026-11-25 the whole
+  tree has only three functions whose residue is this alone:
+  proposal_menu 0x0054DCF0 (two has_fac loads + one vtordisp store),
+  tech_trade 0x00541100 (two vtordisp stores), design_workshop 0x00583E30
+  (`PlayersData[f].proto_id_active/queue[pid]`). ReportIF::draw_ops and
+  vehdraw_draw are NOT this class (a CSE'd `[edi+0xc]` address and a lea
+  schedule). Measured rules (probes compile the game flags):
+  1. A scaled index (`[a+b*4]`) never swaps; only unscaled pairs do
+     (`run.py`).
+  2. Two register locals (`sym.py`): the local whose *first* definition
+     comes later is printed first. `x = r(1); y = r(2); Gb[x + y]` gives
+     `[y+x]` for `x+y`, `y+x`, either declaration order; defining y first
+     gives `[x+y]`. A later redefinition (`x = r(3)`, `x += G1`), extra
+     references and the registers chosen do not move it. Two parameters:
+     the first-declared parameter is printed first. A local beside a
+     parameter: the local first.
+  3. A source loop variable (stepped in the loop) is printed second
+     whatever the definition order (`for (y...)`, `while` with `++y`,
+     `y = 0` defined before x).
+  4. A strength-reduced induction temporary (from a named
+     `const int pid = f * 64 + slot`) is printed FIRST against a CSE'd row
+     offset (`f * 0x20CC` recomputed in the loop): `[pid+row+K]`, ours in
+     design_workshop. Making `pid` a source variable stepped in the for
+     header (`int pid = f * 64; for (slot = 0; ...; ++slot, ++pid)`) with
+     VehPrototypes still indexed `[f * 64 + slot]` gives the image's
+     `[row+pid+K]` and otherwise identical code in the probe (`dw2.py`
+     `pid++ Veh slotx`); in the real function it makes the first loop
+     exact but moves a later /Ob2 expansion (2 -> 60 rows; with
+     best_prototype or one Veh site changed, 18-62). Unclear whether that
+     is the original's shape; not applied.
+  Flat (do not retry): in the design_workshop shape no prefix moves it
+  (`dw.py`, `dwsize.py`: 0-80 global loads, parameter arithmetic, `if`
+  tests, calls, loop forms, member/global row loads before or after the
+  loop), nor `a[i]`/`i[a]`/`*(a+i)`/`*(i+a)`, accessor or free inline
+  helpers, `(unsigned)`, a `PD &`/`PD *` row local (changes code), `!= 0`
+  forms, test order; so unlike the `this + field` counter above this is
+  not a node-count tie, and the symbol-numbering prefixes of `symwrap.py`
+  (0-70 locals, temporaries or loads first) never flip rule 2.
+  has_fac (proposal_menu, repair_phase): in isolation (`hasfac.py`, nine
+  header spellings including param order, `Base &`, `offset[built]`,
+  `mask & byte`, no queue loop) the expansion prints the image's
+  `[row+offset+K]`; in proposal_menu (row IV spilled to the dead
+  `[ebp+0xc]` slot, offset reloaded from `[ebp-0x1c]`) ours prints
+  `[offset+row]`. Writing the body out locally there, as repair_phase
+  does, folds `Bases` into a pointer IV at the second loop (3 -> 7/8 rows,
+  six write-out spellings), so proposal_menu needs the inline; its order
+  depends on the spill context, not on the header spelling. The vtordisp
+  pair stays the size-plateau entry above.
 - **Runtime constant arithmetic is almost absent** (par-6 2026-11-19,
   `analysis/constfold.py`: every straight-line `op r,K2` whose register input
   is a known constant from `mov r,K`/`xor r,r`, both sides, all 5,600

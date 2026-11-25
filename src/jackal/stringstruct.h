@@ -398,6 +398,18 @@ void ClassList<T>::kill_entry(T *) { }
 // later sites in an explicit StringList constructor (free sites there move
 // nothing); init(0) after the stores (it folds remove_all but adds an EH
 // frame the image lacks). Original spelling unknown.
+// The Mac witness does not supply it (r49, 2026-11-25): its out-of-line
+// constructor 0xBCF08 (108 bytes) is the vbase-flag test, the HeapNew stores,
+// the vftable/vbtable install and exactly these five zero stores (+8..+18),
+// with no call, no helper and no extra member store; StringList's own
+// constructor 0xBCE48 only calls it. Re-measured at r49 (fe screens and
+// feall --all): 0..8 dead stores lose only draw_weapon (draw_tech moves
+// 273 -> 372), 9..13 are flat, 14 loses ProdPicker. Same-code spellings that
+// stay free: a mem-initializer list (also reorders the stores: 17 lost),
+// pointer casts, `this->`, no `inline` keyword, `current_ = head_` copies,
+// a local, dead `if (field) field = 0` tests, `((void)0)` statements, and
+// the stores moved into a nested inline helper (nested size is not charged
+// to the constructor). memset changes the emitted code.
 template <class T>
 inline ClassList<T>::ClassList() {
     head_ = 0;
