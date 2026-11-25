@@ -7977,8 +7977,11 @@ void __cdecl base_ecology() {
     int best_roll = 0;
     int best_index = -1;
     int i;
+    // One x serves the fungus scan and the volcano column: the image packs
+    // both in -0xc (slot model, 174 -> 109 fe rows).
+    int x;
     for (i = 1; i < 49; i++) {
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         int y = BaseCurrent->y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
@@ -8237,24 +8240,24 @@ void __cdecl base_ecology() {
     // Volcano at a random ocean tile with nobody around.
     int rand_x = rnd(MapLongitudeBounds, "VOLCa");
     int volcano_y = rnd(MapLatitudeBounds, "VOLCb");
-    int volcano_x = rand_x;
+    x = rand_x;
     if (rand_x & 1) {
-        volcano_x = rand_x - 1;
+        x = rand_x - 1;
     }
     if (volcano_y & 1) {
-        volcano_x++;
+        x++;
     }
-    if (!on_map(volcano_x, volcano_y)) {
+    if (!on_map(x, volcano_y)) {
         return;
     }
-    Map *volcano_tile = map_loc(volcano_x, volcano_y);
+    Map *volcano_tile = map_loc(x, volcano_y);
     if ((volcano_tile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
         return;
     }
     for (i = 0; i < 49; i++) {
-        int x = wrap_map_x(volcano_x + RadiusOffsetX[i]);
+        int x2 = wrap_map_x(x + RadiusOffsetX[i]);
         int y = volcano_y + RadiusOffsetY[i];
-        if (on_map(x, y) && anything_at(x, y) >= 0) {
+        if (on_map(x2, y) && anything_at(x2, y) >= 0) {
             break;
         }
     }
@@ -8263,10 +8266,10 @@ void __cdecl base_ecology() {
     }
     if ((PlayersData[ConsoleGlobal.faction_id_].flags & PFLAG_MAP_REVEALED)
             || (volcano_tile->visibility & (1 << ConsoleGlobal.faction_id_))) {
-        ConsoleGlobal.focus(volcano_x, volcano_y, ConsoleGlobal.faction_id_);
+        ConsoleGlobal.focus(x, volcano_y, ConsoleGlobal.faction_id_);
     }
     GameDataStateStorage.fields_.game_state_ |= 0x20000;
-    world_volcano(volcano_x, volcano_y, 1);
+    world_volcano(x, volcano_y, 1);
     world_climate();
     draw_map(1);
     clock_wait(1000);
@@ -8276,7 +8279,7 @@ void __cdecl base_ecology() {
     PluralityDefault = 0;
     GenderDefault = Players[ConsoleGlobal.faction_id_].is_leader_female;
     parse_says(1, Players[ConsoleGlobal.faction_id_].name_leader, -1, -1);
-    if (is_known(volcano_x, volcano_y, ConsoleGlobal.faction_id_)) {
+    if (is_known(x, volcano_y, ConsoleGlobal.faction_id_)) {
         popp(ScriptPopupFile, "VOLCANO", 0, "volc_sm.pcx", nullptr);
     }
 }
@@ -8480,7 +8483,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65494 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

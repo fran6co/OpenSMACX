@@ -499,9 +499,11 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 MapWinTable[i]->tile_to_pixel(next_x, next_y, &end_x[i], &end_y[i]);
                 start_y[i] -= MapWinTable[i]->field_1DDC0_;
                 end_y[i] -= MapWinTable[i]->field_1DDC0_;
-                set_rectangle_dimensions(&tile_rect, start_x[i], start_y[i],
-                    MapWinTable[i]->tile_pixel_width_,
-                    MapWinTable[i]->tile_pixel_height_ + MapWinTable[i]->field_1DDC0_);
+                // Four edges evaluated right to left (0x55A423..0x55A459): the
+                // edge setter, not the origin/size one.
+                set_rect(&tile_rect, start_x[i], start_y[i],
+                    start_x[i] + MapWinTable[i]->tile_pixel_width_,
+                    start_y[i] + MapWinTable[i]->tile_pixel_height_ + MapWinTable[i]->field_1DDC0_);
                 set_rect(&area[i],
                     start_x[i] < end_x[i] ? start_x[i] : end_x[i],
                     start_y[i] < end_y[i] ? start_y[i] : end_y[i],
