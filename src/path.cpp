@@ -365,6 +365,12 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
         unk1 &= ~0x40;
     }
     BOOL threat = unk1 & 0x80;
+    // One neighbour pair for every radius scan (the threat loops, the artifact
+    // carrier's unexplored scan and both 21-tile base scans); the reconstruction
+    // walks its steps in x_cur/y_cur. The scans' map_loc loads the map width
+    // first (0x59B1A0, 0x59BA2A), so their y is a local numbered below 31.
+    int x_threat;
+    int y_threat;
     int i;
     // Original ([ebp-0x2c], 0x59A8E5..0x59A942 and 0x59B44E): one start-ZOC
     // slot, written only on the gated paths; otherwise it keeps a stale or
@@ -411,8 +417,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             // colonists and terraformers keep clear of vendetta enemies: mode 1
             // is the enemy holding the tile itself, mode 2 a cardinal neighbour
             for (i = 0; i < 9; i++) {
-                int x_threat = xrange(x_dst + RadiusOffsetX[i]);
-                int y_threat = y_dst + RadiusOffsetY[i];
+                x_threat = xrange(x_dst + RadiusOffsetX[i]);
+                y_threat = y_dst + RadiusOffsetY[i];
                 if (on_map(x_threat, y_threat) && (!i || i & 1)
                     && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
                     dst_threat_mode = (i != 0) + 1;
@@ -423,7 +429,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     }
     int x_cur;
     int y_cur;
-    int cur_cost;
+    // One cost variable ([ebp-0x4]) for the queued tile in the search and for
+    // the candidate step in the reconstruction.
     int queue_cost;
     if (x_dst == x_dst_ && y_dst == y_dst_
         && VehPrototypes[proto_id].plan == VehPrototypes[proto_id_].plan
@@ -477,8 +484,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                 || VehPrototypes[proto_id].plan == PLAN_COLONIZATION)) {
             cur_threat_mode = 0;
             for (int j = 0; j < 9; j++) {
-                int x_threat = wrap_map_x(x_cur + RadiusOffsetX[j]);
-                int y_threat = y_cur + RadiusOffsetY[j];
+                x_threat = wrap_map_x(x_cur + RadiusOffsetX[j]);
+                y_threat = y_cur + RadiusOffsetY[j];
                 if (on_map(x_threat, y_threat) && (!j || j & 1)
                     && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
                     cur_threat_mode = (j != 0) + 1;
@@ -514,11 +521,11 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                 if (faction_id >= 0) {
                     BOOL unexplored = FALSE;
                     for (int j = 0; j < 8; j++) {
-                        int x_adj = wrap_map_x(x_next + VehMoveDeltaX[j]);
-                        int y_adj = y_next + VehMoveDeltaY[j];
-                        if (on_map(x_adj, y_adj)
+                        x_threat = wrap_map_x(x_next + VehMoveDeltaX[j]);
+                        y_threat = y_next + VehMoveDeltaY[j];
+                        if (on_map(x_threat, y_threat)
                             && !(PlayersData[faction_id].flags & RFLAG_FREEPROTO)
-                            && !(map_loc(x_adj, y_adj)->visibility & (1 << faction_id))) {
+                            && !(map_loc(x_threat, y_threat)->visibility & (1 << faction_id))) {
                             unexplored = TRUE;
                             break;
                         }
@@ -603,8 +610,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                             && (VehPrototypes[proto_id].plan == PLAN_TERRAFORMING
                                 || VehPrototypes[proto_id].plan == PLAN_COLONIZATION)) {
                             for (int j = 0; j < 9; j++) {
-                                int x_threat = wrap_map_x(x_next + RadiusOffsetX[j]);
-                                int y_threat = y_next + RadiusOffsetY[j];
+                                x_threat = wrap_map_x(x_next + RadiusOffsetX[j]);
+                                y_threat = y_next + RadiusOffsetY[j];
                                 if (!on_map(x_threat, y_threat)
                                     || !(mask_vendetta
                                         & (1 << map_loc(x_threat, y_threat)->territory))) {
@@ -652,10 +659,10 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                                 }
                                 if (penalty) {
                                     for (int j = 0; j < 21; j++) {
-                                        int x_base = wrap_map_x(x_next + RadiusOffsetX[j]);
-                                        int y_base = y_next + RadiusOffsetY[j];
-                                        if (on_map(x_base, y_base)) {
-                                            owner = base_who(x_base, y_base);
+                                        x_threat = wrap_map_x(x_next + RadiusOffsetX[j]);
+                                        y_threat = y_next + RadiusOffsetY[j];
+                                        if (on_map(x_threat, y_threat)) {
+                                            owner = base_who(x_threat, y_threat);
                                             // 0x0059B1F1-0x0059B1F4 uses OR, not membership.
                                             if (owner > 0
                                                 && ((1 << owner) | mask_truce | mask_treaty)) {
@@ -737,7 +744,7 @@ reconstruct:
                 || VehPrototypes[proto_id].plan == PLAN_COLONIZATION)) {
             cur_threat_mode = 0;
             for (int j = 0; j < 9; j++) {
-                int x_threat = wrap_map_x(x_src + RadiusOffsetX[j]);
+                x_threat = wrap_map_x(x_src + RadiusOffsetX[j]);
                 best_cost = y_src + RadiusOffsetY[j];
                 if (on_map(x_threat, best_cost) && (!j || j & 1)
                     && (mask_vendetta & (1 << map_loc(x_threat, best_cost)->territory))) {
@@ -747,45 +754,45 @@ reconstruct:
             }
         }
         for (i = 0; i < 8; i++) {
-            int x_next = wrap_map_x(x_src + VehMoveDeltaX[i]);
-            int y_next = y_src + VehMoveDeltaY[i];
-            if (!on_map(x_next, y_next)) {
+            x_cur = wrap_map_x(x_src + VehMoveDeltaX[i]);
+            y_cur = y_src + VehMoveDeltaY[i];
+            if (!on_map(x_cur, y_cur)) {
                 continue;
             }
-            if (x_next == x_dst && y_next == y_dst) {
+            if (x_cur == x_dst && y_cur == y_dst) {
                 return i; // the destination is one step away
             }
-            cur_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_next + (x_next >> 1)];
-            if (!cur_cost) {
+            queue_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_cur + (x_cur >> 1)];
+            if (!queue_cost) {
                 continue;
             }
             if (!(unk1 & 0x1)) {
-                int hex = hex_cost(proto_id, faction_id, x_src, y_src, x_next, y_next, speed_max);
+                int hex = hex_cost(proto_id, faction_id, x_src, y_src, x_cur, y_cur, speed_max);
                 if (unk1 & 0x8) {
                     hex = max(hex, Rules.move_rate_roads - 1);
                 }
-                cur_cost += hex * 16;
+                queue_cost += hex * 16;
                 if (!is_sea
-                    && (map_loc(x_next, y_next)->climate & ~0x1F)
+                    && (map_loc(x_cur, y_cur)->climate & ~0x1F)
                         >= (map_loc(x_src, y_src)->climate & ~0x1F)) {
-                    cur_cost = range(cur_cost - 1, 0, 999999);
+                    queue_cost = range(queue_cost - 1, 0, 999999);
                 }
-                if (goody_at(x_next, y_next)) {
-                    cur_cost += Rules.move_rate_roads;
+                if (goody_at(x_cur, y_cur)) {
+                    queue_cost += Rules.move_rate_roads;
                 }
             }
             if (faction_id >= 0 && !(unk1 & 0x200)) {
-                int owner_next = veh_who(x_next, y_next); // vehicle-stack owner
+                int owner_next = veh_who(x_cur, y_cur); // vehicle-stack owner
                 if (owner_next >= 0 && owner_next != faction_id
                     && !has_treaty(faction_id, owner_next, DTREATY_PACT)) {
                     continue;
                 }
                 if ((unk1 & 0x40) && faction_id > 0
-                    && (zoc || territory_dist(x_next, y_next, x_dst, y_dst) > 2)
-                    && owner_next < 0 && zoc_path(x_next, y_next, faction_id)) {
-                    cur_cost += 1000;
+                    && (zoc || territory_dist(x_cur, y_cur, x_dst, y_dst) > 2)
+                    && owner_next < 0 && zoc_path(x_cur, y_cur, faction_id)) {
+                    queue_cost += 1000;
                     if (zoc) {
-                        cur_cost += 2000;
+                        queue_cost += 2000;
                     }
                 }
                 // Unlike the search pass, 0x0059B7D7 does not exclude occupied tiles.
@@ -794,8 +801,8 @@ reconstruct:
                         && (VehPrototypes[proto_id].plan == PLAN_TERRAFORMING
                             || VehPrototypes[proto_id].plan == PLAN_COLONIZATION)) {
                         for (int j = 0; j < 9; j++) {
-                            int x_threat = wrap_map_x(x_next + RadiusOffsetX[j]);
-                            owner = y_next + RadiusOffsetY[j];
+                            x_threat = wrap_map_x(x_cur + RadiusOffsetX[j]);
+                            owner = y_cur + RadiusOffsetY[j];
                             if (!on_map(x_threat, owner)
                                 || !(mask_vendetta
                                     & (1 << map_loc(x_threat, owner)->territory))) {
@@ -805,18 +812,18 @@ reconstruct:
                                 if (dst_threat_mode == 1) {
                                     continue;
                                 }
-                                cur_cost += 2500; // the enemy holds the tile itself
+                                queue_cost += 2500; // the enemy holds the tile itself
                                 break;
                             }
                             if (j & 1) {
                                 if (cur_threat_mode == 1 || dst_threat_mode) {
                                     continue;
                                 }
-                                cur_cost += 500; // one cardinal step from the enemy
+                                queue_cost += 500; // one cardinal step from the enemy
                                 break;
                             }
                             if (!cur_threat_mode && !dst_threat_mode) {
-                                cur_cost += 100; // diagonal step
+                                queue_cost += 100; // diagonal step
                             }
                             break;
                         }
@@ -824,8 +831,8 @@ reconstruct:
                     // unexplored ground carries no treaty knowledge
                     if (!is_human(faction_id)
                         || (PlayersData[faction_id].flags & RFLAG_FREEPROTO)
-                        || (map_loc(x_next, y_next)->visibility & (1 << faction_id))) {
-                        int territory_bit = 1 << map_loc(x_next, y_next)->territory;
+                        || (map_loc(x_cur, y_cur)->visibility & (1 << faction_id))) {
+                        int territory_bit = 1 << map_loc(x_cur, y_cur)->territory;
                         if (!(self_bit & territory_bit)) {
                             int penalty = 0;
                             if (mask_treaty & territory_bit) {
@@ -843,10 +850,10 @@ reconstruct:
                             }
                             if (penalty) {
                                 for (int j = 0; j < 21; j++) {
-                                    int x_base = wrap_map_x(x_next + RadiusOffsetX[j]);
-                                    int y_base = y_next + RadiusOffsetY[j];
-                                    if (on_map(x_base, y_base)) {
-                                        owner = base_who(x_base, y_base);
+                                    x_threat = wrap_map_x(x_cur + RadiusOffsetX[j]);
+                                    y_threat = y_cur + RadiusOffsetY[j];
+                                    if (on_map(x_threat, y_threat)) {
+                                        owner = base_who(x_threat, y_threat);
                                         // 0x0059BA66-0x0059BA69 repeats the OR quirk.
                                         if (owner > 0
                                             && ((1 << owner) | mask_truce | mask_treaty)) {
@@ -855,18 +862,18 @@ reconstruct:
                                     }
                                 }
                             }
-                            cur_cost += penalty;
+                            queue_cost += penalty;
                         }
                     }
                     if (get_proto_triad(proto_id) == TRIAD_SEA
-                        && (map_loc(x_next, y_next)->climate >> 5) < ALT_SHORE_LINE
-                        && base_who(x_next, y_next) < 0) {
+                        && (map_loc(x_cur, y_cur)->climate >> 5) < ALT_SHORE_LINE
+                        && base_who(x_cur, y_cur) < 0) {
                         // open water without a base: stand off enemy artillery
                         // the direction counter doubles as the artillery radius index: it leaves
                         // the loop at 25, past the last direction
                         for (i = 1; i < 25; i++) {
-                            int x_arty = wrap_map_x(x_next + RadiusOffsetX[i]);
-                            int y_arty = y_next + RadiusOffsetY[i];
+                            int x_arty = wrap_map_x(x_cur + RadiusOffsetX[i]);
+                            int y_arty = y_cur + RadiusOffsetY[i];
                             if (on_map(x_arty, y_arty)) {
                                 for (int veh_arty = veh_at(x_arty, y_arty); veh_arty >= 0;
                                     veh_arty = Vehs[veh_arty].next_veh_id_stack) {
@@ -874,7 +881,7 @@ reconstruct:
                                         && has_treaty(faction_id, Vehs[veh_arty].faction_id,
                                             DTREATY_VENDETTA)
                                         && can_arty(Vehs[veh_arty].proto_id, TRUE)) {
-                                        cur_cost += 100;
+                                        queue_cost += 100;
                                     }
                                 }
                             }
@@ -883,9 +890,9 @@ reconstruct:
                 }
             }
             if (unk2 >= 0 && unk2 < 8 && i == (unk2 ^ 4)) {
-                cur_cost += Rules.move_rate_roads * 20; // do not double back
+                queue_cost += Rules.move_rate_roads * 20; // do not double back
             }
-            int score = cur_cost * 2 + (i & 1); // prefer cardinal steps on ties
+            int score = queue_cost * 2 + (i & 1); // prefer cardinal steps on ties
             if (score <= best_score) {
                 best_score = score;
                 best_dir = i;

@@ -3079,7 +3079,10 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
     //       base score 0x568117/0x56850D, drop-pod weight 0x568C10.., bombing score 0x56A3D9
     // val2  [ebp-0x24] explore x 0x567BFC, nearest-base distance 0x56829B/0x56871F/0x568EA5,
     //       best cost 0x5693FC, escort x 0x569C4D, bombing target x 0x56A1EB/0x56A657
-    // flag  [ebp-0x2c] explore pick x 0x567BA6, close 0x5689A2/0x569607, risky 0x56A499
+    // flag  [ebp-0x2c] explore pick x 0x567BA6, close 0x5689A2/0x569607, risky 0x56A499;
+    //       also the bombing scan's neighbour y (0x56A41F, in edx): the image loads the
+    //       map width first for its map_loc (0x56A437 `mov eax,[G]; imul eax,edx`), so
+    //       the y is a local numbered below 31 (MATCHING_GUIDE 3.4)
     // best  [ebp-0x10] also the drop-pod threshold 0x56892E, the interception distance
     //       0x5693F9 and the return-base distance 0x56A758
     int val;
@@ -3766,9 +3769,9 @@ base_attack:
             target_x = 0;
             for (int k = 1; k < 9; k++) {
                 int x_k = wrap_map_x(RadiusOffsetX[k] + x);
-                int y_k = RadiusOffsetY[k] + y;
-                if (on_map(x_k, y_k) && map_loc(x_k, y_k)->region == region
-                    && veh_who(x_k, y_k) == faction_id) {
+                flag = RadiusOffsetY[k] + y;
+                if (on_map(x_k, flag) && map_loc(x_k, flag)->region == region
+                    && veh_who(x_k, flag) == faction_id) {
                     val = val * 2 + 1;
                     target_x = 1;
                     break;

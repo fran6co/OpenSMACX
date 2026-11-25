@@ -428,6 +428,7 @@ static int order_veh_size_pad;
 // kind      game
 int __cdecl order_veh(int veh_id, int direction, int mode) {
     int x;
+    int y;
     int v;
     int selector = 0;
     int flag_68 = 0;
@@ -766,7 +767,7 @@ L_595083:
             {
             for (int dir = 0; dir < 8; dir++) {
                 x = wrap_map_x(dest_x + VehMoveDeltaX[dir]);
-                int y = dest_y + VehMoveDeltaY[dir];
+                y = dest_y + VehMoveDeltaY[dir];
                 if (!on_map(x, y))
                     continue;
                 int spotted = stack_fix(veh_at(x, y));
@@ -1981,22 +1982,26 @@ L_599154:
                                             Vehs[veh_id].order = ORDER_NONE;
                                     }
                                 }
-                                int goal_x = dest_x;
-                                int goal_y = dest_y;
+                                // The goal point reuses the probe scan's x/y: the image loads the
+                                // map width first for both is_ocean tests (0x5999C8, 0x5999EC
+                                // `imul reg, y` after the global), so y is numbered below 31
+                                // (MATCHING_GUIDE 3.4).
+                                x = dest_x;
+                                y = dest_y;
                                 if (Vehs[veh_id].order == ORDER_MOVE_TO) {
-                                    goal_x = (Vehs[veh_id].waypoint_x[0] + dest_x) / 2;
-                                    goal_y = (Vehs[veh_id].waypoint_y[0] + dest_y) / 2;
-                                    if (goal_x & 1)
-                                        goal_x--;
-                                    if (goal_y & 1)
-                                        goal_x++;   // sic: the image bumps x, not y
-                                    if (!is_ocean(goal_x, goal_y)) {
-                                        goal_x = dest_x;
-                                        goal_y = dest_y;
+                                    x = (Vehs[veh_id].waypoint_x[0] + dest_x) / 2;
+                                    y = (Vehs[veh_id].waypoint_y[0] + dest_y) / 2;
+                                    if (x & 1)
+                                        x--;
+                                    if (y & 1)
+                                        x++;   // sic: the image bumps x, not y
+                                    if (!is_ocean(x, y)) {
+                                        x = dest_x;
+                                        y = dest_y;
                                     }
                                 }
-                                if (is_ocean(goal_x, goal_y))
-                                    add_goal(faction, 6, 2, goal_x, goal_y, -1);
+                                if (is_ocean(x, y))
+                                    add_goal(faction, 6, 2, x, y, -1);
                             }
 
                             // 599a24: KEEPMOVING nag for the local player.
