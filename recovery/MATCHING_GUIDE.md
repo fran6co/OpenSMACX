@@ -7124,6 +7124,50 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
     sit in y/force_improve/x homes (+0x10/+0x14/+0xc) where the model, in
     first-read order, offers +0xc first; so "read first" in final-code
     address order is not always the original's home order (open).
+  - **Role splits: search them as webs and as combinations, ranked by the
+    slot map** (rounds 50-52, enemy_move 0x0056B5B0,
+    `analysis/rolesplit.py`). packrev's SPLIT/MERGE moves name variables, not
+    spellings. The method that turns them into source:
+    1. Cut each named variable into def-use webs on the source text: a DEF is
+       `v = E;` at statement start with no `v` in E, a segment runs from a
+       DEF to the reference before the next DEF, and a candidate role is the
+       smallest run of segments that is closed (its uses covered by its DEF,
+       its value reaching no later reference, also through gotos out of it,
+       gotos into it and enclosing loops), plus one or two longer runs.
+    2. Rename one run to a new variable (split) or into a same-typed variable
+       that is dead across it (merge), compile, and key the result by
+       (frame differs from the image's, slot-map difference, rows). The
+       slot-map difference counts aligned rows that address one `[ebp +- N]`
+       on both sides with different offsets: it moves when a unit changes
+       slot, where rows also move with every register tie.
+    3. Accept greedily (round 50: hand-picked runs, 7 accepted, rows 4347 ->
+       3657, slot-map difference 1220 -> 775, frame 0x2c4 kept), then beam:
+       keep the W best states of each depth even when flat, so a pair whose
+       single moves are flat is still reached.
+    Round 52 ran the beam on the round-50 source: 258 closed runs over 20
+    variables, depth 1 to 3 (width 6, pool 25). No pair or triple beats the
+    best single move (j's radius loop plus its stack_check count as one
+    variable 761/3743, score's colony-site role 762/3733; best pair 763,
+    best triple 764), and both singles add about 80 unpaired and 13
+    mnemonic rows, so the space is saturated at this source and neither was
+    kept. Merges of the -0x48 roles (garrison, fights, ring, sea_unit,
+    sea_veh, keep_count, no_moves, alt, 57 moves) gain at most 6 slot rows
+    for 55-120 rows; 21 of them compile identically to the base (packing
+    already gives two light names one slot, so a merge of two light roles
+    is not evidence either way). tile_owner has one more closed run (the
+    airdrop's best drop x, L5268-L5334), which opens a slot (frame 0x2c8):
+    its other roles reach the `if (tile_owner || ...)` read in the sea
+    transport block (the image reads the slot there on paths that never
+    wrote it), so they cannot be renamed without changing that read.
+    own_ground's closed runs (L4271, L6603, L6724-L7444, L8552) are all
+    worse alone. So the remaining enemy_move slot residue (plan at -0x38
+    against -0x50, garrison's group at -0x30 against -0x48) is slot-total
+    order, i.e. the temporaries' counts and liveness, not variable identity.
+    Read every kept move before landing it: the text check stands in for
+    flow (an `if/else` pair of DEFs reads as open, a goto-carried value as
+    leaking), and a closed run is not proof that the original had two
+    names; a split that only moves slot rows and costs layout rows is not
+    a structural win.
 
 - **A loop counter the image keeps in memory while a callee-saved register
   holds a per-iteration conversion** (par-2 2026-11-19, ReportWin::draw_ops
@@ -7420,6 +7464,57 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   x/y (x live at L4737), InfoWin::setup_text k/best, base_build w/l_34,
   communicate's loan_factor, report_rival, tech_price and loan_amount against
   the other owner of their home.
+- **Role splits and merges: the def-use web screen** (rounds 52-53,
+  `analysis/rolesplit.py`). A variable the original used for several roles
+  shows up as light slot units where ours has one heavy founder; two of our
+  names the original kept in one variable show up as two homes where the
+  image has one. Both are found mechanically, without reading the slot
+  timelines first:
+  1. *Webs.* Cut every scalar (parameters, function- and block-scope locals)
+     at its `v = E;` statement DEFs (E without v; `v += ..` is a use). A
+     move renames a run of consecutive webs: a *split* to a new variable of
+     v's type declared right after v (same scope, same declaration order), a
+     *run-merge* `v@L>w` into a same-typed w that has no reference in the run
+     and is dead across it, or a *whole merge* `v>w` (v's first reference a
+     DEF, w dead over v's span, no loop shared; v's declaration removed).
+  2. *Safety.* The run's uses are dominated by its DEF (same block or
+     nested), its value reaches no reference after it (also through gotos
+     out of it and around enclosing loops), no goto enters it before the
+     DEF, no `&v`; then the candidate is compiled at /W4 and refused when it
+     adds any C4700/C4701 (uninitialised use) warning. The text check is a
+     screen: read every kept move for dominance, gotos, loop wrap-around,
+     case fall-through and the reuse notes in the comments before keeping it.
+  3. *Ranking.* Key = (frame differs from the image's, slot diff + rows,
+     slot diff), greedy: add the best compatible move while the key strictly
+     drops. **Ranking by slot diff alone accepts row-costly moves**: a split
+     that opens a new slot can move one slot row onto the image's offset and
+     reorder the rest of the frame or the register allocation, buying one
+     slot row with many rows (`--rank slot` shows them; never keep one on
+     that ranking). Slot diff counts aligned rows that address one
+     [ebp +- N] on both sides with different offsets.
+  Round 53 tree pass (every non-exact function with slot rows, except the
+  other workers' targets): veh_scoot 0x0055A150 (the 0x4000 path's window
+  scan gets its own counter: slot rows 8 -> 0, rows 39 -> 4),
+  random_events 0x0051F2E0 (the new bonus's resource type is not `pick`:
+  26 -> 17, 88 -> 76), base_terraform 0x004ECBF0 (energy_low keeps only
+  its range role, the altitude test / site scan / raise-land y become one
+  variable, and the raise-land x reuses bore_seen's dead home: 230 -> 183,
+  641 -> 577), capture_base 0x0050C510 (the survivor scan counts on
+  best_base, dead until the headquarters search: rows 62 -> 59),
+  communicate 0x0054FFD0 (the late-contact best tech value is the -0xc
+  scratch; the reputation margin and the truce/late offer results split
+  from the -0x3c/-0x1c flags: 282 -> 243, 1220 -> 1150), gen_terrain_poly
+  0x004632D0 (three late roles of local_c0/local_34b/local_94 split:
+  237 -> 218, 1352 -> 1286), order_veh 0x005947C0 (the air `stranded`
+  flag reuses the dead `owner`: rows 1700 -> 1555 while the slot diff
+  rises 228 -> 235, the converse case: a slot-first ranking refuses it),
+  probe 0x0059F120 (the covert-ops defense reuses the dead veh_id_tgt
+  parameter, the relocation base the dead tech_id: 228 -> 214,
+  694 -> 680). Merges into a dead *parameter* are real candidates (VC6
+  homes the value at [ebp+N]). 31 functions screened, 23 flat; the
+  functions round 52 had already split (BaseWin::draw_*, base_ecology,
+  base_yield, base_growth) stay flat, which is the sign the method is
+  exhausted there. Rerun `--from ... --out SAME.json` to resume the queue.
 
 ### 3.4 Arithmetic idioms
 - **Signedness of a field (movsx/movzx, jl/jb, idiv/div, sar/shr) is its
@@ -7497,7 +7592,8 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   (108 -> 106). `mulorder/scan.py FEALL.json` lists functions whose counts of
   the two forms differ (22 on 2026-11-19); most (alien_fauna, enemy_move,
   Path::find) differ because y sits in a different register or slot, a
-  register-allocation symptom (2.7), not a source spelling.
+  register-allocation symptom (2.7), not a source spelling. With registers
+  and slots equal, the order is the local-counter tie below (alien_fauna).
 - **`lea` base/index order of `this + field` is a counter tie: the number of
   pointer memory references created before it** (par-5 2026-11-20,
   `analysis/probes/leaorder/run.py`, high). `&text_[field]`, `text_ + field`,
@@ -7679,17 +7775,57 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   later-defined local first), 110 -> 109. A separate loop-local is the
   first thing to try when a function-scope variable reused as a loop
   counter prints the wrong order.
-  Same family, open: alien_fauna 0x00522180's last 6 rows are `y * MapLongitude`
-  in three map_loc expansions (is_ocean in the spread scan, `y` spilled; the
-  faction loop's two `map_loc(x, y)`, `y` in edi): the image prints the
-  named-local form `mov eax,[G]; imul eax,y` (mulorder `inl.py`), ours the
-  expression form `mov eax,y; imul eax,[G]`, though both pass a named local.
-  Probes with the same loop shape (`analysis/probes/mulorder/` style, plain,
-  is_ocean-nested, faction-loop) all give the image's form; the spread
-  loop's `y` as a block local (it shares the slot) fixed only the
-  neighbouring `spread->visible | spread_bit` load order (9 -> 7); `y`
-  declaration order, `const`, an extra local, and fnsweep's single-site
-  rules (36 sites, flat) do not move it.
+  Same family, resolved (r41-c round 54): alien_fauna 0x00522180's last
+  rows were `y * MapLongitude` sites printed `mov eax,y; imul eax,[G]`
+  against the image's `mov eax,[G]; imul eax,y`; it is the local-counter tie
+  below, not a spelling or a register difference.
+- **imul operand order is a local-counter tie** (r41-c round 54,
+  `analysis/probes/mulorder/count.py`, `ksweep.py`; high for the measured
+  facts, the mechanism is open). Which operand of `y * G` VC6 puts in the
+  destination (`mov r,[G]; imul r,y` = L, or y first: `mov r,y; imul r,[G]`
+  = M, `imul r,[G]` with y already there = m) is decided by a per-function
+  counter of the function's own locals, not by y's register, its spill, its
+  liveness, CSE of G, or the inline depth (all equal on both sides in
+  alien_fauna's mismatched sites). Measured:
+  1. Probes (`count.py`, 20 straight-line `{ int x = rnd(); int y = rnd();
+     use(loc(x, y)->v); use2(x, y); }` blocks): sites are L until about the
+     31st counted local (block 15), then m to the end (80 blocks, no wrap).
+     What counts: every local with a definition, in first-reference order
+     (dead `{ int a = rnd(); }`, `= 5`, `= i + 1`, address-taken locals,
+     inline-result and G-load defs); not: declared-only locals, a local
+     declared at the top but first defined after the sites, locals after
+     the sites, parameters of inlines bound to expressions, calls or
+     global reads alone, a hot (more referenced) y.
+  2. In alien_fauna the same counter acts as a mod-32 window: K dead defs
+     (`int lc = 0` or `{ int dd = i; }`) anywhere before the
+     `voice_of_planet() != -1` test give the image's forms for K = 12..22
+     (mod 32: 44..54 again) and fe-exact for 17..21; inserted after that
+     test (K = 0..30) they do nothing, nor do K added to the function before
+     it in the unit, K <= 5 at any single position, or K inline-result defs
+     (`{ int v = hl(i); }`) or `= MapLongitude` defs (which count in the
+     probes). Only defs whose first reference is before that test matter.
+     Natural respellings that change the count by 1 (dropping `tx`, block
+     against function scope of the 12 spread-loop locals: no change) are far
+     from the needed +17..+21 (or -11..-15); the original's extra locals are
+     unknown, so a `WORKAROUND(decl)` of 19 dead defs (window centre) stands
+     in (7 -> 0, no other control.cpp marker moves, canaries end_of_game
+     and faction_upkeep stay exact).
+  3. Screen: `ksweep.py <unit> <addr> '<signature>'` (K = 0..31 dead defs at
+     the top, forms and rows per K). On 2026-11-25 the census of differing
+     L/M sites (round-53 fin.json) is 14 non-exact functions, 13 aligned
+     swaps: alien_fauna (3, fixed), random_events (2; its sites never move
+     with K: an allocation residue), air_power (6, enemy.cpp),
+     time_warp (1, setup.cpp), world_rainfall (1), and unaligned count
+     differences in enemy_strategy, enemy_move, diplomacy_check,
+     gen_terrain_poly, order_veh, Path::find, setup_player, spot_all,
+     world_rivers (the last's site is a dying y kept in ecx, 2.7). Exact
+     functions print L at 366 sites (192 functions), M at 26 (16) and m at
+     91 (62). In the giants the counter also moves allocation and /Ob2:
+     order_veh drops 1700 -> 1541 rows at K = 25 but its named call
+     multiset moves 0 -> 3 (rung 2), so locals count in the inline budget
+     there; never take a K without the sdeck key. When a function's only
+     residue is L/M swaps at sites whose registers and slots agree, sweep K
+     before respelling.
 - **Runtime constant arithmetic is almost absent** (par-6 2026-11-19,
   `analysis/constfold.py`: every straight-line `op r,K2` whose register input
   is a known constant from `mov r,K`/`xor r,r`, both sides, all 5,600

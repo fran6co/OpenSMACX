@@ -474,6 +474,9 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
     // cleanup 0x0065FF70) has no separate block-scope slots for them.
     RECT tile_rect;
     int i;
+    // The 0x4000 path's window scan has its own counter (round 53 rolesplit:
+    // slot rows 8 -> 0).
+    int j;
 
     VehDrawPositionY = tile_y;
     VehDrawPositionX = tile_x;
@@ -488,34 +491,34 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
     if (flags & 0x4000) {
         draw_tile(tile_x, tile_y, 0);
         draw_tile(next_x, next_y, 0);
-        for (i = 0; i < 8; ++i) {
-            if (!MapWinTable[i]) continue;
-            active[i] = 0;
-            if (i && !MapWinTable[i]->view_active_) continue;
-            if ((MapWinTable[i]->tile_in_view(tile_x, tile_y, 0) ||
-                MapWinTable[i]->tile_in_view(next_x, next_y, 0)) != 0) {
-                active[i] = 1;
-                MapWinTable[i]->tile_to_pixel(tile_x, tile_y, &start_x[i], &start_y[i]);
-                MapWinTable[i]->tile_to_pixel(next_x, next_y, &end_x[i], &end_y[i]);
-                start_y[i] -= MapWinTable[i]->field_1DDC0_;
-                end_y[i] -= MapWinTable[i]->field_1DDC0_;
+        for (j = 0; j < 8; ++j) {
+            if (!MapWinTable[j]) continue;
+            active[j] = 0;
+            if (j && !MapWinTable[j]->view_active_) continue;
+            if ((MapWinTable[j]->tile_in_view(tile_x, tile_y, 0) ||
+                MapWinTable[j]->tile_in_view(next_x, next_y, 0)) != 0) {
+                active[j] = 1;
+                MapWinTable[j]->tile_to_pixel(tile_x, tile_y, &start_x[j], &start_y[j]);
+                MapWinTable[j]->tile_to_pixel(next_x, next_y, &end_x[j], &end_y[j]);
+                start_y[j] -= MapWinTable[j]->field_1DDC0_;
+                end_y[j] -= MapWinTable[j]->field_1DDC0_;
                 // Four edges evaluated right to left (0x55A423..0x55A459): the
                 // edge setter, not the origin/size one.
-                set_rect(&tile_rect, start_x[i], start_y[i],
-                    start_x[i] + MapWinTable[i]->tile_pixel_width_,
-                    start_y[i] + MapWinTable[i]->tile_pixel_height_ + MapWinTable[i]->field_1DDC0_);
-                set_rect(&area[i],
-                    start_x[i] < end_x[i] ? start_x[i] : end_x[i],
-                    start_y[i] < end_y[i] ? start_y[i] : end_y[i],
-                    (start_x[i] > end_x[i] ? start_x[i] : end_x[i]) +
-                        MapWinTable[i]->tile_pixel_width_,
-                    (start_y[i] > end_y[i] ? start_y[i] : end_y[i]) +
-                        MapWinTable[i]->tile_pixel_height_ +
-                        MapWinTable[i]->field_1DDC0_);
-                UnionRect(&area[i], &tile_rect, &area[i]);
-                MapWinTable[i]->compute_clip(next_x, next_y, 0, &end_clip);
-                MapWinTable[i]->compute_clip(tile_x, tile_y, 0, &start_clip);
-                UnionRect(&area[i], &end_clip, &start_clip);
+                set_rect(&tile_rect, start_x[j], start_y[j],
+                    start_x[j] + MapWinTable[j]->tile_pixel_width_,
+                    start_y[j] + MapWinTable[j]->tile_pixel_height_ + MapWinTable[j]->field_1DDC0_);
+                set_rect(&area[j],
+                    start_x[j] < end_x[j] ? start_x[j] : end_x[j],
+                    start_y[j] < end_y[j] ? start_y[j] : end_y[j],
+                    (start_x[j] > end_x[j] ? start_x[j] : end_x[j]) +
+                        MapWinTable[j]->tile_pixel_width_,
+                    (start_y[j] > end_y[j] ? start_y[j] : end_y[j]) +
+                        MapWinTable[j]->tile_pixel_height_ +
+                        MapWinTable[j]->field_1DDC0_);
+                UnionRect(&area[j], &tile_rect, &area[j]);
+                MapWinTable[j]->compute_clip(next_x, next_y, 0, &end_clip);
+                MapWinTable[j]->compute_clip(tile_x, tile_y, 0, &start_clip);
+                UnionRect(&area[j], &end_clip, &start_clip);
             }
         }
         Vehs[veh_id].facing = static_cast<int8_t>(direction);

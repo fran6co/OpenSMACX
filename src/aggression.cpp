@@ -386,21 +386,22 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         if (item_id <= -FAC_HUMAN_GENOME_PROJ) {
             item_id = ABS(item_id);
             if (base_project(item_id - FAC_HUMAN_GENOME_PROJ) == -1) {
-                int survivor;
-                for (survivor = 0; survivor < GameDataStateStorage.fields_.base_current_count_; survivor++) {
-                    if (survivor != base_id
-                        && Bases[survivor].faction_id_current == faction_id_def
-                        && Bases[survivor].queue_production_id[0] == Bases[base_id].queue_production_id[0]) {
+                // The survivor scan counts on best_base (dead until the
+                // headquarters search; round 53 rolesplit, rows 62 -> 59).
+                for (best_base = 0; best_base < GameDataStateStorage.fields_.base_current_count_; best_base++) {
+                    if (best_base != base_id
+                        && Bases[best_base].faction_id_current == faction_id_def
+                        && Bases[best_base].queue_production_id[0] == Bases[base_id].queue_production_id[0]) {
                         // A block local (image [ebp-0x14], shared with a has_fac
                         // bitmask temporary), not best_base's home.
-                        int project_id = Bases[survivor].queue_production_id[0];
+                        int project_id = Bases[best_base].queue_production_id[0];
                         parse_says(0, get_adjective(faction_id_def), -1, -1);
                         parse_say(1, Facility[project_id].name, -1, -1);
                         popp("SURVIVEPROJECT", "secproj_sm.pcx", 0);
                         break;
                     }
                 }
-                if (survivor >= GameDataStateStorage.fields_.base_current_count_) {
+                if (best_base >= GameDataStateStorage.fields_.base_current_count_) {
                     parse_says(0, get_title(faction_id_def), -1, -1);
                     parse_says(1, get_name(faction_id_def), -1, -1);
                     parse_says(2, get_noun(faction_id_def), -1, -1);

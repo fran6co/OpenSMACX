@@ -924,6 +924,16 @@ an explicit `--pfx` is only needed to pick another lane.
   (237 -> 227), base_ecology (184 -> 174), base_terraform (922 -> 893), gen_terrain_poly (1516 -> 1508), Path::find
   (876 -> 858, the value belonged to another variable's home); TutWin::tour, capture_base, probe and setup_player read
   best as they are. Seven of the twelve were reusesweep renames. Judge a candidate with `imgmerge.py --plan` and rows.
+- `analysis/rolesplit.py <unit> <addr> [--vars v,..] [--merge] [--into w,..] [--list] [--apply SPEC,.. [--write]]
+  [--rank sum|slot] [--beam W --depth D] | --from FEALL.json [--skip-units ..] [--skip-addrs ..] --out RES.json`
+  def-use web screen for role splits and merges (MATCHING_GUIDE 3.3 "Role splits and merges: the def-use web
+  screen"). Finds every scalar of the function (parameters, function- and block-scope declarations), cuts each into
+  webs at its `v = E;` DEFs, and proposes splits (a run of webs renamed to a new variable declared beside v) and, with
+  `--merge`, run-merges `v@L>w` and whole-variable merges `v>w` into a same-typed variable dead across them. Textual
+  safety (dominance by block, value leaks, gotos, loops, `&v`) plus a /W4 compile that refuses any new C4700/C4701.
+  Greedy by (frame, slot diff + rows, slot diff); `--rank slot` ranks by slot diff first, which accepts row-costly
+  moves. `--from` runs every non-exact function of a feall report that has slot rows and writes the results only.
+  Merged from round 52's sp2.py (worker D) and worker A's combination beam (`--beam`).
 - `analysis/workarounds.py --feall F [--table] [--rules] [--json OUT] [--kind K,..] [--file S]` stand-in debt inventory
   (MATCHING_GUIDE 4.1): every WORKAROUND tag, budget probe (definitions and call lines), function-pointer local, pragma
   region, pad block, volatile cast/local and `__forceinline`, with the functions it serves, its evidence comment, their

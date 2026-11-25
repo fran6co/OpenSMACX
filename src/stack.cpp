@@ -459,11 +459,11 @@ MEASURED inline int __cdecl veh_can_leave_stack(int veh_id) {
 // last copies expand everything. Plain spot_stack calls give that sequence
 // (named call multiset equal to the image) with 18 of these sites after the
 // base arm's spot_stack (0x5B737F; 14..20 work), exactly 3 after the second
-// loop's spot_stack(stack_id) (0x5B8403), and 2..5 dead caller-size blocks
-// (spot_all_size_pad, 3 used) before the presentation tail; they stand for
-// sites and statements of the original that ours lacks. Before round 15
-// S1-S3 were forced through a function-pointer spot_tile twin and three
-// on_map sites stayed expanded.
+// loop's spot_stack(stack_id) (0x5B8403), and 4..6 dead caller-size blocks
+// (spot_all_size_pad, 4 used; earlier headers took 2..5) before the
+// presentation tail; they stand for sites and statements of the original
+// that ours lacks. Before round 15 S1-S3 were forced through a
+// function-pointer spot_tile twin and three on_map sites stayed expanded.
 static inline void spot_all_pad() {}
 static int spot_all_size_pad; // WORKAROUND(inline): never stored, see above.
 
@@ -992,6 +992,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
 
     // WORKAROUND(inline): caller size, see spot_all_pad.
     if (0) { spot_all_size_pad = 0; } if (0) { spot_all_size_pad = 1; } if (0) { spot_all_size_pad = 2; }
+    if (0) { spot_all_size_pad = 3; }
     if (GameDataStateStorage.fields_.turn_current_num_) {
         draw_radius(x0, y0, faction_id == ConsoleGlobal.faction_id_ ? radius_tier : 0, 2);
         if (faction_id == ConsoleGlobal.faction_id_ && radius_tier) {

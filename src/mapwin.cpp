@@ -3429,6 +3429,9 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     int result = 0;
     int local_c4;
     uint32_t local_c0;
+    // Round 53 rolesplit (slot rows 237 -> 218): the 0x10000 flag, the first
+    // river step's y and the adjacent-base flag are variables of their own.
+    uint32_t local_c0b;
     uint32_t local_bc;
     int local_b8[4];
     Vert quad[4];
@@ -3439,6 +3442,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     int local_9c;
     int local_98;
     int local_94;
+    int local_94b;
     int local_90;
     uint32_t local_8c;
     int local_88;
@@ -3472,6 +3476,7 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
     // reason for the memory home (an address-taken variable?) is unknown.
     volatile int road_pass;
     uint32_t local_34b;
+    uint32_t local_34c;
     Random local_rand;
     // Not zeroed at entry: the image's only entry store is result's.
     int crop_diff;
@@ -3820,8 +3825,8 @@ int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
         }
     }
     local_80 = 0;
-    local_c0 = a6 & 0x10000;
-    if (local_c0 != 0 &&
+    local_c0b = a6 & 0x10000;
+    if (local_c0b != 0 &&
         ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200) != 0 ||
          (MapTiles[MapLongitude * a8 + local_14].visibility &
           (1 << ConsoleGlobal.faction_id_)) != 0 ||
@@ -4283,7 +4288,7 @@ LAB_0046441f:
 
     // THE TERRITORY BORDER (site 14): the per-corner faction bytes the
     // 8-neighbour walk collected, remapped through the shared table.
-    if (local_c0 != 0 &&
+    if (local_c0b != 0 &&
         ((PlayersData[ConsoleGlobal.faction_id_].flags & 0x200) != 0 ||
          (MapTiles[MapLongitude * a8 + local_14].visibility &
           (1 << ConsoleGlobal.faction_id_)) != 0 ||
@@ -4475,9 +4480,9 @@ LAB_00465605:;
         local_30b = 1;
         do {
             iVar5 = wrap_map_x(RiverStepX[local_30b - 1] + a7);
-            local_34b = RiverStepY[local_30b - 1] + a8;
-            if (on_map(iVar5, (int)local_34b)) {
-                uVar17 = MapTiles[MapLongitude * (int)local_34b + (iVar5 >> 1)].val3 & 7;
+            local_34c = RiverStepY[local_30b - 1] + a8;
+            if (on_map(iVar5, (int)local_34c)) {
+                uVar17 = MapTiles[MapLongitude * (int)local_34c + (iVar5 >> 1)].val3 & 7;
                 if ((int)uVar17 < 0) {
                     uVar17 = 0;
                 }
@@ -4485,10 +4490,10 @@ LAB_00465605:;
                     (PlayersData[a4].diplo_treaties[uVar17] & 8) == 0) {
                     uVar17 = 0;
                 }
-                uVar12 = (vector_dist(iVar5, (int)local_34b, MapFocusX, MapFocusY) <= 2) +
+                uVar12 = (vector_dist(iVar5, (int)local_34c, MapFocusX, MapFocusY) <= 2) +
                                  (int)uVar17 > 0
                     ? 1
-                    : ((vector_dist(iVar5, (int)local_34b, MapFocusX, MapFocusY) <= 2) +
+                    : ((vector_dist(iVar5, (int)local_34c, MapFocusX, MapFocusY) <= 2) +
                                (int)uVar17 < 0
                            ? -1
                            : 0);
@@ -4526,7 +4531,7 @@ LAB_00465605:;
             if (((local_24 & 8) != 0) || (local_a0 = 0, local_88 >= 0)) {
                 local_a0 = 1;
             }
-            local_94 = 0;
+            local_94b = 0;
             local_2c = 0;
             {
                 int k = 0;
@@ -4554,7 +4559,7 @@ LAB_00465605:;
                                 iVar5 = -1;
                             }
                             if (((local_44 & 4) != 0) || iVar5 >= 0) {
-                                local_94 = 1;
+                                local_94b = 1;
                                 overlay_uv[0].x = 0;
                                 overlay_uv[0].y = 0;
                                 overlay_uv[1].x = 0x37;
@@ -4581,7 +4586,7 @@ LAB_00465605:;
                 } while (k < 8);
             }
             if (local_88 < 0 &&
-                ((local_a0 != 0 && local_2c == 0) || local_94 == 0)) {
+                ((local_a0 != 0 && local_2c == 0) || local_94b == 0)) {
                 overlay_uv[0].x = 0;
                 overlay_uv[0].y = 0;
                 overlay_uv[1].x = 0x37;
@@ -5053,37 +5058,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62607 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62610 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62609 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62612 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62611 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62614 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62613 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62616 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62615 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62618 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62617 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62620 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62619 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62622 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5859,11 +5864,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62962 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62965 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62981 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62984 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (field_1DD88_ != 0) {

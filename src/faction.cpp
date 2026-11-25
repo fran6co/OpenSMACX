@@ -7817,13 +7817,15 @@ int communicate_round_down_multiple(int value, int step);
 void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 // Single shared function-scope declarations for the private whole-body
 // candidate and typed host harness. They are not an installed source edit.
-int communicate_stack_c;
 int communicate_stack_2c;
 int communicate_territory_base_id;
 int communicate_ransom_scan;
 int communicate_getout_result;
 int communicate_late_contact_best_tech;
-int communicate_late_contact_best_tech_value;
+// One scratch for the scan counters, the energy amounts, the mood codes and
+// the late-contact best tech value (round 53 rolesplit whole merge;
+// communicate slot rows 282 -> 243 with the two splits below).
+int communicate_stack_c;
 int communicate_late_contact_bully_random, communicate_late_contact_choice;
 int communicate_late_contact_rank;
 int communicate_late_contact_tech, communicate_late_contact_tech_mask;
@@ -7897,8 +7899,12 @@ int communicate_stack_20 = 0;
 int communicate_stack_38 = 0;
 int communicate_stack_34 = 0;
 int communicate_stack_3c = 0;
+// The reputation margin and the truce/late offer results are their own
+// variables, not the earlier flags at -0x3c/-0x1c (round 53 rolesplit).
+int communicate_rep_margin;
 int communicate_stack_54 = 0;
 int communicate_stack_1c = 0;
+int communicate_offer_result;
 int communicate_stack_48 = 0;
 // stand-in: the image calls range out of line in these early frictions.
 int (__cdecl *const communicate_range)(int, int, int) = range;
@@ -9628,13 +9634,13 @@ communicate_pact_offer_fallthrough:
         goto communicate_special_war_rival_gates;
     }
 
-    communicate_stack_3c = 3;
+    communicate_rep_margin = 3;
     if (PlayersData[faction_id].global_reputation <= 3) {
-        communicate_stack_3c = PlayersData[faction_id].global_reputation;
+        communicate_rep_margin = PlayersData[faction_id].global_reputation;
     }
     const int shared_victory =
         (GameDataStateStorage.fields_.game_rules_ & 0x1000) != 0 && (GameDataStateStorage.fields_.game_rules_ & 0x40) == 0;
-    if (DiploScratchFA78 - communicate_stack_3c + DiploFriction >=
+    if (DiploScratchFA78 - communicate_rep_margin + DiploFriction >=
         (communicate_stack_14 ? 11 : 6) + shared_victory +
             range(PlayersData[faction_id_with].tech_commerce_bonus -
                       PlayersData[faction_id].tech_commerce_bonus + 1, 0, 99) +
@@ -9775,7 +9781,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
         }
     }
-    communicate_stack_1c = communicate_truce_result;
+    communicate_offer_result = communicate_truce_result;
     communicate_stack_c = DiploScratchFA78 + 2;
     if (has_treaty(faction_id_with, faction_id, 0x20)) {
         communicate_stack_c += communicate_stack_c;
@@ -9804,7 +9810,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                 help_topic(14, DiploScratchF800);
             }
             if (!communicate_truce_tech) {
-                communicate_stack_1c = communicate_truce_tech;
+                communicate_offer_result = communicate_truce_tech;
                 net_tech(faction_id, DiploScratchF800, faction_id_with, 1);
                 communicate_stack_54 = 1;
                 goto communicate_late_truce_tech_complete;
@@ -9822,7 +9828,7 @@ if (has_treaty(faction_id_with, faction_id, 0x10) && wants_to_speak(faction_id, 
                 communicate_truce_tech = X_pops("ENERGYTRUCE", 0x100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait);
                 if (!communicate_truce_tech) {
-                    communicate_stack_1c = communicate_truce_tech;
+                    communicate_offer_result = communicate_truce_tech;
                     communicate_stack_54 = 1;
                     net_energy(faction_id_with, -communicate_truce_energy, faction_id,
                                communicate_truce_energy, 1);
@@ -9858,7 +9864,7 @@ communicate_late_truce_tech_complete:
                 }
             }
         }
-        if (communicate_stack_1c) {
+        if (communicate_offer_result) {
             if (Players[faction_id_with].rule_flags & 0x80) {
                 goto communicate_late_score_declined;
             }
@@ -10110,7 +10116,7 @@ if (communicate_late_offer_eligible != 0) {
             StringTemp, 0x00100000,
             FactionDiplomacyPortraits[faction_id_with], pop_wait);
     }
-    communicate_stack_1c = communicate_late_offer_result; // 0x5570D8
+    communicate_offer_result = communicate_late_offer_result; // 0x5570D8
     if (communicate_late_offer_result != 0 &&
         has_treaty(faction_id_with, faction_id, 0x20) == 0) {
         const int energy_limit = (DiploScratchFA98 * 50);
@@ -10129,7 +10135,7 @@ if (communicate_late_offer_eligible != 0) {
                 FactionDiplomacyPortraits[faction_id_with], pop_wait);
             if (communicate_late_offer_result == 0) {
                 communicate_stack_54 = 1;
-                communicate_stack_1c = 0;
+                communicate_offer_result = 0;
                 net_energy(faction_id_with, (0 - communicate_late_energy_offer),
                            faction_id, communicate_late_energy_offer, 1);
                 ConsoleInfoWin.redraw_phase_ = 0;
@@ -10138,7 +10144,7 @@ if (communicate_late_offer_eligible != 0) {
         }
     }
     communicate_stack_34 = 1; // native 0x5571CB
-    if (communicate_stack_1c == 0) {
+    if (communicate_offer_result == 0) {
         make_treaty(faction_id, faction_id_with);
         diplomacy_caption(faction_id, faction_id_with);
     }
@@ -10501,7 +10507,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
         (GameDataStateStorage.fields_.game_rules_ & 0x06000000) == 0 &&
         PlayersData[faction_id].tech_accumulated >=
             tech_rate(faction_id) / 2) {
-        communicate_late_contact_best_tech_value = 0;
+        communicate_stack_c = 0;
         communicate_late_contact_best_tech = -1;
         for (communicate_late_contact_tech = 0;
              communicate_late_contact_tech < MaxTechnologyNum;
@@ -10534,8 +10540,8 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
             if (candidate_value >= 0x270F) {
                 break;
             }
-            if (candidate_value > communicate_late_contact_best_tech_value) {
-                communicate_late_contact_best_tech_value = candidate_value;
+            if (candidate_value > communicate_stack_c) {
+                communicate_stack_c = candidate_value;
                 communicate_late_contact_best_tech = tech_id;
             }
         }
