@@ -2630,6 +2630,9 @@ inline void battle_nerve_gas_choice(int &att_faction, int &att_bit, int &veh_id,
 // TRIED: mismatch #3 - this is a heavy approximation of a 19875-byte, ~2400-line-of-pseudocode combat resolver. Only the arty/declare-war guard and the offense/defense value clamp (attacker/defender via Vehs[]/VehPrototypes[] at 0x952828/0x9AB868, stride 0x34) are transcribed with real confidence; best_defender()'s argument order is guessed, the a6==0 "odds only" formula is reconstructed from the Ghidra hypothesis rather than the raw disassembly, and the a6!=0 combat-execution path (auto-war declaration, diplomacy-table updates at 0x96C9F8 stride 0x20CC, nerve-gas prompts, combat log) is replaced with a plain battle_compute()+morale_veh() call rather than transcribed.
 int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
                          int mode, int allow_interceptor, int *odds_out) {
+    // One report-base variable (same-name pass) for the five combat-report
+    // blocks (slot map 31 -> 30).
+    int report_base;
     // [ebp+0x08] veh_id      attacker. Reused 0x50B236.. as dir_i.
     // [ebp+0x0c] dir         attack direction (withdraw scan 0x5095CC). Reused
     //                        as old_def_faction (0x509753) and atk_left (0x5099DB).
@@ -3644,7 +3647,7 @@ L_50835D:
             clear();
             say_stats_3(Vehs[veh_id].proto_id);
             parse_says(4, StringTemp, -1, -1);
-            int report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
+            report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
             if (report_base >= 0) {
                 parse_says(5, Bases[report_base].name_string, -1, -1);
             }
@@ -3735,7 +3738,7 @@ L_50835D:
             clear();
             say_stats_3(Vehs[veh_id].proto_id);
             parse_says(4, StringTemp, -1, -1);
-            int report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
+            report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
             if (report_base >= 0) {
                 parse_says(5, Bases[report_base].name_string, -1, -1);
             }
@@ -3752,7 +3755,7 @@ L_50835D:
             clear();
             say_stats_3(Vehs[veh_id].proto_id);
             parse_says(4, StringTemp, -1, -1);
-            int report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
+            report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
             if (report_base >= 0) {
                 parse_says(5, Bases[report_base].name_string, -1, -1);
             }
@@ -3918,7 +3921,7 @@ L_50aebf:
             clear();
             say_stats_3(Vehs[veh_id].proto_id);
             parse_says(4, StringTemp, -1, -1);
-            int report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
+            report_base = base_find(target_x, target_y, -1, -1, -1, ConsoleGlobal.faction_id_);
             if (report_base >= 0) {
                 parse_says(5, Bases[report_base].name_string, -1, -1);
             }
@@ -3935,7 +3938,7 @@ L_50aebf:
             clear();
             say_stats_3(Vehs[veh_id].proto_id);
             parse_says(4, StringTemp, -1, -1);
-            int report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
+            report_base = base_find(target_x, target_y, -1, -1, -1, def_faction);
             if (report_base >= 0) {
                 parse_says(5, Bases[report_base].name_string, -1, -1);
             }

@@ -427,6 +427,9 @@ static int order_veh_size_pad;
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
 int __cdecl order_veh(int veh_id, int direction, int mode) {
+    // One counter home ([ebp-0x2c], varset/imgmerge): the move cost, the worm
+    // attack retry count and the artillery count (slot map 49 -> 42).
+    int cost;
     int x;
     int y;
     int v;
@@ -1341,7 +1344,7 @@ L_597350:
                                 goto done;
                             }
                             {
-                                int cost = hex_cost(Vehs[veh_id].proto_id, faction, src_x, src_y,
+                                cost = hex_cost(Vehs[veh_id].proto_id, faction, src_x, src_y,
                                                     dest_x, dest_y, 0);
                                 if (cost > veh_moves(veh_id)
                                         && triad == TRIAD_LAND
@@ -1576,9 +1579,8 @@ L_597350:
                             }
                             // 598317
                             if (base_id >= 0 && faction != owner && !faction) {
-                                int tries;
                                 int fac;
-                                for (tries = 0; tries <= 100; tries++) {
+                                for (cost = 0; cost <= 100; cost++) {
                                     fac = rnd(70, "MOVE1");
                                     int ok = 1;
                                     for (int b = 0; b < Players[0].faction_bonus_count; b++) {
@@ -1606,7 +1608,7 @@ L_597350:
                                 *StringTemp = 0;
                                 strcat(StringTemp, "WORMSATTACK");
                                 parse_says(2, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
-                                if (tries <= 100) {
+                                if (cost <= 100) {
                                     strcat(StringTemp, "1");
                                     set_fac(fac, base_id, 0);
                                     parse_say(1, Facility[fac].name, -1, -1);
@@ -1650,7 +1652,7 @@ L_597350:
                                         goto done;
                                     }
                                 }
-                                if (tries > 100) {
+                                if (cost > 100) {
                                     Bases[base_id].minerals_accumulated = 0;
                                 }
                                 draw_tile(Bases[base_id].x, Bases[base_id].y, 2);
@@ -1676,7 +1678,7 @@ L_597350:
                             } else if (dest_ocean
                                     && get_triad(veh_id) == TRIAD_SEA) {
                                 // 5987c5
-                                int arty_count = 0;
+                                cost = 0;
                                 for (int i = 0; i < 25; i++) {
                                     int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     int y = dest_y + RadiusOffsetY[i];
@@ -1689,15 +1691,15 @@ L_597350:
                                                     && ((Vehs[veh_id].faction_id == Vehs[v].faction_id
                                                          && (Vehs[veh_id].flags & 0x440) != 0x440)
                                                         || (Vehs[veh_id].visibility & (1 << Vehs[v].faction_id)))) {
-                                                arty_count++;
+                                                cost++;
                                                 territory = Vehs[v].faction_id;
                                                 spot_stack(v, faction);
                                             }
                                         }
                                     }
                                 }
-                                if (arty_count) {
-                                    Vehs[veh_id].moves_expended += arty_count * Rules.move_rate_roads;
+                                if (cost) {
+                                    Vehs[veh_id].moves_expended += cost * Rules.move_rate_roads;
                                     if (faction == ConsoleGlobal.faction_id_) {
                                         parse_says(0, get_adjective(territory), -1, -1);
                                         NetMsgPrimary.pop("GIBRALTAR", 5000, 0, 0);

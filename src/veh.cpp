@@ -2211,6 +2211,9 @@ void __cdecl add_abil(int *ability_flags, int ability, int faction_id) {
 // TRIED: mechanical register/stack-slot goto transliteration (304 labels, one 7-case switch off 0x0094A37D, 6375-line body): compiles, MISMATCH sim 0.80 on /O2 /Oy- framed. Cross-branch shared-push args (26 pushes never traced to a specific call by the linear model) are a known soft spot - values landed but not re-verified by hand past the two spots that broke arg *counts* outright.
 // kind      game
 void __cdecl consider_designs(int faction_id) {
+    // One round counter ([ebp-0x24], varset) for the land armor-upgrade search
+    // and the speed-chassis search (slot map 74 -> 54).
+    int round;
     // Rewritten from the image 2026-11-08 block by block.
     FirstProposedPrototype = -1;
     int war_score = 0;
@@ -2586,7 +2589,7 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
         int better_armor;
-        for (int round = 0; round < 100; round++) {
+        for (round = 0; round < 100; round++) {
             BOOL faster = false;
             int alt_chassis;
             if (Chassis[chassis].speed == 1
@@ -2628,7 +2631,6 @@ void __cdecl consider_designs(int faction_id) {
     if (chassis >= 0 || (chassis = pick_chassis(faction_id, TRIAD_LAND, 2)) >= 0) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
-        int round;
         int budget = 0;
         int k = 2;
         do {
