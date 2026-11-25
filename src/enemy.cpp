@@ -4285,7 +4285,13 @@ int __cdecl enemy_move(int veh_id) {
         }
         if ((Vehs[veh_id].state & 0x200)
             && (Vehs[veh_id].order_auto_type == 4 || Vehs[veh_id].order_auto_type == 5)) {
-            goto L_56c2d1;
+            // Written out, not `goto L_56c2d1`: as a join the clear reloads the
+            // vehicle offset and cross-jumps into L_56c9bf's copy; here it keeps
+            // the offset in edi as the image's 0x56C2D1 copy does, which then
+            // stays apart from 0x56C9BF (the image jumps 0x56BA5A -> 0x56C2D1).
+            Vehs[veh_id].order = ORDER_NONE;
+            Vehs[veh_id].state &= ~0x200;
+            return 0;
         }
         for (int d = 0; d < 8; d++) {
             tx = wrap_map_x(x + VehMoveDeltaX[d]);

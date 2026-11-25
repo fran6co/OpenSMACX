@@ -2277,17 +2277,13 @@ MEASURED inline void __cdecl battle_kill_chaff(int veh_id, int *attacker_out,
     }
     int cur = idx;
     for (;;) {
-        const int proto_id = Vehs[cur].proto_id;
         int next_id = Vehs[cur].next_veh_id_stack;
-        int pct;
-        if (VehPrototypes[proto_id].plan == PLAN_ALIEN_ARTIFACT) {
-            pct = 1;
-        } else {
-            pct = range(VehPrototypes[proto_id].reactor_id, 1, 100) * 10;
-        }
-        const int left = pct - Vehs[cur].dmg_incurred;
-        if (left < 0 || (left <= 0x270f && left <= 0) ||
-            Vehs[cur].faction_id == 0) {
+        // veh_health, not its written-out expansion: battle_fight's copy
+        // (0x50AB85) calls the outer range(.., 0, 9999) out of line, its
+        // /Ob2 size ceiling falling between the two ranges; written out, the
+        // outer clamp was caller code and the ceiling moved past two has_fac
+        // sites (inlinemap 346 -> 348 calls, as the image). This copy stays exact.
+        if (veh_health(cur) <= 0 || !Vehs[cur].faction_id) {
             if (battle_kill(cur, attacker_out, defender_out, odds_out,
                             killer_id, credit_faction) != 0) {
                 if (killer_id > cur) {
