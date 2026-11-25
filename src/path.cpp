@@ -424,6 +424,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     int x_cur;
     int y_cur;
     int cur_cost;
+    int queue_cost;
     if (x_dst == x_dst_ && y_dst == y_dst_
         && VehPrototypes[proto_id].plan == VehPrototypes[proto_id_].plan
         && unk1 == unk_ && faction_id == faction_id_2_) {
@@ -455,16 +456,16 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
         if (IsMultiplayerNet && !(index2_ & 0x3f)) {
             do_all_non_input();
         }
-        cur_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_cur + (x_cur >> 1)];
-        if (cur_cost > best_cost) {
+        queue_cost = map_table_[((int)MapLongitudeBounds >> 1) * y_cur + (x_cur >> 1)];
+        if (queue_cost > best_cost) {
             continue;
         }
         if (x_cur == x_src && y_cur == y_src) {
-            best_cost = cur_cost;
+            best_cost = queue_cost;
             // 0x0059A8E0 joins the queue tail; cheaper queued routes remain.
             continue;
         }
-        if ((unk1 & 0x40) && faction_id > 0 && cur_cost > 1) {
+        if ((unk1 & 0x40) && faction_id > 0 && queue_cost > 1) {
             if (is_ocean(x_cur, y_cur)) {
                 zoc = 0;
             } else {
@@ -537,14 +538,14 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             }
             int new_cost;
             if (unk1 & 0x1) {
-                new_cost = cur_cost + 1;
+                new_cost = queue_cost + 1;
             } else {
                 int hex = hex_cost(proto_id, faction_id, x_next, y_next, x_cur, y_cur,
                     speed_max);
                 if (unk1 & 0x8) {
                     hex = max(hex, Rules.move_rate_roads - 1);
                 }
-                new_cost = hex * 16 + cur_cost + 8;
+                new_cost = hex * 16 + queue_cost + 8;
                 if ((map_loc(x_next, y_next)->climate & ~0x1F)
                     > (map_loc(x_cur, y_cur)->climate & ~0x1F)) {
                     new_cost--; // uphill
@@ -693,8 +694,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     }
                 }
             }
-            if (new_cost < cur_cost + 1) {
-                new_cost = cur_cost + 1;
+            if (new_cost < queue_cost + 1) {
+                new_cost = queue_cost + 1;
             }
             int index_next = ((int)MapLongitudeBounds >> 1) * y_next + (x_next >> 1);
             if (!map_table_[index_next] || map_table_[index_next] > new_cost) {

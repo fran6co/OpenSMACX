@@ -695,8 +695,8 @@ void __cdecl time_warp() {
             Bases[base_id].resource_sqr_radius = 0;
             for (i = 0; i < 81; ++i) {
                 x = wrap_map_x(RadiusOffsetX[i] + Bases[base_id].x);
-                y = RadiusOffsetY[i] + Bases[base_id].y;
-                if (on_map(x, y)) synch_bit(x, y, faction_id);
+                int sy = RadiusOffsetY[i] + Bases[base_id].y;
+                if (on_map(x, sy)) synch_bit(x, sy, faction_id);
             }
             for (int other = 0; other < GameDataStateStorage.fields_.base_current_count_; ++other) {
                 if (base_id == other) continue;

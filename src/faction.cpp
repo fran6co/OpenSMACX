@@ -7820,6 +7820,7 @@ void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 int communicate_stack_c;
 int communicate_stack_2c;
 int communicate_territory_base_id;
+int communicate_ransom_scan;
 int communicate_getout_result;
 int communicate_late_contact_best_tech;
 int communicate_late_contact_best_tech_value;
@@ -8688,14 +8689,14 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
     communicate_ransom_base = -1;
     communicate_ransom_size = 999;
-    for (communicate_territory_base_id = 0;
-         communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
-         communicate_territory_base_id++) {
-        if (Bases[communicate_territory_base_id].faction_id_current == faction_id &&
-            Bases[communicate_territory_base_id].faction_id_former == faction_id_with &&
-            Bases[communicate_territory_base_id].population_size < communicate_ransom_size) {
-            communicate_ransom_size = Bases[communicate_territory_base_id].population_size;
-            communicate_ransom_base = communicate_territory_base_id;
+    for (communicate_ransom_scan = 0;
+         communicate_ransom_scan < GameDataStateStorage.fields_.base_current_count_;
+         communicate_ransom_scan++) {
+        if (Bases[communicate_ransom_scan].faction_id_current == faction_id &&
+            Bases[communicate_ransom_scan].faction_id_former == faction_id_with &&
+            Bases[communicate_ransom_scan].population_size < communicate_ransom_size) {
+            communicate_ransom_size = Bases[communicate_ransom_scan].population_size;
+            communicate_ransom_base = communicate_ransom_scan;
         }
     }
     if (communicate_ransom_base >= 0 && wants_to_speak(faction_id, faction_id_with)) {

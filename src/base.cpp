@@ -4645,6 +4645,7 @@ void __cdecl base_terraform(int force_improve) {
     // Tidal harness site on the largest ocean region around the base.
     int ocean_tiles = 0;
     int best = 0;
+    int raise_x;
     int site_y = -1;
     int site_x = -1;
     int best_region = -1;
@@ -5323,16 +5324,16 @@ void __cdecl base_terraform(int force_improve) {
         }
     }
     if (wet != 2) {
-        best = wrap_map_x(BaseCurrent->x + 8);
+        raise_x = wrap_map_x(BaseCurrent->x + 8);
         energy_low = BaseCurrent->y;
         // BUG(original): the guard is 25 or 50, never zero, so this raise-land
         // goal east of the base is never set.
         if (!(GameDataStateStorage.fields_.turn_current_num_ < wet ? 50 : 25)
-            && on_map(best, energy_low) && (map_loc(best, energy_low)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE
-            && (map_loc(best, energy_low)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
-            int occupant = anything_at(best, energy_low);
+            && on_map(raise_x, energy_low) && (map_loc(raise_x, energy_low)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE
+            && (map_loc(raise_x, energy_low)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
+            int occupant = anything_at(raise_x, energy_low);
             if (occupant < 0 || occupant == faction) {
-                int base_id = base_find(best, energy_low);
+                int base_id = base_find(raise_x, energy_low);
                 if (base_id < 0 || base_id == BaseIDCurrentSelected
                     || (Bases[base_id].faction_id_current != faction
                         && !(PlayersData[faction].diplo_treaties[Bases[base_id].faction_id_current]
@@ -5342,7 +5343,7 @@ void __cdecl base_terraform(int force_improve) {
                              && (GameDataStateStorage.fields_.game_preferences_
                                  & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN)))
                         && terrain_avail(TERRA_RAISE_LAND, FALSE, faction)) {
-                        add_goal(faction, AI_GOAL_LANDING_SITE, 2, best, energy_low, BaseIDCurrentSelected);
+                        add_goal(faction, AI_GOAL_LANDING_SITE, 2, raise_x, energy_low, BaseIDCurrentSelected);
                     }
                 }
             }
@@ -8483,7 +8484,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65493 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65494 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

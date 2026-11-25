@@ -2240,6 +2240,7 @@ void __cdecl consider_designs(int faction_id) {
     // and reads it again in the offensive block: one variable.
     int scratch;
     int weapon;
+    int arty_weapon;
     for (weapon = 0; weapon < MaxWeaponNum; weapon++) {
         if (!has_tech(Weapon[weapon].preq_tech, faction_id)
             || Weapon[weapon].offense_rating <= 0
@@ -2337,8 +2338,8 @@ void __cdecl consider_designs(int faction_id) {
                                   VehPrototypes[faction_id * MaxVehProtoFactionNum + i].unk_1, 0);
                 } else {
                     scratch = (reactor == 1) ? 2 : 1;
-                    weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
-                    int offense = Weapon[weapon].offense_rating;
+                    int combat_weapon = VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id;
+                    int offense = Weapon[combat_weapon].offense_rating;
                     int limit = scratch * reactor_power * 4 / offense;
                     if (limit < 2 || offense < 2) {
                         offense = 2;
@@ -2346,7 +2347,7 @@ void __cdecl consider_designs(int faction_id) {
                         offense = limit;
                     }
                     if (Armor[new_armor].defense_rating <= offense) {
-                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, weapon, new_armor,
+                        propose_proto(faction_id, VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id, combat_weapon, new_armor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].ability_flags, reactor,
                                       VehPrototypes[faction_id * MaxVehProtoFactionNum + i].unk_1, 0);
                     }
@@ -2579,7 +2580,7 @@ void __cdecl consider_designs(int faction_id) {
             }
         }
     }
-    weapon = weapon_budget(faction_id, 99, 0);
+    arty_weapon = weapon_budget(faction_id, 99, 0);
     if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
         && (chassis = pick_chassis(faction_id, TRIAD_LAND, 1)) >= 0) {
         ability = 0;
@@ -2591,17 +2592,17 @@ void __cdecl consider_designs(int faction_id) {
             if (Chassis[chassis].speed == 1
                 && (alt_chassis = pick_chassis(faction_id, TRIAD_LAND, 2)) >= 0
                 && alt_chassis != chassis) {
-                if ((proto_cost(alt_chassis, weapon, armor, ability, reactor) <= reactor + 5
-                     && proto_cost(alt_chassis, weapon, armor, ability, reactor) <= proto_cost(chassis, weapon, armor, ability, reactor) + (faction_id & 1) + 1)
-                    || proto_cost(alt_chassis, weapon, armor, ability, reactor) <= proto_cost(chassis, weapon, armor, ability, reactor)) {
+                if ((proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= reactor + 5
+                     && proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= proto_cost(chassis, arty_weapon, armor, ability, reactor) + (faction_id & 1) + 1)
+                    || proto_cost(alt_chassis, arty_weapon, armor, ability, reactor) <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
                     chassis = alt_chassis;
                     faster = true;
                 }
             }
             better_armor = armor_budget(faction_id, Armor[armor].defense_rating + 1);
             if (Armor[better_armor].defense_rating > Armor[armor].defense_rating
-                && proto_cost(chassis, weapon, better_armor, ability, reactor)
-                   <= proto_cost(chassis, weapon, armor, ability, reactor)) {
+                && proto_cost(chassis, arty_weapon, better_armor, ability, reactor)
+                   <= proto_cost(chassis, arty_weapon, armor, ability, reactor)) {
                 armor = better_armor;
             } else if (!faster) {
                 break;
@@ -2612,15 +2613,15 @@ void __cdecl consider_designs(int faction_id) {
             add_abil(&ability, ABL_BLINK_DISPLACER, faction_id);
             add_abil(&ability, ABL_ANTIGRAV_STRUTS, faction_id);
             add_abil(&ability, ABL_DEEP_RADAR, faction_id);
-            proto_cost(chassis, weapon, better_armor, ability, reactor);
+            proto_cost(chassis, arty_weapon, better_armor, ability, reactor);
         }
         if (has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)) {
             ability |= ABL_ARTILLERY;
         }
-        if (Weapon[weapon].offense_rating >= Armor[armor].defense_rating * 3
+        if (Weapon[arty_weapon].offense_rating >= Armor[armor].defense_rating * 3
             || has_tech(Ability[abil_bit(ABL_ARTILLERY)].preq_tech, faction_id)
             || DesignConsiderOverride) {
-            propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 1, 0);
+            propose_proto(faction_id, chassis, arty_weapon, armor, ability, reactor, 1, 0);
         }
     }
     chassis = pick_chassis(faction_id, TRIAD_LAND, 3);

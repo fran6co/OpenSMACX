@@ -2972,6 +2972,7 @@ void BaseWin::draw_expenses(int update_mode) {
     RECT tile;
     RECT line;
     int count;
+    int energy_count;
     int unit;
     int v;
     int eq_x;
@@ -3414,27 +3415,27 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
-    count = 0;
+    energy_count = 0;
     if (0 <= energy) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            count++;
+            energy_count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
-            count++;
+            energy_count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            count++;
+            energy_count++;
         }
     } else {
         deficit = 1;
@@ -3443,17 +3444,17 @@ void BaseWin::draw_expenses(int update_mode) {
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            count++;
+            energy_count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            count++;
+            energy_count++;
         }
     }
-    for (i = count; i < span; i++) {
+    for (i = energy_count; i < span; i++) {
         fill(&tile, 0xF0);
         tile.left += unit;
         tile.right += unit;
@@ -4861,7 +4862,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64319 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64320 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
