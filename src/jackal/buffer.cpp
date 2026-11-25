@@ -9908,45 +9908,14 @@ Status: Complete
 // CheckBox/RadioButton and other drawing/selection owners retain the same
 // guarded field chase inline at their original sites.
 
-// WORKAROUND(inline): dead /Ob2 budget probe (folds to no code), one call
-// before each string writer's loop. With it every loop call site matches the
-// image: write_strings_height calls next_entry, current_entry, the flush,
-// text_line_height, wrap_height_flying(char *, int), current_text and
-// wrap_height out of line (0x005DAF3A..0x005DB016), and write_strings keeps
-// only the flush and text_line_height inline. Without it both loops expand
-// several of them. The original spelling that spent this budget is unknown.
-static inline void string_writer_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-    if (x == 6) x = 19;
-    if (x == 7) x = 22;
-    if (x == 8) x = 25;
-}
-
-// WORKAROUND(inline): write_strings_height's share of the dead budget probe
-// (2026-11-20 par-6): with the full nine-test probe its loop calls
-// current_id out of line (0x005DAF67 expands it: `cmp [list+8],0; je;
-// mov eax,[list+0xc]; mov eax,[eax+4]`) and keeps three
-// wrap_height_flying(char *) calls in the head (28 calls, image 25); six to
-// eight tests expand current_id and leave 26. Same unknown original spelling.
-static inline void string_height_budget_probe(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    if (x == 4) x = 13;
-    if (x == 5) x = 16;
-}
-
 // StringStruct::current_id (0x00401640) is the header inline. Both writers
 // expand it at their first callback site (`cmp [list+8],0; ...;
 // mov eax,[list+0xc]; mov eax,[eax+4]`) and write_strings calls it out of
-// line in its plain-text arm (0x005DB3B6) once the budget is spent. The
-// probe above is sized against it (nine tests; twelve with the old twin).
+// line in its plain-text arm (0x005DB3B6) once the budget is spent.
+// write_strings_height needs no budget probe since the round-36 ClassList
+// header inlines: without one its loop expands current_flags and current_id
+// around six out-of-line current_entry calls as the image does (call
+// multiset 25/26; only the shared wrap_height_flying tail is left, 3 vs 2).
 
 int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     if (strings == 0) {
@@ -9975,7 +9944,6 @@ int Buffer::write_strings_height(StringList *strings, int width, int flags) {
         wrap_height_flying(strings->current_text(), width);
     }
 
-    string_height_budget_probe(0);  // WORKAROUND(inline): see the probe
     while (strings->current_position_ < strings->num() - 1) {
         strings->next_text();
 
@@ -10025,7 +9993,6 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
         wrap_flying(strings->current_text(), left, top, width);
     }
 
-    string_writer_budget_probe(0);  // WORKAROUND(inline): see the probe
     while (strings->current_position_ < strings->num() - 1) {
         if (top > -dib_.bmiHeader.biHeight) break;
         strings->next_text();
