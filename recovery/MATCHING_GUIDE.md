@@ -9921,6 +9921,56 @@ Counters and tie arms (par-5 2026-11-20, councwin)
   simple: after action 4). So the image's host choice ignores pairs that
   the rule says win; what the original had instead is open (not the arm
   bodies' statement order, which the image fixes).
+- **Shared return host: one epilogue copy that takes the conditional exits
+  of the whole function is a `break`/goto join, not merged `return K`
+  statements** (high in goody_box, 2026-11-25 r50-d; probes
+  `analysis/probes/rethost/run.py` + `deck.py`). How VC6 routes exits:
+  every `return K` is its own block (`eax = K; jmp EXIT`); an unconditional
+  path into it gets a private epilogue copy, and each conditional branch
+  lands in the copy of the return block it targets. Separately written
+  `return K` blocks with the same K are merged into one host only by
+  cross-jumping, and whether that happens is a whole-function property: in
+  goody_box with every exit written `return 0;` the `if (is_local) {..}
+  return 0;` skips stay in their own case's copy (16 local jumps), and the
+  full merge appears only after deleting case 18, or case 9999's `return
+  1`, or cases 1 and 2 together (any one alone keeps it local; not size,
+  loop count, scopes, thiscall/cdecl arm ends or case order: all measured
+  neutral in the probes, which always merge). So do not tune a function
+  toward a merge of separate returns. What is deterministic is a join: the
+  image's goody_box sends all 15 conditional exits (the `if (is_local)`
+  skips, the inner `switch (which)`'s out-of-range `ja`, the default's
+  `rnd && !retry` pair) to one copy at 0x57B874, laid after case 5's sea
+  `NetMsg::pop` (which falls into it), while every case ending still falls
+  into a private copy. That is the cases written `...; break;` to one
+  `return 0;` after the switch (inside the `for (;;)` dispatch loop: the
+  redirects still `continue`): VC6 makes the post-switch return a join,
+  lays it after one arm (the host) and tail-duplicates it into every
+  unconditional `break`, so each conditional branch lands in the host.
+  Measured: all 24 `return 0;` of the cases as `break;` gives the image's
+  host with 17 jumps and 27 copies; the two exits the image gives their own
+  copy (0x57B98C `if (artifact_id < 0)`, 0x57CC28 `if (retry > 1)`) are
+  `return 0;`, which keeps them out of the join: 29 copies, 0 routing
+  differences, 201 -> 178 rows, rung 4 -> 5. `break` + `return 0` inside
+  the loop and `break; } return 0;` after it compile alike. The host arm
+  is case 5 with or without its `if (is_sea)` pop/pop pair (one pop also
+  hosts), so it is not the if/else override of "Join host" above; which
+  arm hosts a many-arm join is open. Reading the image: one copy with many
+  `jcc` from both sides of it, sitting after an arbitrary arm that falls
+  into it, plus F-only copies for the other arm endings = exits written as
+  `break` (or `goto` one label) to one shared `return K`; an F-only copy
+  behind `jncc over` that nothing else enters = a separate `return K`.
+  Census (`analysis/retmap.py` tails, J counts per copy compared in
+  position, non-exact set 2026-11-25): after goody_box only two functions
+  route differently with equal copy counts: Buffer::find_line_break_l
+  (7 vs 6 jumps into its last copy, but every aligned jump lands in the
+  same copy on both sides: the extra jump is a block difference, not
+  routing) and sub_5cae80 0x005CAE80 (the image
+  hosts the free path's `return 0`, ours the final one: `goto` to a label
+  on the free path's return, `if (!bg) return 0; _endthread(); return
+  0;` and the `fail:` forms all compile to ours, an orientation case, see
+  "Host orientation" below); four differ in copy count (facility_avail,
+  Buffer::copy: its arms' inline free_data tails, air_power,
+  propose_pact).
 - **The loop counter VC6 keeps is the variable the body's tests read.**
   load_vehicles 0x00454270 loops `chassis` 0..18 with `row = chassis - 9`;
   the image counts `row` (edx from -9, skip test `lea eax,[edx+9]; cmp

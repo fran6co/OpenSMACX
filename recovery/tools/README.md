@@ -903,6 +903,10 @@ an explicit `--pfx` is only needed to pick another lane.
   (Net::drop_player 0x00632350: both inner switches A -> exact).
 - `analysis/probes/rettail/run.py [name ...]` probe family for return-tail copies (guards, switch arms, loops, the
   drop_player, veh_init and NetDaemon::init shapes); prints each `ret` copy's value and how it is entered.
+- `analysis/probes/rethost/run.py [DECK.py] [name ...]` shared-return host probes (MATCHING_GUIDE 3.7 "Shared return
+  host"): variants in `deck.py` (switch/if-chain/goody_box skeletons, `break` vs `return 0`, guards, sizes); prints
+  `R<n>[F:uK jcc@uK,..]` per epilogue copy (what falls in, which markers' branches land there). `FRAMED=1` adds a
+  frame, `LIST=1` the listing.
 - `analysis/rdeck.py <unit> <addr> VARIANTS.py [KEY,..]` replacement deck: VARIANTS.py defines
   `V = {key: [(old, new), ...]}` (each old string unique in the unit); ranks the variants by differing rows, writes the
   named variants under `build/recovery/fe/rd/`, and with `RDF=1` prints each variant's `sub esp` frame line (frame-first

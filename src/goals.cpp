@@ -590,6 +590,9 @@ void __cdecl monolith(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
 // Rewritten from the image 2026-11-08 (0.86 full-text): the redirect cases continue a real
 // dispatch loop, which is what makes VC6 lay their checks out before the case bodies.
+// Cases `break` to the one shared `return 0` after the switch (the image's 15 exits all land in
+// the copy after case 5's sea pop, MATCHING_GUIDE 3.7 "Shared return host"); only the
+// artifact and retry exits are their own `return 0`, as their private epilogue copies show.
 int __cdecl goody_box(int veh_id, int type) {
     int retry = 0;
     int x = Vehs[veh_id].x;
@@ -673,7 +676,7 @@ reroll:
             g_FX.fade(0x16);
             ConsoleInfoWin.on_redraw();
         }
-        return 0;
+        break;
     }
     case 1: {
         if (is_sea) goto reroll;
@@ -692,7 +695,7 @@ reroll:
         bit_set(x, y, 0x100, 1);
         world_climate();
         draw_map(1);
-        return 0;
+        break;
     }
     case 2:
         if (is_sea || (map_loc(x, y)->climate & ~0x1F) >= 0xA0) {
@@ -711,7 +714,7 @@ reroll:
                 g_FX.fade(0x16);
                 draw_map(1);
             }
-            return 0;
+            break;
         }
         if (GameDataStateStorage.fields_.turn_current_num_ >= 50) goto reroll;
         kind = 8;
@@ -751,7 +754,7 @@ reroll:
                 TutorialWindow.tut_map("TERRAFORM", x, y, -1, 0, 0, -1, -1);
             }
         }
-        return 0;
+        break;
     }
     case 4: {
         if (!is_sea && GameDataStateStorage.fields_.game_state_ & 0x100000) {
@@ -820,7 +823,7 @@ reroll:
             WorldClimateWorldWin.redraw();
         }
         spot_all(veh_id, 1);
-        return 0;
+        break;
     }
     case 5: {
         if (GameDataStateStorage.fields_.game_state_ & 0x100000 && !is_sea) {
@@ -854,7 +857,7 @@ reroll:
                             NetMsg::pop("GOODYBUILD", "indbm_sm.pcx");
                         }
                     }
-                    return 0;
+                    break;
                 }
             }
         }
@@ -902,7 +905,7 @@ reroll:
             }
             g_FX.fade(0x1B);
         }
-        return 0;
+        break;
     }
     case 7: {
         if (GameDataStateStorage.fields_.game_rules_ & 0x200000) goto reroll;
@@ -947,7 +950,7 @@ reroll:
                 draw_tile(tx, ty, 2);
             }
         }
-        return 0;
+        break;
     }
     case 8:
         if (GameDataStateStorage.fields_.game_rules_ & 0x20000) goto reroll;
@@ -959,7 +962,7 @@ reroll:
         synch_bit(x, y, faction_id);
         draw_tiles(x, y, 2);
         monolith(veh_id);
-        return 0;
+        break;
     case 9: {
         if (GameDataStateStorage.fields_.net_turn_flags_ & 1) goto reroll;
         if (GameDataStateStorage.fields_.game_tech_achieved_[TECH_ORBITAL]) goto reroll;
@@ -1053,7 +1056,7 @@ reroll:
                 NetMsg::pop("GOODYPOD", "supply_sm.pcx");
             }
         }
-        return 0;
+        break;
     }
     case 10: {
         if (GameDataStateStorage.fields_.net_turn_flags_ & 2) goto reroll;
@@ -1077,7 +1080,7 @@ reroll:
                         NetMsg::pop("GOODYCOMM", "supply_sm.pcx");
                     }
                 }
-                return 0;
+                break;
             }
         }
         if (GameDataStateStorage.fields_.game_rules_ & 0x4000000) goto reroll;
@@ -1140,13 +1143,13 @@ reroll:
             if (forced) {
                 PlayersData[faction_id].tech_ranking--;
             }
-            return 0;
+            break;
         }
         tech_achieved(faction_id, tech_id, 0, 0);
         if (forced) {
             PlayersData[faction_id].tech_ranking--;
         }
-        return 0;
+        break;
     }
     case 11: {
         if (bad_reg(region_at(x, y))) goto reroll;
@@ -1215,24 +1218,24 @@ reroll:
         if (is_local) {
             if (is_sea) {
                 NetMsg::pop("GOODYKELP", "kelp_sm.pcx");
-                return 0;
+                break;
             }
             switch (which) {
             case 0:
                 NetMsg::pop("GOODYFOREST", "forgr_sm.pcx");
-                return 0;
+                break;
             case 1:
                 NetMsg::pop("GOODYFARM", "forgr_sm.pcx");
-                return 0;
+                break;
             case 2:
                 NetMsg::pop("GOODYMINE", "supply_sm.pcx");
-                return 0;
+                break;
             case 3:
                 NetMsg::pop("GOODYSOLAR", "supply_sm.pcx");
-                return 0;
+                break;
             }
         }
-        return 0;
+        break;
     }
     case 12:
     case 13:
@@ -1328,7 +1331,7 @@ reroll:
             }
             g_FX.fade(0x11);
         }
-        return 0;
+        break;
     }
     case 18: {
         if (is_sea) {
@@ -1364,7 +1367,7 @@ reroll:
         if (is_local) {
             NetMsg::pop("GOODYCLONE", "clone_sm.pcx");
         }
-        return 0;
+        break;
     }
     case 9999:
         if (is_local) {
@@ -1401,9 +1404,10 @@ reroll:
             retry = 2;
             goto reroll;
         }
-        return 0;
+        break;
     }
     }
+    return 0;
     }
 }
 
