@@ -116,7 +116,7 @@ class MapWin : public virtual GraphicWin {
   int get_relative_alt(int x, int y, int detail);
   // Header inlines (bodies in basewin.h, after map.h): one cached corner
   // altitude / altitude-detail nibble, without get_alt's fill.
-  char get_alt_raw(int x, int y, int corner);
+  int get_alt_raw(int x, int y, int corner);
   int get_relative_alt_raw(int x, int y, int corner);
 
  public:

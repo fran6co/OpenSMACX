@@ -2065,8 +2065,11 @@ draw_map:
         }
 
         Font *font = find_font(12, 1);
-        half_tile = rect->right - 2;
-        const int text_top = rect->top + 2;
+        // rect1_ through this (0x40F8DD `mov edi,[ecx+0x40b94]`): the image's
+        // &rect1_ register dies after the origin (esi, 0x40F236) and the
+        // update/soft_update tail recomputes it (0x40FC84 `lea eax,[ecx+..]`).
+        half_tile = rect1_.right - 2;
+        const int text_top = rect1_.top + 2;
         Buffer::set_font(font, 0, 0, 0);
         StringTemp[0] = 0;
         if (BaseCurrent->event & 0x200) {
