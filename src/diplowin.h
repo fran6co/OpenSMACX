@@ -66,11 +66,6 @@ class DiploWin : public GraphicWin, public SubInterface {
  public:
   // homed from 004413f0.cpp
   void kill_offer(int a1, int a2);
-  // The two-party state lanes used by exec's PBEM restoration. Callers own
-  // the ordering of separate state stores and any subsequent redraw.
-  void set_offer_state(int side, int state) {
-    (side == 0 ? offer_state_[0] : offer_state_[1]) = state;
-  }
 
  public:
   void hide();

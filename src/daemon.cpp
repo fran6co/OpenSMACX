@@ -359,7 +359,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62705 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62699 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -375,7 +375,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62710 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62704 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -1881,7 +1881,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63487 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63481 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2170,7 +2170,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63625 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63619 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2185,8 +2185,8 @@ void NetDaemon::unlock() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63633 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63638 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63627 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63632 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", FactionUpkeepActive, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2286,7 +2286,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63656 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63650 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2612,7 +2612,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63751 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63745 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -3251,12 +3251,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64212 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64218 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64210 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64214 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64216 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64220 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64206 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64212 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64204 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64208 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64210 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64214 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 
@@ -4229,7 +4229,7 @@ int NetDaemon::fixup_message(char * message) {
 // indirect  0x00534EC9 0x00534ED0 0x005374DF 0x00537F83 0x00538561 0x00538573 0x00538595 0x00538611 0x00538623 0x00538645 0x005386E0 0x005386F4 0x00538715 0x00538791 0x005387A5 0x005387C6
 
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
-    int slot; int slot_L4738;
+    int slot;
     Popup popup;
     Filemap filemap;
     int who = pid_2_who(sender_id);
@@ -4576,7 +4576,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         if (!record.active()) {
             break;
         }
-        if (record.active_ & 1) {
+        // 0x535EA9 tests the byte in memory and re-reads it for the store:
+        // the test is spelled on the array element, not through `record`
+        // (one shared spelling keeps the loaded byte in dl for the |=).
+        if (locks_.records_[idx].active_ & 1) {
             break;
         }
         record.active_ |= (unsigned char)(1 << who);
@@ -4730,9 +4733,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                             parse_says(0, get_title(next_faction), -1, -1);
                             parse_says(1, get_name(next_faction), -1, -1);
                             parse_says(2, get_noun(next_faction), -1, -1);
-                            for (slot_L4738 = 1; slot_L4738 <= player_count_; ++slot_L4738) {
-                                if (process_slots_[slot_L4738].state_.identity_ == next_faction) {
-                                    parse_says(3, process_slots_[slot_L4738].name_, -1, -1);
+                            for (slot = 1; slot <= player_count_; ++slot) {
+                                if (process_slots_[slot].state_.identity_ == next_faction) {
+                                    parse_says(3, process_slots_[slot].name_, -1, -1);
                                 }
                             }
                             NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);
@@ -4775,9 +4778,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         field_1B6C_ |= bit;
         if (!(primary_state_.trailing_words_[7] & bit)) {
             primary_state_.trailing_words_[7] |= bit;
-            for (slot_L4738 = 1; slot_L4738 <= player_count_; ++slot_L4738) {
-                if (process_slots_[slot_L4738].state_.identity_ != ConsoleGlobal.faction_id_) {
-                    message_data(0x1303, process_slots_[slot_L4738].state_.identity_, who, 1,
+            for (slot = 1; slot <= player_count_; ++slot) {
+                if (process_slots_[slot].state_.identity_ != ConsoleGlobal.faction_id_) {
+                    message_data(0x1303, process_slots_[slot].state_.identity_, who, 1,
                                  GameDataStateStorage.fields_.turn_current_num_, 0);
                 }
             }
@@ -5573,8 +5576,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x150C:
         log_say("Received NO DEAL", packet->faction_, 0, 0);
-        // 0x535A4F: two plain member stores (ecx, then edx); the selecting
-        // set_offer_state() helper rotated every later scratch register.
+        // 0x535A4F: two plain member stores (ecx, then edx); a selecting
+        // `(side == 0 ? a : b) = v` helper rotated every later scratch register.
         DiploWindow.offer_state_[0] = packet->payload_14_;
         DiploWindow.offer_state_[1] = packet->payload_10_;
         DiploWindow.redraw();
@@ -5635,15 +5638,20 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
     case 0x1F00: case 0x4F00:
         primary_state_.leading_words_[1] = 1;
         // fall through: 0x2F00 enters at 0x537bdf
-    case 0x2F00:
-        process_slots_[packet->faction_].state_.identity_ = (int8_t)packet->payload_18_;
-        process_slots_[packet->faction_].state_.difficulty_level_ = (uint8_t)packet->payload_14_;
-        process_slots_[packet->faction_].state_.announced_value_ = (uint8_t)packet->payload_10_;
+    case 0x2F00: {
+        // 0x537BDF: the slot index is read once and its row address kept in
+        // eax for all three byte stores (lea eax,[esi+eax*4]); re-reading
+        // packet->faction_ per store recomputes the row after each one.
+        const int announcer = packet->faction_;
+        process_slots_[announcer].state_.identity_ = (int8_t)packet->payload_18_;
+        process_slots_[announcer].state_.difficulty_level_ = (uint8_t)packet->payload_14_;
+        process_slots_[announcer].state_.announced_value_ = (uint8_t)packet->payload_10_;
         if (packet->opcode_ & 0x2000) {
             packet->opcode_ = (packet->opcode_ & 0xDFFF) | 0x4000;
             send_message(message, message_size, 0);
         }
         break;
+    }
 
     case 0x1F02: case 0x2F02: case 0x4F02:
         NetWinSessionOptions.fields_ = *(NetWinSessionOptionsState *)(message + 0x10);
