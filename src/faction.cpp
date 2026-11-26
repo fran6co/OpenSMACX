@@ -6467,7 +6467,7 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     return DiploScratchFA34;
 }
 
-// ORIGINAL: 0x00545E80 ?propose_attack@@YAHHH@Z 0x00545E80-0x00547C08;0x0065F1B4-0x0065F4C4
+// ORIGINAL: 0x00545E80 ?propose_attack@@YAHHH@Z 0x00545E80-0x00547C08;0x0065F1B4-0x0065F4C4 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned545E80-547C08 body and65F1B4-65F4C4 cleanup", "Native546B5E jumps546B9C: PEACE cutoffs reuse updated total; 5466BE offline547397 vs network54739F", "Native54755C outcome actor-to-target;5475A4 friction target-to-actor;54741D setter other-to-actor", "Fresh COFF Player59C andPlayerData20CC; pair members12C/14C; region_total_bases117C", "historical seed:src/unrecovered/00545e80.cpp"], "reason": "Recover the complete incitement negotiation in its faction owner with a lexical Popup, typed regional and diplomatic state, technology and credit offers, and original lock/transfer/treaty/result ordering. Preserve original primary and generated cleanup spans and seed identity. This is compiling recovery, not byte matching or game acceptance."}
 // symbol    ?propose_attack@@YAHHH@Z
 // WORKAROUND(decl): the two incitement outcomes' "friction unless networked,
@@ -6490,8 +6490,8 @@ int __cdecl propose_attack(int actor, int other) {
     int value3;     // [ebp-0x20]
     int accepted;   // [ebp-0x2c]
     int offered;    // [ebp-0x30]
-    int target = DiploScratchFA5C;
     PopupDialogFactionID = other;
+    int target = DiploScratchFA5C;
 
     if (has_treaty(other, target, DTREATY_VENDETTA)) {
         parse_says(0, get_title(target), -1, -1);
@@ -6499,19 +6499,23 @@ int __cdecl propose_attack(int actor, int other) {
         X_pops("REJWARALREADY", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
         return 1;
     }
-    if (!has_treaty(other, target, DTREATY_COMMLINK) && !contiguous(other, target, 0, 1)) {
-        if (!has_treaty(other, actor, DTREATY_PACT)) {
-            parse_says(0, get_title(actor), -1, -1);
-            parse_says(2, get_adjective(target), -1, -1);
-            X_pops("REJWARFAR", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
-            return 1;
-        }
-        policy_class = 2;
-        for (int region = 1; region < 128; region++) {
-            if (!bad_reg(region) && PlayersData[other].region_total_bases[region]
-                && PlayersData[target].region_total_bases[region]) {
-                policy_class = 1;
-                break;
+    // Two nested ifs, not one `&&`: the extra if statement is what the
+    // image's teardown at 0x547B67 (vtable constants esi/edi) follows.
+    if (!has_treaty(other, target, DTREATY_COMMLINK)) {
+        if (!contiguous(other, target, 0, 1)) {
+            if (!has_treaty(other, actor, DTREATY_PACT)) {
+                parse_says(0, get_title(actor), -1, -1);
+                parse_says(2, get_adjective(target), -1, -1);
+                X_pops("REJWARFAR", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
+                return 1;
+            }
+            policy_class = 2;
+            for (int region = 1; region < 128; region++) {
+                if (!bad_reg(region) && PlayersData[other].region_total_bases[region]
+                    && PlayersData[target].region_total_bases[region]) {
+                    policy_class = 1;
+                    break;
+                }
             }
         }
     }
@@ -7591,11 +7595,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65284 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65286 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65315 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65320 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65324 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65285 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65287 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65316 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65321 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65325 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT
