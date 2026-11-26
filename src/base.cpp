@@ -5295,10 +5295,13 @@ void __cdecl base_terraform(int force_improve) {
                && !cond_seen && cond_score > 0 && !BaseCurrent->eco_damage
             && (!wet
                 || (wet < 2 && !specials
-                    && (food_need
-                        || (crappy(cond_x, cond_y) >= 1
-                            && (has_tech(Ability[abil_index(1)].preq_tech, faction)
-                                || GameDataStateStorage.fields_.turn_current_num_ > 200)))))
+                    && (food_need || crappy(cond_x, cond_y) >= 1)))
+            // Two groups (Mac twin 0x6449C retests food_need and wet before
+            // has_tech); VC6 threads the retest and keeps its dead food_need
+            // load on the !wet edge (0x004EEC56).
+            && (food_need || !wet
+                || has_tech(Ability[abil_index(1)].preq_tech, faction)
+                || GameDataStateStorage.fields_.turn_current_num_ > 200)
             && terrain_avail(TERRA_CONDENSER, FALSE, faction)
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
                 || (faction == ConsoleGlobal.faction_id_

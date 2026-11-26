@@ -430,6 +430,14 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             int region = region_at(x, y);
             PlayersData[faction_id].region_total_bases[region]++;
+            // A no-op bad_reg test: the image keeps its `and eax,0x3f` with no
+            // compare (0x00561565) and increments the counter through cl; the
+            // Mac build calls bad_reg here and compares with no branch. An
+            // empty arm vanishes whole; a `|= 0` store is dropped late.
+            // WORKAROUND(decl): the original arm is unknown (dropped late by both compilers).
+            if (bad_reg(region)) {
+                PlayersData[faction_id].region_flags[region] |= 0;
+            }
             if (is_port(base_id, 0)) {
                 PlayersData[faction_id].region_flags[region] |= 0x80;
             }
