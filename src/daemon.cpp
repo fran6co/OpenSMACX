@@ -1142,10 +1142,11 @@ int NetDaemon::send_files() {
                 while (end - source >= 0x800) {
                     do_draw();
                     memcpy(send_buffer->payload, source, 0x800);
-                    send_buffer->chunk_index = chunk_index;
+                    // 0x52F337: `add src; mov [buf+0xc],ebx; push; inc ebx`
+                    // before the call: the step is the store's post-increment.
                     source += 0x800;
+                    send_buffer->chunk_index = chunk_index++;
                     send_group(send_buffer, 0x820, group_handle, 1);
-                    ++chunk_index;
                 }
                 send_buffer->chunk_index = chunk_index;
                 if (end > source) {

@@ -12259,6 +12259,11 @@ says the original had one level more. StringList::sort stays open-coded.
 - A byte tested from memory (`cmp byte [eax],0`) and reloaded for the store
   is `while (*p) { x = *p; ...}`, not a cached `(c = *p) != 0`
   (write_vertical, slots/reload rung).
+- `id < 0` then `movsx eax,word; test eax,eax; jcc` on next_veh_id_stack is
+  the inlined `veh_down(id) < 0`; the written-out `id < 0 || Vehs[id].next < 0`
+  folds to `cmp word ptr [..],0` (battle_fight 0x5088B1).
+- A store-then-step `add src; mov [buf+K],ebx; push; inc ebx` before a call is
+  `buf->field = counter++` (send_files 0x52F337, 108 -> 95).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

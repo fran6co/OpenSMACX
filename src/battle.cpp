@@ -3240,90 +3240,91 @@ L_50835D:
         // sweep without storing (the stored value would be the same -1).
         // 0x508A0D: the step is inlined veh_down ([ebp-0x18] is the walker)
         for (def_id = veh_top(def_id); def_id >= 0; def_id = veh_down(def_id)) {
-            // 0x508550 ([ebp-0x08] rebased onto def_id)
-            if (get_triad(def_id) == TRIAD_AIR &&
+            // 0x508550 ([ebp-0x08] rebased onto def_id). The skip test wraps
+            // the body rather than `continue`: a continue guard adds a loop
+            // entry jmp over a back-edge reload that the image lacks
+            // (jcc/jmp count distance 6 -> 5).
+            if (!(get_triad(def_id) == TRIAD_AIR &&
                 !has_abil(Vehs[veh_id].proto_id, ABL_AIR_SUPERIORITY) &&
                 base_id < 0 &&
-                !(bit_at(target_x, target_y) & BIT_AIRBASE)) {
-                continue;
-            }
-            // 0x5085CE
-            veh_skip(veh_id);
-            battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
-            int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
-            int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
-            int dmg = rnd(dmg_max, "BATTLEDAMAGE");   // edi, then ebx
-            // 0x50864B .. 0x50876A: never take the unit below `keep`
-            int keep;   // esi
-            if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
-                // 0x508712
-                keep = (100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99;
-            } else {
-                // 0x5086A2: `100 - pct` is computed into eax before
-                // proto_power's plan test, unlike the bunker arm at 0x508712:
-                // its own statement (inline it is evaluated after the test)
-                int spared = 100 - (get_triad(def_id) == TRIAD_LAND
-                                        ? Rules.max_pct_dmg_art_vs_units_open
-                                        : Rules.max_pct_dmg_art_vs_units_sea);
-                keep = proto_power(def_id) * spared + 99;
-            }
-            keep /= 100;   // 0x50876A
-            // 0x50876F
-            for (; dmg > 0; dmg--) {
-                if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
-                    break;
+                !(bit_at(target_x, target_y) & BIT_AIRBASE))) {
+                // 0x5085CE
+                veh_skip(veh_id);
+                battle_compute(veh_id, def_id, &att_strength, &def_strength, 1);
+                int denom = range(Rules.artillery_dmg_denom * def_strength, 1, 9999999);   // ecx
+                int dmg_max = range(Rules.artillery_dmg_num * att_strength / denom + 1, 1, 999);   // esi
+                int dmg = rnd(dmg_max, "BATTLEDAMAGE");   // edi, then ebx
+                // 0x50864B .. 0x50876A: never take the unit below `keep`
+                int keep;   // esi
+                if (!(base_id < 0 && !(map_loc(target_x, target_y)->bit & BIT_BUNKER))) {
+                    // 0x508712
+                    keep = (100 - Rules.max_pct_dmg_art_vs_unit_base_bnkr) * proto_power(def_id) + 99;
+                } else {
+                    // 0x5086A2: `100 - pct` is computed into eax before
+                    // proto_power's plan test, unlike the bunker arm at 0x508712:
+                    // its own statement (inline it is evaluated after the test)
+                    int spared = 100 - (get_triad(def_id) == TRIAD_LAND
+                                            ? Rules.max_pct_dmg_art_vs_units_open
+                                            : Rules.max_pct_dmg_art_vs_units_sea);
+                    keep = proto_power(def_id) * spared + 99;
                 }
-            }
-
-            // 0x5087EC
-            if (allow_interceptor) {
-                bombard_boomed = 0;
-                VehDrawSelection689F2C = def_id;
-                Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
-                VehDrawSelection689F28 = veh_id;
-                if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
-                    draw_tile(src_x, src_y, 2);
-                    draw_tile(target_x, target_y, 2);
-                }
-                g_BattleWin.set_iface_mode();
-                g_BattleWin.clear();
-                ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
-                ConsoleStatusWin.set_field_15D4(1);
-                flush_input();
-                // 0x50889E: the image also tests `def_id < 0`
-                if (keep == 0 || Vehs[def_id].dmg_incurred != keep || def_id < 0 ||
-                    Vehs[def_id].next_veh_id_stack < 0) {
-                    boom(target_x, target_y, 0);
-                    bombard_boomed = 1;
-                }
-            }
-            // 0x5088E6
-            Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
-            Vehs[def_id].state |= VSTATE_UNK_4;
-            if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
-                Vehs[def_id].terraforming_turns = 0;
-            }
-            if (base_id < 0) {
-                Vehs[def_id].state |= VSTATE_UNK_8;
-            }
-            // 0x508936
-            if (allow_interceptor) {
-                ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
-                draw_tile(target_x, target_y, 2);
-                VehDrawSelection689F28 = -1;
-                VehDrawSelection689F2C = -1;
-                if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES) {
-                    g_BattleWin.stop_timer();
-                    popp(ScriptPopupFile, "BATTLEPAUSE", 0, "batwon_sm.pcx", 0);
-                    g_BattleWin.pulse_timer();
-                    if (ConsoleGroupAction) {
-                        GameDataStateStorage.fields_.game_more_preferences_ &= ~MPREF_ADV_PAUSE_AFTER_BATTLES;
-                        prefs_save(0);
+                keep /= 100;   // 0x50876A
+                // 0x50876F
+                for (; dmg > 0; dmg--) {
+                    if (veh_health(def_id) - dmg >= keep) {   // 0x5087B5 calls range
+                        break;
                     }
-                } else if (!HIBYTE(GetAsyncKeyState(VK_SHIFT))   // 0x5089DF: xor edx,edx / mov dl,ah
-                           && !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION)
-                           && !IsMultiplayerNet && bombard_boomed) {
-                    clock_wait(200);
+                }
+
+                // 0x5087EC
+                if (allow_interceptor) {
+                    bombard_boomed = 0;
+                    VehDrawSelection689F2C = def_id;
+                    Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
+                    VehDrawSelection689F28 = veh_id;
+                    if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
+                        draw_tile(src_x, src_y, 2);
+                        draw_tile(target_x, target_y, 2);
+                    }
+                    g_BattleWin.set_iface_mode();
+                    g_BattleWin.clear();
+                    ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
+                    ConsoleStatusWin.set_field_15D4(1);
+                    flush_input();
+                    // 0x50889E: inlined veh_down (`test; jl`, then movsx/test)
+                    if (keep == 0 || Vehs[def_id].dmg_incurred != keep || veh_down(def_id) < 0) {
+                        boom(target_x, target_y, 0);
+                        bombard_boomed = 1;
+                    }
+                }
+                // 0x5088E6
+                Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
+                Vehs[def_id].state |= VSTATE_UNK_4;
+                if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
+                    Vehs[def_id].terraforming_turns = 0;
+                }
+                if (base_id < 0) {
+                    Vehs[def_id].state |= VSTATE_UNK_8;
+                }
+                // 0x508936
+                if (allow_interceptor) {
+                    ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
+                    draw_tile(target_x, target_y, 2);
+                    VehDrawSelection689F28 = -1;
+                    VehDrawSelection689F2C = -1;
+                    if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES) {
+                        g_BattleWin.stop_timer();
+                        popp(ScriptPopupFile, "BATTLEPAUSE", 0, "batwon_sm.pcx", 0);
+                        g_BattleWin.pulse_timer();
+                        if (ConsoleGroupAction) {
+                            GameDataStateStorage.fields_.game_more_preferences_ &= ~MPREF_ADV_PAUSE_AFTER_BATTLES;
+                            prefs_save(0);
+                        }
+                    } else if (!HIBYTE(GetAsyncKeyState(VK_SHIFT))   // 0x5089DF: xor edx,edx / mov dl,ah
+                               && !(GameDataStateStorage.fields_.game_preferences_ & PREF_ADV_FAST_BATTLE_RESOLUTION)
+                               && !IsMultiplayerNet && bombard_boomed) {
+                        clock_wait(200);
+                    }
                 }
             }
         }
