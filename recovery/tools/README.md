@@ -890,6 +890,11 @@ an explicit `--pfx` is only needed to pick another lane.
   already in a previous JSON (written every 500 batches). `--probe-before-marker` for units whose last top
   `#include` sits inside an initializer (mapwin, jackal/caviar, uv/movie_media_decoder). A WIN says where to look
   for an original accessor (Mac witness), never commit the probe. 2026-11-26 tree pass: see MATCHING_GUIDE 4.0zk.
+  2026-11-26 port of the r48d fixes: a function whose definition does not follow its marker (write_strings,
+  write_strings_height, DDInit::init) is located by its qualified name (the marker-to-next-marker span probed other
+  functions' lines; `NOBODY` on stderr when no unowned definition is found); base-qualified implicit-this members
+  (`Dialog::margin_`, `Win::screen_buffer_`) are `obj` sites too; every function prints an `FN` row (base key,
+  sites, tag counts) after the batch, so an all-neutral run leaves evidence. String literals were already masked.
 - `analysis/tumap.py [--text] [--lits] [--units] [--cands [--strong]] [--inside] [--unit U]` translation-unit evidence
   map from the image alone (3 s, no compile): every unit's .text runs in address order with its flag set, the span of
   the literals only its functions reference, and `INIT n` where the run starts with static-initializer thunks (the

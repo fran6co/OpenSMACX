@@ -143,6 +143,11 @@ def scan(src, globs, kinds, member_fn):
     i = 0
     while i < n:
         s = tk[i][0]
+        if member_fn and 'obj' in kinds and re.match(r'[A-Z]\w*$', s) and tok(i + 1) == '::' and tok(i - 1) not in ('.', '->', '::', '~') \
+                and re.match(r'[a-z]\w*_$', tok(i + 2)) and tok(i + 3) not in ('(', '::'):
+            # a base-qualified implicit-this member (`Dialog::margin_` inside a ListBox member)
+            out.append(('obj', tk[i][1], tk[i + 2][2], 'acc_obj_probe(*this).' + src[tk[i][1]:tk[i + 2][2]]))
+            i += 3; continue
         if not is_ident(s) or s in KW and s != 'this' or tok(i - 1) in ('.', '->', '::', '~') or tok(i + 1) == '::':
             i += 1; continue
         if tok(i + 1) == '(':
@@ -267,6 +272,51 @@ def fn_spans(text):
     for k, (p, ad) in enumerate(ms):
         out[ad] = (p, ms[k + 1][0] if k + 1 < len(ms) else len(text))
     return out
+
+
+def qualified(sym):
+    """decorated `?name@Class@@...` -> 'Class::name' (or 'name'); undecorated `_name` -> 'name'."""
+    m = re.match(r'\?([A-Za-z_]\w*)@((?:[A-Za-z_]\w*@)*)@', sym)
+    if not m:
+        return sym.lstrip('_').split('@')[0]
+    return '::'.join([x for x in m.group(2).split('@') if x][::-1] + [m.group(1)])
+
+
+def body_span(text, sp, sym):
+    """(start, end) char span of the function's definition. The body normally follows its marker (the span `sp`
+    from the marker to the next one); when that span holds no definition of the qualified name (bodies kept apart
+    from their marker: write_strings, write_strings_height, DDInit::init), the definition of the same name that no
+    marker introduces is used. None when no definition is found."""
+    q = qualified(sym); m = mask(text)
+    pat = re.compile(r'(?m)^[^\s#/*][^;{}()]*?(?<![\w:])' + re.escape(q) + r'\s*\(')
+
+    def span_from(x):
+        o = m.find('{', x); semi = m.find(';', x)
+        if o < 0 or 0 <= semi < o: return None
+        d = 0
+        for k in range(o, len(m)):
+            if m[k] == '{': d += 1
+            elif m[k] == '}':
+                d -= 1
+                if d == 0: return x, k + 1
+        return None
+    p0, p1 = sp
+    for mm in pat.finditer(m, p0, p1):
+        r = span_from(mm.start())
+        if r: return sp      # the usual layout: keep the marker span (statics and fragments before the body too)
+    cands = []
+    for mm in pat.finditer(m):
+        r = span_from(mm.start())
+        if not r: continue
+        # owned: another marker's comment block directly above the definition
+        pre = text[:mm.start()].rstrip('\n').split('\n')
+        k = len(pre) - 1
+        while k >= 0 and pre[k].lstrip().startswith('//') and 'ORIGINAL: 0x' not in pre[k]: k -= 1
+        cands.append((k >= 0 and 'ORIGINAL: 0x' in pre[k], r))
+    free = [r for o, r in cands if not o]
+    if len(free) == 1: return free[0]
+    if len(cands) == 1: return cands[0][1]
+    return None
 
 
 # ---------------------------------------------------------------- evaluation
@@ -446,6 +496,9 @@ def main():
         ad = int(r['addr'], 16)
         sp = fn_spans(t).get(ad); idn = fe.ident(t, ad)
         if not sp or not idn: continue
+        sp = body_span(t, sp, idn[0])
+        if not sp:
+            print('NOBODY', u, r['addr'], r['sym'][:40], file=sys.stderr); continue
         p0, p1 = sp; body = t[p0:p1]
         member_fn = re.search(r'@@[QUIAE]', idn[0]) is not None
         if a.legacy:
@@ -509,6 +562,12 @@ def main():
             print('progress', n, '/', len(tasks), file=sys.stderr, flush=True)
             if a.json: json.dump(outj, open(a.json, 'w'), indent=0)
     if a.json: json.dump(outj, open(a.json, 'w'), indent=0)
+    # one FN row per function (base key, sites, tag counts): an all-neutral run still leaves evidence
+    for u, fs in work.items():
+        for f in fs:
+            cnt = collections.Counter(o['tag'] for o in outj if o['unit'] == u and o['addr'] == f['addr'] and 'start' in o)
+            print('FN', u, f['addr'], f['fsym'][:40], 'base', f.get('base'), 'sites', len(f['sites']),
+                  ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), flush=True)
     fmap = {(u, f['addr']): f for u, fs in work.items() for f in fs}
     if not a.no_verify:
         wins = [o for o in outj if o['tag'] in ('WIN', 'EXACT') and (o['unit'], o['addr']) in fmap]

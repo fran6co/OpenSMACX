@@ -1062,7 +1062,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         score += 2;
                         for (int k = 0; k < 8; k++) {
-                            int tx = wrap_map_x(expand(x_40) + VehMoveDeltaX[k]);
+                            int tx = xrange(expand(x_40) + VehMoveDeltaX[k]);
                             int ty = expand(v_2c) + VehMoveDeltaY[k];
                             if (!on_map(tx, ty) || is_ocean(tx, ty)) {
                                 continue;
@@ -2207,12 +2207,9 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         }
         if (mine_tech) {
             if (bonus == 2 /* mineral */ || rockiness == ROCKINESS_ROCKY) {
-                if (crop) {
-                    // BUG(original): the ternary yields 3 or 2, both true, so this always holds.
-                    if (crop >= (int)has_farm ? 3 : 2) {
-                        order = ORDER_MINE;
-                    }
-                } else {
+                // BUG(original): the ternary yields 3 or 2, both true, so this always holds.
+                // One condition: the image's crop == 0 arm reloads has_farm itself (0x565A8F).
+                if (!crop || (crop >= (int)has_farm ? 3 : 2)) {
                     order = ORDER_MINE;
                 }
             }
@@ -2308,7 +2305,9 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     // What the terrain would be worth if it were planted, scored separately from `value`.
     int plant_value = elev + rainfall + rockiness + 1;
-    if (has_tech(Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0], faction_id) && has_farm) {
+    // A named tech id: without it crop and elev swap frame homes ([ebp-8]/[ebp-0xc], 0x56587D).
+    int soil_tech = Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0];
+    if (has_tech(soil_tech, faction_id) && has_farm) {
         plant_value++;
     }
     if (base_id >= 0) {
@@ -3768,7 +3767,7 @@ base_attack:
             val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[region] * 2) << 5;
             target_x = 0;
             for (int k = 1; k < 9; k++) {
-                int x_k = wrap_map_x(RadiusOffsetX[k] + x);
+                int x_k = xrange(RadiusOffsetX[k] + x);
                 flag = RadiusOffsetY[k] + y;
                 if (on_map(x_k, flag) && map_loc(x_k, flag)->region == region
                     && veh_who(x_k, flag) == faction_id) {
@@ -3845,6 +3844,19 @@ base_attack:
         }
     }
     return -3;
+}
+
+// WORKAROUND(inline): the Mac twin calls xrange at the radius scan, but the image's
+// expansion there (0x56AE4D-0x56AE6F) stores each arm to x separately and adds into the
+// bounds register (`add ecx,eax`); the header xrange (its out-of-line body 0x48BEE0 is
+// exact) expands with one `add eax,ecx`. This flat-first early-return spelling of the same
+// wrap reproduces the image's blocks; the original's spelling at this site is unknown.
+inline int __cdecl planet_buster_xrange(int x) {
+    if (MapIsFlat & 1) return x;
+    const int longitude_bounds = MapLongitudeBounds;
+    if (x < 0) return x + longitude_bounds;
+    if (x >= longitude_bounds) return x - longitude_bounds;
+    return x;
 }
 
 // ORIGINAL: 0x0056A8A0 ?enemy_planet_buster@@YAHH@Z 0x0056A8A0-0x0056B31A
@@ -3966,7 +3978,7 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
             }
             score = 0;
             for (int i = 0; i < blast_radius; i++) {
-                int x = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+                int x = planet_buster_xrange(Bases[base_id].x + RadiusOffsetX[i]);
                 y = Bases[base_id].y + RadiusOffsetY[i];
                 if (!on_map(x, y)) {
                     continue;
@@ -4063,7 +4075,10 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                 }
             }
         } else if (best_launch_base >= 0 && Bases[best_launch_base].faction_id_current == faction_id) {
-            veh_put(vehicle_id, Bases[best_launch_base].x, Bases[best_launch_base].y);
+            // The image loads the base x before y (0x56B2A1): named first.
+            int launch_x = Bases[best_launch_base].x;
+            int launch_y = Bases[best_launch_base].y;
+            veh_put(vehicle_id, launch_x, launch_y);
             Vehs[vehicle_id].visibility = 0;
         }
     }
