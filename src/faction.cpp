@@ -8390,7 +8390,9 @@ if (DiploScratchF7D4 &&
         // since the DEMANDATTACK clamp became range(), the METALIEN/PACT/
         // ALIENHATRED literal choices per-arm calls, the bribe multiplier a
         // store and a test, and the tech-price cases 9 and 10 separate (r15).
-        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe4(0); communicate_budget_probe4(0);
+        // r49d: five plus one since the closing net_set_agenda/net_set_treaty
+        // flags became `&&` values (the scratch if-assignments spent more).
+        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe4(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;
@@ -10702,20 +10704,12 @@ communicate_epilogue:
 communicate_final_cleanup: // native 0x5587C8
 net_treaty_off(faction_id_with, faction_id, 0x2000, 0);
 net_agenda_off(faction_id_with, faction_id, 4, 0);
-communicate_late_contact_text_result = 0;
-if (DiploScratchFAA0 != 0 &&
-    has_treaty(faction_id, faction_id_with, 0x11) == 0) {
-    communicate_late_contact_text_result = 1;
-}
+// Image 0x5587E9..0x558839: each flag is the `&&` value itself
+// (`mov eax,1; jmp; xor eax,eax; push eax`), passed straight to the call.
 net_set_agenda(faction_id_with, faction_id, 0x10,
-               communicate_late_contact_text_result, 0);
-communicate_late_contact_text_result = 0;
-if (DiploScratchFA70 != 0 &&
-    has_treaty(faction_id, faction_id_with, 0x11) == 0) {
-    communicate_late_contact_text_result = 1;
-}
+               DiploScratchFAA0 != 0 && has_treaty(faction_id, faction_id_with, 0x11) == 0, 0);
 net_set_treaty(faction_id_with, faction_id, 0x400,
-               communicate_late_contact_text_result, 1);
+               DiploScratchFA70 != 0 && has_treaty(faction_id, faction_id_with, 0x11) == 0, 1);
 if (communicate_stack_54 != 0 || (DiploScratchFA60 != 0 &&
     has_treaty(faction_id, faction_id_with, 0x10) == 0)) {
     char &patience = PlayersData[faction_id_with].diplo_patience[faction_id];
