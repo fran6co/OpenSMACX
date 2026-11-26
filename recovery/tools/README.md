@@ -1116,6 +1116,12 @@ an explicit `--pfx` is only needed to pick another lane.
   `l_150>mod_id` (1938 -> 1923 rows, slot diff 551 -> 545). Safety fix from that pass: a run whose use sits in a
   loop that starts after the run's DEF is refused when a later reference of the variable in that loop reaches it
   through the back edge (`weight = 0; for (..) { if (!weight ..) weight = 1; }` renamed only up to the test).
+  The same hole on the target side (2026-11-26 audit): a merge target must not be referenced in any loop around any
+  reference of the run, not only its first, and a goto leaving the run must not carry the target to a read; the
+  landed `l_150>mod_id` (count read at L1246 in the l_14 loop, `mod_id` scan at L1968 in the same loop) was unsafe and
+  is reverted (the image keeps the count in its own [ebp-0x150]). Audit of landed merges: compile parent and child body
+  with clang (O0 + mem2reg) and compare canonical SSA; two more were unsafe (base_build's best-ETA `l_9c` store left
+  on the old name, enemy_move's `if (tile_owner || ..)` left out of the `best_on_target` split).
 - `analysis/slotsub.py <unit> <addr> MEMBER.. | --image | --same [--max-members K] [--keep DIR]` /
   `--from FEALL.json --image|--same [--skip-addrs ..] [--max-rows N] [--json F] [--keep DIR]` exhaustive subset merge
   screen (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"): every subset of two or more members

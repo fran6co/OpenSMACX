@@ -7480,7 +7480,7 @@ L_574a88:
                     {
                         int limit = (best_on_target || n == 7) ? 6 : 2;
                         limit = range(limit, 0, veh_cargo(veh_id));
-                        if (tile_owner || best_score <= veh_moves(veh_id) * limit / 2) {
+                        if (best_on_target || best_score <= veh_moves(veh_id) * limit / 2) {
                             assemble_passengers(best_id, n, limit);
                         }
                     }

@@ -366,7 +366,7 @@ def check(fn, v, refs, a, b):
     return None
 
 
-def dead_across(fn, w, a_pos, b_pos):
+def dead_across(fn, w, a_pos, b_pos, positions=None):
     refs = fn.refs(w)
     if refs is None:
         return 'address-taken'
@@ -375,10 +375,22 @@ def dead_across(fn, w, a_pos, b_pos):
     lk = walk_leak(fn, [r for r in refs if r[0] > b_pos], b_pos)
     if lk is not None:
         return 'live across (read L%d)' % fn.line(lk)
-    for s, e in fn.loops_around(a_pos):
-        body = [r for r in refs if s < r[0] < e]
-        if body:
-            return 'shares loop L%d' % fn.line(s)
+    # every loop around any reference of the run, not only its first: w written later in a loop that the run's
+    # use shares reaches that use through the back edge (base_build l_150>mod_id, 2026-11-26: the colony-site
+    # count read at L1246 in the l_14 loop got the L1968 mod_id scan's 128 on every pass after the first)
+    for q in positions or (a_pos,):
+        for s, e in fn.loops_around(q):
+            body = [r for r in refs if s < r[0] < e]
+            if body:
+                return 'shares loop L%d (L%d)' % (fn.line(s), fn.line(body[0][0]))
+    # a goto inside the run that leaves it carries the run's value of w to the label
+    for gp, lab in fn.gotos:
+        lp = fn.labels.get(lab)
+        if lp is None or not (a_pos <= gp <= b_pos) or a_pos <= lp <= b_pos:
+            continue
+        lk = walk_leak(fn, [r for r in refs if r[0] > lp], lp)
+        if lk is not None:
+            return 'goto %s (L%d) carries the run to L%d' % (lab, fn.line(gp), fn.line(lk))
     return None
 
 
@@ -460,7 +472,7 @@ def gen_moves(fn, vars_, into, max_seg, unsafe, merge):
                         if not same_type(fn, v, tgt, mv.pos):
                             continue
                         if why is None:
-                            mv.why = dead_across(fn, tgt, mv.pos[0], mv.pos[-1] + len(v))
+                            mv.why = dead_across(fn, tgt, mv.pos[0], mv.pos[-1] + len(v), mv.pos)
                             if mv.why:
                                 mv.why = '%s: %s' % (tgt, mv.why)
                         if mv.why and not unsafe:
@@ -479,7 +491,7 @@ def gen_moves(fn, vars_, into, max_seg, unsafe, merge):
                 if refs[0][1] != 'DEF' or dv.init:
                     why = 'first reference of %s is not a DEF' % v
                 else:
-                    why = dead_across(fn, w, mv.pos[0], mv.pos[-1] + len(v))
+                    why = dead_across(fn, w, mv.pos[0], mv.pos[-1] + len(v), mv.pos)
                     if why:
                         why = '%s: %s' % (w, why)
                 if why and not unsafe:
