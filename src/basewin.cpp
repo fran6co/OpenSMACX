@@ -5657,20 +5657,16 @@ again:
     goto again;
 }
 
-// WORKAROUND(inline): dead /Ob2 budget probe for base_editor_proj (folds
-// away). The image's first cancel return calls ~Scroll and ~BasePop out of
-// line (0x0041BD5D, 0x0041BD6F) while the second expands ~BasePop fully.
-// With the PICKAPLACE labels read through label_text (base_editor_copy uses
-// label_get) and passed straight to popup.item, the owner store written on
-// project_base, and the first two owner-status labels appended through the
-// header's say_label, two one-test expansions after the first return give the
-// image's unwind map and call multiset exactly (the closing ??_DDialogs and
-// both ??_DStringList sites called, as at 0x0041C037/0x0041C1AF). The
-// original's remaining spend is not identified.
-static inline int base_editor_proj_budget_probe(int x) {
-    if (x == 0) x = 7;
-    return x;
-}
+// base_editor_proj: the image's first cancel return calls ~Scroll and
+// ~BasePop out of line (0x0041BD5D, 0x0041BD6F) while the second expands
+// ~BasePop fully. With the PICKAPLACE labels read through label_text
+// (base_editor_copy uses label_get) and passed straight to popup.item, the
+// owner store written on project_base, the first two owner-status labels
+// appended through the header's say_label, and the base-name entry started
+// with the header's clear() (strings.h), the unwind map and call multiset are
+// the image's (the closing ??_DDialogs and both ??_DStringList sites called,
+// as at 0x0041C037/0x0041C1AF). clear() replaces two dead one-test budget
+// probes after the first return.
 
 // ORIGINAL: 0x0041BBC0 ?base_editor_proj@BaseWin@@QAEXXZ 0x0041BBC0-0x0041C231;0x0065255E-0x006526E3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0041bbc0.cpp", "source:src/basewin.h", "image:0x41bbc0"], "reason": "Recover the full base-editor callee in its actual BaseWin owner with one genuine Popup lifetime and original cancellation, menu IDs, typed data mutations and virtual redraw; preserve original seed evidence and outstanding structural/matching obligations."}
@@ -5711,8 +5707,6 @@ void BaseWin::base_editor_proj() {
     const int project = popup.exec();
     PopupModalState = 0;
     if (project < 0) return;
-    base_editor_proj_budget_probe(1001);  // WORKAROUND(inline)
-    base_editor_proj_budget_probe(1002);  // WORKAROUND(inline)
     // A named facility id: in an EH function VC6 keeps the +70 in the scaled
     // index (0x0041BD85 lea edx,[esi+esi*2+0xD2]; MATCHING_GUIDE 3.4).
     const int facility_id = FacilitySPStart + project;
@@ -5731,7 +5725,7 @@ void BaseWin::base_editor_proj() {
             } else if (Bases[base].faction_id_current == BaseCurrent->faction_id_current) {
                 continue;
             }
-            StringTemp[0] = 0;
+            clear();
             strcat(StringTemp, Bases[base].name_string);
             strcat(StringTemp, "|");
             strcat(StringTemp, get_noun(Bases[base].faction_id_current));

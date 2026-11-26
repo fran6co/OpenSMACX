@@ -740,22 +740,6 @@ inline const char *__cdecl console_colon_text() { return ": "; }
 inline const char *__cdecl console_open_paren_text() { return "("; }
 inline const char *__cdecl console_close_paren_text() { return ")"; }
 
-// WORKAROUND(inline): dead /Ob2 reservation probes for Console::upgrade (fold
-// to no code). Returns 7-9 (!is_human, !count, choice < 0) expanded one
-// ~FlatButton more than the image (EH runs 6,6,6 against 5,5,5) and the
-// image's ~FlatButton call multiset needs pass-2 room held past them. A free
-// outer inline around a one-test inner after return 9 gives the image's
-// depths at returns 1-9 (2026-11-20: one probe, 317 rows; two or three also
-// 317, four 336, none 419 with EH distance 1); flat one-test probes refuse
-// only two. The
-// original's reservation-holding inlines in that stretch are not identified
-// (probes/upgrade_eh). With the failure arm's triad read once (below), the
-// return-1 teardown expands both ~StringList stages as the image does.
-static inline int upgrade_reserve_probe_in(int x) {
-    if (x == 1) x = 3;
-    return x;
-}
-static inline int upgrade_reserve_probe(int x) { return upgrade_reserve_probe_in(x); }
 
 // ORIGINAL: 0x004D06C0 ?upgrade@Console@@QAEHH@Z 0x004D06C0-0x004D2218;0x0065A090-0x0065A559
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004d06c0.cpp", "image:0x004D06C0-0x004D2218 and 0x0065A090-0x0065A559"], "reason": "Recover Console vehicle upgrade through real Popup lifetime, loaded design tables, faction-local candidate selection and live human/AI transaction state. Preserve the original seed and complete ordinary/unwind spans; native locks, callbacks, picture selection and completion publication identify the owner and argument roles."}
@@ -975,7 +959,11 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
     }
 
     StringTemp[0] = '\0';
-    strcat(StringTemp, VehPrototypes[Vehs[veh_id].proto_id].veh_name);
+    // says() (strings.h header inline) spends the /Ob2 room the retired
+    // upgrade_reserve_probe held past returns 7-9 (same code, call
+    // multiset and EH map). With the failure arm's triad read once (below),
+    // the return-1 teardown expands both ~StringList stages as the image does.
+    says(VehPrototypes[Vehs[veh_id].proto_id].veh_name);
     strcat(StringTemp, console_space_text());
     strcat(StringTemp, console_open_paren_text());
     say_stats_2(StringTemp, Vehs[veh_id].proto_id);
@@ -1006,7 +994,6 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
     strcat(StringTemp, console_close_paren_text());
     parse_says(1, StringTemp, -1, -1);
 
-    upgrade_reserve_probe(1000);  // WORKAROUND(inline)
     int cost = upgrade_cost(faction_id, choice, Vehs[veh_id].proto_id) * 10;
     parse_num(0, cost);
     parse_num(1, PlayersData[faction_id].energy_reserves);
@@ -3131,8 +3118,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64009 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64017 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64002 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64010 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3380,10 +3367,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64139 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64141 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64144 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64146 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64132 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64134 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64137 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64139 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&

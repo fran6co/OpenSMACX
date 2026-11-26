@@ -84,20 +84,13 @@ line and shares one surface-release tail across the failure paths.
 // RECOVERY_OBJECT: v1 0x009B39E4 _BufferCopyRemainder
 static int BufferCopyRemainder;
 
-// WORKAROUND(inline): dead /Ob2 budget probes, not recovered code; constant
-// arguments fold them away. With them the two closing free_data calls stay
-// out of line as in the image (0x005E0781, 0x005E078B) while the five
-// failure-path copies still expand (found by a probe hill-climb scored on
-// the image diff); the original's spend is not identified. What remains is
-// block sharing: the image keeps one surface-release tail for all five arms
-// after the last arm and a separate no-surface copy in arms 1 to 3.
-static inline int buffer_copy_budget_probe4(int x) {
-    if (x == 0) x = 1;
-    if (x == 1) x = 4;
-    if (x == 2) x = 7;
-    if (x == 3) x = 10;
-    return x;
-}
+// The clip rectangle is built through set_rectangle_dimensions
+// (rectangle_operations.h); its expansion spends the /Ob2 room that keeps the
+// two closing free_data calls out of line as in the image (0x005E0781,
+// 0x005E078B) while the five failure-path copies still expand. It replaces
+// two dead four-test budget probes with the same code, calls and EH. What
+// remains is block sharing: the image keeps one surface-release tail for all
+// five arms after the last arm and a separate no-surface copy in arms 1 to 3.
 int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
                  int width, int height) {
     if (dib_bits_ == nullptr && surface_ == nullptr) {
@@ -130,10 +123,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         height = pixel_height() - yCoord;
     }
     RECT clipped;
-    clipped.left = wx;
-    clipped.top = wy;
-    clipped.right = wx + width;
-    clipped.bottom = wy + height;
+    set_rectangle_dimensions(&clipped, wx, wy, width, height);
     if (!IntersectRect(&clipped, &clipped, &buffer->rect1_)) {
         return 0;
     }
@@ -295,8 +285,6 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
         if (destination == 0) {
             return 3;
         }
-        buffer_copy_budget_probe4(5);  // WORKAROUND(inline): see buffer_copy_budget_probe4
-        buffer_copy_budget_probe4(5);  // WORKAROUND(inline): see buffer_copy_budget_probe4
         if (source == 0) {
             buffer->free_data(1);
             return 3;
@@ -2127,7 +2115,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43433 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43426 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2674,7 +2662,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43597 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43590 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3499,13 +3487,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43881 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43874 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43883 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43884 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43876 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43877 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5097,11 +5085,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44378 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44371 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44380 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44373 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44382 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44375 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -7455,11 +7443,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45216 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45209 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45218 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45211 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45220 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45213 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
