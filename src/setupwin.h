@@ -69,10 +69,14 @@ class SetupWin : public GraphicWin {
   // Extent only - this class carries no size assertion, and the bound is a floor.
   // 2 member(s) from the IDA database, 0 named; it starts a member at 0xA14, which is where src/ ends.
 
-  // RECOVERY_MEMBER: v1 SetupWin field_A14_ 0xA14 0x004ADA80
-  uint32_t field_A14_;  // 0xA14
-  // RECOVERY_MEMBER: v1 SetupWin field_A18_ 0xA18 0x004ADAA0
-  uint32_t field_A18_;  // 0xA18
+  // RECOVERY_MEMBER: v1 SetupWin screen_width_ 0xA14 0x004ADA80
+  // Provisional name: do_menu_rightside 0x004ADB70 stores WinScreenWidth; UNK1
+  // 0x004ADA80 scales by it / 1024
+  uint32_t screen_width_;  // 0xA14
+  // RECOVERY_MEMBER: v1 SetupWin screen_height_ 0xA18 0x004ADAA0
+  // Provisional name: do_menu_rightside 0x004ADB70 stores WinScreenHeight;
+  // UNK2 0x004ADAA0 scales by it
+  uint32_t screen_height_;  // 0xA18
 
   // Storage the image proves is here: its own methods reach 0x11A0.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -93,8 +97,10 @@ class SetupWin : public GraphicWin {
   // RECOVERY_MEMBER: v1 SetupWin selected_row_ 0xFD0 0x004AE380
   uint32_t selected_row_;  // 0xFD0
   Spot spot_;  // 0xFD4
-  // RECOVERY_MEMBER: v2 SetupWin field_FE0_ StringList 0xFE0 0x004AD880
-  StringList field_FE0_; // embedded list, +FE0..+1010; separate pointer follows
+  // RECOVERY_MEMBER: v2 SetupWin menu_entries_ StringList 0xFE0 0x004AD880
+  // Provisional name: do_menu_rightside 0x004ADB70 fills this StringList with
+  // the right-side menu entries; close/dtor clear it
+  StringList menu_entries_; // embedded list, +FE0..+1010; separate pointer follows
   // RECOVERY_MEMBER: v3 SetupWin item_texts_ StringList* 0x1010 0x004AE4D0
   StringList *item_texts_;  // 0x1010, list head/current/count at +8/+C/+10
   // RECOVERY_MEMBER: v1 SetupWin menu_popup_ 0x1014 0x004ADB20

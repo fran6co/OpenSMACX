@@ -753,10 +753,10 @@ PrefWin::PrefWin() : GraphicWin() {}
 // boxes take their sprites through CheckBox::set_sprites.
 void PrefWin::init() {
   int frame_adjustment = 0;                                   // 48D84D [ebp-4]=ebx
-  field_A14_ = 0;
-  field_A18_ = 0;
-  field_A1C_ = 0;
-  field_A5C_ = 0;
+  current_page_ = 0;
+  previous_page_ = 0;
+  page_from_key_ = 0;
+  accepted_ = 0;
 
   int top;                                                    // edi
   if (WinScreenWidth == 800) {                                // 48D868 [9B7B1C]
@@ -1399,8 +1399,8 @@ void PrefWin::display(int page) {
   okButton_.show(0);
   cancelButton_.show(0);
   if (page >= 0) {
-    field_A18_ = field_A14_;
-    field_A14_ = page;
+    previous_page_ = current_page_;
+    current_page_ = page;
     PrefWinButtonGroup.button_click(page);
   }
   redraw();
@@ -1418,7 +1418,7 @@ void PrefWin::display(int page) {
 // ORIGINAL: 0x0048FDD0 ?destroy@PrefWin@@QAEXXZ 0x0048FDD0-0x0048FF51 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048fdd0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
 void PrefWin::destroy() {
-  if (field_A5C_) {
+  if (accepted_) {
     set_preferences();
     warningsFinal_ |= warningsPending_;
     prefsFinal_ |= prefsBasicPending_ | prefsAdvPending_ | prefsAutoPending_ |
@@ -1438,7 +1438,7 @@ void PrefWin::destroy() {
     prefs_put("Music Volume", volumeMusicScroll_.position(), 0);
 // RECOVERY_LITERAL: v1 0x00686D64 0x00686D6F $SG55987 0x0048FDD0
     prefs_put("SFX Volume", volumeSFXScroll_.position(), 0);
-    field_A5C_ = 0;
+    accepted_ = 0;
   }
   draw_map(1);
   WorldClimateWorldWin.redraw_flags_ |= 4;
@@ -1460,28 +1460,28 @@ int PrefWin::on_key_click(int repeat, int key) {
   (void)repeat;
   switch (key) {
   case VK_RETURN:
-    field_A5C_ = 1;
+    accepted_ = 1;
     // Enter confirms the preferences before taking the Escape close path.
   case VK_ESCAPE:
     destroy();
     return 1;
   case VK_UP:
-    field_A18_ = field_A14_;
-    if (field_A14_ <= 0)
-      field_A14_ = 5;
+    previous_page_ = current_page_;
+    if (current_page_ <= 0)
+      current_page_ = 5;
     else
-      --field_A14_;
-    field_A1C_ = 1;
-    PrefWinButtonGroup.button_click(field_A14_);
+      --current_page_;
+    page_from_key_ = 1;
+    PrefWinButtonGroup.button_click(current_page_);
     return 1;
   case VK_DOWN:
-    field_A18_ = field_A14_;
-    if (field_A14_ >= 5)
-      field_A14_ = 0;
+    previous_page_ = current_page_;
+    if (current_page_ >= 5)
+      current_page_ = 0;
     else
-      ++field_A14_;
-    field_A1C_ = 1;
-    PrefWinButtonGroup.button_click(field_A14_);
+      ++current_page_;
+    page_from_key_ = 1;
+    PrefWinButtonGroup.button_click(current_page_);
     break;
   }
   return 1;
@@ -1493,12 +1493,12 @@ int PrefWin::on_key_click(int repeat, int key) {
 // kind      game
 void PrefWin::on_group_clicked(int group, int previous, int selected) {
   (void)group;
-  if (!field_A1C_) {
-    if (previous <= 5 && previous >= 0) field_A18_ = previous;
+  if (!page_from_key_) {
+    if (previous <= 5 && previous >= 0) previous_page_ = previous;
   } else {
-    field_A1C_ = 0;
+    page_from_key_ = 0;
   }
-  field_A14_ = selected;
+  current_page_ = selected;
   on_button_clicked(selected);
 }
 
@@ -1507,7 +1507,7 @@ void PrefWin::on_group_clicked(int group, int previous, int selected) {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0048ffb0.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0048FFB0 0x00490124 0x00490140 0x0048FFC2
 void PrefWin::hide_option_buttons() {
-  switch (field_A18_) {
+  switch (previous_page_) {
     case 0: bscPrefCheckBox_.hide(); break;
     case 1: advPrefCheckBox_.hide(); break;
     case 3: autoPrefCheckBox_.hide(); break;
@@ -1539,7 +1539,7 @@ void PrefWin::hide_option_buttons() {
 // ORIGINAL: 0x00490140 ?update_pref_buttons@PrefWin@@QAEXXZ 0x00490140-0x00490326 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00490140.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
 void PrefWin::update_pref_buttons() {
-  switch (field_A14_) {
+  switch (current_page_) {
     case 0: bscPrefCheckBox_.show(0); break;
     case 1: advPrefCheckBox_.show(0); break;
     case 2: {
@@ -1986,16 +1986,16 @@ void PrefWin::on_button_clicked(int button_id) {
           static_cast<int>(PrefWinGammaCorrection * 100.0f), 0);
       break;
     case 0x5E:
-      if (field_A14_ == 2) {
-        field_A18_ = 2;
-        field_A14_ = 6;
+      if (current_page_ == 2) {
+        previous_page_ = 2;
+        current_page_ = 6;
       } else {
-        field_A18_ = 6;
-        field_A14_ = 2;
+        previous_page_ = 6;
+        current_page_ = 2;
       }
       break;
     case 0x5C:
-      field_A5C_ = 1;
+      accepted_ = 1;
       // Accept falls through to the shared close.
     case 0x5B:
       destroy();
@@ -2050,7 +2050,7 @@ void PrefWin::redraw_option() {
 void PrefWin::redraw_volume() {
   const int top = PrefWinGeometryValue_8577DC - PrefWinNarrowDisplayVerticalOffset;
   RECT rect = {PrefWinGeometryValue_8577D8, top, PrefWinGeometryValue_8577E4 + PrefWinGeometryValue_8577D8, PrefWinGeometryValue_8577E0 + top};
-  if (field_A14_ == 4)
+  if (current_page_ == 4)
     Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
 }
 

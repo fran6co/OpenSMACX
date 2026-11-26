@@ -481,9 +481,9 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
         if (position == selected_queue_slot_) return;
         if (!right) {
             selected_queue_slot_ = min(BaseCurrent->queue_size + 1, position);
-            field_40B30_ = 0;
+            queue_highlight_ = 0;
             draw_queue(1);
-            if (!prodPicker_.is_visible() || !prodPicker_.field_B68_) {
+            if (!prodPicker_.is_visible() || !prodPicker_.queue_slot_) {
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 production(position, 1);
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -509,7 +509,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             switch (choice) {
             case 1:
                 selected_queue_slot_ = min(BaseCurrent->queue_size + 1, position);
-                field_40B30_ = 0;
+                queue_highlight_ = 0;
                 draw_queue(1);
                 if (!prodPicker_.is_visible()) {
                     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
@@ -603,7 +603,7 @@ void BaseWin::farm_click(int x, int y, int) {
     focus();
     const int faction = BaseCurrent->faction_id_current;
     if ((faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
-        || field_40AFC_) return;
+        || center_panel_mode_) return;
     if (press_spot_type_ == 0) previous = farm_get(press_x_, press_y_);
     const int position = farm_get(x, y);
     if (previous == position) previous = -1;
@@ -893,7 +893,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     PullDown menu;
     if (Vehs[vehicle_id].faction_id != ConsoleGlobal.faction_id_) return;
     if (IsMultiplayerNet && (NetDaemonNet.lock_held_
-        || NetDaemonNet.field_1BB4_ || ConsoleControlTurnActive)) return;
+        || NetDaemonNet.automated_lock_active_ || ConsoleControlTurnActive)) return;
     if (!right && (GameDataStateStorage.fields_.game_more_preferences_ & 0x40000u)) {
         if (IsMultiplayerNet && veh_selectable(vehicle_id)
             && Vehs[vehicle_id].order == 0
@@ -1261,12 +1261,12 @@ void BaseWin::draw_supported(int update_mode) {
         scroll_rect.left = content.right - 12;
         scroll_small();
         scroll2_.init(&scroll_rect, &MainInterfaceGlobal, 2, 0);
-        scroll2_.set_range(0, rows - 1); scroll2_.set_pos(field_40B14_);
+        scroll2_.set_range(0, rows - 1); scroll2_.set_pos(supported_scroll_pos_);
         scroll2_.set_paging((columns - 1) * rows); scroll2_.show(0); scroll_normal();
-        field_40B20_ = 1;
+        supported_scrolling_ = 1;
     } else {
         horizontal_offset = (content.right - content.left - min(count, columns) * vehicle_width) / 2;
-        scroll2_.close(); field_40B20_ = 0;
+        scroll2_.close(); supported_scrolling_ = 0;
     }
     int y = content.top + (content.bottom - rows * vehicle_height - content.top) / 2;
     const int start_x = horizontal_offset + content.left;
@@ -1281,8 +1281,8 @@ void BaseWin::draw_supported(int update_mode) {
         if (Vehs[vehicle_id].faction_id != BaseCurrent->faction_id_current
             || Vehs[vehicle_id].home_base_id != BaseIDCurrentSelected) continue;
         ++ordinal;
-        if (field_40B20_ && (ordinal < field_40B14_ * columns
-            || ordinal >= (field_40B14_ + rows) * columns)) continue;
+        if (supported_scrolling_ && (ordinal < supported_scroll_pos_ * columns
+            || ordinal >= (supported_scroll_pos_ + rows) * columns)) continue;
         veh_draw(&MainInterfaceGlobal, vehicle_id, x, y, -6, 72, 0);
         if (MapWinCaptionScale > 0) {
             Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -1935,9 +1935,9 @@ void BaseWin::draw_farm(int update_mode) {
         default:
             goto draw_map;
         }
-    } else if (field_40AFC_ == 1) {
+    } else if (center_panel_mode_ == 1) {
         draw_psych();
-    } else if (field_40AFC_ == 2) {
+    } else if (center_panel_mode_ == 2) {
         draw_support();
     } else {
 draw_map:
@@ -3740,7 +3740,7 @@ void BaseWin::draw_queue(int update_mode) {
             if (selected_queue_slot_ == queue_index) {
                 MainInterfaceGlobal.tile(InterfaceBoxStyles[29].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
-            } else if (field_40B30_ == static_cast<uint32_t>(queue_index)) {
+            } else if (queue_highlight_ == static_cast<uint32_t>(queue_index)) {
                 MainInterfaceGlobal.tile(InterfaceBoxStyles[27].mask_, row.left, row.top, row.left, row.top,
                              row.right - row.left, row.bottom - row.top);
             }
@@ -3771,7 +3771,7 @@ void BaseWin::draw_queue(int update_mode) {
                 }
             }
             if (selected_queue_slot_ == queue_index
-                || field_40B30_ == static_cast<uint32_t>(queue_index)) {
+                || queue_highlight_ == static_cast<uint32_t>(queue_index)) {
                 MainInterfaceGlobal.set_text_color(0x41, -1, 1, 1);
             }
             char *display_name = item_name;
@@ -4147,15 +4147,15 @@ void BaseWin::click(int x, int y, int right, int is_double) {
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     if (right) {
         if (in_box(x, y, &rect1_)) {
-            if (field_40AFC_ == 0) {
+            if (center_panel_mode_ == 0) {
                 bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC98 / 4]), x, y);
                 return;
             }
-            if (field_40AFC_ == 2) {
+            if (center_panel_mode_ == 2) {
                 bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC20 / 4]), x, y);
                 return;
             }
-            if (field_40AFC_ == 1) {
+            if (center_panel_mode_ == 1) {
                 bubble_me_elmo2(StringTable.get(Labels.strings_ptr[0xC24 / 4]), x, y);
             }
             return;
@@ -4295,7 +4295,7 @@ void BaseWin::add_queue(int production_id, int insert) {
 
     if (insert != 0) {
         selected_queue_slot_ = BaseCurrent->queue_size + 1;
-        field_40B30_ = 0;
+        queue_highlight_ = 0;
     }
 
     for (int visited = 0, slot = 0; visited < BaseCurrent->queue_size + 1; ++visited, ++slot) {
@@ -4991,7 +4991,7 @@ void BaseWin::zoom(int base_id, int wait) {
     BaseCurrent->state &= ~BSTATE_UNK_10;
     zoom_wait_pending_ = 1;
     facility_scroll_pos_ = 0;
-    field_40B14_ = 0;
+    supported_scroll_pos_ = 0;
     field_40B18_ = 1;
     displayed_production_id_ = BaseCurrent->queue_production_id[0];
 
@@ -5970,8 +5970,8 @@ void BaseWin::base_editor() {
 // are also the spend that keeps exit's tile_in_view a call (0x41D691). The
 // original was probably a BaseWin member.
 static inline void set_view_mode(BaseWin *win, uint32_t mode) {
-    if (win->field_40AFC_ != mode) {
-        win->field_40AFC_ = mode;
+    if (win->center_panel_mode_ != mode) {
+        win->center_panel_mode_ = mode;
         win->redraw();
     }
 }
@@ -6193,7 +6193,7 @@ void BaseWin::on_iface_scrolled(int code, int pos) {
             // replaces had to be written INLINE on the store (a named local
             // made VC6 materialise the adjusted pointer before it) and cost
             // the body two casts.
-            field_40B14_ = pos;
+            supported_scroll_pos_ = pos;
             draw_supported(1);
             break;
     }
@@ -6491,12 +6491,12 @@ void BaseWin::on_iface_mouse_move(int a1, int a2) {
     int position, type;
     const int found = spot1_.check(a1, a2, &position, &type);
     if (found == -1 || type != 8) {
-        if (field_40B30_) {
-            field_40B30_ = 0;
+        if (queue_highlight_) {
+            queue_highlight_ = 0;
             draw_queue(1);
         }
     } else {
-        field_40B30_ = position - 2;
+        queue_highlight_ = position - 2;
         draw_queue(1);
     }
     if (prodPicker_.is_visible()) return;
@@ -6572,8 +6572,8 @@ void BaseWin::on_iface_mouse_leave(int, int) {
     Win::clear_bubble_text();
     Win::clear_bubble_text();
 
-    if (field_40B30_ != 0) {
-        field_40B30_ = 0;
+    if (queue_highlight_ != 0) {
+        queue_highlight_ = 0;
         draw_queue(0);
     }
 
@@ -6773,9 +6773,9 @@ void BaseWin::on_redraw() {
 
     MainInterfaceGlobal.restore_back(1);
     update_gov_buttons();
-    flatButtons_[10].set(field_40AFC_ == 0);
-    flatButtons_[11].set(field_40AFC_ == 1);
-    flatButtons_[9].set(field_40AFC_ == 2);
+    flatButtons_[10].set(center_panel_mode_ == 0);
+    flatButtons_[11].set(center_panel_mode_ == 1);
+    flatButtons_[9].set(center_panel_mode_ == 2);
     draw_production(0);
     draw_expenses(0);
     draw_queue(0);
@@ -6916,7 +6916,7 @@ void BaseWin::init() {
     r.bottom = rect6_.top - 6;
     rect5_ = r;
     selected_queue_slot_ = 0;
-    field_40B30_ = 0;
+    queue_highlight_ = 0;
     garrison_rect_ = MainInterfaceGlobal.lower_frame_rect_;
     expand_rect(&garrison_rect_, -4, -4);
     garrison_rect_.left -= 4;  // Original removes only the left inset again.
@@ -6975,11 +6975,11 @@ void BaseWin::init() {
     g_RAINFALL_DOUBLE_TILE_SPRITES[0].draw(&buffer2_,
         g_RAINFALL_DOUBLE_TILE_SPRITES[0].transparent_index(), 0, 0, 1, 1);
     field_40B1C_ = 0xFFFFFFFFU;
-    field_40B20_ = 0xFFFFFFFFU;
+    supported_scrolling_ = 0xFFFFFFFFU;
     field_40B24_ = 0xFFFFFFFFU;
     drag_state_ = -1;
     field_40B58_ = 223;
-    field_40AFC_ = 0;
+    center_panel_mode_ = 0;
     field_40AF4_ = 0;
     field_40AF8_ = 0;
     field_40B40_ = 0;

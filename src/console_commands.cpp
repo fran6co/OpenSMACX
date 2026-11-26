@@ -1403,7 +1403,7 @@ void Console::activate(int x, int y, int current_selection) {
     log_say("Console ACTIVATE", x, y, 0);
     if (IsMultiplayerNet) {
         if (NetDaemonNet.lock_held_ ||
-            NetDaemonNet.field_1BB4_) return;
+            NetDaemonNet.automated_lock_active_) return;
         if (((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << ConsoleGlobal.faction_id_)) &&
              !(GameDataStateStorage.fields_.net_turn_flags_ & 0x10)) || ConsoleControlTurnActive) {
             vehicle = veh_at(x, y);
@@ -1428,7 +1428,7 @@ void Console::activate(int x, int y, int current_selection) {
         field_23BE4_ = 0;
         if (stack_check(vehicle, 1, ConsoleGlobal.faction_id_, -1, -1) == 1 &&
             veh_selectable(vehicle)) {
-            field_23BEC_ = 1;
+            garrison_selection_marked_ = 1;
             return;
         }
     } else {
@@ -1485,7 +1485,7 @@ activate:
             ::draw_tile(Vehs[vehicle].x, Vehs[vehicle].y, 1);
             if (!ConsoleGlobal.cursor_active_ && !(GameDataStateStorage.fields_.game_state_ & 2) &&
                 (!IsMultiplayerNet || (!ConsoleControlTurnActive &&
-                 !NetDaemonNet.field_1BB4_))) {
+                 !NetDaemonNet.automated_lock_active_))) {
                 if (popv(ScriptPopupFile, "ALREADYMOVED2", vehicle, 0))
                     set_move(0);
             } else if (IsMultiplayerNet) {
@@ -1500,7 +1500,7 @@ activate:
         NetDaemonNet.unlock_veh();
     }
     set_move(1);
-    field_23BEC_ = 1;
+    garrison_selection_marked_ = 1;
 }
 
 // ORIGINAL: 0x004D3470 ?terraform@Console@@QAEXHH@Z 0x004D3470-0x004D5277;0x0065A559-0x0065AB02 FILE
@@ -4108,11 +4108,11 @@ void DipEdit::init(int faction_index) {
         }
     }
 
-    list_box_.field_6C_ = 9;
+    list_box_.edit_fill_color_ = 9;
     list_box_.clear_style_bits(4);
     list_box_.set_list_field_2C(0);
     list_box_.cell_spacing_ = 0;
-    list_box_.field_B4_ = 0;
+    list_box_.frame_width_ = 0;
     list_box_.set_dialog_font(&font_, 0, 0);
     list_box_.attach(this, rect.left, rect.top, 0x1000120);
     list_box_.show(0);

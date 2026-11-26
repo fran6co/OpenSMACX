@@ -69,13 +69,21 @@ class FactionAmbience : public Ambience {
   virtual void design_window_hide();
   virtual void base_liberated();
  protected:
-  uint32_t field_58_;
+  // Provisional name: SAmbience::tech 0x004476E0 / AAmbience::tech 0x00448280
+  // increment it; ctor 0x004471F0 clears it
+  uint32_t tech_count_;
   uint32_t field_5C_;
   uint32_t field_60_;
   uint32_t field_64_;
-  uint32_t field_68_;
-  uint8_t field_6C_;
-  uint8_t field_6D_;
+  // Provisional name: GAmbience::begin 0x00447BC0 stores 0x18, new_base stops
+  // it and stores 0x19, general transposes it
+  uint32_t current_trackset_;
+  // Provisional name: basewin_show 0x00447270 sets it, basewin_hide clears it;
+  // UAmbience::general tests it
+  uint8_t basewin_open_;
+  // Provisional name: design_window_show 0x00447290 sets it,
+  // design_window_hide clears it; BAmbience::general tests it
+  uint8_t design_window_open_;
 };
 static_assert(sizeof(FactionAmbience) == 0x70,
               "Faction ambience owns the common event state58..6D");
@@ -108,10 +116,18 @@ class BAmbience : public FactionAmbience {
   void hostility();
 
  private:
-  int32_t field_70_;
-  int32_t field_74_;
-  int32_t field_78_;
-  int32_t field_7C_;
+  // Provisional name: new_base 0x00447B30 increments it; general 0x00447940
+  // adds trackset 11 when it exceeds 1
+  int32_t base_count_;
+  // Provisional name: general 0x00447940 steps it by 500 (wraps above 500 to
+  // -1000) and passes it to xpose_trackset
+  int32_t transpose_;
+  // Provisional name: general 0x00447940 plays it and cycles 20..22; ctor
+  // 0x004478D0 seeds 20
+  int32_t ambient_track_;
+  // Provisional name: general 0x00447940 plays it and steps it by 2 within
+  // 16..20; ctor seeds 15
+  int32_t music_track_;
 };
 
 static_assert(sizeof(BAmbience) == 0x80,
@@ -188,8 +204,10 @@ class MAmbience : public FactionAmbience {
  private:
   // SIGNED: MAmbience::general compares it against 0x1f4 with `jle`
   // (0x00447444) and wraps it to -700, so uint32_t spells `jbe`. Same
-  // evidence as SAmbience::field_70_ below.
-  int32_t field_70_;
+  // evidence as SAmbience::hostility_trackset_ below.
+  // Provisional name: general 0x00447360 steps it by 0x64 (wraps above 0x1F4
+  // to -700) and passes it to xpose_trackset
+  int32_t transpose_;
 };
 
 static_assert(sizeof(MAmbience) == 0x74,
@@ -227,8 +245,11 @@ class SAmbience : public FactionAmbience {
   // positive bound with `jle` (0x004477EA `cmp eax, 0x67`, 0x00447821
   // `cmp eax, 0x12c`) and wraps each downward past zero when it exceeds it,
   // which only a signed field spells. `uint32_t` gave `jbe` and lost 2 of 46.
-  int32_t field_70_;
-  int32_t field_74_;
+  // Provisional name: hostility 0x004477B0 cycles it 0x65..0x67 and plays it
+  int32_t hostility_trackset_;
+  // Provisional name: hostility 0x004477B0 transposes by it, then steps it by
+  // 0x64 (wraps above 0x12C to -0x12C)
+  int32_t transpose_;
 };
 
 static_assert(sizeof(SAmbience) == 0x78,
@@ -264,7 +285,9 @@ class GAmbience : public FactionAmbience {
 
  private:
   // Original 0x00447C32 uses signed jle; general wraps this counter below zero.
-  int32_t field_70_;
+  // Provisional name: general 0x00447C00 transposes current_trackset_ by it
+  // and steps it by 300 or 700
+  int32_t transpose_;
 };
 
 static_assert(sizeof(GAmbience) == 0x74,

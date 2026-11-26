@@ -358,18 +358,18 @@ tut_check2(int flag) {
 // `Popup::Popup()` call needed, and (matching Popup's own fix) the trailing
 // stores use a non-volatile pointer.
 TutWin::TutWin() {
-    field_53B4_ = 0;
-    field_53C0_ = 0;
-    field_53D0_ = 0;
-    field_53D4_ = 0;
-    field_53A4_ = 0;
-    field_5380_ = -1;
-    field_537C_ = -1;
-    field_539C_ = -1;
-    field_53A8_ = 0;
-    field_53AC_ = -1;
-    field_53B8_ = 0;
-    field_53C4_ = 0;
+    tour_running_ = 0;
+    tour_stage_ = 0;
+    pending_seen_flags_ = 0;
+    arrow_window_ = 0;
+    arrow_shown_ = 0;
+    map_tile_y_ = -1;
+    map_tile_x_ = -1;
+    arrow2_origin_x_ = -1;
+    popup_closed_ = 0;
+    picture_subject_ = -1;
+    popup_flags_ = 0;
+    key_pending_ = 0;
     TutWinShownFlag = 0;
 }
 
@@ -387,15 +387,15 @@ Return Value: n/a
 Status: Complete
 */
 void TutWin::UNK1() {
-    field_53D4_ = 0;
-    field_53A4_ = 0;
-    field_5380_ = -1;
-    field_537C_ = -1;
-    field_539C_ = -1;
-    field_53A8_ = 0;
-    field_53AC_ = -1;
-    field_53B8_ = 0;
-    field_53C4_ = 0;
+    arrow_window_ = 0;
+    arrow_shown_ = 0;
+    map_tile_y_ = -1;
+    map_tile_x_ = -1;
+    arrow2_origin_x_ = -1;
+    popup_closed_ = 0;
+    picture_subject_ = -1;
+    popup_flags_ = 0;
+    key_pending_ = 0;
     TutWinShownFlag = 0;
 }
 
@@ -404,30 +404,30 @@ void TutWin::UNK1() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004BA770-0x004BA82E; seed:src/unrecovered/004ba770.cpp; source:src/win.h:Win::release_modal,Win::hide,Win::on_update"], "reason": "The tutorial key callback owns its modal dismissal, saved key tuple, and TutWin state reset."}
 // symbol    ?on_key_click@TutWin@@UAEHHH@Z
 int TutWin::on_key_click(int key, int code) {
-    if (field_53B8_ != 0) {
+    if (popup_flags_ != 0) {
         release_modal();
-        if (field_53D4_ != 0) {
-            field_53A4_ = 0;
+        if (arrow_window_ != 0) {
+            arrow_shown_ = 0;
             hide();
-            field_53D4_->on_update();
+            arrow_window_->on_update();
             do_all_draws();
         }
-        field_53D4_ = 0;
-        field_5380_ = -1;
-        field_537C_ = -1;
-        field_539C_ = -1;
-        field_53AC_ = -1;
-        field_53A4_ = 0;
-        field_53A8_ = 0;
-        field_53B8_ = 0;
-        field_53C4_ = 0;
+        arrow_window_ = 0;
+        map_tile_y_ = -1;
+        map_tile_x_ = -1;
+        arrow2_origin_x_ = -1;
+        picture_subject_ = -1;
+        arrow_shown_ = 0;
+        popup_closed_ = 0;
+        popup_flags_ = 0;
+        key_pending_ = 0;
         TutWinShownFlag = 0;
         if (code == 0x1b) {
-            field_53B4_ = 0;
+            tour_running_ = 0;
         }
-        field_53C4_ = 1;
-        field_53C8_ = key;
-        field_53CC_ = code;
+        key_pending_ = 1;
+        pending_key_ = key;
+        pending_key_code_ = code;
         return 1;
     }
     return 0;
@@ -722,7 +722,7 @@ void TutWin::tour7() {
     {
         int y;
         int x;
-        des_rect(&TutWinDesWindow.field_B2C_rect_, &x, &y);
+        des_rect(&TutWinDesWindow.vehicle_rect_, &x, &y);
         if (tut_win(MapWinTable[0],
         "DESTOURCOST", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
     }
@@ -736,14 +736,14 @@ void TutWin::tour7() {
     {
         int y;
         int x;
-        iface_rect(&TutWinDesWindow.field_B0C_rect_, &x, &y);
+        iface_rect(&TutWinDesWindow.stack_panel_rect_, &x, &y);
         if (tut_win(MapWinTable[0],
         "DESTOURBAR", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
     }
     {
         int y;
         int x;
-        iface_rect(&TutWinDesWindow.field_CBC_rect_, &x, &y);
+        iface_rect(&TutWinDesWindow.stack_button_rect_, &x, &y);
         if (tut_win(MapWinTable[0],
         "DESTOURARROWS", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
     }
@@ -764,7 +764,7 @@ void TutWin::tour7() {
     {
         int y;
         int x;
-        des_rect(&TutWinDesWindow.field_B5C_rect_, &x, &y);
+        des_rect(&TutWinDesWindow.apply_rect_, &x, &y);
         if (tut_win(MapWinTable[0],
         "DESTOURAPPLY", x, y, 0, 2, -1, -1) == 0) goto tour7_cleanup;
     }
@@ -777,7 +777,7 @@ void TutWin::tour7() {
     if (!do_des(&TutWinDesWindow.lower_panel_rows_[DesignWin::lower_panel_upgrade],
                 "DESTOURUPGRADE", 2))
         goto tour7_cleanup;
-    if (!do_des(&TutWinDesWindow.field_B4C_rect_, "DESTOURRETIRE", 2))
+    if (!do_des(&TutWinDesWindow.retire_rect_, "DESTOURRETIRE", 2))
         goto tour7_cleanup;
     do_des(&TutWinDesWindow.lower_panel_rows_[DesignWin::lower_panel_cancel],
            "DESTOURCANCEL", 2);
@@ -1335,23 +1335,23 @@ void TutWin::tour() {
     int cursor_y;
     int step;
 
-    if (field_53B4_ != 0) {
+    if (tour_running_ != 0) {
         return;
     }
-    field_53B4_ = 1;
-    if (field_53C0_ == 1) {
+    tour_running_ = 1;
+    if (tour_stage_ == 1) {
         tour1();
         goto tour_cleanup;
     }
-    if (field_53C0_ == 5) {
+    if (tour_stage_ == 5) {
         tour5();
         goto tour_cleanup;
     }
-    if (field_53C0_ == 6) {
+    if (tour_stage_ == 6) {
         tour6();
         goto tour_cleanup;
     }
-    if (field_53C0_ == 7) {
+    if (tour_stage_ == 7) {
         tour7();
         goto tour_cleanup;
     }
@@ -1386,7 +1386,7 @@ void TutWin::tour() {
         }
     }
 
-    if (field_53C0_ == 0) {
+    if (tour_stage_ == 0) {
         StringTemp[0] = 0;
         strcat(StringTemp, "TOUR1");
         if (!ConsoleGlobal.cursor_active_ || ConsoleGlobal.selected_vehicle_ < 0) {
@@ -1424,7 +1424,7 @@ void TutWin::tour() {
             MapWinTable[0]->draw_map(1);
             goto tour_cleanup;
         }
-    } else if (field_53C0_ == 3 && ConsoleGlobal.selected_vehicle_ >= 0
+    } else if (tour_stage_ == 3 && ConsoleGlobal.selected_vehicle_ >= 0
                && Vehs[ConsoleGlobal.selected_vehicle_].proto_id == 1) {
         if (!tut_map("TERRAFORMER", cursor_x, ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_], ConsoleGlobal.selected_vehicle_,
                      0, 2, -1, -1)) {
@@ -1665,7 +1665,7 @@ void TutWin::tour() {
         }
     }
 
-    if (field_53C0_ == 0) {
+    if (tour_stage_ == 0) {
         if (ocean_x >= 0 && !tut_map("TOUROCEAN", ocean_x, ocean_y, -1, 0, 2, -1, -1)) {
             goto tour_cleanup;
         }
@@ -1735,11 +1735,11 @@ void TutWin::tour() {
         goto tour_cleanup;
     }
     reset();
-    field_53B4_ = 0;
+    tour_running_ = 0;
     tut_map("TOURFORMDONE", cursor_x, site_y, -1, 0, 2, -1, -1);
 tour_cleanup:
     desktop_update();
-    field_53B4_ = 0;
+    tour_running_ = 0;
     reset();
     return;
 
@@ -1803,7 +1803,7 @@ tour_menu:
         goto tour_cleanup;
     }
     reset();
-    field_53B4_ = 0;
+    tour_running_ = 0;
     if (cursor_x <= 0) {
         cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
@@ -1821,32 +1821,32 @@ tour_menu:
 void TutWin::on_button_clicked(int button_id) {
     const uint32_t tour_was_shown = TutWinShownFlag;
 
-    if (field_53B8_ != 0) {
+    if (popup_flags_ != 0) {
         release_modal();
     }
     reset();
 
-    field_53BC_ = button_id < 0 ? button_id + 1 : button_id;
+    tour_choice_ = button_id < 0 ? button_id + 1 : button_id;
     if (button_id < -1) {
-        field_53B4_ = 0;
+        tour_running_ = 0;
     }
     if (button_id <= 0) {
         return;
     }
 
-    if (field_53B4_ == 0) {
+    if (tour_running_ == 0) {
         if (tour_was_shown != 0) {
             TutWinTourPending = 1;
         }
-        if (field_53B4_ == 0) {
+        if (tour_running_ == 0) {
             goto finish_button;
         }
     }
-    field_53B4_ = 0;
+    tour_running_ = 0;
 
 finish_button:
-    if (field_53D0_ != 0) {
-        GameDataStateStorage.fields_.tutorial_completed_mask_ |= field_53D0_;
+    if (pending_seen_flags_ != 0) {
+        GameDataStateStorage.fields_.tutorial_completed_mask_ |= pending_seen_flags_;
     }
 }
 
@@ -1867,10 +1867,10 @@ Return Value: n/a
 Status: Complete
 */
 void TutWin::on_move(int x, int y) {
-    // field_53D4_ holds a Win-family object pointer (now typed as one); the
+    // arrow_window_ holds a Win-family object pointer (now typed as one); the
     // repaint is its declared on_update virtual.
-    if (field_53D4_) {
-        field_53D4_->on_update();
+    if (arrow_window_) {
+        arrow_window_->on_update();
     }
 }
 
@@ -1888,11 +1888,11 @@ Return Value: n/a
 Status: Complete
 */
 void TutWin::UNK3(Win *a1) {
-    field_53D4_ = a1;
+    arrow_window_ = a1;
 }
 
 // The active path clears the arrow state before virtual hide. Hide may
-// change the owner, so the owner's update dispatch must reload field_53D4_.
+// change the owner, so the owner's update dispatch must reload arrow_window_.
 // Drawing completes before either the owner or the shared marker is reset.
 // Both arms end in UNK1, the ten-store clear: tut_win's expansion of reset
 // inlines it in the owner arm and calls 0x004BA720 in the other, which is
@@ -1900,10 +1900,10 @@ void TutWin::UNK3(Win *a1) {
 // ORIGINAL: 0x004BDDE0 ?reset@TutWin@@QAEHXZ 0x004BDDE0-0x004BDE97 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4BDDEE..4BDE07 clears53A4, calls this slot2, reloads owner53D4 for slot63 and then calls do_all_draws5FCBB0. The initial owner test selects the return value; callbacks precede all final reset stores.", "Both original tails clear owner53D4 and53A4, store minus one to5380/537C/539C, zero53A8, minus one53AC, zero53B8/53C4 and finally real TutWinShownFlag8CC244. Existing TutorialWindow and typed Win owner are preserved; no fixed-address aliases or VCall shim are required."], "reason": "Recover tutorial dismissal and owner notification through real members and virtual Win methods, retaining its original reset ordering and result."}
 int TutWin::reset() {
-    if (field_53D4_ != 0) {
-        field_53A4_ = 0;
+    if (arrow_window_ != 0) {
+        arrow_shown_ = 0;
         hide();
-        field_53D4_->on_update();
+        arrow_window_->on_update();
         do_all_draws();
         UNK1();
         return 1;
@@ -1941,7 +1941,7 @@ Purpose: Draw the tutorial's pointing arrow: its shaft across the rectangle the
          colour index and only when the window says it is on screen at all.
 // ORIGINAL: 0x004BDEA0 ?draw_arrow@TutWin@@QAEXXZ 0x004BDEA0-0x004BDF16 FILE BYTE_EXACT
 // LEVER: the two calls are Win::window_line_raw on the Win-family object at
-//   0x53D4, and the second only fires when field_539C_ is non-negative - the
+//   0x53D4, and the second only fires when arrow2_origin_x_ is non-negative - the
 //   arrow's head, drawn from a different corner of the same rectangle.
 // size      118 bytes
 // callers   3   call targets   1
@@ -1952,13 +1952,13 @@ Return Value: n/a
 Status: Complete
 */
 void TutWin::draw_arrow() {
-    if (field_53A4_ != 0) {
-        field_53D4_->window_line_raw(field_538C_, field_5390_, field_5384_,
-                                     field_5388_, PopupThemeWindowColor, 2, 2);
-        int head = field_539C_;
+    if (arrow_shown_ != 0) {
+        arrow_window_->window_line_raw(arrow_origin_x_, arrow_origin_y_, arrow_target_x_,
+                                     arrow_target_y_, PopupThemeWindowColor, 2, 2);
+        int head = arrow2_origin_x_;
         if (head >= 0) {
-            field_53D4_->window_line_raw(head, field_53A0_, field_5394_,
-                                         field_5398_, PopupThemeWindowColor, 2, 2);
+            arrow_window_->window_line_raw(head, arrow2_origin_y_, arrow2_target_x_,
+                                         arrow2_target_y_, PopupThemeWindowColor, 2, 2);
         }
     }
 }
@@ -1971,7 +1971,7 @@ void __cdecl TutWin::terrain_draw(Sprite *, GraphicWin *window, int,
                                   int pixel_x, int pixel_y) {
     Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
     MapWin::gen_terrain_poly(canvas, 0, 0, ConsoleGlobal.faction_id_, -1, 0x621,
-                     TutorialWindow.field_537C_, TutorialWindow.field_5380_,
+                     TutorialWindow.map_tile_x_, TutorialWindow.map_tile_y_,
                      pixel_x, pixel_y);
 }
 
@@ -2022,10 +2022,10 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
     int screen_width;
     int screen_height;
 
-    field_53C4_ = 0;
-    field_53D0_ = 0;
+    key_pending_ = 0;
+    pending_seen_flags_ = 0;
     if (flags >> 16) {
-        field_53D0_ = flags & 0xFFFF0000;
+        pending_seen_flags_ = flags & 0xFFFF0000;
         flags &= 0xFFFF;
     }
     switch (flags & 0xFF) {
@@ -2039,14 +2039,14 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         popup_flags = 0x40;
         break;
     }
-    field_5384_ = x;
-    field_5388_ = y;
+    arrow_target_x_ = x;
+    arrow_target_y_ = y;
     screen_width = WinScreenWidth;
     screen_height = WinScreenHeight;
 
     popups_tutorial();
     reset();
-    field_53D4_ = owner;
+    arrow_window_ = owner;
     if (flags & 0xFF00) {
         TutWinShownFlag = 1;
         flags &= 0xFF;
@@ -2062,13 +2062,13 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
 
     if (picture != 0) {
         set_picture(picture, 0, 0);
-    } else if (field_53AC_ >= 0) {
+    } else if (picture_subject_ >= 0) {
         set_picture(&g_VEH_SPRITES[0], 0, 0);
         set_redraw_callback(veh_draw);
-    } else if (field_53AC_ < -1) {
+    } else if (picture_subject_ < -1) {
         set_picture(&g_VEH_SPRITES[0], 0, 0);
         set_redraw_callback(TutWin::base_draw);
-    } else if (field_537C_ >= 0) {
+    } else if (map_tile_x_ >= 0) {
         set_picture(&g_TER1_TUT_BLANK_SPRITE, 0, 0);
         set_redraw_callback(terrain_draw);
     }
@@ -2094,28 +2094,28 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
 
     if (y <= vertical_anchor) {
         y = screen_height - layout_height() - 8;
-        field_5390_ = y;
+        arrow_origin_y_ = y;
     } else {
-        y = field_5388_ / 8;
-        field_5390_ = y + layout_height();
+        y = arrow_target_y_ / 8;
+        arrow_origin_y_ = y + layout_height();
     }
 
     if (x <= horizontal_anchor) {
-        field_538C_ = static_cast<int>(layout_width()) / 2 + 5;
+        arrow_origin_x_ = static_cast<int>(layout_width()) / 2 + 5;
         x = 5;
     } else {
-        field_538C_ = screen_width - static_cast<int>(layout_width()) / 2 - 5;
+        arrow_origin_x_ = screen_width - static_cast<int>(layout_width()) / 2 - 5;
         x = screen_width - layout_width() - 5;
     }
 
     if (arrow_x >= 0) {
-        field_5394_ = arrow_x;
-        field_5398_ = arrow_y;
-        field_539C_ = field_538C_;
-        field_53A0_ = field_5390_;
+        arrow2_target_x_ = arrow_x;
+        arrow2_target_y_ = arrow_y;
+        arrow2_origin_x_ = arrow_origin_x_;
+        arrow2_origin_y_ = arrow_origin_y_;
     }
-    field_53B8_ = flags;
-    field_53A4_ = 1;
+    popup_flags_ = flags;
+    arrow_shown_ = 1;
     draw_arrow();
 
     start(TutorialPopupCaption, text, -1, 0, popup_flags, 0);
@@ -2131,26 +2131,26 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
 
     if (picture != 0) {
         set_picture(picture, 0, 0);
-    } else if (field_53AC_ >= 0) {
-        set_picture(&local_sprite, static_cast<int>(field_53AC_), 0);
+    } else if (picture_subject_ >= 0) {
+        set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
         set_redraw_callback(veh_draw);
-    } else if (field_53AC_ < -1) {
-        set_picture(&local_sprite, static_cast<int>(field_53AC_), 0);
+    } else if (picture_subject_ < -1) {
+        set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
         set_redraw_callback(TutWin::base_draw);
-    } else if (field_537C_ >= 0) {
+    } else if (map_tile_x_ >= 0) {
         set_picture(&local_sprite, 0, 0);
         set_redraw_callback(terrain_draw);
     }
 
     exec(0, 0);
     popups_normal();
-    field_53A8_ = 1;
+    popup_closed_ = 1;
     if (flags == 1) {
         // tour() may change the key fields; the image reads them first.
-        int run_tour = field_53BC_;
-        int send_key = field_53C4_;
-        int key = field_53C8_;
-        int key_state = field_53CC_;
+        int run_tour = tour_choice_;
+        int send_key = key_pending_;
+        int key = pending_key_;
+        int key_state = pending_key_code_;
         if (run_tour) {
             tour();
         }
@@ -2159,7 +2159,7 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         }
     }
 
-    return static_cast<int>(field_53B4_);
+    return static_cast<int>(tour_running_);
 }
 
 // ORIGINAL: 0x004BE650 ?tut_map@TutWin@@QAEHPBDHHHPAUSprite@@HHH@Z 0x004BE650-0x004BE7C6 FILE BYTE_EXACT
@@ -2173,10 +2173,10 @@ int TutWin::tut_map(const char *text, int x_coord, int y_coord, int pixel_x,
     int arrow_pixel_y = -1;
 
     if (pixel_x >= 0) {
-        field_53AC_ = pixel_x;
+        picture_subject_ = pixel_x;
     } else if (sprite == 0) {
-        field_537C_ = x_coord;
-        field_5380_ = y_coord;
+        map_tile_x_ = x_coord;
+        map_tile_y_ = y_coord;
     }
 
     MapWinTable[0]->focus(x_coord, y_coord);

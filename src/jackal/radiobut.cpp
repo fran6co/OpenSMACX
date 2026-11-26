@@ -491,11 +491,11 @@ void RadioButton::draw_item(int position, int state) {
         }
     }
 
-    if (Dialog::field_B8_ != static_cast<uint32_t>(-1) &&
+    if (Dialog::focus_color_ != static_cast<uint32_t>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
         set_rectangle_dimensions(&area, 0, 0, area.right - area.left, item_height);
         offset_rect(&area, Dialog::glyph_width_, y);
-        Buffer::dotted_box(&area, Dialog::field_B8_);
+        Buffer::dotted_box(&area, Dialog::focus_color_);
     }
     // WORKAROUND(inline): budget pads, see radiobutton_pad.
     radiobutton_pad();

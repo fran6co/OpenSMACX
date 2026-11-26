@@ -387,20 +387,36 @@ class DiploWin : public GraphicWin, public SubInterface {
   uint32_t field_EC8_;  // 0xEC8
   uint32_t field_ECC_;  // 0xECC
   Spot spot_;  // 0xED0
-  RECT rect_EDC_;  // 0xEDC
+  // Provisional name: init (diplowin.cpp) sets the 0x340-wide window frame and
+  // boxes it with InterfaceBoxStyles[9]
+  RECT frame_rect_;  // 0xEDC
   RECT rect_EEC_;  // 0xEEC
   RECT rect_EFC_;  // 0xEFC
   RECT rect_F0C_;  // 0xF0C
   RECT rect_F1C_;  // 0xF1C
-  RECT rect_F2C_;  // 0xF2C
-  RECT rect_F3C_;  // 0xF3C
-  RECT rect_F4C_;  // 0xF4C
+  // Provisional name: init lays editBox_ (the chat input) in it; on_redraw
+  // boxes it
+  RECT chat_edit_rect_;  // 0xF2C
+  // Provisional name: init lays stringBox_ (the chat transcript) inside it;
+  // on_redraw boxes it
+  RECT transcript_rect_;  // 0xF3C
+  // Provisional name: init: the 0x14-high strip above leader_rect_; on_redraw
+  // writes label 0x748/0x788 in it
+  RECT caption_rect_;  // 0xF4C
   RECT portrait_rect_[2];  // 0xF5C, 0xF6C
   RECT leader_rect_[2];  // 0xF7C, 0xF8C
-  RECT rect_F9C_;  // 0xF9C
-  RECT rect_FAC_;  // 0xFAC
-  RECT rect_FBC_;  // 0xFBC
-  RECT rect_FCC_;  // 0xFCC
+  // Provisional name: init places it above buttons 5..8; on_redraw writes
+  // "TRADE" in it
+  RECT trade_title_rect_;  // 0xF9C
+  // Provisional name: init: union of trade_title_rect_ and buttons 5..8, grown
+  // by 3; on_redraw boxes it
+  RECT trade_group_rect_;  // 0xFAC
+  // Provisional name: init places it above buttons 9..12; on_redraw writes
+  // "DIPLOMACY" in it
+  RECT diplomacy_title_rect_;  // 0xFBC
+  // Provisional name: init: union of diplomacy_title_rect_ and buttons 9..12,
+  // grown by 3; on_redraw boxes it
+  RECT diplomacy_group_rect_;  // 0xFCC
   RECT button_rects_[13];  // 0xFDC..0x10AB
 
   FlatButton flatButtons_[13];  // 0x10AC

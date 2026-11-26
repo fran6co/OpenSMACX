@@ -390,7 +390,10 @@ class NetDaemon : public AlphaNet {
       uint32_t field_1BA8_;
       uint32_t lock_held_;            // 0x1BAC
       uint32_t exec_pending_;         // 0x1BB0
-      uint32_t field_1BB4_;
+      // Provisional name: automated_lock 0x00531150 sets it while it waits for
+      // the lock reply and clears it after; Console/BaseWin/StatusWin block
+      // input while set
+      uint32_t automated_lock_active_;
       uint32_t synch_pending_;        // 0x1BB8
       uint32_t field_1BBC_;
       uint32_t field_1BC0_;           // end_of_event tests and clears it

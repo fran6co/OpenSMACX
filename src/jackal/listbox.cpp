@@ -90,7 +90,7 @@ ListBox::ListBox() {
     fill_callback_ = 0;
     selection_callback_ = 0;
     double_click_callback_ = 0;
-    field_B4_ = 1;
+    frame_width_ = 1;
     field_C_ = 0;
 }
 
@@ -142,7 +142,7 @@ int ListBoxClickGuard;                // 0x009B8EEC
 Purpose: Close the ListBox: close its GraphicWin and Dialog virtual bases,
          both located
          through the runtime vbtable, then reset the ListBox-owned fields from
-         the process defaults and re-arm Dialog::field_B4_.
+         the process defaults and re-arm Dialog::frame_width_.
 // ORIGINAL: 0x00609F20 ?close@ListBox@@QAEXXZ 0x00609F20-0x00609F9D BYTE_EXACT
 // LEVER: dropped `volatile` from the `object` alias and from the field_B4_ store: 35/37 -> BYTE_EXACT 37/37. The volatile was an ALIAS, not a store-keeper - every store here is to the live `this`, so VC6 keeps them all without it, and the only thing volatile bought was an ordering fence that stopped VC6 hoisting the vbtable load `mov ecx, [esi]` ahead of the `mov [esi + 0x14], edx` store the way the image does. Measured: volatile object + plain B4 store is still 35/37, so it is the object alias that costs the two instructions. Also measured and rejected, all while `volatile` was still in place: hoisting the vbtable pointer into a local between the 0x10 and 0x14 stores (35/37), hoisting it to the top of the store block (35/37), and hoisting the whole vbase displacement instead of the pointer (32/37) - scheduling, not spelling, was the difference.
 // symbol    ?close@ListBox@@QAEXXZ
@@ -173,7 +173,7 @@ void ListBox::close() {
     Dialog::close();
 
     // ListBox-owned resets read the source-owned process defaults.
-    // The Dialog::field_B4_ = 1 store
+    // The Dialog::frame_width_ = 1 store
     // below is reached through the runtime vbtable displacement, as the
     // image does - its access-and-naming pass is the recorded follow-up.
     field_4_ = 0;
@@ -186,9 +186,9 @@ void ListBox::close() {
     field_2C_ = ListBoxDefault2C;
     field_10_ = ListBoxDefault10;
     field_14_ = ListBoxDefault14;
-    // Dialog::field_B4_ = 1, re-arming it through the virtual base as a
+    // Dialog::frame_width_ = 1, re-arming it through the virtual base as a
     // plain member write.
-    field_B4_ = 1;
+    frame_width_ = 1;
     draw_callback_ = 0;
     write_callback_ = 0;
     fill_callback_ = 0;
@@ -1005,11 +1005,11 @@ void ListBox::draw_item(int index) {
             Buffer::set_text_color3(static_cast<int>(field_10_), Dialog::text_color_3b_,
                                     Dialog::text_color_3c_, Dialog::text_color_3d_);
         } else {
-            Buffer::set_text_color(static_cast<int>(Dialog::field_6C_), Dialog::text_color_b_,
+            Buffer::set_text_color(static_cast<int>(Dialog::edit_fill_color_), Dialog::text_color_b_,
                                    Dialog::text_color_c_, Dialog::text_color_d_);
-            Buffer::set_text_color2(static_cast<int>(Dialog::field_6C_), Dialog::text_color_2b_,
+            Buffer::set_text_color2(static_cast<int>(Dialog::edit_fill_color_), Dialog::text_color_2b_,
                                     Dialog::text_color_2c_, Dialog::text_color_2d_);
-            Buffer::set_text_color3(static_cast<int>(Dialog::field_6C_), Dialog::text_color_3b_,
+            Buffer::set_text_color3(static_cast<int>(Dialog::edit_fill_color_), Dialog::text_color_3b_,
                                     Dialog::text_color_3c_, Dialog::text_color_3d_);
         }
     }
@@ -1035,16 +1035,16 @@ void ListBox::draw_item(int index) {
                     live_parent->copy(this, Dialog::window_x_, Dialog::window_y_, 0, 0,
                                       Buffer::pixel_width(), Buffer::pixel_height());
                 } else {
-                    GraphicWin::fill(static_cast<int>(Dialog::field_6C_));
+                    GraphicWin::fill(static_cast<int>(Dialog::edit_fill_color_));
                 }
             }
         }
     }
     if (callback_result == 0) {
         RECT border = *GraphicWin::buffer_working_rect();
-        for (int edge = 0; edge < static_cast<int>(Dialog::field_B4_); ++edge) {
-            Buffer::box(&border, static_cast<int>(Dialog::field_AC_),
-                        static_cast<int>(Dialog::field_B0_));
+        for (int edge = 0; edge < static_cast<int>(Dialog::frame_width_); ++edge) {
+            Buffer::box(&border, static_cast<int>(Dialog::frame_color1_),
+                        static_cast<int>(Dialog::frame_color2_));
             ++border.left;
             --border.right;
             ++border.top;
@@ -1232,15 +1232,15 @@ void ListBox::on_redraw() {
                 Dialog::window_x_, Dialog::window_y_, 0, 0,
                 pixel_width(), pixel_height());
         } else {
-            fill(static_cast<int>(Dialog::field_6C_));
+            fill(static_cast<int>(Dialog::edit_fill_color_));
         }
     }
 
     // Frame colours and edge count live at Dialog +0xAC/+0xB0/+0xB4.
     RECT border = *buffer_working_rect();
-    for (int edge = 0; edge < listbox_frame_edge_count(Dialog::field_B4_); ++edge) {
-        Buffer::box(&border, static_cast<int>(Dialog::field_AC_),
-                    static_cast<int>(Dialog::field_B0_));
+    for (int edge = 0; edge < listbox_frame_edge_count(Dialog::frame_width_); ++edge) {
+        Buffer::box(&border, static_cast<int>(Dialog::frame_color1_),
+                    static_cast<int>(Dialog::frame_color2_));
         ++border.left;
         --border.right;
         ++border.top;

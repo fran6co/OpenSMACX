@@ -1208,8 +1208,8 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
             says("WEGETSHARETECH");
         }
         popup.set_picture(&g_TECH_ICON_SPRITES[tech_id], tech_id, nullptr);
-        popup.field_3104_ = 1;
-        popup.field_3108_ = 2;
+        popup.picture_scale_ = 1;
+        popup.picture_divisor_ = 2;
         popup.start(StringTemp, blurb_mode);
         if (faction_id == ConsoleGlobal.faction_id_) {
             help_tech_info(&popup, tech_id, faction_id);
@@ -1937,7 +1937,7 @@ static inline void tech_wizard_append_number(int value) {
 // ORIGINAL: 0x005BDE20 tech_wizard_unk1 0x005BDE20-0x005BE0F8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["task:tech-wizard-owner-oct5","Original 0x005BDE20-0x005BE0F8, 728-byte FILE body; complete original seed header/TRIED/call inventory retained beside this definition.","Pinned raw flow 0x5BDE20..0x5BE0F7: two negative guards; original popup stack arguments; technology lookup and icon calls; normal tail calls second Popup::exec before register/frame restore and RET.","Technology table 0x94F358 stride 0x2C; lookup fields growth +0x14, tech +0x18, wealth +0x1C. Native strict ranking: result1 when growth<wealth && wealth>tech; result0 when growth>wealth && growth>tech; else result2, after sum/equal-ID result9 path.","Popup receiver member evidence: caller_sprite_ +0x2144; Dialogs +0x21D0; SpriteBox +0x2240; SpriteList entry_count +0x2274.","Native pointer cell 0x691B18 selects WIZARD text at 0x691B94; neighboring TUTOR caption uses a distinct cell/text owner.","Seed catalog lists zero direct callers; mapped caller search does not establish absence of indirect callers. Five-argument cdecl stack shape and typed Popup* source parameters are provisional; no return-value contract is asserted."],"reason":"Recover the complete helper through existing typed source owners, preserving the pinned branches, calls, side-effect order and original historical evidence. The source home is a technology-helper grouping, not a claimed historical translation-unit boundary. No new match, direct-caller, or game-acceptance claim."}
 // symbol    ?tech_wizard_unk1@@YAXPAVPopup@@0HHH@Z
-// TRIED: `void` return instead of `int 0`; splitting the two negative-parameter guards into separate `if`s instead of `||` - neither moved the divergence, which sits at #4 (`mov ebx,[ebp+0x10]` vs a hoisted `xor ebx,ebx`), already before the first call; likely register allocation pressure from the many later 0-argument pushes, not the guard shape. Control flow, field offsets (field_2144_, dialogs_+0x2274/+0x2240) and the lookupA/2+lookupB+lookupMid tie-break were hand-traced from the raw disasm, not Ghidra's decompile.
+// TRIED: `void` return instead of `int 0`; splitting the two negative-parameter guards into separate `if`s instead of `||` - neither moved the divergence, which sits at #4 (`mov ebx,[ebp+0x10]` vs a hoisted `xor ebx,ebx`), already before the first call; likely register allocation pressure from the many later 0-argument pushes, not the guard shape. Control flow, field offsets (chapter_, dialogs_+0x2274/+0x2240) and the lookupA/2+lookupB+lookupMid tie-break were hand-traced from the raw disasm, not Ghidra's decompile.
 // size      728 bytes
 // prototype
 // callers   0   call targets   8

@@ -59,8 +59,8 @@ void BattleWin::init() {
     // it does not use it. Keep that lifetime visible to C++ and to unwind.
     Buffer scratch;
 
-    field_70_ = MainInterfaceGlobal.rect4_;
-    field_90_ = MainInterfaceGlobal.rect1_;
+    main_panel_rect_ = MainInterfaceGlobal.rect4_;
+    panel1_rect_ = MainInterfaceGlobal.rect1_;
 
     RECT pane = MainInterfaceGlobal.rect1_;
     expand_rect(&pane, -4, -4);

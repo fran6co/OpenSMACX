@@ -536,15 +536,15 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
         after_tick.bits = static_cast<uint32_t>(NetDaemonWaitTicks) - 500u;
         NetDaemonWaitTicks = after_tick.value < 0 ? 0 : after_tick.value;
       } else {
-        const int council_time = CouncilWindow.field_A3C_;
+        const int council_time = CouncilWindow.vote_time_left_;
         local_10 = council_time > 0 ? 1u : 0u;
         local_14 = 0;
         union SignedDword {
           uint32_t bits;
           int32_t value;
         } after_tick;
-        after_tick.bits = CouncilWindow.field_A3C_ - 500u;
-        CouncilWindow.field_A3C_ = static_cast<uint32_t>(
+        after_tick.bits = CouncilWindow.vote_time_left_ - 500u;
+        CouncilWindow.vote_time_left_ = static_cast<uint32_t>(
             after_tick.value < 0 ? 0 : after_tick.value);
       }
     } else {
@@ -557,7 +557,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   int signed_time = NetDaemonWaitTicks < 0 ? 0 : NetDaemonWaitTicks;
   if (council != 0) {
-    const int council_time = CouncilWindow.field_A3C_;
+    const int council_time = CouncilWindow.vote_time_left_;
     signed_time = council_time < 0 ? 0 : council_time;
   }
   countdown_ms = static_cast<uint32_t>(signed_time);
@@ -584,7 +584,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
     if (countdown_ms != 0) {
       goto done;
     }
-    if (CouncilWindow.field_A24_ != 0) {
+    if (CouncilWindow.resolution_result_ != 0) {
       goto done;
     }
     if (CouncilDialogActive == 0) {

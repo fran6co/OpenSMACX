@@ -3061,7 +3061,7 @@ select_faction:
                 PickWinGlobal.listBox_.Dialog::window_y_, 0x80020);
             DefaultPrefs.faction_id = range(DefaultPrefs.faction_id, 1, 7);
             PickWinGlobal.listBox_.set_selected_id(DefaultPrefs.faction_id);
-            PickWinGlobal.field_5DB4_ = PickWinGlobal.listBox_.Dialog::get_selected_id();
+            PickWinGlobal.group_selection_ = PickWinGlobal.listBox_.Dialog::get_selected_id();
             PickWinGlobal.listBox_.set_selection_callback(thumb_routine);
             thumb_routine(DefaultPrefs.faction_id);
             picked = PickWinGlobal.go_girl();
@@ -3088,14 +3088,14 @@ select_faction:
                 goto select_faction;
             }
             selected = picked;
-            if (PickWinGlobal.field_5DA4_ == 0x105) {
+            if (PickWinGlobal.random_pick_ == 0x105) {
                 picked = rand() % 7 + 1;
                 selected = picked;
                 ConfigFactionPreview.close();
                 PickWinGlobal.GraphicWin::close();
                 goto random_name;
             }
-            if (PickWinGlobal.field_5DA4_ == 0x107) {
+            if (PickWinGlobal.random_pick_ == 0x107) {
                 ConfigFactionDetailMode = !ConfigFactionDetailMode;
                 goto select_faction;
             }
@@ -3108,19 +3108,19 @@ select_faction:
                 g_WAVE_GENERAL.load(StringTemp);
                 g_WAVE_GENERAL.play();
             }
-            if (PickWinGlobal.field_5DA4_) {
+            if (PickWinGlobal.random_pick_) {
                 if (!strcmp(Players[picked].filename, "JENN282")) goto select_faction;
-                if (PickWinGlobal.field_5DA4_) goto edit_names_expansion;
+                if (PickWinGlobal.random_pick_) goto edit_names_expansion;
             }
 random_name:
             while (strcmp(Players[picked].filename, "JENN282")) {
                 StringTemp[0] = 0;
                 strcat(StringTemp, "NAME");
-                if (Players[picked].is_leader_female && PickWinGlobal.field_5DA4_ != 0x105)
+                if (Players[picked].is_leader_female && PickWinGlobal.random_pick_ != 0x105)
                     strcat(StringTemp, "2");
-                if (PickWinGlobal.field_5DA4_ == 0x105) strcat(StringTemp, "3");
+                if (PickWinGlobal.random_pick_ == 0x105) strcat(StringTemp, "3");
                 int answer;
-                if (PickWinGlobal.field_5DA4_ == 0x105)
+                if (PickWinGlobal.random_pick_ == 0x105)
                     answer = X_pop_ask(StringTemp, 0x17, ConfigRandomLeaderInitial, 0, 0);
                 else
                     answer = X_pop_ask(StringTemp, 0x17, Players[picked].name_leader, 0, 0);
@@ -3131,7 +3131,7 @@ random_name:
                 PickWinGlobal.GraphicWin::close();
                 strcpy(Players[picked].name_leader, ParseStrBuffer[0].str);
                 if (!ConsoleGroupAction) goto parse_factions;
-                if (PickWinGlobal.field_5DA4_ != 0x105) goto edit_names_expansion;
+                if (PickWinGlobal.random_pick_ != 0x105) goto edit_names_expansion;
                 Players[picked].is_leader_female = !Players[picked].is_leader_female;
             }
             ConfigFactionPreview.close();

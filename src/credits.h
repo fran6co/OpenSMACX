@@ -76,7 +76,9 @@ class Credits : public GraphicWin {
   // Source draw_credits divides the vertical position by this row step.
   // RECOVERY_MEMBER: v1 Credits line_height_ 0x122C 0x00428C00
   int line_height_;  // 0x122C
-  int field_1230_;  // 0x1230
+  // Provisional name: load 0x00428880 keeps the widest credits line's
+  // font_.width in it
+  int max_line_width_;  // 0x1230
   // Typed from the sizes the tree already asserts: GraphicWin 0xA14,
   // Font 0x28, Buffer 0x588, each verified against the real class by
   // tools/verify_class_layouts.py. Size-neutral by construction, and

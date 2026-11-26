@@ -122,7 +122,7 @@ Return Value: (field_A14 * a1) / 1024, truncated toward zero
 Status: Complete
 */
 int SetupWin::UNK1(int pos) {
-    const int32_t scale = static_cast<int32_t>(field_A14_);
+    const int32_t scale = static_cast<int32_t>(screen_width_);
     return static_cast<int32_t>(static_cast<uint32_t>(scale)
                                 * static_cast<uint32_t>(pos)) / 1024;
 }
@@ -154,7 +154,7 @@ Return Value: (field_A18 * a1) / 768, truncated toward zero
 Status: Complete
 */
 int SetupWin::UNK2(int pos) {
-    const int32_t scale = static_cast<int32_t>(field_A18_);
+    const int32_t scale = static_cast<int32_t>(screen_height_);
     return static_cast<int32_t>(static_cast<uint32_t>(scale)
                                 * static_cast<uint32_t>(pos)) / 768;
 }
@@ -220,8 +220,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     Flic flic;
 
     close();
-    field_A14_ = WinScreenWidth;
-    field_A18_ = WinScreenHeight;
+    screen_width_ = WinScreenWidth;
+    screen_height_ = WinScreenHeight;
 
     if (opening_window_snapshot_ == nullptr
         || (filename == nullptr && menu_popup_ == nullptr)) {
@@ -237,7 +237,7 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
     DWORD started;
     RECT title_rect;
 
-    StringList *const entries = &field_FE0_;
+    StringList *const entries = &menu_entries_;
     entries->init(0);
 
     font.init(const_cast<char *>(DefaultFontFace), 0x12, 1);
@@ -305,8 +305,8 @@ int SetupWin::do_menu_rightside(char *filename, int flags) {
         menu_height += 0x14 - buffer2_.dib_.bmiHeader.biHeight;
         ++row_count_;
     }
-    int y = field_A18_ - menu_height;
-    int x = field_A14_ - buffer2_.dib_.bmiHeader.biWidth;
+    int y = screen_height_ - menu_height;
+    int x = screen_width_ - buffer2_.dib_.bmiHeader.biWidth;
     GraphicWin::init(x, y,
                      buffer2_.dib_.bmiHeader.biWidth, menu_height, 0x1000020,
                      opening_window_snapshot_);
@@ -499,8 +499,8 @@ SetupWin::SetupWin() {
     row_count_ = 0;
     opening_window_snapshot_ = OpeningWindow;
     menu_popup_ = 0;
-    field_A14_ = WinScreenWidth;
-    field_A18_ = WinScreenHeight;
+    screen_width_ = WinScreenWidth;
+    screen_height_ = WinScreenHeight;
 }
 
 // SetupWin::close, 0x004AD9C0. The setup owner clears its per-window fields,
@@ -508,18 +508,18 @@ SetupWin::SetupWin() {
 /*
 Purpose: Clear SetupWin state and release its Buffer, Spot and embedded list.
 // ORIGINAL: 0x004AD9C0 ?close@SetupWin@@QAEXXZ 0x004AD9C0-0x004ADA7B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004AD9C0..0x004ADA7A is ?close@SetupWin@@QAEXXZ; inspect --callers finds 13 direct incoming calls in mapped newgame.cpp spans.", "Pinned operation order is selected_row, row_count, field_A14, field_A18, Buffer::close at +0xA44, Spot::shutdown at +0xFD4, embedded list cleanup at +0xFE0, and unconditional cursor reset at +0xFF4. These are existing SetupWin members.", "The +0xFE0 record is the declared embedded StringList field_FE0_; StringStructEntry/payload types and StringList::on_remove/remove_all are source-owned. `StringStruct::remove_all` uses the same head/next/payload callback and deleting sequence as the pinned loop, with a live entry_count_ reload each iteration.", "SetupWin::~SetupWin already uses field_FE0_.remove_all() after the same state/Buffer/Spot cleanup. This migration does not broaden SetupWin extent or invent the unused item_texts_ pointer as the list owner.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned original 0x004AD9C0..0x004ADA7A is ?close@SetupWin@@QAEXXZ; inspect --callers finds 13 direct incoming calls in mapped newgame.cpp spans.", "Pinned operation order is selected_row, row_count, field_A14, field_A18, Buffer::close at +0xA44, Spot::shutdown at +0xFD4, embedded list cleanup at +0xFE0, and unconditional cursor reset at +0xFF4. These are existing SetupWin members.", "The +0xFE0 record is the declared embedded StringList menu_entries_; StringStructEntry/payload types and StringList::on_remove/remove_all are source-owned. `StringStruct::remove_all` uses the same head/next/payload callback and deleting sequence as the pinned loop, with a live entry_count_ reload each iteration.", "SetupWin::~SetupWin already uses menu_entries_.remove_all() after the same state/Buffer/Spot cleanup. This migration does not broaden SetupWin extent or invent the unused item_texts_ pointer as the list owner.", "Pinned standalone destructor 4AE790 restores SetupWin vptrs, performs close-state/Buffer/Spot/list cleanup, then destroys its actual members and GraphicWin base.", "All 13 mapped newgame calls to 4AD9C0 follow identical derived vptr restoration and precede member/base destruction: compiler-expanded destructor-body calls, not explicit pre-destruction closes.", "Pinned Popup close404900 and BasePop destructor4064D0 are distinct identities; terminal Popup close calls likewise belong to generated Popup destruction. Preserve config_game nonterminal close before object reuse.", "size_of_planet and custom_planet declare Popup before SetupWin; map_menu/top_menu declare SetupWin before Popup; config_game declares Popup before SetupWin. Reverse automatic destruction reproduces the observed owner order.", "Pinned size_of_planet success writes UnkBitfield1 before SetupWin destruction; config_game mode-bit2 success converges on common destruction. Automatic lifetimes cover both without duplicate terminal close calls."], "reason": "Recover SetupWin cleanup through its genuine members and ordinary destructor lifetime. The destructor invokes close once before compiler-owned member/base teardown; callers rely on automatic destruction rather than duplicate explicit closes. Original normal/error/exceptional cleanup and historical matching obligations remain; no new matching claim."}
 // symbol    ?close@SetupWin@@QAEXXZ
 */
 void SetupWin::close() {
     selected_row_ = 0;
     row_count_ = 0;
-    field_A14_ = 0;
-    field_A18_ = 0;
+    screen_width_ = 0;
+    screen_height_ = 0;
     buffer_.close();
     spot_.shutdown();
 
-    StringList &entries = field_FE0_;
+    StringList &entries = menu_entries_;
     entries.remove_all();
     entries.current_position_ = 0;
 }
@@ -540,11 +540,11 @@ void SetupWin::close() {
 inline SetupWin::~SetupWin() {
     selected_row_ = 0;
     row_count_ = 0;
-    field_A14_ = 0;
-    field_A18_ = 0;
+    screen_width_ = 0;
+    screen_height_ = 0;
     buffer_.close();
     spot_.shutdown();
-    StringList &entries = field_FE0_;
+    StringList &entries = menu_entries_;
     entries.remove_all();
     entries.current_position_ = 0;
 }

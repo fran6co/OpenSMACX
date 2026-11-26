@@ -1373,7 +1373,7 @@ spelled out by hand are recovered functions here:
   it - is `sync_to_palette`
 
 The unit could not say so because none of those fields had names when it was
-written: it reads `field_58_`, `field_50_`, `field_6C_`, `field_4A8_`,
+written: it reads `field_58_`, `field_50_`, `edit_fill_color_`, `field_4A8_`,
 `field_68_`, `field_4A4_`, and calls Lock, Unlock, GetDC and ReleaseDC
 through raw vtable indices 25, 32, 17 and 26.
 
@@ -5714,7 +5714,7 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 }
 
 // ORIGINAL: 0x005DC360 ?wrap_height@Buffer@@QAEHPADH@Z 0x005DC360-0x005DC40A FILE BYTE_EXACT
-// TRIED: `if (font->field0 < 0)` compiled to jge with the arms swapped (original is jl, negative-first fallthrough); writing `if (field0 >= 0) {...} else {...}` (arms swapped to match) lifted mnemonic similarity 0.929 -> 0.976. One scheduling-only diff remains (field_14 check's loads reordered around the field_18 increment store, #49) - not chased further.
+// TRIED: `if (font->field0 < 0)` compiled to jge with the arms swapped (original is jl, negative-first fallthrough); writing `if (field0 >= 0) {...} else {...}` (arms swapped to match) lifted mnemonic similarity 0.929 -> 0.976. One scheduling-only diff remains (secret_projects check's loads reordered around the field_18 increment store, #49) - not chased further.
 // working copy - scaffold materialised by --work
 // size      170 bytes
 // prototype int (__thiscall ?wrap_height@Buffer@@QAEHPADH@Z)(Buffer* this, int8*, int)

@@ -1365,7 +1365,7 @@ void Win::set_def_focus(Win *focus) {
 /*
 Purpose: Publish the scrolled-position callback to each attached scrollbar.
 // ORIGINAL: 0x005EE130 ?UNK8@Win@@QAEXH@Z 0x005EE130-0x005EE157 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005EE130 independently tests both attached Scroll pointers and stores its argument at +0x2144; the complete routine returns with ret 4. Scroll::field_2144_ is invoked as void (__cdecl *)(int, int) by recovered scroll consumers.", "set_scrolled_callback is a current source API interpretation of that use, not evidence of the original method name or parameter type. Preserve catalogue identity; the separate symbol annotation records the current compiler-emitted binding."], "reason": "Represent the observed callback store with the existing Scroll consumer type; do not infer original source spelling."}
+// RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005EE130 independently tests both attached Scroll pointers and stores its argument at +0x2144; the complete routine returns with ret 4. Scroll::chapter_ is invoked as void (__cdecl *)(int, int) by recovered scroll consumers.", "set_scrolled_callback is a current source API interpretation of that use, not evidence of the original method name or parameter type. Preserve catalogue identity; the separate symbol annotation records the current compiler-emitted binding."], "reason": "Represent the observed callback store with the existing Scroll consumer type; do not infer original source spelling."}
 // symbol    ?set_scrolled_callback@Win@@QAEXP6AXHH@Z@Z
 // size      39 bytes
 // notes     Historical reconstructed prototype used int and the guessed name
@@ -1380,10 +1380,10 @@ void Win::set_scrolled_callback(ScrollCallback callback) {
     // Each scrollbar is optional and tested separately, so one attached bar
     // is still updated when the other is absent.
     if (scroll_vert_) {
-        scroll_vert_->field_2144_ = callback;
+        scroll_vert_->chapter_ = callback;
     }
     if (scroll_horz_) {
-        scroll_horz_->field_2144_ = callback;
+        scroll_horz_->chapter_ = callback;
     }
 }
 

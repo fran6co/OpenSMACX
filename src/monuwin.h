@@ -28,7 +28,9 @@ class MonuWin : public GraphicWin {
   RECT client_rect_;             // +0xA24
   RECT scratch_rect_;            // +0xA34; 16-byte struct copies at 0x47620E
   int frame_or_page_;            // +0xA44
-  int field_A48_;
+  // Provisional name: init (monument.cpp) copies ReportIfGlobal's monitor mode
+  // (QuayleWin monitor_mode_); 0 = window at 0,0
+  int monitor_mode_;
   int selection_pending_;        // +0xA4C
   int preview_faction_or_page_;  // +0xA50
   int selected_monument_type_;   // +0xA54

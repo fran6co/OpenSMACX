@@ -232,7 +232,7 @@ void ProdPicker::draw_item(int item, int update) {
         const int model = size * 75 / 100;
         const int veh_id = veh_fake(id, BaseCurrent->faction_id_current);
         if (selected_item_ == item) {
-            color = field_B64_;
+            color = blink_color_;
         } else {
             color = 0;
         }
@@ -295,7 +295,7 @@ void ProdPicker::on_left_click(int x, int y) {
     const uint32_t oldSelection = selected_item_;
     selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
     if (oldSelection != selected_item_) {
-        field_B64_ = 0;
+        blink_color_ = 0;
         draw_item(static_cast<int>(oldSelection), 0);
         draw_item(static_cast<int>(selected_item_), 0);
         soft_update();
@@ -318,7 +318,7 @@ void ProdPicker::on_redraw() {
 // symbol    ?on_left_double_click@ProdPicker@@UAEXHH@Z
 void ProdPicker::on_left_double_click(int x, int y) {
     on_left_click(x, y);
-    if (field_B68_ == 0) {
+    if (queue_slot_ == 0) {
         on_button_clicked(-1);
     } else {
         on_button_clicked(5);
@@ -377,7 +377,7 @@ void ProdPicker::on_button_clicked(int button_id) {
         return;
     }
     release_modal();
-    if (field_B68_ != 0 && (button_id == -1 || button_id == -2)) {
+    if (queue_slot_ != 0 && (button_id == -1 || button_id == -2)) {
         hide();
     }
 }
@@ -402,7 +402,7 @@ void ProdPicker::on_scrolled(int, int position) {
         RECT moved;
         restore_clip();
         set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
-                                 (field_A814_ - 1) * row_height_);
+                                 (visible_rows_ - 1) * row_height_);
         list.right += 2;
         moved = list;
         offset_rect(&moved, 0, row_height_);
@@ -419,14 +419,14 @@ void ProdPicker::on_scrolled(int, int position) {
         RECT moved;
         restore_clip();
         set_rectangle_dimensions(&list, 0x15, 4, cell_width_ * column_count_ + 2,
-                                 (field_A814_ - 1) * row_height_);
+                                 (visible_rows_ - 1) * row_height_);
         list.right += 2;
         moved = list;
         offset_rect(&moved, 0, row_height_);
         copy(this, moved.left, moved.top, list.left, list.top,
              list.right - list.left, list.bottom - list.top);
 
-        const int first = (field_A814_ - 1) * column_count_
+        const int first = (visible_rows_ - 1) * column_count_
             + first_visible_;
         for (int item = first; item < column_count_ + first; ++item) {
             draw_item(item, 0);
@@ -532,10 +532,10 @@ int ProdPicker::on_key_click(int repeat, int key) {
     }
 
     if (oldFirst != first_visible_) {
-        field_B64_ = 0;
+        blink_color_ = 0;
         redraw();
     } else if (oldSelection != selected_item_) {
-        field_B64_ = 0;
+        blink_color_ = 0;
         draw_item(oldSelection, 0);
         draw_item(selected_item_, 0);
     }
@@ -551,7 +551,7 @@ int ProdPicker::on_key_click(int repeat, int key) {
 // symbol    ?UNK2@ProdPicker@@SAXHPAV1@@Z
 void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
     if (picker == 0) return;
-    ++picker->field_B64_;
+    ++picker->blink_color_;
     picker->draw_item(picker->selected_item_, 1);
 }
 
@@ -589,7 +589,7 @@ void ProdPicker::calculate() {
     selected_item_ = -1;
     first_visible_ = 0;
 
-    const int queued_id = BaseCurrent->queue_production_id[field_B68_];
+    const int queued_id = BaseCurrent->queue_production_id[queue_slot_];
     const int last_id = BaseCurrent->production_id_last;
     proto_sort(picker_faction_);
 
@@ -641,7 +641,7 @@ void ProdPicker::calculate() {
             strcat(stats, label_get(67));
             strcat(stats, "-");
         } else {
-            if (!field_B68_) {
+            if (!queue_slot_) {
                 if (base_making(id, BaseIDCurrentSelected)
                         != base_making(last_id, BaseIDCurrentSelected)
                     && PlayersData[picker_faction_].diff_level > 1) {
@@ -706,7 +706,7 @@ void ProdPicker::calculate() {
     }
 
     for (i = 1; i < MaxFacilityNum; i++) {
-        if (!facility_avail(i, BaseCurrent->faction_id_current, base_id, field_B68_)) continue;
+        if (!facility_avail(i, BaseCurrent->faction_id_current, base_id, queue_slot_)) continue;
 
         name[0] = 0;
         if (i == 1) {
@@ -719,7 +719,7 @@ void ProdPicker::calculate() {
 
         stats[0] = 0;
         int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[i].cost;
-        if (!field_B68_) {
+        if (!queue_slot_) {
             if (base_making(-i, BaseIDCurrentSelected) != base_making(last_id, BaseIDCurrentSelected)
                 && PlayersData[picker_faction_].diff_level > 1) {
                 cost -= BaseCurrent->minerals_accumulated / 2;
@@ -781,15 +781,15 @@ void ProdPicker::calculate() {
     }
 
     if (production_count_) {
-        field_A824_ = TutWinBaseWindow.pixel_width();
-        field_A828_ = TutWinBaseWindow.pixel_height();
-        const int avail = field_A824_ - 0x51;
+        panel_width_ = TutWinBaseWindow.pixel_width();
+        panel_height_ = TutWinBaseWindow.pixel_height();
+        const int avail = panel_width_ - 0x51;
         column_count_ = 5;
-        field_A814_ = (WinScreenWidth > 800) + 3;
+        visible_rows_ = (WinScreenWidth > 800) + 3;
         cell_width_ = avail / column_count_;
-        row_height_ = field_A838_;
+        row_height_ = default_row_height_;
         column_count_ = avail / cell_width_;
-        visible_capacity_ = column_count_ * field_A814_;
+        visible_capacity_ = column_count_ * visible_rows_;
         font1_.init(DefaultFontFace, 0xC, 1);
         int size = cell_width_ / 15;
         if (size < 0x18) size = 0x18;
@@ -816,14 +816,14 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
     int status = 0;
     if (is_visible()) {
         if (modal) {
-            if (field_B68_ == 0) status = 1;
-        } else if (field_B68_ != 0) {
+            if (queue_slot_ == 0) status = 1;
+        } else if (queue_slot_ != 0) {
             status = 1;
         }
     } else {
         status = 2;
     }
-    field_B68_ = modal;
+    queue_slot_ = modal;
 
     if (status != 0) {
         if (status == 2) {
@@ -834,15 +834,15 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
             BoxSpriteParams localTemplate = InterfaceBoxStyles[0];
             localTemplate.mask_ = &localBuffer2;
-            field_B64_ = 0;
+            blink_color_ = 0;
             picker_faction_ = static_cast<uint32_t>(factionId);
-            field_A770_ = base;
+            picker_base_ = base;
             caviar_.init();
-            field_A740_ = 0.0f;
+            view_angle_y_ = 0.0f;
             caviar_.set_field_A4(0);
-            field_A744_ = 0.785f;
-            field_A73C_ = 0.0f;
-            caviar_apply_rotation(&field_A73C_, &picker_rotation_);
+            view_angle_z_ = 0.785f;
+            view_angle_x_ = 0.0f;
+            caviar_apply_rotation(&view_angle_x_, &picker_rotation_);
 
             picker_rotation_.values[2][0] = -picker_rotation_.values[2][0];
             picker_rotation_.values[2][1] = -picker_rotation_.values[2][1];
@@ -863,31 +863,31 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             calculate();
 
             if (TutWinBaseWindow.is_visible()) {
-                init(0, 0, static_cast<int>(field_A824_),
-                     static_cast<int>(field_A828_), 0x1004020,
+                init(0, 0, static_cast<int>(panel_width_),
+                     static_cast<int>(panel_height_), 0x1004020,
                      &TutWinBaseWindow);
             } else {
                 const RECT &baseRect = TutWinBaseWindow.outer_rect();
                 Win *const consoleWindow = static_cast<Win *>(
                     static_cast<GraphicWin *>(&ConsoleGlobal));
-                init(baseRect.left, baseRect.top, static_cast<int>(field_A824_),
-                     static_cast<int>(field_A828_), 0x1000020, consoleWindow);
+                init(baseRect.left, baseRect.top, static_cast<int>(panel_width_),
+                     static_cast<int>(panel_height_), 0x1000020, consoleWindow);
             }
 
             fill(9);
             RECT frame;
             set_rectangle_dimensions(&frame, 0x17, 0,
-                                     static_cast<int>(field_A824_) - 0x4E,
-                                     static_cast<int>(field_A828_));
+                                     static_cast<int>(panel_width_) - 0x4E,
+                                     static_cast<int>(panel_height_));
             box_sprite(&frame, &localTemplate);
 
-            field_B70_ = 100;
+            button_width_ = 100;
             if (visible_capacity_ < production_count_) {
                 scroll_.init(pixel_width() - 0x14,
                              0x15, 0x18, 0x13A, this, 0, 1);
                 scroll_.set_range(0,
-                    production_count_ / column_count_ - field_A814_ + 2);
-                scroll_.set_paging(field_A814_ - 1);
+                    production_count_ / column_count_ - visible_rows_ + 2);
+                scroll_.set_paging(visible_rows_ - 1);
                 scroll_.set_field_A30(0);
                 scroll_.redraw();
                 scroll_.hide();
@@ -902,25 +902,25 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             }
         }
 
-        if (field_B68_ != 0) {
-            field_B6C_ = 6;
+        if (queue_slot_ != 0) {
+            button_count_ = 6;
         } else {
-            field_B6C_ = 4;
+            button_count_ = 4;
             if (!((1 << factionId)
                     & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                 || (GameDataStateStorage.fields_.game_state_ & 0x40
                     && BaseCurrent->governor & 0x80000000U
                     && BaseCurrent->governor & 1U)) {
                 // Mac: an increment of the 4 just stored (`lwz; addi 1; stw`).
-                field_B6C_++;
+                button_count_++;
             }
         }
 
-        const int yFixed = row_height_ * field_A814_ + 8;
-        int y = static_cast<int>(field_B70_);
+        const int yFixed = row_height_ * visible_rows_ + 8;
+        int y = static_cast<int>(button_width_);
         int x = ((pixel_width()
-                  - (y + 3) * field_B6C_) - 0x20) / 2
-            + (field_B6C_ - 1) * (y + 3);
+                  - (y + 3) * button_count_) - 0x20) / 2
+            + (button_count_ - 1) * (y + 3);
         RECT footer;
         footer.bottom = yFixed + 0x14;
         footer.right = y + x;
@@ -929,38 +929,38 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         strcat(StringTemp, label_get(0x198 / 4));
         if (Language != 2) CharUpperA(StringTemp);
         flatButtons_[0].init(StringTemp, -2, x, yFixed,
-                             static_cast<int>(field_B70_), 0x14, this, 0);
-        x += -3 - static_cast<int>(field_B70_);
+                             static_cast<int>(button_width_), 0x14, this, 0);
+        x += -3 - static_cast<int>(button_width_);
 
-        if (field_B68_ != 0) {
+        if (queue_slot_ != 0) {
             StringTemp[0] = 0;
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x728 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[3].init(StringTemp, 4, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
             StringTemp[0] = 0;
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x72C / 4]));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, 5, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
             StringTemp[0] = 0;
             strcat(StringTemp, label_get(0xFE8 / 4));
             CharUpperA(StringTemp);
             flatButtons_[1].init(StringTemp, 7, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
             StringTemp[0] = 0;
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, -1, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
         } else {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_
                     & (1 << BaseCurrent->faction_id_current))
@@ -971,25 +971,25 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
                 strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x4F4 / 4]));
                 CharUpperA(StringTemp);
                 flatButtons_[6].init(StringTemp, 6, x, yFixed,
-                                     static_cast<int>(field_B70_), 0x14,
+                                     static_cast<int>(button_width_), 0x14,
                                      this, 0);
-                x += -3 - static_cast<int>(field_B70_);
+                x += -3 - static_cast<int>(button_width_);
             }
 
             StringTemp[0] = 0;
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x194 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[2].init(StringTemp, -1, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
             StringTemp[0] = 0;
             strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x9B4 / 4]));
             CharUpperA(StringTemp);
             flatButtons_[4].init(StringTemp, 1, x, yFixed,
-                                 static_cast<int>(field_B70_), 0x14,
+                                 static_cast<int>(button_width_), 0x14,
                                  this, 0);
-            x += -3 - static_cast<int>(field_B70_);
+            x += -3 - static_cast<int>(button_width_);
         }
 
         footer.left = x;
@@ -998,7 +998,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x19C / 4]));
         CharUpperA(StringTemp);
         flatButtons_[5].init(StringTemp, 0, x, yFixed,
-                             static_cast<int>(field_B70_), 0x14, this, 0);
+                             static_cast<int>(button_width_), 0x14, this, 0);
 
         for (int buttonIndex = 0; buttonIndex < 8; ++buttonIndex) {
             flatButtons_[buttonIndex].set_font(&font4_, 0, 0, 0);
@@ -1010,7 +1010,7 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
         box_sprite(expand_rect(&footer, 3, 3), &InterfaceBoxStyles[3]);
     }
 
-    if (field_B68_ != 0) {
+    if (queue_slot_ != 0) {
         for (int buttonToSuppress = 0; buttonToSuppress < 22; ++buttonToSuppress)
             TutWinBaseWindow.flatButtons_[buttonToSuppress].set_input_suppressed(1);
         set_modal(0, pop_expire, &MainInterfaceGlobal);
@@ -1056,7 +1056,7 @@ void ProdPicker::on_right_click(int x, int y) {
         ? prod_a_.current_id() : -1;
 
     menu.init();
-    if (field_B68_ == 0)
+    if (queue_slot_ == 0)
         menu.add_item(5, StringTable.get(Labels.strings_ptr[0x1148 / 4]));
     menu.add_item(4, StringTable.get(Labels.strings_ptr[0x1144 / 4]));
     // Faction-designed prototypes (id >= 0x40) always offer the obsolete row.
@@ -1154,7 +1154,7 @@ ProdPicker::ProdPicker() {
     field_A830_ = 0x86;
     field_A834_ = 0x86;
     field_A14_ = 0;
-    field_A838_ = 0x6C;
+    default_row_height_ = 0x6C;
     field_A83C_ = 0x5E;
 }
 
@@ -1165,7 +1165,7 @@ ProdPicker::ProdPicker() {
 void ProdPicker::show(int) {
     if (is_visible() != 0) return;
 
-    if (field_B68_ != 0) {
+    if (queue_slot_ != 0) {
         TutWinBaseWindow.flatButtons_[20].set_pressed_visual(1);
         TutWinBaseWindow.flatButtons_[20].redraw();
     }
@@ -1183,7 +1183,7 @@ void ProdPicker::show(int) {
 void ProdPicker::hide() {
     if (is_visible() == 0) return;
 
-    if (field_B68_ != 0) {
+    if (queue_slot_ != 0) {
         TutWinBaseWindow.flatButtons_[20].set_pressed_visual(0);
         TutWinBaseWindow.flatButtons_[20].redraw();
     }

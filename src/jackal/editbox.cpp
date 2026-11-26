@@ -97,11 +97,11 @@ call on an already constructed member.
 EditBox::EditBox() {
     text_[0] = 0;
     field_B14_ = 0xA;
-    field_B28_ = EditBoxDefaultB28;
-    field_B2C_ = EditBoxDefaultB2C;
-    field_B30_ = EditBoxDefaultB30;
+    frame_color1_ = EditBoxDefaultB28;
+    frame_color2_ = EditBoxDefaultB2C;
+    frame_width_ = EditBoxDefaultB30;
     field_B34_ = EditBoxDefaultB34;
-    field_B1C_ = EditBoxDefaultB1C;
+    fill_color_ = EditBoxDefaultB1C;
     field_B20_ = EditBoxDefaultB20;
     field_B24_ = EditBoxDefaultB24;
     field_B38_ = 0;
@@ -139,11 +139,11 @@ Status: Complete
 void EditBox::close() {
     text_[0] = 0;
     field_B14_ = 0xa;
-    field_B28_ = EditBoxDefaultB28;
-    field_B2C_ = EditBoxDefaultB2C;
-    field_B30_ = EditBoxDefaultB30;
+    frame_color1_ = EditBoxDefaultB28;
+    frame_color2_ = EditBoxDefaultB2C;
+    frame_width_ = EditBoxDefaultB30;
     field_B34_ = EditBoxDefaultB34;
-    field_B1C_ = EditBoxDefaultB1C;
+    fill_color_ = EditBoxDefaultB1C;
     field_B20_ = EditBoxDefaultB20;
     field_B24_ = EditBoxDefaultB24;
     field_B38_ = 0;
@@ -168,11 +168,11 @@ int EditBox::init(int x, int y, int width, int height, Win *parent,
                   int focus_wrap) {
     field_B14_ = 10;
     text_[0] = 0;
-    field_B28_ = EditBoxDefaultB28;
-    field_B2C_ = EditBoxDefaultB2C;
-    field_B30_ = EditBoxDefaultB30;
+    frame_color1_ = EditBoxDefaultB28;
+    frame_color2_ = EditBoxDefaultB2C;
+    frame_width_ = EditBoxDefaultB30;
     field_B34_ = EditBoxDefaultB34;
-    field_B1C_ = EditBoxDefaultB1C;
+    fill_color_ = EditBoxDefaultB1C;
     field_B20_ = EditBoxDefaultB20;
     field_B24_ = EditBoxDefaultB24;
     field_B38_ = 0;
@@ -276,16 +276,16 @@ void EditBox::on_redraw() {
         }
     }
     Buffer::restore_clip();
-    GraphicWin::fill(field_B1C_);
+    GraphicWin::fill(fill_color_);
     RECT area = rect2_;
-    for (int i = 0; i < field_B30_; i++) {
-        Buffer::box(&area, field_B28_, field_B2C_);
+    for (int i = 0; i < frame_width_; i++) {
+        Buffer::box(&area, frame_color1_, frame_color2_);
         area.left++;
         area.right--;
         area.top++;
         area.bottom--;
     }
-    expand_rect(&area, field_B30_ - field_B34_, field_B30_);
+    expand_rect(&area, frame_width_ - field_B34_, frame_width_);
     const int y = -(Buffer::text_line_height() + dib_.bmiHeader.biHeight) >> 1;
     if (field_B48_) {
         int x;
@@ -331,9 +331,9 @@ void EditBox::on_redraw() {
             }
         }
         const int foreground = field_B24_ != -1 ? field_B24_ : foreground_color();
-        const int background = field_B20_ != -1 ? field_B20_ : field_B1C_;
+        const int background = field_B20_ != -1 ? field_B20_ : fill_color_;
         const int temporary = foreground + 1;
-        Buffer::change_color(x, y, width, Buffer::text_line_height(), field_B1C_, temporary);
+        Buffer::change_color(x, y, width, Buffer::text_line_height(), fill_color_, temporary);
         Buffer::change_color(x, y, width, Buffer::text_line_height(), foreground_color(), background);
         Buffer::change_color(x, y, width, Buffer::text_line_height(), temporary, foreground);
     }

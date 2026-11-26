@@ -391,7 +391,7 @@ int MessageWin::init() {
     listBox_.init(rect, static_cast<Heap *>(0));
     listBox_.Dialog::field_38_ = 3;
     listBox_.Dialog::field_3C_ = 3;
-    listBox_.Dialog::set_field_6C(0);
+    listBox_.Dialog::set_edit_fill_color(0);
     listBox_.set_dialog_font(&font_, &font_, &font_);
     listBox_.field_2C_ = 0;
     listBox_.field_10_ = 0;
@@ -405,7 +405,7 @@ int MessageWin::init() {
     listBox_.draw_callback_ = &MessageWin::listbox_draw;
     listBox_.fill_callback_ = &MessageWin::listbox_fill;
     listBox_.set_write_callback(&MessageWin::listbox_write);
-    listBox_.Dialog::field_B4_ = 0;
+    listBox_.Dialog::frame_width_ = 0;
     listBox_.attach(&MainInterfaceGlobal, rect->left, bounds_.top, 0x1000000);
     ConsoleGlobal.message_count_ = 0;
     return 0;

@@ -2358,7 +2358,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     const DWORD initial_time = retry_time;
     // This is the daemon's existing state entry at this+0x1BB4, not
     // separate storage or an executable-address flag.
-    field_1BB4_ = 1;
+    automated_lock_active_ = 1;
     // Native 0x5311BC and 0x531209 use a full dword warning flag.
     int awaiting_orders = 0;
     while (ExitTurnLoop == 0) {
@@ -2389,7 +2389,7 @@ int NetDaemon::automated_lock(int *veh_id, int target) {
     if (awaiting_orders) NetMsgPrimary.close();
     log_say("Got auto lock", *veh_id,
             static_cast<int>(static_cast<int8_t>(Vehs[*veh_id].order)), 0);
-    field_1BB4_ = 0;
+    automated_lock_active_ = 0;
     --NetBusyCount;
     return ExitTurnLoop;
 }

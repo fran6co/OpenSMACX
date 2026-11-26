@@ -397,7 +397,9 @@ class SocialWin : public GraphicWin, public SubInterface {
   // Extent only - this class carries no size assertion, and the bound is a floor.
   // 47 member(s) from the IDA database, 42 named; it starts a member at 0x2C28, which is where src/ ends.
 
-  uint32_t field_2C28_;  // 0x2C28
+  // Provisional name: reset 0x004AECE0 sets it while it re-selects the
+  // category buttons; on_group_clicked 0x004B1CE0 skips its redraw while set
+  uint32_t resetting_;  // 0x2C28
   uint32_t field_2C2C_;  // 0x2C2C
   uint32_t field_2C30_;  // 0x2C30
   uint32_t field_2C34_;  // 0x2C34

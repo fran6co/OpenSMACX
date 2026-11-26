@@ -75,12 +75,25 @@ class PickWin : public GraphicWin {
   // Native construction is GraphicWin base, Popup, string/control storage,
   // sprites, ListBox, remaining controls, then ButtonGroup.
   Popup popup_;  // 0xA24
-  uint32_t field_5DA0_;  // 0x5DA0
-  uint32_t field_5DA4_;  // 0x5DA4
-  uint32_t field_5DA8_;  // 0x5DA8
-  uint32_t field_5DAC_;  // 0x5DAC
-  int32_t field_5DB0_;  // 0x5DB0
-  uint32_t field_5DB4_;  // 0x5DB4
+  // Provisional name: init 0x004887A0 stores the mode; on_button_clicked
+  // 0x00489BA0 lists only living factions when 2 and starts from the player's
+  // faction when & 2
+  uint32_t pick_mode_;  // 0x5DA0
+  // Provisional name: on_button_clicked 0x00489BA0 stores 0x105 when PLAY
+  // RANDOM FACTION (button 0x105) is chosen, else 0
+  uint32_t random_pick_;  // 0x5DA4
+  // Provisional name: on_button_clicked 0x00489BA0 stores the chosen faction
+  // (-1 on Cancel); go_girl 0x0048A810 returns it
+  uint32_t picked_faction_;  // 0x5DA8
+  // Provisional name: init 0x004887A0 stores its faction argument; nonzero
+  // selects label 0x45F (QUOTE) for button 0x107
+  uint32_t init_faction_;  // 0x5DAC
+  // Provisional name: init 0x004887A0 counts the CUSTOMFACTIONS entries into
+  // it, clamped to 0..10
+  int32_t custom_faction_count_;  // 0x5DB0
+  // Provisional name: on_group_clicked 0x00489B20 stores the list selection;
+  // OK (0x108) returns it while button 0x105 is active
+  uint32_t group_selection_;  // 0x5DB4
   char faction_files_[24][0x18];       // 0x5DB8..0x5FF8
   char faction_menu_items_[24][0x18]; // 0x5FF8..0x6238
   void (__cdecl *field_6238_)(int);    // user selection callback
@@ -91,9 +104,14 @@ class PickWin : public GraphicWin {
   RECT header_panel_rect_;  // 0x624C..0x625C
   // The three top button RECTs; init fills each through an inlined
   // set_rectangle_dimensions with its arguments evaluated first (0x00488CD0).
-  RECT field_625C_rect_;  // 0x625C
-  RECT field_626C_rect_;  // 0x626C
-  RECT field_627C_rect_;  // 0x627C
+  // Provisional name: init 0x004887A0 places button 0x100 (load FACTIONS) here
+  RECT factions_button_rect_;  // 0x625C
+  // Provisional name: init 0x004887A0 places button 0x101 (load NEWFACTIONS)
+  // here
+  RECT new_factions_button_rect_;  // 0x626C
+  // Provisional name: init 0x004887A0 places button 0x102 (JENN282 custom set)
+  // here
+  RECT custom_factions_button_rect_;  // 0x627C
   FlatButton flatButton1_;  // 0x628C
   FlatButton flatButton2_;  // 0x6DD8
   FlatButton flatButton3_;  // 0x7924
@@ -106,12 +124,20 @@ class PickWin : public GraphicWin {
   RECT list_area_rect_;  // 0x86AC..0x86BC
   ListBox listBox_;  // 0x86BC; measured 0xB54
   // The six lower button RECTs, filled the same way (0x00488E42).
-  RECT field_9210_rect_;  // 0x9210
-  RECT field_9220_rect_;  // 0x9220
-  RECT field_9230_rect_;  // 0x9230
-  RECT field_9240_rect_;  // 0x9240
-  RECT field_9250_rect_;  // 0x9250
-  RECT field_9260_rect_;  // 0x9260
+  // Provisional name: init 0x004887A0 places button 0x106, label 0x45E CHANGE
+  // NAME
+  RECT change_name_rect_;  // 0x9210
+  // Provisional name: init 0x004887A0 places button 0x107, label 0x45F QUOTE
+  // when init_faction_ is set
+  RECT quote_rect_;  // 0x9220
+  RECT cancel_rect_;  // 0x9230, provisional: init 0x004887A0 places button 0x103, label 0x66 Cancel
+  // Provisional name: init 0x004887A0 places button 0x104, label 0x461 PLAY
+  // SELECTED FACTION; on_redraw draws from it
+  RECT play_selected_rect_;  // 0x9240
+  // Provisional name: init 0x004887A0 places button 0x105, label 0x460 PLAY
+  // RANDOM FACTION
+  RECT play_random_rect_;  // 0x9250
+  RECT ok_rect_;  // 0x9260, provisional: init 0x004887A0 places button 0x108, label 0x65 OK
   FlatButton flatButton4_;  // 0x9270
   FlatButton flatButton5_;  // 0x9DBC
   FlatButton flatButton6_;  // 0xA908

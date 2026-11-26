@@ -5565,7 +5565,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     int net_mask;     // esi
     if (IsMultiplayerNet != 0) {
         net_blocked = ConsoleControlTurnActive != 0 ||
-                      NetDaemonNet.field_1BB4_ != 0 ||
+                      NetDaemonNet.automated_lock_active_ != 0 ||
                       NetDaemonNet.primary_state_.leading_words_[2] != 0;
         net_mask = (1 << ConsoleGlobal.faction_id_) &
                    NetDaemonNet.primary_state_.trailing_words_[6];
@@ -7306,7 +7306,7 @@ void MapWin::calculate_dimensions() {
     } else {
         fog_width = 0;
     }
-    field_1DDDC_ = fog_width;
+    fog_width_ = fog_width;
     int fog_height;
     if ((view_flags_ & 2) && zoom_offset_ > -11) {
         int scaled = by_zoom(4, zoom_offset_);
@@ -7314,12 +7314,12 @@ void MapWin::calculate_dimensions() {
     } else {
         fog_height = 0;
     }
-    field_1DDE0_ = fog_height;
+    fog_height_ = fog_height;
     altitude_scale_ = 0x19;
     if (GameDataStateStorage.fields_.game_more_preferences_ & 0x10000) {
         altitude_scale_ = 8;
-        field_1DDDC_ = fog_width / 3;
-        field_1DDE0_ = fog_height / 3;
+        fog_width_ = fog_width / 3;
+        fog_height_ = fog_height / 3;
     }
     if (altitude_scale_ != cached_altitude_scale_) {
         cached_altitude_scale_ = altitude_scale_;

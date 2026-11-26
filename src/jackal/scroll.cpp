@@ -341,7 +341,7 @@ Scroll::Scroll() {
     }
     thumb_sprite_ = ScrollDefaultThumb;
     field_A78_ = ScrollDefaultBackground;
-    field_2144_ = 0;
+    chapter_ = 0;
     field_2148_ = 0;
 }
 
@@ -449,7 +449,7 @@ void Scroll::close() {
     }
     thumb_sprite_ = ScrollDefaultThumb;
     field_A78_ = ScrollDefaultBackground;
-    field_2144_ = 0;
+    chapter_ = 0;
     field_2148_ = 0;
 
     flat_button_left_.close();
@@ -1396,13 +1396,13 @@ void Scroll::on_mousewheel_down(int delta) {
     if (delta != 0) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(field_A18_, position_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_, position_);
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_, position_);
             }
         } else {
             win_parent_->on_scrolled(field_A18_, (range_minimum_ - position_) + range_maximum_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_, (range_minimum_ - position_) + range_maximum_);
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_, (range_minimum_ - position_) + range_maximum_);
             }
         }
         Sound *const target = win_parent_->legacy_sound_32();
@@ -1437,14 +1437,14 @@ void Scroll::on_mousewheel_up(int delta) {
     if (delta != 0) {
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(field_A18_, position_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_, position_);
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_, position_);
             }
         } else {
             win_parent_->on_scrolled(field_A18_,
                                     (range_minimum_ - position_) + range_maximum_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_,
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
@@ -1513,14 +1513,14 @@ int Scroll::on_key_click(int, int key) {
         // 606655/60668B reload its values afterward without retesting reversal.
         if (range_reversed_ == 0U) {
             win_parent_->on_scrolled(field_A18_, position_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_, position_);
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_, position_);
             }
         } else {
             win_parent_->on_scrolled(field_A18_,
                                     (range_maximum_ - position_) + range_minimum_);
-            if (field_2144_ != nullptr) {
-                field_2144_(field_A18_,
+            if (chapter_ != nullptr) {
+                chapter_(field_A18_,
                             (range_maximum_ - position_) + range_minimum_);
             }
         }
@@ -1705,14 +1705,14 @@ void Scroll::on_button_clicked(int button_id) {
     // Callbacks can change the values, but not that already chosen branch.
     if (range_reversed_ == 0U) {
         win_parent_->on_scrolled(field_A18_, position_);
-        if (field_2144_ != nullptr) {
-            field_2144_(field_A18_, position_);
+        if (chapter_ != nullptr) {
+            chapter_(field_A18_, position_);
         }
     } else {
         win_parent_->on_scrolled(field_A18_,
                                 (range_maximum_ - position_) + range_minimum_);
-        if (field_2144_ != nullptr) {
-            field_2144_(field_A18_,
+        if (chapter_ != nullptr) {
+            chapter_(field_A18_,
                         (range_maximum_ - position_) + range_minimum_);
         }
     }

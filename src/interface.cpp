@@ -894,7 +894,7 @@ void MainInterface::on_status(int active) {
         if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 10) string_box_.hide();
         const int destination = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
         if (destination != 10 && !(destination == 5
-            && (ReportIfGlobal.field_8_ == 4 || ReportIfGlobal.field_8_ == 5))) {
+            && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) {
             WorldClimateWorldWin.hide_all();
             return;
         }
@@ -975,7 +975,7 @@ void MainInterface::on_iface_button_clicked(int button) {
 void MainInterface::set_date(char *) {
     const int mode = IfaceIdToSlotStorage[ActiveIfaceIdStorage];
     if (mode != 0 && mode != 10
-        && !(mode == 5 && (ReportIfGlobal.field_8_ == 4 || ReportIfGlobal.field_8_ == 5))) return;
+        && !(mode == 5 && (ReportIfGlobal.report_category_ == 4 || ReportIfGlobal.report_category_ == 5))) return;
     set_font(&font2_, 0, 0, 0);
     set_text_color(MessageWinTextColor, MessageWinTextBackground, 1, 1);
     RECT rect;

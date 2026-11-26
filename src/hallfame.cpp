@@ -55,27 +55,27 @@ int HallOfFameIOMode;  // 0x00759194
 // TRIED: full transcription landed (MISMATCH #1, no SEH frame reproduced). Used a plain local `Buffer localBuf;` since ~Buffer() is declared here (unlike the sibling StringStruct cases) - RAII reproduces the real destructor call on every return path, matching the disassembly exactly. Did not use the now-retired hypothesis umbrella's FameWin field names per the brief's warning; every FameWin/BaseButton field access is a raw self+offset cast, cross-checked against the raw bytes (not Ghidra) for both BaseButton::init 8-arg calls.
 int FameWin::init() {
   Buffer icon_sheet;
-  field_A1C_ = 800;
-  field_A20_ = 600;
+  window_width_ = 800;
+  window_height_ = 600;
   spot_.init(0x40);
 
-  field_A48_ = ReportIfGlobal.field_1E230_;
-  if (field_A48_ == 0) {
-    field_A14_ = 0;
-    field_A18_ = 0;
-    set_rectangle_dimensions(&frame_rect_, 0, 0, field_A1C_, field_A20_);
+  monitor_mode_ = ReportIfGlobal.monitor_mode_;
+  if (monitor_mode_ == 0) {
+    origin_x_ = 0;
+    origin_y_ = 0;
+    set_rectangle_dimensions(&frame_rect_, 0, 0, window_width_, window_height_);
     GraphicWin::init(0, 0, 800, 600, FameWinStandardCaption, 0x1000000, 0, 0, 0);
   } else {
-    field_A14_ = 0x77;
-    field_A18_ = 0x50;
-    set_rectangle_dimensions(&frame_rect_, 0x77, 0x50, field_A1C_, field_A20_);
+    origin_x_ = 0x77;
+    origin_y_ = 0x50;
+    set_rectangle_dimensions(&frame_rect_, 0x77, 0x50, window_width_, window_height_);
     int y = WinScreenHeight - 0x300;
     int x = (WinScreenWidth - 0x400) / 2;
     GraphicWin::init(x, y, 0x400, 0x300, FameWinWideCaption, 0x1000000, 0, 0, 0);
   }
 
   Font *font = ReportIfGlobal.font14_;
-  field_A44_ = font_line_advance(*font);
+  line_advance_ = font_line_advance(*font);
   if (buffer1_.load_pcx("frame.pcx", 0, 0xA, 0xEC) != 0) {
     return 1;
   }
@@ -101,28 +101,28 @@ int FameWin::init() {
     return 1;
   }
 
-  field_A14_ = 1;
+  origin_x_ = 1;
   for (int column = 0; column < 6; ++column) {
-    field_A18_ = 1;
+    origin_y_ = 1;
     for (int row = 0; row < 2; ++row) {
       // Mac order: the y field is read before x (lwz 0xa7c, then 0xa78).
-      int y = field_A18_;
-      int x = field_A14_;
+      int y = origin_y_;
+      int x = origin_x_;
       sprites_[column][row].extract(&icon_sheet, WinFillColour, x, y, 0x4F, 0x4F, 0);
-      field_A18_ += 0x50;
+      origin_y_ += 0x50;
     }
-    field_A14_ += 0x50;
+    origin_x_ += 0x50;
   }
 
-  field_A1C_ = rect_width(&awards_rect_) / 6;
-  field_A14_ = ((int)field_A1C_ - 0x4F) / 2 + awards_rect_.left;
-  field_A18_ = (rect_height(&awards_rect_) - 0x4F) / 2 + awards_rect_.top;
+  window_width_ = rect_width(&awards_rect_) / 6;
+  origin_x_ = ((int)window_width_ - 0x4F) / 2 + awards_rect_.left;
+  origin_y_ = (rect_height(&awards_rect_) - 0x4F) / 2 + awards_rect_.top;
 
   for (int award = 0; award < 6; ++award) {
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(974 + award));
-    flatButtons2_[award].init(0, award + 0x8AE, award * static_cast<int>(field_A1C_) + field_A14_,
-                field_A18_, 0x4F, 0x4F, this, 0);
+    flatButtons2_[award].init(0, award + 0x8AE, award * static_cast<int>(window_width_) + origin_x_,
+                origin_y_, 0x4F, 0x4F, this, 0);
     flatButtons2_[award].set_report_icons(&sprites_[award][1], &sprites_[award][0],
                             &sprites_[award][0]);
     flatButtons2_[award].set_bubble_text(StringTemp);
@@ -132,9 +132,9 @@ int FameWin::init() {
     flatButtons2_[award].hide();
   }
 
-  field_A1C_ = rect_width(&factions_rect_) / 7;
-  field_A14_ = ((int)field_A1C_ - 0x46) / 2 + factions_rect_.left;
-  field_A18_ = (rect_height(&factions_rect_) - 0x46) / 2 + factions_rect_.top;
+  window_width_ = rect_width(&factions_rect_) / 7;
+  origin_x_ = ((int)window_width_ - 0x46) / 2 + factions_rect_.left;
+  origin_y_ = (rect_height(&factions_rect_) - 0x46) / 2 + factions_rect_.top;
   buttonGroup_.init(0x15, 0);
   selectedRecord_ = static_cast<uint32_t>(-1);
 
@@ -154,8 +154,8 @@ int FameWin::init() {
 
     FlatButton &button = flatButtons1_[i];
     set_rectangle_dimensions(&cell_rect_,
-                  i * static_cast<int>(field_A1C_) + field_A14_,
-                  field_A18_, 0x46, 0x46);
+                  i * static_cast<int>(window_width_) + origin_x_,
+                  origin_y_, 0x46, 0x46);
     button.init(0, faction, cell_rect_.left, cell_rect_.top, cell_rect_.right - cell_rect_.left,
                 cell_rect_.bottom - cell_rect_.top, this, 0);
     button.set_report_icons(&FactionsArt[faction].report_logo[1],
@@ -205,7 +205,7 @@ void FameWin::on_redraw() {
   int i;
   Buffer portrait;
   restore_clip();
-  if (field_A48_ != 0) {
+  if (monitor_mode_ != 0) {
     buffer1_.copy(this, 0, 0, 0, 0, 0x400, 0x300);
   }
   buffer2_.copy(this, 0, 0, frame_rect_.left, frame_rect_.top, 0x320, 0x258);
@@ -249,46 +249,46 @@ void FameWin::on_redraw() {
         this, landscape_rect_.left + 9, landscape_rect_.top + 10);
     RECT *details = &details_rect_;
     set_clip(details);
-    field_A14_ = details->left + 3;
-    field_A18_ = details_rect_.top + 3;
-    field_A1C_ = details->right - details->left - 6;
-    field_A20_ = details->bottom - details->top - 6;
+    origin_x_ = details->left + 3;
+    origin_y_ = details_rect_.top + 3;
+    window_width_ = details->right - details->left - 6;
+    window_height_ = details->bottom - details->top - 6;
 
     if ((record->award_flags & 1) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(974));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 2) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(975));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 4) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(976));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 8) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(977));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 0x10) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(978));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
     if ((record->award_flags & 0x20) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(979));
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
 
     if ((record->present & 4) != 0) {
@@ -296,130 +296,130 @@ void FameWin::on_redraw() {
       strcat(StringTemp,
              table_text(Facility[FAC_ASCENT_TO_TRANSCENDENCE].name));
       CharUpperA(StringTemp);
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 8) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(524));
       space();
       strcat(StringTemp, label_get(900));
       CharUpperA(StringTemp);
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x10) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(930));
       CharUpperA(StringTemp);
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x20) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(924));
       CharUpperA(StringTemp);
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     } else if ((record->present & 0x40) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(1029));
       space();
       strcat(StringTemp, label_get(900));
       CharUpperA(StringTemp);
-      wrap_cent(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += wrap_height(StringTemp, field_A1C_);
+      wrap_cent(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += wrap_height(StringTemp, window_width_);
     }
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(327));
     CharUpperA(StringTemp);
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
-    say_num(record->field_14);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    say_num(record->secret_projects);
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
     strcat(StringTemp, table_text(Labels.strings_ptr[76]));
     CharUpperA(StringTemp);
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
-    say_num(record->field_1C);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    say_num(record->technologies);
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(57));
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
     say_num(record->leader_two);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(685));
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
-    say_num(record->field_18);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    say_num(record->population);
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(1064));
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
-    strcat(StringTemp, table_text(Difficulty[record->field_20]));
+    strcat(StringTemp, table_text(Difficulty[record->difficulty]));
     CharUpperA(StringTemp);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
-    if (record->field_21 != 0) {
+    if (record->native_life != 0) {
       StringTemp[0] = '\0';
-      if (record->field_21 == 2) {
+      if (record->native_life == 2) {
         strcat(StringTemp, label_get(578));
         CharUpperA(StringTemp);
-        write_l(StringTemp, field_A14_, field_A18_);
+        write_l(StringTemp, origin_x_, origin_y_);
         StringTemp[0] = '\0';
         strcat(StringTemp, "+25%");
-        write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
+        write_right(StringTemp, origin_x_, origin_y_, window_width_);
       } else {
         strcat(StringTemp, label_get(577));
         CharUpperA(StringTemp);
-        write_l(StringTemp, field_A14_, field_A18_);
+        write_l(StringTemp, origin_x_, origin_y_);
         StringTemp[0] = '\0';
         strcat(StringTemp, "-25%");
-        write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
+        write_right(StringTemp, origin_x_, origin_y_, window_width_);
       }
-      field_A18_ += field_A44_;
+      origin_y_ += line_advance_;
     }
 
     if ((record->present & 2) != 0) {
       StringTemp[0] = '\0';
       strcat(StringTemp, label_get(1041));
       CharUpperA(StringTemp);
-      write_l(StringTemp, field_A14_, field_A18_);
+      write_l(StringTemp, origin_x_, origin_y_);
       StringTemp[0] = '\0';
       strcat(StringTemp, "+100%");
-      write_right_l(StringTemp, field_A14_ + field_A1C_, field_A18_);
-      field_A18_ += field_A44_;
+      write_right_l(StringTemp, origin_x_ + window_width_, origin_y_);
+      origin_y_ += line_advance_;
     }
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(432));
     CharUpperA(StringTemp);
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
     say_num(record->leader_one);
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
     strcat(StringTemp, label_get(1060));
     CharUpperA(StringTemp);
-    write_l(StringTemp, field_A14_, field_A18_);
+    write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';
     say_num(record->rating);
     strcat(StringTemp, "%");
-    write_right(StringTemp, field_A14_, field_A18_, field_A1C_);
-    field_A18_ += field_A44_;
+    write_right(StringTemp, origin_x_, origin_y_, window_width_);
+    origin_y_ += line_advance_;
 
     restore_clip();
     set_font(ReportIfGlobal.font22_, 0, 0, 0);
@@ -463,9 +463,9 @@ void FameWin::on_redraw() {
   RECT *cell = &cell_rect_;
   for (i = 0; i < 5; ++i) {
     HallOfFameRecord *entry = &HallOfFameRecords[faction * 5 - 5 + i];
-    field_A14_ = cell->left;
-    field_A18_ = cell_rect_.top + 3;
-    field_A1C_ = cell->right - cell->left;
+    origin_x_ = cell->left;
+    origin_y_ = cell_rect_.top + 3;
+    window_width_ = cell->right - cell->left;
     if ((entry->present & 1) != 0) {
       if (i == static_cast<int>(selectedRecord_)) set_text_color(0x9B, -1, 1, 1);
       else set_text_color(0xE6, -1, 1, 1);
@@ -473,12 +473,12 @@ void FameWin::on_redraw() {
       strcat(StringTemp, entry->leader_title);
       space();
       strcat(StringTemp, entry->leader_name);
-      write_cent_text(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += field_A44_;
+      write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += line_advance_;
       StringTemp[0] = '\0';
       strcat(StringTemp, entry->faction_noun);
-      write_cent_text(StringTemp, field_A14_, field_A18_, field_A1C_);
-      field_A18_ += field_A44_;
+      write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
+      origin_y_ += line_advance_;
       StringTemp[0] = '\0';
       say_num(entry->rating);
       strcat(StringTemp, "%");
@@ -486,7 +486,7 @@ void FameWin::on_redraw() {
       space();
       strcat(StringTemp, label_get(730));
       say_num(entry->year);
-      write_cent_text(StringTemp, field_A14_, field_A18_, field_A1C_);
+      write_cent_text(StringTemp, origin_x_, origin_y_, window_width_);
       spot_.add(i, 0, cell->left, cell->top, cell->right - cell->left,
                 cell->bottom - cell->top);
     }
@@ -514,7 +514,7 @@ int FameWin::on_key_click(int, int code) {
 void FameWin::on_left_click(int x, int y) {
   if ((NetDaemonNet.primary_state_.trailing_words_[6] &
        (1u << ConsoleGlobal.faction_id_)) == 0 &&
-      NetDaemonNet.field_1BB4_ == 0 &&
+      NetDaemonNet.automated_lock_active_ == 0 &&
       NetDaemonNet.primary_state_.leading_words_[2] == 0) {
     // The original increments Spot::check's -1-or-index result and branches
     // on zero; the index range keeps that increment representable.
@@ -594,18 +594,18 @@ void FameWin::try_to_add_me() {
   record.award_flags = 0;
   record.present = 1;
   record.year = game_year(GameDataStateStorage.fields_.turn_current_num_);
-  record.field_1C = PlayersData[factionID_].score_items_[2] +
+  record.technologies = PlayersData[factionID_].score_items_[2] +
                     PlayersData[factionID_].score_items_[3];
-  record.field_14 = PlayersData[factionID_].score_items_[4];
-  record.field_18 = PlayersData[factionID_].score_items_[0];
+  record.secret_projects = PlayersData[factionID_].score_items_[4];
+  record.population = PlayersData[factionID_].score_items_[0];
   if (PlayersData[factionID_].score_items_[5] != 0) {
     if (MapNativeLifeForms == 0) {
-      record.field_21 = 1;
+      record.native_life = 1;
     } else {
-      record.field_21 = 2;
+      record.native_life = 2;
     }
   } else {
-    record.field_21 = 0;
+    record.native_life = 0;
   }
 
   {
@@ -627,7 +627,7 @@ void FameWin::try_to_add_me() {
             sizeof(record.faction_noun));
   }
 
-  record.field_20 = static_cast<uint8_t>(PlayersData[factionID_].diff_level);
+  record.difficulty = static_cast<uint8_t>(PlayersData[factionID_].diff_level);
   if ((GameDataStateStorage.fields_.game_rules_ & 0x400) != 0) record.present |= 2;
   if ((GameDataStateStorage.fields_.game_state_ & 0x2000) != 0) {
     record.present |= 8;
@@ -655,7 +655,7 @@ void FameWin::try_to_add_me() {
         record.award_flags |= 1;
         other.award_flags &= ~1;
       }
-      if ((other.award_flags & 2) && record.field_1C >= other.field_1C) {
+      if ((other.award_flags & 2) && record.technologies >= other.technologies) {
         record.award_flags |= 2;
         other.award_flags &= ~2;
       }
@@ -663,7 +663,7 @@ void FameWin::try_to_add_me() {
         record.award_flags |= 4;
         other.award_flags &= ~4;
       }
-      if ((other.award_flags & 8) && record.field_18 >= other.field_18) {
+      if ((other.award_flags & 8) && record.population >= other.population) {
         record.award_flags |= 8;
         other.award_flags &= ~8;
       }
@@ -745,11 +745,11 @@ void FameWin::demote(int rank) {
   destination.leader_one = source.leader_one;
   destination.leader_two = source.leader_two;
   destination.rating = source.rating;
-  destination.field_14 = source.field_14;
-  destination.field_18 = source.field_18;
-  destination.field_1C = source.field_1C;
-  destination.field_20 = source.field_20;
-  destination.field_21 = source.field_21;
+  destination.secret_projects = source.secret_projects;
+  destination.population = source.population;
+  destination.technologies = source.technologies;
+  destination.difficulty = source.difficulty;
+  destination.native_life = source.native_life;
   strncpy(destination.leader_title, source.leader_title,
           sizeof(destination.leader_title));
   strncpy(destination.leader_name, source.leader_name,

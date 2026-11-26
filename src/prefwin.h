@@ -45,9 +45,15 @@ class PrefWin : public GraphicWin {
   void on_redraw() override;
 
  public:
-  int field_A14_;                    // +0xA14
-  int field_A18_;                    // +0xA18
-  int field_A1C_;                    // +0xA1C
+  // Provisional name: display 0x0048FA00 stores the page; on_key_click cycles
+  // it 0..5 and clicks that page button
+  int current_page_;                    // +0xA14
+  // Provisional name: display 0x0048FA00 / on_key_click save current_page_ in
+  // it before switching
+  int previous_page_;                    // +0xA18
+  // Provisional name: on_key_click 0x0048FCD0 sets it before clicking a page
+  // button; the page handler tests and clears it
+  int page_from_key_;                    // +0xA1C
   uint32_t prefsFinal_;              // +0xA20
   uint32_t morePrefsFinal_;          // +0xA24
   uint32_t warningsFinal_;           // +0xA28
@@ -63,7 +69,9 @@ class PrefWin : public GraphicWin {
   uint32_t morePrefsAVPending_;      // +0xA50
   uint32_t prefsMapPending_;         // +0xA54
   uint32_t morePrefsMapPending_;     // +0xA58
-  uint32_t field_A5C_;               // +0xA5C
+  // Provisional name: on_key_click 0x0048FCD0 sets it on Enter; destroy
+  // 0x0048FDD0 applies the preferences while set
+  uint32_t accepted_;               // +0xA5C
 
   FlatButton bscPrefButton_;         // +0xA60
   FlatButton advPrefButton_;         // +0x15AC

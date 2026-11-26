@@ -92,7 +92,7 @@ PlanWin PlanWindow;
 Purpose: Build a plan window - attach its embedded GraphicWin, the MapWin
          base beneath it, and its own Buffer.
 // ORIGINAL: 0x0048BCD0 ??0PlanWin@@QAE@H@Z 0x0048BCD0-0x0048BD7E;0x006581D0-0x00658205 BYTE_EXACT
-// LEVER: store order, not declaration order - the image writes field_21A6C_
+// LEVER: store order, not declaration order - the image writes blink_phase_
 // before field_21A68_, so the two clears sit in that order in the body. 46/48
 // SHAPE_EXACT 1.000-similar flipped to 48/48 on the swap alone; nothing else
 // in the constructor moved.
@@ -117,8 +117,8 @@ hand-rolled vtable idiom this sweep exists to remove - where the real
 constructor chain calls ??0GraphicWin.
 */
 PlanWin::PlanWin() {
-    field_21A6C_ = 0;
-    field_21A68_ = 0;
+    blink_phase_ = 0;
+    active_ = 0;
 }
 
 /*
@@ -151,7 +151,7 @@ the unclaimed body shape while preserving the original object relationship.
 // ORIGINAL: 0x0048BC60 ?init@PlanWin@@QAEXPAD@Z 0x0048BC60-0x0048BCC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0048BC60-0x0048BCC5;git:f2db92dc:src/recovered/units/0048bc60.cpp", "source:src/planwin.h:PlanWin;source:src/mapwin.h:MapWin;source:src/buffer.h:Buffer"], "reason": "The PlanWin member initializes its inherited MapWin fields and its own Buffer from the virtual GraphicWin dimensions, preserving the observed object relationships."}
 void PlanWin::init(char *) {
-    field_21A68_ = 1;
+    active_ = 1;
     line_count_ = 0;
     map_view_index_ = 1;
     MapWin::clear(1);
@@ -346,7 +346,7 @@ static inline bool planwin_base_known_to_faction(const Base &base, int faction) 
 // RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0048AF30:0048AF30-0048B3B7", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
 // symbol    ?on_redraw@PlanWin@@UAEXXZ
 void PlanWin::on_redraw() {
-    if (field_21A68_ == 0) return;
+    if (active_ == 0) return;
 
     // Each `this` -> Buffer conversion is written at its use: the image
     // re-derives it with a null test at every call (0x0048AF47, 0x0048B0A7),
@@ -365,7 +365,7 @@ void PlanWin::on_redraw() {
         if (!planwin_base_known_to_faction(Bases[base_index], ConsoleGlobal.faction_id_)) continue;
 
         int intersects_plan_line = 0;
-        if (field_21A6C_ != 0) {
+        if (blink_phase_ != 0) {
             for (line_index = 0; line_index < line_count_;
                  ++line_index) {
                 if (Bases[base_index].x == line_records_[line_index].x1
@@ -382,7 +382,7 @@ void PlanWin::on_redraw() {
         tile_to_pixel(Bases[base_index].x, Bases[base_index].y, &pixel_x, &pixel_y);
         base_draw(this, base_index, pixel_x,
                   pixel_y - tile_center_dy_, zoom_offset_,
-                  0x100 | ((field_21A6C_ != 0 && intersects_plan_line) ? 0x200 : 0));
+                  0x100 | ((blink_phase_ != 0 && intersects_plan_line) ? 0x200 : 0));
     }
 
     for (line_index = 0; line_index < line_count_;
@@ -411,7 +411,7 @@ void PlanWin::on_redraw() {
             {
                 const int vehicle_id = veh_fake(2, ConsoleGlobal.faction_id_);
                 veh_draw(this, vehicle_id, pixel_x, pixel_y,
-                         zoom_offset_, 0x100 | (field_21A6C_ ? 0x200 : 0), 1);
+                         zoom_offset_, 0x100 | (blink_phase_ ? 0x200 : 0), 1);
             }
         next_endpoint:;
         }
@@ -521,7 +521,7 @@ void PlanWin::close() {
     // `mov [ecx + 0x21a68], 0` then TAIL-JUMPS to MapWin::close; routing the
     // store through a helper call blocks that tail call and costs the claim.
     // The pun of `this` is the price of the tail jump, and it is measured.
-    field_21A68_ = 0;
+    active_ = 0;
     MapWin::close();
 }
 
@@ -539,10 +539,10 @@ Return Value: n/a
 Status: Complete
 */
 void PlanWin::blink() {
-    if (!field_21A68_) {
+    if (!active_) {
         return;
     }
-    field_21A6C_ = (field_21A6C_ == 0) ? 1 : 0;
+    blink_phase_ = (blink_phase_ == 0) ? 1 : 0;
     on_redraw();
 }
 

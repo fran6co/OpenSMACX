@@ -1795,9 +1795,9 @@ int __cdecl action_airdrop(int veh_id, int x, int y, int mode) {
             goody_box(veh_id, goody);
         }
         if (faction_id != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & 0x80)
-            && is_seen && !ConsoleGlobal.field_23BF0_ && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
+            && is_seen && !ConsoleGlobal.vehicle_order_ui_state_ && !HIBYTE(GetAsyncKeyState(VK_SHIFT))
             && !IsMultiplayerNet) {
-            clock_wait(is_shown && !ConsoleGlobal.field_23BF0_ ? 200 : 50);
+            clock_wait(is_shown && !ConsoleGlobal.vehicle_order_ui_state_ ? 200 : 50);
         }
     } else {
         return 1;
@@ -2788,7 +2788,7 @@ void __cdecl action_sat_attack(int attacker, int target, int type, int base_id) 
         else if (target == ConsoleGlobal.faction_id_)
             popp(ScriptPopupFile, "THEYMUFFEDIT", 0, "satbat_sm.pcx", 0);
     }
-    if (ReportIfGlobal.field_8_ == 6 && IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 5)
+    if (ReportIfGlobal.report_category_ == 6 && IfaceIdToSlotStorage[ActiveIfaceIdStorage] == 5)
         ReportIfGlobal.on_redraw();
 }
 

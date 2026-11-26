@@ -105,7 +105,9 @@ class StatusWin {
   Font font1_;  // 0x1530
   Font font2_;  // 0x1558
   Font font3_;  // 0x1580
-  uint32_t field_15A8_;  // 0x15A8
+  // Provisional name: on_left_click 0x004B8E40 inverts it; draw_status
+  // 0x004B6570 draws the alternate text layout while set
+  uint32_t alt_display_;  // 0x15A8
   // Cached height passed to all three Font::init calls; -1 forces refresh.
   int32_t font_size_;  // 0x15AC
   uint8_t field_15B0_[0x4];  // 0x15B0
@@ -120,12 +122,18 @@ class StatusWin {
   int32_t hover_vehicle_id_;  // 0x15C4
   // RECOVERY_MEMBER: v1 StatusWin hover_base_id_ 0x15C8 0x0045D000
   int32_t hover_base_id_;  // 0x15C8
-  int32_t field_15CC_;  // 0x15CC
-  int32_t field_15D0_;  // 0x15D0
+  // Provisional name: draw_status 0x004B6570 stores the shown vehicle;
+  // reset_active/on_right_click redraw draw_active with it
+  int32_t active_vehicle_;  // 0x15CC
+  // Provisional name: draw_status 0x004B6570 stores the shown base;
+  // reset_active/on_right_click redraw draw_active with it
+  int32_t active_base_;  // 0x15D0
   int32_t field_15D4_;
 
   uint32_t fInOnClick_;  // 0x15D8
-  uint32_t field_15DC_;  // 0x15DC
+  // Provisional name: draw_status 0x004B6570 stores veh >= 0; arrow_right
+  // 0x004B8BD0 cycles units only while set
+  uint32_t vehicle_shown_;  // 0x15DC
 
   // The image proves this is here: the constructor builds a Spot at exactly
   // this offset, right where the previously-mapped span ended.

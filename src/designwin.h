@@ -260,7 +260,9 @@ class DesignWin : public GraphicWin, public SubInterface {
   RECT caption_rect_;  // 0xA6C
   // init copies the inset frame rectangle here whole and lays the
   // automatic-design button grid out from it.
-  RECT field_A7C_rect_;  // 0xA7C
+  // Provisional name: init 0x0043C270 lays the two columns of automatic-design
+  // buttons (ids 9..22) out from it
+  RECT auto_design_rect_;  // 0xA7C
   // RECOVERY_MEMBER: v2 DesignWin frame_rect_ tagRECT 0xA8C 0x004379A0
   RECT frame_rect_;  // 0xA8C
   // init assigns and iterates these six adjacent RECTs in component order;
@@ -272,29 +274,37 @@ class DesignWin : public GraphicWin, public SubInterface {
   // Each four-word group is passed by address as RECT in TutWin::tour7:
   // 0x71FDBC to iface_rect (0x4BB17D), and draw_stack consumes the same
   // rectangle as its clipped/tiled panel.
-  RECT field_B0C_rect_;  // 0xB0C
+  // Provisional name: init 0x0043C270 copies status_hit_rect(); draw_stack
+  // 0x0043... tiles and soft-updates it; the tutorial points at it
+  RECT stack_panel_rect_;  // 0xB0C
   // init copies four frame edges here, replaces bottom from B0C.top, then
   // insets them. draw_flash passes this rectangle to clip and soft_update.
   // Preview is a descriptive name, not an original debug-name claim.
   // RECOVERY_MEMBER: v2 DesignWin preview_panel_rect_ tagRECT 0xB1C 0x0043DD50
   RECT preview_panel_rect_;  // 0xB1C..0xB2B
   // Passed as RECT* to des_rect at 0x4BB0E1 (original address 0x71FDDC).
-  // RECOVERY_MEMBER: v2 DesignWin field_B2C_rect_ tagRECT 0xB2C 0x004BAF20
-  RECT field_B2C_rect_;  // 0xB2C
+  // RECOVERY_MEMBER: v2 DesignWin vehicle_rect_ tagRECT 0xB2C 0x004BAF20
+  // Provisional name: draw_vehicle 0x00436090 stores the drawn vehicle's
+  // rectangle; TutWin::tour7 points at it
+  RECT vehicle_rect_;  // 0xB2C
   // draw_vehicle stores the rendered stats bounds here (4366DD..4366EF);
   // tour7 passes this member directly to des_rect for DESTOURSTATS.
   // Descriptive name, not an original debug-name claim.
   // RECOVERY_MEMBER: v2 DesignWin stats_rect_ tagRECT 0xB3C 0x004BAF20
   RECT stats_rect_;  // 0xB3C..0xB4B
   // Passed as RECT* to do_des at 0x4BB343 (original address 0x71FDFC).
-  // RECOVERY_MEMBER: v2 DesignWin field_B4C_rect_ tagRECT 0xB4C 0x004BAF20
-  RECT field_B4C_rect_;  // 0xB4C
-  // RECOVERY_MEMBER: v2 DesignWin field_B5C_rect_ tagRECT 0xB5C 0x0043C270
-  RECT field_B5C_rect_;  // 0xB5C
-  // RECOVERY_MEMBER: v2 DesignWin field_B6C_rect_ tagRECT 0xB6C 0x0043C270
-  RECT field_B6C_rect_;  // 0xB6C
-  // RECOVERY_MEMBER: v2 DesignWin field_B7C_rect_ tagRECT 0xB7C 0x0043C270
-  RECT field_B7C_rect_;  // 0xB7C
+  // RECOVERY_MEMBER: v2 DesignWin retire_rect_ tagRECT 0xB4C 0x004BAF20
+  RECT retire_rect_;  // 0xB4C, provisional: init 0x0043C270 places button 0 (label RETIRE) here
+  // RECOVERY_MEMBER: v2 DesignWin apply_rect_ tagRECT 0xB5C 0x0043C270
+  RECT apply_rect_;  // 0xB5C, provisional: init 0x0043C270 places button 1 (label APPLY) here
+  // RECOVERY_MEMBER: v2 DesignWin proto_rect_ tagRECT 0xB6C 0x0043C270
+  // Provisional name: init 0x0043C270 places button 2 (label PROTO) right of
+  // apply_rect_
+  RECT proto_rect_;  // 0xB6C
+  // RECOVERY_MEMBER: v2 DesignWin retire_all_rect_ tagRECT 0xB7C 0x0043C270
+  // Provisional name: init 0x0043C270 places button 3 (label RETIRE ALL) left
+  // of retire_rect_
+  RECT retire_all_rect_;  // 0xB7C
   // init fills these five adjacent action rows and button setup consumes them
   // in the order grounded by the Done/Rename/Obsolete/Upgrade/Cancel labels.
   // RECOVERY_MEMBER: v4 DesignWin lower_panel_rows_ tagRECT[5] 0xB8C 0x50 0x0043C270
@@ -358,15 +368,25 @@ class DesignWin : public GraphicWin, public SubInterface {
   uint32_t field_CB8_;  // 0xCB8
   // The full rectangle at DesignWin+0xCBC is passed to iface_rect at
   // 0x4BB1CB (original address 0x71FF6C); draw_stack reads its right edge.
-  // RECOVERY_MEMBER: v2 DesignWin field_CBC_rect_ tagRECT 0xCBC 0x004BAF20
-  RECT field_CBC_rect_;  // 0xCBC
+  // RECOVERY_MEMBER: v2 DesignWin stack_button_rect_ tagRECT 0xCBC 0x004BAF20
+  // Provisional name: init 0x0043C270 copies stack_button_rect() for button
+  // 0x17
+  RECT stack_button_rect_;  // 0xCBC
   // init copies MainInterface's adjacent right panel rectangle here whole;
   // the lower action strip and flatButtons_[24] read it.
-  RECT field_CCC_rect_;  // 0xCCC
-  uint32_t field_CDC_;  // 0xCDC
-  uint32_t field_CE0_;  // 0xCE0
+  // Provisional name: init 0x0043C270 copies adjacent_panel_right_rect() for
+  // button 0x18
+  RECT adjacent_button_rect_;  // 0xCCC
+  // Provisional name: on_button_clicked 0x00438460 stores design_it() (0 on
+  // cancel) and closes when nonzero
+  uint32_t design_result_;  // 0xCDC
+  // Provisional name: on_iface_mouse_move 0x0043D350 stores the spot under the
+  // pointer (0x3F = none) and skips repeats
+  uint32_t hover_spot_;  // 0xCE0
   int prototype_stack_start_;  // 0xCE4
-  uint32_t field_CE8_;  // 0xCE8
+  // Provisional name: draw_vehicle 0x00436090 increments it and blinks on (it
+  // / 12) % 3; close clears it
+  uint32_t anim_tick_;  // 0xCE8
   FlatButton flatButtons_[25];  // 0xCEC
   Spot spot1_;  // 0x12758
   Spot spot2_;  // 0x12764

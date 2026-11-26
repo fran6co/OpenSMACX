@@ -137,7 +137,7 @@ void PickWin::close() {
 }
 
 // ORIGINAL: 0x0048A7C0 ?on_key_click@PickWin@@QAEHHH@Z 0x0048A7C0-0x0048A80D FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["The seed uses Win vtable slot 44 for on_button_clicked with 0x103 on Escape and 0x108 on Enter; Escape and other keys clear PickWin field +0x5DA4, while Enter returns before the clear.", "PickWin's class storage declares field_5DA4_ at the measured +0x5DA4 offset, and its inherited on_button_clicked is Win's slot-44 virtual."], "reason": "Home the compact key handler through PickWin's typed field and inherited Win behavior."}
+// RECOVERY_BINDING: v1 {"evidence": ["The seed uses Win vtable slot 44 for on_button_clicked with 0x103 on Escape and 0x108 on Enter; Escape and other keys clear PickWin field +0x5DA4, while Enter returns before the clear.", "PickWin's class storage declares random_pick_ at the measured +0x5DA4 offset, and its inherited on_button_clicked is Win's slot-44 virtual."], "reason": "Home the compact key handler through PickWin's typed field and inherited Win behavior."}
 // symbol    ?on_key_click@PickWin@@UAEHHH@Z
 int PickWin::on_key_click(int, int key) {
     if (key == 0x1B) {
@@ -146,7 +146,7 @@ int PickWin::on_key_click(int, int key) {
         on_button_clicked(0x108);
         return 1;
     }
-    field_5DA4_ = 0;
+    random_pick_ = 0;
     return 1;
 }
 
@@ -156,7 +156,7 @@ int PickWin::go_girl() {
     redraw();
     show(0);
     set_modal(0, nullptr, nullptr);
-    return field_5DA8_;
+    return picked_faction_;
 }
 
 
@@ -203,10 +203,10 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   Buffer source;
   int i;
 
-  field_5DAC_ = static_cast<uint32_t>(faction);
+  init_faction_ = static_cast<uint32_t>(faction);
   field_6238_ = callback;
-  field_5DA0_ = static_cast<uint32_t>(mode);
-  field_5DA4_ = 0;
+  pick_mode_ = static_cast<uint32_t>(mode);
+  random_pick_ = 0;
 
   if (text_open(AlphaxFileID, "FACTIONS")) return;
   for (i = 0; i < 7; ++i) {
@@ -219,20 +219,20 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
     strcpy(faction_files_[i], text_item());
   }
 
-  field_5DB0_ = 0;
+  custom_faction_count_ = 0;
   if (text_open(AlphaxFileID, "CUSTOMFACTIONS")) return;
   text_get();
   while (*text_item() != '\0') {
-    ++field_5DB0_;
+    ++custom_faction_count_;
     text_get();
   }
   if (text_open(AlphaxFileID, "CUSTOMFACTIONS")) return;
-  field_5DB0_ = range(field_5DB0_, 0, 10);
-  for (i = 0; i < field_5DB0_; ++i) {
+  custom_faction_count_ = range(custom_faction_count_, 0, 10);
+  for (i = 0; i < custom_faction_count_; ++i) {
     text_get();
     strcpy(faction_files_[14 + i], text_item());
   }
-  for (i = 0; i < field_5DB0_ + 14; ++i) {
+  for (i = 0; i < custom_faction_count_ + 14; ++i) {
     if (text_open(faction_files_[i], faction_files_[i])) return;
     text_get();
     text_item();
@@ -314,12 +314,12 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   PickWinCursor *c = &cursor_;
   c->width = (rect_width(&header_panel_rect_) - 6) / 3;
   c->height = 0x16;
-  set_rectangle_dimensions(&field_625C_rect_, c->x, c->y, 0x102, 0x5A);
-  set_rectangle_dimensions(&field_626C_rect_, field_625C_rect_.right + 2, cursor_.y, 0x102, 0x5A);
-  set_rectangle_dimensions(&field_627C_rect_, field_626C_rect_.right + 2, cursor_.y, 0x102, 0x5A);
+  set_rectangle_dimensions(&factions_button_rect_, c->x, c->y, 0x102, 0x5A);
+  set_rectangle_dimensions(&new_factions_button_rect_, factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
+  set_rectangle_dimensions(&custom_factions_button_rect_, new_factions_button_rect_.right + 2, cursor_.y, 0x102, 0x5A);
 
   cursor_.x = header_panel_rect_.left + 0x159;
-  set_rectangle_dimensions(&list_area_rect_, header_panel_rect_.left + 0x15B, field_625C_rect_.bottom + 3,
+  set_rectangle_dimensions(&list_area_rect_, header_panel_rect_.left + 0x15B, factions_button_rect_.bottom + 3,
                            rect_width(&header_panel_rect_) - 0x15E, 0x88);
   expand_rect(&list_area_rect_, -3, -3);
   offset_rect(&list_area_rect_, -0x12, 0);
@@ -340,17 +340,17 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   // The image homes the height in the cell-height variable's slot and adds
   // it into y's register (0x00488E3F, 0x00488E5F): `h` and `py` reused.
   h = cursor_.height;
-  set_rectangle_dimensions(&field_9220_rect_, cursor_.x, py, cursor_.width, h);
-  set_rectangle_dimensions(&field_9210_rect_, field_9220_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  set_rectangle_dimensions(&field_9260_rect_, field_9210_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
-  set_rectangle_dimensions(&field_9230_rect_, field_9260_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  set_rectangle_dimensions(&quote_rect_, cursor_.x, py, cursor_.width, h);
+  set_rectangle_dimensions(&change_name_rect_, quote_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  set_rectangle_dimensions(&ok_rect_, change_name_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
+  set_rectangle_dimensions(&cancel_rect_, ok_rect_.right + 2, cursor_.y, cursor_.width, cursor_.height);
 
   cursor_.width = 0xD8;
   cursor_.x = header_panel_rect_.left + 2;
   cursor_.y = list_area_rect_.top - 2;
-  set_rectangle_dimensions(&field_9240_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  set_rectangle_dimensions(&play_selected_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
   cursor_.y += 0x19;
-  set_rectangle_dimensions(&field_9250_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
+  set_rectangle_dimensions(&play_random_rect_, cursor_.x, cursor_.y, cursor_.width, cursor_.height);
 
   for (i = 0; i < 7; ++i) {
     RECT &button = picker_button_rects_[i];
@@ -362,19 +362,19 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x45B));
-  flatButton1_.init(0, 0x100, &field_625C_rect_, this, 0);
+  flatButton1_.init(0, 0x100, &factions_button_rect_, this, 0);
   flatButton1_.set_report_icons(&sprites1_[0], &sprites1_[1], &sprites1_[2]);
   flatButton1_.set_bubble_text(StringTemp);
   flatButton1_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x45C));
-  flatButton2_.init(0, 0x101, &field_626C_rect_, this, 0);
+  flatButton2_.init(0, 0x101, &new_factions_button_rect_, this, 0);
   flatButton2_.set_report_icons(&sprites2_[0], &sprites2_[1], &sprites2_[2]);
   flatButton2_.set_bubble_text(StringTemp);
   flatButton2_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x45D));
-  flatButton3_.init(0, 0x102, &field_627C_rect_, this, 0);
+  flatButton3_.init(0, 0x102, &custom_factions_button_rect_, this, 0);
   flatButton3_.set_report_icons(&sprites3_[0], &sprites3_[1], &sprites3_[2]);
   flatButton3_.set_bubble_text(StringTemp);
   flatButton3_.hide();
@@ -382,7 +382,7 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   listBox_.init(&list_area_rect_, 0);
   listBox_.field_2C_ = 0;
   listBox_.clear_selection_index();
-  listBox_.Dialog::field_B4_ = 0;
+  listBox_.Dialog::frame_width_ = 0;
   listBox_.Dialog::margin_ = 0;
   listBox_.Dialog::fixed_item_height_ = 0x13;
   listBox_.Dialog::cell_spacing_ = 3;
@@ -392,35 +392,35 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x45E));
-  flatButton4_.init(StringTemp, 0x106, &field_9210_rect_, this, 0);
+  flatButton4_.init(StringTemp, 0x106, &change_name_rect_, this, 0);
   flatButton4_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton4_.hide();
   StringTemp[0] = '\0';
-  strcat(StringTemp, StringTable.get(field_5DAC_ ? Labels.strings_ptr[0x45F]
+  strcat(StringTemp, StringTable.get(init_faction_ ? Labels.strings_ptr[0x45F]
                                              : Labels.strings_ptr[0x2AF]));
-  flatButton5_.init(StringTemp, 0x107, &field_9220_rect_, this, 0);
+  flatButton5_.init(StringTemp, 0x107, &quote_rect_, this, 0);
   flatButton5_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton5_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x66));
   CharUpperA(StringTemp);
-  flatButton6_.init(StringTemp, 0x103, &field_9230_rect_, this, 0);
+  flatButton6_.init(StringTemp, 0x103, &cancel_rect_, this, 0);
   flatButton6_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton6_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x65));
   CharUpperA(StringTemp);
-  flatButton9_.init(StringTemp, 0x108, &field_9260_rect_, this, 0);
+  flatButton9_.init(StringTemp, 0x108, &ok_rect_, this, 0);
   flatButton9_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton9_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x460));
-  flatButton8_.init(StringTemp, 0x105, &field_9250_rect_, this, 0);
+  flatButton8_.init(StringTemp, 0x105, &play_random_rect_, this, 0);
   flatButton8_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton8_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0x461));
-  flatButton7_.init(StringTemp, 0x104, &field_9240_rect_, this, 0);
+  flatButton7_.init(StringTemp, 0x104, &play_selected_rect_, this, 0);
   flatButton7_.set_font_redraw(MainInterfaceGlobal.primary_font());
   flatButton7_.hide();
 
@@ -482,13 +482,13 @@ void PickWin::on_button_clicked(int button) {
     listBox_.init(&list_area_rect_, 0);
     listBox_.field_2C_ = 0;
     listBox_.clear_selection_index();
-    listBox_.Dialog::field_B4_ = 0;
+    listBox_.Dialog::frame_width_ = 0;
     listBox_.Dialog::margin_ = 0;
     listBox_.Dialog::fixed_item_height_ = 0x13;
     listBox_.Dialog::cell_spacing_ = 3;
     PickWinListAccess::set_win_flags(this, 0x40);
     for (faction = 1; faction < 8; ++faction) {
-      if (field_5DA0_ != 2 ||
+      if (pick_mode_ != 2 ||
           is_alive(faction)) {
         StringTemp[0] = '\0';
         if (strcmp(Players[faction].filename, "JENN282") != 0) {
@@ -509,41 +509,41 @@ void PickWin::on_button_clicked(int button) {
       ListBox *box = &listBox_;
       box->ListBox::attach(this, box->Dialog::window_x_, box->Dialog::window_y_, 0x80020);
     }
-    listBox_.set_selected_id((field_5DA0_ & 2) ? ConsoleGlobal.faction_id_
+    listBox_.set_selected_id((pick_mode_ & 2) ? ConsoleGlobal.faction_id_
                                                : DefaultPrefs.faction_id);
     listBox_.set_selection_callback(field_6238_);
-    field_6238_((field_5DA0_ & 2) ? ConsoleGlobal.faction_id_
+    field_6238_((pick_mode_ & 2) ? ConsoleGlobal.faction_id_
                                   : DefaultPrefs.faction_id);
     redraw();
     break;
   }
 
   case 0x108:
-    field_5DA8_ = static_cast<uint32_t>(buttonGroup_.field_84_ == 0x105
-        ? static_cast<int>(field_5DB4_)
+    picked_faction_ = static_cast<uint32_t>(buttonGroup_.field_84_ == 0x105
+        ? static_cast<int>(group_selection_)
         : listBox_.Dialog::get_selected_id());
-    field_5DA4_ = buttonGroup_.field_84_ == 0x105 ? 0x105 : 0;
+    random_pick_ = buttonGroup_.field_84_ == 0x105 ? 0x105 : 0;
     release_modal();
     break;
 
   case 0x103:
-    field_5DA8_ = static_cast<uint32_t>(-1);
-    field_5DA4_ = 0;
+    picked_faction_ = static_cast<uint32_t>(-1);
+    random_pick_ = 0;
     release_modal();
     break;
 
   default:
     if (button <= 0) break;
     if (button < 8) {
-      field_5DA8_ = static_cast<uint32_t>(button);
-      field_5DA4_ = 0;
+      picked_faction_ = static_cast<uint32_t>(button);
+      random_pick_ = 0;
       release_modal();
       break;
     }
     if (button == 0x104 || button == 0x105) break;
     if (button < 0x3039) {
-      field_5DA8_ = static_cast<uint32_t>(listBox_.Dialog::get_selected_id());
-      field_5DA4_ = static_cast<uint32_t>(button);
+      picked_faction_ = static_cast<uint32_t>(listBox_.Dialog::get_selected_id());
+      random_pick_ = static_cast<uint32_t>(button);
       release_modal();
       break;
     }
@@ -553,14 +553,14 @@ void PickWin::on_button_clicked(int button) {
       client_to_screen(&x, &y);
       menu.init();
       int index;
-      for (index = 0; index < static_cast<int>(field_5DB0_) + 14; ++index) {
+      for (index = 0; index < static_cast<int>(custom_faction_count_) + 14; ++index) {
         menu.dialogs().item(faction_menu_items_[index], index);
       }
       StringTemp[0] = '\0';
       say_label(0x462);
       // WORKAROUND(inline): the image reads the row count as a named value
       // (eax, outside the round-robin cursor), as through an inline accessor.
-      const int rows = static_cast<int>(field_5DB0_);
+      const int rows = static_cast<int>(custom_faction_count_);
       menu.dialogs().item(StringTemp, rows + 14);
       const int chosen = menu.exec(x, y, 0);
       flatButtons10_[button - 0x3039].field_A74_ = 0;
@@ -568,7 +568,7 @@ void PickWin::on_button_clicked(int button) {
       if (chosen == -1) break;
 
       const int faction = button - 0x3038;
-      if (chosen == static_cast<int>(field_5DB0_) + 14) {
+      if (chosen == static_cast<int>(custom_faction_count_) + 14) {
         strcpy(Players[faction].filename, "JENN282");
         strcpy(Players[faction].search_key, "JENN282");
       } else {
@@ -579,13 +579,13 @@ void PickWin::on_button_clicked(int button) {
       listBox_.init(&list_area_rect_, 0);
       listBox_.field_2C_ = 0;
     listBox_.clear_selection_index();
-      listBox_.Dialog::field_B4_ = 0;
+      listBox_.Dialog::frame_width_ = 0;
       listBox_.Dialog::margin_ = 0;
       listBox_.Dialog::fixed_item_height_ = 0x13;
       listBox_.Dialog::cell_spacing_ = 3;
       PickWinListAccess::set_win_flags(this, 0x40);
       for (int row = 1; row < 8; ++row) {
-        if (field_5DA0_ != 2 ||
+        if (pick_mode_ != 2 ||
             is_alive(row)) {
           StringTemp[0] = '\0';
           if (strcmp(Players[row].filename, "JENN282") != 0) {
@@ -626,10 +626,10 @@ void PickWin::on_group_clicked(int a1, int, int mode) {
   }
 
   if (mode == 0x105) {
-    field_5DB4_ = listBox_.Dialog::get_selected_id();
+    group_selection_ = listBox_.Dialog::get_selected_id();
     listBox_.set_selected_pos(-1, 1);
   } else {
-    listBox_.set_selected_id(field_5DB4_);
+    listBox_.set_selected_id(group_selection_);
   }
   redraw();
 }
@@ -677,14 +677,14 @@ void PickWin::on_redraw() {
   Buffer::box_sprite(&group, &InterfaceBoxStyles[3]);
 
   int selected = listBox_.Dialog::get_selected_id();
-  int row_y = field_9240_rect_.top + 10;
+  int row_y = play_selected_rect_.top + 10;
   int line_y = row_y + 0x39;
-  int center_x = (field_9240_rect_.left + field_9240_rect_.right) / 2;
+  int center_x = (play_selected_rect_.left + play_selected_rect_.right) / 2;
   int list_x = list_area_rect_.left - 10;
-  int join_x = (list_x + field_9240_rect_.right) / 2;
+  int join_x = (list_x + play_selected_rect_.right) / 2;
 
   if (buttonGroup_.field_84_ == 0x105) {
-    Buffer::vline(center_x, field_9250_rect_.bottom - 2, line_y - 2, 0xE0);
+    Buffer::vline(center_x, play_random_rect_.bottom - 2, line_y - 2, 0xE0);
     Buffer::put_pixel(center_x + 1, line_y - 1, 0xE0);
     Buffer::hline(center_x + 2, join_x, line_y, 0xE0);
     Buffer::vline(join_x, row_y + 2, row_y + 0x70, 0xE0);
@@ -697,7 +697,7 @@ void PickWin::on_redraw() {
   } else if (selected > 0 && selected < 8) {
     --selected;
     int y = row_y + selected * 0x13;
-    Buffer::hline(field_9240_rect_.right, join_x - 2, row_y, 0xE0);
+    Buffer::hline(play_selected_rect_.right, join_x - 2, row_y, 0xE0);
     if (selected != 0) {
       Buffer::put_pixel(join_x - 1, row_y + 1, 0xE0);
       Buffer::put_pixel(join_x + 1, y - 1, 0xE0);

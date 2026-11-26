@@ -22,18 +22,26 @@ class QuayleWin : public GraphicWin {
   void on_button_clicked(int button_id) override;
   int on_key_click(int repeat, int key) override;
 
-  void set_chapter(int chapter) { field_2144_ = chapter; }
-  void set_page(int page) { field_2148_ = page; }
+  void set_chapter(int chapter) { chapter_ = chapter; }
+  void set_page(int page) { page_ = page; }
 
  private:
-  // RECOVERY_MEMBER: v1 QuayleWin field_A14_ 0xA14 0x004951A0
-  uint32_t field_A14_;
-  // RECOVERY_MEMBER: v1 QuayleWin field_A18_ 0xA18 0x004951A0
-  uint32_t field_A18_;
-  // RECOVERY_MEMBER: v1 QuayleWin field_A1C_ 0xA1C 0x004951A0
-  uint32_t field_A1C_;
-  // RECOVERY_MEMBER: v1 QuayleWin field_A20_ 0xA20 0x004951A0
-  uint32_t field_A20_;
+  // RECOVERY_MEMBER: v1 QuayleWin origin_x_ 0xA14 0x004951A0
+  // Provisional name: init 0x004951A0 stores 0 or 0x77 for window_rect_;
+  // on_redraw reuses it as the text x (MonuWin origin_x_)
+  uint32_t origin_x_;
+  // RECOVERY_MEMBER: v1 QuayleWin origin_y_ 0xA18 0x004951A0
+  // Provisional name: init 0x004951A0 stores 0 or 0x50 for window_rect_;
+  // on_redraw reuses it as the text y (MonuWin origin_y_)
+  uint32_t origin_y_;
+  // RECOVERY_MEMBER: v1 QuayleWin window_width_ 0xA1C 0x004951A0
+  // Provisional name: init 0x004951A0 stores 0x320 for window_rect_; on_redraw
+  // reuses it as the text width
+  uint32_t window_width_;
+  // RECOVERY_MEMBER: v1 QuayleWin window_height_ 0xA20 0x004951A0
+  // Provisional name: init 0x004951A0 stores 0x258 for window_rect_; on_redraw
+  // reuses it as the wrapped text height
+  uint32_t window_height_;
   // RECOVERY_MEMBER: v2 QuayleWin window_rect_ tagRECT 0xA24 0x004951A0
   RECT window_rect_;              // +0xA24: translated canvas clip
   // RECOVERY_MEMBER: v2 QuayleWin chapter_list_rect_ tagRECT 0xA34 0x004951A0
@@ -58,10 +66,10 @@ class QuayleWin : public GraphicWin {
   FlatButton chapter_button_;
   // RECOVERY_MEMBER: v2 QuayleWin pages_button_ FlatButton 0x15F8 0x00496810
   FlatButton pages_button_;
-  // RECOVERY_MEMBER: v1 QuayleWin field_2144_ 0x2144 0x00496540
-  int32_t field_2144_;
-  // RECOVERY_MEMBER: v1 QuayleWin field_2148_ 0x2148 0x00496670
-  int32_t field_2148_;
+  // RECOVERY_MEMBER: v1 QuayleWin chapter_ 0x2144 0x00496540
+  int32_t chapter_;  // provisional: set_chapter stores it
+  // RECOVERY_MEMBER: v1 QuayleWin page_ 0x2148 0x00496670
+  int32_t page_;  // provisional: set_page stores it
   // RECOVERY_MEMBER: v2 QuayleWin spot_ Spot 0x214C 0x00496810
   Spot spot_;
   // RECOVERY_MEMBER: v2 QuayleWin list_box_ ListBox 0x2158 0x00496810

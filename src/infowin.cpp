@@ -94,7 +94,7 @@ void InfoWin::setup_text() {
 
     // Native leaves `mode` uninitialized for states 5, 7 and values outside
     // [3,8]; a positive caption scale bypasses its use.
-    switch (field_B0_) {
+    switch (display_state_) {
     case 3:
     case 4:
         mode = -12;
@@ -697,9 +697,9 @@ void InfoWin::init() {
     pane_states_[1] = -1;
     redraw_phase_ = -1;
     field_B4_ = -1;
-    field_AC_ = 0;
-    field_94_ = 0;
-    field_A8_ = 0;
+    timer_suppressed_ = 0;
+    hold_toggle_ = 0;
+    timer_pending_ = 0;
     field_84_ = 1;
     active_pane_ = 1;
 
@@ -752,7 +752,7 @@ void __cdecl InfoWin::timer_daemon(int tick) {
 // ORIGINAL: 0x00459150 ?timer_proc@InfoWin@@QAEXH@Z 0x00459150-0x00459260 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00459150.cpp"], "reason": "Home InfoWin timer behavior with typed pane members and MainInterface flat-button slot"}
 void InfoWin::timer_proc(int a1) {
-    if (field_AC_ != 0) return;
+    if (timer_suppressed_ != 0) return;
     if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
     if (MainInterfaceGlobal.flat_button_[11].is_visible() != 0) return;
 
@@ -767,12 +767,12 @@ void InfoWin::timer_proc(int a1) {
         // A named flag: the image tests all three conditions before laying
         // out the hold arm as the fall-through.
         int hold = in_box(mouse_x, mouse_y, &bounds_) != 0 ||
-                   field_A8_ != 0 || field_94_ != 0;
+                   timer_pending_ != 0 || hold_toggle_ != 0;
         if (hold) {
             const int current_pane = active_pane_;
             visible_characters_[current_pane] =
                 text_lengths_[current_pane] + 0x28;
-            field_94_ = field_94_ == 0 ? 1 : 0;
+            hold_toggle_ = hold_toggle_ == 0 ? 1 : 0;
             draw_text(-1);
             return;
         }
@@ -791,7 +791,7 @@ void InfoWin::timer_change(int) {
     if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 0) return;
 
     const int old_pane = active_pane_;
-    field_94_ = 0;
+    hold_toggle_ = 0;
     if (WinScreenWidth == 800) {
         active_pane_ = 0;
     } else {
@@ -814,7 +814,7 @@ void InfoWin::timer_change(int) {
     MainInterfaceGlobal.reset_text_state();
     visible_characters_[0] = 0;
     visible_characters_[1] = 0;
-    field_A8_ = 0;
+    timer_pending_ = 0;
     UNK2();
 }
 
@@ -858,12 +858,12 @@ void InfoWin::draw_text(int pane) {
                 } else {
                     int color = row_color_[column][row];
                     if (color != 0) {
-                        if (field_94_ != 0) {
+                        if (hold_toggle_ != 0) {
                             MainInterfaceGlobal.set_text_color(row_reveal_color_[column][row], -1, 1, 1);
                         } else {
                             MainInterfaceGlobal.set_text_color(color, -1, 1, 1);
                         }
-                    } else if (field_94_ != 0) {
+                    } else if (hold_toggle_ != 0) {
                         MainInterfaceGlobal.set_text_color(TextColourTable[24], TextColourTable[25], 1, 1);
                         MainInterfaceGlobal.set_text_color2(TextColourTable[28], TextColourTable[29], 1, 1);
                     } else {
@@ -979,7 +979,7 @@ void InfoWin::on_redraw() {
 // ORIGINAL: 0x00458930 ?on_left_click@InfoWin@@QAEXHH@Z 0x00458930-0x004589C0 BYTE_EXACT
 void InfoWin::on_left_click(int, int) {
     TutWinBaseWindow.cancel_zoom_wait();
-    field_A8_ = 0;
+    timer_pending_ = 0;
     ConsoleStatusWin.reset();
 
     for (int pane = 0; pane < 2; ++pane) {
@@ -1071,10 +1071,10 @@ void InfoWin::set_state(int state, int a2) {
     while (!state_valid(pane_states_[pane])) {
         pane_states_[pane] = (pane_states_[pane] + 1) % 8;
     }
-    field_94_ = 0;
+    hold_toggle_ = 0;
     visible_characters_[0] = a2 != 0 ? 0 : text_lengths_[0] + 1;
     visible_characters_[1] = a2 != 0 ? 0 : text_lengths_[1] + 1;
-    field_A8_ = 0;
+    timer_pending_ = 0;
     UNK2();
 }
 
@@ -1126,8 +1126,8 @@ Return Value: n/a
 Status: Complete
 */
 void InfoWin::reset() {
-    if (field_A8_) {
-        field_A8_ = 0;
+    if (timer_pending_) {
+        timer_pending_ = 0;
         timer_proc(1);
     }
 }
@@ -1179,10 +1179,10 @@ void InfoWin::right_menu(int x, int y) {
                 while (!state_valid(pane_states_[pane])) {
                     pane_states_[pane] = (pane_states_[pane] + 1) % 8;
                 }
-                field_94_ = 0;
+                hold_toggle_ = 0;
                 visible_characters_[0] = text_lengths_[0] + 1;
                 visible_characters_[1] = text_lengths_[1] + 1;
-                field_A8_ = 0;
+                timer_pending_ = 0;
                 MainInterfaceGlobal.box_sprite(&pane_rects_[active_pane_],
                                                &InterfaceBoxStyles[18]);
                 // The original tests the pane-state array address, not contents.

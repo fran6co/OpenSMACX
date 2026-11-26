@@ -189,10 +189,17 @@ static_assert(sizeof(SessionStruct) == 0x60,
    as Flags by MultiDebug. */
 class NetPlayer {
  public:
-  uint32_t field_0_;  // 0x0
-  uint32_t field_4_;  // 0x4
-  uint32_t field_8_;  // 0x8
-  uint32_t field_C_;  // 0xC
+  // Provisional name: the player's network id; 0 = empty slot (MultiDebug::
+  // on_redraw 0x005C9920 skips it), compared with local_player_id_ and
+  // between slots in net_class.cpp
+  uint32_t player_id_;  // 0x0
+  // Provisional name: MultiDebug::on_redraw 0x005C9920 prints it as
+  // "Guaranteed count: "
+  uint32_t guaranteed_count_;  // 0x4
+  uint32_t sending_;  // 0x8, provisional: MultiDebug::on_redraw 0x005C9920 prints it as "Sending: "
+  // Provisional name: MultiDebug::on_redraw 0x005C9920 prints it as "Average
+  // reply time: "
+  uint32_t average_reply_time_;  // 0xC
   uint32_t stamp_10_;  // 0x10, timeGetTime() of the last packet from this
                        // player - the staleness clock check_polling reaps on
   // RECOVERY_MEMBER: v1 NetPlayer flags_14_ 0x14 0x005C9920

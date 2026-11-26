@@ -1978,7 +1978,7 @@ void DesignWin::draw_vehicle(int redraw) {
     Buffer::set_clip(&src);
     buffer_.copy(this, &src);           // neg/sbb/and: null-checked Buffer* of this
 
-    ++field_CE8_;
+    ++anim_tick_;
 
     if ((VehPrototypes[protoID_].icon_offset >= 0 && UNK2(protoID_))
         || (Weapon[protoWeaponType_].icon >= 0 && protoChassisType_ == 0)) {
@@ -2157,8 +2157,8 @@ void DesignWin::draw_vehicle(int redraw) {
     }
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &dest);
-    // 0x436cc6: field_B2C_rect_ = dest;  (second half)
-    field_B2C_rect_ = dest;                                  // 0x436cc6 struct copy
+    // 0x436cc6: vehicle_rect_ = dest;  (second half)
+    vehicle_rect_ = dest;                                  // 0x436cc6 struct copy
     int adv = font_line_advance(font2_);
     dest.top += adv;                                         // [ebp-0x10]
     dest.bottom += adv;                                      // [ebp-0x08]
@@ -2218,7 +2218,7 @@ void DesignWin::draw_vehicle(int redraw) {
         && UNK2(protoID_)) {
         Buffer::set_text_color(TextColourTable[110], TextColourTable[111], 1, 1);
         Buffer::set_text_color2(TextColourTable[110], TextColourTable[111], 1, 1);
-        if ((static_cast<int>(field_CE8_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
+        if ((static_cast<int>(anim_tick_) / 12) % 3) {        // signed: imul 0x2aaaaaab; sar 1
             StringTemp[0] = 0;
             strcat(StringTemp, label_get(0xe40 / 4));
             CharUpperA(StringTemp);
@@ -2703,7 +2703,7 @@ void DesignWin::on_button_clicked(int button_id) {
 
     case -2:
     case 8:
-        field_CDC_ = 0;
+        design_result_ = 0;
         release_modal();
         g_FX.fade(0x18);
         break;
@@ -2711,14 +2711,14 @@ void DesignWin::on_button_clicked(int button_id) {
     case -1:
     case 4:
         g_FX.fade(0x18);
-        field_CDC_ = design_it();
-        if (field_CDC_ != 0) {
+        design_result_ = design_it();
+        if (design_result_ != 0) {
             release_modal();
         }
         break;
 
     case 1:
-        field_CDC_ = design_it();
+        design_result_ = design_it();
         setup_veh(protoID_, 0);
         center_stack(protoID_, 0);
         redraw();
@@ -2728,7 +2728,7 @@ void DesignWin::on_button_clicked(int button_id) {
         if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0) {
             break;
         }
-        field_CDC_ = design_it();
+        design_result_ = design_it();
         setup_veh(protoID_, 0);
         center_stack(protoID_, 0);
         VehPrototypes[protoID_].flags ^= 4;
@@ -4358,10 +4358,10 @@ void DesignWin::close() {
     } while (count != 0);
 
     spot2_.shutdown();
-    // IMAGE ORDER: scene_rotation_ and field_CE8_ are written between the
+    // IMAGE ORDER: scene_rotation_ and anim_tick_ are written between the
     // clock receiver's computation and the call itself.
     scene_rotation_ = 0.0f;
-    field_CE8_ = 0;
+    anim_tick_ = 0;
     time_.close();
     buffer_.close();
     factionID_ = 0;
@@ -4373,7 +4373,7 @@ void DesignWin::close() {
     protoReactorType_ = 1;
     field_14210_ = 0;
     mineralCostFactor_ = 0;
-    field_CE0_ = static_cast<uint32_t>(-1);
+    hover_spot_ = static_cast<uint32_t>(-1);
     prototype_name_[0] = 0;
     font1_.close();
     font2_.close();
@@ -4415,10 +4415,10 @@ int DesignWin::init() {
     spot1_.init(0x40);
     prototype_stack_start_ = 0;
 
-    field_B0C_rect_ = MainInterfaceGlobal.status_hit_rect();
-    field_B0C_rect_.left = MainInterfaceGlobal.rect4_.left + 4;
+    stack_panel_rect_ = MainInterfaceGlobal.status_hit_rect();
+    stack_panel_rect_.left = MainInterfaceGlobal.rect4_.left + 4;
     preview_panel_rect_ = MainInterfaceGlobal.rect4_;
-    preview_panel_rect_.bottom = field_B0C_rect_.top;
+    preview_panel_rect_.bottom = stack_panel_rect_.top;
     expand_rect(&preview_panel_rect_, -3, -3);
     // 0x0043C4AF copies +0xDA0 (0x007AF5C0), the info panel frame, not
     // +0xDB0's lower frame.
@@ -4441,8 +4441,8 @@ int DesignWin::init() {
     caption_rect_ = edge;
     const int caption_bottom = caption_rect_.top + 21;
     caption_rect_.bottom = caption_bottom;
-    field_A7C_rect_ = edge;
-    field_A7C_rect_.top = caption_bottom + 3;
+    auto_design_rect_ = edge;
+    auto_design_rect_.top = caption_bottom + 3;
 
     spot2_.init(6);
     int i;
@@ -4486,13 +4486,13 @@ int DesignWin::init() {
 
     // Two columns of seven automatic-design buttons (ids 9..22).
     X_text_open(ScriptPopupFile, "DESIGNAUTO");
-    int column_x = field_A7C_rect_.left;
-    int y = field_A7C_rect_.top;
-    int grid_width = (rect_width(&field_A7C_rect_) + 3) / 2 - 3;
+    int column_x = auto_design_rect_.left;
+    int y = auto_design_rect_.top;
+    int grid_width = (rect_width(&auto_design_rect_) + 3) / 2 - 3;
     DesignGridButtonIndex = 0;
     int row;
     int column;
-    for (row = 0; row < 2; ++row, y = field_A7C_rect_.top) {
+    for (row = 0; row < 2; ++row, y = auto_design_rect_.top) {
         for (column = 0; column < 7; ++column) {
             text_get();
             CharUpperA(TextBufferGetPtr);
@@ -4510,8 +4510,8 @@ int DesignWin::init() {
 
     RECT stack = MainInterfaceGlobal.stack_button_rect();
     offset_rect(&stack, MainInterfaceGlobal.rect4_.left - stack.left + 8, 0);
-    field_CBC_rect_ = stack;
-    field_CCC_rect_ =
+    stack_button_rect_ = stack;
+    adjacent_button_rect_ =
         MainInterfaceGlobal.adjacent_panel_right_rect();
 
     // Five lower action rows.
@@ -4533,43 +4533,43 @@ int DesignWin::init() {
         lower_panel_rows_[row] = r;
         offset_rect(&r, r.right - r.left + 3, 0);
     }
-    field_B5C_rect_ = lower_panel_rows_[lower_panel_done];
+    apply_rect_ = lower_panel_rows_[lower_panel_done];
     // Mac twin: the delta is written in each call (`subfic -6`), not named;
     // VC6 CSEs it into a homed temporary held in eax.
-    offset_rect(&field_B5C_rect_, 0, -6 - (r.bottom - r.top));
-    field_B6C_rect_ = field_B5C_rect_;
-    offset_rect(&field_B6C_rect_, r.right - r.left + 3, 0);
-    field_B4C_rect_ = lower_panel_rows_[lower_panel_cancel];
-    offset_rect(&field_B4C_rect_, 0, -6 - (r.bottom - r.top));
-    field_B7C_rect_ = field_B4C_rect_;
-    offset_rect(&field_B7C_rect_, r.left - r.right - 3, 0);
+    offset_rect(&apply_rect_, 0, -6 - (r.bottom - r.top));
+    proto_rect_ = apply_rect_;
+    offset_rect(&proto_rect_, r.right - r.left + 3, 0);
+    retire_rect_ = lower_panel_rows_[lower_panel_cancel];
+    offset_rect(&retire_rect_, 0, -6 - (r.bottom - r.top));
+    retire_all_rect_ = retire_rect_;
+    offset_rect(&retire_all_rect_, r.left - r.right - 3, 0);
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xE58 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[1].init(StringTemp, 1, &field_B5C_rect_, static_cast<Win *>(this), 0);
+    flatButtons_[1].init(StringTemp, 1, &apply_rect_, static_cast<Win *>(this), 0);
     flatButtons_[1].set_bubble_text(StringTable.get(Labels.strings_ptr[0xE7C / 4]));
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x1024 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[2].init(StringTemp, 2, field_B6C_rect_.left, field_B6C_rect_.top,
-        field_B6C_rect_.right - field_B6C_rect_.left,
-        field_B6C_rect_.bottom - field_B6C_rect_.top, static_cast<Win *>(this), 0);
+    flatButtons_[2].init(StringTemp, 2, proto_rect_.left, proto_rect_.top,
+        proto_rect_.right - proto_rect_.left,
+        proto_rect_.bottom - proto_rect_.top, static_cast<Win *>(this), 0);
     flatButtons_[2].set_bubble_text(StringTable.get(Labels.strings_ptr[0x1028 / 4]));
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xE74 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[0].init(StringTemp, 0, &field_B4C_rect_, static_cast<Win *>(this), 0);
+    flatButtons_[0].init(StringTemp, 0, &retire_rect_, static_cast<Win *>(this), 0);
     flatButtons_[0].set_bubble_text(StringTable.get(Labels.strings_ptr[0xE78 / 4]));
 
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x1034 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[3].init(StringTemp, 3, field_B7C_rect_.left, field_B7C_rect_.top,
-        field_B7C_rect_.right - field_B7C_rect_.left,
-        field_B7C_rect_.bottom - field_B7C_rect_.top, static_cast<Win *>(this), 0);
+    flatButtons_[3].init(StringTemp, 3, retire_all_rect_.left, retire_all_rect_.top,
+        retire_all_rect_.right - retire_all_rect_.left,
+        retire_all_rect_.bottom - retire_all_rect_.top, static_cast<Win *>(this), 0);
     flatButtons_[3].set_bubble_text(StringTable.get(Labels.strings_ptr[0x1038 / 4]));
 
     StringTemp[0] = 0;
@@ -4644,13 +4644,13 @@ int DesignWin::init() {
         static_cast<Win *>(this), 0);
     flatButtons_[5].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC54 / 4]));
 
-    flatButtons_[23].init(DesignButtonName23, 0x17, field_CBC_rect_.left,
-        field_CBC_rect_.top, field_CBC_rect_.right - field_CBC_rect_.left,
-        field_CBC_rect_.bottom - field_CBC_rect_.top,
+    flatButtons_[23].init(DesignButtonName23, 0x17, stack_button_rect_.left,
+        stack_button_rect_.top, stack_button_rect_.right - stack_button_rect_.left,
+        stack_button_rect_.bottom - stack_button_rect_.top,
         static_cast<Win *>(&MainInterfaceGlobal), 0);
-    flatButtons_[24].init(DesignButtonName24, 0x18, field_CCC_rect_.left,
-        field_CCC_rect_.top, field_CCC_rect_.right - field_CCC_rect_.left,
-        field_CCC_rect_.bottom - field_CCC_rect_.top,
+    flatButtons_[24].init(DesignButtonName24, 0x18, adjacent_button_rect_.left,
+        adjacent_button_rect_.top, adjacent_button_rect_.right - adjacent_button_rect_.left,
+        adjacent_button_rect_.bottom - adjacent_button_rect_.top,
         static_cast<Win *>(&MainInterfaceGlobal), 0);
 
     for (i = 0; i < 25; ++i) {
@@ -4884,21 +4884,21 @@ void DesignWin::on_iface_mouse_move(int a1, int a2) {
     int selected_spot;
     if (result != -1) {
         selected_spot = position;
-        if (field_CE0_ == selected_spot) {
+        if (hover_spot_ == selected_spot) {
             return;
         }
     } else {
         selected_spot = 0x3F;
-        if (field_CE0_ == selected_spot) {
+        if (hover_spot_ == selected_spot) {
             return;
         }
     }
-    field_CE0_ = selected_spot;
+    hover_spot_ = selected_spot;
     draw_flash();
 }
 
 // ORIGINAL: 0x0043D3C0 ?on_iface_mouse_leave@DesignWin@@QAEXHH@Z 0x0043D3C0-0x0043D3F1 FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043d3c0.cpp", "DesignWin field_CE0_, draw_flash and Win::clear_bubble_text in src/", "Existing secondary-interface override symbol mapping"], "reason": "Replace the original-address forwarder with a typed interface leave handler while retaining the historical exact seed for restoration."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0043d3c0.cpp", "DesignWin hover_spot_, draw_flash and Win::clear_bubble_text in src/", "Existing secondary-interface override symbol mapping"], "reason": "Replace the original-address forwarder with a typed interface leave handler while retaining the historical exact seed for restoration."}
 // symbol    ?on_iface_mouse_leave@DesignWin@@UAEXHH@Z
 // size      49 bytes
 // prototype void (__thiscall ?on_iface_mouse_leave@DesignWin@@QAEXHH@Z)(DesignWin* this, int, int)
@@ -4909,8 +4909,8 @@ void DesignWin::on_iface_mouse_move(int a1, int a2) {
 void DesignWin::on_iface_mouse_leave(int a1, int a2) {
     Win::clear_bubble_text();
     Win::clear_bubble_text();
-    if (field_CE0_ != 0x3F) {
-        field_CE0_ = 0x3F;
+    if (hover_spot_ != 0x3F) {
+        hover_spot_ = 0x3F;
         draw_flash();
     }
 }
@@ -5086,7 +5086,7 @@ void DesignWin::center_stack(int proto_id, int redraw) {
 // for each of the two preview reads.
 void DesignWin::draw_stack() {
     Font font;
-    RECT rc = field_B0C_rect_;
+    RECT rc = stack_panel_rect_;
     MainInterfaceGlobal.Buffer::restore_clip();
     MainInterfaceGlobal.Buffer::tile(InterfaceBoxStyles[9].mask_, rc.left, rc.top,
                                      rc.left, rc.top,
@@ -5097,9 +5097,9 @@ void DesignWin::draw_stack() {
     // the neighbouring rectangle at +0xCCC (`mov eax,[ebx+0xccc]` at
     // 0x0043D5BC), not back to the frame's own right edge.
     rc.bottom -= 3;
-    rc.right = field_CCC_rect_.left - 3;
+    rc.right = adjacent_button_rect_.left - 3;
     rc.top += 3;
-    rc.left = field_CBC_rect_.right + 3;
+    rc.left = stack_button_rect_.right + 3;
     const int spacer = (rc.right - rc.left + 2) / 10 - 2;
     int x_base = rc.left;
     const int y_base = rc.top;
@@ -5148,7 +5148,7 @@ void DesignWin::draw_stack() {
         if (proto_id == protoID_) {
             selector = 2;
         } else {
-            selector = proto_id == static_cast<int>(field_CE0_);
+            selector = proto_id == static_cast<int>(hover_spot_);
         }
         MainInterfaceGlobal.Buffer::box_sprite(&rc, &InterfaceBoxStyles[selector]);
         spot1_.add(proto_id, 0, rc.left, rc.top, rc.right - rc.left,
@@ -5262,7 +5262,7 @@ void DesignWin::draw_stack() {
         }
     }
 
-    MainInterfaceGlobal.soft_update(&field_B0C_rect_);
+    MainInterfaceGlobal.soft_update(&stack_panel_rect_);
     MainInterfaceGlobal.Buffer::restore_clip();
 }
 
@@ -5286,7 +5286,7 @@ void DesignWin::draw_flash() {
     UNK3();
 
     // The scratch row stands for the selected prototype while it is unchanged.
-    int shown = static_cast<int>(field_CE0_);
+    int shown = static_cast<int>(hover_spot_);
     if (shown == 0x3F && UNK2(protoID_)) {
         shown = protoID_;
     }
@@ -5706,7 +5706,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
         show(0);
         time_.start(DesignWin::timer_function, 0, 0x28, 5);
     }
-    field_CDC_ = 0;
+    design_result_ = 0;
     DesignWindowSelf = this;
 
     if (DesignTutorState == 3) {
@@ -5735,7 +5735,7 @@ int DesignWin::exec(int faction_id, int prototype_id) {
         }
     }
 
-    return static_cast<int>(field_CDC_);
+    return static_cast<int>(design_result_);
 }
 
 // Original interface table 0x0066B0F4 slot 1 targets this shared complete body.

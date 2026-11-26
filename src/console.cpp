@@ -997,7 +997,7 @@ Console::Console()
     cursor_active_ = 0;
     field_23BE4_ = 0;
     field_23BE8_ = 0;
-    field_23BF0_ = 0;
+    vehicle_order_ui_state_ = 0;
     field_23BF4_ = 0;
     survey_mode_ = 0;
     blink2_counter_ = 0;
@@ -2145,7 +2145,7 @@ void Console::set_move(int force_update) {
         if (ConsoleControlTurnActive != 0) {
             return;
         }
-        if (NetDaemonNet.field_1BB4_ != 0) {
+        if (NetDaemonNet.automated_lock_active_ != 0) {
             return;
         }
         if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
@@ -3028,7 +3028,7 @@ int Console::veh_turn() { // 0x00513B90
             }
         }
 
-        if (field_23BE4_ == 0 && field_23BF0_ != 2) {
+        if (field_23BE4_ == 0 && vehicle_order_ui_state_ != 2) {
             goto finish_turn;
         }
         if (field_23BE8_ == 0 || ExitTurnLoop != 0 ||
@@ -3038,9 +3038,9 @@ int Console::veh_turn() { // 0x00513B90
         }
 
         flag10 = 1;
-        if (field_23BF0_ == 2) {
+        if (vehicle_order_ui_state_ == 2) {
             field_23BE4_ = Vehs[selected_vehicle_].order == 0x18;
-            field_23BF0_ = 0;
+            vehicle_order_ui_state_ = 0;
         }
 
         // Native reads 0x0093E8E0 here: NetDaemon + 0x1B50, the already
@@ -3286,7 +3286,7 @@ void Console::human_turn() {
         if (ConsoleGlobal.cursor_active_ != 0) {
             if (selected_vehicle_ < 0 ||
                 GameDataStateStorage.fields_.vehicle_current_count_ != previous_vehicle_count ||
-                (field_23BEC_ ? !veh_selectable(selected_vehicle_) : !veh_ready(selected_vehicle_))) {
+                (garrison_selection_marked_ ? !veh_selectable(selected_vehicle_) : !veh_ready(selected_vehicle_))) {
                 ready();
             } else if (field_23BF4_ == 0) {
                 // The helper can run callbacks; native reloads the selection
@@ -3296,7 +3296,7 @@ void Console::human_turn() {
                 sub_510c90(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
                 // cursor_next may dispatch callbacks that change the live
                 // selection; native reloads selected_vehicle_ afterward.
-                if (field_23BF0_ == 0 || Vehs[selected_vehicle_].order != 0x18) {
+                if (vehicle_order_ui_state_ == 0 || Vehs[selected_vehicle_].order != 0x18) {
                     focus(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y,
                           Vehs[selected_vehicle_].faction_id);
                     ConsoleInfoWin.change(0);
@@ -3307,14 +3307,14 @@ void Console::human_turn() {
             }
         } else if (selected_vehicle_ < 0 ||
                    GameDataStateStorage.fields_.vehicle_current_count_ != previous_vehicle_count ||
-                   (field_23BEC_ ? !veh_selectable(selected_vehicle_) : !veh_ready(selected_vehicle_))) {
+                   (garrison_selection_marked_ ? !veh_selectable(selected_vehicle_) : !veh_ready(selected_vehicle_))) {
             ready();
         }
 
         previous_vehicle_count = GameDataStateStorage.fields_.vehicle_current_count_;
         field_23BF4_ = 0;
-        field_23BF0_ = 0;
-        field_23BEC_ = 0;
+        vehicle_order_ui_state_ = 0;
+        garrison_selection_marked_ = 0;
 
         if (selected_vehicle_ < 0) {
             GameDataStateStorage.fields_.game_state_ |= 2u;
@@ -4658,7 +4658,7 @@ void Console::cursor_key(int, int character, int) {
         }
     }
     case 'a':
-        if (!NetDaemonNet.field_1BB4_) {
+        if (!NetDaemonNet.automated_lock_active_) {
             const int i = ConsoleGlobal.cursor_history_index_;
             activate(ConsoleGlobal.cursor_history_x_[i],
                      ConsoleGlobal.cursor_history_y_[i], 1);
@@ -4669,7 +4669,7 @@ void Console::cursor_key(int, int character, int) {
         base_me();
         break;
     case 'g':
-        if (!ConsoleControlTurnActive && !NetDaemonNet.field_1BB4_) {
+        if (!ConsoleControlTurnActive && !NetDaemonNet.automated_lock_active_) {
             const int i = ConsoleGlobal.cursor_history_index_;
             const int base = base_at(ConsoleGlobal.cursor_history_x_[i],
                                      ConsoleGlobal.cursor_history_y_[i]);
@@ -5055,7 +5055,7 @@ void Console::show_version() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005171d0.cpp", "image:terranx_original.exe:0x005171D0", "Pinned key selector tables5177E4/517844 and accelerator targets517898; native selection reloads between dispatch stages preserve callback effects."], "reason": "Recover the original in its genuine UI owner using typed members, real globals and declared operations. Retain seed spans and evidence; no current matching or runtime claim."}
 // TRIED: MISMATCH #3 push-vs-mov in the prologue; hoisting the two guard reads into locals before the branch did not change register allocation order. Full switch/goto structure otherwise matches.
 void Console::veh_key(int key, int character, int command) {
-    const int lock_flags = NetDaemonNet.field_1BB4_;
+    const int lock_flags = NetDaemonNet.automated_lock_active_;
     if (IsMultiplayerNet != 0 && character != 'a') {
         if (ConsoleControlTurnActive != 0) return;
         if (lock_flags != 0) return;
@@ -5333,7 +5333,7 @@ int Console::on_key_click(int a1, int a2) {
 
     if (IsMultiplayerNet != 0 &&
         (ConsoleControlTurnActive != 0 ||
-         NetDaemonNet.field_1BB4_ != 0 ||
+         NetDaemonNet.automated_lock_active_ != 0 ||
          NetDaemonNet.primary_state_.leading_words_[2] != 0)) {
         net_lock = 1;
         if (ConsoleControlTurnActive != 0) {
@@ -6629,7 +6629,7 @@ void Console::menu_proc(int command) {
 
     if (IsMultiplayerNet != 0) {
         if (ConsoleControlTurnActive != 0 ||
-            NetDaemonNet.field_1BB4_ != 0 ||
+            NetDaemonNet.automated_lock_active_ != 0 ||
             NetDaemonNet.primary_state_.leading_words_[2] != 0) {
             const int command_group = (command >> 8) & 0xFF;
             if (command_group != 0 && command_group != 7 &&
@@ -7010,7 +7010,7 @@ void Console::close() {
     cursor_active_ = 0;
     field_23BE4_ = 0;
     field_23BE8_ = 0;
-    field_23BF0_ = 0;
+    vehicle_order_ui_state_ = 0;
     field_23BF4_ = 0;
     survey_mode_ = 0;
     blink2_counter_ = 0;
@@ -7048,7 +7048,7 @@ void Console::init(int) {
     close();
 
     focus_vehicle_ = -1;
-    field_23BEC_ = 0;
+    garrison_selection_marked_ = 0;
 
     if ((~StatusFlags & 1u) != 0) {
         iface_width_ = WinScreenWidth;

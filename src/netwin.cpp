@@ -447,7 +447,7 @@ void NetWin::on_button_clicked(int clicked_id) {
     NetWinLobbyRow row;
     row.reset();
     if (clicked_id == -2) {
-        field_7614_ = -1;
+        exec_result_ = -1;
         return;
     }
     if (clicked_id != 10) {
@@ -1023,7 +1023,7 @@ void NetWin::pick_diff(int slot) {
 void NetWin::pick_map() {
     PopMenu menu;
     Buffer faction_art;
-    const uint32_t initial_mode = field_7728_;
+    const uint32_t initial_mode = pending_map_mode_;
     // Native 47D38F: set only after a saved game loads (47D796); gates the
     // closing 0x2F0E packet.
     int loaded_game = 0;
@@ -1050,7 +1050,7 @@ void NetWin::pick_map() {
                 static_cast<unsigned int>(record_count) * 399u + 0x194u;
             memcpy(faction_records_, faction_records_copy_, record_bytes);
 
-            field_7728_ = 0;
+            pending_map_mode_ = 0;
             NetWinSessionOptions.fields_.difficulty_ =
                 static_cast<uint8_t>(DefaultPrefs.difficulty);
             NetWinSessionOptions.fields_.rule_bits_a_ = AlphaIniPrefs.rules;
@@ -1081,7 +1081,7 @@ void NetWin::pick_map() {
             }
 
             GameDataLoadRequest = 0;
-            if (field_7728_ != 0) {
+            if (pending_map_mode_ != 0) {
                 // Native 47D7AD..47D7D0 copies all eight owners, slot 0 too,
                 // re-reading faction_records_ per row.
                 for (int faction = 0; faction < 8; ++faction) {
@@ -1118,7 +1118,7 @@ void NetWin::pick_map() {
                 NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
         }
 
-        if (field_7728_ != 0 && field_7728_ != 1) {
+        if (pending_map_mode_ != 0 && pending_map_mode_ != 1) {
             // Mac build (2000-05-03): each store re-reads faction_records_, and
             // a live slot is marked active before its owner is copied.
             faction_records_->record_count_ = 8;
@@ -1215,7 +1215,7 @@ void NetWin::pick_map() {
         }
     }
 
-    NetWinSessionData.fields_.mode_ = static_cast<uint32_t>(field_7728_);
+    NetWinSessionData.fields_.mode_ = static_cast<uint32_t>(pending_map_mode_);
     send_session2_packet(NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id()), 0);
 
     NetWinLobbyLeavePacket leave_packet;
@@ -2991,7 +2991,7 @@ int NetWin::exec() {
 
     NetDaemonNet.primary_state_.session_phase_ = 1;
     NetWinExecAdjacentState = 0;
-    field_7614_ = 0;
+    exec_result_ = 0;
     spot_.init(0x55);
 
     if (text_open(AlphaxFileID, "WORLDSIZE") == 0) {
@@ -3104,8 +3104,8 @@ int NetWin::exec() {
     // member store, not the add_window_flags setter. B14 goes through its
     // setter like B1C/B20/B24 (store scheduled before show's vtable load).
     editBox_.iFlags_ |= 0x01000100;
-    editBox_.set_field_B1C(9);
-    editBox_.field_B30_ = 0;
+    editBox_.set_fill_color(9);
+    editBox_.frame_width_ = 0;
     editBox_.Buffer::set_text_color(0xE1, -1, 1, 1);
     editBox_.set_field_B20(0x41);
     editBox_.set_field_B24(0xE1);
@@ -3154,8 +3154,8 @@ int NetWin::exec() {
     hide();
     NetDaemonNet.close_game();
 
-    // 482CBD..482CC3 tests it signed (jle): field_7614_ is an int.
-    if (field_7614_ > 0) {
+    // 482CBD..482CC3 tests it signed (jle): exec_result_ is an int.
+    if (exec_result_ > 0) {
         on_redraw();
         on_update();
         prepare_game();
@@ -3181,7 +3181,7 @@ int NetWin::exec() {
     if (ExitTurnLoop != 0) {
         return 0;
     }
-    return field_7614_;
+    return exec_result_;
 }
 #pragma inline_depth()
 
@@ -3330,18 +3330,18 @@ int NetWin::modal_callback() {
         }
         on_redraw();
     }
-    if (field_7614_ == 0) {
-        field_7618_ = 1;
+    if (exec_result_ == 0) {
+        all_ready_ = 1;
         for (int index = 1; index <= NetDaemonNet.player_count_; index++) {
             if (NetWinLobbyRows.rows_[index].ready_or_occupied_ == 0) {
-                field_7618_ = 0;
+                all_ready_ = 0;
             }
         }
-        if (field_7618_ != 0) {
-            field_7614_ = 1;
+        if (all_ready_ != 0) {
+            exec_result_ = 1;
         }
     }
-    if (field_7614_ != 0 || ExitTurnLoop != 0) {
+    if (exec_result_ != 0 || ExitTurnLoop != 0) {
         return 0;
     }
     return 1;
@@ -3374,18 +3374,18 @@ int __cdecl NetWin::modal_callback_daemon() {
         GraphicWin &dialog = NetWinDialog;
         dialog.on_redraw();
     }
-    if (NetWinDialog.field_7614_ == 0) {
-        NetWinDialog.field_7618_ = 1;
+    if (NetWinDialog.exec_result_ == 0) {
+        NetWinDialog.all_ready_ = 1;
         for (int index = 1; index <= NetDaemonNet.player_count_; index++) {
             if (NetWinLobbyRows.rows_[index].ready_or_occupied_ == 0) {
-                NetWinDialog.field_7618_ = 0;
+                NetWinDialog.all_ready_ = 0;
             }
         }
-        if (NetWinDialog.field_7618_ != 0) {
-            NetWinDialog.field_7614_ = 1;
+        if (NetWinDialog.all_ready_ != 0) {
+            NetWinDialog.exec_result_ = 1;
         }
     }
-    if (NetWinDialog.field_7614_ != 0 || ExitTurnLoop != 0) {
+    if (NetWinDialog.exec_result_ != 0 || ExitTurnLoop != 0) {
         return 0;
     }
     return 1;

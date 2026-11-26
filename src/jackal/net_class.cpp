@@ -364,7 +364,7 @@ void Net::broadcast_player_table() {
         static_cast<NetPeerPlayerTable *>(mem_get(size));
     packet->count_ = static_cast<unsigned char>(count);
     for (int index = 0; index < count; index++) {
-        packet->records_[index].id_ = players_[index].field_0_;
+        packet->records_[index].id_ = players_[index].player_id_;
         packet->records_[index].name_[0] = 0;
         players_[index].name_and_tail_[0x1F] = 0;
         strcat(packet->records_[index].name_, players_[index].name_and_tail_);
@@ -410,9 +410,9 @@ int Net::init(_GUID *guid, int option_a, int option_b) {
     // Store order per 0x58-byte record: +0/+4/+8, byte +0x14 (flags), then
     // +0x10 (stamp). field_C_ and the name bytes are untouched.
     for (int i = 0; i < 16; i++) {
-        players_[i].field_0_ = 0;
-        players_[i].field_4_ = 0;
-        players_[i].field_8_ = 0;
+        players_[i].player_id_ = 0;
+        players_[i].guaranteed_count_ = 0;
+        players_[i].sending_ = 0;
         players_[i].flags_14_ = 0;
         players_[i].stamp_10_ = 0;
     }
@@ -901,9 +901,9 @@ void Net::close() {
     field_6FC_ = 0xC8;
     voice_flags_D8_ = 0;
     for (int player = 0; player != 16; ++player) {
-        players_[player].field_0_ = 0;
-        players_[player].field_4_ = 0;
-        players_[player].field_8_ = 0;
+        players_[player].player_id_ = 0;
+        players_[player].guaranteed_count_ = 0;
+        players_[player].sending_ = 0;
         players_[player].flags_14_ = 0;
     }
     jackal_voice_rx_.remove_all();
@@ -1055,7 +1055,7 @@ int Net::join_service(ServiceStruct *service) {
         NetPlayer *player = players_;
         int count = 16;
         do {
-            player->field_C_ = NetServiceCaps.dwLatency;
+            player->average_reply_time_ = NetServiceCaps.dwLatency;
             ++player;
             --count;
         } while (count != 0);
@@ -1064,7 +1064,7 @@ int Net::join_service(ServiceStruct *service) {
         NetPlayer *player = players_;
         int count = 16;
         do {
-            player->field_C_ = 100;
+            player->average_reply_time_ = 100;
             ++player;
             --count;
         } while (count != 0);
@@ -1178,9 +1178,9 @@ Net::Net() {
     field_6E4_ = 0;
     field_6FC_ = 0xC8;
     for (int player = 0; player != 16; ++player) {
-        players_[player].field_0_ = 0;
-        players_[player].field_4_ = 0;
-        players_[player].field_8_ = 0;
+        players_[player].player_id_ = 0;
+        players_[player].guaranteed_count_ = 0;
+        players_[player].sending_ = 0;
         players_[player].flags_14_ = 0;
         players_[player].stamp_10_ = 0;
     }
@@ -1712,8 +1712,8 @@ static int __stdcall net_group_player_callback(unsigned long player_id,
                                                void *) {
     if (!NetPlayerTable) return 0;
     for (int index = 0; index < 16; ++index) {
-        if (NetPlayerTable[index].field_0_ == player_id) {
-            if (NetPlayerTable[index].flags_14_ & 2) NetPlayerTable[index].field_8_ = 1;
+        if (NetPlayerTable[index].player_id_ == player_id) {
+            if (NetPlayerTable[index].flags_14_ & 2) NetPlayerTable[index].sending_ = 1;
             break;
         }
     }
@@ -1738,7 +1738,7 @@ void __cdecl nullsub_261() {
 void __cdecl nullsub_262() {
 }
 
-// Group callback evidence: NetPlayer.field_8_ is the acknowledgement flag
+// Group callback evidence: NetPlayer.sending_ is the acknowledgement flag
 // at +8; field_C_ is the per-peer retry tick at +0xC. Existing exact 0x58
 // stride/16-slot extent is independently established by Net and player APIs.
 // ORIGINAL: 0x0062EEA0 ?send_group@Net@@QAEHPAXHJH@Z 0x0062EEA0-0x0062F38C BYTE_EXACT
@@ -1792,7 +1792,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
         // callback context, published exactly as native.
         header->type_flags_ = 4;
         for (index = 0; index < 16; ++index) {
-            players_[index].field_8_ = 0;
+            players_[index].sending_ = 0;
         }
         NetPlayerTable = players_;
         if (NetDirectPlay == 0) {
@@ -1806,7 +1806,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
         // The image scans NetPlayer +8 (the flag the group callback sets),
         // starting from the players_+0x15C pointer kept from the clear loop.
         for (index = 0; index < 16; ++index) {
-            if (players_[index].field_8_ != 0) goto found;
+            if (players_[index].sending_ != 0) goto found;
         }
         goto done;
     found:
@@ -1814,7 +1814,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
         // Original 0x62F06E..0x62F080 initializes only the selected row,
         // although the retry loop later reads every pending/retry slot.
         pending[index] = 1;
-        retry_delay[index] = players_[index].field_C_;
+        retry_delay[index] = players_[index].average_reply_time_;
         if (retry_delay[index] < wait_timeout) {
             wait_timeout = retry_delay[index];
         }
@@ -1843,11 +1843,11 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
                 int still_pending = 0;
                 for (index = 0; index < 16; ++index) {
                     if (pending[index] == 0) continue;
-                    if (players_[index].field_0_ == 0) {
+                    if (players_[index].player_id_ == 0) {
                         pending[index] = 0;
-                    } else if (players_[index].field_8_ == 0) {
-                        players_[index].field_C_ = (timeGetTime() +
-                            players_[index].field_C_ - sent_at[index] + 0x14) >> 1;
+                    } else if (players_[index].sending_ == 0) {
+                        players_[index].average_reply_time_ = (timeGetTime() +
+                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
                         pending[index] = 0;
                     } else {
                         if (now - sent_at[index] > retry_delay[index]) {
@@ -1858,7 +1858,7 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
                             }
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].field_0_, 0, packet,
+                                    players_[index].player_id_, 0, packet,
                                     static_cast<DWORD>(allocation_size)) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
@@ -1876,10 +1876,10 @@ int Net::send_group(void *data, int size, long group_id, int flags) {
             StringTemp[0] = 0;
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_8_ == 0) continue;
+                if (players_[index].sending_ == 0) continue;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[index].field_0_)
+                    if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
                 // The native not-found path passes null to strcat.
@@ -1994,7 +1994,7 @@ int Net::send_group_flagged(void *data, int size, long target,
         // callback context, published exactly as native.
         header->type_flags_ = static_cast<WORD>(type | 4);
         for (index = 0; index < 16; ++index) {
-            players_[index].field_8_ = 0;
+            players_[index].sending_ = 0;
         }
         NetPlayerTable = players_;
         if (NetDirectPlay == 0) {
@@ -2008,7 +2008,7 @@ int Net::send_group_flagged(void *data, int size, long target,
         // The image scans NetPlayer +8 (the flag the group callback sets),
         // starting from the players_+0x15C pointer kept from the clear loop.
         for (index = 0; index < 16; ++index) {
-            if (players_[index].field_8_ != 0) goto found;
+            if (players_[index].sending_ != 0) goto found;
         }
         goto done;
     found:
@@ -2016,7 +2016,7 @@ int Net::send_group_flagged(void *data, int size, long target,
         // Original 0x62F06E..0x62F080 initializes only the selected row,
         // although the retry loop later reads every pending/retry slot.
         pending[index] = 1;
-        retry_delay[index] = players_[index].field_C_;
+        retry_delay[index] = players_[index].average_reply_time_;
         if (retry_delay[index] < wait_timeout) {
             wait_timeout = retry_delay[index];
         }
@@ -2045,11 +2045,11 @@ int Net::send_group_flagged(void *data, int size, long target,
                 int still_pending = 0;
                 for (index = 0; index < 16; ++index) {
                     if (pending[index] == 0) continue;
-                    if (players_[index].field_0_ == 0) {
+                    if (players_[index].player_id_ == 0) {
                         pending[index] = 0;
-                    } else if (players_[index].field_8_ == 0) {
-                        players_[index].field_C_ = (timeGetTime() +
-                            players_[index].field_C_ - sent_at[index] + 0x14) >> 1;
+                    } else if (players_[index].sending_ == 0) {
+                        players_[index].average_reply_time_ = (timeGetTime() +
+                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
                         pending[index] = 0;
                     } else {
                         if (now - sent_at[index] > retry_delay[index]) {
@@ -2060,7 +2060,7 @@ int Net::send_group_flagged(void *data, int size, long target,
                             }
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].field_0_, 0, packet,
+                                    players_[index].player_id_, 0, packet,
                                     static_cast<DWORD>(allocation_size)) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
@@ -2078,10 +2078,10 @@ int Net::send_group_flagged(void *data, int size, long target,
             StringTemp[0] = 0;
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_8_ == 0) continue;
+                if (players_[index].sending_ == 0) continue;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[index].field_0_)
+                    if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
                 // The native not-found path passes null to strcat.
@@ -2224,17 +2224,17 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
             int found = 0;
             int selected;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_0_ == target &&
+                if (players_[index].player_id_ == target &&
                     ((players_[index].flags_14_ & 2) != 0 ||
                      (packet_type & 0x10) != 0)) {
-                    retry_delay[index] = players_[index].field_C_;
+                    retry_delay[index] = players_[index].average_reply_time_;
                     found = 1;
-                    players_[index].field_8_ = 1;
+                    players_[index].sending_ = 1;
                     selected = index;
-                    if (players_[index].field_C_ < wait_timeout)
-                        wait_timeout = players_[index].field_C_;
+                    if (players_[index].average_reply_time_ < wait_timeout)
+                        wait_timeout = players_[index].average_reply_time_;
                 } else {
-                    players_[index].field_8_ = 0;
+                    players_[index].sending_ = 0;
                 }
             }
             if (found == 0) goto done;
@@ -2255,10 +2255,10 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                     if (WaitForMultipleObjects(2, wait_handles, FALSE,
                                                wait_timeout) == WAIT_OBJECT_0 + 1)
                         handle_sys_msg();
-                    if (players_[selected].field_8_ == 0 ||
-                        players_[selected].field_0_ == 0) {
-                        players_[selected].field_C_ = (timeGetTime() +
-                            players_[selected].field_C_ - sent_at[selected] + 0x14) >> 1;
+                    if (players_[selected].sending_ == 0 ||
+                        players_[selected].player_id_ == 0) {
+                        players_[selected].average_reply_time_ = (timeGetTime() +
+                            players_[selected].average_reply_time_ - sent_at[selected] + 0x14) >> 1;
                         goto done;
                     }
                     if (timeGetTime() - sent_at[selected] > retry_delay[selected]) {
@@ -2266,7 +2266,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                         if (NetDirectPlay == 0) { free(packet); return 0; }
                         sent_at[selected] = timeGetTime();
                         if (NetDirectPlay->Send(local_player_id_,
-                                players_[selected].field_0_, 0, packet,
+                                players_[selected].player_id_, 0, packet,
                                 static_cast<DWORD>(allocation_size)) != DP_OK) {
                             MessageBoxA(0, "Oh no!! Send failed!",
                                         "Message from the Net Underworld", 0);
@@ -2279,7 +2279,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 StringTemp[0] = 0;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[selected].field_0_)
+                    if (players_[name_index].player_id_ == players_[selected].player_id_)
                         break;
                 }
                 // The native failed lookup passes null to strcat.
@@ -2306,17 +2306,17 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
         int any_pending = 0;
         wait_timeout = 0xFFFFFFFFU;
         for (index = 0; index < 16; ++index) {
-            if (players_[index].field_0_ != 0 &&
-                players_[index].field_0_ != local_player_id_ &&
+            if (players_[index].player_id_ != 0 &&
+                players_[index].player_id_ != local_player_id_ &&
                 ((players_[index].flags_14_ & 2) != 0 || (packet_type & 0x10) != 0)) {
-                players_[index].field_8_ = 1;
+                players_[index].sending_ = 1;
                 pending[index] = 1;
-                retry_delay[index] = players_[index].field_C_;
+                retry_delay[index] = players_[index].average_reply_time_;
                 any_pending = 1;
-                if (players_[index].field_C_ < wait_timeout)
-                    wait_timeout = players_[index].field_C_;
+                if (players_[index].average_reply_time_ < wait_timeout)
+                    wait_timeout = players_[index].average_reply_time_;
             } else {
-                players_[index].field_8_ = 0;
+                players_[index].sending_ = 0;
                 pending[index] = 0;
             }
         }
@@ -2347,11 +2347,11 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                 int still_pending = 0;
                 for (index = 0; index < 16; ++index) {
                     if (pending[index] == 0) continue;
-                    if (players_[index].field_0_ == 0) {
+                    if (players_[index].player_id_ == 0) {
                         pending[index] = 0;
-                    } else if (players_[index].field_8_ == 0) {
-                        players_[index].field_C_ = (timeGetTime() +
-                            players_[index].field_C_ - sent_at[index] + 0x14) >> 1;
+                    } else if (players_[index].sending_ == 0) {
+                        players_[index].average_reply_time_ = (timeGetTime() +
+                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
                         pending[index] = 0;
                     } else {
                         if (now - sent_at[index] > retry_delay[index]) {
@@ -2359,7 +2359,7 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
                             if (NetDirectPlay == 0) { free(packet); return 0; }
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].field_0_, 0, packet,
+                                    players_[index].player_id_, 0, packet,
                                     static_cast<DWORD>(allocation_size)) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
@@ -2376,10 +2376,10 @@ int Net::send_packet_type(void *data, int data_size, unsigned long target,
             StringTemp[0] = 0;
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_8_ == 0) continue;
+                if (players_[index].sending_ == 0) continue;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[index].field_0_)
+                    if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
                 strcat(StringTemp, name_index == 16
@@ -2488,14 +2488,14 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
             found = 0;
             int selected;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_0_ == target &&
+                if (players_[index].player_id_ == target &&
                     (players_[index].flags_14_ & 2) != 0) {
-                    retry_delay[index] = players_[index].field_C_;
+                    retry_delay[index] = players_[index].average_reply_time_;
                     selected = index;
-                    players_[index].field_8_ = 1;
+                    players_[index].sending_ = 1;
                     found = 1;
                 } else {
-                    players_[index].field_8_ = 0;
+                    players_[index].sending_ = 0;
                 }
             }
             if (found == 0) {
@@ -2511,7 +2511,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                     free(packet);
                     return 0;
                 }
-                wait_timeout = players_[selected].field_C_;
+                wait_timeout = players_[selected].average_reply_time_;
                 interval_start = timeGetTime();
                 while (timeGetTime() - interval_start < 20000) {
                     ResetEvent(thread_info_.events_[1]);
@@ -2519,10 +2519,10 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                     if (WaitForMultipleObjects(2, wait_handles, FALSE,
                                                wait_timeout) == WAIT_OBJECT_0 + 1)
                         handle_sys_msg();
-                    if (players_[selected].field_8_ == 0 ||
-                        players_[selected].field_0_ == 0) {
-                        players_[selected].field_C_ = (timeGetTime() +
-                            players_[selected].field_C_ - sent_at[selected] + 0x14) >> 1;
+                    if (players_[selected].sending_ == 0 ||
+                        players_[selected].player_id_ == 0) {
+                        players_[selected].average_reply_time_ = (timeGetTime() +
+                            players_[selected].average_reply_time_ - sent_at[selected] + 0x14) >> 1;
                         goto done;
                     }
                     if (timeGetTime() - sent_at[selected] > retry_delay[selected]) {
@@ -2533,7 +2533,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                         }
                         sent_at[selected] = timeGetTime();
                         if (NetDirectPlay->Send(local_player_id_,
-                                players_[selected].field_0_, 0, packet,
+                                players_[selected].player_id_, 0, packet,
                                 static_cast<DWORD>(allocation_size)) != DP_OK) {
                             MessageBoxA(0, "Oh no!! Send failed!",
                                         "Message from the Net Underworld", 0);
@@ -2546,7 +2546,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 StringTemp[0] = 0;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[selected].field_0_)
+                    if (players_[name_index].player_id_ == players_[selected].player_id_)
                         break;
                 }
                 // The native failed lookup passes null to strcat.
@@ -2573,17 +2573,17 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
         found = 0;
         wait_timeout = 0xFFFFFFFFU;
         for (index = 0; index < 16; ++index) {
-            if (players_[index].field_0_ != 0 &&
-                players_[index].field_0_ != local_player_id_ &&
+            if (players_[index].player_id_ != 0 &&
+                players_[index].player_id_ != local_player_id_ &&
                 (players_[index].flags_14_ & 2) != 0) {
-                players_[index].field_8_ = 1;
+                players_[index].sending_ = 1;
                 pending[index] = 1;
-                retry_delay[index] = players_[index].field_C_;
+                retry_delay[index] = players_[index].average_reply_time_;
                 found = 1;
-                if (players_[index].field_C_ < wait_timeout)
-                    wait_timeout = players_[index].field_C_;
+                if (players_[index].average_reply_time_ < wait_timeout)
+                    wait_timeout = players_[index].average_reply_time_;
             } else {
-                players_[index].field_8_ = 0;
+                players_[index].sending_ = 0;
                 pending[index] = 0;
             }
         }
@@ -2616,11 +2616,11 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                 found = 0;
                 for (index = 0; index < 16; ++index) {
                     if (pending[index] == 0) continue;
-                    if (players_[index].field_0_ == 0) {
+                    if (players_[index].player_id_ == 0) {
                         pending[index] = 0;
-                    } else if (players_[index].field_8_ == 0) {
-                        players_[index].field_C_ = (timeGetTime() +
-                            players_[index].field_C_ - sent_at[index] + 0x14) >> 1;
+                    } else if (players_[index].sending_ == 0) {
+                        players_[index].average_reply_time_ = (timeGetTime() +
+                            players_[index].average_reply_time_ - sent_at[index] + 0x14) >> 1;
                         pending[index] = 0;
                     } else {
                         if (now - sent_at[index] > retry_delay[index]) {
@@ -2631,7 +2631,7 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
                             }
                             sent_at[index] = timeGetTime();
                             if (NetDirectPlay->Send(local_player_id_,
-                                    players_[index].field_0_, 0, packet,
+                                    players_[index].player_id_, 0, packet,
                                     static_cast<DWORD>(allocation_size)) != DP_OK) {
                                 MessageBoxA(0, "Oh no!! Send failed!",
                                             "Message from the Net Underworld", 0);
@@ -2650,10 +2650,10 @@ int Net::send(void *data, int data_size, unsigned long target, int flags) {
             StringTemp[0] = 0;
             int first_name = 1;
             for (index = 0; index < 16; ++index) {
-                if (players_[index].field_8_ == 0) continue;
+                if (players_[index].sending_ == 0) continue;
                 int name_index;
                 for (name_index = 0; name_index < 16; ++name_index) {
-                    if (players_[name_index].field_0_ == players_[index].field_0_)
+                    if (players_[name_index].player_id_ == players_[index].player_id_)
                         break;
                 }
                 strcat(StringTemp, name_index == 16
@@ -2945,7 +2945,7 @@ Status: Coverage transcription - unclaimed body
 */
 int Net::enum_players(unsigned long player_id, unsigned long, const DPNAME *name,
                       unsigned long, void *) {
-    NetPlayerTable[NetPlayerWriteIndex].field_0_ = player_id;
+    NetPlayerTable[NetPlayerWriteIndex].player_id_ = player_id;
 
     // Native630C8B..CB6 supplies DPGET_REMOTE (zero) as the fifth stack
     // argument including the interface receiver. The one-byte data lands in
@@ -3240,7 +3240,7 @@ char *Net::get_player_name(unsigned long key) {
     // from inside the loop body folds that second compare away.
     int index;
     for (index = 0; index < 0x10; ++index) {
-        if (players_[index].field_0_ == key) {
+        if (players_[index].player_id_ == key) {
             break;
         }
     }
@@ -3588,18 +3588,18 @@ void Net::check_polling() {
             // older than the timeout is cut; a successful cut restamps it.
             NetPlayer *player = players_;
             for (int count = 0x10; count != 0; --count, ++player) {
-                if (player->field_0_ != 0 && player->field_0_ != local_player_id_) {
+                if (player->player_id_ != 0 && player->player_id_ != local_player_id_) {
                     const DWORD stamp = player->stamp_10_;
                     if (stamp != 0 && timeGetTime() - stamp > poll_timeout_E0_
-                        && drop_player(player->field_0_, 0) == 0) {
+                        && drop_player(player->player_id_, 0) == 0) {
                         player->stamp_10_ = timeGetTime();
                     }
                 }
             }
-        } else if (local_player_id_ == players_[1].field_0_) {
+        } else if (local_player_id_ == players_[1].player_id_) {
             const DWORD stamp = players_[0].stamp_10_;
             if (stamp != 0 && timeGetTime() - stamp > poll_timeout_E0_
-                && drop_player(players_[0].field_0_, 0) == 0) {
+                && drop_player(players_[0].player_id_, 0) == 0) {
                 players_[0].stamp_10_ = timeGetTime();
             }
         } else {
@@ -3732,7 +3732,7 @@ Status: Coverage transcription - unclaimed body
 */
 int Net::drop_player(unsigned long key, int reason) {
     int index = 0;
-    while (index < 0x10 && key != players_[index].field_0_) {
+    while (index < 0x10 && key != players_[index].player_id_) {
         ++index;
     }
     if (index == 0x10) {
@@ -3740,11 +3740,11 @@ int Net::drop_player(unsigned long key, int reason) {
     }
 
     if (reason == 0) {
-        if (local_player_id_ != host_player_id_ && local_player_id_ != players_[1].field_0_) {
+        if (local_player_id_ != host_player_id_ && local_player_id_ != players_[1].player_id_) {
             // The two hosts are named - the grammar slots 0 and 1 - and the
             // plural question asked.
-            parse_says(0, get_player_name(players_[0].field_0_), -1, -1);
-            parse_says(1, get_player_name(players_[1].field_0_), -1, -1);
+            parse_says(0, get_player_name(players_[0].player_id_), -1, -1);
+            parse_says(1, get_player_name(players_[1].player_id_), -1, -1);
             int answer = pop_caption_value_title(
                 "jackal",
                 "NET_OKTODROPHOSTS", 1, 0, 0);
@@ -3812,7 +3812,7 @@ int Net::drop_player(unsigned long key, int reason) {
     // 63259C repeats the ID search after the modal callbacks. The original
     // presence check's index is not the row subsequently copied/shifted.
     for (index = 0; index < 0x10; ++index) {
-        if (players_[index].field_0_ == key) {
+        if (players_[index].player_id_ == key) {
             strcat(name, players_[index].name_and_tail_);
             // Close the slot: every later record shifts down one. The image
             // does not clear the top slot, so its data stays duplicated behind.
@@ -3825,7 +3825,7 @@ int Net::drop_player(unsigned long key, int reason) {
 
     if (key == host_player_id_) {
         NetHostChangeSlot = host_player_id_;
-        host_player_id_ = players_[0].field_0_;
+        host_player_id_ = players_[0].player_id_;
         on_host_inherited();
     }
 
@@ -3910,7 +3910,7 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
             break;
         case 0x20:
             for (index = 0; index < 16; ++index) {
-                if (net->players_[index].field_0_ == from) break;
+                if (net->players_[index].player_id_ == from) break;
             }
             if (index != 16) net->players_[index].stamp_10_ = timeGetTime();
             break;
@@ -3953,12 +3953,12 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
         case 2:
             if (packet->sequence_4_ == net->field_E4_) {
                 for (index = 0; index < 16; ++index) {
-                    if (from == net->players_[index].field_0_) break;
+                    if (from == net->players_[index].player_id_) break;
                 }
-                if (index < 16) net->players_[index].field_8_ = 0;
+                if (index < 16) net->players_[index].sending_ = 0;
                 for (index = 0; index < 16; ++index) {
-                    if (net->players_[index].field_0_ != 0 &&
-                        net->players_[index].field_8_ != 0) {
+                    if (net->players_[index].player_id_ != 0 &&
+                        net->players_[index].sending_ != 0) {
                         goto done;
                     }
                 }
@@ -4003,7 +4003,7 @@ static NetPlayerNameBuffer NetPlayerNameRecord;
 int Net::sub_632cc0(char *text, int id, int flag) {
     int index = 0;
     while (index < 16) {
-        const uint32_t row_id = players_[index].field_0_;
+        const uint32_t row_id = players_[index].player_id_;
         if (row_id == 0) break;
         if (row_id == static_cast<uint32_t>(id)) {
             return static_cast<int>(row_id);
@@ -4012,7 +4012,7 @@ int Net::sub_632cc0(char *text, int id, int flag) {
     }
 
     if (index < 16) {
-        players_[index].field_0_ = static_cast<uint32_t>(id);
+        players_[index].player_id_ = static_cast<uint32_t>(id);
         players_[index].flags_14_ = flag;
         players_[index].name_and_tail_[0] = 0;
         strcat(players_[index].name_and_tail_, text);
@@ -4024,10 +4024,10 @@ int Net::sub_632cc0(char *text, int id, int flag) {
     // The native callback indexes the same 0x58-byte row formula even when
     // index is 16. That preserves the original full-table read from +6D4 and
     // +6E9; it remains beyond the declared players_ array at that index.
-    on_player_added(players_[index].name_and_tail_, players_[index].field_0_);
+    on_player_added(players_[index].name_and_tail_, players_[index].player_id_);
     // The virtual notification may have changed the ID (0x632D6E).
     ClassList<JackalVoiceRx> &receivers = jackal_voice_rx_;
-    receivers.add(static_cast<int>(players_[index].field_0_));
+    receivers.add(static_cast<int>(players_[index].player_id_));
 
     return receivers.current_entry()->init(0x1000, 0, 0);
 }
@@ -4134,7 +4134,7 @@ void Net::handle_sys_msg() {
                 reinterpret_cast<const DPMSG_SETPLAYERORGROUPDATA *>(NetGetScratch);
             // Stamp the named player's slot byte from the message's own text.
             int index = 0;
-            while (index < 0x10 && players_[index].field_0_ != message->dpId) {
+            while (index < 0x10 && players_[index].player_id_ != message->dpId) {
                 ++index;
             }
             if (index == 0x10) {
@@ -4188,14 +4188,14 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
     }
     int slot;
     for (slot = 0; slot < 0x10; ++slot, ++record) {
-        if (record->field_0_ == player) {
+        if (record->player_id_ == player) {
             break;
         }
     }
     if (slot == 0x10) {
         return 0;
     }
-    uint32_t *last = &players_[slot].field_4_;
+    uint32_t *last = &players_[slot].guaranteed_count_;
     int result;
     if (*last >= stamp) {
         result = 1;

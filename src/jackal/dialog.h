@@ -192,7 +192,7 @@ class Dialog {
   Heap *heap_ptr_;
   int heap_size_;  // 0x1C, provisional: Dialog::init 0x00609150 sizes heap_ from it; init(heap_size) stores it, close 0x00608F50 stores -1
  public:
-  // style_bits_, cell_spacing_ and field_6C_ are PUBLIC for the same reason the
+  // style_bits_, cell_spacing_ and edit_fill_color_ are PUBLIC for the same reason the
   // block near the bottom of the class is: the derived families write them
   // through their VIRTUAL Dialog base, and an access through a virtual base
   // can only be spelled from outside it. DipEdit::init's
@@ -245,7 +245,7 @@ class Dialog {
   // `lea reg,[reg+esi+0x64]` after its +0x6C and +0x4C stores (0x471E27,
   // 0x471EA9) but not after +0x38/+0x3C/+0x48/+0xB4. Names unknown.
   void set_field_4C(int value) { requested_columns_ = value; }
-  void set_field_6C(uint32_t value) { field_6C_ = value; }
+  void set_edit_fill_color(uint32_t value) { edit_fill_color_ = value; }
 #endif
   // Grid dimensions: +0x54 is the signed column count and +0x58 the signed
   // row count. The pinned control handlers compare these with signed branches
@@ -266,7 +266,9 @@ class Dialog {
   uint32_t laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
   int item_width_;  // 0x64, provisional: one cell's width (CheckBox/SpriteBox layout and item rects)
   int item_height_;  // 0x68, provisional: one cell's height (SpriteBox draw: cell_height)
-  uint32_t field_6C_;
+  // Provisional name: ctor 0x00608C10 seeds DialogDefaults[23];
+  // EditGroup::attach 0x00611AF0 copies it into EditBox fill_color_
+  uint32_t edit_fill_color_;
   Font *font1_;
   Font *font2_;
   Font *font3_;
@@ -285,14 +287,22 @@ class Dialog {
   uint32_t text_color_d_;
   uint32_t text_color_2d_;
   uint32_t text_color_3d_;
-  uint32_t field_AC_;
-  uint32_t field_B0_;
+  // Provisional name: ListBox::draw_item/on_redraw pass it as Buffer::box's
+  // first colour; EditGroup::attach copies it to EditBox
+  uint32_t frame_color1_;
+  // Provisional name: ListBox::draw_item/on_redraw pass it as Buffer::box's
+  // second colour; EditGroup::attach copies it to EditBox
+  uint32_t frame_color2_;
  public:
   // See the note at selected_position_ below: ListBox re-arms this from
   // close() through its virtual Dialog base.
-  uint32_t field_B4_;
+  // Provisional name: ListBox::draw_item 0x0060B530 draws this many nested
+  // frame boxes; EditGroup::attach copies it to EditBox
+  uint32_t frame_width_;
  protected:
-  uint32_t field_B8_;
+  // Provisional name: CheckBox/RadioButton::draw_item dot-box the focused item
+  // in this colour unless -1
+  uint32_t focus_color_;
  public:
   // PUBLIC like selected_position_ below, and for the same reason: CheckBox's
   // two state accessors (set_state_id / get_state_id) walk it through their

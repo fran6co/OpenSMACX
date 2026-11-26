@@ -125,7 +125,10 @@ class ReportIF : public SubInterface {
   // 0x00885F38 == 8, and the retained report unit re-reads the same dword as
   // `self + 8`), so it is spelled public for those cross-class sites like
   // the rest of the layout block.
-  int field_8_;  // 0x8
+  // Provisional name: the active report category (0..8): ReportWin
+  // on_redraw/on_key_click switch on it and write 2..8; Datalink::exec saves
+  // and restores it
+  int report_category_;  // 0x8
 
  private:
   // ??0ReportIF@@QAE@XZ installs the SubInterface vftable 0x0066A6E4 into
@@ -134,25 +137,45 @@ class ReportIF : public SubInterface {
   // (`ReportIF,0x0,subIFace,8`); SubInterface is ReportIF's real first base,
   // so source methods use its inherited operations directly at offset 0.
   // Shared drawing cursor/extent written by the ReportIF panel renderers.
-  // RECOVERY_MEMBER: v1 ReportIF field_C_ 0xC 0x004A7027
-  uint32_t field_C_;  // 0xC
-  // RECOVERY_MEMBER: v1 ReportIF field_10_ 0x10 0x004A702A
-  uint32_t field_10_;  // 0x10
-  // RECOVERY_MEMBER: v1 ReportIF field_14_ 0x14 0x004A7039
-  int field_14_;  // 0x14
-  // RECOVERY_MEMBER: v1 ReportIF field_18_ 0x18 0x004A7053
-  uint32_t field_18_;  // 0x18
-  uint32_t field_1C_;  // 0x1C
+  // RECOVERY_MEMBER: v1 ReportIF draw_x_ 0xC 0x004A7027
+  // Provisional name: the panel renderers' shared cursor x: on_status
+  // 0x004A41D0 / draw_labs 0x004A7000 start it at main_panel_rect_.left + 9
+  uint32_t draw_x_;  // 0xC
+  // RECOVERY_MEMBER: v1 ReportIF draw_y_ 0x10 0x004A702A
+  // Provisional name: the panel renderers' shared cursor y: on_status
+  // 0x004A41D0 starts it at main_panel_rect_.top + 9 and steps it by
+  // line_advance_
+  uint32_t draw_y_;  // 0x10
+  // RECOVERY_MEMBER: v1 ReportIF draw_width_ 0x14 0x004A7039
+  // Provisional name: the panel renderers' shared extent: on_status 0x004A41D0
+  // stores rect_width(main_panel_rect_) - 18
+  int draw_width_;  // 0x14
+  // RECOVERY_MEMBER: v1 ReportIF draw_height_ 0x18 0x004A7053
+  // Provisional name: the panel renderers' shared extent: draw_labs 0x004A7000
+  // stores rect_height(main_panel_rect_) - 0xC
+  uint32_t draw_height_;  // 0x18
+  // Provisional name: init 0x004A3460 stores font_line_advance(font12_);
+  // on_status steps draw_y_ by it
+  uint32_t line_advance_;  // 0x1C
   // init copies four coordinates from the shared report panel definition;
   // the adjacent draws pass the complete 16-byte regions to Buffer::set_clip.
-  // RECOVERY_MEMBER: v2 ReportIF field_20_ tagRECT 0x20 0x004A35F6
-  RECT field_20_;  // 0x20
-  // RECOVERY_MEMBER: v2 ReportIF field_30_ tagRECT 0x30 0x004A361B
-  RECT field_30_;  // 0x30
-  // RECOVERY_MEMBER: v2 ReportIF field_40_ tagRECT 0x40 0x004A3640
-  RECT field_40_;  // 0x40
-  // RECOVERY_MEMBER: v2 ReportIF field_50_ tagRECT 0x50 0x004A3667
-  RECT field_50_;  // 0x50
+  // RECOVERY_MEMBER: v2 ReportIF main_panel_rect_ tagRECT 0x20 0x004A35F6
+  // Provisional name: init 0x004A3460 copies MainInterfaceGlobal.rect4_; reset
+  // boxes it with InterfaceBoxStyles[33]
+  RECT main_panel_rect_;  // 0x20
+  // RECOVERY_MEMBER: v2 ReportIF right_frame_rect_ tagRECT 0x30 0x004A361B
+  // Provisional name: init 0x004A3460 copies
+  // MainInterfaceGlobal.right_frame_rect_; reset boxes it
+  RECT right_frame_rect_;  // 0x30
+  // RECOVERY_MEMBER: v2 ReportIF lower_frame_rect_ tagRECT 0x40 0x004A3640
+  // Provisional name: init 0x004A3460 copies
+  // MainInterfaceGlobal.lower_frame_rect_; the report buttons are laid out
+  // along it
+  RECT lower_frame_rect_;  // 0x40
+  // RECOVERY_MEMBER: v2 ReportIF info_panel_rect_ tagRECT 0x50 0x004A3667
+  // Provisional name: init 0x004A3460 copies
+  // MainInterfaceGlobal.info_panel_frame()
+  RECT info_panel_rect_;  // 0x50
   // init4A37C7 walks eight adjacent positions; the final slot is then
   // replaced by the panel bottom minus40 at4A37FB.
   int report_button_positions_[8];  // 0x60..0x7F
@@ -285,8 +308,10 @@ class ReportIF : public SubInterface {
   // RECOVERY_MEMBER: v1 ReportIF report_selection_ 0x1E22C 0x004A3950
   int32_t report_selection_;  // 0x1E22C
   // draw_score tests this dword to select its extended report heading.
-  // RECOVERY_MEMBER: v1 ReportIF field_1E230_ 0x1E230 0x004ABE70
-  uint32_t field_1E230_;  // 0x1E230
+  // RECOVERY_MEMBER: v1 ReportIF monitor_mode_ 0x1E230 0x004ABE70
+  // Provisional name: read as the monitor mode by QuayleWin/FameWin/MonuWin
+  // init (0 = 800x600 at 0,0); init offsets buttons by it
+  uint32_t monitor_mode_;  // 0x1E230
   uint32_t field_1E234_;  // 0x1E234
   int32_t report_scroll_blocked_;  // 0x1E238
   int32_t report_topic_changed_;  // 0x1E23C

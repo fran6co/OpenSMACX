@@ -176,8 +176,8 @@ class BasePop : public GraphicWin {
    * its own field_2C_ at the same offset) and binds there silently.
    */
   // `pops()` (apopup.cpp) reaches BasePop's fields directly - caller_sprite_,
-  // external_window_, popup_x_..popup_height_, field_3100_, field_3104_,
-  // field_3108_ - the way the image's own free function does, through the
+  // external_window_, popup_x_..popup_height_, field_3100_, picture_scale_,
+  // picture_divisor_ - the way the image's own free function does, through the
   // same object rather than through an accessor per field.
   friend int __cdecl pops(char *caption, char *label, int value,
                           char *override_text, int flags, Sprite *sprite,
@@ -521,15 +521,29 @@ class BasePop : public GraphicWin {
   StringList unit_ids_;  // 0x2180
 
   private:
-  uint32_t field_21B0_;
-  uint32_t field_21B4_;
-  uint32_t field_21B8_;
-  uint32_t field_21BC_;
-  int field_21C0_;
-  int field_21C4_;
+  // Provisional name: ctor/close seed it from BasePopDefaultField21B0[0];
+  // calculate_dimensions copies it into margin_left_
+  uint32_t default_margin_left_;
+  // Provisional name: ctor/close seed it from BasePopDefaultField21B0[1];
+  // calculate_dimensions copies it into margin_right_
+  uint32_t default_margin_right_;
+  // Provisional name: ctor/close seed it from BasePopDefaultField21B0[3];
+  // calculate_dimensions copies it into margin_top_
+  uint32_t default_margin_top_;
+  // Provisional name: ctor/close seed it from BasePopDefaultField21B0[2];
+  // calculate_dimensions copies it into margin_bottom_
+  uint32_t default_margin_bottom_;
+  // Provisional name: calculate_dimensions 0x00601BF0 copies it (x1.5 on wide
+  // screens) into padding_
+  int default_padding_;
+  // Provisional name: calculate_dimensions 0x00601BF0 copies it (x1.5 on wide
+  // screens) into button_gap_
+  int default_button_gap_;
   int field_21C8_;
   // Signed optional X coordinate; -1 is the original unset sentinel (+0x21CC).
-  int32_t field_21CC_;
+  // Provisional name: exec 0x00602600 attaches the dialog control at this x;
+  // -1 = right after the drawn text
+  int32_t control_x_;
   // Split so `field_2274_` - the flag `pops()` (apopup.cpp) tests, right
   // after the SpriteBox call below, to decide whether a caller-supplied
   // sprite replaces the popup's own - has a name.
@@ -659,22 +673,38 @@ class BasePop : public GraphicWin {
   // FlatButton row button
   uint32_t button_height_;
   int field_30D4_;
-  int field_30D8_;
-  int field_30DC_;
-  int field_30E0_;
+  // Provisional name: calculate_dimensions 0x00601BF0 stores the caller
+  // picture's scaled width + padding; text starts after it
+  int picture_inset_x_;
+  // Provisional name: calculate_dimensions 0x00601BF0 stores the caller
+  // picture's scaled height
+  int picture_inset_y_;
+  // Provisional name: calculate_dimensions 0x00601BF0 stores default_padding_
+  // (x1.5 wide); exec subtracts it when placing the button row
+  int padding_;
   int button_gap_;  // provisional: BasePop::exec 0x00602600 steps button x by button_width_ + it
-  uint32_t field_30E8_;
-  uint32_t field_30EC_;
-  uint32_t field_30F0_;
-  uint32_t field_30F4_;
+  uint32_t margin_top_;  // provisional: calculate_dimensions 0x00601BF0 copies default_margin_top_
+  // Provisional name: calculate_dimensions copies default_margin_bottom_; exec
+  // 0x00602600 places the button row above it
+  uint32_t margin_bottom_;
+  // Provisional name: calculate_dimensions 0x00601BF0 copies
+  // default_margin_left_
+  uint32_t margin_left_;
+  // Provisional name: calculate_dimensions copies default_margin_right_; exec
+  // 0x00602600 starts the button row at -it
+  uint32_t margin_right_;
   int loc_a_;
   int loc_b_;
   uint32_t field_3100_;
   // PUBLIC: veh_pick (0x0048D14E..0x0048D16C) and tech_achieved (0x005BB978)
   // store the sprite layout pair straight into the popup.
  public:
-  int field_3104_;
-  int field_3108_;
+  // Provisional name: calculate_dimensions 0x00601BF0 multiplies the caller
+  // picture size by it
+  int picture_scale_;
+  // Provisional name: calculate_dimensions 0x00601BF0 divides the scaled
+  // caller picture size by it
+  int picture_divisor_;
  private:
   uint32_t field_310C_;
   // THE FOUR STRING FONTS, 0x3110 + 4*n: close() and init() seed them from

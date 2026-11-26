@@ -294,11 +294,11 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   result = sessions_view_.init(&tail_.panel_rect_, 0);
   if (result != 0) return result;
 
-  sessions_view_.Dialog::field_AC_ = 0;
-  sessions_view_.Dialog::field_B0_ = 0;
-  sessions_view_.Dialog::field_B4_ = 2;
+  sessions_view_.Dialog::frame_color1_ = 0;
+  sessions_view_.Dialog::frame_color2_ = 0;
+  sessions_view_.Dialog::frame_width_ = 2;
   // 0x0063C2BB stores the 2 at Dialog+0x6C (esi+0xA50+0x6C = 0xABC), not +0x5C.
-  sessions_view_.Dialog::field_6C_ = 2;
+  sessions_view_.Dialog::edit_fill_color_ = 2;
   sessions_view_.Dialog::set_dialog_text_color(tail_.text_color_, -1, 1, 1);
   sessions_view_.Dialog::set_dialog_text_color2(tail_.text_color2_, -1, 1, 1);
   sessions_view_.Dialog::set_dialog_font(fonts_[0], 0, 0);

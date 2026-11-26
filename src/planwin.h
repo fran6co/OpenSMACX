@@ -40,7 +40,7 @@
   *     reason was never true for this build: CMAKE_CXX_COMPILER is
   *     recovery/environment/vc6-cl, and VC6 places a virtual base exactly
   *     where the vbtable names it. Probed with the same `cl` verify_member_offsets uses, this
-  *     declaration puts field_21A6C_ at 0x21A6C, buffer_ at 0x21A70,
+  *     declaration puts blink_phase_ at 0x21A6C, buffer_ at 0x21A70,
   *     line_count_ at 0x21FF8 and sizeof at 0x22A64 - the image's numbers,
   *     with no GraphicWin member declared at all.
   *   - "That base ends at 0x21A68 ... which is why MapWin's pinned 0x21A6C is
@@ -116,8 +116,12 @@ class PlanWin : public MapWin {
   // early - measured: `clear_lines` wrote 0x21FF4 where the image writes
   // 0x21FF8. PlanWin's own vtordisp sits later, at 0x2204C, so sizeof is
   // unchanged by naming these.
-  int32_t field_21A68_;  // 0x21A68
-  int32_t field_21A6C_;  // 0x21A6C
+  // Provisional name: init 0x0048BC60 sets it; on_redraw and blink 0x0048...
+  // do nothing while 0
+  int32_t active_;  // 0x21A68
+  // Provisional name: blink toggles it and redraws; on_redraw draws the plan
+  // line highlight (0x200) while set
+  int32_t blink_phase_;  // 0x21A6C
   // PlanWin's own Buffer, constructed at 0x21A70 by the constructor
   // (`lea ecx, [esi + 0x21a70]` at 0x0048BD21). A real member now: its own
   // constructor/destructor are already recovered, and declaring it lets the

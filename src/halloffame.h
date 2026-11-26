@@ -15,11 +15,21 @@ struct HallOfFameRecord {
   int leader_one;
   int leader_two;
   int rating;
-  int field_14;
-  int field_18;
-  int field_1C;
-  uint8_t field_20;
-  uint8_t field_21;
+  // Provisional name: try_to_add_me 0x0044A660 stores score_items_[4];
+  // on_redraw prints it under label 327 Secret Projects
+  int secret_projects;
+  // Provisional name: try_to_add_me 0x0044A660 stores score_items_[0];
+  // on_redraw prints it under label 685 POPULATION
+  int population;
+  // Provisional name: try_to_add_me 0x0044A660 stores score_items_[2] + [3];
+  // on_redraw prints it under label 76 Technologies
+  int technologies;
+  // Provisional name: try_to_add_me 0x0044A660 stores diff_level; on_redraw
+  // prints Difficulty[it] under label 1064
+  uint8_t difficulty;
+  // Provisional name: try_to_add_me 0x0044A660: 0 none, 1 rare, 2 abundant
+  // (MapNativeLifeForms); on_redraw prints label 578 for 2
+  uint8_t native_life;
   char leader_title[24];
   char leader_name[24];
   char faction_noun[24];

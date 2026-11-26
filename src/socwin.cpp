@@ -308,7 +308,7 @@ void SocialWin::close() {
         buttonGroups_[j].close();
     }
     buttonGroup_.close();
-    field_2C28_ = 0;
+    resetting_ = 0;
     hover_selection_ = -1;
     effect_hover_button_id_ = -1;
     effectMaximize_ = -1;
@@ -1449,7 +1449,7 @@ void SocialWin::on_group_clicked(int a1, int a2) {
         int model = a2 % 4;
         int category = a2 / 4;
         UNK1(category, model);
-        if (effectMaximize_ == -1 && field_2C28_ == 0) {
+        if (effectMaximize_ == -1 && resetting_ == 0) {
             buttonGroup_.set(-1, 1);
             redraw();
         }
@@ -1797,14 +1797,14 @@ void SocialWin::reset() {
     field_A1C_ = 0xFFFFFFFFU;
     social_ai(factionID_, -1, -1, -1, -1, 0);
 
-    field_2C28_ = 1;
+    resetting_ = 1;
     for (int category = 0; category < 4; ++category) {
         const int model = static_cast<int>(
             PlayersData[factionID_].soc_category_pending.models_[category]);
         socCategory_.models_[category] = static_cast<uint32_t>(model);
         buttonGroups_[category].set(model + category * 4, 1);
     }
-    field_2C28_ = 0;
+    resetting_ = 0;
 
     for (int effect = 0; effect < MaxSocialEffectNum; ++effect) {
         const int value = PlayersData[factionID_].soc_effect_pending.values_[effect];
@@ -2143,7 +2143,7 @@ int SocialWin::on_button_text_draw(GraphicWin *window, char *text, int button_id
 // MainInterfaceGlobal.rect4_ is the RECT at 0x007AF5A0, and its
 // right_frame_rect_/lower_frame_rect_ are the RECTs at 0x007AF5B0/0x007AF5D0.
 // The info panel RECT at 0x007AF5C0 is copied through info_panel_frame().
-// TutorialWindow owns stage dword 0x008CC228 at field_53C0_. The tutorial
+// TutorialWindow owns stage dword 0x008CC228 at tour_stage_. The tutorial
 // social RECT 0x008C5380 is TutWinSocWindow.categoryHeaders_[0], not this init
 // receiver's rectangle; preserve that singleton relationship.
 // DefaultFontFace and DefaultLargeFontFace are the genuine source-owned
@@ -2198,7 +2198,7 @@ void SocialWin::init(int faction_id) {
 
     hover_selection_ = -1;
     effect_hover_button_id_ = -1;
-    field_2C28_ = 0;
+    resetting_ = 0;
     effectMaximize_ = -1;
     // The interface-mode registry's own state: the SubInterface base pointer
     // and its mode field.
@@ -2707,6 +2707,6 @@ SocialWin::~SocialWin() {
     buttonGroup_.close();
     hover_selection_ = -1;
     effect_hover_button_id_ = -1;
-    field_2C28_ = 0;
+    resetting_ = 0;
     effectMaximize_ = -1;
 }

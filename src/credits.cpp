@@ -96,16 +96,16 @@ void Credits::load() {
   g_CREDITS_WAVE.load(const_cast<char *>(CreditsOpeningMenuWavePath), 2);
 
   if (text_open(CreditsFileLabel, CreditsSectionLabel) == 0) {
-    field_1230_ = 0;
+    max_line_width_ = 0;
     while (*text_get() != '#') {
       lines_[line_count_] = static_cast<char *>(mem_get(strlen(TextBufferGetPtr) + 1));
       char *stored = lines_[line_count_];
       if (stored != 0) {
         ++line_count_;
         strcpy(stored, TextBufferGetPtr);
-        const int maximum = field_1230_;
+        const int maximum = max_line_width_;
         const int measured = font_.width(lines_[line_count_ - 1]);
-        field_1230_ = maximum > measured
+        max_line_width_ = maximum > measured
             ? maximum : font_.width(lines_[line_count_ - 1]);
       }
     }

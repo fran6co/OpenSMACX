@@ -405,8 +405,12 @@ class NetWin : public GraphicWin {
   FlatButton flatButton1_;  // 0x4F7C
   FlatButton flatButton2_;  // 0x5AC8
   char world_size_labels_[32][0x80];  // 0x6614..0x7613
-  int field_7614_;  // 0x7614
-  uint32_t field_7618_;  // 0x7618
+  // Provisional name: exec 0x00482490 clears it and returns it; modal_callback
+  // 0x00483190 sets 1 once every player is ready; Cancel stores -1
+  int exec_result_;  // 0x7614
+  // Provisional name: modal_callback 0x00483190 sets it, clears it when a
+  // lobby row is not ready, then ends exec when still set
+  uint32_t all_ready_;  // 0x7618
   uint32_t field_761C_;  // 0x761C
   uint32_t field_7620_;  // 0x7620
   // load_map/load_game append the extensionless map/save/scenario path here
@@ -414,7 +418,9 @@ class NetWin : public GraphicWin {
   // The next word bounds this occupied span, not a checked input length.
   // RECOVERY_MEMBER: v1 NetWin loaded_file_path_ 0x7624 0x0047D300
   char loaded_file_path_[0x104];  // 0x7624..0x7727
-  uint32_t field_7728_;  // 0x7728
+  // Provisional name: load_game 0x005AAAB0 stores (mode != 0) + 2, load_map 1;
+  // pick_map 0x0047D300 starts from it and copies it to the session mode
+  uint32_t pending_map_mode_;  // 0x7728
   // 0x772C and 0x7730 are the two 0x190-stride faction-record blocks
   // setup_faction_data (0x00481FD0) allocates with mem_get and frees again.
   // The second is a byte-for-byte copy of the first; their pointers retain

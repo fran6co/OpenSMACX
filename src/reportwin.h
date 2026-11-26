@@ -40,10 +40,10 @@ class ReportWin : public GraphicWin {
  public:
   // The report interface and Datalink borrow this window's research selection.
   // Original singleton876478+FAB8=885F30; not independent process storage.
-  int &shared_research_focus() { return field_FAB8_; }
+  int &shared_research_focus() { return selected_tech_; }
   // The same +59AC word is used by the energy selection and research transition.
   // Singleton876478+59AC=87BE24; report() tests its signed -1 sentinel.
-  int &shared_report_selection() { return field_59AC_; }
+  int &shared_report_selection() { return report_selection_; }
   // Original8846E8=876478+E270; report_intel writes the owning window's flag.
   void select_intel_topic() { field_E270_ = 1; }
   ReportWin();
@@ -113,11 +113,19 @@ class ReportWin : public GraphicWin {
   // 100 member(s) from the IDA database, 21 named; it starts a member at 0xA14, which is where src/ ends.
 
   RECT rect1_;  // 0xA14, IDB `rect1`
-  int field_A24_;  // 0xA24
-  uint32_t field_A28_;  // 0xA28
-  int field_A2C_;  // 0xA2C
-  uint32_t field_A30_;  // 0xA30
-  int field_A34_;  // 0xA34
+  // Provisional name: draw_labs 0x00498B30 accumulates the text height and
+  // centres the block between labs_box_top_ and labs_box_bottom_
+  int labs_text_height_;  // 0xA24
+  // Provisional name: draw_labs 0x00498B30 stores the box left edge (right
+  // edge = it + 0xAA / 0xBE)
+  uint32_t labs_box_left_;  // 0xA28
+  // Provisional name: draw_labs 0x00498B30 stores frame.bottom + 0xA (or +
+  // 0x1D)
+  int labs_box_top_;  // 0xA2C
+  // Provisional name: draw_labs 0x00498B30 stores labs_box_left_ + 0xAA / 0xBE
+  uint32_t labs_box_right_;  // 0xA30
+  // Provisional name: draw_labs 0x00498B30 stores labs_box_top_ + 0xF0 / 0xAE
+  int labs_box_bottom_;  // 0xA34
   // Genuine members are constructed after GraphicWin, in declaration order.
   FlatButton flatButtons1_[7];  // 0xA38
   // The chart anchors written by draw_labs and consumed by labs_line and
@@ -144,7 +152,8 @@ class ReportWin : public GraphicWin {
   // Provisional name: draw_labs 0x00498B30 wraps the lab caption text to it -
   // 6
   int lab_text_width_;  // 0x59A8
-  int field_59AC_;  // 0x59AC; singleton87BE24, signed selection/sentinel
+  // Provisional name: shared_report_selection() returns it by reference
+  int report_selection_;  // 0x59AC; singleton87BE24, signed selection/sentinel
   uint32_t field_59B0_;  // 0x59B0
   uint32_t selected_bases_[16];  // 0x59B4, original 512-base selection bitmap
   uint32_t selected_prototypes_[4];  // 0x59F4, original 128-row selection bitmap
@@ -185,17 +194,27 @@ class ReportWin : public GraphicWin {
   // Provisional name: ReportWin::init 0x00496960: font_line_advance of the
   // report font; rows advance by it
   int report_line_height_;  // 0xE268
-  uint32_t field_E26C_;  // 0xE26C
+  // Provisional name: draw_ops/draw_projects/draw_security set it when the
+  // entries exceed the visible rows
+  uint32_t rows_overflow_;  // 0xE26C
   uint32_t field_E270_;  // 0xE270
   Time time1_;  // 0xE274
   // RECOVERY_MEMBER: v1 ReportWin satellite_index_ 0xE29C 0x0049FE40
   // Pinned draw_sat/sat_anim loop bounds use signed JL/JGE; this shared
   // cursor is reset before the bounded 0..4 and 0..15 traversals.
   int satellite_index_;  // 0xE29C
-  uint32_t field_E2A0_;  // 0xE2A0
-  uint32_t field_E2A4_;  // 0xE2A4
-  uint32_t field_E2A8_;  // 0xE2A8
-  uint32_t field_E2AC_;  // 0xE2AC
+  // Provisional name: draw_sat 0x0049F350 stores sat_center_x_ - flic width /
+  // 2; sat_anim draws buffer2_ there
+  uint32_t sat_flic_x_;  // 0xE2A0
+  // Provisional name: draw_sat 0x0049F350 stores sat_center_y_ - flic height /
+  // 2; sat_anim draws buffer2_ there
+  uint32_t sat_flic_y_;  // 0xE2A4
+  // Provisional name: draw_sat 0x0049F350 stores the satellite_rect_ centre x;
+  // sat_anim offsets satellite_x_ by it
+  uint32_t sat_center_x_;  // 0xE2A8
+  // Provisional name: draw_sat 0x0049F350 stores the satellite_rect_ centre y;
+  // sat_anim offsets satellite_y_ by it
+  uint32_t sat_center_y_;  // 0xE2AC
   RECT satellite_rect_;  // 0xE2B0
   Time time2_;  // 0xE2C0
   Time time3_;  // 0xE2E8
@@ -220,28 +239,48 @@ class ReportWin : public GraphicWin {
   // docs/recovery/idb-members.csv still carries `ReportWin,0xEE30,flic,2788`.
   // That row is four bytes early, and the receiver of ??0Flic@@QAE@XZ
   // withdraws it - an IDB member row is a name, not a measurement.
-  float field_EE30_;  // 0xEE30, x87 dword load -> float
+  // Provisional name: draw_sat 0x0049F350 stores 0.02f; sat_anim 0x0049FE40
+  // scales each satellite step by it
+  float satellite_speed_;  // 0xEE30, x87 dword load -> float
   Flic flic_;  // 0xEE34, ends at 0xF918
   // 0xF918, not 0xF914. The first own-access past the Flic is
   // mov eax, dword ptr [esi + 0xf918] at 0x0049FFF4 in
   // ?start_attack@ReportWin@@QAEXHHHH@Z, which then writes 0xF91C..0xF934;
   // nothing in the image ever touches 0xF914. The trailing extent to 0xFABC
   // is unchanged, so sizeof(ReportWin) is what it was.
-  int field_F918_;  // 0xF918
-  uint32_t field_F91C_;  // 0xF91C
-  uint32_t field_F920_;  // 0xF920
-  uint32_t field_F924_;  // 0xF924
-  uint32_t field_F928_;  // 0xF928
-  uint32_t field_F92C_;  // 0xF92C
-  uint32_t field_F930_;  // 0xF930
-  int field_F934_;  // 0xF934; signed explosion frame
+  // Provisional name: draw_sat 0x0049F350 sums PlayersData[].satellites_ of
+  // the shown kind; marks satellites below it live
+  int satellite_total_;  // 0xF918
+  // Provisional name: exp_anim 0x004A0100 sets it after 16 explosion frames;
+  // start_attack clears it
+  uint32_t attack_done_;  // 0xF91C
+  // Provisional name: exp_anim 0x004A0100 calls action_sat_attack once and
+  // sets it; start_attack clears it
+  uint32_t attack_applied_;  // 0xF920
+  // Provisional name: start_attack 0x0049FFD0 stores the attacker for
+  // action_sat_attack
+  uint32_t attack_faction_;  // 0xF924
+  // Provisional name: start_attack 0x0049FFD0 stores the target faction for
+  // action_sat_attack
+  uint32_t attack_target_;  // 0xF928
+  // Provisional name: start_attack 0x0049FFD0 stores the satellite type for
+  // action_sat_attack
+  uint32_t attack_type_;  // 0xF92C
+  // Provisional name: start_attack 0x0049FFD0 stores the base for
+  // action_sat_attack
+  uint32_t attack_base_;  // 0xF930
+  // Provisional name: start_attack 0x0049FFD0 clears it; exp_anim 0x004A0100
+  // counts explosion frames to 16
+  int attack_frame_;  // 0xF934; signed explosion frame
   float satellite_x_[16];  // 0xF938
   float satellite_y_[16];  // 0xF978
   float satellite_dx_[16];  // 0xF9B8
   float satellite_dy_[16];  // 0xF9F8
   float satellite_acceleration_[16];  // 0xFA38
   int satellite_live_[16];  // 0xFA78
-  int field_FAB8_;  // 0xFAB8; singleton885F30, signed research selection
+  // Provisional name: on_left_click 0x00496E10 stores the clicked tech;
+  // on_button_clicked 0x004986D0 acts on it
+  int selected_tech_;  // 0xFAB8; singleton885F30, signed research selection
 };
 
 static_assert(sizeof(ReportWin) == 0xFABC,

@@ -1488,16 +1488,16 @@ int __cdecl game_data(FILE *file, int write_mode) {
         }
 
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.field_A1C_, 4) == 0)
+                file, &CouncilWindow.proposal_id_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.field_A20_, 4) == 0)
+                file, &CouncilWindow.proposal_target_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.field_A24_, 4) == 0)
+                file, &CouncilWindow.resolution_result_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
-                file, &CouncilWindow.field_A28_, 4) == 0)
+                file, &CouncilWindow.governor_at_open_, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(
                 file, CouncilWindow.leader_label_kind_, 0x20) == 0)
@@ -2208,7 +2208,7 @@ again:
     if (IsMultiplayerNet != 0 && result == 0) {
         NetWinDialog.loaded_file_path_[0] = '\0';
         strcat(NetWinDialog.loaded_file_path_, stem);
-        NetWinDialog.field_7728_ = (mode != 0) + 2;
+        NetWinDialog.pending_map_mode_ = (mode != 0) + 2;
     }
 
     if (mode != 0) {
@@ -2385,7 +2385,7 @@ int __cdecl load_map() {
     if (IsMultiplayerNet != 0 && result == 0) {
         NetWinDialog.loaded_file_path_[0] = '\0';
         strcat(NetWinDialog.loaded_file_path_, preference_value);
-        NetWinDialog.field_7728_ = 1;
+        NetWinDialog.pending_map_mode_ = 1;
     } else if (result != 0) {
         parse_says(0, selected_path, -1, -1);
         parse_num(0, result);

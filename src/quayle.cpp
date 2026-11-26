@@ -60,20 +60,20 @@ QuayleWin::QuayleWin() {}
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004951A0; retained seed git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004951a0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
 // TRIED: field-by-offset access on `char *self`, per the scaffold's own hint, plus GraphicWin::init/Buffer::load_pcx/BaseButton::init argument order re-derived from the disassembly's push order (Ghidra's own decompilation independently agreed on all three). Reaches MISMATCH #1 (`push esi` vs a `mov`, one instruction into the __thiscall prologue's register-save order) - not chased further, a register-allocation detail this pass's budget does not cover.
 int QuayleWin::init() {
-  field_A1C_ = 0x320;
-  field_A20_ = 0x258;
-  monitor_mode_ = ReportIfGlobal.field_1E230_;
+  window_width_ = 0x320;
+  window_height_ = 0x258;
+  monitor_mode_ = ReportIfGlobal.monitor_mode_;
   spot_.init(0x20);
 
   if (monitor_mode_ == 0) {
-    field_A14_ = 0;
-    field_A18_ = 0;
-    set_rectangle_dimensions(&window_rect_, 0, 0, field_A1C_, field_A20_);
+    origin_x_ = 0;
+    origin_y_ = 0;
+    set_rectangle_dimensions(&window_rect_, 0, 0, window_width_, window_height_);
     GraphicWin::init(0, 0, 0x320, 0x258, QuayleStandardCaption, 0x1000000, 0, 0, 0);
   } else {
-    field_A14_ = 0x77;
-    field_A18_ = 0x50;
-    set_rectangle_dimensions(&window_rect_, 0x77, 0x50, field_A1C_, field_A20_);
+    origin_x_ = 0x77;
+    origin_y_ = 0x50;
+    set_rectangle_dimensions(&window_rect_, 0x77, 0x50, window_width_, window_height_);
     GraphicWin::init(0, 0, 0x400, 0x300, QuayleWideCaption, 0x1000000, 0, 0, 0);
   }
 
@@ -141,9 +141,9 @@ void QuayleWin::close() {
 void QuayleWin::on_left_click(int x, int y) {
   const unsigned int faction_bit = 1u << ConsoleGlobal.faction_id_;
   if ((NetDaemonNet.primary_state_.trailing_words_[6] & faction_bit) != 0) return;
-  if (NetDaemonNet.field_1BB4_ != 0) return;
+  if (NetDaemonNet.automated_lock_active_ != 0) return;
   if (NetDaemonNet.primary_state_.leading_words_[2] != 0) return;
-  if (spot_.check(x, y, &y, &x) + 1 != 0) field_2144_ = y;
+  if (spot_.check(x, y, &y, &x) + 1 != 0) chapter_ = y;
   redraw();
 }
 
@@ -152,7 +152,7 @@ void QuayleWin::on_left_click(int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 00496540; retained seed src/recovered/00496540.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
 // symbol    ?on_selected@QuayleWin@@UAEXHH@Z
 void QuayleWin::on_selected(int selection, int) {
-  field_2144_ = selection;
+  chapter_ = selection;
   redraw();
 }
 
@@ -162,8 +162,8 @@ void QuayleWin::on_selected(int selection, int) {
 // symbol    ?on_button_clicked@QuayleWin@@UAEXH@Z
 void QuayleWin::on_button_clicked(int button_id) {
   if (button_id == 999) {
-    if (field_2144_ + 1 != 0) {
-      field_2144_ = -1;
+    if (chapter_ + 1 != 0) {
+      chapter_ = -1;
       redraw();
       return;
     }
@@ -176,8 +176,8 @@ void QuayleWin::on_button_clicked(int button_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry 004965C0; retained seed src/recovered/units/004965c0.cpp", "recovery/tasks/quaylewin-owner-coverage-wave.json", "QuayleWin constructor layout and virtual-slot evidence; fresh isolated build and host controls"], "reason": "Rehome the retained QuayleWin seed into its real GraphicWin owner with typed subobjects; preserve original spans and historical seed obligations."}
 // symbol    ?on_key_click@QuayleWin@@UAEHHH@Z
 int QuayleWin::on_key_click(int, int) {
-  if (field_2144_ + 1 != 0) {
-    field_2144_ = -1;
+  if (chapter_ + 1 != 0) {
+    chapter_ = -1;
     redraw();
   } else {
     close();
@@ -214,7 +214,7 @@ void QuayleWin::on_redraw() {
   set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);
   set_text_color(0x63, -1, 1, 1);
 
-  if (field_2144_ + 1 != 0) {
+  if (chapter_ + 1 != 0) {
     list_box_.close();
     set_clip(&introduction_rect_);
     if (Language == 0) {
@@ -226,7 +226,7 @@ void QuayleWin::on_redraw() {
       strcat(temporary, "BOOKLIST");
       // WORKAROUND(inline): the image loads the chapter into eax outside the
       // round-robin cursor (a named value; the original's spelling is unknown).
-      const int chapter = field_2144_;
+      const int chapter = chapter_;
       _itoa(chapter, number, 10);
       strcat(temporary, number);
       parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
@@ -240,13 +240,13 @@ void QuayleWin::on_redraw() {
     strcat(StringTemp, "artbox");
     // WORKAROUND(inline): as in the BOOKLIST arm, the image loads the chapter
     // into eax outside the round-robin cursor (MATCHING_GUIDE S7: a named value).
-    const int artbox = field_2144_;
+    const int artbox = chapter_;
     _itoa(artbox, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, ".pcx");
     local_buffer.load_pcx(StringTemp, 0, 10, 0xEC);
     local_buffer.draw(this, 9, illustration_rect_.left, illustration_rect_.top);
-    if (field_2144_ == 1) {
+    if (chapter_ == 1) {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x15B,
                         window_rect_.top + 0x1F6, 0x187, 0x26);
@@ -258,7 +258,7 @@ void QuayleWin::on_redraw() {
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
       restore_clip();
-    } else if (field_2144_ == 2) {
+    } else if (chapter_ == 2) {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x136,
                         window_rect_.top + 0x1A5, 0x1CB, 0x32);
@@ -270,7 +270,7 @@ void QuayleWin::on_redraw() {
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
       restore_clip();
-    } else if (field_2144_ == 8) {
+    } else if (chapter_ == 8) {
       set_clip(&illustration_rect_);
       set_rectangle_dimensions(&text_scratch_rect_, window_rect_.left + 0x13C,
                         window_rect_.top + 0x1DF, 0x1C1, 0x54);
@@ -299,7 +299,7 @@ void QuayleWin::on_redraw() {
       set_text_color3(0x9B, -1, 1, 1);
       set_rect(&text_scratch_rect_, chapter_list_rect_.left, chapter_list_rect_.bottom + 6,
                chapter_list_rect_.right, chapter_list_rect_.bottom + 10);
-      for (page = 0; page <= field_2148_; ++page) {
+      for (page = 0; page <= page_; ++page) {
         temporary[0] = 0;
         strcat(temporary, "BOOKLIST");
         _itoa(page, number, 10);
@@ -307,7 +307,7 @@ void QuayleWin::on_redraw() {
         parse_says(0, get_title(faction), Players[faction].is_leader_female, -1);
         parse_says(1, get_name(faction), Players[faction].is_leader_female, -1);
         parse_it("Holobook", temporary);
-        if (page == field_2148_) {
+        if (page == page_) {
           temporary[0] = 0;
           strcpy(temporary, StringTemp);
           StringTemp[0] = 0;
@@ -315,11 +315,11 @@ void QuayleWin::on_redraw() {
           strcat(StringTemp, temporary);
           strcat(StringTemp, "]");
         }
-        field_A14_ = chapter_list_rect_.left;
-        field_A18_ = text_scratch_rect_.top;
-        field_A1C_ = rect_width(&chapter_list_rect_);
-        field_A20_ = wrap_height(StringTemp, field_A1C_);
-        set_rectangle_dimensions(&text_scratch_rect_, field_A14_, field_A18_ - field_A20_ - 6, field_A1C_, field_A20_);
+        origin_x_ = chapter_list_rect_.left;
+        origin_y_ = text_scratch_rect_.top;
+        window_width_ = rect_width(&chapter_list_rect_);
+        window_height_ = wrap_height(StringTemp, window_width_);
+        set_rectangle_dimensions(&text_scratch_rect_, origin_x_, origin_y_ - window_height_ - 6, window_width_, window_height_);
         spot_.add(page, 0, &text_scratch_rect_);
         wrap(StringTemp, &text_scratch_rect_);
       }
@@ -330,7 +330,7 @@ void QuayleWin::on_redraw() {
                                 ReportIfGlobal.font11_);
       list_box_.set_dialog_text_color(0x63, -1, 1, 1);
       list_box_.set_report_text_color(0x9B);
-      for (page = field_2148_; page >= 0; --page) {
+      for (page = page_; page >= 0; --page) {
         temporary[0] = 0;
         strcat(temporary, "BOOKLIST");
         _itoa(page, number, 10);
@@ -344,12 +344,12 @@ void QuayleWin::on_redraw() {
       list_box_.field_2C_ = 0;
       list_box_.field_14_ = static_cast<uint32_t>(-1);
       list_box_.set_list_field_8(1);
-      list_box_.Dialog::field_B4_ = 0;
+      list_box_.Dialog::frame_width_ = 0;
       list->ListBox::attach(this, list->Dialog::window_x_, list->Dialog::window_y_, 0x80020);
       list_box_.set_selected_pos(0, 1);
       list_box_.show(0);
     }
-    field_2144_ = -1;
+    chapter_ = -1;
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x424));
     strcat(StringTemp, ":");

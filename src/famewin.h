@@ -27,16 +27,28 @@ class FameWin : public GraphicWin {
   void demote(int rank);
 
  private:
-  uint32_t field_A14_;
-  uint32_t field_A18_;
-  uint32_t field_A1C_;
-  uint32_t field_A20_;
+  // Provisional name: init 0x00448400 stores 0 or 0x77 (centring 800x600);
+  // on_redraw uses it as the text x (same role as MonuWin origin_x_)
+  uint32_t origin_x_;
+  // Provisional name: init 0x00448400 stores 0 or 0x50; on_redraw advances it
+  // per text line (same role as MonuWin origin_y_)
+  uint32_t origin_y_;
+  // Provisional name: init 0x00448400 stores 800 for frame_rect_; on_redraw
+  // reuses it as the text column width
+  uint32_t window_width_;
+  // Provisional name: init 0x00448400 stores 600 for frame_rect_; on_redraw
+  // reuses it as a text height
+  uint32_t window_height_;
   // +0xA24: where the 800x600 hof.pcx frame sits, built from +0xA14..A20.
   RECT frame_rect_;
   // +0xA34: scratch cell rectangle for button and rank-row placement.
   RECT cell_rect_;
-  uint32_t field_A44_;
-  uint32_t field_A48_;
+  // Provisional name: init 0x00448400 stores font_line_advance; on_redraw
+  // 0x00448D90 steps origin_y_ by it (QuayleWin line_advance_)
+  uint32_t line_advance_;
+  // Provisional name: init 0x00448400 copies ReportIfGlobal's monitor mode
+  // (QuayleWin monitor_mode_); 0 = window at 0,0, else centred
+  uint32_t monitor_mode_;
   uint32_t factionID_;
   // RECOVERY_MEMBER: v2 FameWin spot_ Spot 0xA50 0x0044B200
   Spot spot_;

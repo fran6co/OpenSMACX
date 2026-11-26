@@ -133,11 +133,11 @@ void StatusWin::on_right_click(int x, int y, int) {
             if (choice >= 0) {
                 switch (choice) {
                 case 0:
-                    field_15A8_ = 0;
+                    alt_display_ = 0;
                     draw_status(-1, -1, -1, -1, 0);
                     break;
                 case 1:
-                    field_15A8_ = -1;
+                    alt_display_ = -1;
                     draw_status(-1, -1, -1, -1, 0);
                     break;
                 case 2:
@@ -212,7 +212,7 @@ void StatusWin::on_right_click(int x, int y, int) {
     int network_blocked;
     int faction_blocked;
     if (IsMultiplayerNet) {
-        network_blocked = ConsoleControlTurnActive || NetDaemonNet.field_1BB4_
+        network_blocked = ConsoleControlTurnActive || NetDaemonNet.automated_lock_active_
             || NetDaemonNet.primary_state_.leading_words_[2];
         faction_blocked = (1 << ConsoleGlobal.faction_id_)
             & NetDaemonNet.primary_state_.trailing_words_[6];
@@ -296,7 +296,7 @@ void StatusWin::on_right_click(int x, int y, int) {
     }
     if (selected != 5 && selected != 6 && (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0)) {
         hover_vehicle_id_ = hover_base_id_ = -1;
-        draw_active(field_15CC_, field_15D0_, 0);
+        draw_active(active_vehicle_, active_base_, 0);
     }
 }
 
@@ -436,7 +436,7 @@ StatusWin ConsoleStatusWin;  // 0x008C5568
 // Fixed-slot bindings carried from 004b6570.cpp
 
 // ORIGINAL: 0x004B6570 ?draw_status@StatusWin@@QAEXHHHHH@Z 0x004B6570-0x004B8825 FILE
-// DEFERRED: genuinely more tractable than this pass reached - frame is only 0xD8 bytes (no embedded C++ objects the way the other six addresses in this batch have; this is plain locals only), and the member map shows this function itself touches exactly ONE StatusWin field (field_15DC_, a plain store at 0x004B6588 - every other offset the tool lists belongs to a SIBLING StatusWin method shown for context, not to draw_status). The remaining size (8885B, 2569 instructions, 829 Ghidra lines) is volume, not structural depth: it is a base-stats HUD renderer, dominated by _strcat(86)/?get@Strings@@(35)/_strlen(28)/?write_l@Buffer@@(15)/ __itoa(12)/?set_text_color@Buffer@@(9) - build a label string, draw it - interleaved with ~25 one-off game-data queries (?mine_yield@@, ?energy_yield@@, ?base_at@@, ?veh_at@@, ?bonus_at@@, ?has_tech@@, ?spying@@, ?base_draw@@, ?kill_type@Spot@@, ...) each needing its own argument set read off the disassembly. Ghidra also reports five "Removing unreachable block" warnings, meaning its own CFG differs from the raw disassembly's in at least five places - a real structural question (dead branches from an inlined constant vs. a genuine goto target this decompile mis-collapsed), not yet checked.
+// DEFERRED: genuinely more tractable than this pass reached - frame is only 0xD8 bytes (no embedded C++ objects the way the other six addresses in this batch have; this is plain locals only), and the member map shows this function itself touches exactly ONE StatusWin field (vehicle_shown_, a plain store at 0x004B6588 - every other offset the tool lists belongs to a SIBLING StatusWin method shown for context, not to draw_status). The remaining size (8885B, 2569 instructions, 829 Ghidra lines) is volume, not structural depth: it is a base-stats HUD renderer, dominated by _strcat(86)/?get@Strings@@(35)/_strlen(28)/?write_l@Buffer@@(15)/ __itoa(12)/?set_text_color@Buffer@@(9) - build a label string, draw it - interleaved with ~25 one-off game-data queries (?mine_yield@@, ?energy_yield@@, ?base_at@@, ?veh_at@@, ?bonus_at@@, ?has_tech@@, ?spying@@, ?base_draw@@, ?kill_type@Spot@@, ...) each needing its own argument set read off the disassembly. Ghidra also reports five "Removing unreachable block" warnings, meaning its own CFG differs from the raw disassembly's in at least five places - a real structural question (dead branches from an inlined constant vs. a genuine goto target this decompile mis-collapsed), not yet checked.
 // UNBLOCKER: because per-call risk is genuinely low here (a wrong string
 //     ID or draw position does not cascade into unrelated fields, unlike
 //     the faction/tech bit arithmetic seen in the other addresses in this
@@ -460,7 +460,7 @@ StatusWin ConsoleStatusWin;  // 0x008C5568
 // The dead battle-report parameters are reused: the image keeps the vehicle
 // in [ebp+8] and the tile x in [ebp+0x14]; separate locals pack differently.
 void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
-    field_15DC_ = 0;
+    vehicle_shown_ = 0;
     if (veh >= 0 && a2 >= 0) {
         g_BattleWin.battle_report(veh, a2, a3, x, a5);
         return;
@@ -561,7 +561,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             sel_base = iCityIndex_;
         }
     }
-    field_15DC_ = veh >= 0;
+    vehicle_shown_ = veh >= 0;
     if (sel_base >= 0 && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         && Bases[sel_base].faction_id_current != ConsoleGlobal.faction_id_
         && !(Bases[sel_base].visibility & (1 << ConsoleGlobal.faction_id_))) {
@@ -600,7 +600,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         MapWinCaptionDivisor = -1;
         int text_x = area.left;
         line_y = (area.right - area.left) / 2 + area.top + 3;
-        if (field_15A8_) {
+        if (alt_display_) {
             line_y -= 4;
             MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
             StringTemp[0] = '\0';
@@ -909,8 +909,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         &MainInterfaceGlobal.status_right_rect());
     hover_base_id_ = -1;
     hover_vehicle_id_ = -1;
-    field_15CC_ = veh;
-    field_15D0_ = sel_base;
+    active_vehicle_ = veh;
+    active_base_ = sel_base;
     draw_active(veh, sel_base, 1);
 
     area = MainInterfaceGlobal.status_hit_rect();
@@ -1533,7 +1533,7 @@ void StatusWin::on_left_click(int x, int y) {
             break;
         }
         case 3:
-            field_15A8_ = ~field_15A8_;
+            alt_display_ = ~alt_display_;
             draw_status(-1, -1, -1, -1, 0);
             return;
         // Explicit empty cases: the image's 12-entry jump table at 0x004B8FD4
@@ -1881,7 +1881,7 @@ void __cdecl say_orders(char *text, int veh_id) {
 // LEVER: 2026-09-05 homed from 004b6530.cpp once hover_vehicle_id_/15C8_ became
 //   signed. The guard is `a >= 0 || b >= 0`, tested with the image's own
 //   `jge`/`jl` - unsigned members would give `jae`/`jb` and -1 would stop
-//   meaning "nothing active". field_15CC_ is read into a local BEFORE the
+//   meaning "nothing active". active_vehicle_ is read into a local BEFORE the
 //   two -1 stores, which is where the image's `mov edx,[ecx+0x15cc]` sits.
 // size      57 bytes
 // prototype void (__thiscall ?reset_active@StatusWin@@QAEXXZ)(StatusWin* this)
@@ -1891,10 +1891,10 @@ void __cdecl say_orders(char *text, int veh_id) {
 // calls     0x004B4CF0
 void StatusWin::reset_active() {
     if (hover_vehicle_id_ >= 0 || hover_base_id_ >= 0) {
-        int draw_arg = field_15CC_;
+        int draw_arg = active_vehicle_;
         hover_base_id_ = -1;
         hover_vehicle_id_ = -1;
-        draw_active(draw_arg, field_15D0_, 0);
+        draw_active(draw_arg, active_base_, 0);
     }
 }
 
@@ -2083,7 +2083,7 @@ void StatusWin::arrow_left() {
 void StatusWin::arrow_right() {
     if (iCityIndex_ >= 0) {
         const int vehicle_id = veh_at(iTileX_, iTileY_);
-        if (field_15DC_ != 0 && vehicle_id >= 0) {
+        if (vehicle_shown_ != 0 && vehicle_id >= 0) {
             iCityIndex_ = -1;
             iUnitIndex_ = vehicle_id;
 
@@ -2105,7 +2105,7 @@ void StatusWin::arrow_right() {
 // ORIGINAL: 0x004B9FC0 ?init@StatusWin@@QAEXXZ 0x004B9FC0-0x004BA11E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004b9fc0.cpp", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_statuswin_remaining_behavior.py"], "reason": "Home the complete typed StatusWin init operation. Retain the original seed and historical obligations; this product has no new measured claim."}
 void StatusWin::init() {
-    field_15A8_ = 0;
+    alt_display_ = 0;
     fInOnClick_ = 0;
     iTileX_ = 0;
     iTileY_ = 0;
@@ -2113,8 +2113,8 @@ void StatusWin::init() {
     iCityIndex_ = -1;
     hover_base_id_ = -1;
     hover_vehicle_id_ = -1;
-    field_15D0_ = -1;
-    field_15CC_ = -1;
+    active_base_ = -1;
+    active_vehicle_ = -1;
     font_size_ = -1;
     field_15D4_ = 0;
 

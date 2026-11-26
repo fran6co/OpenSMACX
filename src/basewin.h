@@ -498,7 +498,9 @@ class BaseWin : public GraphicWin, public SubInterface {
   MapWin mapWin_;  // 0x1E674
   uint32_t field_40AF4_;  // 0x40AF4
   uint32_t field_40AF8_;  // 0x40AF8
-  uint32_t field_40AFC_;  // 0x40AFC
+  // Provisional name: draw_farm 0x0040F0F0: 0 resource map, 1 psych, 2
+  // support; buttons 10/11/9 show it; farm_click ignores clicks unless 0
+  uint32_t center_panel_mode_;  // 0x40AFC
   // Provisional name: draw_flash 0x0040D250 draws this vehicle id; -1 = none
   int32_t hover_vehicle_;  // 0x40B00; signed hover selection, -1 means none
   uint32_t field_40B04_;  // 0x40B04
@@ -507,10 +509,14 @@ class BaseWin : public GraphicWin, public SubInterface {
   // Provisional name: draw_facilities 0x0040FCC0 passes it to scroll1_.set_pos
   // and skips rows before it
   int facility_scroll_pos_;  // 0x40B10
-  int field_40B14_;  // 0x40B14
+  // Provisional name: draw_supported 0x0040C850 passes it to scroll2_.set_pos
+  // and skips rows before it
+  int supported_scroll_pos_;  // 0x40B14
   uint32_t field_40B18_;  // 0x40B18
   uint32_t field_40B1C_;  // 0x40B1C
-  uint32_t field_40B20_;  // 0x40B20
+  // Provisional name: draw_supported 0x0040C850 sets it when the supported
+  // units need scroll2_, else clears it
+  uint32_t supported_scrolling_;  // 0x40B20
   uint32_t field_40B24_;  // 0x40B24
   // zoom captures the complete receiver at 0x0041A928, sets this word
   // at 0x0041A9E2, then tests it around wait_2 at 0x0041AE0A/0x0041AE2D.
@@ -523,7 +529,9 @@ class BaseWin : public GraphicWin, public SubInterface {
   // JLE/JGE branches. The JA at 0x417868 dispatches on a different field.
   // RECOVERY_MEMBER: v1 BaseWin selected_queue_slot_ 0x40B2C 0x00416DE0
   int selected_queue_slot_;  // 0x40B2C
-  uint32_t field_40B30_;  // 0x40B30
+  // Provisional name: on_iface_mouse_move stores the hovered queue slot
+  // (position - 2); draw_queue 0x00415080 highlights it; 0 = none
+  uint32_t queue_highlight_;  // 0x40B30
   // soft_zoom copies the signed production id (negative for facilities and
   // projects) when updating the base without displaying the window.
   // RECOVERY_MEMBER: v1 BaseWin displayed_production_id_ 0x40B34 0x0041AE40

@@ -465,7 +465,7 @@ done:
 // 0x008C6B2C is the vehicle id the map cursor is hovering: MainInterface::
 // on_iface_mouse_move (0x0045D000) writes it and clears the base id beside it
 // before handing the pair to StatusWin::draw_active. The active vehicle at
-// 0x008C6B34 is ConsoleStatusWin.field_15CC_: native reset_active4B6544
+// 0x008C6B34 is ConsoleStatusWin.active_vehicle_: native reset_active4B6544
 // reads receiver+15CC, and veh_kill5C0A71 updates that same source-owned word.
 
 // Original0x0093E31C is NetDaemonNet.deletion_list_, not a separate global.
@@ -592,10 +592,10 @@ void __cdecl veh_kill(int veh_id) {
     } else if (ConsoleStatusWin.hover_vehicle_id_ > veh_id) {
         --ConsoleStatusWin.hover_vehicle_id_;
     }
-    if (veh_id == ConsoleStatusWin.field_15CC_) {
-        ConsoleStatusWin.field_15CC_ = -1;
-    } else if (ConsoleStatusWin.field_15CC_ > veh_id) {
-        --ConsoleStatusWin.field_15CC_;
+    if (veh_id == ConsoleStatusWin.active_vehicle_) {
+        ConsoleStatusWin.active_vehicle_ = -1;
+    } else if (ConsoleStatusWin.active_vehicle_ > veh_id) {
+        --ConsoleStatusWin.active_vehicle_;
     }
     if (GameDataStateStorage.fields_.vehicle_selection_follow_limit_ != 0 && GameDataStateStorage.fields_.vehicle_selection_follow_limit_ >= veh_id) {
         --GameDataStateStorage.fields_.vehicle_selection_follow_limit_;

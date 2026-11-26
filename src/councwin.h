@@ -128,22 +128,42 @@ class CouncWin : public GraphicWin, public SubInterface {
   // The SubInterface that used to sit here as a member is now the SECOND
   // BASE, above. MSVC lays non-virtual bases in declaration order, so it is
   // at sizeof(GraphicWin) == 0xA14 either way and no offset moves.
-  uint32_t field_A1C_;  // 0xA1C
-  uint32_t field_A20_;  // 0xA20
-  uint32_t field_A24_;  // 0xA24
-  uint32_t field_A28_;  // 0xA28
+  // Provisional name: init 0x00427230 stores the proposal; draw_info
+  // 0x00426470 reads Proposal[it].name, on_left_click passes it to
+  // buy_council_vote
+  uint32_t proposal_id_;  // 0xA1C
+  // Provisional name: init stores the target faction; make_resolution
+  // 0x00424410 stores the governor candidate; set_vote passes it to
+  // council_get_vote
+  uint32_t proposal_target_;  // 0xA20
+  // Provisional name: make_resolution 0x00424410 stores the outcome (1, -1,
+  // -2; 0 = undecided); on_redraw 0x00426AA0 switches on it for the result box
+  uint32_t resolution_result_;  // 0xA24
+  // Provisional name: init 0x00427230 stores governor_faction_; on_redraw
+  // compares the current governor with it (label 0x200/0x1FD)
+  uint32_t governor_at_open_;  // 0xA28
   uint32_t field_A2C_;  // 0xA2C
   uint32_t field_A30_;  // 0xA30
-  uint32_t field_A34_;  // 0xA34
+  // Provisional name: on_mouse_move 0x00426EE0 stores the leader under the
+  // pointer (-1 = none); draw_leader highlights it
+  uint32_t hover_leader_;  // 0xA34
 
   // Storage the image proves is here: its own methods reach 0x4614.
   // Extent only - this class carries no size assertion, and the bound is a floor.
   // 165 member(s) from the IDA database, 13 named; it starts a member at 0xA38, which is where src/ ends.
 
-  uint32_t field_A38_;  // 0xA38
-  int field_A3C_;  // 0xA3C
-  uint32_t field_A40_;  // 0xA40
-  uint32_t field_A44_;  // 0xA44
+  // Provisional name: init 0x00427230 stores timeGetTime() when the council
+  // opens
+  uint32_t open_time_;  // 0xA38
+  // Provisional name: init stores humans * 60000 ms; the multiplayer timer
+  // (multiwin.cpp) counts it down by 500
+  int vote_time_left_;  // 0xA3C
+  // Provisional name: on_left_click 0x00425050 clears it while a multiplayer
+  // vote click is handled and sets it on every exit; init sets it
+  uint32_t click_settled_;  // 0xA40
+  // Provisional name: arrived 0x004271C0 ORs in 1 << faction; init seeds
+  // ~human_mask; council_humans_present tests it
+  uint32_t arrived_mask_;  // 0xA44
   Spot spot_;  // 0xA48
   // RECOVERY_MEMBER: v1 CouncWin leader_label_kind_ 0xA54 0x00427230
   uint32_t leader_label_kind_[8];  // 0xA54, values select panel badge/text cases
@@ -165,9 +185,11 @@ class CouncWin : public GraphicWin, public SubInterface {
   // +0xBA4, +0xBB4 and +0xBC4 are RECTs: init fills each through the
   // four-edge setter, and copies the info frame into +0xBB4 whole
   // (0x00427661); draw_info copies +0xBB4 and draw_info's totals box +0xBA4.
-  RECT field_BA4_rect_;  // 0xBA4
+  // Provisional name: init 0x00427230 sets (0xF5,0x163)-(0x21A,0x17A);
+  // on_redraw boxes the resolution result in it
+  RECT result_rect_;  // 0xBA4
   RECT panel_rect_;      // 0xBB4
-  RECT field_BC4_rect_;  // 0xBC4
+  RECT title_rect_;  // 0xBC4, provisional: init 0x00427230 sets the top strip (0x1E,7)-(0x2EE,0x1B)
   // The original selects paired hit-boxes by two layout variants and rank.
   RECT leader_rects_[20];  // 0xBD4
   Sprite *leader_backing_[8][2];  // 0xD14

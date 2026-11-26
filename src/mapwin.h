@@ -446,8 +446,12 @@ class MapWin : public virtual GraphicWin {
   int rows_below_;
   // Fog extents, signed: calculate_dimensions divides both by 3 with `imul`
   // (0x00462D42, 0x00462D56), the Mac with `mulhw`.
-  int field_1DDDC_;  // 0x1DDDC
-  int field_1DDE0_;  // 0x1DDE0
+  // Provisional name: calculate_dimensions 0x00462980 stores the fog extent
+  // width (a third of it in the small view)
+  int fog_width_;  // 0x1DDDC
+  // Provisional name: calculate_dimensions 0x00462980 stores the fog extent
+  // height (a third of it in the small view)
+  int fog_height_;  // 0x1DDE0
   // Route endpoint sequences. Mode8/count3 can write one endpoint beyond
   // each logical five-element sequence: original x[5] aliases y[0], and
   // y[5] aliases the hover-X cache below. The handler spells those physical

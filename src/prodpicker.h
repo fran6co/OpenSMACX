@@ -88,14 +88,22 @@ class ProdPicker : public GraphicWin {
   Font font3_;  // 0xAEC
   Font font4_;  // 0xB14
   Time time_;  // 0xB3C
-  int32_t field_B64_;  // selected vehicle-preview rotation, 0xB64
+  // Provisional name: UNK2 0x004946D0 (timer) increments it and redraws;
+  // draw_item 0x004927C0 uses it as the selection colour
+  int32_t blink_color_;  // selected vehicle-preview rotation, 0xB64
  public:
   // BaseWin::queue_click reads it directly (0x00409375 mov eax,[edi+0x1584]).
-  int32_t field_B68_;  // nonzero for editor picker mode, 0xB68
+  // Provisional name: exec stores the queue slot being chosen (0 = current
+  // production); calculate reads queue_production_id[it]
+  int32_t queue_slot_;  // nonzero for editor picker mode, 0xB68
 
  private:
-  int field_B6C_;  // 0xB6C
-  uint32_t field_B70_;  // 0xB70
+  // Provisional name: exec 0x00494700 stores 6 or 4 (+1) and lays out that
+  // many footer buttons
+  int button_count_;  // 0xB6C
+  // Provisional name: exec 0x00494700 stores 100 and sizes every footer button
+  // with it
+  uint32_t button_width_;  // 0xB70
   FlatButton flatButtons_[9];  // 0xB74
   Scroll scroll_;  // 0x7120
 
@@ -104,9 +112,15 @@ class ProdPicker : public GraphicWin {
   // Remaining interior fields retain measured offsets and byte extent where
   // no stronger source type is established.
   uint8_t field_A63C_[0x100];  // 0xA63C
-  float field_A73C_;  // first camera angle passed as the three-float vector
-  float field_A740_;  // second camera angle
-  float field_A744_;  // third camera angle
+  // Provisional name: exec 0x00494700 stores 0.0f and passes its address
+  // (three angles) to caviar_apply_rotation
+  float view_angle_x_;  // first camera angle passed as the three-float vector
+  // Provisional name: exec 0x00494700 stores 0.0f, second of the three
+  // rotation angles
+  float view_angle_y_;  // second camera angle
+  // Provisional name: exec 0x00494700 stores 0.785f, third of the three
+  // rotation angles
+  float view_angle_z_;  // third camera angle
   // The rotation helper writes a full nine-float matrix at +0xA748; its last
   // row is subsequently used as the camera direction at +0xA760..+0xA768.
   // Provisional name: exec 0x00494700 fills it with caviar_apply_rotation and
@@ -115,7 +129,8 @@ class ProdPicker : public GraphicWin {
   // Provisional name: calculate 0x00492FA0 passes it as the faction to
   // proto_sort, has_tech and veh_avail
   uint32_t picker_faction_;  // 0xA76C
-  Base *field_A770_;  // 0xA770, the Base passed to exec
+  // Provisional name: exec 0x00494700 stores the base id
+  Base *picker_base_;  // 0xA770, the Base passed to exec
   // Provisional name: on_left_click 0x004941C0 stores the clicked cell's item;
   // draws box it (-1 = none)
   int32_t selected_item_;   // selected production row; -1 means no selection, 0xA774
@@ -139,19 +154,27 @@ class ProdPicker : public GraphicWin {
   StringList prod_b_;  // 0xA7B0
   StringList prod_c_;  // 0xA7E0
   int32_t column_count_;  // 0xA810, production columns per row
-  int32_t field_A814_;  // 0xA814
+  // Provisional name: calculate 0x00492FA0 stores 3 or 4 by screen width;
+  // visible_capacity_ = column_count_ * it; on_scrolled pages by it
+  int32_t visible_rows_;  // 0xA814
   // Provisional name: available production entries; draw and key paths clamp
   // the selection below it
   int32_t production_count_;   // available production-entry count, 0xA818
   int32_t cell_width_;  // 0xA81C, horizontal cell stride
   int32_t row_height_;  // 0xA820, vertical cell pitch
-  uint32_t field_A824_;  // 0xA824
-  uint32_t field_A828_;  // 0xA828
+  // Provisional name: calculate 0x00492FA0 stores the base window's pixel
+  // width; exec sizes the picker with it
+  uint32_t panel_width_;  // 0xA824
+  // Provisional name: calculate 0x00492FA0 stores the base window's pixel
+  // height; exec sizes the picker with it
+  uint32_t panel_height_;  // 0xA828
   // Provisional name: entries shown at once; draw loops first_visible_ .. + it
   int32_t visible_capacity_;   // visible-entry capacity, 0xA82C
   uint32_t field_A830_;  // 0xA830
   uint32_t field_A834_;  // 0xA834
-  uint32_t field_A838_;  // 0xA838
+  // Provisional name: ctor 0x00492420 stores 0x6C; calculate copies it into
+  // row_height_
+  uint32_t default_row_height_;  // 0xA838
   uint32_t field_A83C_;  // 0xA83C
 };
 

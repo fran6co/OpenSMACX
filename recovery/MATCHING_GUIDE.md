@@ -10935,7 +10935,7 @@ One worker, 2h20m, fe screens on scratch copies; nothing became exact. Flat
 - `analysis/locpad.py` (0-7 dead named locals) moves only inline budgets.
 Open lead: QuayleWin::on_redraw 0x004956D0 (9 rows): its last store goes
 through `this`+0x220C in the image and through `list` here;
-`list_box_.Dialog::field_B4_` fixes that base but loses the vbptr read
+`list_box_.Dialog::frame_width_` fixes that base but loses the vbptr read
 through ebx (15 rows).
 
 ### 4.0b Round 3, large functions from the Mac witness (2026-11-21)
@@ -12198,7 +12198,7 @@ spelled `while`, the `for` breaks interlude and 0x004E3900); the ~ClassList ->
 close -> remove_all chain matches the Mac; ClassList::next_id (Mac);
 ListBox::clear_items and ServiceList::next_name (provisional names, Mac
 inlines them everywhere); map.h code_at = signed `visible[0] >> 24` (Mac
-out-of-line, image inlines and folds the zero test); MapWin field_1DDDC_/
+out-of-line, image inlines and folds the zero test); MapWin fog_width_/
 field_1DDE0_ are int (signed imul division). Findings: the Mac open-codes
 `next_entry(); current_ ? current_entry()->F : 0` at 27 sites, so
 StringList::next_text is ours (tagged WORKAROUND(decl)); no by_zoom body
@@ -12352,7 +12352,7 @@ says the original had one level more. StringList::sort stays open-coded.
 - Kept retypes (uint32_t -> int, image signed use or load-bearing int casts,
   casts dropped at the use sites): Flic::decoded_width_ (draw_sat's cdq;
   height was already int), BaseWin::focusedBaseID_ (base_killed's signed
-  `> base_id`), ProdPicker::field_A814_/field_B6C_, the whole
+  `> base_id`), ProdPicker::visible_rows_/field_B6C_, the whole
   PrimaryLockStateTail (leading_words_ and trailing_words_: init.cpp's
   `< 8`, daemon.cpp's `>= 0` phase tests; either alone moves synch 5 rows,
   both together restore it), MapWin::field_1DDC0_, BasePop::field_30B0_/

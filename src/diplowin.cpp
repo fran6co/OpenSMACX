@@ -1229,7 +1229,7 @@ void DiploWin::on_redraw() {
   MainInterfaceGlobal.Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
   UnionRect(&area, &portrait_rect_[0], &portrait_rect_[1]);
-  UnionRect(&area, &area, &rect_F4C_);
+  UnionRect(&area, &area, &caption_rect_);
   area.left -= 3;
   area.right += 3;
   area.top -= 3;
@@ -1245,7 +1245,7 @@ void DiploWin::on_redraw() {
   area.bottom += 3;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
-  area = rect_F9C_;
+  area = trade_title_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
   area.left += 3;
   area.right -= 3;
@@ -1258,10 +1258,10 @@ void DiploWin::on_redraw() {
                               : &DiploLocalizedTradeTitle;
   Buffer::write_cent_l(title, &area);
 
-  area = rect_FAC_;
+  area = trade_group_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
-  area = rect_FBC_;
+  area = diplomacy_title_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
   area.left += 3;
   area.right -= 3;
@@ -1271,10 +1271,10 @@ void DiploWin::on_redraw() {
                         : &DiploLocalizedDiplomacyTitle;
   Buffer::write_cent_l(title, &area);
 
-  area = rect_FCC_;
+  area = diplomacy_group_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[3]);
 
-  area = rect_F4C_;
+  area = caption_rect_;
   Buffer::box_sprite(&area, &InterfaceBoxStyles[6]);
   expand_rect(&area, -3, -3);
 
@@ -1313,8 +1313,8 @@ void DiploWin::on_redraw() {
   Buffer::write_cent_l(StringTemp, &area);
 
   if (MainInterfaceTileFlag != 0) {
-    MainInterfaceGlobal.Buffer::box_sprite(&rect_F3C_, &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.Buffer::box_sprite(&rect_F2C_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&transcript_rect_, &InterfaceBoxStyles[0]);
+    MainInterfaceGlobal.Buffer::box_sprite(&chat_edit_rect_, &InterfaceBoxStyles[0]);
   }
 
   draw_who();
@@ -1674,21 +1674,21 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   int window_y = WinScreenHeight - MainInterfaceGlobal.field_D7C_ - window_height;
 
   // 0x443F82: the outer window, shrunk 0x17 each side, then 0x20 more on the right.
-  set_rectangle_dimensions(&rect_EDC_, 0, 0, 0x340, window_height);
-  expand_rect(&rect_EDC_, -0x17, 0);
-  rect_EDC_.right -= 0x20;
+  set_rectangle_dimensions(&frame_rect_, 0, 0, 0x340, window_height);
+  expand_rect(&frame_rect_, -0x17, 0);
+  frame_rect_.right -= 0x20;
 
   // 0x443FB2: title strip = outer inset 4, then 3, then 0x14 tall. The
   // copy-then-expand_rect spelling gives the image's load order and the
   // rc.right/bottom spills; the inset helper does not.
-  rc = rect_EDC_;
+  rc = frame_rect_;
   expand_rect(&rc, -4, -4);
-  rect_F4C_ = rc;
-  expand_rect(&rect_F4C_, -3, -3);
-  rect_F4C_.bottom = rect_F4C_.top + 0x14;
+  caption_rect_ = rc;
+  expand_rect(&caption_rect_, -3, -3);
+  caption_rect_.bottom = caption_rect_.top + 0x14;
 
   // 0x444024: two leader panes under the title strip, gap 2.
-  rc = rect_F4C_;
+  rc = caption_rect_;
   offset_rect(&rc, 0, 0x17);
   rc.right = rc.left + (rc.right - rc.left + 2) / 2 - 2;
   leader_rect_[0] = rc;
@@ -1696,7 +1696,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   leader_rect_[1] = rc;
 
   // 0x444087: bottom row of three buttons (outer width shrunk by 1/7 a side).
-  rc = rect_EDC_;
+  rc = frame_rect_;
   rc.bottom -= 0x1A;
   rc.top = rc.bottom - 0x14;
   expand_rect(&rc, (rc.right - rc.left) / -7, 0);
@@ -1710,7 +1710,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   // 0x444140: four offer columns (gaps 2, 8, 2) ending 10 above that row.
   // row.top is set on row itself: the image keeps the copy's dead row.top
   // store (0x0044414D) and no rc.top store per copy (rule: MATCHING_GUIDE 3.3).
-  row = rect_EDC_;
+  row = frame_rect_;
   row.left += 7;
   row.right -= 7;
   row.bottom = rc.top - 10;
@@ -1741,9 +1741,9 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   rc = row;
   offset_rect(&rc, 0, -0x2C);
   rc.right += rc.right - rc.left + 2;
-  rect_F9C_ = rc;
+  trade_title_rect_ = rc;
   offset_rect(&rc, rc.right - rc.left + 8, 0);
-  rect_FBC_ = rc;
+  diplomacy_title_rect_ = rc;
 
   // 0x444327: union each 2x2 group with its title cell, then grow by 3.
   rc.left = 0;
@@ -1754,8 +1754,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   for (index = 5; index < 9; ++index) {
     UnionRect(&rc, &rc, &button_rects_[index]);
   }
-  UnionRect(&rect_FAC_, &rc, &rect_F9C_);
-  expand_rect(&rect_FAC_, 3, 3);
+  UnionRect(&trade_group_rect_, &rc, &trade_title_rect_);
+  expand_rect(&trade_group_rect_, 3, 3);
 
   rc.left = 0;
   rc.right = 0;
@@ -1764,8 +1764,8 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   for (index = 9; index < 13; ++index) {
     UnionRect(&rc, &rc, &button_rects_[index]);
   }
-  UnionRect(&rect_FCC_, &rc, &rect_FBC_);
-  expand_rect(&rect_FCC_, 3, 3);
+  UnionRect(&diplomacy_group_rect_, &rc, &diplomacy_title_rect_);
+  expand_rect(&diplomacy_group_rect_, 3, 3);
 
   // 0x444421: MainInterface frames inset 7, each split into a 0x14 header
   // and the body 3 below it.
@@ -1791,11 +1791,11 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
 
   // 0x4444F9: the two portrait panes between the leader panes and the
   // left offer group's (already grown) top.
-  rc = rect_EDC_;
+  rc = frame_rect_;
   rc.left += 7;
   rc.right -= 7;
   rc.top = leader_rect_[0].bottom + 3;
-  rc.bottom = rect_FAC_.top - 7;
+  rc.bottom = trade_group_rect_.top - 7;
   rc.right = rc.left + (rc.right - rc.left + 2) / 2 - 2;
   portrait_rect_[0] = rc;
   offset_rect(&rc, rc.right - rc.left + 2, 0);
@@ -1808,30 +1808,30 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
   rc.right -= 4;
   rc.bottom -= 4;
   rc.bottom -= 0x17;
-  rect_F3C_ = rc;
+  transcript_rect_ = rc;
   rc.top = rc.bottom + 3;
   rc.bottom = rc.top + 0x14;
-  rect_F2C_ = rc;
+  chat_edit_rect_ = rc;
 
   GraphicWin::init(window_x, window_y, 0x340, window_height, 0x05000000,
                    static_cast<GraphicWin *>(&ConsoleGlobal));
   top_inset_ = 0x1A;
   fill(9);
-  Buffer::box_sprite(&rect_EDC_, &InterfaceBoxStyles[9]);
+  Buffer::box_sprite(&frame_rect_, &InterfaceBoxStyles[9]);
 
-  stringBox_.init(rect_F3C_.left + 3, rect_F3C_.top + 3,
-                  rect_width(&rect_F3C_) - 6,
-                  rect_height(&rect_F3C_) - 6,
+  stringBox_.init(transcript_rect_.left + 3, transcript_rect_.top + 3,
+                  rect_width(&transcript_rect_) - 6,
+                  rect_height(&transcript_rect_) - 6,
                   static_cast<Win *>(&MainInterfaceGlobal), 0, -1);
   stringBox_.set_write_strings_callback(&DiploWin::string_callback);
   stringBox_.set_text_color(0xFF, -1, 1, 1);
   stringBox_.set_visible_rows(100);
 
-  editBox_.init(&rect_F2C_,
+  editBox_.init(&chat_edit_rect_,
                   static_cast<Win *>(&MainInterfaceGlobal), 0);
   editBox_.add_window_flags(0x01000000);
-  editBox_.set_field_B1C(9);
-  editBox_.set_field_B30(0);
+  editBox_.set_fill_color(9);
+  editBox_.set_frame_width(0);
   editBox_.set_text_color(ChatItemIdTable[faction_id_],
                           ChatShadowColors[faction_id_], 1, 1);
   editBox_.set_field_B20(0x41);

@@ -1116,13 +1116,13 @@ Status: Complete
 FactionAmbience::FactionAmbience() {
     // The LEVER/construct-method notes above describe the retired spelling;
     // the compiler now owns base construction, table staging and unwinding.
-    field_58_ = 0;
+    tech_count_ = 0;
     field_5C_ = 0;
     field_60_ = 0;
     field_64_ = 0;
-    field_6C_ = 0;
-    field_6D_ = 0;
-    field_68_ = 0;
+    basewin_open_ = 0;
+    design_window_open_ = 0;
+    current_trackset_ = 0;
 }
 
 /*
@@ -1221,7 +1221,7 @@ Return Value: n/a
 Status: Complete
 */
 void FactionAmbience::basewin_show() {
-    field_6C_ = 1;
+    basewin_open_ = 1;
 }
 
 
@@ -1240,7 +1240,7 @@ Return Value: n/a
 Status: Complete
 */
 void FactionAmbience::basewin_hide() {
-    field_6C_ = 0;
+    basewin_open_ = 0;
 }
 
 
@@ -1259,7 +1259,7 @@ Return Value: n/a
 Status: Complete
 */
 void FactionAmbience::design_window_show() {
-    field_6D_ = 1;
+    design_window_open_ = 1;
 }
 
 
@@ -1278,7 +1278,7 @@ Return Value: n/a
 Status: Complete
 */
 void FactionAmbience::design_window_hide() {
-    field_6D_ = 0;
+    design_window_open_ = 0;
 }
 
 /*
@@ -1402,7 +1402,7 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0066BE28 0x0066BF90 ??_7MAmbience@@6B@ 0x00447310
 MAmbience::MAmbience() {
     // Historical construct-method notes above do not describe this real ctor.
-    field_70_ = 0;
+    transpose_ = 0;
 }
 
 
@@ -1467,11 +1467,11 @@ void MAmbience::general() {
                 MAmbienceCents = -600;
             }
             AmbienceClock = now;
-            field_70_ += 0x64;
-            if (field_70_ > 0x1f4) {
-                field_70_ = -700;
+            transpose_ += 0x64;
+            if (transpose_ > 0x1f4) {
+                transpose_ = -700;
             }
-            xpose_trackset(MAmbienceStepBase, field_70_);
+            xpose_trackset(MAmbienceStepBase, transpose_);
         }
     }
 }
@@ -1588,7 +1588,7 @@ void MAmbience::energy_resources() {
 void MAmbience::production() {
     Ambience *const self = this;
     if (!self->is_trackset_playing(0x64)) {
-        self->xpose_trackset(4, field_70_);
+        self->xpose_trackset(4, transpose_);
         self->play_trackset(4);
     }
 }
@@ -1706,9 +1706,9 @@ void UAmbience::begin() {
 
 
 void UAmbience::basewin_show() {
-    if (!field_6C_) {
+    if (!basewin_open_) {
         this->play_trackset(6);
-        field_6C_ = 1;
+        basewin_open_ = 1;
     }
 }
 
@@ -1732,7 +1732,7 @@ void UAmbience::basewin_show() {
 
 void UAmbience::basewin_hide() {
     this->stop_trackset(6);
-    field_6C_ = 0;
+    basewin_open_ = 0;
 }
 
 // ORIGINAL: 0x00447570 ?general@UAmbience@@QAEXXZ 0x00447570-0x00447684 FILE BYTE_EXACT
@@ -1745,7 +1745,7 @@ void UAmbience::basewin_hide() {
 // calls     (none)
 // indirect  0x004475D1 0x004475EB 0x00447620 0x00447650 0x00447675
 void UAmbience::general() {
-    if (field_6C_ != 0) {
+    if (basewin_open_ != 0) {
         return;
     }
     ++UAmbiencePass3;
@@ -1875,7 +1875,7 @@ Status: Complete
 // Original SAmbience table 0x0066BB58 slot76 selects this member increment,
 // not the empty FactionAmbience::tech. The raw-accessor prose above is history.
 void SAmbience::tech() {
-    ++field_58_;
+    ++tech_count_;
 }
 
 
@@ -1927,13 +1927,13 @@ void SAmbience::general() {
 
 // ORIGINAL: 0x004477B0 ?hostility@SAmbience@@QAEXXZ 0x004477B0-0x00447831 FILE BYTE_EXACT
 // symbol    ?hostility@SAmbience@@UAEXXZ
-// LEVER: field signedness. field_70_ and field_74_ are int32_t, not
+// LEVER: field signedness. hostility_trackset_ and transpose_ are int32_t, not
 //   uint32_t - the image compares each against a positive bound with `jle`
 //   and wraps it downward past zero, and `uint32_t` spelled `jbe` twice for a
 //   2-instruction loss. Together with the delegate vtable on Ambience this
 //   took the homed artifact from 16 of 46 to 46 of 46.
 // LEVER: the artifact's `VCall2 *self = (VCall2 *)this` pun and its
-//   `field_70_ + 1` / store local are both gone - the member form with the
+//   `hostility_trackset_ + 1` / store local are both gone - the member form with the
 //   declared virtuals is byte-identical and carries no semantic debt.
 // size      129 bytes
 // prototype void (__thiscall ?hostility@SAmbience@@QAEXXZ)(SAmbience* this)
@@ -1946,21 +1946,21 @@ void SAmbience::hostility() {
     if (is_trackset_playing(0x64)) {
         return;
     }
-    if (field_70_ == 0) {
-        field_70_ = 0x64;
+    if (hostility_trackset_ == 0) {
+        hostility_trackset_ = 0x64;
     }
-    if (is_trackset_playing(field_70_)) {
+    if (is_trackset_playing(hostility_trackset_)) {
         return;
     }
-    field_70_ += 1;
-    if (field_70_ > 0x67) {
-        field_70_ = 0x65;
+    hostility_trackset_ += 1;
+    if (hostility_trackset_ > 0x67) {
+        hostility_trackset_ = 0x65;
     }
-    xpose_trackset(field_70_, field_74_);
-    play_trackset(field_70_);
-    field_74_ += 0x64;
-    if (field_74_ > 0x12c) {
-        field_74_ = 0xfffffed4;
+    xpose_trackset(hostility_trackset_, transpose_);
+    play_trackset(hostility_trackset_);
+    transpose_ += 0x64;
+    if (transpose_ > 0x12c) {
+        transpose_ = 0xfffffed4;
     }
 }
 
@@ -2011,8 +2011,8 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0066BB58 ? ??_7SAmbience@@6B@ 0x00447850
 SAmbience::SAmbience() {
     // Historical construct-method notes above do not describe this real ctor.
-    field_70_ = 0;
-    field_74_ = 0;
+    hostility_trackset_ = 0;
+    transpose_ = 0;
 }
 
 // ORIGINAL: 0x00447880 ?base_liberated@SAmbience@@QAEXXZ 0x00447880-0x004478C3 FILE BYTE_EXACT
@@ -2094,10 +2094,10 @@ void SAmbience::base_liberated() {
 // symbol    ??0BAmbience@@QAE@XZ
 // RECOVERY_GENERATED: v1 vtable 0x0066B9F0 0x0066BB58 ??_7BAmbience@@6B@ 0x004478D0
 BAmbience::BAmbience() {
-    field_70_ = 1;
-    field_74_ = 0;
-    field_78_ = 20;
-    field_7C_ = 15;
+    base_count_ = 1;
+    transpose_ = 0;
+    ambient_track_ = 20;
+    music_track_ = 15;
 }
 
 // ORIGINAL: 0x00447920 ?begin@BAmbience@@QAEXXZ 0x00447920-0x00447936 BYTE_EXACT
@@ -2111,8 +2111,8 @@ void BAmbience::begin() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:291c01ea:src/recovered/units/00447940.cpp", "src/ambience.h", "src/midi.h"], "reason": "Original audio event tables and compiler-call contracts identify this genuine owner operation; compatible historical seeds and matching obligations remain retained, not an acceptance verdict."}
 // symbol    ?general@BAmbience@@UAEXXZ
 void BAmbience::general() {
-    field_74_ += 500;
-    if (field_74_ > 500) field_74_ = -1000;
+    transpose_ += 500;
+    if (transpose_ > 500) transpose_ = -1000;
     const uint8_t hostility = BAmbienceHostility;
     ++BAmbienceAmbientPass;
     ++BAmbienceMusicPass;
@@ -2122,30 +2122,30 @@ void BAmbience::general() {
         if (playing) return;
         BAmbienceHostility = playing;
     }
-    if (field_6D_) {
-        const int track = field_78_++;
+    if (design_window_open_) {
+        const int track = ambient_track_++;
         play_trackset(track);
-        if (field_78_ > 22) field_78_ = 20;
+        if (ambient_track_ > 22) ambient_track_ = 20;
         if (BAmbienceAmbientPass >= 3) {
-            play_trackset(field_7C_);
+            play_trackset(music_track_);
             BAmbienceAmbientPass = 0;
         }
-        field_7C_ += 2;
-        if (field_7C_ == 21) field_7C_ = 16;
-        if (field_7C_ == 22) field_7C_ = 16;
+        music_track_ += 2;
+        if (music_track_ == 21) music_track_ = 16;
+        if (music_track_ == 22) music_track_ = 16;
     }
     if (BAmbienceAmbientPass >= 3) {
         const int track = BAmbienceAlternate ? 24 : 25;
-        xpose_trackset(track, field_74_);
-        if (field_70_ > 1) {
-            xpose_trackset(11, field_74_);
+        xpose_trackset(track, transpose_);
+        if (base_count_ > 1) {
+            xpose_trackset(11, transpose_);
             play_trackset(11);
         }
         play_trackset(track);
         BAmbienceAlternate = !BAmbienceAlternate;
     }
     if (BAmbienceMusicPass >= 5) {
-        xpose_trackset(13, field_74_);
+        xpose_trackset(13, transpose_);
         play_trackset(13);
         BAmbienceMusicPass = 0;
     }
@@ -2154,13 +2154,13 @@ void BAmbience::general() {
 // ORIGINAL: 0x00447AB0 ?design_window_show@BAmbience@@QAEXXZ 0x00447AB0-0x00447AB5 BYTE_EXACT
 // symbol    ?design_window_show@BAmbience@@UAEXXZ
 void BAmbience::design_window_show() {
-    field_6D_ = 1;
+    design_window_open_ = 1;
 }
 
 // ORIGINAL: 0x00447AC0 ?design_window_hide@BAmbience@@QAEXXZ 0x00447AC0-0x00447AEB BYTE_EXACT
 // symbol    ?design_window_hide@BAmbience@@UAEXXZ
 void BAmbience::design_window_hide() {
-    field_6D_ = 0;
+    design_window_open_ = 0;
     stop_trackset(0x14);
     stop_trackset(0x15);
     stop_trackset(0x16);
@@ -2172,7 +2172,7 @@ void BAmbience::design_window_hide() {
 void BAmbience::hostility() {
     if (!BAmbienceHostility) {
         BAmbienceHostility = 1;
-        xpose_trackset(15, field_74_);
+        xpose_trackset(15, transpose_);
         play_trackset(15);
         play_trackset(27);
     }
@@ -2181,8 +2181,8 @@ void BAmbience::hostility() {
 // ORIGINAL: 0x00447B30 ?new_base@BAmbience@@QAEXXZ 0x00447B30-0x00447B58 BYTE_EXACT
 // symbol    ?new_base@BAmbience@@UAEXXZ
 void BAmbience::new_base() {
-    const int reported = field_74_;
-    field_70_ += 1;
+    const int reported = transpose_;
+    base_count_ += 1;
     xpose_trackset(0x0D, reported);
     play_trackset(0x0D);
 }
@@ -2221,7 +2221,7 @@ Status: Complete
 // RECOVERY_GENERATED: v1 vtable 0x0066BF90 0x0066C0F8 ??_7GAmbience@@6B@ 0x00447B90
 GAmbience::GAmbience() {
     // Historical construct-method notes above do not describe this real ctor.
-    field_70_ = 0;
+    transpose_ = 0;
 }
 
 // ORIGINAL: 0x00447BC0 ?begin@GAmbience@@QAEXXZ 0x00447BC0-0x00447BDD BYTE_EXACT
@@ -2244,7 +2244,7 @@ GAmbience::GAmbience() {
 void GAmbience::begin() {
     play();
     // Alone among the six begin() overrides, this one also stores its mode.
-    field_68_ = 0x18;
+    current_trackset_ = 0x18;
     this->play_trackset(0x18);
 }
 
@@ -2258,7 +2258,7 @@ Purpose: GAmbience raises the flag byte only when it is CLEAR.
          The guard is not redundant. Its sibling basewin_hide below stores
          unconditionally, and an unconditional store here would agree for the
          values 0 and 1 and differ for every other: a byte holding 5 keeps 5,
-         where `field_6C_ = 1` would overwrite it.
+         where `edit_fill_color_ = 1` would overwrite it.
 // ORIGINAL: 0x00447BE0 ?basewin_show@GAmbience@@QAEXXZ 0x00447BE0-0x00447BEC BYTE_EXACT
 // symbol    ?basewin_show@GAmbience@@UAEXXZ
 // size      12 bytes
@@ -2271,8 +2271,8 @@ Return Value: n/a
 Status: Complete
 */
 void GAmbience::basewin_show() {
-    if (field_6C_ == 0) {
-        field_6C_ = 1;
+    if (basewin_open_ == 0) {
+        basewin_open_ = 1;
     }
 }
 
@@ -2292,7 +2292,7 @@ Return Value: n/a
 Status: Complete
 */
 void GAmbience::basewin_hide() {
-    field_6C_ = 0;
+    basewin_open_ = 0;
 }
 
 // ORIGINAL: 0x00447C00 ?general@GAmbience@@QAEXXZ 0x00447C00-0x00447C58 FILE BYTE_EXACT
@@ -2359,20 +2359,20 @@ void GAmbience::basewin_hide() {
 
 
 void GAmbience::general() {
-    const uint32_t arg68 = field_68_;
+    const uint32_t arg68 = current_trackset_;
 
-    this->xpose_trackset(arg68, field_70_);
+    this->xpose_trackset(arg68, transpose_);
 
     if (UAmbienceGate == 0x18) {
-        field_70_ += 300;
-        if (field_70_ > 600) {
-            field_70_ = -600;
+        transpose_ += 300;
+        if (transpose_ > 600) {
+            transpose_ = -600;
         }
         return;
     }
-    field_70_ += 700;
-    if (field_70_ > 1200) {
-        field_70_ = -700;
+    transpose_ += 700;
+    if (transpose_ > 1200) {
+        transpose_ = -700;
     }
 }
 
@@ -2576,9 +2576,9 @@ void GAmbience::eot() {
 void GAmbience::new_base() {
     SAmbienceArmed = 1;
 
-    this->stop_trackset(field_68_);
-    field_68_ = 0x19;
-    field_70_ = 0;
+    this->stop_trackset(current_trackset_);
+    current_trackset_ = 0x19;
+    transpose_ = 0;
     this->play_trackset(0x19);
 }
 
@@ -2732,7 +2732,7 @@ Return Value: n/a
 Status: Complete
 */
 void AAmbience::tech() {
-    ++field_58_;
+    ++tech_count_;
 }
 
 

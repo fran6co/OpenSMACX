@@ -287,7 +287,7 @@ class Console : public MapWin {
   void cursor_on(int cursor_shape, int veh_id);
   int selecting(int tile_x, int tile_y);
   // BaseWin garrison selection writes the established latch at 23BEC.
-  void mark_garrison_selection() { field_23BEC_ = 1; }
+  void mark_garrison_selection() { garrison_selection_marked_ = 1; }
   // 0x004D9AD0 ?editor_who@Console@@QAEHHH@Z - which faction/personality the
   // scenario editor is working on. The body uses Popup's typed Dialogs
   // member and default-answer setter rather than private-member offsets.
@@ -599,11 +599,12 @@ class Console : public MapWin {
   // RECOVERY_MEMBER: v1 Console field_23BE8_ 0x23BE8 0x0050F460
   uint32_t field_23BE8_;  // 0x23BE8
  private:
-  uint32_t field_23BEC_;  // 0x23BEC
-  uint32_t field_23BF0_;  // 0x23BF0
+  uint32_t garrison_selection_marked_;  // 0x23BEC, provisional: mark_garrison_selection() sets it
+  // Provisional name: vehicle_order_ui_state() returns it by reference
+  uint32_t vehicle_order_ui_state_;  // 0x23BF0
  public:
   // Native order_veh mode zero selects this existing UI-state word.
-  uint32_t& vehicle_order_ui_state() { return field_23BF0_; }
+  uint32_t& vehicle_order_ui_state() { return vehicle_order_ui_state_; }
  private:
   uint32_t field_23BF4_;  // 0x23BF4
  public:

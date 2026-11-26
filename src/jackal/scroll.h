@@ -120,7 +120,7 @@ class Scroll : public GraphicWin {
   Sprite *sprite_down_[3];
   FlatButton flat_button_left_;
   FlatButton flat_button_right_;
-  void (__cdecl *field_2144_)(int, int);
+  void (__cdecl *chapter_)(int, int);
   void (__cdecl *field_2148_)(int, int);
 };
 

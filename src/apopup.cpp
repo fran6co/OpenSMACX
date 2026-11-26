@@ -1146,8 +1146,8 @@ int Popup::calculate_dimensions() {
             }
         } else {
             const int width = caller_sprite_->width()
-                * field_3104_ / field_3108_
-                + field_30E0_;
+                * picture_scale_ / picture_divisor_
+                + padding_;
             int extra_width = dialogs_.Dialog::laid_out_width_;
             if (extra_width == 0) extra_width = dialogs_.Dialog::requested_width_;
             extra_width += width;
@@ -1190,7 +1190,7 @@ int Popup::calculate_dimensions() {
 
     if (mode == 1000) return BasePop::calculate_dimensions();
 
-    dialogs_.Dialog::field_B4_ = 0;
+    dialogs_.Dialog::frame_width_ = 0;
     dialogs_.Dialog::margin_ = 0;
     if (mode != 5) dialogs_.Dialog::fixed_item_height_ = 0x13;
     dialogs_.Dialog::cell_spacing_ = 3;
@@ -1204,37 +1204,37 @@ int Popup::calculate_dimensions() {
     }
 
     if (owned_text_ != nullptr) {
-        field_21B8_ = 0x26;
+        default_margin_top_ = 0x26;
     } else {
-        field_21B8_ = 0x12;
+        default_margin_top_ = 0x12;
     }
     const bool interface_visible = MainInterfaceGlobal.Win::is_visible() != 0;
     if (!interface_visible || (mode != 0 && mode != 5)) {
-        field_21B0_ = 10;
-        field_21B4_ = 0xC;
-        field_21BC_ = 0x12;
+        default_margin_left_ = 10;
+        default_margin_right_ = 0xC;
+        default_margin_bottom_ = 0x12;
         fallback_parent_window_ = nullptr;
         if (mode == 6 || mode == 2) {
-            field_21B0_ = 0x13;
-            field_21B4_ = 0x15;
-            field_21B8_ += 9;
+            default_margin_left_ = 0x13;
+            default_margin_right_ = 0x15;
+            default_margin_top_ += 9;
         }
     } else {
-        field_21B0_ = 0x21;
-        field_21B4_ = 0x43;
-        field_21BC_ = WinScreenWidth == 800 ? 0x1E : 0x32;
+        default_margin_left_ = 0x21;
+        default_margin_right_ = 0x43;
+        default_margin_bottom_ = WinScreenWidth == 800 ? 0x1E : 0x32;
         fallback_parent_window_ = static_cast<Win *>(static_cast<GraphicWin *>(&ConsoleGlobal));
     }
 
-    field_21C4_ = 9;
+    default_button_gap_ = 9;
     popup_style_ = 0x10000C0;
     dialogs_.iFlags_ = 0x40;
     if (mode == 6) {
         popup_style_ &= 0xFFFFFFBF;
         dialogs_.iFlags_ &= 0xFFFFFFBF;
     }
-    field_21C0_ = 0;
-    field_21C4_ = 4;
+    default_padding_ = 0;
+    default_button_gap_ = 4;
 
     const int result = BasePop::calculate_dimensions();
     if (result != 0) return result;
@@ -1245,7 +1245,7 @@ int Popup::calculate_dimensions() {
         if (current_height < 300) {
             const int delta = 300 - current_height;
             popup_height_ = 300;
-            field_30EC_ += delta;
+            margin_bottom_ += delta;
         }
     }
     return 0;
@@ -1300,8 +1300,8 @@ int Popup::on_draw_background() {
       window->write_cent_l(owned_text_, &title);
     }
 
-    int x = field_30F0_ + field_30D8_ + field_21C8_ + field_30E0_;
-    int y = field_30E8_ + field_30E0_;
+    int x = margin_left_ + picture_inset_x_ + field_21C8_ + padding_;
+    int y = margin_top_ + padding_;
     anchor.left = x;
     anchor.right = outer.right - 10;
     anchor.bottom = field_30D4_ + y;
@@ -1364,8 +1364,8 @@ int Popup::on_draw_background() {
     write_cent_l(owned_text_, &title);
   }
 
-  int x = field_30F0_ + field_30D8_ + field_21C8_ + field_30E0_;
-  int y = field_30E8_ + field_30E0_;
+  int x = margin_left_ + picture_inset_x_ + field_21C8_ + padding_;
+  int y = margin_top_ + padding_;
   anchor.left = x;
   anchor.top = y;
   anchor.right = outer.right - 10;
@@ -1380,8 +1380,8 @@ int Popup::on_draw_background() {
     y += button_gap_ + field_30D4_;
   }
 
-  if (field_21CC_ >= 0) {
-    x = field_21CC_;
+  if (control_x_ >= 0) {
+    x = control_x_;
   }
 
   // Preserve the original branch's conditional writes. With kind_ == -1,

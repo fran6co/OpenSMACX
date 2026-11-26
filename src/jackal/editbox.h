@@ -74,11 +74,11 @@ class EditBox : public GraphicWin {
   // AlphaSave::init 0x0040786B (B24), NetWin::exec 0x00482490 (B1C, B20, B24), DiploWin::exec
   // 0x004446EA..0x0044474A (B1C, B30, B20, B24, B14: every store scheduled ahead of the next
   // call's argument loads). EditGroup::attach 0x00611AF0 measures the same with either spelling.
-  void set_field_B1C(uint32_t value) { field_B1C_ = value; }
+  void set_fill_color(uint32_t value) { fill_color_ = value; }
   void set_field_B20(uint32_t value) { field_B20_ = value; }
   void set_field_B24(uint32_t value) { field_B24_ = value; }
   void set_field_B14(uint32_t value) { field_B14_ = value; }
-  void set_field_B30(int value) { field_B30_ = value; }
+  void set_frame_width(int value) { frame_width_ = value; }
 
   // 0x006151E0, a pending_bodies forwarder; EditGroup calls it directly.
   void set_text(char *text);
@@ -111,12 +111,16 @@ class EditBox : public GraphicWin {
   char text_[256];  // 0xA14
   uint32_t field_B14_;  // 0xB14
   int field_B18_;  // 0xB18
-  uint32_t field_B1C_;  // 0xB1C
+  // Provisional name: on_redraw (editbox.cpp) fills the box with it;
+  // EditGroup::attach copies Dialog's edit_fill_color_
+  uint32_t fill_color_;  // 0xB1C
   uint32_t field_B20_;  // 0xB20
   uint32_t field_B24_;  // 0xB24
-  uint32_t field_B28_;  // 0xB28
-  uint32_t field_B2C_;  // 0xB2C
-  int field_B30_;  // 0xB30
+  uint32_t frame_color1_;  // 0xB28, provisional: on_redraw passes it as Buffer::box's first colour
+  uint32_t frame_color2_;  // 0xB2C, provisional: on_redraw passes it as Buffer::box's second colour
+  // Provisional name: on_redraw draws this many nested frame boxes and insets
+  // the text by it
+  int frame_width_;  // 0xB30
   int field_B34_;  // 0xB34
   uint32_t field_B38_;  // 0xB38
   uint32_t field_B3C_;  // 0xB3C

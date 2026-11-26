@@ -186,9 +186,15 @@ class Datalink : public GraphicWin, public SubInterface {
   // SubInterface ends at 0xA1C. Everything between that base and the three
   // fields close() clears is unmapped; the span holds their offsets in place.
   // SubInterface occupies [0xA14, 0xA1C), replacing the former raw dwords.
-  uint32_t field_A1C_;  // 0xA1C
-  uint32_t field_A20_;  // 0xA20
-  uint32_t field_A24_;  // 0xA24
+  // Provisional name: exec 0x00429180 saves ReportWin's research focus here
+  // and restores it on exit
+  uint32_t saved_research_focus_;  // 0xA1C
+  // Provisional name: exec 0x00429180 saves ReportIfGlobal.report_category_ here and
+  // restores it on exit
+  uint32_t saved_report_category_;  // 0xA20
+  // Provisional name: exec 0x00429180 saves ReportIfGlobal.report_faction_id_
+  // here and restores it on exit
+  uint32_t saved_report_faction_;  // 0xA24
   // Constructor428FFA and destructor43256B use this real animation owner.
   // RECOVERY_MEMBER: v2 Datalink animation_ Flic 0xA28 0x00428FC0
   Flic animation_;  // 0xA28, ends at 0x150C
@@ -197,18 +203,24 @@ class Datalink : public GraphicWin, public SubInterface {
   // RECOVERY_MEMBER: v2 Datalink caviar_ Caviar 0x150C 0x0042D610
   Caviar caviar_;  // 0x150C, ends at 0x28DC
   uint8_t field_28DC_[0x100];  // 0x28DC
-  uint32_t field_29DC_;  // 0x29DC
+  // Provisional name: set_cat 0x0042A2C0 stores the shown category; 0xE =
+  // reports, 12 = special item drawing; ctor seeds 2
+  uint32_t category_;  // 0x29DC
   // 0x29E0 .. 0x2A34: the twenty-one slot "where have I been" ring that UNK4
   // pushes and UNK5 pops. Slot 0 doubles as the id of the facility currently
   // on show - close() clears it and UNK3 writes it - which is why UNK4's own
   // duplicate test reads `0x29e0 + count*4`, the slot AFTER the last one it
   // pushed, while its store writes `0x29e4 + count*4`.
   int32_t history_[21];  // 0x29E0, slot 0 is the facility id
-  int32_t field_2A34_;   // 0x2A34, how many slots are filled
+  // Provisional name: push_history 0x0042BD80 / pop 0x0042BE30 count the
+  // filled history_ slots
+  int32_t history_count_;   // 0x2A34, how many slots are filled
   // Category callback writes secondary-base +0x2024, full Datalink+0x2A38;
   // history insertion reads the same flag while list selection is in progress.
-  // RECOVERY_MEMBER: v1 Datalink field_2A38_ 0x2A38 0x00432210
-  int32_t field_2A38_;   // 0x2A38
+  // RECOVERY_MEMBER: v1 Datalink suppress_history_ 0x2A38 0x00432210
+  // Provisional name: set_cat 0x0042A2C0 and on_iface_group_clicked 0x00432210
+  // set it around list updates; push_history and on_selected skip while set
+  int32_t suppress_history_;   // 0x2A38
 
   // Storage the image proves is here: its own methods reach 0xF62C.
   // Extent only - this class carries no size assertion, and the bound is a floor.
@@ -266,7 +278,9 @@ class Datalink : public GraphicWin, public SubInterface {
   RECT category_rect_;    // 0x103D4
   // A RECT: init passes it to UnionRect and copies it whole
   // (0x00429AD3, 0x00429B20).
-  RECT field_103E4_rect_;  // 0x103E4
+  // Provisional name: init 0x00429300 sets (0x1E,0x1D)-(0xE6,side+0x143) left
+  // of the title; boxed with category_rect_
+  RECT list_panel_rect_;  // 0x103E4
   // Init writes eight backwards rows, nine forwards rows, then overwrites
   // row16 and fills row17 for the two special buttons. Other controls use0..15.
   // RECOVERY_MEMBER: v4 Datalink topic_button_bounds_ tagRECT[18] 0x103F4 0x120 0x00429300

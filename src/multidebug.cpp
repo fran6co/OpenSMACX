@@ -194,7 +194,7 @@ void MultiDebug::on_redraw() {
     y += (Buffer::text_line_height() * 3) / 2;
 
     for (int index = 0; index < 16; ++index) {
-        if (net_->players_[index].field_0_ == 0) {
+        if (net_->players_[index].player_id_ == 0) {
             continue;
         }
 
@@ -214,7 +214,7 @@ void MultiDebug::on_redraw() {
         char guaranteed[80];
         message[0] = 0;
         strcat(message, "Guaranteed count: ");
-        _itoa(static_cast<int>(net_->players_[index].field_4_), guaranteed, 10);
+        _itoa(static_cast<int>(net_->players_[index].guaranteed_count_), guaranteed, 10);
         strcat(message, guaranteed);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -222,7 +222,7 @@ void MultiDebug::on_redraw() {
         char sending[80];
         message[0] = 0;
         strcat(message, "Sending: ");
-        _itoa(static_cast<int>(net_->players_[index].field_8_), sending, 10);
+        _itoa(static_cast<int>(net_->players_[index].sending_), sending, 10);
         strcat(message, sending);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();
@@ -230,7 +230,7 @@ void MultiDebug::on_redraw() {
         char average[80];
         message[0] = 0;
         strcat(message, "Average reply time: ");
-        _itoa(static_cast<int>(net_->players_[index].field_C_), average, 10);
+        _itoa(static_cast<int>(net_->players_[index].average_reply_time_), average, 10);
         strcat(message, average);
         Buffer::write_l(message, value_x, y);
         y += Buffer::text_line_height();

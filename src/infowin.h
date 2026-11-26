@@ -74,10 +74,10 @@ class InfoWin {
   void set_redraw_phase(int phase) { redraw_phase_ = phase; }
   // control_turn suppresses this owner's pane timer across the faction-switch
   // display transition; timer_proc reads the same +0xAC member.
-  void set_timer_suppression(int suppressed) { field_AC_ = suppressed; }
+  void set_timer_suppression(int suppressed) { timer_suppressed_ = suppressed; }
   // Console end-turn clears only the pending timer at InfoWin +0xA8;
   // reset() additionally advances the pane through timer_proc(1).
-  void clear_pending_timer() { field_A8_ = 0; }
+  void clear_pending_timer() { timer_pending_ = 0; }
   void reset();
   void change(int a1);
   void UNK3(int menu_id, int item_id);
@@ -135,11 +135,17 @@ class InfoWin {
   int redraw_phase_;
 
  private:
-  uint32_t field_94_;  // 0x94
+  // Provisional name: timer_proc 0x00459150 holds the text while set and flips
+  // it each held tick; timer_change clears it
+  uint32_t hold_toggle_;  // 0x94
   uint8_t field_98_[0x10];  // 0x98
-  int32_t field_A8_;
-  uint32_t field_AC_;  // 0xAC
-  uint32_t field_B0_;  // 0xB0
+  // Provisional name: clear_pending_timer clears it; timer_proc 0x00459150
+  // holds the text while set
+  int32_t timer_pending_;
+  uint32_t timer_suppressed_;  // 0xAC, provisional: set_timer_suppression stores it
+  // Provisional name: setup_text 0x00456300 switches on it (states 3..8) to
+  // pick the caption mode
+  uint32_t display_state_;  // 0xB0
   uint32_t field_B4_;  // 0xB4
   // setup_text initializes two groups of twelve rows (0x00456357),
   // using 80-byte text slots and parallel four-byte coordinate/color slots.

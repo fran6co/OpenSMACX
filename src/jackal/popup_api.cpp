@@ -665,8 +665,8 @@ int __cdecl pops(char *caption, char *label, int value, char *override_text,
 
     if (sprite) {
         if (pair_value_a != pair_value_b) {
-            pop->field_3104_ = pair_value_a;
-            pop->field_3108_ = pair_value_b;
+            pop->picture_scale_ = pair_value_a;
+            pop->picture_divisor_ = pair_value_b;
         }
         if (pop->dialogs_.list_.num() == 0) {
             pop->caller_sprite_ = sprite;

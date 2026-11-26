@@ -1091,8 +1091,9 @@ int __cdecl energy_value(int loan_principal) {
     int divisor = 2;
     for (int weight = 10, energy = loan_principal / 5; energy > 0;
          energy -= weight, weight = 20) {
-        goodwill += ((weight >= 0) ? ((energy > weight) ? weight : energy) : 0)
-                    / divisor++;
+        // range(): propose_pact's expansion keeps the `energy < 0` test on
+        // loop entry (0x544A94); this standalone copy threads it away.
+        goodwill += range(energy, 0, weight) / divisor++;
     }
     return (goodwill + 4) / 5;
 }
@@ -4410,19 +4411,11 @@ int __cdecl propose_pact(int myFac, int otherFac) {
             // Image 0x5449F4: net_energy expanded (log_say(myFac, otherFac,
             // -cap); message_data(0x2447, 0, myFac, -cap, otherFac, cap)).
             net_energy(myFac, -cap, otherFac, cap, 1);
-            // ? Same [ebp-0x18] slot: stored 0, then reloaded into ebx as the sum.
-            want_help = 0;
+            // Image 0x544A61..0x544AC5: energy_value (0x0053A1C0, orphanowner
+            // 0.86) expanded; its `goodwill = 0` is the stored-then-reloaded
+            // slot and `-((g + 4) / 5)` folds to the image's `/ -5`.
             accepted_offer = 1;
-            int divisor = 2;
-            int remaining = cap / 5;
-            int chunk = 10;
-            while (remaining > 0) {
-                want_help += range(remaining, 0, chunk) / divisor;
-                remaining -= chunk;
-                chunk = 20;
-                divisor++;
-            }
-            cause_friction(otherFac, myFac, (want_help + 4) / -5);
+            cause_friction(otherFac, myFac, -energy_value(cap));
             ConsoleInfoWin.set_redraw_phase(0);
             ConsoleGlobal.update_data(0);
             diplomacy_caption(myFac, otherFac);
@@ -4829,13 +4822,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64113 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64107 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64114 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64108 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -4870,17 +4863,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64128 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64122 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64130 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64124 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64132 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64126 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -4941,7 +4934,7 @@ int __cdecl commlink_attempter(int faction_id, int contact_flags) {
 
     if (IsMultiplayerNet != 0 &&
         (ConsoleControlTurnActive != 0 ||
-         NetDaemonNet.field_1BB4_ != 0))
+         NetDaemonNet.automated_lock_active_ != 0))
         return 1;
     return 0;
 }
@@ -7598,11 +7591,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65282 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65284 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65313 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65318 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65322 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65276 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65278 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65307 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65312 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65316 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

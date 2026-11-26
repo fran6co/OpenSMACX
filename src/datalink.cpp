@@ -259,9 +259,9 @@ Datalink DatalinkMain;  // 0x00703EA0
 // TRIED: the scaffold's own guessed Datalink layout (FlatButton x18, 3 Fonts, raw byte fields) does not match this ctor's real member offsets at all; rebuilt from the disassembly's own lea/call offsets instead (Flic@0xa28, Caviar@0x150c, an 18x0xb4c array block@0x2a3c, ButtonGroup@0xf594, ListBox(1)@0xf628, 11 Fonts, 4 StringBoxes), using `uint8_t pad[N - sizeof(Prev)]` gaps so the compiler validates each offset by refusing a negative/zero array. Declaring explicit `~Type()` on each real member (absent from the header) is what makes MSVC synthesize the EH frame/state-byte machinery at all - matches the original prologue, all 20 constructor calls incl. exact per-member SEH checkpoint values 0x0-0x13, and the whole epilogue byte-for-byte. Only remaining diff: one `lea`/`push` scheduling swap around the array block's argument setup (register-allocator choice, not a source-form lever found).
 Datalink::Datalink() {
     history_[0] = 0;
-    field_2A34_ = 0;
-    field_2A38_ = 0;
-    field_29DC_ = 2;
+    history_count_ = 0;
+    suppress_history_ = 0;
+    category_ = 2;
 }
 
 /*
@@ -425,18 +425,18 @@ void Datalink::exec(unsigned int topic, int index) {
         stringBox_.set_text_color_hyper(0x96, -1, 1, 1);
     }
 
-    field_A1C_ = static_cast<uint32_t>(ReportWinGlobal.shared_research_focus());
-    field_A20_ = ReportIfGlobal.field_8_;
-    field_A24_ = static_cast<uint32_t>(ReportIfGlobal.report_faction_id_);
+    saved_research_focus_ = static_cast<uint32_t>(ReportWinGlobal.shared_research_focus());
+    saved_report_category_ = ReportIfGlobal.report_category_;
+    saved_report_faction_ = static_cast<uint32_t>(ReportIfGlobal.report_faction_id_);
     ReportIfGlobal.report_faction_id_ = ConsoleGlobal.faction_id_;
 
     set_cat(topic, 1);
     set_index(index, 0);
     set_modal(1, pop_wait, &MainInterfaceGlobal);
 
-    ReportWinGlobal.shared_research_focus() = static_cast<int32_t>(field_A1C_);
-    ReportIfGlobal.field_8_ = field_A20_;
-    ReportIfGlobal.report_faction_id_ = static_cast<int32_t>(field_A24_);
+    ReportWinGlobal.shared_research_focus() = static_cast<int32_t>(saved_research_focus_);
+    ReportIfGlobal.report_category_ = saved_report_category_;
+    ReportIfGlobal.report_faction_id_ = static_cast<int32_t>(saved_report_faction_);
     SubInterface::release_iface_mode();
 }
 
@@ -451,8 +451,8 @@ void Datalink::init() {
     // though no ordinary expression reads the local object.
     Buffer temporary_buffer;
     history_[0] = 0;
-    field_2A34_ = 0;
-    field_2A38_ = 0;
+    history_count_ = 0;
+    suppress_history_ = 0;
     register_iface(8);
     // 0x0042935B keeps this flag (setne) for the font block; the geometry
     // below compares the width again.
@@ -479,10 +479,10 @@ void Datalink::init() {
     category_rect.top = 7;
     category_rect.right = 230;
     category_rect.bottom = 0x1b;
-    field_103E4_rect_.right = 0xe6;
-    field_103E4_rect_.bottom = side_width + 0x143;
-    field_103E4_rect_.left = 0x1e;
-    field_103E4_rect_.top = 0x1d;
+    list_panel_rect_.right = 0xe6;
+    list_panel_rect_.bottom = side_width + 0x143;
+    list_panel_rect_.left = 0x1e;
+    list_panel_rect_.top = 0x1d;
 
     illustration_rect_.left = 0xf8;
     illustration_rect_.top = 0x2c;
@@ -511,7 +511,7 @@ void Datalink::init() {
     lower_description_rect.top = side_width / 2 + 0xb6;
     lower_description_rect.right = 0x302;
     lower_description_rect.bottom = lower_description_rect.top + side_width / 2 + 0x8d;
-    const int title_left = field_103E4_rect_.right + 9;
+    const int title_left = list_panel_rect_.right + 9;
     title_rect_.left = title_left;
     description_rect.left = title_left;
     lower_description_rect.left = title_left;
@@ -650,13 +650,13 @@ void Datalink::init() {
     rect.bottom += 3;
     box_sprite(&rect, &InterfaceBoxStyles[3]);
     box_sprite(&category_rect_, &InterfaceBoxStyles[6]);
-    UnionRect(&rect, &category_rect_, &field_103E4_rect_);
+    UnionRect(&rect, &category_rect_, &list_panel_rect_);
     rect.left -= 3;
     rect.right += 3;
     rect.top -= 3;
     rect.bottom += 3;
     box_sprite(&rect, &InterfaceBoxStyles[3]);
-    rect = field_103E4_rect_;
+    rect = list_panel_rect_;
     box_sprite(&rect, &InterfaceBoxStyles[6]);
     rect.left += 3;
     rect.right -= 3;
@@ -667,7 +667,7 @@ void Datalink::init() {
     listBox_.field_8_ = 1;
     listBox_.set_list_field_2C(0);
     listBox_.set_field_44(0);
-    listBox_.field_B4_ = 0;
+    listBox_.frame_width_ = 0;
     listBox_.set_dialog_font(&font2_, 0, 0);
     listBox_.attach(static_cast<GraphicWin *>(this), rect.left, rect.top,
                     0x1000020);
@@ -912,7 +912,7 @@ int Datalink::on_dialog_item_back_draw(GraphicWin *win, int id, int mode,
                   win->outer_rect().top + top, left, top,
                   rect->right - left, rect->bottom - top);
     }
-    if (field_29DC_ == 12) {
+    if (category_ == 12) {
         win->set_text_color(255 - (id - id / 10000 * 10000) / 5, -1, 1, 1);
     }
     return 1;
@@ -974,18 +974,18 @@ Status: Complete
 */
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0042A2C0 0x0042A4AC 0x0042A4EC 0x0042A3D5
 void Datalink::set_cat(unsigned int category, int index) {
-    if (index == 0 && field_29DC_ == category
+    if (index == 0 && category_ == category
         && listBox_.item_list_.num() != 0) {
         return;
     }
 
     // The topic panel's report window - the fixed 0x00876478 object
     // reports.cpp names ReportIfModalWindow.
-    if (field_29DC_ == 0xE) {
+    if (category_ == 0xE) {
         ReportWinGlobal.reset();
     }
 
-    field_29DC_ = category;
+    category_ = category;
     ReportWinGlobal.reset();
 
     // set_cat expands 0x00402970 whole (0x0042A31E..0x0042A3A0, no cursor
@@ -1017,9 +1017,9 @@ void Datalink::set_cat(unsigned int category, int index) {
         listBox_.item_list_.sort(0);
     }
 
-    field_2A38_ = 1;
+    suppress_history_ = 1;
     listBox_.update_changes();
-    field_2A38_ = 0;
+    suppress_history_ = 0;
 }
 
 // ---- the fourteen category fillers ----------------------------------------
@@ -1899,9 +1899,9 @@ void Datalink::set_cat_terraform() {
 }
 
 // ORIGINAL: 0x0042BCC0 ?set_index@Datalink@@QAEXHH@Z 0x0042BCC0-0x0042BD14 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x0042BCC0-0x0042BD14 stores the first argument at Datalink+0x29E0, combines it with category at +0x29DC for ListBox::set_selected_id, then dispatches GraphicWin redraw through the embedded list", "source:src/datalink.h maps history_[0], field_29DC_ and listBox_ at those offsets", "source:src/datalink.cpp repaint_slot names the embedded ListBox redraw operation"], "reason": "Select a Datalink entry through its typed history/category/ListBox state and the already named repaint operation, replacing seed receiver arithmetic and an opaque slot shim."}
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x0042BCC0-0x0042BD14 stores the first argument at Datalink+0x29E0, combines it with category at +0x29DC for ListBox::set_selected_id, then dispatches GraphicWin redraw through the embedded list", "source:src/datalink.h maps history_[0], category_ and listBox_ at those offsets", "source:src/datalink.cpp repaint_slot names the embedded ListBox redraw operation"], "reason": "Select a Datalink entry through its typed history/category/ListBox state and the already named repaint operation, replacing seed receiver arithmetic and an opaque slot shim."}
 void Datalink::set_index(int index, int) {
-    const int category = field_29DC_;
+    const int category = category_;
     history_[0] = index;
     listBox_.set_selected_id(category * 10000 + index);
     repaint_slot();
@@ -1922,8 +1922,8 @@ Status: Complete
 */
 void Datalink::close() {
     history_[0] = 0;
-    field_2A34_ = 0;
-    field_2A38_ = 0;
+    history_count_ = 0;
+    suppress_history_ = 0;
 }
 
 /*
@@ -1990,12 +1990,12 @@ Status: Complete
 // emits it with no callers: `inline` here plus datalink.h's MEASURED
 // (dllexport) declaration give both, as for control.cpp's ascent.
 inline void Datalink::push_history(int category, int index) {
-    if (field_2A38_ != 0) {
+    if (suppress_history_ != 0) {
         return;
     }
 
     const int topic = category * 10000 + index;
-    int count = field_2A34_;
+    int count = history_count_;
     if (count != 0 && history_[count] == topic) {
         return;
     }
@@ -2004,11 +2004,11 @@ inline void Datalink::push_history(int category, int index) {
         for (int i = 0; i < 0x13; ++i) {
             history_[1 + i] = history_[2 + i];
         }
-        --field_2A34_;
+        --history_count_;
     }
 
-    history_[field_2A34_ + 1] = topic;
-    ++field_2A34_;
+    history_[history_count_ + 1] = topic;
+    ++history_count_;
 }
 
 /*
@@ -2019,7 +2019,7 @@ Purpose: Pop the back-history ring and re-show the topic it held.
          walks the chain set_cat / set_selected_id / slot 62 / draw_entry that
          UNK3 runs in the forward direction.
 // ORIGINAL: 0x0042BE00 ?UNK5@Datalink@@QAEXXZ 0x0042BE00-0x0042BE9D FILE BYTE_EXACT
-// MISMATCH 8/49, first divergence at 4 - the receiver-spill order again: the image takes `this` into esi after saving ebx/edi, ours before. TRIED: `history_[--field_2A34_]` for the pop, `topic - category*10000` for the remainder instead of `%`, and a hoisted `&listBox_` base.
+// MISMATCH 8/49, first divergence at 4 - the receiver-spill order again: the image takes `this` into esi after saving ebx/edi, ours before. TRIED: `history_[--history_count_]` for the pop, `topic - category*10000` for the remainder instead of `%`, and a hoisted `&listBox_` base.
 //            The image's catalogue name is ours to spell from behaviour:
 //            the catalogue calls this ?UNK5@Datalink@@QAEXXZ.
 // symbol    ?pop_history@Datalink@@QAEXXZ
@@ -2034,11 +2034,11 @@ Return Value: n/a
 Status: Complete
 */
 void Datalink::pop_history() {
-    if (field_2A34_ <= 1) {
+    if (history_count_ <= 1) {
         return;
     }
 
-    const int topic = history_[--field_2A34_];
+    const int topic = history_[--history_count_];
     const int category = topic / 10000;
 
     set_cat(static_cast<unsigned int>(category), 0);
@@ -2098,7 +2098,7 @@ static inline void append_tech_topic();
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x42BF10", "git:b7076e2d4a242bc54aa68d9b48b52eacc10f2ec0:src/recovered/units/0042bf10.cpp"], "reason": "Recover the seed identity as a typed Datalink member using real window, font, list, and popup lifetimes."}
 void Datalink::draw_entry() {
     restore_clip();
-    if (field_29DC_ == 2) {
+    if (category_ == 2) {
         ReportWinGlobal.reset();
     }
     clear_links();
@@ -3067,7 +3067,7 @@ inline void Datalink::draw_tech() {
     write_cent_l(StringTemp, &title_rect_);
     ReportWinGlobal.reset();
     ReportWinGlobal.shared_research_focus() = history_[0];
-    ReportIfGlobal.field_8_ = 2;
+    ReportIfGlobal.report_category_ = 2;
     ReportWinGlobal.draw_labs();
     StringTemp[0] = 0;
     // One "TECH" object serves both this body (0x00430BF5) and the copy
@@ -3366,18 +3366,18 @@ void Datalink::on_left_click(int, int) {
 // listbox.cpp. The old fixed-image reset forwarder is retired.
 
 // ORIGINAL: 0x00431EC0 ?on_button_clicked@Datalink@@QAEXH@Z 0x00431EC0-0x00431FA9 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"reason":"Recover Datalink's history and report-button dispatch in its owning class rather than forwarding into the original image.","evidence":["image:0x00431EC0-0x00431FA9 dispatches button ids 0x10/0x11 and calls Datalink::set_cat, ListBox::set_selected_id, Datalink::draw_entry and ReportWin::on_button_clicked","source:src/win.h identifies virtual slot 58 at +0xE8 as release_modal; source:src/reportwin.h binds ReportWinGlobal to 0x00876478","source:src/datalink.h places history_, field_2A34_, field_29DC_ and listBox_ at the original offsets"]}
+// RECOVERY_BINDING: v1 {"reason":"Recover Datalink's history and report-button dispatch in its owning class rather than forwarding into the original image.","evidence":["image:0x00431EC0-0x00431FA9 dispatches button ids 0x10/0x11 and calls Datalink::set_cat, ListBox::set_selected_id, Datalink::draw_entry and ReportWin::on_button_clicked","source:src/win.h identifies virtual slot 58 at +0xE8 as release_modal; source:src/reportwin.h binds ReportWinGlobal to 0x00876478","source:src/datalink.h places history_, history_count_, category_ and listBox_ at the original offsets"]}
 // symbol    ?on_button_clicked@Datalink@@UAEXH@Z
 // Purpose: Route history controls and report-window buttons from the Datalink panel.
 void Datalink::on_button_clicked(int button_id) {
     switch (button_id) {
     default:
-        if (field_29DC_ == 0xe) {
+        if (category_ == 0xe) {
             ReportWinGlobal.on_button_clicked(button_id);
         }
         break;
     case 0x10: {
-        if (field_2A34_ <= 1) {
+        if (history_count_ <= 1) {
             release_modal();
             return;
         }
@@ -3441,10 +3441,10 @@ void Datalink::on_mouse_move(int, int) {
 }
 
 // ORIGINAL: 0x00432010 ?on_button_passover@Datalink@@QAEXHH@Z 0x00432010-0x00432032 BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["image:0x00432010-0x00432032 tests Datalink category at +0x29DC against 0xE before forwarding both arguments", "source:src/datalink.h field_29DC_ is the category at 0x29DC", "source:src/reportwin.h declares ReportWin::on_button_passover; its authorized link-only body remains explicitly unfinished in reportwin.cpp"], "reason": "Forward button passover only while the Datalink is displaying report category 0xE, using the established category member and typed ReportWin callback."}
+// RECOVERY_BINDING: v1 {"evidence": ["image:0x00432010-0x00432032 tests Datalink category at +0x29DC against 0xE before forwarding both arguments", "source:src/datalink.h category_ is the category at 0x29DC", "source:src/reportwin.h declares ReportWin::on_button_passover; its authorized link-only body remains explicitly unfinished in reportwin.cpp"], "reason": "Forward button passover only while the Datalink is displaying report category 0xE, using the established category member and typed ReportWin callback."}
 // symbol    ?on_button_passover@Datalink@@UAEXHH@Z
 void Datalink::on_button_passover(int button_id, int state) {
-    if (field_29DC_ == 0xe) {
+    if (category_ == 0xe) {
         // Original432029 calls49B220 directly, not through ReportWin's vtable.
         ReportWinGlobal.ReportWin::on_button_passover(button_id, state);
     }
@@ -3464,7 +3464,7 @@ void Datalink::on_button_passover(int button_id, int state) {
 Status: Complete
 */
 void Datalink::on_selected(int index) {
-    int v = field_2A38_;
+    int v = suppress_history_;
     if (v == 0) {
         draw_entry();
     }
@@ -3492,7 +3492,7 @@ Status: Coverage transcription of the retained seed
         (git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/00432060.cpp), which is BYTE_EXACT in scaffold
         form and keeps the banked claim until this body measures fresh.
         Model note, from the seed's own arithmetic: the image's receiver
-        is the window at Datalink+0xA14 - its 0x2020 is field_2A34_,
+        is the window at Datalink+0xA14 - its 0x2020 is history_count_,
         its 0x2028 the topic_buttons_ array (eighteen buttons, stride
         == sizeof(FlatButton)), and its 0xEC14 is listBox_. The current
         owner body names these mapped members and the typed blurb_box_ and
@@ -3516,7 +3516,7 @@ void Datalink::on_status(int visible) {
         return;
     }
 
-    field_2A34_ = 0;
+    history_count_ = 0;
     blurb_box_.hide();
     concept_box_.hide();
 
@@ -3732,9 +3732,9 @@ void Datalink::on_iface_group_clicked(int, int, int category) {
         set_cat(category, 0);
         // 0x43224B/0x43225A use the secondary receiver (full this+0xA14).
         // Its +0x2024 is full Datalink+0x2A38: suppress history during selection.
-        field_2A38_ = 1;
+        suppress_history_ = 1;
         listBox_.set_selected_pos(0, 1);
-        field_2A38_ = 0;
+        suppress_history_ = 0;
         listBox_.redraw();
         draw_entry();
     }
@@ -3747,7 +3747,7 @@ void Datalink::on_iface_group_clicked(int, int, int category) {
 // symbol    ??1Datalink@@UAE@XZ
 Datalink::~Datalink() {
     history_[0] = 0;
-    field_2A34_ = 0;
-    field_2A38_ = 0;
+    history_count_ = 0;
+    suppress_history_ = 0;
 }
 

@@ -63,8 +63,8 @@ int MonuWin::init() {
   window_width_ = 0x320;
   window_height_ = 0x258;
   spot_.init(0x40);
-  field_A48_ = ReportIfGlobal.field_1E230_;
-  if (!field_A48_) {
+  monitor_mode_ = ReportIfGlobal.monitor_mode_;
+  if (!monitor_mode_) {
     const int height = window_height_;
     const int width = window_width_;
     origin_x_ = 0;
@@ -287,7 +287,7 @@ int MonuWin::init() {
   offset_rect(&icon_rects_[5], client_rect_.left, client_rect_.top);
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0xA64 / 4));
-  if (field_A48_) {
+  if (monitor_mode_) {
     scratch_rect_.left = 0x338;
     scratch_rect_.top = 0x2EB;
     scratch_rect_.right = 0x400;
@@ -303,7 +303,7 @@ int MonuWin::init() {
   button_first_.hide();
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(0xB60 / 4));
-  if (field_A48_) {
+  if (monitor_mode_) {
     scratch_rect_.left = 0x338;
     scratch_rect_.top = 0x2EB;
     scratch_rect_.right = 0x400;
@@ -344,7 +344,7 @@ void MonuWin::on_redraw() {
   Buffer::restore_clip();
   if (selection_pending_ != 0) {
     Buffer panel;
-    if (field_A48_ != 0) {
+    if (monitor_mode_ != 0) {
       buffer_second_.copy(this, 0, 0, 0, 0, 0x400, 0x300);
     } else {
       buffer_second_.copy(this, 0x70, 0x54, 0, 0, 0x320, 0x258);
@@ -804,7 +804,7 @@ void MonuWin::on_redraw() {
     button_second_.show(0);
   } else {
     spot_.kill_type(0);
-    if (field_A48_ != 0) {
+    if (monitor_mode_ != 0) {
       buffer_first_.copy(this, 0, 0, 0, 0, 0x400, 0x300);
     } else {
       buffer_first_.copy(this, 0x70, 0x54, 0, 0, 0x320, 0x258);
@@ -891,7 +891,7 @@ void MonuWin::close() {
 void MonuWin::on_left_click(int x, int y) {
   const int faction = ConsoleGlobal.faction_id_;
   if ((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << faction)) != 0 ||
-      NetDaemonNet.field_1BB4_ != 0 ||
+      NetDaemonNet.automated_lock_active_ != 0 ||
       NetDaemonNet.primary_state_.leading_words_[2] != 0) {
     return;
   }
@@ -922,7 +922,7 @@ void MonuWin::on_mouse_move(int x, int y) {
   }
   const int faction = ConsoleGlobal.faction_id_;
   if ((NetDaemonNet.primary_state_.trailing_words_[6] & (1u << faction)) != 0 ||
-      NetDaemonNet.field_1BB4_ != 0 ||
+      NetDaemonNet.automated_lock_active_ != 0 ||
       NetDaemonNet.primary_state_.leading_words_[2] != 0) {
     return;
   }

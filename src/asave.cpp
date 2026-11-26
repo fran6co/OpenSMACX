@@ -142,17 +142,17 @@ void AlphaSave::init() {
     file_win_.list_box_.set_report_text_color(TextColourTable[2]);
     file_win_.list_box_.fixed_item_height_ = 0x16;
     file_win_.list_box_.set_field_4C(1);
-    file_win_.list_box_.field_B4_ = 0;
+    file_win_.list_box_.frame_width_ = 0;
     file_win_.list_box_.set_draw_callback(filebox_draw);
     file_win_.list_box_.reset_report_selection();
     file_win_.list_box_.clear_style_bits(4);
     file_win_.list_box_.redraw();
 
     file_win_.edit_box_.set_font(MainInterfaceGlobal.secondary_font(), 0, 0, 0);
-    file_win_.edit_box_.field_B1C_ = TextColourTable[10];
+    file_win_.edit_box_.fill_color_ = TextColourTable[10];
     file_win_.edit_box_.set_text_color(TextColourTable[4], TextColourTable[5], 1, 1);
-    file_win_.edit_box_.field_B28_ = TextColourTable[8];
-    file_win_.edit_box_.field_B2C_ = TextColourTable[8];
+    file_win_.edit_box_.frame_color1_ = TextColourTable[8];
+    file_win_.edit_box_.frame_color2_ = TextColourTable[8];
     file_win_.edit_box_.field_B20_ = TextColourTable[6];
     file_win_.edit_box_.set_field_B24(TextColourTable[8]);
     file_win_.edit_box_.on_dialog_focus(1);

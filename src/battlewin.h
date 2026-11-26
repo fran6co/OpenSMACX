@@ -124,15 +124,17 @@ class BattleWin : public SubInterface {
   // RECOVERY_MEMBER: v1 BattleWin battle_rects_ 0x30 0x00422C50
   RECT battle_rects_[4];
   // Native init copies one complete RECT from MainInterface at this offset.
-  // RECOVERY_MEMBER: v1 BattleWin field_70_ 0x70 0x004219E0
-  RECT field_70_;  // 0x70
+  // RECOVERY_MEMBER: v1 BattleWin main_panel_rect_ 0x70 0x004219E0
+  // Provisional name: init 0x004219E0 copies MainInterfaceGlobal.rect4_
+  // (ReportIF main_panel_rect_)
+  RECT main_panel_rect_;  // 0x70
   uint32_t field_80_;  // 0x80
   uint32_t field_84_;  // 0x84
   uint32_t field_88_;  // 0x88
   uint32_t field_8C_;  // 0x8C
   // Native init copies one complete RECT from MainInterface at this offset.
-  // RECOVERY_MEMBER: v1 BattleWin field_90_ 0x90 0x004219E0
-  RECT field_90_;  // 0x90
+  // RECOVERY_MEMBER: v1 BattleWin panel1_rect_ 0x90 0x004219E0
+  RECT panel1_rect_;  // 0x90, provisional: init 0x004219E0 copies MainInterfaceGlobal.rect1_
 };
 
 static_assert(sizeof(BattleWin) == 0xA0,

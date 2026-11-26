@@ -205,10 +205,10 @@ int EditGroup::attach(GraphicWin *parent, int x, int y, int flags) {
             boxes_[index]->set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
             boxes_[index]->field_B14_ = limits_[index];
             boxes_[index]->set_text(text_buffers_[index]);
-            boxes_[index]->field_B1C_ = Dialog::field_6C_;
-            boxes_[index]->field_B28_ = field_AC_;
-            boxes_[index]->field_B2C_ = field_B0_;
-            boxes_[index]->field_B30_ = field_B4_;
+            boxes_[index]->fill_color_ = Dialog::edit_fill_color_;
+            boxes_[index]->frame_color1_ = frame_color1_;
+            boxes_[index]->frame_color2_ = frame_color2_;
+            boxes_[index]->frame_width_ = frame_width_;
             boxes_[index]->field_B34_ = Dialog::margin_;
             boxes_[index]->select_all();
             boxes_[index]->show(0);
