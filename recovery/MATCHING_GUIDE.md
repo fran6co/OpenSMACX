@@ -12285,6 +12285,15 @@ says the original had one level more. StringList::sort stays open-coded.
   temporary: register priority, not loop form (world_rainfall 0x5C49E0).
 - `MapCloudCover >= k` vs `k <= MapCloudCover` decide `cmp k,Cloud` vs the
   swapped compare; match the sibling arm's spelling (world_rainfall 0x5C4667).
+- A labelled shared store loses register priority: a `goto` to one labelled
+  `v = K; break;` counts once, a written-out copy per arm counts each (VC6
+  still cross-jumps the copies). Write the goto only where the image's jcc
+  targets the shared block directly (base_build bonus in ebx, jseq 13 -> 8).
+- Margin probes right after `v = w;` are folded by copy propagation; put them
+  at a later use.
+- One more source copy can make two reload-order copies identical so they
+  merge: a new jmp hunk far from the edit -> compare the copies' load orders
+  (probe 0x5A27A5).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

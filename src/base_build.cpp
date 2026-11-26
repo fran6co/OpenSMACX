@@ -2766,12 +2766,13 @@ L_4fd912:
         }
         if (l_3c
             || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x4000))) {
-            goto L_4fef0c;  // shared `bonus = 1` (chunk 4)
+            bonus = 1;
+            break;
         }
     }
-    L_4fe410:
-        // Shared `bonus = 0` tail. Every reference from the later cases (and chunk 4) is a
-        // conditional goto: an unconditional one makes VC6 chain this block after it.
+        // `bonus = 0; break;` (0x4fe410). The later cases write their own `bonus = 0;
+        // break;` arms (VC6 cross-jumps them here); each written copy counts for bonus's
+        // reference total, which puts bonus in ebx as in the image (round 42b).
         bonus = 0;
         break;
 
@@ -2873,7 +2874,8 @@ L_4fd912:
             || (PlayersData[l_8].unk_77[l_10] & 0x4000)
             || (GameDataStateStorage.fields_.turn_current_num_ >= 100
                 && PlayersData[l_8].region_total_bases[l_10] <= 8 && l_c != 7)) {
-            goto L_4fe410;
+            bonus = 0;
+            break;
         }
         bonus = l_30;
         break;
@@ -2916,7 +2918,8 @@ L_4fd912:
         value = range(c, 1, 24);
         // Image: `test` here, then `jmp 0x4fef06` (chunk 4's jne L_4fe410 / bonus = 1).
         if (!l_30 || l_c == 2 || (PlayersData[l_8].unk_77[l_10] & 0x4000)) {
-            goto L_4fe410;
+            bonus = 0;
+            break;
         }
         bonus = 1;
         break;
@@ -2986,7 +2989,8 @@ L_4fe99d:
                       - PlayersData[l_8].soc_effect_pending.values_[SocialEffect::POLICE],
                       1, 16);
         if (!l_30 || l_c <= 2) {
-            goto L_4fe410;
+            bonus = 0;
+            break;
         }
         bonus = 1;
         break;
@@ -3094,7 +3098,8 @@ L_4fe99d:
         // Shared tail; chunk 3's FAC_NAVAL_YARD case jumps here.
 L_4feef7:
         if (!l_30 || l_c != 7) {
-            goto L_4fe410;  // conditional, so L_4fe410 stays in the biology lab case
+            bonus = 0;
+            break;
         }
 L_4fef0c:
         bonus = 1;

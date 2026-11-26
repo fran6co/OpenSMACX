@@ -1525,7 +1525,9 @@ L_5a2dcd:
         } else if (sabotage_id == 0x62) {
             veh_id_tgt = veh_at(Bases[base_id].x, Bases[base_id].y);
             if (veh_id_tgt < 0) {
-                return 1;
+                // Image 0x5A34D7 `jl 0x5A5509`: the guard branches into the FRAMED
+                // arm's `return 1` block instead of getting its own state/-1 copy.
+                goto framed_ret;
             }
             for (; veh_id_tgt >= 0; veh_id_tgt = veh_down(veh_id_tgt)) {
                 if (VehPrototypes[Vehs[veh_id_tgt].proto_id].plan == 5) {
@@ -1909,8 +1911,15 @@ L_5a2dcd:
                 parse_says(5, get_name(faction_tgt), -1, -1);
                 clear();
                 says("MINDCONTROL");
-                says(faction == ConsoleGlobal.faction_id_ ? "0"
-                    : faction_tgt == ConsoleGlobal.faction_id_ ? "1" : "2");
+                // Image 0x5A48CA..0x5A48E4: per-arm `push` + `jmp` to one says call
+                // (per-arm calls cross-jumped), not a nested ?: select.
+                if (faction == ConsoleGlobal.faction_id_) {
+                    says("0");
+                } else if (faction_tgt == ConsoleGlobal.faction_id_) {
+                    says("1");
+                } else {
+                    says("2");
+                }
                 popp(StringTemp, is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx", 0);
             }
             for (int veh_id_loop = GameDataStateStorage.fields_.vehicle_current_count_ - 1;
@@ -2165,6 +2174,7 @@ L_5a4b28:
             NetMsgPrimary.pop("FRAMED",
                 is_alien ? "al_infil_sm.pcx" : "infil_sm.pcx");
         }
+framed_ret:
         return 1;  // 5a5509 (C's L_5a5501 / L_5a5509 tails land here)
     }
     diplomacy_check(faction, faction_tgt, 0);
