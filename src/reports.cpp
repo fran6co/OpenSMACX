@@ -665,9 +665,6 @@ int __cdecl most_objectives(int *, int *);
 // integration. ScriptPopupFile is the mutable pointer cell formerly exposed
 // through the ClimatePopupTitle facade.
 
-static void report_topic_line(ReportWin *win, RECT &cursor, int x) {
-    win->Buffer::write_l(StringTemp, x, cursor.top);
-}
 // The image keeps a separate "[" / "]" literal pair at each of draw_intel's
 // six sites, so the original spelled this as a macro, not a shared helper.
 #define report_intel_label(label) StringTemp[0] = 0; strcat(StringTemp, "["); strcat(StringTemp, label_get(label)); say_colon(); space(); space(); strcat(StringTemp, "]")
@@ -4745,7 +4742,7 @@ void ReportWin::draw_intel() {
     strcat(StringTemp, get_noun(subject));
     strcat(StringTemp, "]");
     CharUpperA(StringTemp);
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
@@ -4757,20 +4754,20 @@ void ReportWin::draw_intel() {
         else if (relation & 2) strcat(StringTemp, label_get(0x350 / 4));
         else if (relation & 4) strcat(StringTemp, label_get(0x354 / 4));
     }
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     diplomacy_check(viewer, subject, 0);
     report_intel_label(0xE94 / 4);
     say_special(StringTemp, table_text(Mood[get_mood(DiploFriction)]), subject);
     CharUpperA(StringTemp);
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5A0 / 4);
     if (PlayersData[subject].ai_fight > 0) strcat(StringTemp, table_text(Labels.strings_ptr[0x5A4 / 4]));
     else if (PlayersData[subject].ai_fight < 0) strcat(StringTemp, label_get(0x5AC / 4));
     else strcat(StringTemp, label_get(0x5A8 / 4));
     CharUpperA(StringTemp);
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
@@ -4799,7 +4796,7 @@ void ReportWin::draw_intel() {
         if (priorities) say_comma();
         strcat(StringTemp, label_get(0x830 / 4));
     }
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5C0 / 4);
     int shown = 0;
@@ -4820,7 +4817,7 @@ void ReportWin::draw_intel() {
     }
     if (shown) {
         CharUpperA(StringTemp);
-        report_topic_line(this, rect1_, text_x);
+        Buffer::write_l(StringTemp, text_x, rect1_.top);
         rect1_.top += report_line_height_;
     }
     int headquarters = -1;
@@ -4833,12 +4830,12 @@ void ReportWin::draw_intel() {
     report_intel_label(0x5C4 / 4);
     say_base(StringTemp, headquarters);
     CharUpperA(StringTemp);
-    report_topic_line(this, rect1_, text_x);
+    Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0xE4 / 4);
     say_num(PlayersData[subject].energy_reserves);
     if (informed) {
-        report_topic_line(this, rect1_, text_x);
+        Buffer::write_l(StringTemp, text_x, rect1_.top);
         rect1_.top += report_line_height_;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 0x80) || !(GameDataStateStorage.fields_.game_rules_ & 0x200)) {
@@ -4849,7 +4846,7 @@ void ReportWin::draw_intel() {
         strcat(StringTemp, "]");
         say_tech(StringTemp, PlayersData[subject].tech_id_researching, 0);
         if (informed) {
-            report_topic_line(this, rect1_, text_x);
+            Buffer::write_l(StringTemp, text_x, rect1_.top);
             rect1_.top += report_line_height_;
         }
     }
@@ -4863,7 +4860,7 @@ void ReportWin::draw_intel() {
         space();
         strcat(StringTemp, "]");
         say_num(council_votes(subject));
-        report_topic_line(this, rect1_, text_x);
+        Buffer::write_l(StringTemp, text_x, rect1_.top);
     }
     rect1_.top += report_line_height_ + 20;
     for (shown = 0; shown < 4; ++shown) {
@@ -4911,7 +4908,7 @@ void ReportWin::draw_intel() {
         strcat(StringTemp, label_get(0x2D0 / 4));
         space();
         strcat(StringTemp, get_noun(faction));
-        report_topic_line(this, rect1_, text_x + 125);
+        Buffer::write_l(StringTemp, text_x + 125, rect1_.top);
         rect1_.top += report_line_height_;
     }
 }
@@ -6030,9 +6027,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63341 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63356 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63367 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63336 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63351 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63362 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6284,27 +6281,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63482 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63483 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63484 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63493 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63494 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63497 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63506 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63507 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63510 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63538 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63543 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63544 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63545 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63548 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63549 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63550 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63553 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63554 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63555 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63477 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63478 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63479 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63488 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63489 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63492 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63501 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63502 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63505 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63533 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63534 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63535 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63538 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63539 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63543 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63544 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63548 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63549 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63550 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

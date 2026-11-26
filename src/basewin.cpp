@@ -3566,13 +3566,6 @@ void BaseWin::draw_expenses(int update_mode) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// Large-sprite twin of psych_sprite_at: the image converts the destination
-// and computes y before the random variant row (0x00414EE9..0x00414F3E).
-static inline void pop_sprite_at(Buffer *destination, Sprite *table, int row, int type, int x, int y) {
-    Sprite *sprite = &table[row * 4 + type];
-    sprite->draw(destination, x, y, 1, 1);
-}
-
 // ORIGINAL: 0x00414B40 ?draw_pop@BaseWin@@QAEXH@Z 0x00414B40-0x00415078;0x00651B76-0x00651B93
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/00414b40.cpp", "image:0x00414C58-0x00414CA3 population spacing uses panel width minus height", "image:0x00414CB4-0x00414CDD expansion and alien rule select alien sprites", "src/sprite.cpp", "src/base.h", "src/faction.h", "src/basewin.h"], "reason": "Draw the current base's citizen and specialist row through owned BaseWin panel and Spot members, typed Base mood/specialist fields, and the four real large-sprite arrays. The retained seed reverses the alien branch and mistranscribes the spacing; the pinned instructions resolve both."}
 void BaseWin::draw_pop(int update_mode) {
@@ -3648,8 +3641,7 @@ void BaseWin::draw_pop(int update_mode) {
                 // The image computes y before Random::get and spills it across
                 // the call: a named local, not an argument expression.
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                pop_sprite_at(&MainInterfaceGlobal, g_CITIZEN_LG_CURSOR_SPRITES, random.get(0, 2), mood,
-                    cell.left, y);
+                g_CITIZEN_LG_CURSOR_SPRITES[random.get(0, 2) * 4 + mood].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
@@ -4880,7 +4872,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64249 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64240 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

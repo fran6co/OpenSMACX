@@ -1469,25 +1469,6 @@ void __cdecl retire_proto(int prototype_id, int faction_id) {
     }
 }
 
-static inline void parse_prototype_report(int parse_id, int design_id) {
-    StringTemp[0] = '\0';
-    ::strcat(StringTemp, VehPrototypes[design_id].veh_name);
-    space();
-    paren_on();
-    say_stats_2(StringTemp, design_id);
-    if (VehPrototypes[design_id].ability_flags != 0) {
-        space();
-        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
-            if ((VehPrototypes[design_id].ability_flags
-                 & (1u << ability_id)) == 0) continue;
-            ::strcat(StringTemp, table_text(
-                Ability[ability_id].abbreviation));
-        }
-    }
-    paren_off();
-    parse_says(parse_id, StringTemp, -1, -1);
-}
-
 // ORIGINAL: 0x0057F4B0 ?prune_protos@@YAXHHH@Z 0x0057F4B0-0x00580859
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0057f4b0.cpp; image:0x0057F4B0-0x00580859", "Completion propagation:0x0057F4BF-0x0057F693", "LockEnableMask separates retirement modes, unlocked epilogue returns:0x0057F699-0x0057F6AD;0x0057FCF3-0x0057FCFA", "Lower-reactor early marks:0x0057F7C8-0x0057F7DB;0x0057FA95-0x0057FAA0", "Locked replacement/target banks and non-positive armor bypass:0x0057FD13-0x005802A9;0x0057FEC2-0x0057FFC6", "Queue presence and callback-sensitive prompt/rewrite/unlock/report:0x005802AA-0x00580852"], "reason": "Recover typed completion and both mutually exclusive prototype-retirement modes in the genuine vehicle-design owner. Loaded weapon/armor/chassis rules, faction design banks and active/queued counts determine obsolescence; owned Base queues and NetDaemon locking supply production migration, with native local prompt and multiplayer report ordering. Preserve the complete seed and original spans as evidence; this structural interpretation is not a measured matching claim."}
 // Rewritten from the image 2026-11-08 (0.85 full-text); remaining gaps are register ties.
@@ -1826,8 +1807,42 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                                       || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
                         if (!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
                             && !processed) {
-                            parse_prototype_report(0, m);
-                            parse_prototype_report(1, rid);
+                            {
+                                StringTemp[0] = '\0';
+                                ::strcat(StringTemp, VehPrototypes[m].veh_name);
+                                space();
+                                paren_on();
+                                say_stats_2(StringTemp, m);
+                                if (VehPrototypes[m].ability_flags != 0) {
+                                    space();
+                                    for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
+                                        if ((VehPrototypes[m].ability_flags
+                                             & (1u << ability_id)) == 0) continue;
+                                        ::strcat(StringTemp, table_text(
+                                            Ability[ability_id].abbreviation));
+                                    }
+                                }
+                                paren_off();
+                                parse_says(0, StringTemp, -1, -1);
+                            }
+                            {
+                                StringTemp[0] = '\0';
+                                ::strcat(StringTemp, VehPrototypes[rid].veh_name);
+                                space();
+                                paren_on();
+                                say_stats_2(StringTemp, rid);
+                                if (VehPrototypes[rid].ability_flags != 0) {
+                                    space();
+                                    for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
+                                        if ((VehPrototypes[rid].ability_flags
+                                             & (1u << ability_id)) == 0) continue;
+                                        ::strcat(StringTemp, table_text(
+                                            Ability[ability_id].abbreviation));
+                                    }
+                                }
+                                paren_off();
+                                parse_says(1, StringTemp, -1, -1);
+                            }
                             int choice = 1;
                             if (!(VehPrototypes[m].flags & 0x200) && !latch) {
                                 choice = X_pop("ASKPRODUPGRADE", 0);
@@ -1855,8 +1870,42 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 }
             }
             if (processed && IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_) {
-                parse_prototype_report(0, m);
-                parse_prototype_report(1, rid);
+                {
+                    StringTemp[0] = '\0';
+                    ::strcat(StringTemp, VehPrototypes[m].veh_name);
+                    space();
+                    paren_on();
+                    say_stats_2(StringTemp, m);
+                    if (VehPrototypes[m].ability_flags != 0) {
+                        space();
+                        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
+                            if ((VehPrototypes[m].ability_flags
+                                 & (1u << ability_id)) == 0) continue;
+                            ::strcat(StringTemp, table_text(
+                                Ability[ability_id].abbreviation));
+                        }
+                    }
+                    paren_off();
+                    parse_says(0, StringTemp, -1, -1);
+                }
+                {
+                    StringTemp[0] = '\0';
+                    ::strcat(StringTemp, VehPrototypes[rid].veh_name);
+                    space();
+                    paren_on();
+                    say_stats_2(StringTemp, rid);
+                    if (VehPrototypes[rid].ability_flags != 0) {
+                        space();
+                        for (int ability_id = 0; ability_id < MaxAbilityNum; ++ability_id) {
+                            if ((VehPrototypes[rid].ability_flags
+                                 & (1u << ability_id)) == 0) continue;
+                            ::strcat(StringTemp, table_text(
+                                Ability[ability_id].abbreviation));
+                        }
+                    }
+                    paren_off();
+                    parse_says(1, StringTemp, -1, -1);
+                }
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     popp(ScriptPopupFile, "PRODUPGRADE", 0, "alunit_sm.pcx", 0);
                 } else {

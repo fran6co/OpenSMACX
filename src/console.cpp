@@ -6729,12 +6729,12 @@ void Console::menu_proc(int command) {
     case 0x208:
         zoom(command, 0);
         break;
-    case 0x209: toggle_flatten(); break;        // 0x515640 expanded
-    case 0x20A: toggle_grid(); break;           // 0x5156A0 expanded
-    case 0x20B: toggle_base_grid(); break;      // 0x5156F0 expanded
+    case 0x209: toggle_flatten(); goto flatten_done;      // 0x515640 expanded
+    case 0x20A: toggle_grid(); goto grid_done;            // 0x5156A0 expanded
+    case 0x20B: toggle_base_grid(); goto base_grid_done;  // 0x5156F0 expanded
     case 0x20C: toggle_dest(); break;           // 0x515740 expanded
     case 0x20F: survey(); break;
-    case 0x210: base_names(); break;            // 0x515600 expanded
+    case 0x210: base_names(); goto base_names_done;       // 0x515600 expanded
     case 0x211: name_landmark(-1, -1); break;
     case 0x20D: reset_status_and_initialize_desktop(); break;  // 0x515430 expanded
     case 0x212: erase_landmark(-1, -1); break;
@@ -6850,6 +6850,20 @@ void Console::menu_proc(int command) {
     case 0x9F5: automate(selected_vehicle_, 7); break;
     case 0x9F7: automate(selected_vehicle_, 3); break;
     }
+    // The image keeps the four prefs_save/draw_map tails of the toggles
+    // (0x51C4AD, 0x51C4FB, 0x51C543, 0x51C5A8) apart, each jumping to the
+    // join 0x51C23B; with `break` VC6 cross-jumps three of them into
+    // base_names' copy before scheduling and copies the preference store into
+    // both if/else arms. Distinct (empty) jump targets keep them apart
+    // (MATCHING_GUIDE "What stops a jumper-into-jumper cross-jump"): named
+    // call multiset and jcc/jmp counts then equal the image's. Open: with the
+    // labels VC6 also re-zeroes edi at the join (`xor edi,edi`) and uses it for
+    // case 0x601's show(0); the original's construct is still unknown.
+flatten_done:
+grid_done:
+base_grid_done:
+base_names_done:
+    ;
 
     if ((GameDataStateStorage.fields_.game_state_ & 0x40) == 0) return;
 
