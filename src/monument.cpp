@@ -152,10 +152,7 @@ int MonuWin::init() {
   rects_3134_[14].top = 0x175;
   rects_3134_[14].right = 0x2F8;
   rects_3134_[14].bottom = 0x19F;
-  rects_3134_[15].left = 0x45;
-  rects_3134_[15].top = 0x141;
-  rects_3134_[15].right = 0x71;
-  rects_3134_[15].bottom = 0x16B;
+  set_rect(&rects_3134_[15], 0x45, 0x141, 0x71, 0x16B);
   rects_3134_[16].left = 0x2AA;
   rects_3134_[16].top = 0x141;
   rects_3134_[16].right = 0x2D6;
@@ -296,10 +293,7 @@ int MonuWin::init() {
     scratch_rect_.right = 0x400;
     scratch_rect_.bottom = 0x300;
   } else {
-    scratch_rect_.left = 0x258;
-    scratch_rect_.top = 0x243;
-    scratch_rect_.right = 0x320;
-    scratch_rect_.bottom = 0x258;
+    set_rect(&scratch_rect_, 0x258, 0x243, 0x320, 0x258);
   }
   button_first_.init(StringTemp, 0x3E7, scratch_rect_.left, scratch_rect_.top, scratch_rect_.right - scratch_rect_.left,
                      scratch_rect_.bottom - scratch_rect_.top, this, 0);

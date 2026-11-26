@@ -892,7 +892,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 && (!human
                     || Armor[VehPrototypes[proto_id].armor_id].defense_rating == 1
                     || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
-                        && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating
+                        && get_proto_offense_rating(proto_id)
                                <= Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating))) {
                 continue;
             }
@@ -2318,7 +2318,7 @@ void Console::go_to(int subject, int order, int grouped) {
         faction = Vehs[subject].faction_id;
         source_x = Vehs[subject].x;
         source_y = Vehs[subject].y;
-        triad = Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].triad;
+        triad = get_proto_triad(Vehs[subject].proto_id);
         parse_says(0, VehPrototypes[Vehs[subject].proto_id].veh_name, -1, -1);
         if (VehPrototypes[Vehs[subject].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
             artifact = 1;
@@ -6500,7 +6500,7 @@ void Console::editor_natural(int place) {
         for (place = 0; place < limit; ++place) {
             const int tile_x = wrap_map_x(x + RadiusOffsetX[place]);
             const int tile_y = y + RadiusOffsetY[place];
-            if (on_map(tile_x, tile_y) && ((map_loc(tile_x, tile_y)->visible[0]) & (1u << selected))) {
+            if (on_map(tile_x, tile_y) && (bit2_at(tile_x, tile_y) & (1u << selected))) {
                 bit2_set(tile_x, tile_y, 1u << selected, 0);
                 code_set(tile_x, tile_y, 0);
                 if (selected == 4) {

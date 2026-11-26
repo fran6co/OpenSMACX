@@ -4895,7 +4895,7 @@ void ReportWin::draw_intel() {
     for (shown = 0; shown < 4; ++shown) {
         StringTemp[0] = 0;
         strcat(StringTemp, "[");
-        strcat(StringTemp, StringTable.get(SocialCategories[shown].type));
+        strcat(StringTemp, table_text(SocialCategories[shown].type));
         say_colon();
         space();
         space();

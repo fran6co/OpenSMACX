@@ -1051,3 +1051,21 @@ an explicit `--pfx` is only needed to pick another lane.
   beat the base, 13 kept after checking each site against the image (rows only, no EH/call/frame change); the
   rest were register swaps, `test`-fold losses, summand reorders or lost guard threading. Always check that the
   operand loads, not just the `cmp` text, match before applying a rows-only win.
+- `analysis/reinline.py --helpers [NAME ..] | --sites <unit> <addr> [--rev] | --fn <unit> <addr> [--show N] [--rev] |
+  --from FEALL.json OUTDIR [--skip A,..] [--rev]` re-inline sweep (AGENTS.md "hand-copied callee body"; not the
+  older `helperscan.py`, which lists invented helpers and their reverse owners). Collects every short helper with no
+  implicit `this` (header inline/__forceinline/MEASURED inline, .cpp static/inline and ORIGINAL-marked bodies: one
+  `return E;`, a chain of `if (C) return A;` ending in `return B;` read as nested ternaries, or 1-4 expression
+  statements; one level of nested helper calls is expanded, so `bit_at` also matches `MapTiles[...].bit`), parses
+  every statement of the host (precedence climbing over masked tokens) and finds subtrees equal to a helper body up to
+  parentheses, literal spelling, operand order of `== != & | ^ + *`, comparison mirrors, a negated ternary
+  condition with swapped arms, `(&E)->f` = `E.f` and `p->f` binding `&X` for a host `X.f`. Statement helpers
+  match consecutive statements; `X += P` also matches `X -= E` (P = `-E`) and an absent `+=` statement binds 0
+  (`offset_rect(&r, 0, -t)`). Filters: a parameter used twice or only under `&&`/`||`/`?:` needs a pure argument,
+  two call-holding arguments are skipped, constant-only sites and other units' static helpers are dropped.
+  Each site alone, then pairs among the RI_TOP (12) best non-hurting ones (RI_MAX2 100), ranked and kept by
+  cmpflip.py's key and regswap rule. `--rev` adds helper calls written out. Screen only: check argument/return types.
+  2026-11-26 tree pass (180 non-exact functions, enemy_move skipped, 210 helpers, ~75 min on 20 lanes, RI_TOP=8
+  RI_MAX2=30): 13 functions beat the base, 11 kept (Console::upgrade 313 -> 215, on_key_click 109 -> 46, the
+  go_to/base_terraform block-layout wins with more rows); battle_fight's four equal-key sites and queue_click's
+  `says` EH gain were /Ob2 total-spend effects (a probe does the same), not the site.

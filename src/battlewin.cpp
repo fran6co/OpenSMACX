@@ -347,7 +347,7 @@ again:
         row_y = text_y + 5;
     }
     StringTemp[0] = '\0';
-    say_stats_3(StringTemp, Vehs[first_vehicle_id].proto_id);
+    say_stats_3(Vehs[first_vehicle_id].proto_id);
     half_width = width / 2;
     row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
 

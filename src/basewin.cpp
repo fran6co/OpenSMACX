@@ -3115,7 +3115,7 @@ void BaseWin::draw_expenses(int update_mode) {
     if (nutrient > 0) {
         for (i = 0; i < nutrient_cons; i++) {
             Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, tile.bottom - tile.top);
+                         tile.right - tile.left, rect_height(&tile));
             tile.left += unit;
             tile.right += unit;
             count++;

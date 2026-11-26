@@ -5954,7 +5954,7 @@ int Console::on_key_click(int a1, int a2) {
                 say_colon();
                 says(get_adjective(Vehs[veh_id].faction_id));
                 space();
-                strcat(StringTemp, VehPrototypes[Vehs[veh_id].proto_id].veh_name);
+                says(VehPrototypes[Vehs[veh_id].proto_id].veh_name);
                 report_log.say(StringTemp, 0, value, 0, 0);
             }
             report_log.say(" ", 0, 0, 0, 0);

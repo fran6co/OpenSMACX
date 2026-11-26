@@ -12303,6 +12303,12 @@ says the original had one level more. StringList::sort stays open-coded.
   written int first (`faction != Bases[..].faction_id_current`). Mask zero
   tests stay `(x & K) == 0` (`0 == (x & K)` loses `test byte [m],K`). A
   rows-only win on a reg-reg cmp is a register swap until the loads match.
+- Re-inline sweep (reinline.py): hand-written helper bodies remain in a few
+  non-exact functions. Field-chain helpers (`get_proto_offense_rating`) can
+  reorder frame slots across the whole function (Console::upgrade 313 -> 215,
+  slot offsets now match); `says`/`table_text`/`set_rect`/`rect_height` were
+  rows-only wins that broke nothing. When several different sites give an
+  identical key, total /Ob2 spend moved, not the site: check with a probe.
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

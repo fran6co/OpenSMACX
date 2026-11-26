@@ -3091,7 +3091,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         return_range = speed(veh_id, 0) * 6;
         strike_range = return_range;
     } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range == 1) {
-        return_range = (range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999));
+        return_range = veh_moves(veh_id);
         strike_range = return_range;
         if (!Vehs[veh_id].dmg_incurred) {
             strike_range = speed(veh_id, 0) + return_range;
@@ -3485,7 +3485,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         && stack_check(veh_at(Bases[i].x, Bases[i].y), 0xD, -1, -1, -1) < stacked
                         && cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
                             <= speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
-                        veh_drop(veh_lift(veh_id), Bases[i].x, Bases[i].y);
+                        veh_put(veh_id, Bases[i].x, Bases[i].y);
                         Vehs[veh_id].visibility = 0;
                         *a4 = Bases[i].x;
                         *a5 = Bases[i].y;
