@@ -12432,6 +12432,18 @@ says the original had one level more. StringList::sort stays open-coded.
   size (0x158) but drops a callee-saved push, so every esp offset is still 4
   off (not the image's extra slot).
 
+- Zero-register margin (Net::internal_receive, r53d, exact): when only ours
+  holds 0 in a register and regflip shows many unrelated sink stores flipping
+  it at one loop line, the zero is one reference over its margin. Replace
+  each literal 0 with an extern one at a time to find the critical uses, then
+  look at the spelling of the inline expansions in that region: an inlined
+  helper's pointer-walk search loop (`++i, ++p` / `p->f`) weighs more than
+  the indexed `arr[i].f` while giving the same standalone bytes
+  (check_message). An if/else of two calls VC6 re-merges reproduces a
+  `jne END; jmp START` polarity a ternary does not.
+- `if (A && B) S` vs nested `if (A) { if (B) S }` decides whether the value
+  loaded for B is reused in S (propose_pact 392 -> 237).
+
 ### 4.0zk accobj tree pass: identity inlines beyond member reads (2026-11-26)
 
 - accobj.py now probes four site kinds (obj member access, val whole

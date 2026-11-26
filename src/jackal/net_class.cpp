@@ -3866,7 +3866,7 @@ static_assert(offsetof(DPNAME, lpszLongNameA) == 0xC, "ANSI long name field");
 static_assert(sizeof(MMIOINFO) == 0x48, "voice packet MMIOINFO extent");
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x006327E0 ?internal_receive@Net@@QAAHPAUNetThreadInfo@@@Z 0x006327E0-0x00632CB3
+// ORIGINAL: 0x006327E0 ?internal_receive@Net@@QAAHPAUNetThreadInfo@@@Z 0x006327E0-0x00632CB3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/006327e0.cpp"], "reason": "Recover the original explicit NetThreadInfo pointer and cdecl caller cleanup. Native6327F6 reads entry ESP+4;632787/632794 push the record and add ESP,4 after return. The prior intentional thiscall refactor is superseded; no historical class membership is inferred."}
 // symbol    ?internal_receive@Net@@SAHPAUNetThreadInfo@@@Z
 int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
@@ -3939,10 +3939,14 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
                 if ((net->field_6DC_ - 1) * level < 0xC8) {
                     voice->add_buffer(&voice_packet);
                 }
-                if ((get_sound_version() & 1) != 0
-                        ? level > 4 && voice->is_playing() == 0
-                        : level > 15 && voice->is_playing() == 0) {
-                    voice->start();
+                if ((get_sound_version() & 1) != 0) {
+                    if (level > 4 && voice->is_playing() == 0) {
+                        voice->start();
+                    }
+                } else {
+                    if (level > 15 && voice->is_playing() == 0) {
+                        voice->start();
+                    }
                 }
             }
             break;
@@ -3973,7 +3977,9 @@ int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
             }
             // Queue publication/event callbacks can alter the shared packet WORD.
             packet->type_flags_ = (packet->type_flags_ & 0xFFFB) | 2;
-            thread_info->direct_play_->Send(net->local_player_id_, to, 0,
+            // The acknowledgement goes back to the sender (632BE3 pushes
+            // from's slot; the Mac twin passes from as well), not to `to`.
+            thread_info->direct_play_->Send(net->local_player_id_, from, 0,
                                             bytes, 0x0C);
             break;
         }
@@ -4187,8 +4193,8 @@ int Net::check_message(unsigned long player, unsigned long stamp) {
         return 1;
     }
     int slot;
-    for (slot = 0; slot < 0x10; ++slot, ++record) {
-        if (record->player_id_ == player) {
+    for (slot = 0; slot < 0x10; ++slot) {
+        if (players_[slot].player_id_ == player) {
             break;
         }
     }
