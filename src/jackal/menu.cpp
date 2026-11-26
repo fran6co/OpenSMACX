@@ -35,6 +35,10 @@
 // 0x00696E48..0x00696E5C " " in function order (add_menu, UNK10, compute x2,
 // on_left_down, mouse_move, on_key_click, on_redraw), not shared named arrays.
 
+// on_key_click's arrow and mnemonic paths call ClientToScreen through the
+// USER32 import slot.
+// RECOVERY_IMPORT: v1 __imp__ClientToScreen@8 USER32.dll name:ClientToScreen
+
 // Provisional Menu-owned source objects only: the pinned image places both
 // coordinates in zero-initialized data. Their complete native xref census is
 // still needed before declaring these names/ownership final.
@@ -980,7 +984,7 @@ void Menu::mouse_move(int x, int y) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005FBF00 0x005FC220 0x005FC234 0x005FBF94
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005FBF00 0x005FC234 0x005FC28E 0x005FBF8E
-// ORIGINAL: 0x005FBF00 ?on_key_click@Menu@@QAEHHH@Z 0x005FBF00-0x005FC21F
+// ORIGINAL: 0x005FBF00 ?on_key_click@Menu@@QAEHHH@Z 0x005FBF00-0x005FC21F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/005fbf00.cpp", "image:Menu6700B0/AlphaMenu66ED88/PullDown66FF40 constructor-selected primary tables; Buffer secondary subobject+444", "recovery/tasks/popup-font-configuration-owner-closure.json"], "reason": "Recover this complete operation in its genuine Menu/PullDown owner, using native constructor-selected virtual dispatch, real members and shared source-owned dependencies; preserve original identity, retained seed and historical restoration obligations."}
 // symbol    ?on_key_click@Menu@@UAEHHH@Z
 // TRIED: MISMATCH #5 (mov vs or) - pure prologue scheduling: the original loads a2 into a register before `or ebp,-1`, ours after. Full control flow transcribed from Ghidra/disasm: entries_ array confirmed at self+0xa44 (mnemonic char* at +0, PullDown* at +4, stride 0x14 - matches the sibling 0x005FBDB0 mouse_move's self+0xa48 pulldown access exactly). slot023 retyped to `int` since its return value is tested.
@@ -992,6 +996,10 @@ void Menu::mouse_move(int x, int y) {
 int Menu::on_key_click(int repeat, int key) {
     int selected_menu = field_A24_;
     const int no_menu = -1;
+    // One POINT for the arrow and mnemonic paths (the Mac twin's single
+    // 0x48(r1) slot); each arrow arm writes the move out and VC6 cross-jumps
+    // the left copy into the right one.
+    POINT point;
     // The Mac twin calls hide_menus at every close (0x12, Enter, Escape and
     // the mnemonic switch); VC6 expands the same-unit inline here.
     if (field_A24_ != no_menu && (key & 0xFFFBFFFF) == 0x12) {
@@ -1033,21 +1041,22 @@ int Menu::on_key_click(int repeat, int key) {
         }
         case 0x25:
         case 0x64:
-            selected_menu = (selected_menu == 0 ? count_ : selected_menu) - 1;
-            goto move_to_menu;
+            selected_menu = selected_menu == 0 ? count_ - 1 : selected_menu - 1;
+            point.x = spot_.get_rect_at(selected_menu).left;
+            point.y = spot_.get_rect_at(selected_menu).top;
+            ClientToScreen(HandleMain, &point);
+            MenuPullDownInputOrigin = 1;
+            mouse_move(point.x, point.y);
+            return 1;
         case 0x27:
         case 0x66:
             selected_menu = selected_menu == count_ - 1 ? 0 : selected_menu + 1;
-        move_to_menu: {
-            const RECT &rect = spot_.get_rect_at(selected_menu);
-            POINT point;
-            point.x = rect.left;
-            point.y = rect.top;
+            point.x = spot_.get_rect_at(selected_menu).left;
+            point.y = spot_.get_rect_at(selected_menu).top;
             ClientToScreen(HandleMain, &point);
             MenuPullDownInputOrigin = 1;
             mouse_move(point.x, point.y);
             break;
-        }
         default:
             goto search_menu_mnemonics;
         }
@@ -1063,7 +1072,9 @@ search_menu_mnemonics:
 
         hide_menus();
         field_A24_ = index;
-        POINT point;
+        // The image pushes this function's own unpooled " " (0x696E58, after
+        // on_left_down's 0x696E50 and mouse_move's 0x696E54) at 0x5FC18A.
+        // RECOVERY_LITERAL: v1 0x00696E58 0x00696E5A $SG44539 0x005FBF00
         point.x = spot_.get_rect_at(field_A24_).left - text_width(" ");
         point.y = pixel_height();  // 5FC1B8: neg of the raw height field
         ClientToScreen(HandleMain, &point);
