@@ -429,7 +429,9 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         // The corner itself: the four tiles that meet there.
         detail = 0;
         for (int i = 0; i < 4; i++) {
-            int x_meet = wrap_x_in_place(x + CornerOffsetX[corner][i]);
+            // Copy-out wrap (0x462313 `add ecx,eax`, 0x46231D `mov ecx,eax`):
+            // the in-place form enters this loop with a jmp the image lacks.
+            int x_meet = wrap_map_x(x + CornerOffsetX[corner][i]);
             int y_meet = y + CornerOffsetY[corner][i];
             if (on_map(x_meet, y_meet)) {
                 detail += range(map_loc(x_meet, y_meet)->contour, 0, 79);
@@ -3707,9 +3709,12 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
         if (local_18 != 0) {
             if ((local_24 & 0x20) != 0) {
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
-                    const int dir = (iVar5 - 1) & 7;
-                    iVar19 = wrap_map_x(VehMoveDeltaX[dir] + a7);
-                    iVar6 = VehMoveDeltaY[dir] + a8;
+                    // The direction is written at both subscripts: the image
+                    // scales it once (`shl edi,2`, 0x463663) and indexes both
+                    // tables by that byte offset; a named direction local is
+                    // indexed `[dir*4+..]` at each read instead.
+                    iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
+                    iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
                     if (on_map(iVar19, iVar6)) {
                         neighbor = map_loc(iVar19, iVar6);
                         if ((neighbor->bit & 0x20) != 0 &&
@@ -3735,9 +3740,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             local_30 = (uint32_t)((local_34c & 0x80000004) == 4);
             if (local_84 != 0 || (local_24 & 0x20) != 0 || local_30 != 0) {
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
-                    const int dir = (iVar5 - 1) & 7;
-                    iVar19 = wrap_map_x(VehMoveDeltaX[dir] + a7);
-                    iVar6 = VehMoveDeltaY[dir] + a8;
+                    iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
+                    iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
                     if (on_map(iVar19, iVar6)) {
                         neighbor = map_loc(iVar19, iVar6);
                         if ((neighbor->bit & 0x20) != 0 &&
@@ -5059,37 +5063,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62549 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62547 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62551 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62549 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62553 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62551 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62555 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62553 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62557 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62555 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62559 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62557 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62561 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62559 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5865,11 +5869,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62903 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62901 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62922 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62920 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
@@ -7407,10 +7411,13 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // Pixel offsets of the diamond's left and right corners.
     const int offset = column - view_origin_x_;
     const int left = tile_center_dx_ * wrap_map_x(offset - 1);
-    // Plain wrap_map_x: the image's third wrap (0x463182) has the same
-    // jne/jmp shape as the second, and the in-place twin added a jmp
-    // (jcc/jmp counts now equal the image's; the one control-flow hunk left
-    // is the first wrap's flat arm, `mov esi,eax; jmp`, a register choice).
+    // The in-place wrap: with wrap_map_x or xrange here ours loses a jmp
+    // (8 against the image's 9); wrap_x_in_place keeps the image's jcc/jmp
+    // counts. The image wraps both corners in place (0x46316F/0x463177 on
+    // ecx, 0x463190/0x463198 on eax); ours still builds this one in the
+    // bounds register and copies it out at the join (register choice;
+    // wrap_x_in_place on the left corner as well makes both arms in place
+    // but drops that jmp again).
     const int right = tile_center_dx_ * wrap_x_in_place(offset);
     x_pixel -= left;
     const int span = right - left;

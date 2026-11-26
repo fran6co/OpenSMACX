@@ -1549,13 +1549,20 @@ search:
             if (IsMultiplayerNet
                 && Continents[region].tile_count / (bit_count(occupied) + 1) <= 75
                 && is_human(faction)) {
-                int vessel = veh_init(0xd, faction, wrap_x_in_place(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
+                // Both coordinates are named before the call: as inline
+                // arguments VC6 wraps x in place, the image builds it in a
+                // new register (0x5B2D9B `add ecx,eax`) and pushes y first.
+                int ship_x = wrap_map_x(x + RadiusOffsetX[coast]);
+                int ship_y = y + RadiusOffsetY[coast];
+                int vessel = veh_init(0xd, faction, ship_x, ship_y);
                 Vehs[vessel].morale = 2;
                 veh_demote(vessel);
                 Vehs[vessel].home_base_id = -1;
             }
             if (Continents[region].tile_count / (bit_count(occupied) + 1) <= 50) {
-                int vessel2 = veh_init(0xd, faction, wrap_x_in_place(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
+                int ship_x = wrap_map_x(x + RadiusOffsetX[coast]);
+                int ship_y = y + RadiusOffsetY[coast];
+                int vessel2 = veh_init(0xd, faction, ship_x, ship_y);
                 Vehs[vessel2].morale = 2;
                 veh_demote(vessel2);
                 Vehs[vessel2].home_base_id = -1;
