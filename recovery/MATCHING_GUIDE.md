@@ -12309,6 +12309,16 @@ says the original had one level more. StringList::sort stays open-coded.
   slot offsets now match); `says`/`table_text`/`set_rect`/`rect_height` were
   rows-only wins that broke nothing. When several different sites give an
   identical key, total /Ob2 spend moved, not the site: check with a probe.
+- Two identical teardown sites decided in the wrong order (early shallow,
+  later deep; image the reverse) cannot be fixed by spend: look for an extra
+  inline site between the two returns (an invented accessor), which lowers
+  only the earlier site's budget share (BaseWin::queue_click EH 6 -> 0).
+- Removing an unused header inline declaration shifts the symbol counter of
+  every unit including the header (six counter canaries lost); keep it
+  tagged WORKAROUND(decl) until the header batch.
+- `call(a) != call(b)`: the left operand is called first and kept as cmp's
+  first operand; when the image calls the other side first, mirror it
+  (Console::upgrade has_abil 0x4D0D8E).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

@@ -462,13 +462,16 @@ int BaseWin::farm_get(int a1, int a2) {
 // ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/00409200.cpp", "source:src/basewin.h", "image:0x409200"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 // WORKAROUND(inline): dead /Ob2 budget probe for queue_click (folds away).
-// Free later sites: three before the popup and two in the left-click arm
-// give every teardown of the image (teardowns.py) except the first two
-// return sites, which trade depth (image: ~Scroll expanded at 0x409306,
-// called at 0x4093EF); with them the closing teardown expands one
-// ??_DStringList (~StringList call) as at the image's closing site. No count
-// or position of free or charged spend separates those two returns: ours
-// always decides them together. The original's sites are not identified.
+// The first two return sites (image: ~Scroll expanded at 0x409306, called
+// at 0x4093EF) follow the count of inline sites between them: the left arm
+// reads ProdPicker's field directly (0x00409375 mov eax,[edi+0x1584]), not
+// through an accessor, and with `says("QUEUE")` two more inline sites
+// after them (any position from the left arm to case 2; free ones work
+// too) give the image's whole EH state tree. Still open: the closing
+// teardown calls ??_DStringList where the image calls ~StringList and
+// expands the rest; no count/position of free, charged or caller-size
+// spend reaches it without moving an earlier site. The original's two
+// sites are not identified.
 static inline int queue_click_budget_probe(int x) { if (x == 0) x = 1; return x; }
 void BaseWin::queue_click(int row, int x, int y, int right) {
     PopMenu menu;
@@ -480,9 +483,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             selected_queue_slot_ = min(BaseCurrent->queue_size + 1, position);
             field_40B30_ = 0;
             draw_queue(1);
-            queue_click_budget_probe(1003);  // WORKAROUND(inline)
-            queue_click_budget_probe(1004);  // WORKAROUND(inline)
-            if (!prodPicker_.is_visible() || !prodPicker_.queue_change_blocked()) {
+            if (!prodPicker_.is_visible() || !prodPicker_.field_B68_) {
                 if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
                 production(position, 1);
                 NetDaemonNet.unlock_base(BaseIDCurrentSelected);
@@ -496,12 +497,11 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             }
             MainInterfaceGlobal.client_to_screen(&x, &y);
             clear();
-            strcat(StringTemp, "QUEUE");
+            says("QUEUE");
             char number[80];
             _itoa(empty ? 2 : 1, number, 10);
             queue_click_budget_probe(1000);  // WORKAROUND(inline)
             queue_click_budget_probe(1001);  // WORKAROUND(inline)
-            queue_click_budget_probe(1002);  // WORKAROUND(inline)
             strcat(StringTemp, number);
             int choice = popm(StringTemp, x + 2, y, 0) + 1;
             // QUEUE2 (empty slot) has no "remove item" entry.

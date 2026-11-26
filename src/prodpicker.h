@@ -42,6 +42,10 @@ struct Base;
 class ProdPicker : public GraphicWin {
  public:
   ProdPicker();
+  // WORKAROUND(decl): no caller left (queue_click reads field_B68_); kept
+  // because removing the declaration shifts the front-end symbol counter
+  // of every includer (canaries action_airdrop, action_give, base_kill,
+  // load_interface, ...).
   int queue_change_blocked() const { return static_cast<int>(field_B68_); }
   // Production dispatch reads this action after the modal picker returns.
   int selected_action() const { return field_A778_; }
@@ -90,7 +94,11 @@ class ProdPicker : public GraphicWin {
   Font font4_;  // 0xB14
   Time time_;  // 0xB3C
   int32_t field_B64_;  // selected vehicle-preview rotation, 0xB64
+ public:
+  // BaseWin::queue_click reads it directly (0x00409375 mov eax,[edi+0x1584]).
   int32_t field_B68_;  // nonzero for editor picker mode, 0xB68
+
+ private:
   uint32_t field_B6C_;  // 0xB6C
   uint32_t field_B70_;  // 0xB70
   FlatButton flatButtons_[9];  // 0xB74
