@@ -7837,8 +7837,11 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   - `test byte ptr [m+1],2` when none is free and the test is inside a loop
     (`for`, `while`, `do`, a backward `goto`; a `for` that always breaks is
     not a loop).
-  Masks in the low byte always narrow (`test byte ptr [m],0x80`), masks in
-  bits 16..31 never do. Measured on 60 probe functions: literal, enum, `!=
+  Masks in the low byte always narrow (`test byte ptr [m],0x80`); masks in
+  bits 16..31 follow the same loop rule as bits 8..15 (corrected by the H15
+  census, 4.0zk: ours narrows `map_loc(x, y)->bit & 0x200000` to `test byte
+  ptr [r+r*4+0xa],0x20` in base_build's radius loop and world_rainfall's
+  BIT_CONDENSER loop, exactly as the image). Measured on 60 probe functions: literal, enum, `!=
   0`/`== 0`, `!`, an int cast, a pointer or reference to the struct, an
   inline helper taking the mask (`hasf(i, 0x200)`) or the whole test, the
   field's signedness, a store to the same field in the loop and a call in
@@ -12556,6 +12559,37 @@ says the original had one level more. StringList::sort stays open-coded.
   both orders: 94-95 rows, the xor form 9).
 - Rejected: GameDataStateWindowFields::faction_rankings_ (setup_player
   worse); 27 candidates whose int casts are not load-bearing were left.
+
+### 4.0zk Header H15: bit-test forms (2026-11-26)
+
+- `analysis/testscan.py` census (every marker, image against ours; 5,477
+  functions, 90 s): image and ours carry the same form totals within 3 sites
+  (non-exact set: M32 203/205, M8 878/880, RH 442/442, RL 816/815). Only 27
+  masks in 17 non-exact functions differ in form at equal site count, in
+  both directions (ours wider: diplomacy_check `has_agenda(.., 0x200)` and
+  `agenda & 0x400/0x800`, gen_terrain_poly BIT_FOREST, enemy_strategy;
+  ours narrower: base_terraform RFLAG_AQUATIC, Path::find, random_events).
+- Exact functions show every form for one helper and mask (has_treaty 0x1:
+  M8 14, RL 3, load+RL 6; has_treaty 0x2000000: and, R32, load+R32;
+  diplo_treaties 0x2000000: M32 4, R32 4; PlayersData flags 0x200: RH,
+  load+RH), so no single spelling decides the form: it is register
+  pressure and loop processing (3.4), and every exact user already
+  constrains the spelling.
+- has_agenda/has_treaty are pinned by their out-of-line BYTE_EXACT copies
+  (0x005591E0, 0x005002F0: `& mask` returned as int; `!= 0` breaks both and
+  wants_to_attack, diplomacy_check 626 -> 799) and by the mangled `HHH`
+  ints. Neutral or worse tree-wide: diplo_agenda as uint32_t (0 moved),
+  diplo_treaties as int (threaten lost), a `uint32_t v` local / `mask &
+  field` order (counter canaries only; diplomacy_check unmoved).
+- diplomacy_check 0x53B66D's dword test against our `mov edx; test dh,2`
+  sits next to an image-absent zero register (`xor esi,esi; cmp eax,esi`
+  for `!DiploScratchFA88`, image `test eax,eax`): Z-rule allocation, not
+  the helper.
+- gen_terrain_poly 0x464FBA: same registers on both sides, yet the image
+  narrows and threads the `or` path past the loop's `mov ebx,
+  [MapLongitudeBounds]` reload (ours falls through it). bit_at,
+  map_loc/BIT_FOREST, `!= 0`, on_map, nested/continue guards, non-const ny
+  and ny-first all keep the dword test (1238-1272).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

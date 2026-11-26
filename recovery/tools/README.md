@@ -278,6 +278,12 @@ an explicit `--pfx` is only needed to pick another lane.
   masked or shifted byte (alt_at, altitude_at, rocky_at, temp_at, bit_at) show no site where ours stores the
   accessor in a local and the image compares inline, or the reverse. `test 0x1` rows (`mov bl,[MapIsFlat]; test
   bl,1` in the image against our `test byte ptr [..],1`) are loop-invariant global hoisting, not a mask form.
+- `analysis/testscan.py [unit ..] [--json F]` bit-test form census (H15, 2026-11-26; 90 s tree-wide on 10 lanes):
+  every `test m/r, imm` (and `and r, imm` feeding je/jne) of every marker, image and ours, classified M32/M16/M8
+  (memory dword/word/byte, the byte's mask moved to its dword position by displacement mod 4), RH/RL/R32 (`+L` when
+  the register was loaded just before); prints the masks of non-exact functions whose form multiset differs at equal
+  count, with ours' source lines. 2026-11-26: 27 masks in 17 functions, both directions; no helper lever
+  (MATCHING_GUIDE 4.0zk).
 - `analysis/aggscan.py <unit> <addr[,..]> | --from FEALL.json [--json F] [--stores] [--sites]` mixed member/pointer
   aggregate screen (MATCHING_GUIDE 3.3 "VC6 never forwards a stored value between a member access and an access
   through a pointer"): per straight-line block, stores to `[R+K]` overwritten with no read between (`dead`) and reads
