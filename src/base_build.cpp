@@ -137,7 +137,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
     // planet buster's halved flag (was l_44) reuses weight, dead until the weight scan (rolesplit, round 54)
     int fac_id;     // facility loop index (was l_20)
-    int mod_id;     // weapon/armor scan 0..127 (was l_b4)
+    int mod_id;     // weapon/armor scan 0..127 (was l_b4); first the unclaimed colony-site count (L440-1247, was l_150; rolesplit --singles 2026-11-26)
     int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
     // One image home (rolesplit 2026-11-26): the base y of the radius scan
     // (L918, was an l_48 web), the facility need score before range(.., 1, 4)
@@ -162,7 +162,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_15c;
     int l_158;
     int l_154;
-    int l_150;
     int l_14c;
     int l_148;
     int l_144;
@@ -437,14 +436,14 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     }
 
     // Colony sites in this region not claimed by another faction.
-    l_150 = 0;
+    mod_id = 0;
     for (l_14 = 0; l_14 < 25; l_14++) {
         if (PlayersData[l_8].sites[l_14].type == 3 && PlayersData[l_8].sites[l_14].priority > 0
             && region_at(PlayersData[l_8].sites[l_14].x, PlayersData[l_8].sites[l_14].y) == l_10) {
             int owner = whose_territory(l_8, PlayersData[l_8].sites[l_14].x,
                                         PlayersData[l_8].sites[l_14].y, NULL, 0);
             if (owner < 0 || owner == l_8) {
-                l_150++;
+                mod_id++;
             }
         }
     }
@@ -1244,7 +1243,7 @@ L_4f9e89:
                 l_78 = 1;
             }
         }
-        if ((l_c == 8 || !l_e8) && l_e8 < l_150 + l_64 * 2
+        if ((l_c == 8 || !l_e8) && l_e8 < mod_id + l_64 * 2
             && (l_64 || (!l_30 && !l_40 && !l_3c))
             && l_e8 < (PlayersData[l_8].current_num_bases + 1) / ((l_64 == 0) + 1)) {
             w *= 16;

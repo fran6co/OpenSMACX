@@ -1103,6 +1103,19 @@ an explicit `--pfx` is only needed to pick another lane.
   Greedy by (frame, slot diff + rows, slot diff); `--rank slot` ranks by slot diff first, which accepts row-costly
   moves. `--from` runs every non-exact function of a feall report that has slot rows and writes the results only.
   Merged from round 52's sp2.py (worker D) and worker A's combination beam (`--beam`).
+  `--singles LOG.jsonl [--prior OLD.jsonl --limit N] [--top N] [--greedy-only]` is the mode for giants (base_build:
+  5,700 safe moves with `--merge`, where the greedy rounds re-score every move per round): each move is compiled
+  once alone and its key appended to LOG as it lands (rerun the same command to resume; rows are bound to the
+  body text and first line, so a log of another body is ignored), then greedy runs over the `--top` (80) improving
+  warning-free singles only; the best combination so far is in `LOG.best.json`. `--prior` orders the screen by an
+  older log's keys (line numbers and `_L<n>` suffixes dropped from the specs) and `--limit` screens only the first
+  N, so a log of an earlier revision of the body still picks the order. The safety checks and the C4700/C4701
+  refusal are the same as the greedy search's. About 2 moves/s on 5-7 lanes for base_build (one compile per move;
+  5,704 moves in 45 min). Folded from round 55's scratch rsdrv.py/rsdrv2.py. 2026-11-26 base_build pass: the 2,200
+  `--prior`-ordered moves gave no improving single (the old log's winners are landed); the rest gave 15, best
+  `l_150>mod_id` (1938 -> 1923 rows, slot diff 551 -> 545). Safety fix from that pass: a run whose use sits in a
+  loop that starts after the run's DEF is refused when a later reference of the variable in that loop reaches it
+  through the back edge (`weight = 0; for (..) { if (!weight ..) weight = 1; }` renamed only up to the test).
 - `analysis/slotsub.py <unit> <addr> MEMBER.. | --image | --same [--max-members K] [--keep DIR]` /
   `--from FEALL.json --image|--same [--skip-addrs ..] [--max-rows N] [--json F] [--keep DIR]` exhaustive subset merge
   screen (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"): every subset of two or more members

@@ -2,6 +2,7 @@
 """rolesplit.py <unit> <0xADDR> [--vars v1,..] [--merge] [--into w1,..] [--src ALT.cpp] [--max-seg K]
                 [--greedy | --beam W --depth D] [--rank sum|slot] [--max-evals N] [--unsafe] [--list]
                 [--apply SPEC,..] [--write] [--out FILE]
+rolesplit.py <unit> <0xADDR> --singles LOG.jsonl [--prior OLD.jsonl --limit N] [--top N] [--merge] [--write]
 rolesplit.py --from FEALL.json [--units u,..] [--skip-units u,..] [--skip-addrs a,..] [--min-slot N]
                 [--merge] [--max-moves N] [--rounds N] --out RESULTS.json
 
@@ -44,6 +45,13 @@ the image has one (merge them).
 SPEC = var@line (run from that DEF; `+N` = N segments), var@line>w (run-merge), var>w (whole merge).
 --from runs the greedy search over every non-exact function of a feall report whose base has slot rows and
 writes the per-function results (nothing is written to the sources).  Lanes FE_PFX_BASE..+FE_JOBS-1.
+--singles LOG.jsonl (large functions): every safe move is compiled once, alone, and its key appended to LOG as
+soon as it lands (resumable: rerun the same command after an interruption; entries are bound to the function's
+body text and first line, so a log written against another body is not reused).  Then a greedy search runs over the improving
+warning-free singles only (--top best, default 80), adding per round the best compatible one while the key drops;
+the best combination is kept in LOG.best.json.  --prior OLD.jsonl orders the screen by an older log's keys (specs
+matched with line numbers and `_L<n>` suffixes dropped) and --limit N screens only the first N moves: the old
+rows' ranking survives small source edits even where their keys do not.  --greedy-only skips the screen.
 Screen only; confirm with `recover measure`."""
 import sys, os, re, argparse, hashlib, json, subprocess, time
 from concurrent.futures import ProcessPoolExecutor
@@ -345,6 +353,16 @@ def check(fn, v, refs, a, b):
         lk = walk_leak(fn, body, s)
         if lk is not None:
             return 'loop L%d carries the value to L%d' % (fn.line(s), fn.line(lk))
+    # A loop that starts after the run's DEF and ends after the run: a reference of v later in that loop (a DEF
+    # outside the run) reaches the run's uses through the back edge (base_build `weight = 1` in the l_50 loop,
+    # 2026-11-26: renaming only the `weight = 0; .. !weight` run dropped the flag's loop-carried value).
+    for p, _ in refs[a:b + 1]:
+        for s, e in fn.loops_around(p):
+            if s <= pa or e < end:
+                continue
+            later = [r for r in refs if end < r[0] < e]
+            if later:
+                return 'loop L%d brings L%d back to the run' % (fn.line(s), fn.line(later[0][0]))
     return None
 
 
@@ -658,6 +676,96 @@ def search(ev, unit, addr, fn, moves, rank, greedy=True, width=6, depth=3, max_e
                 base_sd=b[4], base_rows=b[5], sd=best[2][4], rows=best[2][5])
 
 
+def _norm_spec(s):
+    s = re.sub(r'_L\d+\b', '', s)
+    return re.sub(r'@\d+', '@L', s)
+
+
+def singles(ev, unit, addr, fn, moves, rank, logp, top=80, prior=None, limit=0, greedy_only=False,
+            log=print):
+    """screen every move alone (resumable log), then greedy over the improving singles; -> best dict"""
+    # bound to the body text and its first line (specs carry line numbers); edits elsewhere in the unit keep
+    # the log, since the greedy pass re-measures every combination anyway
+    fh = hashlib.md5(('%d:' % fn.line(fn.b0) + fn.text[fn.b0:fn.b1]).encode('latin-1', 'replace')).hexdigest()
+    base = ev.many(unit, [addr], [('base', fn.text)], rank)[0]
+    if base[1] is None or base[1].get(addr) is None:
+        return None
+    b = base[1][addr]; bkey = tuple(b[0]); bwarn = base[2]
+    done = {}
+    if os.path.exists(logp):
+        for l in open(logp):
+            d = json.loads(l)
+            if d.get('fn') == fh and d.get('rank') == rank:
+                done[d['spec']] = d
+    byspec = {m.spec: m for m in moves}
+    todo = [] if greedy_only else [m for m in moves if m.spec not in done]
+    if prior:
+        pri = {}
+        for l in open(prior):
+            d = json.loads(l)
+            if d.get('key') and not d.get('warn'):
+                n = _norm_spec(d['spec']); pri[n] = min(pri.get(n, 1 << 30), d['key'][1])
+        todo.sort(key=lambda m: pri.get(_norm_spec(m.spec), 1 << 30))
+    if limit:
+        todo = todo[:limit]
+    log('base frame %s (image %s) key %s; %d moves, %d logged, %d to screen'
+        % (b[1], b[6], bkey, len(moves), len(done), len(todo)))
+    lg = open(logp, 'a')
+    import collections
+    q = collections.deque(); it = iter(todo); n = 0; t0 = time.time()
+    while True:
+        while len(q) < 24:
+            m = next(it, None)
+            if m is None:
+                break
+            q.append((m, ev.pool.submit(_wrun, unit, [addr], apply(fn, (m,)), rank)))
+        if not q:
+            break
+        m, f = q.popleft()
+        r, warn, err = f.result(); n += 1
+        if r is None or r.get(addr) is None:
+            d = dict(spec=m.spec, key=None)
+        else:
+            d = dict(spec=m.spec, key=list(r[addr][0]), warn=bool(warn - bwarn), h=r[addr][2])
+        d.update(fn=fh, rank=rank)
+        done[m.spec] = d
+        lg.write(json.dumps(d) + '\n'); lg.flush()
+        if d['key'] and tuple(d['key']) < bkey and not d['warn']:
+            log('  single %s %s (%d/%d, %.0fs)' % (d['key'], m.spec, n, len(todo), time.time() - t0))
+    lg.close()
+    good = sorted([d for d in done.values() if d.get('key') and not d.get('warn') and tuple(d['key']) < bkey
+                   and d['spec'] in byspec], key=lambda d: d['key'])[:top]
+    log('improving singles %d' % len(good))
+    state = (); skey = bkey; sres = b
+    cand = [byspec[d['spec']] for d in good]
+    while True:
+        items, meta = [], {}
+        for m in cand:
+            if any(m is x or m.conflicts(x) for x in state):
+                continue
+            ns = state + (m,); tag = '+'.join(x.spec for x in ns)
+            items.append((tag, apply(fn, ns))); meta[tag] = ns
+        if not items:
+            break
+        best = None
+        for tag, r, warn, err in ev.many(unit, [addr], items, rank):
+            if r is None or r.get(addr) is None or (warn - bwarn):
+                continue
+            k = tuple(r[addr][0])
+            if best is None or k < best[0]:
+                best = (k, meta[tag], r[addr])
+        if best is None or best[0] >= skey:
+            break
+        skey, state, sres = best
+        log('accept %s %s' % (list(skey), state[-1].spec))
+        json.dump(dict(spec='+'.join(x.spec for x in state), key=list(skey), base=list(bkey), fn=fh),
+                  open(logp + '.best.json', 'w'))
+        if sres[3]:
+            break
+    return dict(base=list(bkey), best=list(skey), spec='+'.join(x.spec for x in state), frame=sres[1],
+                img_frame=b[6], exact=sres[3], evals=n, base_sd=b[4], base_rows=b[5], sd=sres[4], rows=sres[5])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('unit', nargs='?'); ap.add_argument('addr', nargs='?')
@@ -683,6 +791,11 @@ def main():
     ap.add_argument('--skip-units', default='')
     ap.add_argument('--skip-addrs', default='')
     ap.add_argument('--min-slot', type=int, default=1)
+    ap.add_argument('--singles', metavar='LOG.jsonl')
+    ap.add_argument('--prior', metavar='OLD.jsonl')
+    ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--top', type=int, default=80)
+    ap.add_argument('--greedy-only', action='store_true')
     a = ap.parse_args()
     types = [t for t in a.types.split(',') if t]
     scr = os.environ.get('FE_SCRATCH', R + '/build/recovery/fe') + '/rolesplit'
@@ -716,9 +829,14 @@ def main():
             open(srcp, 'w', encoding='latin-1').write(txt)
             print('written', srcp)
         return
-    moves = [m for m in moves if m.why is None or a.unsafe][:a.max_moves]
-    res = search(ev, unit, addr, fn, moves, a.rank, greedy=not a.beam, width=a.beam or 6, depth=a.depth,
-                 max_evals=a.max_evals, max_rounds=a.rounds, log=lambda s: print(s, flush=True))
+    if a.singles:
+        moves = [m for m in moves if m.why is None or a.unsafe]
+        res = singles(ev, unit, addr, fn, moves, a.rank, a.singles, top=a.top, prior=a.prior, limit=a.limit,
+                      greedy_only=a.greedy_only, log=lambda s: print(s, flush=True))
+    else:
+        moves = [m for m in moves if m.why is None or a.unsafe][:a.max_moves]
+        res = search(ev, unit, addr, fn, moves, a.rank, greedy=not a.beam, width=a.beam or 6, depth=a.depth,
+                     max_evals=a.max_evals, max_rounds=a.rounds, log=lambda s: print(s, flush=True))
     if res is None:
         sys.exit('base does not compile/evaluate')
     print('best %s %s (base %s)' % (res['best'], res['spec'], res['base']))

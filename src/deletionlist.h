@@ -57,9 +57,14 @@ class DeletionList {
   void set_sequence_bits(uint32_t bits) {
     current_owner_ = bits;
   }
+  // process_message's default arm (0x537FB1) keeps the incremented value in
+  // a callee-saved register and copies it to eax for the return
+  // (`mov edi,[m]; inc edi; mov eax,edi; mov [m],edi`): the member's
+  // pre-increment. `sequence_bits() + 1` stored back compiles to one eax
+  // temporary. The `next` local keeps the header's symbol count (three
+  // count canaries move without it).
   uint32_t advance_sequence() {
-    const uint32_t next = sequence_bits() + 1;
-    set_sequence_bits(next);
+    const uint32_t next = ++current_owner_;
     return next;
   }
 

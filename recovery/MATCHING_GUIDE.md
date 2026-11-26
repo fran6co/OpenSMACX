@@ -12456,6 +12456,23 @@ says the original had one level more. StringList::sort stays open-coded.
   `jne END; jmp START` polarity a ternary does not.
 - `if (A && B) S` vs nested `if (A) { if (B) S }` decides whether the value
   loaded for B is reused in S (propose_pact 392 -> 237).
+- An inline increment helper whose result the image keeps in a callee-saved
+  register and copies to eax (`mov edi,[m]; inc edi; mov eax,edi; mov
+  [m],edi`) is the member's pre-increment (`const T next = ++m_; return
+  next;`); `next = m_ + 1; m_ = next;` compiles to one eax temporary
+  (DeletionList::advance_sequence in process_message 0x537FB1, r60d). Keeping
+  the `next` local keeps the header's symbol count (`return ++m_;` alone
+  moved three count canaries).
+- process_message's tail zero (r60d, open): the image tests `field_1BA8_`
+  with `test ecx,ecx` and stores an immediate 0, its teardown zero starts
+  fresh (`xor ebx,ebx` 0x538532); ours joins tail and teardown in one edi web.
+  The compare is the critical reference (extern compare 135 -> 93), the store
+  alone is not. Neutral: field_1BA8_ as int/int32_t/BOOL/long/unsigned
+  long/DWORD, `> 0`, a switch, a `pending` local, FALSE/`&= 0`/`-= self`
+  stores, the default arm at every case position. regflip: one more `who`
+  reference anywhere in the default arm (and only there, 604 sites) gives
+  93 rows and the image's tail; the image's default arm already matches, so
+  look for a hidden (cross-jumped or folded) `who` use in that arm.
 
 ### 4.0zk accobj tree pass: identity inlines beyond member reads (2026-11-26)
 
