@@ -3957,9 +3957,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                         X_pop("VEHSYNCH", 0);
                         if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
                     }
-                    if (net_turn_is_local()
-                        || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
-                            && NetDaemonNet.primary_state_.leading_words_[0]) {
+                    if (net_turn_is_local()) {
+                        goto notify_spock;
+                    }
+                    if (!((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
+                        && NetDaemonNet.primary_state_.leading_words_[0]) {
                         goto notify_spock;
                     }
                     goto notify_message;

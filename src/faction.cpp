@@ -6577,20 +6577,19 @@ int __cdecl propose_attack(int actor, int other) {
     int threshold = ((4 - policy_class) * score / 4 + 24) / 25 * 25;  // [ebp-0x14]
 
     if (has_treaty(actor, other, DTREATY_PACT)
-        && (DiplomacyProposalMode == 1 || DiplomacyProposalMode == 3) && vendetta && !pact) {
-        if (wants_to_attack(other, target, 0) || wants_to_attack(target, other, 0)
+        && (DiplomacyProposalMode == 1 || DiplomacyProposalMode == 3) && vendetta && !pact
+        && (wants_to_attack(other, target, 0) || wants_to_attack(target, other, 0)
             || (has_treaty(actor, target, DTREATY_WANT_REVENGE)
                 && PlayersData[target].ranking > PlayersData[actor].ranking)
             || (PlayersData[target].ranking > PlayersData[actor].ranking
-                && PlayersData[target].ranking > PlayersData[other].ranking)) {
-            parse_says(0, get_title(target), -1, -1);
-            parse_says(1, get_name(target), -1, -1);
-            parse_says(2, get_noun(target), -1, -1);
-            parse_says(3, get_pact(actor), -1, -1);
-            X_pops("WARPACT", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
-            net_double_cross(other, target, actor, 1);
-            return 1;
-        }
+                && PlayersData[target].ranking > PlayersData[other].ranking))) {
+        parse_says(0, get_title(target), -1, -1);
+        parse_says(1, get_name(target), -1, -1);
+        parse_says(2, get_noun(target), -1, -1);
+        parse_says(3, get_pact(actor), -1, -1);
+        X_pops("WARPACT", 0x100000, FactionDiplomacyPortraits[other], pop_wait);
+        net_double_cross(other, target, actor, 1);
+        return 1;
     }
 
     if (has_treaty(other, actor, DTREATY_PACT) && has_treaty(other, actor, DTREATY_HAVE_SURRENDERED)) {
@@ -7592,11 +7591,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65285 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65287 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65316 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65321 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65325 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65284 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65286 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65315 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65320 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65324 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

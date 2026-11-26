@@ -1175,6 +1175,29 @@ an explicit `--pfx` is only needed to pick another lane.
   operator unless CW_ARGALL=1. The probe declarations move the symbol counter: compare a win with the unprobed
   fe row count before believing it. 2026-11-26 pass (130 non-exact functions, 3,642 sites, 6 lanes, ~45 min):
   81% identical; one keeper, capture_base (coordinates read into int locals before region_at, 11 -> 7).
+- `analysis/condsplit.py --sites <unit> <addr> | --fn <unit> <addr> [--show N] [--write] | LIST OUTDIR | --from FEALL.json
+  OUTDIR [--skip A,..]` short-circuit split/merge sweep (round 53, MATCHING_GUIDE 4.0zl; propose_pact 392 -> 237 was the
+  nested form). VC6 lowers `if (A && B) S` and `if (A) { if (B) S }` differently (the nested form ends a block after the
+  inner test: other CSEs, other variables kept in memory). Variants, all with evaluation order and short-circuiting kept:
+  `A<k>` `if (A1 && .. An) S` -> `if (A1..Ak) { if (Ak+1..An) S }` (an else E is duplicated, `{..else E} else E`, only
+  when E is under CS_TINY=160 chars with no label/case); `M` a directly nested else-less if merged into `&&` (operands
+  with a top-level `||` parenthesised); `O<k>` `if (A1 || .. An) S [else E]` -> `if (A1..Ak) S else if (..) S [else E]`
+  for a tiny S; `W<k>` `while`/`for` conjunct into a leading `if (!(..)) break;` body guard (continue re-tests the same
+  way); `R` the reverse (a leading `if (C) break;` into the condition; `while (1)`/`for (;;)` become `!(C)`). Conditions
+  with a top-level `?:`, comma or assignment, or a comment/preprocessor line inside, are skipped. Edits are point edits,
+  so nested sites pair. Each site alone, then pairs of the CS_TOP (12) best non-hurting ones (CS_MAX2 150), keyed and
+  ranked by cmpflip.py's key. The nested forms open block scopes, which moves the unit's `$SG` numbers: run
+  `recover rebind-literals --unit <unit> --write` after applying. 2026-11-26 tree pass (175 non-exact functions,
+  enemy_move skipped, 3,724 sites + 622 pairs, ~70 min on 6 lanes; every variant compiled): 12 functions beat the base,
+  2 kept. propose_attack `M@6579` (167 -> 8, MNEMONIC_ONLY: the WARPACT block is one `if` whose last conjunct is the
+  `||` group; the whole middle of the function now pairs row for row) and NetDaemon::synch `O1@3968` (396 -> 392,
+  jcc/jmp distance 2 -> 1, hunks 4 -> 3: the base branch's `if (size) goto notify_spock;` as its own test puts the
+  shared SpockNotifyPending block where the image has it, 0x533C14). Rejected: a key that many unrelated sites share
+  (any A1 in synch 1 -> 0, any A1 in propose_attack 8 -> 2, goals/base_check_support/setup_player/order_veh A1/O1
+  rows): opening a block anywhere is the gain, not the site; gen_terrain_poly and base_terraform O1 (-52/-10 rows) are
+  frame-slot reshuffles from the duplicated statement's extra references; enemy_strategy O1@901 (jcc/jmp 3 -> 1) where
+  the image keeps one shared `reach = path = 1` block, i.e. the `||`, and the rest of the region is register vs memory
+  (path/reach in esi against the image's slots); capture_base, propose_pact, battle_fight rows-only scheduling.
 - `analysis/spillscan.py census [unit ..] [--from FEALL.json] [--addr A,..] [-v] [--json F] | fn <unit> <addr> [--list]
   [--show KEY] [--write KEY] | tree --from FEALL.json --out RES.json [--skip A,..] [--only A,..] [--max-rows N]`
   one-sided frame-slot screen (round 52, Console::upgrade's `uint8_t morale` stand-in and hoisted triad). Pairs

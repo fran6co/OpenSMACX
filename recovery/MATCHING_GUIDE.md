@@ -12506,6 +12506,24 @@ says the original had one level more. StringList::sort stays open-coded.
   an initializer in mapwin.cpp, jackal/caviar.cpp and
   uv/movie_media_decoder.cpp (`--probe-before-marker`).
 
+### 4.0zl Short-circuit splits and merges (condsplit, 2026-11-26)
+
+- `if (A && B) S` and `if (A) { if (B) S }` are different IL for VC6, and so
+  are `if (A) { if (B || C) S }` and `if (A && (B || C)) S`, and
+  `if (A || B) goto L;` and `if (A) goto L; if (B) goto L;`. Which one the
+  original wrote is visible in the image as CSE/reload choices at the body
+  (propose_pact: nested, the compare's load reused in the update) or as the
+  placement of a shared block (synch: the split `if (size) goto ..;` lays
+  SpockNotifyPending at the image's 0x533C14). propose_attack's WARPACT test
+  is one `if` whose last conjunct is the parenthesised `||` group (167 -> 8).
+- Opening a block scope anywhere in a function can move a register/slot tie
+  by itself (propose_attack 8 -> 2 and synch's jcc/jmp 1 -> 0 from any of a
+  dozen unrelated `A1` splits): when many sites give the same key, it is not
+  site evidence. The nested forms also renumber `$SG` literals (rebind).
+- An `O` split duplicates its body; the extra references reshuffle frame
+  slots (gen_terrain_poly -52, base_terraform -10 rows) without the image
+  showing two arms: not a source form.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040
