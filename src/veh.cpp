@@ -1927,7 +1927,11 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             if (VehPrototypes[slot].chassis_id == chassis_id
                 && VehPrototypes[slot].weapon_id == weapon_id
                 && VehPrototypes[slot].armor_id == armor_id
-                && ability_flags == VehPrototypes[slot].ability_flags
+                // WORKAROUND(type): image is `mov ecx,[ebp+0x18]; cmp [edi+K],ecx`;
+                // every `==`/`!=` spelling rotates every later scratch register
+                // (91-95 rows), the xor form leaves only this site (2 rows).
+                // The operand types deciding the cmp encoding are unrecovered.
+                && !(VehPrototypes[slot].ability_flags ^ ability_flags)
                 && VehPrototypes[slot].reactor_id == reactor_id
                 && !DesignConsiderOverride
                 && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
@@ -1946,10 +1950,10 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                     VehPrototypes[slot].flags |= PROTO_TYPED_COMPLETE;
                 }
                 if (DesignConsiderOverride && DesignConsiderOverride <= 2) {
-                    DesignConsiderAbilities = ability_flags;
                     DesignConsiderWeapon = weapon_id;
                     DesignConsiderArmor = armor_id;
                     DesignConsiderChassis = chassis_id;
+                    DesignConsiderAbilities = ability_flags;
                     DesignConsiderReactor = reactor_id;
                     DesignConsiderOverride = 2;
                 }
