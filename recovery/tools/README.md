@@ -427,6 +427,22 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/callees.py <unit> <addr> [--src ALT] [--pfx N]` named call multisets: image direct calls named
   through the ORIGINAL markers (plus a CRT table learned from aligned call sequences), `call [IAT]` through the
   image's import directory, ours through relocations; prints the callees on one side only.
+- `analysis/maccalldiff.py [--from FEALL.json] [unit ..] [--addr A,..] [--json F] [--top N] | --show ADDR | --dis NAME`
+  tree-wide Mac call-structure diff (2026-11-26): per fe-inexact function with a Mac twin (`acx/Alien Crossfire`),
+  four call multisets per callee: `mac` (the twin's `bl` targets), `direct` (our unit at /Ob0: what the source names),
+  `src` (/Ob0 with every callee the twin does not call expanded into its own callees, depth 4, own-section labels
+  skipped), `ours` (/Ob2) and `img` (callees.py naming). Tags: `HAND` mac > src (the source calls a helper ours
+  never reaches: a hand-written body, another predicate or a dead test, enemy_strategy's bad_reg), `HAND+` with
+  img > ours too, `VIA` mac > direct but src covers it (ours reaches k only through another helper, printed as
+  `via H`; an H that is neither a Mac function nor image-marked is an invented helper), `CALL[=mac]` img != ours,
+  `EXTRA` src > mac > 0. `SITE` rows place each unmatched Mac call between its aligned neighbours in the image's
+  call sequence and count fe hunk rows in that image window. `--show` aligns the Mac and /Ob0 sequences with the
+  Mac pcs; `--dis` disassembles the twin (capstone PPC, `bl` targets named). 25 s tree-wide on FE_JOBS lanes.
+  2026-11-26 pass (148 twins): most HAND rows are the 2003 port's network/popup additions (netmsg::pop,
+  ~BasePop/~Scroll/Popup::close EH teardown, x_pop*, log_say) or CodeWarrior not CSE-ing calls (map_loc); the
+  rung-2 rows with Mac agreement are menu_proc's four expanded toggles (image keeps prefs_save/draw_map per case,
+  ours cross-jumps three into the fourth) and propose_pact's pact_of_brotherhood (image duplicates it into both
+  net_set_treaty arms; follows from myFac's register at the final site). Leads, not facts: the image decides.
 - `analysis/xjcalls.py <unit> <addr[,addr]> [--src ALT] [--all-callees] | --rungs [RUNGS.json] [--only 2] [--json F]`
   cross-jump screen for rung-2 call-count gaps (MATCHING_GUIDE 3.7 "A written-out copy of a shared exit"): for each
   callee whose count differs (callees.py naming), every call site on both sides with the jumps landing up to 12

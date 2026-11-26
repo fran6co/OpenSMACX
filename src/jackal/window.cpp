@@ -5906,15 +5906,19 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         bottomThick = this->bottom_border_thickness_;
     }
 
-    // Mac order: the width is computed before the height (207 -> 201).
-    int clientW = rect_width(&this->client_rect_);
+    // Mac twin 0x27AC4C: one {0, 0, clientW, clientH} rectangle is built
+    // here and copied into r by every edge; each box pair counts with its own
+    // loop variable (Mac r22/r21). With both the frame is the image's 0x64.
     int clientH = rect_height(&this->client_rect_);
+    int clientW = rect_width(&this->client_rect_);
     int bottomY = clientH - bottomThick;
+    RECT size = {0, 0, clientW, clientH};
     RECT frame;
     make_rect(&frame, this->border_thickness_ - 1, capHeight - 1,
               rect_width(&this->outer_rect_) + 2,
               (bottomY - capHeight) + 2);
     int i;
+    int j;
 
     // ---- edge 0: top caption bar (buffer1_) ----
     if (this->buffer1_ != 0 && (flags == -1 || flags == 0)) {
@@ -5932,13 +5936,13 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             } else {
                 this->buffer1_->fill(this->frame_fill_color_);
             }
-            make_rect(&r, 0, 0, clientW, clientH);
+            r = size;
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer1_->box(&r, this->frame_light_color_, this->frame_dark_color_);
                 r.left++; r.right--; r.top++; r.bottom--;
             }
             r = frame;
-            for (i = 0; i < (int)this->bevel_width_; i++) {
+            for (j = 0; j < (int)this->bevel_width_; j++) {
                 this->buffer1_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
@@ -5977,7 +5981,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             } else {
                 this->buffer4_->fill(this->frame_fill_color_);
             }
-            make_rect(&r, 0, 0, clientW, clientH);
+            r = size;
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer4_->box(&r, this->frame_light_color_, this->frame_dark_color_);
@@ -5985,7 +5989,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             }
             r = frame;
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
-            for (i = 0; i < (int)this->bevel_width_; i++) {
+            for (j = 0; j < (int)this->bevel_width_; j++) {
                 this->buffer4_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
@@ -6010,7 +6014,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             } else {
                 this->buffer3_->fill(this->frame_fill_color_);
             }
-            make_rect(&r, 0, 0, clientW, clientH);
+            r = size;
             offset_rect(&r, 0, -capHeight);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer3_->box(&r, this->frame_light_color_, this->frame_dark_color_);
@@ -6018,7 +6022,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             }
             r = frame;
             offset_rect(&r, 0, -capHeight);
-            for (i = 0; i < (int)this->bevel_width_; i++) {
+            for (j = 0; j < (int)this->bevel_width_; j++) {
                 this->buffer3_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
@@ -6045,7 +6049,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             } else {
                 this->buffer2_->fill(this->frame_fill_color_);
             }
-            make_rect(&r, 0, 0, clientW, clientH);
+            r = size;
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);
             for (i = 0; i < (int)this->bevel_width_; i++) {
                 this->buffer2_->box(&r, this->frame_light_color_, this->frame_dark_color_);
@@ -6053,7 +6057,7 @@ void Win::on_redraw_nc(RECT * area, int flags) {
             }
             r = frame;
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);
-            for (i = 0; i < (int)this->bevel_width_; i++) {
+            for (j = 0; j < (int)this->bevel_width_; j++) {
                 this->buffer2_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
@@ -9316,7 +9320,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51986 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51988 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

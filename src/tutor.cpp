@@ -1479,7 +1479,9 @@ void TutWin::tour() {
                               + RadiusOffsetX[index]);
             y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]
                 + RadiusOffsetY[index];
-            if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds) {
+            // Mac twin calls on_map here (tour 0x1E00F4); byte-identical to the
+            // written-out bounds test.
+            if (!on_map(x, y)) {
                 continue;
             }
             if (!MapWinTable[0]->tile_in_view(x, y, 2)) {
