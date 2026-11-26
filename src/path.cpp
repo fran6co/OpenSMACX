@@ -417,7 +417,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             // colonists and terraformers keep clear of vendetta enemies: mode 1
             // is the enemy holding the tile itself, mode 2 a cardinal neighbour
             for (i = 0; i < 9; i++) {
-                x_threat = xrange(x_dst + RadiusOffsetX[i]);
+                x_threat = wrap_map_x(x_dst + RadiusOffsetX[i]);
                 y_threat = y_dst + RadiusOffsetY[i];
                 if (on_map(x_threat, y_threat) && (!i || i & 1)
                     && (mask_vendetta & (1 << map_loc(x_threat, y_threat)->territory))) {
@@ -494,7 +494,10 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             }
         }
         for (i = 0; i < 8; i++) {
-            int x_next = xrange(x_cur + VehMoveDeltaX[i]);
+            // The ternary wrap at every site of find: the image builds this wrap's
+            // result in the argument register (`add eax,ecx`, 0x59AA3A) where xrange
+            // gives `add ecx,eax`; xrange here and at the first threat scan cost 126 rows.
+            int x_next = wrap_map_x(x_cur + VehMoveDeltaX[i]);
             int y_next = y_cur + VehMoveDeltaY[i];
             if (!on_map(x_next, y_next)) {
                 continue;

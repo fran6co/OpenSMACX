@@ -113,6 +113,9 @@ void ReportIfTopPad56();
 // After header H12 (74c245c22c), whole-unit fe sweep of this block: every fe-exact marker and on_iface_button_clicked
 // exact at 4-6, 16-28 and 38-57; sat_attack 0x004A0260 and draw_sat 0x004AA970 both at 15 rows only at 16-18, 23 and
 // 25-26 within those, so 17.
+// After draw_intel's invented report_append_leader helper was written out (one function fewer), whole-unit fe
+// sweep: every fe-exact marker and on_iface_button_clicked exact at 0-5, 15, 27-28, 42-48 and 60-63; sat_attack
+// and draw_sat unchanged (15 rows), so 15.
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -129,8 +132,6 @@ void ReportIfDeclFnPad11();
 void ReportIfDeclFnPad12();
 void ReportIfDeclFnPad13();
 void ReportIfDeclFnPad14();
-void ReportIfDeclFnPad15();
-void ReportIfDeclFnPad16();
 #include "interface_fonts.h"
 #include "reportif.h"
 #include "base.h"    // BaseCurrentCount bounds the report's fixed sort workspace
@@ -669,21 +670,6 @@ static void report_topic_line(ReportWin *win, RECT &cursor, int x) {
 // The image keeps a separate "[" / "]" literal pair at each of draw_intel's
 // six sites, so the original spelled this as a macro, not a shared helper.
 #define report_intel_label(label) StringTemp[0] = 0; strcat(StringTemp, "["); strcat(StringTemp, label_get(label)); say_colon(); space(); space(); strcat(StringTemp, "]")
-static void report_append_leader(int faction) {
-    PluralityDefault = 0;
-    GenderDefault = Players[faction].is_leader_female;
-    strcat(StringTemp, Players[faction].title_leader);
-    space();
-    PluralityDefault = 0;
-    GenderDefault = Players[faction].is_leader_female;
-    strcat(StringTemp, Players[faction].name_leader);
-    space();
-    strcat(StringTemp, label_get(0x2D0 / 4));
-    space();
-    GenderDefault = Players[faction].noun_gender;
-    PluralityDefault = Players[faction].is_noun_plural;
-    strcat(StringTemp, Players[faction].noun_faction);
-}
 
 
 
@@ -3110,15 +3096,9 @@ void ReportWin::draw_energy() {
             space();
         }
         parse_says(3, StringTemp, -1, -1);
-        GenderDefault = Players[other].is_leader_female;
-        PluralityDefault = 0;
-        parse_says(0, Players[other].title_leader, -1, -1);
-        GenderDefault = Players[other].is_leader_female;
-        PluralityDefault = 0;
-        parse_says(1, Players[other].name_leader, -1, -1);
-        GenderDefault = Players[other].noun_gender;
-        PluralityDefault = Players[other].is_noun_plural;
-        parse_says(2, Players[other].noun_faction, -1, -1);
+        parse_says(0, get_title(other), -1, -1);
+        parse_says(1, get_name(other), -1, -1);
+        parse_says(2, get_noun(other), -1, -1);
         parse_num(1, PlayersData[faction].loan_balance[other]
                          ? PlayersData[faction].loan_balance[other]
                          : PlayersData[other].loan_balance[faction]);
@@ -3872,9 +3852,7 @@ void ReportWin::draw_projects() {
                         || -facility == -FAC_ASCENT_TO_TRANSCENDENCE || mode == 2) {
                         say_base(StringTemp, base_id);
                     } else {
-                        parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
-                                  Players[Bases[base_id].faction_id_current].is_noun_plural);
-                        strcat(StringTemp, Players[Bases[base_id].faction_id_current].noun_faction);
+                        strcat(StringTemp, get_noun(Bases[base_id].faction_id_current));
                     }
                     if (mode == 2) strcat(StringTemp, "]");
                     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
@@ -3885,9 +3863,7 @@ void ReportWin::draw_projects() {
                         Buffer::set_text_color3(0xF9, -1, 1, 1);
                         strcat(StringTemp, label_get(0x6BC / 4));
                     } else {
-                        parse_set(Players[Bases[base_id].faction_id_current].noun_gender,
-                                  Players[Bases[base_id].faction_id_current].is_noun_plural);
-                        strcat(StringTemp, Players[Bases[base_id].faction_id_current].noun_faction);
+                        strcat(StringTemp, get_noun(Bases[base_id].faction_id_current));
                     }
                     if (mode != 0) strcat(StringTemp, "]");
                     rect1_.top += report_line_height_;
@@ -3951,9 +3927,7 @@ void ReportWin::draw_sat() {
                 rect1_.left = energy_panel_rect_.left + 2;
                 if (other) {
                     StringTemp[0] = 0;
-                    GenderDefault = Players[other].noun_gender;
-                    PluralityDefault = Players[other].is_noun_plural;
-                    strcat(StringTemp, Players[other].noun_faction);
+                    strcat(StringTemp, get_noun(other));
                     Buffer::set_text_color(ChatItemIdTable[other], ChatShadowColors[other], 1, 1);
                     set_rectangle_dimensions(work, rect1_.left, rect1_.top, heading_width, row_height);
                     Buffer::write_l(StringTemp, work);
@@ -4629,9 +4603,7 @@ void ReportWin::draw_score() {
                     if (PlayersData[other].score_items_[7]) {
                         space();
                         paren_on();
-                        PluralityDefault = 0;
-                        GenderDefault = Players[other].is_leader_female;
-                        strcat(StringTemp, Players[other].name_leader);
+                        strcat(StringTemp, get_name(other));
                         space();
                         strcat(StringTemp, label_get(0x101C / 4));
                         paren_off();
@@ -4664,9 +4636,7 @@ void ReportWin::draw_score() {
                     if (leader > 0) {
                         space();
                         paren_on();
-                        PluralityDefault = 0;
-                        GenderDefault = Players[leader].is_leader_female;
-                        strcat(StringTemp, Players[leader].name_leader);
+                        strcat(StringTemp, get_name(leader));
                         space();
                         strcat(StringTemp, label_get(0x101C / 4));
                         paren_off();
@@ -4699,12 +4669,9 @@ void ReportWin::draw_score() {
                 const char *section = outcome > 1 ? "DRAWSTRING" : outcome ? "WINSTRING2" : "WINSTRING";
                 if (X_text_open(ScriptPopupFile, section)) break;
                 text_get();
-                parse_set(Players[other].is_leader_female, FALSE);
-                parse_says(0, Players[other].title_leader, -1, -1);
-                parse_set(Players[other].is_leader_female, FALSE);
-                parse_says(1, Players[other].name_leader, -1, -1);
-                parse_set(Players[other].noun_gender, Players[other].is_noun_plural);
-                parse_says(2, Players[other].noun_faction, -1, -1);
+                parse_says(0, get_title(other), -1, -1);
+                parse_says(1, get_name(other), -1, -1);
+                parse_says(2, get_noun(other), -1, -1);
                 StringTemp[0] = 0;
                 say_num(num_objectives(other, 0));
                 if (num_objectives(other, GameDataStateStorage.fields_.game_rules_ & 0x1000)
@@ -4768,7 +4735,13 @@ void ReportWin::draw_intel() {
     const int text_x = rect1_.left + 158;
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
-    report_append_leader(subject);
+    strcat(StringTemp, get_title(subject));
+    space();
+    strcat(StringTemp, get_name(subject));
+    space();
+    strcat(StringTemp, label_get(0x2D0 / 4));
+    space();
+    strcat(StringTemp, get_noun(subject));
     strcat(StringTemp, "]");
     CharUpperA(StringTemp);
     report_topic_line(this, rect1_, text_x);
@@ -4930,7 +4903,13 @@ void ReportWin::draw_intel() {
             strcat(StringTemp, label_get(0x5CC / 4));
         }
         space();
-        report_append_leader(faction);
+        strcat(StringTemp, get_title(faction));
+        space();
+        strcat(StringTemp, get_name(faction));
+        space();
+        strcat(StringTemp, label_get(0x2D0 / 4));
+        space();
+        strcat(StringTemp, get_noun(faction));
         report_topic_line(this, rect1_, text_x + 125);
         rect1_.top += report_line_height_;
     }
@@ -6050,9 +6029,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63338 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63353 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63364 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63333 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63348 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63359 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6304,27 +6283,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63479 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63480 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63481 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63490 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63491 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63494 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63503 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63504 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63507 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63535 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63537 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63541 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63542 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63545 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63546 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63547 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63550 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63551 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63552 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63474 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63475 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63476 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63485 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63486 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63489 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63498 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63499 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63502 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63531 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63532 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63535 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63536 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63537 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63546 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63547 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

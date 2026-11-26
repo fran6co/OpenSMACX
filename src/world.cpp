@@ -3357,6 +3357,21 @@ extern int TerraformDrownedBaseId;
 
 
 
+// WORKAROUND(inline): the in-place wrap (`x += bounds` / `x -= bounds` on the
+// argument). The image's x_west wrap (0x5C45BD..0x5C45D7) adds and subtracts
+// in the argument's own register while the x_here wrap beside it builds its
+// result apart (lea/mov+sub, the wrap_map_x ternary); this spelling gives
+// x_west's shape (world_rainfall 275 -> 243 rows with xrange at the first
+// x_cloud). The same form helps give_hints, battle_fight and base_yield
+// (screen only), so it may be a real header inline; its name is unknown.
+inline int __cdecl rainfall_xrange(int x) {
+    if (!(MapIsFlat & 1)) {
+        if (x < 0) x += MapLongitudeBounds;
+        else if (x >= MapLongitudeBounds) x -= MapLongitudeBounds;
+    }
+    return x;
+}
+
 // Historical seed deferral, superseded by the reconstruction below:
 // NOTE (map pass, 2026-09-05): NOT homed - it stays behind its
 //   pending_bodies.cpp forwarder, and this artifact is a CONDENSATION, not a
@@ -3399,7 +3414,7 @@ void __cdecl world_rainfall() {
             }
             if (is_ocean(x, y)) {
                 for (int k = 0; k < 3; k++) {
-                    int x_west = wrap_map_x(x - k * 2 - 2);
+                    int x_west = rainfall_xrange(x - k * 2 - 2);
                     int x_here = wrap_map_x(x - k * 2);
                     if (on_map(x_west, y) && on_map(x_here, y)) {
                         int alt_west = alt_at(x_west, y);
@@ -3453,7 +3468,7 @@ void __cdecl world_rainfall() {
                 for (i = -1;
                      i >= -((MapCloudCover - 1) * WorldBuilder.rainfall_coeff + cloudmass);
                      i--) {
-                    int x_cloud = wrap_map_x(x + i * 2);
+                    int x_cloud = xrange(x + i * 2);
                     if (on_map(x_cloud, y)) {
                         if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
                             break;
