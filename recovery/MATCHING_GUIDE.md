@@ -12278,6 +12278,13 @@ says the original had one level more. StringList::sort stays open-coded.
 - VC6 never removes an inlined `v >= 0` guard on the loop variable using the
   loop's own test (for/while/do/for(;;)/goto, all probed); it does after the
   same straight-line test or an explicit `int v = ..; if (v >= 0)`.
+- Arms in the image's order but one jmp still missing: check whether a store
+  tail cross-jumped because one arm chose the same register; keep the order
+  (BasePop::exec 0x602982). An image-only `mov reg,[home]; jmp` on a loop's
+  guard-fail edge means the image used that callee-saved register as a loop
+  temporary: register priority, not loop form (world_rainfall 0x5C49E0).
+- `MapCloudCover >= k` vs `k <= MapCloudCover` decide `cmp k,Cloud` vs the
+  swapped compare; match the sibling arm's spelling (world_rainfall 0x5C4667).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

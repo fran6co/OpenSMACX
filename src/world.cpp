@@ -3406,7 +3406,7 @@ void __cdecl world_rainfall() {
                         int alt_here = alt_at(x_here, y);
                         if (alt_west >= alt_here) {
                             if (alt_west == alt_here) {
-                                if (MapCloudCover >= k) {
+                                if (k <= MapCloudCover) {
                                     map_loc(x_west, y)->unk_1 &= ~0x10;
                                 }
                             } else if (k <= MapCloudCover) {
