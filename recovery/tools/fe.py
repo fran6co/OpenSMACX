@@ -5,7 +5,7 @@ COMDAT and the image span, and diff them with relocations masked.
 Summary line: 'FE <addr> <sym> exact=<bool> diff=<n> img=<n> ours=<n> ratio=<r>' (and 'WIN n n' with --win).
 --batch: read ALT source paths from stdin, one per line; print one 'B <win...> <diff> <exact>' line each.
 This is a screen only: confirm with `recover measure` and bank with `recover record`."""
-import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib
+import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib, bisect
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R+'/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
 SCR=os.environ.get('FE_SCRATCH', R+'/build/recovery/fe')
@@ -50,7 +50,9 @@ def dis(data,org,relocs=(),lo=None,hi=None,selfsec=None,syms=None):
     for ins in md.disasm(data,org):
         off=ins.address-org
         if off>=end: break
-        mine=[r for r in rs if off<=r<off+ins.size]; masked=bool(mine)
+        k_=bisect.bisect_left(rs,off); mine=[]
+        while k_<len(rs) and rs[k_]<off+ins.size: mine.append(rs[k_]); k_+=1
+        masked=bool(mine)
         if selfsec is not None:
             for r in mine:
                 _,si,ty=rmap[r]; sy=syms.get(si)

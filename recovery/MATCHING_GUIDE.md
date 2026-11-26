@@ -12397,6 +12397,68 @@ says the original had one level more. StringList::sort stays open-coded.
   `sub_`/`UNK`/`nullsub` functions have no Mac counterpart (Windows-only
   code, or folded/inlined on the Mac).
 
+### 4.0zk accobj tree pass: identity inlines beyond member reads (2026-11-26)
+
+- accobj.py now probes four site kinds (obj member access, val whole
+  member/subscript chain, glob header-extern scalar, sum two adjacent `+`
+  terms), finds sites on a comment-masked copy (multi-line expressions
+  count), batches one site of every function of a unit per compile on a
+  process pool, verifies WINs alone, and tries groups (every site of one
+  expression) and pairs. Tree pass: 173 non-exact functions, 45,455 sites
+  (enemy_move skipped: 3,104 sites at 2.5 s a compile; a first unverified
+  pass over part of it gave only spend hits). No probe made any function
+  exact; groups and pairs beat the best single only by rows.
+- Most WINs are not site evidence. Classify a hit before looking for an
+  accessor: (1) spend: many unrelated sites give the same key (order_veh
+  1,074 sites, setup_player 77, tour 53, go_to, draw_map, enemy_move): one
+  more inline level anywhere is the gain, the site says nothing; (2) slot or
+  register shuffles: can_terraform 69 -> 23 is a frame-slot swap of two
+  locals ([ebp-8]/[ebp-0xc]); propose_attack, process_message (290 -> 189 as
+  a pair) and pixel_to_tile are ecx/edx and parameter-slot rotations;
+  (3) x87 scheduling: the VOX scale products, draw_sat's fadd/fmul order
+  (spelled operand order is canonicalized, 4 rows stay); (4) val probes on a
+  whole struct copy it (give_hints `const VehPrototype &p = VehPrototypes[i]`):
+  not a getter.
+- Site hits kept (WORKAROUND(inline) stand-ins, originals unidentified):
+  vehdraw_scoot_start `scoot_centre_height` on one centre height read in
+  case 6 (jcc/jmp distance 2 -> 0, 171 -> 122): the image keeps the even
+  switch cases as separate blocks (0 and 6 identical code, unmerged; 2 and 4
+  differ in scheduling); written identically VC6 merges 6 into 4, and with
+  one case's IL changed every even case matches its image block.
+  draw_commerce `commerce_color` (25 -> 11): the image loads `this` into ecx
+  before the first row's ChatItemIdTable read and after it at the second.
+  on_key_click `key_history_y` (46 -> 38): the focus arguments are loaded
+  after the faction push. BasePop::exec `exec_attach_flags` (jcc/jmp 1 -> 0,
+  hunks 1 -> 0, 212 -> 184): only reads inside the dialog attachment block
+  (field_4_ store, attach arguments) work, not the guarding tests above it;
+  the rest is the &dialogs_ holder. A switch whose identical case bodies the image
+  keeps apart is the strongest probe signal found: look for the case the
+  original spelled differently.
+- veh_scoot's scoot_view stays a stand-in: an inline level at any other
+  MapWin read of the function breaks it (tile rect height 94 rows, second
+  branch 94, width 92, centre dy 24), a helper returning height + dy loads dy
+  first (3 rows), and the Mac's 64 out-of-line MapWin names hold no tile-size
+  accessor.
+- Accessor-at-every-site tests (groups) never won where the single site did
+  (on_key_click cursor history x/y at all eight reads 86-91 rows,
+  can_terraform's 22 Terraforming prerequisite reads 114): the single-site
+  gains are not a consistently used original accessor.
+- GameDataStateStorage as separate globals: a scalar extern for
+  turn_current_num_ reproduces setup_player's single-site gain (jcc/jmp
+  distance 1 -> 0), but all of a function's scalar fields as separate
+  globals is neutral there and much worse in on_key_click (38 -> 389) and
+  propose_attack: not a header hypothesis.
+- Structural leads not landed: gen_terrain_poly `LandCornerId[step]` at the
+  get_alt_raw argument (jcc/jmp 1 -> 0, hunks 3 -> 2; the image holds the
+  corner id in ebx across both calls, a named local is worse); air_power
+  extension_words_[PD_AIR_OFFENSIVE_UNITS] (2 -> 1, hunks 2 -> 1, pair with
+  Vehs[target].x 580 rows); setup_player and probe() (spend: dozens of
+  sites give jcc/jmp 1 -> 0, so one more expansion is missing somewhere).
+- Tooling: fe.dis was quadratic in relocations (enemy_move key 13 s -> 4.5 s
+  with a bisect); probes inserted after the last top `#include` land inside
+  an initializer in mapwin.cpp, jackal/caviar.cpp and
+  uv/movie_media_decoder.cpp (`--probe-before-marker`).
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040

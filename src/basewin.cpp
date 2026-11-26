@@ -2324,6 +2324,14 @@ void BaseWin::draw_garrison(int update_mode) {
     MainInterfaceGlobal.set_clip(&saved_clip);
 }
 
+// WORKAROUND(inline): one inline level on the first row's colour read in
+// draw_commerce (0x410DF8): the image loads `this` into ecx before it reads
+// ChatItemIdTable[partner] at the faction-name row and after it at the
+// partner-income row (0x410F81); the plain subscript schedules the first
+// like the second (accobj.py probe, 25 -> 11 rows; the probe at the second
+// row costs 45). The original helper or accessor is unidentified.
+static inline int commerce_color(int faction) { return ChatItemIdTable[faction]; }
+
 // ORIGINAL: 0x00410870 ?draw_commerce@BaseWin@@QAEXH@Z 0x00410870-0x00411235;0x00651B22-0x00651B37
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x004108CC-0x00410A95 copies/clips three BaseWin rectangles, initializes a Font, draws the title and sets the report palette", "image:0x00410B3C-0x00410D54 counts the first 70 Base facility bits and 64 SecretProject homes at the current base, weights projects five, then formats the alien score or sanction warning", "image:0x00410D54-0x0041111C selects partner rows and formats receipts, pact/treaty status, unequal exchanges and sanctions from Base/PlayerData fields", "image:0x004111DE-0x00411211 updates the outer rectangle and restores the clip"], "reason": "Recover the commerce panel's alien score and normal-faction partner rows through owned BaseWin rectangles, typed Base/SecretProject/diplomacy state and source-owned commerce ledgers; original compiler/reference/runtime proof remains separate."}
 // TRIED: SEH-framed function with one real local object (`Font font;`, matching the single ??0Font/??1Font pair) reproduced via plain RAII, same as 0x004ADB70. Diverges at #12 (sim 0.53), not chased further given time. The "own faction" index scan, both box_sprite/set_font/ set_text_color RECT setups, and the tail (soft_update vs update on a1, restore clip) are a direct instruction-level transcription off raw disassembly. The per-faction commerce-report loop body (the `slot` loop building relation strings via write_l) and the military-score ELSE branch are adapted from Ghidra with real field offsets and real calls but approximated message-selection logic - not verified call-for-call against raw bytes given the remaining budget.
@@ -2422,7 +2430,7 @@ void BaseWin::draw_commerce(int update_mode) {
             StringTemp[0] = 0;
             parse_set(Players[partner].noun_gender, Players[partner].is_noun_plural);
             strcat(StringTemp, Players[partner].noun_faction);
-            Buffer::set_text_color(ChatItemIdTable[partner], -1, 1, 1);
+            Buffer::set_text_color(commerce_color(partner), -1, 1, 1);  // WORKAROUND(inline): see commerce_color
             CharUpperA(StringTemp);
             if (PlayersData[faction].sanction_turns == 0
                 && PlayersData[partner].sanction_turns == 0) {
@@ -4869,7 +4877,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64238 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64241 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

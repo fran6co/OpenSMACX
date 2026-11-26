@@ -371,6 +371,18 @@ void __cdecl vehdraw_turn(Buffer *buffer, int x, int y, int frame, int zoom) {
 }
 
 
+// WORKAROUND(inline): one inline level on a centre height read in case 6
+// of vehdraw_scoot_start's midpoint switch. The image keeps the four even
+// cases as separate blocks (0x4C02C1, 0x4C05CC, 0x4C0845... per the table at
+// 0x4C0F24): cases 0 and 6 compile to identical code that is not merged, 2
+// and 4 differ from them only in scheduling. Written identically, VC6 merges
+// case 6 into case 4 (jcc/jmp count distance 2, 171 rows, ours 1149
+// instructions against 1198); this level keeps them apart and every even
+// case then matches its image block (accobj.py probe, 171 -> 122 rows; case
+// 0 works the same). The original difference between the case bodies is
+// unidentified.
+static inline int scoot_centre_height(const int &height) { return height; }
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004BFE00 0x004C0F24 0x004C0F44 0x004C02BA
 // ORIGINAL: 0x004BFE00 ?vehdraw_scoot_start@@YAXHHHH@Z 0x004BFE00-0x004C0F24
 // RECOVERY_BINDING: v1 {"evidence": ["Original samples four nine-element altitude arrays, including the zero-delta centre; it snapshots original facet vectors before additions. Even directions combine destination facet3 and centre facet1; odd directions use eight ordered facets. Both interpolation increments divide by their respective half-frame counts.", "Original mapped extent is preserved from the existing unclaimed seed and checked against the pinned executable; catalogue return/type names remain provenance until observed compiler-symbol facts are published."], "reason": "Recover terrain-normal interpolation setup using nine actual terrain samples and independent animation globals."}
@@ -435,9 +447,9 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     // The flat midpoint is the else-arm: the image branches `jb` to it, lays
     // it out after the switch and lets it fall into the join (0x4C0E50);
     // case 7 ends with its own `jmp` over it, and the switch's `ja` goes to
-    // the join. Open: the image cross-jumps case 3's tail forward into case
-    // 7's (0x4C0840) and keeps case 6 apart from case 4 (scratch rotation);
-    // ours merges 7 into 3 and 6 into 4.
+    // the join. Case 6 is kept apart from case 4 through
+    // scoot_centre_height (WORKAROUND above). Open: the image cross-jumps
+    // case 3's tail forward into case 7's (0x4C0840); ours merges 7 into 3.
     if (vehdraw_uses_terrain(veh_id, x, y)) {
         switch (direction) {
         case 0:
@@ -508,7 +520,7 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             break;
         case 6:
             a = VehDrawFacetNormals[3][h1[direction] - 1][h2[direction] - 1][h3[direction] - 1][h4[direction] - 1];
-            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][h4[8] - 1];
+            b = VehDrawFacetNormals[1][h1[8] - 1][h2[8] - 1][h3[8] - 1][scoot_centre_height(h4[8]) - 1];  // WORKAROUND(inline): see scoot_centre_height
             VOX_VectAdd(a.values, b.values, midpoint.values);
             break;
         case 7:
