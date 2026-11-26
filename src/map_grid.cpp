@@ -499,7 +499,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
     Map *tile = map_loc(x, y);
     tile->climate &= 0x1F;
     tile->climate |= altitude << 5;
-    WorldClimateWorldWin.field_239BC_ |= 4;
+    WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 // Semantic owner for shared altitude operations: current world-generation
 // callers are in world.cpp, while these canonical bodies share this TU.
@@ -629,7 +629,7 @@ void __cdecl climate_set(int x, int y, int rainfall) {
     tile->climate &= 0xE7;
     tile->climate |= (rainfall & 3) << 3;
     tile->visible[0] |= 0x400000; // TODO: identify value
-    WorldClimateWorldWin.field_239BC_ |= 1;
+    WorldClimateWorldWin.redraw_flags_ |= 1;
 }
 // BODY IN map.h, as `MEASURED inline`: the image writes it out at
 // some call sites and calls it at others, and a .cpp definition is only ever
@@ -777,7 +777,7 @@ void __cdecl rocky_set(int x, int y, int rocky) {
     Map *tile = map_loc(x, y);
     tile->val3 = static_cast<uint8_t>((tile->val3 & 0x3F) | (rocky << 6));
     tile->visible[0] |= 0x400000; // TODO: identify value
-    WorldClimateWorldWin.field_239BC_ |= 1;
+    WorldClimateWorldWin.redraw_flags_ |= 1;
 }
 /*
 Purpose: Set the using faction id for the specified tile.
@@ -953,7 +953,7 @@ void __cdecl code_set(int x, int y, int code) {
     // instead. Taking `&tile->bit2` once is what produces the image's lea.
     int *const field = &map_loc(x, y)->visible[0];
     *field = (*field & 0xFFFFFF) | (static_cast<uint32_t>(code) << 24);
-    WorldClimateWorldWin.field_239BC_ |= 4;
+    WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 /*
 Purpose: Synchronize the actual tile bit with the faction visible bit.
@@ -1694,7 +1694,7 @@ void __cdecl fixup_landmarks() {
 void __cdecl clear_dirty();
 void __cdecl set_dirty() {
     clear_dirty();
-    WorldClimateWorldWin.field_239BC_ |= 4;
+    WorldClimateWorldWin.redraw_flags_ |= 4;
 }
 // ORIGINAL: 0x00592AF0 ?clear_dirty@@YAXXZ 0x00592AF0-0x00592B3C FILE BYTE_EXACT
 // size      76 bytes

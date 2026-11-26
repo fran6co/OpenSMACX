@@ -540,4 +540,4 @@ struct SaveNameDefaultStorage {
     char save_equal_default_[1];
 };
 extern SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
-// The former UnkBitfield1 (0x0090D91C) is WorldClimateWorldWin.field_239BC_.
+// The former UnkBitfield1 (0x0090D91C) is WorldClimateWorldWin.redraw_flags_.

@@ -582,11 +582,11 @@ void BasePop::set_width(int width) {
     // THE EMBEDDED DIALOG VIRTUAL BASE, reached as a qualified member access.
     // The qualification matters: unqualified `dialogs_.field_2C_` finds
     // ListBox's own field at the same offset 0x2C and stores there, while
-    // `Dialog::field_2C_` makes VC6 walk the vbtable at +0x21d0 for the
+    // `Dialog::requested_width_` makes VC6 walk the vbtable at +0x21d0 for the
     // virtual base's displacement - the image's `mov edx,[ecx+0x21d0];
     // mov edx,[edx+8]` before the store. dipedit.cpp's
-    // `list_box_.Dialog::field_20_ &= ~4` is the same form.
-    if (external_window_ == 0 && (field_30A8_ & 0x400) == 0 &&
+    // `list_box_.Dialog::style_bits_ &= ~4` is the same form.
+    if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
         WinScreenWidth >= 0x400) {
         dialogs_.set_field_2C((width * 3) / 2);
     } else {
@@ -795,7 +795,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         dialogs_.Dialog::set_style_bits_0_1(1);
     } else {
         external_window_ = 0;
-        field_30A8_ &= 0xffefffff;
+        popup_flags_ &= 0xffefffff;
     }
 
     // Size it. A nonzero answer is exec's own answer.
@@ -803,14 +803,14 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     if (result != 0) {
         return result;
     }
-    if (flags == 0 && (field_30A8_ & 0x8000) == 0) {
+    if (flags == 0 && (popup_flags_ & 0x8000) == 0) {
         // THE PARENT AND THE STYLE WORD init is handed.
         Win *parent = external_window_;
         if (parent == 0) {
             parent = fallback_parent_window_;
         }
-        int style = static_cast<int>(field_30A4_);
-        if ((field_30A8_ & 0x20) != 0) {
+        int style = static_cast<int>(popup_style_);
+        if ((popup_flags_ & 0x20) != 0) {
             style |= 0x20;
         }
         if (external_window_ == 0) {
@@ -821,10 +821,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         if (GraphicWinInitDefaults.top_left != 0) {
             style |= 0x10000000;
         }
-        if ((field_30A8_ & 0x4100) != 0) {
+        if ((popup_flags_ & 0x4100) != 0) {
             style |= 0x1000;
         }
-        if ((field_30A8_ & 0x20000) != 0 || external_window_ != 0) {
+        if ((popup_flags_ & 0x20000) != 0 || external_window_ != 0) {
             style |= 0x80000;
         }
 
@@ -835,8 +835,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             // this twelve-byte handoff at offsets 0, 4 and 8.
             BorderSizing sizing = {caption_height_, border_thickness_,
                                    bottom_border_thickness_};
-            result = GraphicWin::init(0, 0, field_30BC_,
-                                      field_30C0_, owned_text_,
+            result = GraphicWin::init(0, 0, popup_width_,
+                                      popup_height_, owned_text_,
                                       style | 0x800, parent,
                                       static_cast<Menu *>(0), &sizing);
             if (result != 0) {
@@ -868,75 +868,75 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             // The image tests the owner's flag word ([owner+0x9c]).
             if ((owner_window_->iSomeFlag_ & 2) != 0) {
                 if (loc_a_ == 0x1000) {
-                    field_30B4_ = (owner_window_->client_rect().left -
+                    popup_x_ = (owner_window_->client_rect().left -
                                    owner_window_->client_rect().right +
                                    WinScreenWidth) >> 1;
                 } else if (loc_a_ < 0) {
-                    field_30B4_ = owner_window_->client_rect().left -
+                    popup_x_ = owner_window_->client_rect().left -
                                   owner_window_->client_rect().right +
                                   loc_a_ + WinScreenWidth;
                 } else {
-                    field_30B4_ = loc_a_;
+                    popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
-                    field_30B8_ = (owner_window_->client_rect().top -
+                    popup_y_ = (owner_window_->client_rect().top -
                                    owner_window_->client_rect().bottom +
                                    WinScreenHeight) >> 1;
                 } else if (loc_b_ < 0) {
-                    field_30B8_ = owner_window_->client_rect().top -
+                    popup_y_ = owner_window_->client_rect().top -
                                   owner_window_->client_rect().bottom +
                                   loc_b_ + WinScreenHeight;
                 } else {
-                    field_30B8_ = loc_b_;
+                    popup_y_ = loc_b_;
                 }
             } else {
                 if (loc_a_ == 0x1000) {
-                    field_30B4_ = (WinScreenWidth -
+                    popup_x_ = (WinScreenWidth -
                                    static_cast<int>(
                                        owner_window_->pixel_width())) >> 1;
                 } else if (loc_a_ < 0) {
-                    field_30B4_ = loc_a_ -
+                    popup_x_ = loc_a_ -
                                   static_cast<int>(
                                       owner_window_->pixel_width()) +
                                   WinScreenWidth;
                 } else {
-                    field_30B4_ = loc_a_;
+                    popup_x_ = loc_a_;
                 }
                 if (loc_b_ == 0x1000) {
-                    field_30B8_ = (WinScreenHeight -
+                    popup_y_ = (WinScreenHeight -
                                    static_cast<int>(
                                        owner_window_->pixel_height())) >> 1;
                 } else if (loc_b_ < 0) {
-                    field_30B8_ = loc_b_ -
+                    popup_y_ = loc_b_ -
                                   static_cast<int>(
                                       owner_window_->pixel_height()) +
                                   WinScreenHeight;
                 } else {
-                    field_30B8_ = loc_b_;
+                    popup_y_ = loc_b_;
                 }
             }
         } else {
             if (loc_a_ == 0x1000) {
-                field_30B4_ = (static_cast<int>(
+                popup_x_ = (static_cast<int>(
                                    owner_window_->pixel_width()) -
-                               field_30BC_) >> 1;
+                               popup_width_) >> 1;
             } else if (loc_a_ < 0) {
-                field_30B4_ =
+                popup_x_ =
                     owner_window_->pixel_width() -
-                    field_30BC_ + loc_a_;
+                    popup_width_ + loc_a_;
             } else {
-                field_30B4_ = loc_a_;
+                popup_x_ = loc_a_;
             }
             if (loc_b_ == 0x1000) {
-                field_30B8_ = (static_cast<int>(
+                popup_y_ = (static_cast<int>(
                                    owner_window_->pixel_height()) -
-                               field_30C0_) >> 1;
+                               popup_height_) >> 1;
             } else if (loc_b_ < 0) {
-                field_30B8_ =
+                popup_y_ =
                     owner_window_->pixel_height() -
-                    field_30C0_ + loc_b_;
+                    popup_height_ + loc_b_;
             } else {
-                field_30B8_ = loc_b_;
+                popup_y_ = loc_b_;
             }
         }
 
@@ -947,7 +947,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         // ignores attachment failure and still publishes the shared window.
         y = static_cast<int>(BasePopDrawnBottom);
         if (field_30D4_ != 0) {
-            y += field_30E4_;
+            y += button_gap_;
         }
         if (field_21CC_ < 0) {
             x = static_cast<int>(BasePopDrawnRight);
@@ -955,20 +955,20 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             x = field_21CC_;
         }
         if (dialogs_.kind_ != -1) {
-            if ((field_30A8_ & 0x800000) != 0) {
-                dialogs_.Dialog::field_20_ |= 0x1000;
+            if ((popup_flags_ & 0x800000) != 0) {
+                dialogs_.Dialog::style_bits_ |= 0x1000;
             }
-            dialogs_.SpriteBox::field_4_ = field_30A8_ & 0x800;
+            dialogs_.SpriteBox::field_4_ = popup_flags_ & 0x800;
             dialogs_.Dialogs::attach(
                 dialogs_.kind_, owner_window_, x, y,
-                static_cast<int>((field_30A4_ & 0x40) | 0x80000));
+                static_cast<int>((popup_style_ & 0x40) | 0x80000));
             dialogs_.show(0);
         }
 
         // THE ROW ORIGIN. The provider adjusts X, Y and style. Buttons advance
         // horizontally from its X; its Y remains the shared baseline.
-        y = field_30C0_ - static_cast<int>(field_30EC_) -
-                       field_30E0_ - static_cast<int>(field_30D0_);
+        y = popup_height_ - static_cast<int>(field_30EC_) -
+                       field_30E0_ - static_cast<int>(button_height_);
         x = -static_cast<int>(field_30F4_);
         int row_style = 0;
         on_adjust_button_placement(&x, &y, &row_style);
@@ -976,15 +976,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
         // A plain text box (or a popup drawing into another window) runs neither
         // the item rows nor the buttons: straight to the pump.
-        if ((field_30A8_ & 0x80100) == 0 && owner_window_ == this) {
-            if ((field_30A8_ & 0x10000) == 0) {
-                if ((field_30A8_ & 0x40) != 0) {
+        if ((popup_flags_ & 0x80100) == 0 && owner_window_ == this) {
+            if ((popup_flags_ & 0x10000) == 0) {
+                if ((popup_flags_ & 0x40) != 0) {
                     if (flags < 0) {
-                        x = flags - (field_30E4_ +
-                                               static_cast<int>(field_30CC_));
+                        x = flags - (button_gap_ +
+                                               static_cast<int>(button_width_));
                     } else {
-                        x = flags + (field_30E4_ +
-                                               static_cast<int>(field_30CC_)) *
+                        x = flags + (button_gap_ +
+                                               static_cast<int>(button_width_)) *
                                                   static_cast<int>(field_20F4_);
                     }
                 }
@@ -1005,8 +1005,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
                 // THE FIRST ROW, the window's own OK row.
                 flat_button1_.init(ok_text_, -1, x, y,
-                                   static_cast<int>(field_30CC_),
-                                   static_cast<int>(field_30D0_), this, row_style);
+                                   static_cast<int>(button_width_),
+                                   static_cast<int>(button_height_), this, row_style);
                             basepop_set_tiles(&flat_button1_, 0, default_block_[0], default_block_[1], default_block_[2]);
                 basepop_set_tiles(&flat_button1_, 1, default_block_[3], default_block_[4], default_block_[5]);
                 basepop_set_tiles(&flat_button1_, 2, default_block_[6], default_block_[7], default_block_[8]);
@@ -1031,7 +1031,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             x = flags;
             if (flags < 0) {
                 x = flags -
-                    (field_30E4_ + static_cast<int>(field_30CC_)) *
+                    (button_gap_ + static_cast<int>(button_width_)) *
                     (field_30B0_ - 1);
             }
 
@@ -1042,8 +1042,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 item_buttons_[index] = new FlatButton();
                 item_buttons_[index]->init(
                     item_ids_.next_text(),
-                    index + 1, x, y, static_cast<int>(field_30CC_),
-                    static_cast<int>(field_30D0_), this, row_style);
+                    index + 1, x, y, static_cast<int>(button_width_),
+                    static_cast<int>(button_height_), this, row_style);
                             basepop_set_tiles(item_buttons_[index], 0, default_block_[0], default_block_[1], default_block_[2]);
                 basepop_set_tiles(item_buttons_[index], 1, default_block_[3], default_block_[4], default_block_[5]);
                 basepop_set_tiles(item_buttons_[index], 2, default_block_[6], default_block_[7], default_block_[8]);
@@ -1068,15 +1068,15 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 item_buttons_[index]->field_A94_ = field_31B0_;
                 item_buttons_[index]->field_A98_ = field_31B4_;
                 item_buttons_[index]->show(0);
-                x += field_30E4_ +
-                            static_cast<int>(field_30CC_);
+                x += button_gap_ +
+                            static_cast<int>(button_width_);
             }
 
-            if ((field_30A8_ & 0x40) != 0) {
+            if ((popup_flags_ & 0x40) != 0) {
                 x = flags;
                 if (flags >= 0) {
                     x = flags +
-                        (field_30E4_ + static_cast<int>(field_30CC_)) *
+                        (button_gap_ + static_cast<int>(button_width_)) *
                         (field_30B0_ - 1);
                 }
 
@@ -1097,8 +1097,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
                 // THE LAST ROW, the window's own Cancel row.
                 flat_button2_.init(cancel_text_, -2, x, y,
-                                   static_cast<int>(field_30CC_),
-                                   static_cast<int>(field_30D0_), this, row_style);
+                                   static_cast<int>(button_width_),
+                                   static_cast<int>(button_height_), this, row_style);
                             basepop_set_tiles(&flat_button2_, 0, default_block_[0], default_block_[1], default_block_[2]);
                 basepop_set_tiles(&flat_button2_, 1, default_block_[3], default_block_[4], default_block_[5]);
                 basepop_set_tiles(&flat_button2_, 2, default_block_[6], default_block_[7], default_block_[8]);
@@ -1108,7 +1108,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 basepop_set_tiles(&flat_button2_, 6, default_block_[18], default_block_[19], default_block_[20]);
                 basepop_set_tiles(&flat_button2_, 7, default_block_[21], default_block_[22], default_block_[23]);
                 basepop_set_tiles(&flat_button2_, 8, default_block_[24], default_block_[25], default_block_[26]);
-                x -= field_30E4_ + static_cast<int>(field_30CC_);
+                x -= button_gap_ + static_cast<int>(button_width_);
                 basepop_button_font(&flat_button2_, button_font1_, button_font2_, button_font3_);
                 flat_button2_.set_text_color(button_color_a_, button_color_b_,
                                              button_color_c_, button_color_d_);
@@ -1127,14 +1127,14 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         }
 
         // THE CONFIG CALLBACK, only when the popup lacks the lock bit.
-        if ((field_30A8_ & 0x400000) == 0 && field_3094_ != 0) {
-            field_3094_(&text_block_[0], 1);
+        if ((popup_flags_ & 0x400000) == 0 && config_callback_ != 0) {
+            config_callback_(&text_block_[0], 1);
         }
         // Publish even a nonmodal popup: the virtual show slot with mode 3
         // before deciding whether to enter the modal pump.
         show(3);
 
-        if ((field_30A8_ & 0x4100) == 0 && owner_window_ == this) {
+        if ((popup_flags_ & 0x4100) == 0 && owner_window_ == this) {
             // THE MODAL PUMP, with the popup holding modal focus. The fallout
             // gate nests; the flag only clears when the last popup leaves.
             ++BasePopFalloutGate;
@@ -1142,10 +1142,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             WinModalFocus = this;
             if (external_window_ != 0) {
                 pump_result = external_window_->set_modal(
-                    (field_30A8_ >> 0x15) & 1, callback,
+                    (popup_flags_ >> 0x15) & 1, callback,
                     static_cast<Win *>(0));
             } else {
-                pump_result = set_modal((field_30A8_ >> 0x15) & 1,
+                pump_result = set_modal((popup_flags_ >> 0x15) & 1,
                                         callback, static_cast<Win *>(0));
             }
             WinModalFocus = saved_focus;
@@ -1154,13 +1154,13 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
         }
 
         // A separate post-pump test: callbacks may have changed either gate.
-        if ((field_30A8_ & 0x4300) == 0 && owner_window_ == this) {
+        if ((popup_flags_ & 0x4300) == 0 && owner_window_ == this) {
             if (--BasePopFalloutGate == 0) {
                 BasePopFalloutFlag = 0;
             }
             hide();
-            if ((field_30A8_ & 0x400000) == 0 && field_3094_ != 0) {
-                field_3094_(&text_block_[1], 0);
+            if ((popup_flags_ & 0x400000) == 0 && config_callback_ != 0) {
+                config_callback_(&text_block_[1], 0);
             }
         }
 
@@ -1173,7 +1173,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
         // THE ANSWER: what the pump said, or the selected item.
         if (pump_result != 0) {
-            if ((field_30A8_ & 0x40) != 0) {
+            if ((popup_flags_ & 0x40) != 0) {
                 return -1;
             }
             return static_cast<int>(BasePopDefaultExecResult);
@@ -1189,7 +1189,7 @@ Purpose: Report whether the popup will accept a key click. Both this and
 
              mov eax, [ecx+0x30A8] / not eax / shr eax, 0xE / and eax, 1
 
-         so the answer is bit 14 of field_30A8_ INVERTED - one when the bit is
+         so the answer is bit 14 of popup_flags_ INVERTED - one when the bit is
          clear. The arguments are ignored; the two differ only in how many they
          clean off the stack.
 // ORIGINAL: 0x00604490 ?on_key_click@BasePop@@QAEHHH@Z 0x00604490-0x006044A1 BYTE_EXACT
@@ -1200,11 +1200,11 @@ Purpose: Report whether the popup will accept a key click. Both this and
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-Return Value: 1 when bit 14 of field_30A8_ is clear, 0 when it is set
+Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
 Status: Complete
 */
 int BasePop::on_key_click(int, int) {
-    return static_cast<int>((~field_30A8_ >> 14) & 1U);
+    return static_cast<int>((~popup_flags_ >> 14) & 1U);
 }
 
 
@@ -1221,11 +1221,11 @@ Purpose: As on_key_click above, over the same field and the same bit. Kept as
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     (none)
-Return Value: 1 when bit 14 of field_30A8_ is clear, 0 when it is set
+Return Value: 1 when bit 14 of popup_flags_ is clear, 0 when it is set
 Status: Complete
 */
 int BasePop::on_key_up(int) {
-    return static_cast<int>((~field_30A8_ >> 14) & 1U);
+    return static_cast<int>((~popup_flags_ >> 14) & 1U);
 }
 
 
@@ -1860,10 +1860,10 @@ int BasePopModalTop;   // 0x009B8DC8
 //     (0x00603800) PUBLISH the popup's bottom (0x009B8CE8) and right
 //     (0x009B8CEC) edge: the same sum of the popup's border (field_30E0_),
 //     client offsets (field_30F0_/field_30F4_), the external-window position
-//     (field_30B4_/field_30B8_) and the text height (field_30DC_), clamped
+//     (popup_x_/popup_y_) and the text height (field_30DC_), clamped
 //     against each other.
 //   * BasePop::exec (0x00602600) reads both back as the base it positions the
-//     next popup from - 0x009B8CE8 plus field_30E4_ for the vertical, and
+//     next popup from - 0x009B8CE8 plus button_gap_ for the vertical, and
 //     0x009B8CEC as the fallback when field_21CC_ is still -1 for the
 //     horizontal - which is what makes these "the last one drawn" rather than
 //     "this one".
@@ -1976,8 +1976,8 @@ BasePop::BasePop() {
     // the declared StringList member - these were its hand-spelled copy.
 
 
-    field_30A4_ = static_cast<int>(BasePopDefaultField30A4);
-    field_3094_ = BasePopDefaultField3094;
+    popup_style_ = static_cast<int>(BasePopDefaultField30A4);
+    config_callback_ = BasePopDefaultField3094;
 
     text_block_[0] = BasePopDefaultBlock2E64;
     text_block_[1] = BasePopDefaultBlock2F7C;
@@ -2008,7 +2008,7 @@ BasePop::BasePop() {
     owner_window_ = this;
     field_20F4_ = 0;
     selected_id_ = 0;
-    field_30A8_ = 0;
+    popup_flags_ = 0;
     field_30AC_ = 0;
     value_ = -1;
     // Eight contiguous dwords: VC6 turns this loop into the image's
@@ -2030,19 +2030,19 @@ BasePop::BasePop() {
     field_214C_ = BasePopDefaultField2148[1];
     field_2148_ = BasePopDefaultField2148[0];
     field_30B0_ = 0;
-    field_30B4_ = 0;
-    field_30B8_ = 0;
-    field_30BC_ = 0;
-    field_30C0_ = 0;
+    popup_x_ = 0;
+    popup_y_ = 0;
+    popup_width_ = 0;
+    popup_height_ = 0;
     field_30C4_ = 0;
     field_30C8_ = 0;
-    field_30CC_ = 0;
-    field_30D0_ = 0;
+    button_width_ = 0;
+    button_height_ = 0;
     field_30D4_ = 0;
     field_30D8_ = 0;
     field_30DC_ = 0;
     field_30E0_ = 0;
-    field_30E4_ = 0;
+    button_gap_ = 0;
     field_30E8_ = 0;
     field_30EC_ = 0;
     field_30F0_ = 0;
@@ -2142,8 +2142,8 @@ BasePop::BasePop() {
 void BasePop::close() {
     int i, off;
 
-    field_30A4_ = BasePopDefaultField30A4;
-    field_3094_ = BasePopDefaultField3094;
+    popup_style_ = BasePopDefaultField30A4;
+    config_callback_ = BasePopDefaultField3094;
 
     text_block_[0] = BasePopDefaultBlock2E64;
     text_block_[1] = BasePopDefaultBlock2F7C;
@@ -2218,24 +2218,24 @@ void BasePop::close() {
     field_21C4_ = BasePopDefaultField21C0[1];
 
     field_30B0_ = 0;
-    field_30B4_ = 0;
-    field_30B8_ = 0;
-    field_30BC_ = 0;
-    field_30C0_ = 0;
+    popup_x_ = 0;
+    popup_y_ = 0;
+    popup_width_ = 0;
+    popup_height_ = 0;
     field_30C4_ = 0;
     field_30C8_ = 0;
-    field_30CC_ = 0;
-    field_30D0_ = 0;
+    button_width_ = 0;
+    button_height_ = 0;
     field_30D4_ = 0;
     field_30D8_ = 0;
     field_30DC_ = 0;
     field_30E0_ = 0;
-    field_30E4_ = 0;
+    button_gap_ = 0;
     field_30E8_ = 0;
     field_30EC_ = 0;
     field_30F0_ = 0;
     field_30F4_ = 0;
-    field_30A8_ = 0;
+    popup_flags_ = 0;
     field_30AC_ = 0;
     loc_a_ = 0x1000;
     loc_b_ = 0x1000;
@@ -2381,7 +2381,7 @@ inline int BasePop::string(char *text) {
 // calls     0x00609A50
 
 int BasePop::on_key_down(int key) {
-    if ((field_30A8_ & 0x4000) != 0) {
+    if ((popup_flags_ & 0x4000) != 0) {
         return 0;
     }
     int kind = dialogs_.kind_;
@@ -2438,7 +2438,7 @@ void __cdecl BasePop::double_click(int button_id) {
     BasePop *pop = static_cast<BasePop *>(WinModalFocus);
     if (pop != 0) {
         int tab = pop->dialogs_.kind_;
-        uint32_t flags = pop->field_30A8_;
+        uint32_t flags = pop->popup_flags_;
         if (tab != 1) {
             if (tab != -1) {
                 if (pop->dialogs_.Dialog::item_list_.num() != 0) {
@@ -2555,7 +2555,7 @@ void __cdecl BasePop::close_class() {
 // (V); the bytes are identical.
 // TRIED: `flags & 0x400` compiles to a single `test [mem], imm`; original keeps the mask 0x400 in a register and does `test eax,edx`. Named local for the flags read didn't change it.
 // LEVER: the three Dialog virtual-base stores are the set_width form -
-//         `dialogs_.Dialog::field_2C_` etc. Qualified member access walks the
+//         `dialogs_.Dialog::requested_width_` etc. Qualified member access walks the
 //         vbtable at +0x21d0 (the image's `mov eax,[ecx+0x21d0];
 //         mov edx,[eax+8]`) with no pointer to the subobject and no raw
 //         self-access; the artifact's hand walk measured 26 of 38.
@@ -2593,7 +2593,7 @@ void BasePop::set_external_window(GraphicWin *external_window, int loc_x,
         // The three Dialog virtual-base accesses are the set_width form: a
         // qualified member access walks the vbtable at +0x21d0, which is the
         // image's own addressing, and needs no pointer to the subobject.
-        dialogs_.Dialog::field_2C_ = width;
+        dialogs_.Dialog::requested_width_ = width;
         set_height(height);
         if (loc_x != 0x2000) {
             loc_a_ = loc_x;
@@ -2667,7 +2667,7 @@ int BasePop::init(int flags, long heap_base) {
         dialogs_.init(0);
     }
 
-    field_30A8_ = flags;
+    popup_flags_ = flags;
     if (external_window_ == 0) {
         dialogs_.clear_style_bits(3);
         set_loc(0x1000, 0x1000);
@@ -2723,7 +2723,7 @@ void BasePop::on_button_clicked(int button_id) {
     }
     switch (button_id) {
     case -2:
-        if ((field_30A8_ & 0x40) != 0) {
+        if ((popup_flags_ & 0x40) != 0) {
             selected_id_ = -1;
         }
         // Both close commands end the modal pump.
@@ -2735,14 +2735,14 @@ void BasePop::on_button_clicked(int button_id) {
         field_3100_ = button_id;
         break;
     }
-    if ((field_30A8_ & 0x100) == 0) {
+    if ((popup_flags_ & 0x100) == 0) {
         if (external_window_ != 0) {
             external_window_->release_modal();
         } else {
             release_modal();
         }
     }
-    if ((field_30A8_ & 0x4000) != 0) {
+    if ((popup_flags_ & 0x4000) != 0) {
         hide();
     }
 }
@@ -2816,7 +2816,7 @@ void BasePop::set_height(int height) {
     // computation was register-allocated one swap short of exact - with the
     // member form the two arms are self-contained and the duplication is
     // gone. Measured BYTE_EXACT here.
-    if (external_window_ == 0 && (field_30A8_ & 0x400) == 0 &&
+    if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
         WinScreenWidth >= 0x400) {
         dialogs_.set_field_30((height * 3) / 2);
     } else {
@@ -3111,7 +3111,7 @@ int BasePop::UNK2() {
 
     int max_width = 0;
 
-    if ((field_30A8_ & 0x10000) == 0) {
+    if ((popup_flags_ & 0x10000) == 0) {
         int width;
         if (ok_text_ != 0) {
             width = button_font1_->width(ok_text_);
@@ -3125,7 +3125,7 @@ int BasePop::UNK2() {
         }
     }
 
-    if ((field_30A8_ & 0x40) != 0) {
+    if ((popup_flags_ & 0x40) != 0) {
         int width;
         if (cancel_text_ != 0) {
             width = button_font1_->width(cancel_text_);
@@ -3209,7 +3209,7 @@ int BasePop::UNK2() {
 //        `shr` where the image has `cdq/sub/sar` (81 -> 138 on that alone);
 //        the two `max(field_30D4_, field_30DC_)` tests and
 //        `edge > field_30D8_` need it for `jle` against `jbe`; and
-//        field_30CC_'s divisor needs it for `idiv` against `div`. They do not
+//        button_width_'s divisor needs it for `idiv` against `div`. They do not
 //        move the score past the register cascade, but they are the image's
 //        arithmetic and they are not optional.
 // TRIED: 2,770 bytes transcribed and the call census agrees with the image
@@ -3378,7 +3378,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
             if (_strnicmp(tok + 1, "col ", 4) == 0) {
                 purge_spaces(tok + 4);
                 purge_leading(tok + 4);
-                dialogs_.Dialog::field_4C_ = atoi(tok + 4);
+                dialogs_.Dialog::requested_columns_ = atoi(tok + 4);
                 continue;
             }
             if (_strnicmp(tok + 1, "caption", 7) == 0) {
@@ -3388,27 +3388,27 @@ int BasePop::start(char *text_file, const char *text_label, int value,
                 continue;
             }
             if (_strnicmp(tok + 1, "checkbox", 8) == 0) {
-                field_30A8_ |= 1;
+                popup_flags_ |= 1;
                 dialogs_.kind_ = 1;
                 purge_spaces(tok + 9);
                 purge_leading(tok + 9);
                 if (atoi(tok + 9) != 0) {
-                    dialogs_.Dialog::field_50_ = atoi(tok + 9);
+                    dialogs_.Dialog::max_rows_ = atoi(tok + 9);
                 }
                 continue;
             }
             if (_strnicmp(tok + 1, "editbox", 7) == 0) {
-                field_30A8_ |= 4;
+                popup_flags_ |= 4;
                 dialogs_.kind_ = 4;
                 continue;
             }
             if (_strnicmp(tok + 1, "listbox", 7) == 0) {
-                field_30A8_ |= 2;
+                popup_flags_ |= 2;
                 dialogs_.kind_ = 2;
                 purge_spaces(tok + 8);
                 purge_leading(tok + 8);
                 if (atoi(tok + 8) != 0) {
-                    dialogs_.Dialog::field_50_ = atoi(tok + 8);
+                    dialogs_.Dialog::max_rows_ = atoi(tok + 8);
                 }
                 continue;
             }
@@ -3526,7 +3526,7 @@ int BasePop::start(char *text_file, const char *text_label, int value,
             }
         } else if (add_as_escaped != 0) {
             string(tok);
-        } else if ((field_30A8_ & 4) != 0) {
+        } else if ((popup_flags_ & 4) != 0) {
             if (dialogs_.get_num_items() < 10) {
                 // The first edit takes the caller's override text; the rest take
                 // the parser's per-index string buffers.
@@ -3567,10 +3567,10 @@ int BasePop::calculate_dimensions() {
     // THE TWO ROW-COUNT GROWS: one for the fallout bit, one for a popup that
     // is neither wide-screen-scaled nor hyperlinked.
     field_30B0_ = field_20F4_;
-    if ((field_30A8_ & 0x40) != 0) {
+    if ((popup_flags_ & 0x40) != 0) {
         ++field_30B0_;
     }
-    if ((field_30A8_ & 0x10100) == 0) {
+    if ((popup_flags_ & 0x10100) == 0) {
         ++field_30B0_;
     }
 
@@ -3578,15 +3578,15 @@ int BasePop::calculate_dimensions() {
     // popup draws into itself and the screen is wide.
     if (external_window_ != 0) {
         field_30E0_ = 0;
-        field_30E4_ = field_21C4_;
-    } else if ((field_30A8_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
+        button_gap_ = field_21C4_;
+    } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
         // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
         // divide, and the fields are the unsigned dwords they are stored in.
         field_30E0_ = (field_21C0_ * 3) / 2;
-        field_30E4_ = (field_21C4_ * 3) / 2;
+        button_gap_ = (field_21C4_ * 3) / 2;
     } else {
         field_30E0_ = field_21C0_;
-        field_30E4_ = field_21C4_;
+        button_gap_ = field_21C4_;
     }
     // The image emits this pair twice, once per arm of the test above, and
     // with a different register pair each time - so the source branches here
@@ -3610,7 +3610,7 @@ int BasePop::calculate_dimensions() {
         // showing anything.
         int top_extra = 0;
         if (unit_ids_.num() != 0) {
-            top_extra = field_30E4_;
+            top_extra = button_gap_;
         }
         const int scale = field_3104_;
         const int divide = field_3108_;
@@ -3628,15 +3628,15 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        dialogs_.Dialog::field_2C_ =
+        dialogs_.Dialog::requested_width_ =
             dialog_width_ - field_30E0_ * 2 - field_21B4_ - border_x;
-        const int shrink = field_30B0_ != 0 ? field_30D0_ : 0;
+        const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - field_30EC_ - field_30E8_;
-        if (external_window_ == 0 && (field_30A8_ & 0x400) == 0 &&
+        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
             WinScreenWidth >= 0x400) {
             height = (height * 3) / 2;
         }
-        dialogs_.Dialog::field_30_ = height;
+        dialogs_.Dialog::requested_height_ = height;
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.Dialog::set_style_bits(1);
         dialogs_.Dialog::set_style_bit_1(1);
@@ -3649,19 +3649,19 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // With a window attached the popup's own edges win outright.
-        field_30BC_ = dialogs_.Dialog::laid_out_width();
-        field_30C0_ = dialogs_.Dialog::laid_out_height();
+        popup_width_ = dialogs_.Dialog::laid_out_width();
+        popup_height_ = dialogs_.Dialog::laid_out_height();
     } else {
         // Without one the list's own edge competes with the drawn popup's
         // (the windef max macro: the edge expression is evaluated twice),
         // and field_21CC_ offsets it when it is set at all.
         if (field_21CC_ == -1) {
-            field_30BC_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), field_30D8_) + field_30E0_ * 2;
+            popup_width_ = max(static_cast<int>(dialogs_.Dialog::laid_out_width()), field_30D8_) + field_30E0_ * 2;
         } else {
-            field_30BC_ = field_21CC_ + field_30E0_ + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), field_30D8_);
+            popup_width_ = field_21CC_ + field_30E0_ + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), field_30D8_);
         }
     }
-    field_30C4_ = dialogs_.Dialog::field_60_;
+    field_30C4_ = dialogs_.Dialog::laid_out_height_;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
     switch (dialogs_.kind_ + 1) {
@@ -3709,7 +3709,7 @@ int BasePop::calculate_dimensions() {
     // it to every wrap call that follows.
     unit_ids_.seek_pos(0);
     const int text_left =
-        field_30BC_ - field_30D8_ - field_21C8_ - field_30E0_ * 2;
+        popup_width_ - field_30D8_ - field_21C8_ - field_30E0_ * 2;
 
     int wrap_kind = unit_ids_.current_flags();
     field_30D4_ = 0;
@@ -3761,23 +3761,23 @@ int BasePop::calculate_dimensions() {
 
     if (field_30B0_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
-        field_30D0_ = (button_height * 8 - button_height) / 4;
+        button_height_ = (button_height * 8 - button_height) / 4;
         // SIGNED: the image divides with `cdq / idiv`, and the fields are
         // stored as unsigned dwords, so every operand is widened here.
-        field_30CC_ =
-            (field_30BC_ - field_30E0_ * 2 -
+        button_width_ =
+            (popup_width_ - field_30E0_ * 2 -
              (field_30B0_ - 1) *
-                 field_30E4_) /
+                 button_gap_) /
             field_30B0_;
     } else {
-        field_30D0_ = 0;
-        field_30CC_ = 0;
+        button_height_ = 0;
+        button_width_ = 0;
     }
 
-    if (external_window_ != 0 && (field_30A8_ & 2) != 0) {
+    if (external_window_ != 0 && (popup_flags_ & 2) != 0) {
         // The dialog grew: run the layout a second time with the new height.
-        dialogs_.Dialog::field_30_ = dialog_height_ - field_30E4_ * 2 -
-                                     field_30D0_ - text_height;
+        dialogs_.Dialog::requested_height_ = dialog_height_ - button_gap_ * 2 -
+                                     button_height_ - text_height;
         result = dialogs_.calculate_dimensions();
         if (result != 0) {
             return result;
@@ -3787,52 +3787,52 @@ int BasePop::calculate_dimensions() {
     // Slot 0x174 - the popup's own layout hook, run after the dialog settles.
     on_adjust_button_width();
 
-    if ((field_30A8_ & 0x100) != 0) {
-        field_30D0_ = 0;
+    if ((popup_flags_ & 0x100) != 0) {
+        button_height_ = 0;
     }
 
     if (external_window_ != 0) {
-        dialogs_.Dialog::field_2C_ =
+        dialogs_.Dialog::requested_width_ =
             dialog_width_ - field_30E0_ * 2 - field_30F4_ - field_30F0_;
         int top = field_30D4_ > static_cast<int>(field_30DC_)
                      ? field_30D4_
                      : static_cast<int>(field_30DC_);
-        int height = dialog_height_ - (field_30B0_ != 0 ? field_30D0_ : 0) -
+        int height = dialog_height_ - (field_30B0_ != 0 ? button_height_ : 0) -
                      top - field_30EC_ - field_30E8_;
-        if (external_window_ == 0 && (field_30A8_ & 0x400) == 0 &&
+        if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
             WinScreenWidth >= 0x400) {
             height = (height * 3) / 2;
         }
-        dialogs_.Dialog::field_30_ = height;
+        dialogs_.Dialog::requested_height_ = height;
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.set_style_bits(3);
         if (external_window_ != 0) {
-            field_30BC_ = dialog_width_;
-            field_30C0_ = dialog_height_;
+            popup_width_ = dialog_width_;
+            popup_height_ = dialog_height_;
             if (dialogs_.kind_ == -1) {
                 field_30C4_ = 0;
-                dialogs_.Dialog::field_60_ = 0;
+                dialogs_.Dialog::laid_out_height_ = 0;
             }
         }
     } else {
         int top = field_30D4_ > static_cast<int>(field_30DC_)
                      ? field_30D4_
                      : static_cast<int>(field_30DC_);
-        field_30C0_ = field_30C4_ + field_30E0_ * 2 + top + field_30D0_;
+        popup_height_ = field_30C4_ + field_30E0_ * 2 + top + button_height_;
         if (field_30C4_ != 0) {
-            field_30C0_ += field_30E4_;
+            popup_height_ += button_gap_;
         }
-        if (field_30D0_ != 0) {
-            field_30C0_ += field_30E4_;
+        if (button_height_ != 0) {
+            popup_height_ += button_gap_;
         }
-        field_30C0_ += field_30EC_ + field_30E8_;
-        field_30BC_ += field_30F4_ + field_30F0_;
+        popup_height_ += field_30EC_ + field_30E8_;
+        popup_width_ += field_30F4_ + field_30F0_;
     }
 
     // THE PUBLISHED EXTENT: the next popup opens below/behind this one.
-    BasePopDrawnRight = (owner_window_ != this ? field_30B4_ : 0) +
+    BasePopDrawnRight = (owner_window_ != this ? popup_x_ : 0) +
                         field_30F0_ + field_30E0_ + field_30D8_;
-    BasePopDrawnBottom = (owner_window_ != this ? field_30B8_ : 0) +
+    BasePopDrawnBottom = (owner_window_ != this ? popup_y_ : 0) +
                          field_30E0_ + field_30D4_ + field_30E8_;
     return 0;
 }
@@ -3911,7 +3911,7 @@ void BasePop::on_redraw() {
     const int own_bottom = bottom;
 
     if (owner_window_ == this) {
-        move(field_30B4_, field_30B8_);
+        move(popup_x_, popup_y_);
         if (on_draw_background() == 0) {
             // The background: tile the popup's own picture when there is one
             // and the popup is drawing into itself, otherwise a flat fill.
@@ -3939,8 +3939,8 @@ void BasePop::on_redraw() {
         }
     } else {
         on_draw_background();
-        right += field_30B4_;
-        bottom += field_30B8_;
+        right += popup_x_;
+        bottom += popup_y_;
     }
 
     if (caller_sprite_ != 0) {
@@ -3990,7 +3990,7 @@ void BasePop::on_redraw() {
     owner_window_->set_font(string_font1_, string_font2_, string_font3_,
                             string_font4_);
 
-    const int text_left = -field_30E0_ * 2 - field_30F4_ + field_30BC_ -
+    const int text_left = -field_30E0_ * 2 - field_30F4_ + popup_width_ -
                           field_30D8_ - field_30F0_ - field_21C8_;
     const int height = owner_window_->write_strings(&unit_ids_, right, bottom,
                                                     text_left, 0);

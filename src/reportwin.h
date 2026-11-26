@@ -135,9 +135,15 @@ class ReportWin : public GraphicWin {
   RECT energy_panel_rect_;  // 0x5974; all four edges form one frame
   RECT report_panel_rect_;  // 0x5984, passed to Buffer::box_sprite
   Spot spot_;  // 0x5994
-  int field_59A0_;  // 0x59A0
-  int field_59A4_;  // 0x59A4
-  int field_59A8_;  // 0x59A8
+  // Provisional name: draw_labs 0x00498B30 sets 0x96/0xBE and boxes each lab
+  // with it
+  int lab_width_;  // 0x59A0
+  // Provisional name: draw_labs 0x00498B30 sets 0x28 and spaces the lab_y_
+  // rows with it
+  int lab_height_;  // 0x59A4
+  // Provisional name: draw_labs 0x00498B30 wraps the lab caption text to it -
+  // 6
+  int lab_text_width_;  // 0x59A8
   int field_59AC_;  // 0x59AC; singleton87BE24, signed selection/sentinel
   uint32_t field_59B0_;  // 0x59B0
   uint32_t selected_bases_[16];  // 0x59B4, original 512-base selection bitmap
@@ -157,16 +163,28 @@ class ReportWin : public GraphicWin {
   FlatButton flatButton7_;  // 0x9F14
   FlatButton flatButton8_;  // 0xAA60
   FlatButton flatButton9_;  // 0xB5AC
-  uint32_t field_C0F8_;  // 0xC0F8
-  int field_C0FC_;  // 0xC0FC, selected scroll position
-  int field_C100_;  // 0xC100
-  uint32_t field_C104_;  // 0xC104
-  uint32_t field_C108_;  // 0xC108
+  // Provisional name: on_key_click 0x00498280 scrolls only when set; cleared
+  // when scroll_hide hides scroll_
+  uint32_t scroll_visible_;  // 0xC0F8
+  // Provisional name: UNK1 0x00498110 stores the position; on_key_click clamps
+  // it to scroll_min_..scroll_max_
+  int scroll_pos_;  // 0xC0FC, selected scroll position
+  // Provisional name: UNK1 0x00498110 stores it and passes it to
+  // Scroll::set_range
+  int scroll_min_;  // 0xC100
+  // Provisional name: UNK1 0x00498110 stores it and passes it to
+  // Scroll::set_range
+  uint32_t scroll_max_;  // 0xC104
+  // Provisional name: UNK1 0x00498110 stores it and passes it to
+  // Scroll::set_paging; page keys step by it
+  uint32_t scroll_page_;  // 0xC108
   Scroll scroll_;  // 0xC10C
   // The original redraw and passover paths share this full rectangle.
   // RECOVERY_MEMBER: v1 ReportWin report_work_rect_ 0xE258 0x0049B220
   RECT report_work_rect_;  // 0xE258
-  int field_E268_;  // 0xE268
+  // Provisional name: ReportWin::init 0x00496960: font_line_advance of the
+  // report font; rows advance by it
+  int report_line_height_;  // 0xE268
   uint32_t field_E26C_;  // 0xE26C
   uint32_t field_E270_;  // 0xE270
   Time time1_;  // 0xE274

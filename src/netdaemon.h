@@ -322,10 +322,6 @@ class NetDaemon : public AlphaNet {
   // unfinished. Source presence is not full protocol-behavior coverage.
   void process_message(char *message, unsigned long message_size, int sender_id);
   int send_files();
-  bool process_file_transfer_message(char *message, unsigned long message_size,
-                                     int sender_id,
-                                     NetDaemonTransferModalCloseGuard &guard,
-                                     Filemap &filemap);
 
  public:
   // 0x005315C0, a pending_bodies forwarder. The net_* treaty/agenda writers

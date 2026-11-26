@@ -499,7 +499,7 @@ int __cdecl game_io(MapWin *record, FILE *file) {
     }
     if (result == 0) return 1;
 
-    field = &record->field_1DD70_;
+    field = &record->view_flags_;
     if (GameDataEncryptedMode != 0) {
         result = GameDataWriteMode != 0
             ? encrypt_write(field, 4, 1, file)
@@ -1806,7 +1806,7 @@ int __cdecl load_daemon(LPCSTR path, int linearize_contours) {
                     IsMultiplayerPBEM = 1;
                     check_tamper();
                 }
-                WorldClimateWorldWin.field_239BC_ |= 4;
+                WorldClimateWorldWin.redraw_flags_ |= 4;
             }
         }
     }

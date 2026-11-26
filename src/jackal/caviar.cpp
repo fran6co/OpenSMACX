@@ -145,7 +145,6 @@ extern const float CaviarProjectionAzimuthScale;
 typedef uint8_t CaviarProjectionAngleRowCandidate[0x860];
 extern const CaviarProjectionAngleRowCandidate CaviarProjectionAngleData[24];
 extern const CaviarProjectionAngleRowCandidate *CaviarProjectionAngleRows[24];
-extern const uint8_t CaviarProjectionZeroByte;
 // 0x9BE6A0 stores an actual pointer into the selected row; the index may be
 // an interior byte selected by the 0x59-angle subtraction. It is not an
 // integer encoding to be reinterpreted by downstream consumers.

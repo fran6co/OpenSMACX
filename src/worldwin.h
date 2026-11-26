@@ -70,20 +70,28 @@ class WorldWin : public GraphicWin {
 
   // Signed overview pixel extents: on_redraw compares with JL and halves
   // wrapped signed gaps (original 0x004C412A-0x004C415E).
-  int32_t field_A14_;  // 0xA14
-  int32_t field_A18_;  // 0xA18
+  // Provisional names: on_redraw 0x004C3EC0 sizes the overview map from the
+  // map bounds and zoom cell size; the redraw centres the map with them.
+  int32_t map_pixel_width_;  // 0xA14
+  int32_t map_pixel_height_;  // 0xA18
   Buffer buffer1_;  // 0xA1C
   Buffer buffer2_;  // 0xFA4
   MapWin mapWin_;  // 0x152C
   uint8_t field_239AC_[0x10];  // 0x239AC
-  uint32_t field_239BC_;  // 0x239BC
+  // Provisional name: the world-map redraw rebuilds by these bits (1 vehicles,
+  // 2 bases, 4 and 8 from preferences/init); was UnkBitfield1 0x0090D91C
+  uint32_t redraw_flags_;  // 0x239BC
   uint32_t field_239C0_;  // 0x239C0
   // Signed pixel origin used by the coordinate converters and projected
   // viewport painter; zero/zero selects the full-world view.
-  // RECOVERY_MEMBER: v1 WorldWin field_239C4_ 0x239C4 0x004C43F0
-  int32_t field_239C4_;  // 0x239C4
-  // RECOVERY_MEMBER: v1 WorldWin field_239C8_ 0x239C8 0x004C43F0
-  int32_t field_239C8_;  // 0x239C8
+  // RECOVERY_MEMBER: v1 WorldWin map_origin_x_ 0x239C4 0x004C43F0
+  // Provisional name: the redraw centres the map: (pixel_width - field_A14_) /
+  // 2
+  int32_t map_origin_x_;  // 0x239C4
+  // RECOVERY_MEMBER: v1 WorldWin map_origin_y_ 0x239C8 0x004C43F0
+  // Provisional name: the redraw centres the map: (pixel_height - field_A18_)
+  // / 2
+  int32_t map_origin_y_;  // 0x239C8
   // Remembered map choice, not current visibility: set_detail_map writes 1,
   // set_world_map (0x004C3990) writes 0, and show_all (0x004C39D0) tests it.
   // hide_all (0x004C3A40) hides both views without changing the selection.

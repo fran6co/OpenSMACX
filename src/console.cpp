@@ -468,7 +468,7 @@ void __cdecl blink_timer(int a1) {
         return;
     }
 
-    ConsoleGlobal.field_23BF8_ = ConsoleGlobal.field_23BF8_ == 0 ? 1 : 0;
+    ConsoleGlobal.cursor_blink_phase_ = ConsoleGlobal.cursor_blink_phase_ == 0 ? 1 : 0;
     draw_cursor();
 
     const int blink_col = HIBYTE(GetAsyncKeyState(1));
@@ -479,10 +479,10 @@ void __cdecl blink_timer(int a1) {
         return;
     }
     if (TutorialWindow.is_visible() != 0) return;
-    if (ConsoleGlobal.field_23D80_ == -1) return;
-    if (ConsoleGlobal.field_23D84_ == -1) return;
-    if (ConsoleGlobal.field_23D88_ == -1) return;
-    if (ConsoleGlobal.field_23D8C_ == -1) return;
+    if (ConsoleGlobal.splitter_x1_ == -1) return;
+    if (ConsoleGlobal.splitter_x2_ == -1) return;
+    if (ConsoleGlobal.splitter_y1_ == -1) return;
+    if (ConsoleGlobal.splitter_y2_ == -1) return;
 
     if ((GameDataStateStorage.fields_.game_preferences_ & 0x1000) == 0 && blink_col == 0
         && WinModalDepth == 0) {
@@ -497,8 +497,8 @@ void __cdecl blink_timer(int a1) {
         int col = blink_col;
 
         if (slot != 0 && MapWinTable[slot]->view_active_ == 0) continue;
-        if (col != 0 && MapWinTable[slot]->field_1DD80_ == 0) continue;
-        if (MapWinTable[slot]->field_1DDD4_ + MapWinTable[slot]->field_1DDCC_ >= MapLongitudeBounds) {
+        if (col != 0 && MapWinTable[slot]->goto_targeting_ == 0) continue;
+        if (MapWinTable[slot]->even_row_columns_ + MapWinTable[slot]->odd_row_columns_ >= MapLongitudeBounds) {
             continue;
         }
 
@@ -511,17 +511,17 @@ void __cdecl blink_timer(int a1) {
         MapWinTable[slot]->client_to_screen(&mouse_x, &mouse_y);
 
         if (mouse_x == 0) {
-            col = wrap_map_x(col - (MapWinTable[slot]->field_1DDCC_ + 2) / 3);
+            col = wrap_map_x(col - (MapWinTable[slot]->odd_row_columns_ + 2) / 3);
         }
 
         if (mouse_x >= WinScreenWidth - 0xA
             && mouse_x < WinScreenWidth + 0xA) {
-            col = wrap_map_x((MapWinTable[slot]->field_1DDCC_ + 2) / 3 + col);
+            col = wrap_map_x((MapWinTable[slot]->odd_row_columns_ + 2) / 3 + col);
         }
 
-        if (mouse_y == 0 && MapWinTable[slot]->field_1DDA8_ > -2) {
-            const int max_shift = MapWinTable[slot]->field_1DDA8_ + 2;
-            const int requested = (MapWinTable[slot]->field_1DDD0_ + 2) / 3;
+        if (mouse_y == 0 && MapWinTable[slot]->view_origin_y_ > -2) {
+            const int max_shift = MapWinTable[slot]->view_origin_y_ + 2;
+            const int requested = (MapWinTable[slot]->rows_above_ + 2) / 3;
             int delta;
             if (requested < 0 || max_shift < 0) {
                 delta = 0;
@@ -535,12 +535,12 @@ void __cdecl blink_timer(int a1) {
 
         if (mouse_y >= WinScreenHeight - 0xA
             && mouse_y < WinScreenHeight + 0xA) {
-            const int count = MapWinTable[slot]->field_1DDD8_;
-            const int start = MapWinTable[slot]->field_1DDA8_;
+            const int count = MapWinTable[slot]->rows_below_;
+            const int start = MapWinTable[slot]->view_origin_y_;
             if (start + count * 2 - 2 < MapLatitudeBounds + 2) {
                 const int max_shift = (2 - count) * 2 - start
                                     + MapLatitudeBounds;
-                const int requested = (MapWinTable[slot]->field_1DDD0_ + 2) / 3;
+                const int requested = (MapWinTable[slot]->rows_above_ + 2) / 3;
                 int delta;
                 if (requested < 0 || max_shift < 0) {
                     delta = 0;
@@ -566,10 +566,10 @@ void __cdecl blink_timer(int a1) {
         if (col >= MapLongitudeBounds) continue;
 
         if (MapWinTable[slot] == static_cast<MapWin *>(&ConsoleGlobal)) {
-            MapWinTable[slot]->field_21A44_ = 1;
+            MapWinTable[slot]->incremental_scroll_ = 1;
         }
         MapWinTable[slot]->set_center(col, row, 1);
-        MapWinTable[slot]->field_21A44_ = 0;
+        MapWinTable[slot]->incremental_scroll_ = 0;
     }
 }
 
@@ -677,7 +677,7 @@ void __cdecl line_timer(int a1) {
                 continue;
             }
         }
-        const uint32_t draw_flags = window->field_1DD70_;
+        const uint32_t draw_flags = window->view_flags_;
         if ((draw_flags & 0xC40000) != 0) {
             window->draw_base_dest(1);
         }
@@ -779,15 +779,15 @@ void __cdecl go_reset() {
         if (window != nullptr &&
             (index == 0 || window->view_active_ != 0) &&
             index != MapWinSelectedSlot &&
-            window->field_1DD80_ != 0) {
+            window->goto_targeting_ != 0) {
             // The FIRST store runs off the window the tests loaded; the rest
             // re-read the slot each time, as the image re-reads [esi] for
             // every store after the first (0x0050EFB6 on).
-            window->field_1DD88_ = 1;
-            (*slot)->field_1DD80_ = 0;
-            (*slot)->field_1DD8C_ = 0;
-            (*slot)->field_1DD84_ = 0;
-            (*slot)->field_1DE0C_ = -1;
+            window->ignore_next_click_ = 1;
+            (*slot)->goto_targeting_ = 0;
+            (*slot)->editor_drag_ = 0;
+            (*slot)->group_move_ = 0;
+            (*slot)->feedback_hover_x_ = -1;
 
             // Capture-loss dispatch may replace the slot; the next dispatch
             // reloads it (50EFF9 versus 50F007 in the original).
@@ -815,11 +815,11 @@ void __cdecl go_reset() {
             cursor_sprite == &g_CURSOR_SPRITES[9]) {
             window->reset_cursor();
         }
-        (*slot)->field_1DD88_ = 1;
-        (*slot)->field_1DD80_ = 0;
-        (*slot)->field_1DD8C_ = 0;
-        (*slot)->field_1DD84_ = 0;
-        (*slot)->field_1DE0C_ = -1;
+        (*slot)->ignore_next_click_ = 1;
+        (*slot)->goto_targeting_ = 0;
+        (*slot)->editor_drag_ = 0;
+        (*slot)->group_move_ = 0;
+        (*slot)->feedback_hover_x_ = -1;
 
         (*slot)->release_pointer();
         (*slot)->on_update();
@@ -848,7 +848,7 @@ void __cdecl go_timer(int selection_mode) {
     int mode = control_down && ConsoleGlobal.cursor_active_ == 0 &&
                ConsoleGlobal.field_23D1C_ == 0 ? 9 : 1;
 
-    if ((window->field_1DD70_ & 0x40000U) != 0) {
+    if ((window->view_flags_ & 0x40000U) != 0) {
         mode = 9;
     } else {
         if (mode == 1 && ConsoleGlobal.cursor_active_ == 0 &&
@@ -883,11 +883,11 @@ void __cdecl go_timer(int selection_mode) {
     }
 
     window->grab_pointer();
-    ConsoleGlobal.field_23D10_ = mode;
+    ConsoleGlobal.cursor_mode_ = mode;
     ConsoleGlobal.cover_window_.fill(9);
     ConsoleGlobal.cover_window_.show(0);
-    window->field_1DD80_ = 1;
-    window->field_1DD84_ =
+    window->goto_targeting_ = 1;
+    window->group_move_ =
         (ConsoleGlobal.cursor_active_ == 0 && ConsoleGlobal.field_23D1C_ != 0)
             ? 1U : 0U;
     window->on_mouse_move(mouse_x, mouse_y);
@@ -1002,7 +1002,7 @@ Console::Console()
     survey_mode_ = 0;
     blink2_counter_ = 0;
     field_23BFC_ = 0;
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     cursor_history_index_ = 0;
 
     // 0x0050F5D3..0x0050F5EE repeatedly clears only the current slot (zero).
@@ -1012,12 +1012,12 @@ Console::Console()
         cursor_history_y_[cursor_history_index_] = 0;
     }
 
-    field_23D10_ = 0;
-    field_23D18_ = 0;
-    field_23D88_ = 0;
-    field_23D80_ = 0;
-    field_23D8C_ = 0;
-    field_23D84_ = 0;
+    cursor_mode_ = 0;
+    ready_from_start_ = 0;
+    splitter_y1_ = 0;
+    splitter_x1_ = 0;
+    splitter_y2_ = 0;
+    splitter_x2_ = 0;
 }
 
 // ORIGINAL: 0x0050F630 sub_50f630 0x0050F630-0x0050F640 BYTE_EXACT
@@ -1101,11 +1101,11 @@ int Console::on_nc_hittest(int x_coord, int y_coord) {
     // EAX=1 while a split line is armed, else 1 only over a caption box or a
     // splitter handle.
     // WORKAROUND(type): the four slots are read through a pointer, not by
-    // name. Naming field_23D88_ here makes VC6 reorder the later
-    // `... + field_23D88_ + caption_height_` sums (0x0050F7E9, 0x0050F827:
+    // name. Naming splitter_y1_ here makes VC6 reorder the later
+    // `... + splitter_y1_ + caption_height_` sums (0x0050F7E9, 0x0050F827:
     // caption before the slot). An int[4] member does not reproduce the
     // image either; the original form of the arming test is unknown.
-    const int *const slots = &field_23D80_;
+    const int *const slots = &splitter_x1_;
     if (splitter_armed(slots[0], slots[1], slots[2], slots[3])) {
         return 1;
     }
@@ -1121,12 +1121,12 @@ int Console::on_nc_hittest(int x_coord, int y_coord) {
             y_coord <= client_height() - bottom_border()) {
             const int handle_height = sprite_b_.height();
             if ((y_coord >= track_height() - bottom_border() - handle_height +
-                     field_23D88_ + caption_height_ &&
-                 y_coord <= track_height() - bottom_border() + field_23D88_ +
+                     splitter_y1_ + caption_height_ &&
+                 y_coord <= track_height() - bottom_border() + splitter_y1_ +
                      caption_height_ + handle_height) ||
                 (y_coord >= track_height() - bottom_border() - handle_height +
-                     field_23D8C_ + caption_height_ &&
-                 y_coord <= track_height() - bottom_border() + field_23D8C_ +
+                     splitter_y2_ + caption_height_ &&
+                 y_coord <= track_height() - bottom_border() + splitter_y2_ +
                      caption_height_ + handle_height)) {
                 return 1;
             }
@@ -1135,10 +1135,10 @@ int Console::on_nc_hittest(int x_coord, int y_coord) {
                x_coord >= border_thickness_ &&
                x_coord <= client_width() - border_thickness_) {
         const int handle_width = sprite_a_.width();
-        if ((x_coord >= field_23D80_ - handle_width + border_thickness_ &&
-             x_coord <= field_23D80_ + border_thickness_ + handle_width) ||
-            (x_coord >= field_23D84_ - handle_width + border_thickness_ &&
-             x_coord <= field_23D84_ + border_thickness_ + handle_width)) {
+        if ((x_coord >= splitter_x1_ - handle_width + border_thickness_ &&
+             x_coord <= splitter_x1_ + border_thickness_ + handle_width) ||
+            (x_coord >= splitter_x2_ - handle_width + border_thickness_ &&
+             x_coord <= splitter_x2_ + border_thickness_ + handle_width)) {
             return 1;
         }
     }
@@ -1159,21 +1159,21 @@ void Console::on_post_redraw_nc_buffer(Buffer *buffer, int which) {
                      buffer->dib_.bmiHeader.biWidth - handle->width(),
                      // stand-in: negated half-height first; the plain order loads
                      // the virtual-base pointer into eax instead of ecx.
-                     -(sprite_b_.height() / 2) + track_height() + field_23D88_ -
+                     -(sprite_b_.height() / 2) + track_height() + splitter_y1_ -
                          bottom_border(),
                      1, 1);
         handle->draw(buffer, handle->transparent_index(),
                      buffer->dib_.bmiHeader.biWidth - handle->width(),
-                     track_height() - handle->height() / 2 + field_23D8C_ -
+                     track_height() - handle->height() / 2 + splitter_y2_ -
                          bottom_border(),
                      1, 1);
     } else if (which == 2) {
         Sprite *const handle = &sprite_a_;
         handle->draw(buffer, handle->transparent_index(),
-                     field_23D80_ - sprite_a_.width() / 2 + border_thickness_,
+                     splitter_x1_ - sprite_a_.width() / 2 + border_thickness_,
                      -(buffer->dib_.bmiHeader.biHeight + handle->height()), 1, 1);
         handle->draw(buffer, handle->transparent_index(),
-                     field_23D84_ - handle->width() / 2 + border_thickness_,
+                     splitter_x2_ - handle->width() / 2 + border_thickness_,
                      -(buffer->dib_.bmiHeader.biHeight + handle->height()), 1, 1);
     }
 }
@@ -1227,12 +1227,12 @@ void Console::on_nc_left_down(int x_coord, int y_coord) {
     // The nearer slot wins; each distance expands its operand twice.
     if (x_coord > client_width() - border_thickness_) {
         if (ABS(y_coord - (track_height() - bottom_border() + caption_height_ +
-                                 field_23D88_)) <
+                                 splitter_y1_)) <
             ABS(y_coord - (track_height() - bottom_border() + caption_height_ +
-                                 field_23D8C_))) {
-            field_23D88_ = -1;
+                                 splitter_y2_))) {
+            splitter_y1_ = -1;
         } else {
-            field_23D8C_ = -1;
+            splitter_y2_ = -1;
         }
         if (WinPointerOwner4 == 0) {
             take_pointer();
@@ -1240,11 +1240,11 @@ void Console::on_nc_left_down(int x_coord, int y_coord) {
     }
 
     if (y_coord > client_height() - bottom_border()) {
-        if (ABS(x_coord - border_thickness_ - field_23D80_) <
-            ABS(x_coord - border_thickness_ - field_23D84_)) {
-            field_23D80_ = -1;
+        if (ABS(x_coord - border_thickness_ - splitter_x1_) <
+            ABS(x_coord - border_thickness_ - splitter_x2_)) {
+            splitter_x1_ = -1;
         } else {
-            field_23D84_ = -1;
+            splitter_x2_ = -1;
         }
         if (WinPointerOwner4 == 0) {
             take_pointer();
@@ -1260,9 +1260,9 @@ void Console::on_nc_left_up(int x, int y) {
     release_pointer();
 
     // Each clamp re-reads the geometry: the stores go through `target`.
-    if (field_23D80_ != -1 && field_23D84_ != -1) {
-        if (field_23D88_ == -1 || field_23D8C_ == -1) {
-            int *const target = field_23D88_ == -1 ? &field_23D88_ : &field_23D8C_;
+    if (splitter_x1_ != -1 && splitter_x2_ != -1) {
+        if (splitter_y1_ == -1 || splitter_y2_ == -1) {
+            int *const target = splitter_y1_ == -1 ? &splitter_y1_ : &splitter_y2_;
             *target = y - (track_height() - bottom_border() + caption_height_);
             if (*target < sprite_b_.height() / 2) {
                 *target = sprite_b_.height() / 2;
@@ -1276,7 +1276,7 @@ void Console::on_nc_left_up(int x, int y) {
             update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), nullptr);
         }
     } else {
-        int *const target = field_23D80_ == -1 ? &field_23D80_ : &field_23D84_;
+        int *const target = splitter_x1_ == -1 ? &splitter_x1_ : &splitter_x2_;
         *target = x - border_thickness_;
         if (*target < sprite_a_.width() / 2) {
             *target = sprite_a_.width() / 2;
@@ -1290,11 +1290,11 @@ void Console::on_nc_left_up(int x, int y) {
         update(ConsoleDragLineX, 0, 1, -static_cast<int>(dib_.bmiHeader.biHeight), nullptr);
     }
 
-    if (field_23D88_ > field_23D8C_) {
-        swap(&field_23D88_, &field_23D8C_);
+    if (splitter_y1_ > splitter_y2_) {
+        swap(&splitter_y1_, &splitter_y2_);
     }
-    if (field_23D80_ > field_23D84_) {
-        swap(&field_23D80_, &field_23D84_);
+    if (splitter_x1_ > splitter_x2_) {
+        swap(&splitter_x1_, &splitter_x2_);
     }
 }
 
@@ -1328,8 +1328,8 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
 
     // The clamps match on_nc_left_up; the dragged slot is redrawn without
     // its line, then the crossing drag line moves to the new position.
-    if (pair_armed(field_23D80_, field_23D84_)) {
-        target = field_23D80_ == -1 ? &field_23D80_ : &field_23D84_;
+    if (pair_armed(splitter_x1_, splitter_x2_)) {
+        target = splitter_x1_ == -1 ? &splitter_x1_ : &splitter_x2_;
         *target = x_coord - border_thickness_;
         if (*target < sprite_a_.width() / 2) {
             *target = sprite_a_.width() / 2;
@@ -1340,7 +1340,7 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
                       sprite_a_.width() / 2;
         }
         line_x = *target;
-        line_y = field_23D88_;
+        line_y = splitter_y1_;
         redraw_nc_buffer(2);
         *target = -1;
         update_nc_buffer(2);
@@ -1350,8 +1350,8 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
         line_x = x_coord;
     }
 
-    if (pair_armed(field_23D88_, field_23D8C_)) {
-        target = field_23D88_ == -1 ? &field_23D88_ : &field_23D8C_;
+    if (pair_armed(splitter_y1_, splitter_y2_)) {
+        target = splitter_y1_ == -1 ? &splitter_y1_ : &splitter_y2_;
         *target = y_coord - (track_height() - bottom_border() + caption_height_);
         if (*target < sprite_b_.height() / 2) {
             *target = sprite_b_.height() / 2;
@@ -1361,14 +1361,14 @@ void Console::on_nc_mouse_move(int x_coord, int y_coord) {
             *target = client_height() - caption_height_ - bottom_border() -
                       sprite_b_.height() / 2;
         }
-        line_x = field_23D80_;
+        line_x = splitter_x1_;
         line_y = *target;
         redraw_nc_buffer(1);
         *target = -1;
         update_nc_buffer(1);
     }
 
-    if (splitter_armed(field_23D80_, field_23D84_, field_23D88_, field_23D8C_)) {
+    if (splitter_armed(splitter_x1_, splitter_x2_, splitter_y1_, splitter_y2_)) {
         GraphicWin::update(0, ConsoleDragLineY,
                            static_cast<int>(dib_.bmiHeader.biWidth), 1, nullptr);
         GraphicWin::update(ConsoleDragLineX, 0, 1,
@@ -1422,8 +1422,8 @@ void Console::cursor_on(int cursor_shape) {
 // calls     0x005EC740 0x005FCA30
 
 void Console::cursor_on(int cursor_shape, int veh_id) {
-    field_23D10_ = static_cast<uint32_t>(cursor_shape);
-    field_23D14_ = veh_id;
+    cursor_mode_ = static_cast<uint32_t>(cursor_shape);
+    cursor_range_ = veh_id;
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
         if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
@@ -1458,16 +1458,16 @@ void Console::cursor_on(int cursor_shape, int veh_id) {
 
 
 void Console::cursor_off() {
-    field_23D10_ = 0;
+    cursor_mode_ = 0;
     for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
         MapWin *const window = MapWinTable[slot];
         if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
             window->reset_cursor();
             // Preserve the original post-callback reload (0x00510584),
             // while the two cursor stores above still use the old receiver.
-            const uint32_t flags = MapWinTable[slot]->field_1DD70_;
+            const uint32_t flags = MapWinTable[slot]->view_flags_;
             if ((flags & 0xc40000) != 0) {
-                MapWinTable[slot]->field_1DD70_ = flags & 0xff3bffff;
+                MapWinTable[slot]->view_flags_ = flags & 0xff3bffff;
                 MapWinTable[slot]->draw_map(1);
             }
             do_non_input();
@@ -1539,21 +1539,21 @@ int CursorHotspotY[12] = {0};  // 0x0093AA40, defined here
 // The three cursor walks are cursor_on(int) (0x00510400, no image callers)
 // expanded at each exit, not a file-local twin (orphanowner.py).
 int Console::selecting(int tile_x, int tile_y) {
-    if (field_23D10_ == 1) {
+    if (cursor_mode_ == 1) {
         return 1;
     }
-    if (field_23D10_ != 0) {
-        if (field_23D14_ >= 0) {
-            if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y) > field_23D14_) {
+    if (cursor_mode_ != 0) {
+        if (cursor_range_ >= 0) {
+            if (cursor_dist(tile_x, tile_y, Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y) > cursor_range_) {
                 cursor_on(5);
                 return 1;
             }
         }
-        if (field_23D10_ == 8 && !valid_patrol(selected_vehicle_, tile_x, tile_y)) {
+        if (cursor_mode_ == 8 && !valid_patrol(selected_vehicle_, tile_x, tile_y)) {
             cursor_on(5);
             return 1;
         }
-        cursor_on(field_23D10_);
+        cursor_on(cursor_mode_);
         return 1;
     }
     return 0;
@@ -1573,18 +1573,18 @@ int Console::selecting(int tile_x, int tile_y) {
 // The catalogue's void return is wrong: 0x005107E4 saves the entry mode,
 // 0x00510881 restores it to EAX after callbacks, and MapWin::click consumes it.
 int Console::selected() {
-    const int selected_mode = static_cast<int>(field_23D10_);
+    const int selected_mode = static_cast<int>(cursor_mode_);
     if (selected_mode != 0) {
-        field_23D10_ = 0;
+        cursor_mode_ = 0;
         for (int slot = 0; slot < static_cast<int>(MapWinTableSlots); ++slot) {
             MapWin *const window = MapWinTable[slot];
             if (window != nullptr && (slot == 0 || window->view_active_ != 0)) {
                 window->reset_cursor();
                 // Unlike cursor writeback, repaint state belongs to the
                 // live slot after the cursor callback (0x00510859).
-                const uint32_t flags = MapWinTable[slot]->field_1DD70_;
+                const uint32_t flags = MapWinTable[slot]->view_flags_;
                 if ((flags & 0xc40000) != 0) {
-                    MapWinTable[slot]->field_1DD70_ = flags & 0xff3bffff;
+                    MapWinTable[slot]->view_flags_ = flags & 0xff3bffff;
                     MapWinTable[slot]->draw_map(1);
                 }
                 do_non_input();
@@ -1692,7 +1692,7 @@ int Console::focus(int x_coord, int y_coord, int faction_id) {
         // `test ecx, edx` is a bitwise AND against the tag bits, not an
         // equality, so a window carrying 0x60000000 matches either mask.
         const uint32_t flags =
-            window->field_1DD70_;
+            window->view_flags_;
         // 0x00510908 `test ecx, edx` is ONE test with two consumers: the
         // image branches on the tag FIRST and only then on the slot, which is
         // this chained guard and not an `if (slot == 0)` outer test. Written
@@ -1857,7 +1857,7 @@ static inline void console_survey_off(Console *console) {
 }
 
 void Console::prev_cursor() {
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     console_survey_off(this);
     MapWinTable[0]->draw_cursor();
     if (ConsoleGlobal.cursor_active_ != 0) {
@@ -1885,7 +1885,7 @@ RECT ConsoleMenuBounds;
 // ORIGINAL: 0x00510B70 ?next_cursor@Console@@QAEXXZ 0x00510B70-0x00510C89 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00510b70.cpp"], "reason": "Seed 00510b70 and adjacent recovered prev_cursor establish the next history transition on Console cursor fields."}
 void Console::next_cursor() {
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     if (survey_mode_ != 0) {
         survey_mode_ = 0;
         MapWinTable[0]->draw_map(1);
@@ -1894,7 +1894,7 @@ void Console::next_cursor() {
     if (ConsoleGlobal.cursor_active_ != 0) {
         ambience(0x1E);
         cursor_active_ = 0;
-        field_23BF8_ = 1;
+        cursor_blink_phase_ = 1;
         field_23BFC_ = 1;
         if (survey_mode_ != 0) {
             survey_mode_ = 0;
@@ -1926,7 +1926,7 @@ void Console::next_cursor() {
 // symbol    ?sub_510c90@Console@@QAEHHH@Z
 int Console::sub_510c90(int x_coord, int y_coord) {
     const int had_survey = survey_mode_;
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     if (had_survey != 0) {
         survey_mode_ = 0;
         MapWinTable[0]->draw_map(1);
@@ -2032,10 +2032,10 @@ extern int ActiveIfaceIdStorage;
 // ORIGINAL: 0x00510F50 ?ready@Console@@QAEXXZ 0x00510F50-0x00511471 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00510f50.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::ready() {
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     ::draw_cursor();
-    selected_vehicle_ = ready_search(field_23D18_ ? -1 : selected_vehicle_);
-    field_23D18_ = 0;
+    selected_vehicle_ = ready_search(ready_from_start_ ? -1 : selected_vehicle_);
+    ready_from_start_ = 0;
     if (selected_vehicle_ < 0 || !ConsoleGlobal.cursor_active_) return;
     if (!Vehs[selected_vehicle_].order || Vehs[selected_vehicle_].order >= 24) {
         sub_510c90(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
@@ -2123,7 +2123,7 @@ void Console::set_view(int force_update) {
     if (ConsoleGlobal.cursor_active_ != 0 || force_update != 0) {
         ambience(0x1E);
         cursor_active_ = 0;
-        field_23BF8_ = 1;
+        cursor_blink_phase_ = 1;
         field_23BFC_ = 1;
         if (survey_mode_ != 0) {
             survey_mode_ = 0;
@@ -2165,7 +2165,7 @@ void Console::set_move(int force_update) {
 
     if (ConsoleGlobal.cursor_active_ == 0 || force_update != 0) {
         cursor_active_ = 0;
-        field_23BF8_ = 0;
+        cursor_blink_phase_ = 0;
         field_23BFC_ = 1;
         did_reset = 1;
 
@@ -2212,7 +2212,7 @@ void Console::set_move(int force_update) {
     if (ConsoleGlobal.cursor_active_ != 0) {
         ambience(0x1E);
         cursor_active_ = 0;
-        field_23BF8_ = 1;
+        cursor_blink_phase_ = 1;
         field_23BFC_ = 1;
         if (survey_mode_ != 0) {
             survey_mode_ = 0;
@@ -3049,7 +3049,7 @@ int Console::veh_turn() { // 0x00513B90
             if (ConsoleGlobal.cursor_active_ != 0) {
                 ambience(0x1E);
                 cursor_active_ = 0;
-                field_23BF8_ = 1;
+                cursor_blink_phase_ = 1;
                 field_23BFC_ = 1;
                 if (survey_mode_ != 0) {
                     survey_mode_ = 0;
@@ -3217,7 +3217,7 @@ void Console::human_turn() {
     } else {
         ambience(0x1E);
         cursor_active_ = 0;
-        field_23BF8_ = 1;
+        cursor_blink_phase_ = 1;
         field_23BFC_ = 1;
         if (survey_mode_ != 0) {
             survey_mode_ = 0;
@@ -3247,7 +3247,7 @@ void Console::human_turn() {
         }
         if (refresh && ConsoleGlobal.cursor_active_ != 0) {
             ambience(0x1E);
-            field_23BF8_ = 1;
+            cursor_blink_phase_ = 1;
             field_23BFC_ = 1;
             cursor_active_ = 0;
             if (survey_mode_ != 0) {
@@ -3343,7 +3343,7 @@ void Console::human_turn() {
 
             ambience(0x1E);
             cursor_active_ = 0;
-            field_23BF8_ = 1;
+            cursor_blink_phase_ = 1;
             field_23BFC_ = 1;
             if (survey_mode_ != 0) {
                 survey_mode_ = 0;
@@ -3386,7 +3386,7 @@ void Console::human_turn() {
         if ((GameDataStateStorage.fields_.game_state_ & 4u) != 0) {
             flush_cache = 0;
         }
-        if (field_23BF8_ != 0) {
+        if (cursor_blink_phase_ != 0) {
             ::draw_cursor();
         }
         if (field_23BE8_ == 0 || ExitTurnLoop != 0 ||
@@ -3439,7 +3439,7 @@ int Console::set_cursor(int x_coord, int y_coord) {
     }
     sub_510c90(x_coord, y_coord);
     ConsoleStatusWin.redraw();
-    field_23BF8_ = 1;
+    cursor_blink_phase_ = 1;
     field_23BFC_ = 1;
     MapWinTable[0]->draw_cursor();
     return 0;
@@ -3527,7 +3527,7 @@ void Console::move_cursor(int direction) {
 // ORIGINAL: 0x00514990 ?quit_game@Console@@QAEXXZ 0x00514990-0x00514B2C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00514990.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::quit_game() {
-// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63820 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7E4 0x0068A7EF $SG63738 0x00514990
     if (!X_pop((IsMultiplayerNet || IsMultiplayerPBEM) &&
                bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_) > 1
                    ? ConsoleReallyWimpOut : "REALLYQUIT", nullptr)) return;
@@ -3540,7 +3540,7 @@ void Console::quit_game() {
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400) && !IsMultiplayerPBEM) auto_save();
     net_hang_up_if_net();
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63824 0x00514990
+// RECOVERY_LITERAL: v1 0x0068A7F0 0x0068A818 $SG63742 0x00514990
     log_say("Quit***********************************", 0, 0, 0);
 }
 
@@ -3564,8 +3564,8 @@ void Console::retire_game() { // 0x00514B30
         (IsMultiplayerNet || IsMultiplayerPBEM) &&
         bit_count(GameDataStateStorage.fields_.lock_masks_.human_mask_ > 1) != 0;
     const char *const prompt = multiple_players ? retire_wimpout :
-// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63842 0x00514B30
-// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63843 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A828 0x0068A836 $SG63760 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A838 0x0068A845 $SG63761 0x00514B30
         (GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) ? "REALLYRETIRE2" : "REALLYRETIRE";
     if (!X_pop(prompt, nullptr)) {
         return;
@@ -3597,7 +3597,7 @@ void Console::retire_game() { // 0x00514B30
     }
     GameRestartQueued = !closed_network;
     ExitTurnLoop = 1;
-// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63851 0x00514B30
+// RECOVERY_LITERAL: v1 0x0068A848 0x0068A86C $SG63769 0x00514B30
     log_say("Retire*****************************", 0, 0, 0);
 }
 
@@ -3988,18 +3988,18 @@ void Console::survey() {
     const int state = survey_mode_;
     if (state == 1) {
         survey_mode_ = 2;
-        const uint32_t saved = MapWinTable[0]->field_1DD70_;
-        MapWinTable[0]->field_1DD70_ = 0x603;
+        const uint32_t saved = MapWinTable[0]->view_flags_;
+        MapWinTable[0]->view_flags_ = 0x603;
         MapWinTable[0]->draw_map(1);
-        MapWinTable[0]->field_1DD70_ = saved;
+        MapWinTable[0]->view_flags_ = saved;
         return;
     }
     if (state == 2) {
         survey_mode_ = 3;
-        const uint32_t saved = MapWinTable[0]->field_1DD70_;
-        MapWinTable[0]->field_1DD70_ = 0x402;
+        const uint32_t saved = MapWinTable[0]->view_flags_;
+        MapWinTable[0]->view_flags_ = 0x402;
         MapWinTable[0]->draw_map(1);
-        MapWinTable[0]->field_1DD70_ = saved;
+        MapWinTable[0]->view_flags_ = saved;
         return;
     }
     if (state != 0) {
@@ -4008,10 +4008,10 @@ void Console::survey() {
         return;
     }
     survey_mode_ = 1;
-    const uint32_t saved = MapWinTable[0]->field_1DD70_;
-    MapWinTable[0]->field_1DD70_ = 0x623;
+    const uint32_t saved = MapWinTable[0]->view_flags_;
+    MapWinTable[0]->view_flags_ = 0x623;
     MapWinTable[0]->draw_map(1);
-    MapWinTable[0]->field_1DD70_ = saved;
+    MapWinTable[0]->view_flags_ = saved;
 }
 
 // ORIGINAL: 0x00515530 ?survey2@Console@@QAEXXZ 0x00515530-0x005155F5 FILE BYTE_EXACT
@@ -4030,14 +4030,14 @@ void Console::survey2() {
         return;
     }
     survey_mode_ = 1;
-    uint32_t saved = MapWinTable[0]->field_1DD70_;
-    MapWinTable[0]->field_1DD70_ = saved & 0xfffff7ff;
-    MapWinTable[0]->field_1DD70_ =
-        MapWinTable[0]->field_1DD70_ | 0x1000;
+    uint32_t saved = MapWinTable[0]->view_flags_;
+    MapWinTable[0]->view_flags_ = saved & 0xfffff7ff;
+    MapWinTable[0]->view_flags_ =
+        MapWinTable[0]->view_flags_ | 0x1000;
     MapWinTable[0]->draw_map(1);
-    MapWinTable[0]->field_1DD70_ = saved;
-    MapWinTable[0]->field_1DD70_ =
-        MapWinTable[0]->field_1DD70_ & 0xffffefff;
+    MapWinTable[0]->view_flags_ = saved;
+    MapWinTable[0]->view_flags_ =
+        MapWinTable[0]->view_flags_ & 0xffffefff;
     if (tut_check(0x400) != 0) {
         const int slot = ConsoleGlobal.cursor_history_index_;
         TutorialWindow.tut_map(ConsoleStrTerraSurvey2, ConsoleGlobal.cursor_history_x_[slot],
@@ -4295,7 +4295,7 @@ void Console::toggle_base_grid() {
 //          inherits, and that thiscall leaves the cleanup to the callee, which
 //          drops the image's trailing `pop ecx` (4 of 6).
 void Console::toggle_dest() {
-    MapWinTable[0]->field_1DD70_ ^= 0x40000;
+    MapWinTable[0]->view_flags_ ^= 0x40000;
     ::draw_map(1);
 }
 
@@ -4471,15 +4471,15 @@ void Console::time_controls() {
 
 void Console::toggle_patrol() {
     MapWin *const first = MapWinTable[0];
-    int mask = first->field_1DD70_ & 0x400000;
+    int mask = first->view_flags_ & 0x400000;
     for (int slot = 0; slot < 8; ++slot) {
         if (MapWinTable[slot] != 0 &&
             (slot == 0 || MapWinTable[slot]->view_active_ != 0)) {
             if (mask == 0) {
-                MapWinTable[slot]->field_1DD70_ |= 0x400000;
+                MapWinTable[slot]->view_flags_ |= 0x400000;
                 MapWinTable[slot]->draw_base_dest(1);
             } else {
-                MapWinTable[slot]->field_1DD70_ &= 0xffbfffff;
+                MapWinTable[slot]->view_flags_ &= 0xffbfffff;
                 MapWinTable[slot]->draw_map(1);
             }
         }
@@ -4589,7 +4589,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64124 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64042 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4600,7 +4600,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64127 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64045 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -5003,25 +5003,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64255 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64173 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64258 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64176 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64260 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64178 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64262 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64180 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }
@@ -5183,7 +5183,7 @@ extern int __cdecl pop_wait();
 void Console::reset_turn_view() {
     ambience(0x1E);
     cursor_active_ = 0;
-    field_23BF8_ = 1;
+    cursor_blink_phase_ = 1;
     field_23BFC_ = 1;
     if (survey_mode_ != 0) {
         survey_mode_ = 0;
@@ -5310,7 +5310,7 @@ int Console::on_key_click(int a1, int a2) {
     }
 
     if (a2 == 0x0D && (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW) != 0 &&
-        (MapWinTable[0]->field_1DD70_ & 0x4000) != 0) {
+        (MapWinTable[0]->view_flags_ & 0x4000) != 0) {
         // 0x517B39 retests the current id for < 0 after the order test:
         // the step is veh_down's guarded read.
         for (int veh_id = veh_at(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
@@ -5343,11 +5343,11 @@ int Console::on_key_click(int a1, int a2) {
         net_lock = 0;
     }
 
-    if (field_23D10_ == 1 && MapWinSelectedSlot >= 0 && selected_vehicle_ >= 0 &&
+    if (cursor_mode_ == 1 && MapWinSelectedSlot >= 0 && selected_vehicle_ >= 0 &&
         ConsoleGlobal.cursor_active_ != 0) {
         if (normalized == 'j') {
             MapWin **const map_slot = &MapWinTable[MapWinSelectedSlot];
-            (*map_slot)->field_1DD84_ = (*map_slot)->field_1DD84_ == 0;
+            (*map_slot)->group_move_ = (*map_slot)->group_move_ == 0;
             (*map_slot)->get_mouse_pos(&x, &y);
             (*map_slot)->on_mouse_move(x, y);
             return 1;
@@ -5377,7 +5377,7 @@ int Console::on_key_click(int a1, int a2) {
             MapWin **const map_slot = &MapWinTable[MapWinSelectedSlot];
             (*map_slot)->get_mouse_pos(&x, &y);
             (*map_slot)->feedback_hover_y_ = -1;
-            (*map_slot)->field_1DE0C_ = static_cast<uint32_t>(-1);
+            (*map_slot)->feedback_hover_x_ = static_cast<uint32_t>(-1);
             (*map_slot)->on_mouse_move(x, y);
             return 1;
         }
@@ -5385,7 +5385,7 @@ int Console::on_key_click(int a1, int a2) {
         Vehs[selected_vehicle_].order = 0;
     }
 
-    if (field_23D10_ == 8 && field_1DD80_ != 0 && selected_vehicle_ >= 0 &&
+    if (cursor_mode_ == 8 && goto_targeting_ != 0 && selected_vehicle_ >= 0 &&
         ConsoleGlobal.cursor_active_ != 0 && (normalized == ' ' || normalized == 'g')) {
         if (Vehs[selected_vehicle_].waypoint_count < 3) {
             ++Vehs[selected_vehicle_].waypoint_count;
@@ -5393,7 +5393,7 @@ int Console::on_key_click(int a1, int a2) {
             Vehs[selected_vehicle_].waypoint_count = 0;
         }
         MapWinTable[0]->get_mouse_pos(&x, &y);
-        MapWinTable[0]->field_1DE0C_ = static_cast<uint32_t>(-1);
+        MapWinTable[0]->feedback_hover_x_ = static_cast<uint32_t>(-1);
         MapWinTable[0]->on_mouse_move(x, y);
         return 1;
     }
@@ -5402,7 +5402,7 @@ int Console::on_key_click(int a1, int a2) {
     for (pan_slot = 0; pan_slot < MapWinTableSlots; ++pan_slot) {
         MapWin *const window = MapWinTable[pan_slot];
         if (window != 0 && (pan_slot == 0 || window->view_active_ != 0)) {
-            if ((window->field_1DD70_ & 0x00400000) != 0 &&
+            if ((window->view_flags_ & 0x00400000) != 0 &&
                 (normalized == 'g' || normalized == 'p')) {
                 a2 = 0;
                 a1 = 0;
@@ -5410,7 +5410,7 @@ int Console::on_key_click(int a1, int a2) {
             }
         }
     }
-    if (field_23D10_ != 0 && (normalized == 'g' || normalized == 'p')) {
+    if (cursor_mode_ != 0 && (normalized == 'g' || normalized == 'p')) {
         a2 = 0;
         a1 = 0;
         normalized = 0;
@@ -6173,24 +6173,24 @@ int Console::on_key_click(int a1, int a2) {
         case '0': editor_fast(); break;
         case '$':
             if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
-                MapWinTable[0]->field_1DD70_ ^= 4;
+                MapWinTable[0]->view_flags_ ^= 4;
             }
             ::draw_map(1);
             break;
         case '%':
             if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
-                MapWinTable[0]->field_1DD70_ ^= 0x2000;
+                MapWinTable[0]->view_flags_ ^= 0x2000;
             }
             ::draw_map(1);
             break;
         case '*':
             if ((GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE) != 0) {
-                MapWinTable[0]->field_1DD70_ ^= 0x10000;
+                MapWinTable[0]->view_flags_ ^= 0x10000;
             }
             ::draw_map(1);
             break;
         }
-        WorldClimateWorldWin.field_239BC_ |= 4;
+        WorldClimateWorldWin.redraw_flags_ |= 4;
         WorldClimateWorldWin.GraphicWin::redraw();
     } else if (edit_lock() == 0) {
         if (normalized == '*') {
@@ -6443,7 +6443,7 @@ map_keys:
         case 0x10068: {
             MapWin *const map_window = MapWinTable[0];
             y = map_window->center_y_ -
-                ::range((map_window->field_1DDD0_ + 2) / 3, 0, map_window->field_1DDA8_);
+                ::range((map_window->rows_above_ + 2) / 3, 0, map_window->view_origin_y_);
             if (y != map_window->center_y_) {
                 map_window->set_center(map_window->center_x_, y, 1);
             }
@@ -6454,9 +6454,9 @@ map_keys:
         case 0x10062: {
             MapWin *const map_window = MapWinTable[0];
             y = map_window->center_y_ +
-                ::range((map_window->field_1DDD0_ + 2) / 3, 0,
-                        MapLatitudeBounds - 2 * map_window->field_1DDD8_ -
-                            map_window->field_1DDA8_ + 1);
+                ::range((map_window->rows_above_ + 2) / 3, 0,
+                        MapLatitudeBounds - 2 * map_window->rows_below_ -
+                            map_window->view_origin_y_ + 1);
             if (y != map_window->center_y_) {
                 map_window->set_center(map_window->center_x_, y, 1);
             }
@@ -6466,7 +6466,7 @@ map_keys:
         case 0x10025:
         case 0x10064: {
             MapWin *const map_window = MapWinTable[0];
-            x = ::wrap_map_x(map_window->center_x_ - (map_window->field_1DDCC_ + 2) / 3);
+            x = ::wrap_map_x(map_window->center_x_ - (map_window->odd_row_columns_ + 2) / 3);
             if (x != map_window->center_x_) {
                 map_window->set_center(x, map_window->center_y_, 1);
             }
@@ -6476,7 +6476,7 @@ map_keys:
         case 0x10027:
         case 0x10066: {
             MapWin *const map_window = MapWinTable[0];
-            x = ::wrap_map_x((map_window->field_1DDCC_ + 2) / 3 + map_window->center_x_);
+            x = ::wrap_map_x((map_window->odd_row_columns_ + 2) / 3 + map_window->center_x_);
             if (x != map_window->center_x_) {
                 map_window->set_center(x, map_window->center_y_, 1);
             }
@@ -6591,7 +6591,7 @@ void Console::load_proc(int save_slot, int faction_id) {
         GameDataStateStorage.fields_.game_state_ |= 0xE0;
         do_all_draws();
         ::draw_map(1);
-        WorldClimateWorldWin.field_239BC_ |= 4;
+        WorldClimateWorldWin.redraw_flags_ |= 4;
         WorldClimateWorldWin.GraphicWin::redraw();
     }
     alpha_menu_.check(selected_vehicle_);
@@ -6952,10 +6952,10 @@ void Console::menu_update() {
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0051d760.cpp"], "reason": "Complete genuine Console initialization/shared geometry from original receiver/member/global dataflow; native seed establishes catalogue identity and span. Source uses actual GraphicWin virtual base, AlphaMenu, shared RECT and typed fallback Win pointer. Original seed/claims retained; binding grants no matching or acceptance."}
 // symbol    ?set_screen_geometry@Console@@QAEXXZ
 void Console::set_screen_geometry() {
-    field_23BCC_ = WinScreenWidth;
-    IfaceScreenWidth = field_23BCC_;
+    iface_width_ = WinScreenWidth;
+    IfaceScreenWidth = iface_width_;
     const int height = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
-    field_23BD0_ = height;
+    iface_height_ = height;
     IfaceScreenHeight = height;
     ConsoleMenuBounds.left = 0;
     ConsoleMenuBounds.top = 0;
@@ -7015,7 +7015,7 @@ void Console::close() {
     survey_mode_ = 0;
     blink2_counter_ = 0;
     field_23BFC_ = 0;
-    field_23BF8_ = 0;
+    cursor_blink_phase_ = 0;
     cursor_history_index_ = 0;
     // 0x0051D821..0x0051D83C reloads this same index on every iteration.
     // Slots 1..31 and the history head survive close().
@@ -7027,12 +7027,12 @@ void Console::close() {
         int32_t idx2 = cursor_history_index_;
         cursor_history_y_[idx2] = 0;
     } while (count != 0);
-    field_23D10_ = 0;
-    field_23D18_ = 0;
-    field_23D88_ = 0;
-    field_23D80_ = 0;
-    field_23D8C_ = 0;
-    field_23D84_ = 0;
+    cursor_mode_ = 0;
+    ready_from_start_ = 0;
+    splitter_y1_ = 0;
+    splitter_x1_ = 0;
+    splitter_y2_ = 0;
+    splitter_x2_ = 0;
     buffer_.close();
     time_.close();
     static_cast<GraphicWin &>(alpha_menu_).close();
@@ -7051,10 +7051,10 @@ void Console::init(int) {
     field_23BEC_ = 0;
 
     if ((~StatusFlags & 1u) != 0) {
-        field_23BCC_ = WinScreenWidth;
-        IfaceScreenWidth = field_23BCC_;
-        field_23BD0_ = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
-        IfaceScreenHeight = field_23BD0_;
+        iface_width_ = WinScreenWidth;
+        IfaceScreenWidth = iface_width_;
+        iface_height_ = WinScreenHeight - MainInterfaceGlobal.field_D7C_;
+        IfaceScreenHeight = iface_height_;
 
         ConsoleMenuBounds.left = 0;
         ConsoleMenuBounds.top = 0;

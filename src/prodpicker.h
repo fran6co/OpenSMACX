@@ -42,13 +42,8 @@ struct Base;
 class ProdPicker : public GraphicWin {
  public:
   ProdPicker();
-  // WORKAROUND(decl): no caller left (queue_click reads field_B68_); kept
-  // because removing the declaration shifts the front-end symbol counter
-  // of every includer (canaries action_airdrop, action_give, base_kill,
-  // load_interface, ...).
-  int queue_change_blocked() const { return static_cast<int>(field_B68_); }
   // Production dispatch reads this action after the modal picker returns.
-  int selected_action() const { return field_A778_; }
+  int selected_action() const { return selected_action_; }
   // The destructor closes picker behavior before its typed members tear down.
   ~ProdPicker();
   int UNK1(int pos);
@@ -114,12 +109,22 @@ class ProdPicker : public GraphicWin {
   float field_A744_;  // third camera angle
   // The rotation helper writes a full nine-float matrix at +0xA748; its last
   // row is subsequently used as the camera direction at +0xA760..+0xA768.
-  VOX_Matrix field_A748_;  // 0xA748
-  uint32_t field_A76C_;  // 0xA76C
+  // Provisional name: exec 0x00494700 fills it with caviar_apply_rotation and
+  // negates its last row as the camera direction
+  VOX_Matrix picker_rotation_;  // 0xA748
+  // Provisional name: calculate 0x00492FA0 passes it as the faction to
+  // proto_sort, has_tech and veh_avail
+  uint32_t picker_faction_;  // 0xA76C
   Base *field_A770_;  // 0xA770, the Base passed to exec
-  int32_t field_A774_;   // selected production row; -1 means no selection, 0xA774
-  int32_t field_A778_;   // selected production action, 0xA778
-  int32_t field_A77C_;   // first visible row, 0xA77C
+  // Provisional name: on_left_click 0x004941C0 stores the clicked cell's item;
+  // draws box it (-1 = none)
+  int32_t selected_item_;   // selected production row; -1 means no selection, 0xA774
+  // Provisional name: on_button_clicked 0x004945D0 stores the chosen action
+  // code (1, 2, 3, 4, 7 ...)
+  int32_t selected_action_;   // selected production action, 0xA778
+  // Provisional name: first item drawn; on_left_click adds the cell index to
+  // it
+  int32_t first_visible_;   // first visible row, 0xA77C
   // THE THREE ITEM LISTS, carved 2026-09-01 from what was the thirty-six
   // dwords field_A780_..field_A80C_: three consecutive StringLists (3 * 0x30),
   // proven by prod_picker_unknown_a7_block's own store sequence - vbptr
@@ -135,12 +140,15 @@ class ProdPicker : public GraphicWin {
   StringList prod_c_;  // 0xA7E0
   int32_t column_count_;  // 0xA810, production columns per row
   int32_t field_A814_;  // 0xA814
-  int32_t field_A818_;   // available production-entry count, 0xA818
+  // Provisional name: available production entries; draw and key paths clamp
+  // the selection below it
+  int32_t production_count_;   // available production-entry count, 0xA818
   int32_t cell_width_;  // 0xA81C, horizontal cell stride
   int32_t row_height_;  // 0xA820, vertical cell pitch
   uint32_t field_A824_;  // 0xA824
   uint32_t field_A828_;  // 0xA828
-  int32_t field_A82C_;   // visible-entry capacity, 0xA82C
+  // Provisional name: entries shown at once; draw loops first_visible_ .. + it
+  int32_t visible_capacity_;   // visible-entry capacity, 0xA82C
   uint32_t field_A830_;  // 0xA830
   uint32_t field_A834_;  // 0xA834
   uint32_t field_A838_;  // 0xA838

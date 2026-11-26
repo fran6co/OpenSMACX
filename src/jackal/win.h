@@ -71,7 +71,7 @@ typedef void (__cdecl *WinMouseMoveHookFn)(int x, int y);
 // (RadioButton 0x0060E20C-0x0060E210, CheckBox 0x0060FAA6-0x0060FAA9).
 // The installed BasePop callback returns with plain ret at 0x00604580.
 typedef void (__cdecl *WinNotificationCallback)(int selected_id);
-// resize_event's installable width/height callback, stored in Win::field_400_.
+// resize_event's installable width/height callback, stored in Win::resize_hook_.
 typedef void (__cdecl *WinResizeCallback)(int width, int height);
 typedef int (__cdecl *WinKeyHookFn)(int key);
 // Conservative callback views for the remaining Win event words. The image
@@ -238,7 +238,7 @@ class Win : public AutoSound {
   void send_to_window(int value, int which);
 
   // 0x005EE460, homed into window.cpp 2026-09-06. Publishes `this` as
-  // WinCallbackWindow, runs the field_404_ hook, raises slot 14, then offers
+  // WinCallbackWindow, runs the close_hook_ hook, raises slot 14, then offers
   // the contextual Sound receiver at val_6_ its status/play pair.
   void publish_callback_window();
 
@@ -249,19 +249,19 @@ class Win : public AutoSound {
   void dispatch_17(int a, int b, int alternate);
 
   // 0x005EE570 / 0x005EE610, homed into window.cpp 2026-09-06. The same
-  // dispatcher shape around slot 28 (field_40C_ hook, Sound receivers
-  // val_17_ / val_26_) and slot 29 (field_410_ hook, val_18_ / val_27_).
+  // dispatcher shape around slot 28 (left_double_click_hook_ hook, Sound receivers
+  // val_17_ / val_26_) and slot 29 (right_double_click_hook_ hook, val_18_ / val_27_).
   void dispatch_28(int a, int b, int alternate);
   void dispatch_29(int a, int b, int alternate);
 
   // 0x005EE6B0, homed into window.cpp 2026-09-06. The same shape around slot 19
-  // (field_414_ hook, Sound receivers AutoSound+0x20 / val_20_). The first
+  // (left_click_hook_ hook, Sound receivers AutoSound+0x20 / val_20_). The first
   // val_8_ is the typed Sound interface view of the first word.
   void dispatch_19(int a, int b, int alternate);
 
   // 0x005EE810 / 0x005EE8B0, homed into window.cpp 2026-09-06. The same shape
-  // around slot 21 (field_41C_ hook, Sound val_10_ / val_22_)
-  // and slot 22 (field_420_ hook, Sound val_11_ / val_23_).
+  // around slot 21 (left_up_hook_ hook, Sound val_10_ / val_22_)
+  // and slot 22 (right_click_hook_ hook, Sound val_11_ / val_23_).
   void dispatch_21(int a, int b, int alternate);
   void dispatch_22(int a, int b, int alternate);
   // Seed identities 0x5EE950/0x5EE9F0; these source labels are provisional.
@@ -467,7 +467,9 @@ class Win : public AutoSound {
   PointerList<Win *> list_;
   // 0xE0. Zeroed by the constructor; caption lifecycle is owned by Win.
   // Owned duplicate of the window caption; read by both non-client painters.
-  char *field_E0_;
+  // Provisional name: caption text: GraphicWin::on_redraw_nc 0x005D63F0 hands
+  // it to on_caption_draw when iFlags_ 0x10 (captioned)
+  char *caption_;
   // redo_caption_buttons (5F2760) uses ImageButton's borrowed Sprite at
   // +AB8 and its inherited Buffer DIB width at +444+7C+4. ImageButton
   // init/paint (625380/6253D0) establish that Sprite relationship; ctor
@@ -481,37 +483,71 @@ class Win : public AutoSound {
   // RECOVERY_MEMBER: v3 Win close_button_ ImageButton* 0xEC 0x005F2760
   ImageButton *close_button_;
   Menu *menu_;
-  uint32_t field_F4_;
+  // Provisional name: Win::on_paint 0x005F54E0 makes its solid brush from
+  // PaletteActive->entries_[it]
+  uint32_t fill_color_index_;
   // THE WINDOW'S FONT, seeded from WinDynamicDefaults.default_font_ by the
   // constructor and reset by close; `redraw_nc_buffer` hands it straight to
   // Buffer::set_font - the cast that used to dress this up as uint32_t is
   // gone with the type.
-  Font *field_F8_;
-  uint32_t field_FC_;
-  uint32_t field_100_;
-  uint32_t field_104_;
-  uint32_t field_108_;
-  uint32_t field_10C_;
-  uint32_t field_110_;
+  // Provisional name: the window's font: constructor seeds it from
+  // WinDynamicDefaults.default_font_, redraw_nc_buffer passes it to
+  // Buffer::set_font
+  Font *window_font_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 tiles the frame buffers
+  // with it (as a Buffer) when non-null, else fills with frame_fill_color_
+  uint32_t frame_tile_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 fills the frame buffers
+  // with it when frame_tile_ is null; WinStaticDefaults[0]
+  uint32_t frame_fill_color_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
+  // it as Buffer::set_text_color's color1; WinDynamicDefaults rest_[0]
+  uint32_t caption_color1_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
+  // it as Buffer::set_text_color's color2; WinStaticDefaults[2]
+  uint32_t caption_color2_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
+  // it as Buffer::set_text_color's color3; WinStaticDefaults[3]
+  uint32_t caption_color3_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 and def_caption_draw pass
+  // it as Buffer::set_text_color's color4; WinStaticDefaults[4]
+  uint32_t caption_color4_;
   int caption_height_;
   int border_thickness_;
   int bottom_border_thickness_;
-  uint32_t field_120_;
-  uint32_t field_124_;
-  uint32_t field_128_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws the bevel boxes with
+  // (it, frame_dark_color_) and the swapped pair; WinStaticDefaults[7]
+  uint32_t frame_light_color_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 second bevel colour;
+  // WinDynamicDefaults rest_[1]
+  uint32_t frame_dark_color_;
+  // Provisional name: Win::on_redraw_nc 0x005F2CF0 draws this many bevel boxes
+  // and insets the caption rect by it; WinStaticDefaults[8]
+  uint32_t bevel_width_;
   // 0x12C. PROVEN a `Buffer *`: `on_paint` reads `dib_.bmiHeader.biWidth`
   // (+0x80) and `.biHeight` (+0x84) through it and calls `copy_to_window`
   // (0x005D9BE0) on it with `this` as the target window.
   Buffer *buffer5_;
   // 0x130. Non-zero selects `on_paint`'s edge-fill path over the tiling loop.
-  uint32_t field_130_;
-  int field_134_;
-  int field_138_;
+  // Provisional name: Win::on_paint 0x005F54E0 tiles buffer5_ over the area
+  // when zero, else centres it (constructor sets 1)
+  uint32_t center_background_;
+  // Provisional name: GraphicWin::compute_min_size 0x005D7030: widest pair of
+  // frame corner sprites
+  int min_frame_width_;
+  // Provisional name: GraphicWin::compute_min_size 0x005D7030: tallest pair of
+  // frame corner sprites
+  int min_frame_height_;
   RECT outer_rect_;
   RECT client_rect_;
   RECT cached_outer_rect_;
-  uint32_t field_16C_;
-  int32_t field_170_;
+  // Provisional name: Win::init 0x005EBD80 stores the caption height (iFlags_
+  // 0x10) or border thickness; popups store 0x1A
+  uint32_t top_inset_;
+  // Provisional name: Win::init 0x005EBD80: border thickness when iFlags_
+  // 0x400, else 0; on_nc_hittest 0x005F5AD0 treats points within it of a
+  // corner as the corner
+  int32_t corner_inset_;
   uint32_t field_174_;
   uint32_t field_178_;
   uint32_t field_17C_;
@@ -523,12 +559,18 @@ class Win : public AutoSound {
   // fallen behind. Was `field_184_`.
   uint32_t palette_seed_cache_;
   Sprite *cursor_sprite_;
-  uint32_t field_18C_;
-  uint32_t field_190_;
+  // Provisional name: Win::set_cursor stores hot_x with cursor_sprite_;
+  // update_cursor 0x005F1820 reads it as WinDragOffsetX
+  uint32_t cursor_hot_x_;
+  // Provisional name: Win::set_cursor stores hot_y with cursor_sprite_;
+  // update_cursor 0x005F1820 reads it as WinDragOffsetY
+  uint32_t cursor_hot_y_;
   HCURSOR *cursor_handle_;
   int cursor_name_;
   uint32_t field_19C_;
-  uint32_t field_1A0_;
+  // Provisional name: bit 0 is the paint re-entrancy latch (GraphicWin::update
+  // 0x005D5630), bit 1 marks a pending redraw
+  uint32_t paint_state_;
   // The child list. PROVEN from the bytes: Win::add_child 0x005F5200 does
   // `mov [ecx + eax*4 + 0x1a4], esi` with eax = child_count_, so the base
   // is 0x1A4 and the stride is 4; recurse_zorder 0x005F4EC0 and
@@ -549,33 +591,41 @@ class Win : public AutoSound {
   // so its installer is still an original dependency. Typed here rather
   // than cast at the one use, same rule as key_hook_. The named typedef
   // makes the callback interface explicit, like mouse_move_hook_ above.
-  // RECOVERY_MEMBER: v1 Win field_400_ 0x400 0x005EE330
-  WinResizeCallback field_400_;
+  // RECOVERY_MEMBER: v1 Win resize_hook_ 0x400 0x005EE330
+  // Provisional name: resize_event 0x005EE330 calls it with the new width and
+  // height
+  WinResizeCallback resize_hook_;
   // Pinned call sites at +0x404 and +0x40c..+0x428 establish these
   // callable views; coordinate callers clean eight bytes and ignore EAX.
   // The zero-argument +0x404 caller also ignores EAX, so its exact original
   // declaration is not observable. No nonzero installer is recovered here.
-  WinNullaryEventCallback field_404_;
+  WinNullaryEventCallback close_hook_;  // provisional: 0x005EE460 calls it before on_sys_close
   // 0x408. A CALLBACK, not storage: `on_mouse_move` calls it with the
   // position when the move is not from a parent. Was `uint32_t field_408_`.
   WinMouseMoveHookFn mouse_move_hook_;
-  WinMouseEventCallback field_40C_;
-  WinMouseEventCallback field_410_;
-  WinMouseEventCallback field_414_;
-  WinMouseEventCallback field_418_;
-  WinMouseEventCallback field_41C_;
-  WinMouseEventCallback field_420_;
-  WinMouseEventCallback field_424_;
-  WinMouseEventCallback field_428_;
-  WinKeyClickCallback field_42C_;
+  // Provisional name: 0x005EE570 calls it before on_left_double_click
+  WinMouseEventCallback left_double_click_hook_;
+  // Provisional name: 0x005EE610 calls it before on_right_double_click
+  WinMouseEventCallback right_double_click_hook_;
+  WinMouseEventCallback left_click_hook_;  // provisional: 0x005EE6B0 calls it before on_left_click
+  WinMouseEventCallback left_down_hook_;  // provisional: left_down_event 0x005EE750 calls it
+  WinMouseEventCallback left_up_hook_;  // provisional: 0x005EE810 calls it before on_left_up
+  // Provisional name: 0x005EE8B0 calls it before on_right_click
+  WinMouseEventCallback right_click_hook_;
+  WinMouseEventCallback right_down_hook_;  // provisional: 0x005EE950 calls it before on_right_down
+  WinMouseEventCallback right_up_hook_;  // provisional: 0x005EE9F0 calls it before on_right_up
+  // Provisional name: key_click_event 0x005EEA90 calls it with (key, flags)
+  WinKeyClickCallback key_click_hook_;
   // 0x430. A CALLBACK, not storage: `key_down_event` calls it with the
   // virtual key and keeps its return. Was `uint32_t field_430_`.
   WinKeyHookFn key_hook_;
   // +0x434 returns an int from key-up aggregation; on_key ignores that same
   // result. Constructor and close clear the slot; its installer is unknown.
-  WinKeyHookFn field_434_;
-  // RECOVERY_MEMBER: v1 Win field_438_ 0x438 0x005F2830
-  WinDisplayActionHookFn field_438_;
+  WinKeyHookFn key_up_hook_;  // provisional: key_up_event 0x005EEDC0 and on_key 0x005F5D10 call it
+  // RECOVERY_MEMBER: v1 Win close_box_hook_ 0x438 0x005F2830
+  // Provisional name: display_action 0x005F2830 case 2 calls it after
+  // on_closebox
+  WinDisplayActionHookFn close_box_hook_;
   // Borrowed nonclient scrollbars; resize_event reloads them after callbacks.
   // RECOVERY_MEMBER: v3 Win scroll_vert_ Scroll* 0x43C 0x005EE330
   Scroll *scroll_vert_;
@@ -1172,16 +1222,6 @@ extern int WinViewOriginY;          // 0x009B7A74
 // the int spelling forced every reader to load a dword and mask
 // (setup_buff_sprite measured 60/64 that way, 64/64 as a byte).
 extern const unsigned char WinFillColour;  // 0x00696D14
-// The four child/parent overflow messages MessageBoxA shows, read out of
-// the image with tools/image_data.py rather than left as bare addresses.
-extern const char WinMsgTooManyChildren[];      // 0x00696D80
-extern const char WinMsgIncreaseMaxChildren[];  // 0x00696D60
-extern const char WinMsgTooManyParents[];       // 0x00696DB4
-extern const char WinMsgIncreaseMaxParents[];   // 0x00696D94
-// The debug cheat code on_char matches the typed-key ring against. The
-// image's pointer is 0x00696DFD, the code's LAST character, because the
-// comparison walks BACKWARD from the cursor.
-extern const char WinMdebugCode[];              // 0x00696DF8
 extern int WinTrackingMode;  // 0x009B7AA8, the hit-test code that started it
 extern int WinTrackingX;     // 0x009B7AB0
 extern int WinTrackingY;     // 0x009B7AB4
@@ -1225,7 +1265,7 @@ extern char *WinKeyRingCursor;   // 0x00696D5C, initialised to the ring
 extern uint32_t WinStaticDefaults[10];   // 0x00696D34
 // THE DYNAMIC WINDOW DEFAULTS, 0x009B7AF0 - four dwords, of which slot 1 is
 // named: it is THE DEFAULT WINDOW FONT (a Font* - the Win constructor seeds
-// every new window's field_F8_ from it, Win::close resets the same way, and
+// every new window's window_font_ from it, Win::close resets the same way, and
 // config_popups re-points it at the popup 12px font via find_font). It used
 // to be a raw dword slot wearing the address name jackal_unk_9b7af4, which
 // was a second C++ object over these same bytes - the font never flowed in

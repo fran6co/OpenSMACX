@@ -30,12 +30,6 @@ struct IDirectPlay2;
 #include "voice.h"
 
 struct NetThreadInfo;
-// WORKAROUND(decl): the pre-rename free declaration, never defined or called
-// (the function is the static Net::internal_receive). Dropping it shifts
-// the front-end symbol counter of every unit including this header
-// (load_interface, action_give, corner_the_market, base_kill lost); remove
-// it in the header cleanup pass.
-int __cdecl internal_receive(NetThreadInfo *thread_info);
 
 // Free polling entry points consumed by the Win message pump.
 void __cdecl do_net();

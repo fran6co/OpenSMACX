@@ -986,7 +986,7 @@ void DiploPop::init() {
     GraphicWin::init(0, 0, 0x2BC,
                      (WinScreenWidth == 0x320)
                          ? (0x258 - MainInterfaceGlobal.field_D7C_) : 0x1C2, 0x05000000, static_cast<Win *>(&ConsoleGlobal));
-    field_16C_ = 0x1A;
+    top_inset_ = 0x1A;
     move((WinScreenWidth - pixel_width() + 0x20) / 2,
          WinScreenHeight - pixel_height() - MainInterfaceGlobal.field_D7C_);
     Buffer::sync_to_palette(PaletteCurrent);

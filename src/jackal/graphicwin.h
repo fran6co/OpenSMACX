@@ -246,11 +246,14 @@ class GraphicWin : public Win, public Buffer {
   // 0x005D628D before calling Buffer::resize at 0x005D6299.
   // RECOVERY_MEMBER: v3 GraphicWin owned_buffer_ Buffer* 0xA08 0x005D4EF0
   Buffer *owned_buffer_;
-  GraphicWinCaptionDraw field_A0C_;
+  // Provisional name: GraphicWin::on_redraw_nc 0x005D63F0 calls it with (this,
+  // caption_, buffer1_) before on_caption_draw; init seeds it from GraphicWinFieldA0CDefault
+  GraphicWinCaptionDraw caption_draw_hook_;
   // 0xA10. THE PAINT HOOK `redraw` calls before painting, not storage: null
   // by default, installed from outside, entered with no arguments. Was
-  // `uint32_t field_A10_` - same four bytes, and the caller stops casting.
-  func_graphic_win_paint_hook *field_A10_;
+  // `uint32_t paint_hook_` - same four bytes, and the caller stops casting.
+  // Provisional name: GraphicWin::update 0x005D5630 calls it before on_redraw
+  func_graphic_win_paint_hook *paint_hook_;
 };
 
 // Buffer::fill is not recovered yet, so it is reached through a seam on the
@@ -260,7 +263,7 @@ class GraphicWin : public Win, public Buffer {
 static_assert(sizeof(GraphicWin) == 0xA14,
               "GraphicWin layout must match the legacy ABI");
 
-// Process default copied into field_A0C_ by close().
+// Process default copied into caption_draw_hook_ by close().
 extern GraphicWinCaptionDraw GraphicWinFieldA0CDefault;
 
 

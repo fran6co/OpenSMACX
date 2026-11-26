@@ -50,10 +50,10 @@ void __cdecl help_any();
 // (viewport_outline_enabled_) is that last dword; sizeof(WorldWin) is 0x239D4,
 // and 0x90D934-0x90D938 before MapInputEnabled is unreferenced.
 // RECOVERY_OBJECT: v2 0x008E9F60 0x0090D934 ?WorldClimateWorldWin@@3VWorldWin@@A 0x004C4BF0
-// The former UnkBitfield1 (0x0090D91C) is this object's field_239BC_ (+0x239BC):
+// The former UnkBitfield1 (0x0090D91C) is this object's redraw_flags_ (+0x239BC):
 // WorldWin's own methods read/write [this+0x239BC], and on_redraw consumes the
 // 1/2/4/8 bits other units set at the absolute address.
-// RECOVERY_OBJECT: v3 0x0090D91C 0x0090D920 ?UnkBitfield1@@3IA 0x0048FEEC member ?WorldClimateWorldWin@@3VWorldWin@@A field_239BC_
+// RECOVERY_OBJECT: v3 0x0090D91C 0x0090D920 ?UnkBitfield1@@3IA 0x0048FEEC member ?WorldClimateWorldWin@@3VWorldWin@@A redraw_flags_
 // RECOVERY_OBJECT: v3 0x008EA0B0 ?MapPanelGeometryWord008EA0B0@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.top
 // RECOVERY_OBJECT: v3 0x008EA0B8 ?MapPanelGeometryWord008EA0B8@@3HA member ?WorldClimateWorldWin@@3VWorldWin@@A client_rect_.bottom
 WorldWin WorldClimateWorldWin;
@@ -78,7 +78,7 @@ void WorldWin::init(int reset_map) {
         UNK1();
     }
     MapInputEnabled = 1;
-    field_239BC_ = 0;
+    redraw_flags_ = 0;
     field_239C0_ = 0;
     detail_map_selected_ = 0;
     viewport_outline_enabled_ = 0;
@@ -87,7 +87,7 @@ void WorldWin::init(int reset_map) {
         mapWin_.clear(1);
     }
     mapWin_.init(1, 0);
-    field_239BC_ = 8;
+    redraw_flags_ = 8;
     GraphicWin::init(&WorldMapBounds, 0, 0x20, &MainInterfaceGlobal, 0, 0);
     show(0);
 }
@@ -384,18 +384,18 @@ void WorldWin::follow_center(int xCoord, int yCoord) {
 // mismatch was spill/register scheduling. This typed owner body is a fresh
 // structural expression, not a claim that the old attempt's bytes match.
 int WorldWin::pixel_to_tile(int pixel_x, int pixel_y, int *tile_x, int *tile_y) {
-    const int origin_x = field_239C4_;
+    const int origin_x = map_origin_x_;
     int width;
     int negative_height;
 
-    if (origin_x == 0 && field_239C8_ == 0) {
+    if (origin_x == 0 && map_origin_y_ == 0) {
         width = Buffer::dib_.bmiHeader.biWidth;
         negative_height = -Buffer::dib_.bmiHeader.biHeight;
     } else {
         if (pixel_x < origin_x) {
             return 1;
         }
-        const int origin_y = field_239C8_;
+        const int origin_y = map_origin_y_;
         if (pixel_y < origin_y) {
             return 1;
         }
@@ -440,7 +440,7 @@ int WorldWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) 
         return 1;
     }
 
-    if (field_239C4_ == 0 && field_239C8_ == 0) {
+    if (map_origin_x_ == 0 && map_origin_y_ == 0) {
         *pixel_x = (Buffer::dib_.bmiHeader.biWidth * tile_x) / MapLongitudeBounds;
         *pixel_y = -((Buffer::dib_.bmiHeader.biHeight * row) /
                      MapLatitudeBounds);
@@ -448,8 +448,8 @@ int WorldWin::tile_to_pixel(int tile_x, int tile_y, int *pixel_x, int *pixel_y) 
     }
 
     *pixel_x = (mapWin_.GraphicWin::dib_.bmiHeader.biWidth * tile_x) /
-                   MapLongitudeBounds + field_239C4_;
-    *pixel_y = field_239C8_ -
+                   MapLongitudeBounds + map_origin_x_;
+    *pixel_y = map_origin_y_ -
                (mapWin_.GraphicWin::dib_.bmiHeader.biHeight * row) /
                    MapLatitudeBounds;
     return 0;
@@ -463,15 +463,15 @@ void WorldWin::draw_viewport_outline() {
     }
 
     RECT rect;
-    if (tile_to_pixel(MapWinTable[1]->field_1DDA4_, MapWinTable[1]->field_1DDA8_,
+    if (tile_to_pixel(MapWinTable[1]->view_origin_x_, MapWinTable[1]->view_origin_y_,
                       reinterpret_cast<int *>(&rect.left),
                       reinterpret_cast<int *>(&rect.top)) != 0) {
         return;
     }
-    if (tile_to_pixel(MapWinTable[1]->field_1DDD4_ + MapWinTable[1]->field_1DDCC_ +
-                          MapWinTable[1]->field_1DDA4_,
-                      MapWinTable[1]->field_1DDD8_ + MapWinTable[1]->field_1DDD0_ +
-                          MapWinTable[1]->field_1DDA8_,
+    if (tile_to_pixel(MapWinTable[1]->even_row_columns_ + MapWinTable[1]->odd_row_columns_ +
+                          MapWinTable[1]->view_origin_x_,
+                      MapWinTable[1]->rows_below_ + MapWinTable[1]->rows_above_ +
+                          MapWinTable[1]->view_origin_y_,
                       reinterpret_cast<int *>(&rect.right),
                       reinterpret_cast<int *>(&rect.bottom)) != 0) {
         return;
@@ -482,19 +482,19 @@ void WorldWin::draw_viewport_outline() {
     const int line_top = rect.top;
     const int line_bottom = rect.bottom - 1;
     if (rect.left > rect.right) {
-        Buffer::hline(field_239C4_, line_right, line_top, 0xFB);
-        Buffer::hline(field_239C4_, line_right - 1, line_bottom, 0xFB);
+        Buffer::hline(map_origin_x_, line_right, line_top, 0xFB);
+        Buffer::hline(map_origin_x_, line_right - 1, line_bottom, 0xFB);
         Buffer::vline(line_right, line_top + 1, line_bottom, 0xFB);
 
-        const int right_edge = field_239C4_ != 0
+        const int right_edge = map_origin_x_ != 0
                                    ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
-                                         field_239C4_ - 1
+                                         map_origin_x_ - 1
                                    : Buffer::dib_.bmiHeader.biWidth - 1;
         Buffer::hline(line_left + 1, right_edge, line_top, 0xFB);
 
-        const int bottom_edge = field_239C4_ != 0
+        const int bottom_edge = map_origin_x_ != 0
                                     ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
-                                          field_239C4_ - 1
+                                          map_origin_x_ - 1
                                     : Buffer::dib_.bmiHeader.biWidth - 1;
         Buffer::hline(line_left, bottom_edge, line_bottom, 0xFB);
         Buffer::vline(line_left, line_top, line_bottom - 1, 0xFB);
@@ -507,18 +507,18 @@ void WorldWin::draw_viewport_outline() {
 // ORIGINAL: 0x004C4630 ?draw_box@WorldWin@@QAEXXZ 0x004C4630-0x004C47E7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004c4630.cpp; original 0x0093347C is ConsoleGlobal / MapWinTable[0] plus member offset 0x1DDCC."], "reason": "Home the selection outline over the primary MapWin member state and Buffer drawing."}
 void WorldWin::draw_box() {
-    if (ConsoleGlobal.field_1DDCC_ == 0 ||
-        ConsoleGlobal.field_1DDAC_ != 0 ||
-        ConsoleGlobal.field_1DDB0_ != 0) {
+    if (ConsoleGlobal.odd_row_columns_ == 0 ||
+        ConsoleGlobal.margin_x_ != 0 ||
+        ConsoleGlobal.margin_y_ != 0) {
         return;
     }
     RECT rect;
-    if (tile_to_pixel(ConsoleGlobal.field_1DDA4_, ConsoleGlobal.field_1DDA8_,
+    if (tile_to_pixel(ConsoleGlobal.view_origin_x_, ConsoleGlobal.view_origin_y_,
                       reinterpret_cast<int *>(&rect.left), reinterpret_cast<int *>(&rect.top)) != 0 ||
-        tile_to_pixel(ConsoleGlobal.field_1DDD4_ + ConsoleGlobal.field_1DDA4_ +
-                          ConsoleGlobal.field_1DDCC_,
-                      ConsoleGlobal.field_1DDA8_ + ConsoleGlobal.field_1DDD0_ +
-                          ConsoleGlobal.field_1DDD8_,
+        tile_to_pixel(ConsoleGlobal.even_row_columns_ + ConsoleGlobal.view_origin_x_ +
+                          ConsoleGlobal.odd_row_columns_,
+                      ConsoleGlobal.view_origin_y_ + ConsoleGlobal.rows_above_ +
+                          ConsoleGlobal.rows_below_,
                       reinterpret_cast<int *>(&rect.right), reinterpret_cast<int *>(&rect.bottom)) != 0) {
         return;
     }
@@ -527,17 +527,17 @@ void WorldWin::draw_box() {
     const int line_top = rect.top;
     const int line_bottom = rect.bottom - 1;
     if (rect.left > rect.right) {
-        Buffer::hline(field_239C4_, line_right, line_top, 0xFF);
-        Buffer::hline(field_239C4_, line_right - 1, line_bottom, 0xFF);
+        Buffer::hline(map_origin_x_, line_right, line_top, 0xFF);
+        Buffer::hline(map_origin_x_, line_right - 1, line_bottom, 0xFF);
         Buffer::vline(line_right, line_top + 1, line_bottom, 0xFF);
-        const int edge = field_239C4_ != 0
+        const int edge = map_origin_x_ != 0
                              ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
-                                   field_239C4_ - 1
+                                   map_origin_x_ - 1
                              : Buffer::dib_.bmiHeader.biWidth - 1;
         Buffer::hline(line_left + 1, edge, line_top, 0xFF);
-        const int bottom_edge = field_239C4_ != 0
+        const int bottom_edge = map_origin_x_ != 0
                                     ? mapWin_.GraphicWin::dib_.bmiHeader.biWidth +
-                                          field_239C4_ - 1
+                                          map_origin_x_ - 1
                                     : Buffer::dib_.bmiHeader.biWidth - 1;
         Buffer::hline(line_left, bottom_edge, line_bottom, 0xFF);
         Buffer::vline(line_left, line_top, line_bottom - 1, 0xFF);
@@ -546,7 +546,7 @@ void WorldWin::draw_box() {
     Buffer::box(&rect, 0xFF, 0xFF);
 }
 
-// The redraw rebuilds the owned MapWin and buffers according to field_239BC_.
+// The redraw rebuilds the owned MapWin and buffers according to redraw_flags_.
 // All receiver offsets in the original are these declared subobjects.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004C3EC0 ?on_redraw@WorldWin@@QAEXXZ 0x004C3EC0-0x004C4227 BYTE_EXACT
@@ -555,64 +555,64 @@ void WorldWin::draw_box() {
 void WorldWin::on_redraw() {
     int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
-    if (field_239BC_ & 8) {
-        field_239BC_ |= 4;
-        field_A14_ = static_cast<int32_t>(
+    if (redraw_flags_ & 8) {
+        redraw_flags_ |= 4;
+        map_pixel_width_ = static_cast<int32_t>(
             static_cast<uint32_t>(MapLongitudeBounds / 2) *
             static_cast<uint32_t>(cell_size) * 2u);
-        field_A18_ = static_cast<int32_t>(
+        map_pixel_height_ = static_cast<int32_t>(
             static_cast<uint32_t>(MapLatitudeBounds / 2 - 2) *
             static_cast<uint32_t>(cell_size));
-        mapWin_.field_1DDAC_ = 0;
-        mapWin_.field_1DDB0_ = 0;
+        mapWin_.margin_x_ = 0;
+        mapWin_.margin_y_ = 0;
         mapWin_.center_x_ = MapLongitudeBounds / 2;
         mapWin_.center_y_ = MapLatitudeBounds / 2;
         mapWin_.zoom_offset_ = -14;
-        mapWin_.field_1DD70_ = 0x80000000;
-        mapWin_.resize(field_A14_, field_A18_, 1);
-        buffer2_.init(field_A14_, field_A18_, 0, 0);
+        mapWin_.view_flags_ = 0x80000000;
+        mapWin_.resize(map_pixel_width_, map_pixel_height_, 1);
+        buffer2_.init(map_pixel_width_, map_pixel_height_, 0, 0);
         buffer2_.sync_to_palette(PaletteActive);
-        buffer1_.init(field_A14_, field_A18_, 0, 0);
+        buffer1_.init(map_pixel_width_, map_pixel_height_, 0, 0);
         buffer1_.sync_to_palette(PaletteActive);
     }
-    if (field_239BC_ & 5) {
-        if (field_239BC_ & 4) {
+    if (redraw_flags_ & 5) {
+        if (redraw_flags_ & 4) {
             set_dirty();
             mapWin_.GraphicWin::fill(0);
         } else {
-            buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, field_A14_, field_A18_);
+            buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         }
-        mapWin_.field_1DD70_ = 0x80000000;
+        mapWin_.view_flags_ = 0x80000000;
         mapWin_.draw_map(0);
-        mapWin_.Buffer::copy(&buffer2_, 0, 0, 0, 0, field_A14_, field_A18_);
+        mapWin_.Buffer::copy(&buffer2_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
         clear_dirty();
     }
-    if (field_239BC_ & 6) {
-        buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, field_A14_, field_A18_);
-        mapWin_.field_1DD70_ = 0x80000080;
+    if (redraw_flags_ & 6) {
+        buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
+        mapWin_.view_flags_ = 0x80000080;
         mapWin_.gen_bases_only();
-        mapWin_.Buffer::copy(&buffer1_, 0, 0, 0, 0, field_A14_, field_A18_);
+        mapWin_.Buffer::copy(&buffer1_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
     }
-    if (Buffer::pixel_width() >= field_A14_ &&
-        Buffer::pixel_height() >= field_A18_) {
-        field_239C4_ = (Buffer::pixel_width() - field_A14_) / 2;
-        field_239C8_ = (Buffer::pixel_height() - field_A18_) / 2;
+    if (Buffer::pixel_width() >= map_pixel_width_ &&
+        Buffer::pixel_height() >= map_pixel_height_) {
+        map_origin_x_ = (Buffer::pixel_width() - map_pixel_width_) / 2;
+        map_origin_y_ = (Buffer::pixel_height() - map_pixel_height_) / 2;
         buffer1_.copy(static_cast<Buffer *>(this), 0, 0,
-                      field_239C4_, field_239C8_,
+                      map_origin_x_, map_origin_y_,
                       mapWin_.Buffer::pixel_width(),
                       mapWin_.Buffer::pixel_height());
     } else {
         SetStretchBltMode(Buffer::get_hdc(), 0);
         Buffer::release_hdc(1);
         buffer1_.copy(static_cast<Buffer *>(this), 0, 0,
-                      field_A14_, field_A18_, 0, 0,
+                      map_pixel_width_, map_pixel_height_, 0, 0,
                       Buffer::dib_.bmiHeader.biWidth,
                       -Buffer::dib_.bmiHeader.biHeight);
-        field_239C4_ = 0;
-        field_239C8_ = 0;
+        map_origin_x_ = 0;
+        map_origin_y_ = 0;
     }
     draw_box();
-    field_239BC_ = 0;
+    redraw_flags_ = 0;
 }
 
 // ORIGINAL: 0x004C4230 ?UNK2@WorldWin@@QAEXH@Z 0x004C4230-0x004C43F0 BYTE_EXACT
@@ -626,31 +626,31 @@ void WorldWin::refresh_world_map(int resize_buffers) {
     int scale = by_zoom(50, -14);
     const int cell_size = ((scale + 1) / 4) * 4;
 
-    field_A14_ = static_cast<int32_t>(
+    map_pixel_width_ = static_cast<int32_t>(
         static_cast<uint32_t>(MapLongitudeBounds / 2) *
         static_cast<uint32_t>(cell_size) * 2u);
-    field_A18_ = static_cast<int32_t>(
+    map_pixel_height_ = static_cast<int32_t>(
         static_cast<uint32_t>(MapLatitudeBounds / 2 - 2) *
         static_cast<uint32_t>(cell_size));
     mapWin_.center_x_ = MapLongitudeBounds / 2;
     mapWin_.center_y_ = MapLatitudeBounds / 2;
     mapWin_.zoom_offset_ = -14;
-    mapWin_.field_1DD70_ = 0x80000000;
+    mapWin_.view_flags_ = 0x80000000;
 
     if (resize_buffers != 0) {
         set_dirty();
-        mapWin_.resize(field_A14_, field_A18_, 1);
-        buffer2_.resize(field_A14_, field_A18_);
-        buffer1_.resize(field_A14_, field_A18_);
+        mapWin_.resize(map_pixel_width_, map_pixel_height_, 1);
+        buffer2_.resize(map_pixel_width_, map_pixel_height_);
+        buffer1_.resize(map_pixel_width_, map_pixel_height_);
         mapWin_.GraphicWin::fill(0);
     } else {
         buffer2_.copy(static_cast<Buffer *>(&mapWin_), 0, 0, 0, 0,
-                      field_A14_, field_A18_);
+                      map_pixel_width_, map_pixel_height_);
     }
 
-    mapWin_.field_1DD70_ = 0x80000000;
+    mapWin_.view_flags_ = 0x80000000;
     mapWin_.draw_map(0);
-    mapWin_.Buffer::copy(&buffer2_, 0, 0, 0, 0, field_A14_, field_A18_);
+    mapWin_.Buffer::copy(&buffer2_, 0, 0, 0, 0, map_pixel_width_, map_pixel_height_);
 
     clear_dirty();
     WorldWinRebuildBusy = 0;

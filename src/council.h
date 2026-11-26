@@ -57,8 +57,6 @@ int __cdecl can_call_council(int faction_id, int announce);
 void __cdecl call_council(int faction_id);
 BOOL __cdecl eligible(int faction_id);
 void __cdecl council_action(int proposal, int faction_id);
-extern int CouncilResolutionCount[MaxProposalNum];
-extern int CouncilLastResolutionTurn[MaxProposalNum];
 extern int CouncilPbemGate;
 extern int CouncilDialogActive;
 extern int CouncilNotifyFormSlots[8];

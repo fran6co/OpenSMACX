@@ -445,7 +445,7 @@ Status: Complete
 void Popup::on_adjust_button_width() {
     const int32_t scaled = field_30AC_ / 10000;
     if (scaled != 1000) {
-        field_30D0_ = 20;
+        button_height_ = 20;
     }
 }
 
@@ -676,7 +676,7 @@ void Popup::on_post_window_init() {
         set_border_thickness(0);
         set_caption_height(0);
         if (owned_text_ != 0) {
-            field_16C_ = 0x1a;
+            top_inset_ = 0x1a;
             iFlags_ |= WinFlagHitTestIndirect;
         }
         if (field_30B0_ != 0) {
@@ -706,13 +706,13 @@ int Popup::on_link_clicked(int id, char *link) {
     if (link == 0) {
         return 1;
     }
-// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59907 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827B8 0x006827C1 $SG59854 0x004050A0
     if (_stricmp(link, "homelink") == 0) {
         ExitTurnLoop = 1;
         fallout();
         ShowWindow(HandleMain, 0);
-// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59909 0x004050A0
-// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59908 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827DC 0x006827E1 $SG59856 0x004050A0
+// RECOVERY_LITERAL: v1 0x006827C4 0x006827DB $SG59855 0x004050A0
         ::ShellExecuteA(0, "open", "http:\\\\www.firaxis.com", 0, 0, 1);
         return 1;
     }
@@ -757,7 +757,7 @@ int Popup::on_link_clicked(int id, char *link) {
 int Popup::start(char *text_file, const char *text_label, int value,
                  char *override_text, int flags, GraphicWin *owner_window) {
     if (strcmp(text_file, ScriptPopupFile) != 0
-// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59920 0x00406380
+// RECOVERY_LITERAL: v1 0x006827E4 0x006827EF $SG59867 0x00406380
         && strcmp(text_file, "SCRIPT.txt") != 0) {
         return BasePop::start(text_file, text_label, value, override_text, flags,
                               owner_window);
@@ -765,8 +765,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
 
     if ((Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) != 0) {
         if (ExpansionEnabled == 0) goto fallback;
-// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59927 0x00406380
-// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59926 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F4 0x00682805 $SG59874 0x00406380
+// RECOVERY_LITERAL: v1 0x006827F0 0x006827F3 $SG59873 0x00406380
         FILE *const fp = fopen("alienIscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -780,8 +780,8 @@ int Popup::start(char *text_file, const char *text_label, int value,
     if (PopupDialogFactionID <= 0 || PopupDialogFactionID >= 8) goto fallback;
     if ((Players[PopupDialogFactionID].rule_flags & RFLAG_ALIEN) == 0) goto fallback;
     {
-// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59942 0x00406380
-// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59941 0x00406380
+// RECOVERY_LITERAL: v1 0x0068280C 0x0068281D $SG59889 0x00406380
+// RECOVERY_LITERAL: v1 0x00682808 0x0068280B $SG59888 0x00406380
         FILE *const fp = fopen("alienuscript.txt", "rb");
         if (fp == 0) goto fallback;
         fclose(fp);
@@ -872,7 +872,7 @@ Scroll *Popup::on_listbox_scroll_create() {
 //   entry pointer in eax and the count in edx while this tree walks it through
 //   edx) and the message ternary's zero arms, which the image lays out of line
 //   and this tree in line.
-// fields, field_30A8_, field_3094_, text_block_[0], MainInterfaceGlobal,
+// fields, popup_flags_, config_callback_, text_block_[0], MainInterfaceGlobal,
 // InterfaceMessageWin, BaseIDCurrentSelected - so the homing carries no
 // fixed-slot bindings and no cast of this.
 
@@ -903,15 +903,15 @@ int Popup::on_exec() {
         return 1;
     case 1:
         MainInterfaceGlobal.set_message(StringTemp, 0x5f, 0, 1, 1);
-        if ((field_30A8_ & 0x400000) == 0 && field_3094_ != 0) {
-            field_3094_(&text_block_[0], 1);
+        if ((popup_flags_ & 0x400000) == 0 && config_callback_ != 0) {
+            config_callback_(&text_block_[0], 1);
         }
         return 0;
     case 2:
     case 0x3ea:
         InterfaceMessageWin.add_base(BaseIDCurrentSelected, StringTemp, 0);
-        if ((field_30A8_ & 0x400000) == 0 && field_3094_ != 0) {
-            field_3094_(&text_block_[0], 1);
+        if ((popup_flags_ & 0x400000) == 0 && config_callback_ != 0) {
+            config_callback_(&text_block_[0], 1);
         }
         return code == 0x3ea;
     default:
@@ -1148,8 +1148,8 @@ int Popup::calculate_dimensions() {
             const int width = caller_sprite_->width()
                 * field_3104_ / field_3108_
                 + field_30E0_;
-            int extra_width = dialogs_.Dialog::field_5C_;
-            if (extra_width == 0) extra_width = dialogs_.Dialog::field_2C_;
+            int extra_width = dialogs_.Dialog::laid_out_width_;
+            if (extra_width == 0) extra_width = dialogs_.Dialog::requested_width_;
             extra_width += width;
             if (PopupModalActive != 0) {
                 extra_width = 700;
@@ -1158,7 +1158,7 @@ int Popup::calculate_dimensions() {
             } else if (extra_width >= WinScreenWidth - 0x16E) {
                 extra_width = WinScreenWidth - 0x16E;
             }
-            dialogs_.Dialog::field_2C_ = extra_width;
+            dialogs_.Dialog::requested_width_ = extra_width;
         }
     }
 
@@ -1173,7 +1173,7 @@ int Popup::calculate_dimensions() {
         mode = 6;
     }
     field_30AC_ += mode * 10000;
-    if (TurnRedrawPending != 0 || mode == 6) field_30A8_ |= 0x200000;
+    if (TurnRedrawPending != 0 || mode == 6) popup_flags_ |= 0x200000;
 
     // Tier i of the a/b colour slots takes the table's pair 2i, 2i+1.
     if (external_window_ == static_cast<Win *>(&DiplomacyPopup)) {
@@ -1191,15 +1191,15 @@ int Popup::calculate_dimensions() {
     if (mode == 1000) return BasePop::calculate_dimensions();
 
     dialogs_.Dialog::field_B4_ = 0;
-    dialogs_.Dialog::field_40_ = 0;
-    if (mode != 5) dialogs_.Dialog::field_48_ = 0x13;
-    dialogs_.Dialog::field_44_ = 3;
-    field_30D0_ = 0x14;
+    dialogs_.Dialog::margin_ = 0;
+    if (mode != 5) dialogs_.Dialog::fixed_item_height_ = 0x13;
+    dialogs_.Dialog::cell_spacing_ = 3;
+    button_height_ = 0x14;
     if (mode != 5) {
         if (dialogs_.kind_ == 1) {
-            dialogs_.Dialog::field_34_ = 0x1B;
+            dialogs_.Dialog::glyph_width_ = 0x1B;
         } else {
-            dialogs_.Dialog::field_34_ = 3;
+            dialogs_.Dialog::glyph_width_ = 3;
         }
     }
 
@@ -1227,10 +1227,10 @@ int Popup::calculate_dimensions() {
     }
 
     field_21C4_ = 9;
-    field_30A4_ = 0x10000C0;
+    popup_style_ = 0x10000C0;
     dialogs_.iFlags_ = 0x40;
     if (mode == 6) {
-        field_30A4_ &= 0xFFFFFFBF;
+        popup_style_ &= 0xFFFFFFBF;
         dialogs_.iFlags_ &= 0xFFFFFFBF;
     }
     field_21C0_ = 0;
@@ -1241,10 +1241,10 @@ int Popup::calculate_dimensions() {
 
     if (external_window_ == nullptr && MainInterfaceGlobal.Win::is_visible() != 0
         && (mode == 0 || mode == 5)) {
-        const int current_height = field_30C0_;
+        const int current_height = popup_height_;
         if (current_height < 300) {
             const int delta = 300 - current_height;
-            field_30C0_ = 300;
+            popup_height_ = 300;
             field_30EC_ += delta;
         }
     }
@@ -1377,7 +1377,7 @@ int Popup::on_draw_background() {
   anchor.bottom -= 3;
   if (field_30D4_ != 0) {
     box_sprite(&anchor, &InterfaceBoxStyles[0]);
-    y += field_30E4_ + field_30D4_;
+    y += button_gap_ + field_30D4_;
   }
 
   if (field_21CC_ >= 0) {
@@ -1388,8 +1388,8 @@ int Popup::on_draw_background() {
   // 0x406181 skips the stores at 0x40619D..0x4061AD; with no anchor,
   // 0x406205 reads the unwritten rectangle. Preserve that original error path.
   if (dialogs_.kind_ != -1) {
-    set_rectangle_dimensions(&description, x, y, dialogs_.Dialog::field_5C_,
-                             dialogs_.Dialog::field_60_);
+    set_rectangle_dimensions(&description, x, y, dialogs_.Dialog::laid_out_width_,
+                             dialogs_.Dialog::laid_out_height_);
     if (field_30D4_ != 0) {
       description.left -= 3;
       description.right += 3;

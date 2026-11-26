@@ -208,36 +208,66 @@ class ReportIF : public SubInterface {
   // init fills this run with find_font results; draw_score passes its relevant
   // entries directly to Buffer::set_font. Names stay neutral because their
   // per-panel roles are not established across all renderers.
-  // RECOVERY_MEMBER: v3 ReportIF field_1E180_ Font* 0x1E180 0x004A3807
-  Font *field_1E180_;  // 0x1E180
-  // RECOVERY_MEMBER: v3 ReportIF field_1E184_ Font* 0x1E184 0x004A3807
-  Font *field_1E184_;  // 0x1E184
-  // RECOVERY_MEMBER: v3 ReportIF field_1E188_ Font* 0x1E188 0x004A3807
-  Font *field_1E188_;  // 0x1E188
-  // RECOVERY_MEMBER: v3 ReportIF field_1E18C_ Font* 0x1E18C 0x004A3807
-  Font *field_1E18C_;  // 0x1E18C
-  // RECOVERY_MEMBER: v3 ReportIF field_1E190_ Font* 0x1E190 0x004A3807
-  Font *field_1E190_;  // 0x1E190
-  // RECOVERY_MEMBER: v3 ReportIF field_1E194_ Font* 0x1E194 0x004A3807
-  Font *field_1E194_;  // 0x1E194
-  // RECOVERY_MEMBER: v3 ReportIF field_1E198_ Font* 0x1E198 0x004A3807
-  Font *field_1E198_;  // 0x1E198
-  // RECOVERY_MEMBER: v3 ReportIF field_1E19C_ Font* 0x1E19C 0x004A3807
-  Font *field_1E19C_;  // 0x1E19C
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1A0_ Font* 0x1E1A0 0x004A3807
-  Font *field_1E1A0_;  // 0x1E1A0
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1A4_ Font* 0x1E1A4 0x004A3807
-  Font *field_1E1A4_;  // 0x1E1A4
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1A8_ Font* 0x1E1A8 0x004A3807
-  Font *field_1E1A8_;  // 0x1E1A8
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1AC_ Font* 0x1E1AC 0x004A3807
-  Font *field_1E1AC_;  // 0x1E1AC
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1B0_ Font* 0x1E1B0 0x004A3807
-  Font *field_1E1B0_;  // 0x1E1B0
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1B4_ Font* 0x1E1B4 0x004A3807
-  Font *field_1E1B4_;  // 0x1E1B4
-  // RECOVERY_MEMBER: v3 ReportIF field_1E1B8_ Font* 0x1E1B8 0x004A3807
-  Font *field_1E1B8_;  // 0x1E1B8
+  // RECOVERY_MEMBER: v3 ReportIF font10_ Font* 0x1E180 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(10, 0)
+  // (height 10, style 0)
+  Font *font10_;  // 0x1E180
+  // RECOVERY_MEMBER: v3 ReportIF font12_ Font* 0x1E184 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(12, 0)
+  // (height 12, style 0)
+  Font *font12_;  // 0x1E184
+  // RECOVERY_MEMBER: v3 ReportIF font12_s2_ Font* 0x1E188 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(12, 2)
+  // (height 12, style 2)
+  Font *font12_s2_;  // 0x1E188
+  // RECOVERY_MEMBER: v3 ReportIF font12_s1_ Font* 0x1E18C 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(12, 1)
+  // (height 12, style 1)
+  Font *font12_s1_;  // 0x1E18C
+  // RECOVERY_MEMBER: v3 ReportIF font14_ Font* 0x1E190 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(14, 0)
+  // (height 14, style 0)
+  Font *font14_;  // 0x1E190
+  // RECOVERY_MEMBER: v3 ReportIF font14_s2_ Font* 0x1E194 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(14, 2)
+  // (height 14, style 2)
+  Font *font14_s2_;  // 0x1E194
+  // RECOVERY_MEMBER: v3 ReportIF font14_s1_ Font* 0x1E198 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(14, 1)
+  // (height 14, style 1)
+  Font *font14_s1_;  // 0x1E198
+  // RECOVERY_MEMBER: v3 ReportIF font16_ Font* 0x1E19C 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(16, 0)
+  // (height 16, style 0)
+  Font *font16_;  // 0x1E19C
+  // RECOVERY_MEMBER: v3 ReportIF font16_s2_ Font* 0x1E1A0 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(16, 2)
+  // (height 16, style 2)
+  Font *font16_s2_;  // 0x1E1A0
+  // RECOVERY_MEMBER: v3 ReportIF font16_s1_ Font* 0x1E1A4 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(16, 1)
+  // (height 16, style 1)
+  Font *font16_s1_;  // 0x1E1A4
+  // RECOVERY_MEMBER: v3 ReportIF font11_ Font* 0x1E1A8 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(11, 0)
+  // (height 11, style 0)
+  Font *font11_;  // 0x1E1A8
+  // RECOVERY_MEMBER: v3 ReportIF font26_ Font* 0x1E1AC 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(26, 0)
+  // (height 26, style 0)
+  Font *font26_;  // 0x1E1AC
+  // RECOVERY_MEMBER: v3 ReportIF font18_s2_ Font* 0x1E1B0 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(18, 2)
+  // (height 18, style 2)
+  Font *font18_s2_;  // 0x1E1B0
+  // RECOVERY_MEMBER: v3 ReportIF font22_ Font* 0x1E1B4 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(22, 0)
+  // (height 22, style 0)
+  Font *font22_;  // 0x1E1B4
+  // RECOVERY_MEMBER: v3 ReportIF font32_ Font* 0x1E1B8 0x004A3807
+  // Provisional name: ReportIf::init 0x004A3460 stores find_font(32, 0)
+  // (height 32, style 0)
+  Font *font32_;  // 0x1E1B8
   Spot spot_;  // 0x1E1BC, sizeof(Spot)
   // draw_labs and draw_score both populate/pass this 16-byte rectangle to
   // Buffer::box_sprite. Keep the following bytes opaque; other fields in this

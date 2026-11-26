@@ -120,7 +120,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // ListBox pointer register (0x00471ECC `mov [eax+edi+0x48]`, edi =
   // &listBox_), the form of an inline ListBox member reaching its Dialog
   // virtual base. Name unknown; guarded with the friend above.
-  void set_dialog_field_48(uint32_t value) { field_48_ = value; }
+  void set_dialog_field_48(uint32_t value) { fixed_item_height_ = value; }
 #endif
   // AlphaSave's show/hide tests the Win state of this embedded list, reached
   // through ListBox's GraphicWin virtual base in the original image.
@@ -182,7 +182,7 @@ class ListBox : public virtual GraphicWin, public virtual Dialog {
   // 0x0060C6A0, a pending_bodies forwarder.
   // (code, pos), the Win32 WM_VSCROLL shape the image mirrors. Evidence
   // is in the bodies: BaseWin::on_scrolled does `switch (a1)` and then
-  // stores a2 in field_40B10_; StringBox::on_scrolled stores a2 in
+  // stores a2 in facility_scroll_pos_; StringBox::on_scrolled stores a2 in
   // field_A1C_; BaseWin::on_iface_scrolled tests `a1 != 2` and copies a2.
   // The first is switched on, the second is kept - a code and a position.
   void on_scrolled(int code, int pos);

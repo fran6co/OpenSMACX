@@ -185,11 +185,6 @@ extern int PopupWriteCheckState;
 // alternative text files. Current mutable arrays cover the observed
 // NUL-terminated text only. Original allocation capacities, source mutability
 // and literal provenance remain unresolved; these are not capacity claims.
-extern char PopupStartModTag[];       // 0x006827E4
-extern char PopupStartModFile1[];     // 0x006827F4
-extern char PopupStartModMode1[];     // 0x006827F0
-extern char PopupStartModFile2[];     // 0x0068280C
-extern char PopupStartModMode2[];     // 0x00682808
 extern char *PopupStartAltFile1;       // 0x00691B20
 extern char *PopupStartAltFile2;       // 0x00691B24
 
@@ -200,9 +195,6 @@ extern char *PopupStartAltFile2;       // 0x00691B24
 // raises the flag. The image is packed - those addresses are in data no file
 // in this tree carries - so each is named by its role at the call site and
 // its extent is the tree's usual floor rather than a measurement.
-extern char PopupLinkMatchText[64];   // 0x006827B8
-extern char PopupLinkOpenVerb[16];    // 0x006827DC
-extern char PopupLinkTarget[128];     // 0x006827C4
 extern char PopupPendingLink[256];    // 0x007591C8
 extern int PopupPendingLinkFlag;      // 0x007592C8
 

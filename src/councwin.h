@@ -56,18 +56,6 @@ class CouncWin : public GraphicWin, public SubInterface {
   void init(int proposal, int faction_id);
   void on_mouse_leave(int a1, int a2);
   void on_mouse_move(int x, int y);
-  // WORKAROUND(decl): nine undefined declarations keep CouncWin's member
-  // count at its value before field_BA4_..field_BD0_ became three RECTs
-  // (guide 2.5, "member count counts declarations").
-  void decl_count_stand_in_1();
-  void decl_count_stand_in_2();
-  void decl_count_stand_in_3();
-  void decl_count_stand_in_4();
-  void decl_count_stand_in_5();
-  void decl_count_stand_in_6();
-  void decl_count_stand_in_7();
-  void decl_count_stand_in_8();
-  void decl_count_stand_in_9();
   // 0x00428620, defined out of line at the foot of councwin.cpp: the image
   // has a real body there (231 bytes) and it is not inlined anywhere.
   CouncWin();

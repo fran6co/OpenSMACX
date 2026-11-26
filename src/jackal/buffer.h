@@ -246,13 +246,6 @@ void draw_dest_unk1(Buffer *, int, int, int, int, unsigned char *);
  private:
   static BufferSpecialText special_texts_[10];
   static Sprite shared_sprite_;
-  // WORKAROUND(decl): declared, never defined. The invented inline twin of
-  // setup_buff_sprite it named is gone (its hosts call setup_buff_sprite);
-  // dropping the declaration shifts the front-end symbol counter of every
-  // unit that includes this header (feall 2026-11-20: PrefWin::init,
-  // vehdraw_construct_chassis/_armor, action_airdrop lost), so it waits
-  // for the header cleanup pass.
-  void prepare_shared_sprite(int colour);
 
  public:
   // homed from 005dd300.cpp
@@ -917,19 +910,6 @@ inline int Buffer::write_cent_l(LPSTR text, RECT *rect) {
     }
     return write_cent_l(text, rect, static_cast<int>(strlen(text)));
 }
-
-// 0x00696C58 / 0x00696C60 / 0x00696C68, and 0x00696C70 / 0x00696C78 behind
-// them - the per-language graphics-file extensions `load_tga` and `load_bmp`
-// append to a stem the caller gave with none. Language 1 gets `.tgf`,
-// language 2 `.tgg`, anything else `.tga`; the same table's second row is the
-// bitmap pair. Read straight out of the image's .rdata: five NUL-padded
-// four-character strings in a row.
-extern const char BufferExtTgf[];
-extern const char BufferExtTgg[];
-extern const char BufferExtTga[];
-extern const char BufferExtBmf[];
-extern const char BufferExtBmg[];
-extern const char BufferExtBmp[];
 
 // Solid and destination-remapping polygon rasterizers, owned by polygon.cpp.
 // The original remapping loop indexes the caller's live 256-byte table with

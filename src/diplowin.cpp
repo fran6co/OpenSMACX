@@ -1161,10 +1161,10 @@ void DiploWin::draw_offers() {
                     // the image pushes this unit's own "(" (0x004434BF,
                     // .data 0x006839F4) and ")" (0x004434DF, 0x006839F8),
                     // which follow "VENDETTA" in diplowin's unpooled data.
-                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57390 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F4 0x006839F6 $SG57339 0x00443170
                     strcat(StringTemp, "(");
                     say_tech(StringTemp, offer_value_[1][i], side);
-                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57391 0x00443170
+                    // RECOVERY_LITERAL: v1 0x006839F8 0x006839FA $SG57340 0x00443170
                     strcat(StringTemp, ")");
                 } else {
                     say_tech(StringTemp, offer_value_[side][i], 1);
@@ -1815,7 +1815,7 @@ void DiploWin::exec(int faction_id, int faction_id_with) {
 
   GraphicWin::init(window_x, window_y, 0x340, window_height, 0x05000000,
                    static_cast<GraphicWin *>(&ConsoleGlobal));
-  field_16C_ = 0x1A;
+  top_inset_ = 0x1A;
   fill(9);
   Buffer::box_sprite(&rect_EDC_, &InterfaceBoxStyles[9]);
 

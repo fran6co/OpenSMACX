@@ -126,8 +126,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62279 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62280 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62207 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62208 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -354,10 +354,10 @@ void BaseWin::draw_support() {
     fill(&rect1_, 0);
     const RECT area = rect1_;
     mapWin_.init(2, 0);
-    mapWin_.field_1DD6C_ >>= 1;
+    mapWin_.altitude_scale_ >>= 1;
     const int width = mapWin_.pixel_width();
     const int height = mapWin_.pixel_height();
-    mapWin_.field_1DD70_ = 0x200402;
+    mapWin_.view_flags_ = 0x200402;
     int zoom;
     for (zoom = 2; zoom > -15; --zoom) {
         const int horizontal = by_zoom(50, zoom);
@@ -604,7 +604,7 @@ void BaseWin::farm_click(int x, int y, int) {
     const int faction = BaseCurrent->faction_id_current;
     if ((faction != ConsoleGlobal.faction_id_ && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW))
         || field_40AFC_) return;
-    if (field_40B4C_ == 0) previous = farm_get(field_40B44_, field_40B48_);
+    if (press_spot_type_ == 0) previous = farm_get(press_x_, press_y_);
     const int position = farm_get(x, y);
     if (previous == position) previous = -1;
     else if (previous == 0) return;
@@ -617,11 +617,11 @@ void BaseWin::farm_click(int x, int y, int) {
     // 0x0040A7A5 from all five: VC6 cross-jumps the copies whole once the
     // specialist stores address the word through a local
     // (`[esi+edx*4+0x84]` at every access, no `lea edx,[edx*4+0x84]` CSE).
-    if (field_40B4C_ == 1) {
+    if (press_spot_type_ == 1) {
         unsigned bit = 1u << position;
         if (!(BaseCurrent->resource_sqr_radius & bit)) {
             BaseCurrent->resource_sqr_radius |= bit;
-            for (int i = field_40B50_; i < BaseCurrent->specialist_total; ++i) {
+            for (int i = press_spot_pos_; i < BaseCurrent->specialist_total; ++i) {
                 const int next = i + 1;
                 const int type = get_specialist(next);
                 if (next < 17) {
@@ -810,8 +810,8 @@ void BaseWin::pop_click(int position, int, int, int) {
     } else {
         if (current == 999) {
             int freed = -1;
-            if (!(field_40B4C_)) {
-                freed = farm_get(field_40B44_, field_40B48_);
+            if (!(press_spot_type_)) {
+                freed = farm_get(press_x_, press_y_);
             } else {
                 for (int i = 20; i > 0; --i) {
                     if (BaseCurrent->resource_sqr_radius & (1 << i)) {
@@ -968,12 +968,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62750 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62678 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62754 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62682 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1001,12 +1001,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62765 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62693 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62769 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62697 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1017,7 +1017,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62777 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62705 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1380,7 +1380,7 @@ void BaseWin::draw_flash(int redraw_mode) {
     Sprite scratch;
     Font normal;
     Font title;
-    const int vehicle_id = field_40B00_;
+    const int vehicle_id = hover_vehicle_;
     if (vehicle_id < 0) return;
     RECT panel = queue_help_rect_;
     RECT saved_clip = MainInterfaceGlobal.current_clip();
@@ -1949,7 +1949,7 @@ draw_map:
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
         FarmMapWindow.clear_terrain();
-        FarmMapWindow.field_1DD6C_ = 0;
+        FarmMapWindow.altitude_scale_ = 0;
         MapWinCaptionScale = MapWinCaptionDivisor = 1;
         for (tile = 0; tile < 21; ++tile) {
             const int dx = BaseRadiusOffsetX[tile];
@@ -1983,7 +1983,7 @@ draw_map:
         }
 
         FarmMapWindow.clear_terrain();
-        FarmMapWindow.field_1DD6C_ <<= 2;
+        FarmMapWindow.altitude_scale_ <<= 2;
         MapWinCaptionScale = MapWinCaptionDivisor = 1;
         Sprite::set_global_scale(1, 1);
         Base *base = BaseCurrent;
@@ -2151,7 +2151,7 @@ void BaseWin::draw_facilities(int update_mode) {
         RECT scroll_rect = content;
         scroll_rect.left = scroll_rect.right - 12;
         scroll_small(); scroll1_.init(&scroll_rect, this, 1, 0);
-        scroll1_.set_range(0, count - 1); scroll1_.set_pos(field_40B10_);
+        scroll1_.set_range(0, count - 1); scroll1_.set_pos(facility_scroll_pos_);
         scroll1_.set_paging(capacity - 1); scroll1_.show(0); scroll_normal();
     } else scroll1_.close();
     int ordinal = -1, y = content.top;
@@ -2164,8 +2164,8 @@ void BaseWin::draw_facilities(int update_mode) {
                 && !redundant(facility, BaseCurrent->faction_id_current)) continue;
         } else if (base_project(row - 70) != BaseIDCurrentSelected) continue;
         ++ordinal;
-        if (ordinal < field_40B10_
-            || ordinal >= field_40B10_ + capacity) continue;
+        if (ordinal < facility_scroll_pos_
+            || ordinal >= facility_scroll_pos_ + capacity) continue;
         StringTemp[0] = 0;
         if (redundant(facility, BaseCurrent->faction_id_current)) {
             if (has_fac(facility, BaseIDCurrentSelected, 0)) strcat(StringTemp, "*");
@@ -4040,11 +4040,11 @@ void __stdcall bubble_me_elmo2(char *text, int x, int y);
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/004160f0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::iface_click(int x, int y, int right, int is_double) {
     TutorialWindow.reset();
-    if (field_40B54_ > 0) {
+    if (drag_state_ > 0) {
         set_cursor(0x7F00);
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
-    field_40B54_ = -1;
+    drag_state_ = -1;
     if (WinPointerOwner3 == this) {
         WinPointerOwner3 = nullptr;
         on_lose_mouse_capture();
@@ -4080,7 +4080,7 @@ void BaseWin::iface_click(int x, int y, int right, int is_double) {
         && !(PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction] & 1)
         && type != 6) return;
     if (is_double) return;
-    if (field_40B4C_ == 0 && type == 1) {
+    if (press_spot_type_ == 0 && type == 1) {
         // The image stores type 1 back (0x416484) before clearing position.
         type = 1;
         position = -1;
@@ -4134,11 +4134,11 @@ void __stdcall bubble_me_elmo2(char *text, int x, int y) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/004165d0.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::click(int x, int y, int right, int is_double) {
     TutorialWindow.reset();
-    if (field_40B54_ > 0) {
+    if (drag_state_ > 0) {
         set_cursor(0x7F00);
         MainInterfaceGlobal.set_cursor(0x7F00);
     }
-    field_40B54_ = -1;
+    drag_state_ = -1;
     if (WinPointerOwner3 == this) {
         WinPointerOwner3 = nullptr;
         on_lose_mouse_capture();
@@ -4869,7 +4869,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64310 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64238 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -4984,13 +4984,13 @@ void BaseWin::check_veh(int veh_id) {
 void BaseWin::zoom(int base_id, int wait) {
     int x;
     int y;
-    field_40B00_ = -1;
+    hover_vehicle_ = -1;
     TutorialWindow.reset();
     UNK3(base_id);
 
     BaseCurrent->state &= ~BSTATE_UNK_10;
     zoom_wait_pending_ = 1;
-    field_40B10_ = 0;
+    facility_scroll_pos_ = 0;
     field_40B14_ = 0;
     field_40B18_ = 1;
     displayed_production_id_ = BaseCurrent->queue_production_id[0];
@@ -5267,7 +5267,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
     // rect2_ at 0x40BAC. The base's member has to be named qualified, because
     // BaseWin declares a `rect2_` of its own that would shadow it.
     RECT rect = Buffer::rect2_;
-    int flag = field_40B54_;
+    int flag = drag_state_;
     if (flag > 0) {
         if (!in_box(xCoord, yCoord, &rect)) {
             client_to_screen(&xCoord, &yCoord);
@@ -5290,9 +5290,9 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
             if (!in_box(xCoord, yCoord, &rect)) {
                 set_cursor(0x7f00);
                 MainInterfaceGlobal.set_cursor(0x7f00);
-                field_40B54_ = -1;
-                field_40B4C_ = -1;
-                field_40B50_ = -1;
+                drag_state_ = -1;
+                press_spot_type_ = -1;
+                press_spot_pos_ = -1;
             } else {
                 // The +0xA14 subobject is BaseWin's IfaceRegistryEntry base,
                 // and slot 3 of its table (offset 0x0C) is the override
@@ -5325,7 +5325,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
 // ORIGINAL: 0x0041B110 ?on_left_down@BaseWin@@QAEXHH@Z 0x0041B110-0x0041B1D9 FILE BYTE_EXACT
 // symbol    ?on_left_down@BaseWin@@UAEXHH@Z
 // LEVER: 2026-09-06, the two moves that took this 57/59 to 59/59. (1) Every
-//        raw offset in the body is a declared member (field_40B44_/48/4C/50/54,
+//        raw offset in the body is a declared member (press_x_/48/4C/50/54,
 //        spot2_ at 0x40EC0), and `this` is the front, so the members replaced
 //        the `char *self` walk outright - `WinPointerOwner3 = this` included.
 //        (2) The two `Spot::check` out-params went back to two plain `int`
@@ -5333,7 +5333,7 @@ void BaseWin::on_left_up(int xCoord, int yCoord) {
 //        function - where VC6 gives them the dedicated `sub esp,8` the image
 //        pays - instead of an anonymous struct. That also fixed a defect: the
 //        struct spelling passed them to check the wrong way round, so
-//        spot_pos landed in field_40B4C_ and spot_type in field_40B50_ where
+//        spot_pos landed in press_spot_type_ and spot_type in press_spot_pos_ where
 //        the image stores the opposite (0x0041B1BA writes [ebp-4] to 0x40b4c).
 // working copy - scaffold materialised by --work
 // size      201 bytes
@@ -5353,21 +5353,21 @@ void BaseWin::on_left_down(int xCoord, int yCoord) {
     int spot_pos;
     int spot_type;
 
-    if (field_40B54_ > 0) {
+    if (drag_state_ > 0) {
         set_cursor(0x7f00);
         MainInterfaceGlobal.set_cursor(0x7f00);
     }
-    field_40B54_ = -1;
-    field_40B4C_ = -1;
-    field_40B50_ = -1;
-    field_40B44_ = xCoord;
-    field_40B48_ = yCoord;
+    drag_state_ = -1;
+    press_spot_type_ = -1;
+    press_spot_pos_ = -1;
+    press_x_ = xCoord;
+    press_y_ = yCoord;
     if (is_visible() != 0 && (IsMultiplayerNet == 0 || NetDaemonNet.primary_state_.leading_words_[2] == 0)) {
         grab_pointer();
         if (spot2_.check(xCoord, yCoord, &spot_pos, &spot_type) >= 0) {
-            field_40B4C_ = spot_type;
-            field_40B50_ = spot_pos;
-            field_40B54_ = 0;
+            press_spot_type_ = spot_type;
+            press_spot_pos_ = spot_pos;
+            drag_state_ = 0;
         }
     }
 }
@@ -5405,30 +5405,30 @@ void BaseWin::on_mouse_move(int x, int y) {
     if (!is_visible() || (IsMultiplayerNet && NetDaemonNet.primary_state_.leading_words_[2])) return;
     clear_bubble_text();
     clear_bubble_text();
-    if (field_40B00_ >= 0) {
-        field_40B00_ = -1;
+    if (hover_vehicle_ >= 0) {
+        hover_vehicle_ = -1;
         field_40B04_ = 0;
         focus();
         draw_production(1);
     }
-    if ((field_40B4C_ != 0 && field_40B4C_ != 1) || field_40B54_ < 0) return;
+    if ((press_spot_type_ != 0 && press_spot_type_ != 1) || drag_state_ < 0) return;
     int position, type;
     if (spot2_.check(x, y, &position, &type) < 0) return;
     // The drag-cursor update is written out here and in on_iface_mouse_move:
     // the image addresses it through each caller's own frame and this.
-    const int previous = field_40B54_;
+    const int previous = drag_state_;
     int cursor = 1;
-    if (field_40B4C_ != type) {
-        field_40B54_ = 2;
-    } else if (field_40B4C_ == 0 && farm_get(field_40B44_, field_40B48_) >= 0) {
+    if (press_spot_type_ != type) {
+        drag_state_ = 2;
+    } else if (press_spot_type_ == 0 && farm_get(press_x_, press_y_) >= 0) {
         const int current = farm_get(x, y);
-        field_40B54_ = (farm_get(field_40B44_, field_40B48_) != current) + 1;
-    } else if (field_40B4C_ == 1) {
-        field_40B54_ = (position != field_40B50_) + 1;
+        drag_state_ = (farm_get(press_x_, press_y_) != current) + 1;
+    } else if (press_spot_type_ == 1) {
+        drag_state_ = (position != press_spot_pos_) + 1;
     }
-    if (field_40B54_ <= 0 || previous != 0) return;
-    if (field_40B4C_ == 1) {
-        const int specialist = field_40B50_;
+    if (drag_state_ <= 0 || previous != 0) return;
+    if (press_spot_type_ == 1) {
+        const int specialist = press_spot_pos_;
         if (specialist >= 0) {
             cursor = get_specialist(specialist) + 4;
         } else {
@@ -5467,7 +5467,7 @@ Status: Complete
 void BaseWin::on_scrolled(int code, int pos) {
     switch (code) {
         case 1:
-            field_40B10_ = pos;
+            facility_scroll_pos_ = pos;
             draw_facilities(1);
             break;
     }
@@ -6122,7 +6122,7 @@ void BaseWin::on_status(int mode) {
             }
         }
         MainInterfaceGlobal.update(0);
-        field_40B54_ = -1;
+        drag_state_ = -1;
         if ((GameDataStateStorage.fields_.game_preferences_ & 0x400) && !g_BASEWIN_WAVE.is_playing())
             g_BASEWIN_WAVE.play();
         ambience(0xCD);
@@ -6288,7 +6288,7 @@ void BaseWin::on_iface_right_click(int xCoord, int yCoord) {
 // so the fix was to name the right shim, not to change a signature.
 // LEVER: 2026-09-06, the derivation took this 91/97 -> 93/99 and deleted all
 //        three of its shims. `this` now IS the entry, so the three raw
-//        offsets are members (field_40B4C_/40B50_/40B54_, `Buffer::rect2_`
+//        offsets are members (press_spot_type_/40B50_/40B54_, `Buffer::rect2_`
 //        for `self - 0x5a0`), the two cross-object casts are the plain
 //        `on_left_click_event(...)` / `on_lose_mouse_capture()` the front already spelled, and the
 //        `self + 0xa14` receiver of the old `VCall2::slot004` compare is a
@@ -6302,7 +6302,7 @@ void BaseWin::on_iface_right_click(int xCoord, int yCoord) {
 //        The FIRST rect copy in the body (`RECT local_rect = Buffer::rect2_`)
 //        is the one place the aggregate IS the image's shape.
 // LEVER: 2026-09-06, the derivation deleted the last of this body's puns.
-//        `this` IS the entry, so field_40B4C_/40B50_/40B54_ and
+//        `this` IS the entry, so press_spot_type_/40B50_/40B54_ and
 //        `Buffer::rect2_` name the four raw offsets, the two cross-object
 //        casts are the front's own `on_left_click_event(...)` / `on_lose_mouse_capture()`, entry slot
 //        3 spells `on_iface_left_click(...)`, and the capture-slot compare is
@@ -6359,7 +6359,7 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
     // rect2_ at 0x40BAC - hence the qualification.
     RECT local_rect = Buffer::rect2_;
 
-    if (field_40B54_ > 0) {
+    if (drag_state_ > 0) {
         if (in_box(xCoord, yCoord, &local_rect) == 0) {
             MainInterfaceGlobal.client_to_screen(&xCoord, &yCoord);
             TutWinBaseWindow.screen_to_client(&xCoord, &yCoord);
@@ -6377,9 +6377,9 @@ void BaseWin::on_iface_left_up(int xCoord, int yCoord) {
             if (in_box(xCoord, yCoord, &local_rect) == 0) {
                 set_cursor(0x7f00);
                 MainInterfaceGlobal.set_cursor(0x7f00);
-                field_40B54_ = -1;
-                field_40B4C_ = -1;
-                field_40B50_ = -1;
+                drag_state_ = -1;
+                press_spot_type_ = -1;
+                press_spot_pos_ = -1;
             } else {
                 // Front vtable slot 19 (0x4C) - the front's on_left_click.
                 on_left_click(xCoord, yCoord);
@@ -6426,22 +6426,22 @@ void BaseWin::on_iface_left_down(int xCoord, int yCoord) {
     int spot_type;
     int spot_pos;
 
-    if (field_40B54_ > 0) {
+    if (drag_state_ > 0) {
         set_cursor(0x7f00);
         MainInterfaceGlobal.set_cursor(0x7f00);
     }
-    field_40B54_ = -1;
-    field_40B4C_ = -1;
-    field_40B50_ = -1;
-    field_40B44_ = xCoord;
-    field_40B48_ = yCoord;
+    drag_state_ = -1;
+    press_spot_type_ = -1;
+    press_spot_pos_ = -1;
+    press_x_ = xCoord;
+    press_y_ = yCoord;
 
     if (is_visible() != 0 && (IsMultiplayerNet == 0 || NetDaemonNet.primary_state_.leading_words_[2] == 0)) {
         grab_pointer();
         if (spot1_.check(xCoord, yCoord, &spot_pos, &spot_type) >= 0) {
-            field_40B4C_ = spot_type;
-            field_40B50_ = spot_pos;
-            field_40B54_ = 0;
+            press_spot_type_ = spot_type;
+            press_spot_pos_ = spot_pos;
+            drag_state_ = 0;
         }
     }
 }
@@ -6501,40 +6501,40 @@ void BaseWin::on_iface_mouse_move(int a1, int a2) {
     }
     if (prodPicker_.is_visible()) return;
     if (found == -1) {
-        if (field_40B00_ < 0) return;
-        field_40B00_ = -1;
+        if (hover_vehicle_ < 0) return;
+        hover_vehicle_ = -1;
         field_40B04_ = 0;
         focus();
         draw_production(1);
         return;
     }
-    const int previous = field_40B54_;
+    const int previous = drag_state_;
     if (previous < 0) {
         if (type != 6 && type != 7) {
-            if (field_40B00_ < 0) return;
-            field_40B00_ = -1;
+            if (hover_vehicle_ < 0) return;
+            hover_vehicle_ = -1;
             field_40B04_ = 0;
             focus();
             draw_production(1);
         } else {
-            if (field_40B00_ == position) return;
-            field_40B00_ = position;
+            if (hover_vehicle_ == position) return;
+            hover_vehicle_ = position;
             field_40B04_ = type == 7;
             focus();
             draw_flash(1);
         }
-    } else if (field_40B4C_ == 0 || field_40B4C_ == 1) {
+    } else if (press_spot_type_ == 0 || press_spot_type_ == 1) {
         int cursor = 1;
-        if (field_40B4C_ != type) {
-            field_40B54_ = 2;
-        } else if (field_40B4C_ == 0 && farm_get(field_40B44_, field_40B48_) >= 0) {
-            field_40B54_ = (farm_get(field_40B44_, field_40B48_) != farm_get(a1, a2)) + 1;
-        } else if (field_40B4C_ == 1) {
-            field_40B54_ = (position != field_40B50_) + 1;
+        if (press_spot_type_ != type) {
+            drag_state_ = 2;
+        } else if (press_spot_type_ == 0 && farm_get(press_x_, press_y_) >= 0) {
+            drag_state_ = (farm_get(press_x_, press_y_) != farm_get(a1, a2)) + 1;
+        } else if (press_spot_type_ == 1) {
+            drag_state_ = (position != press_spot_pos_) + 1;
         }
-        if (field_40B54_ <= 0 || previous != 0) return;
-        if (field_40B4C_ == 1) {
-            const int specialist = field_40B50_;
+        if (drag_state_ <= 0 || previous != 0) return;
+        if (press_spot_type_ == 1) {
+            const int specialist = press_spot_pos_;
             if (specialist >= 0) {
                 cursor = get_specialist(specialist) + 4;
                 if (cursor < 4) cursor = 1;
@@ -6577,8 +6577,8 @@ void BaseWin::on_iface_mouse_leave(int, int) {
         draw_queue(0);
     }
 
-    if (field_40B00_ >= 0) {
-        field_40B00_ = -1;
+    if (hover_vehicle_ >= 0) {
+        hover_vehicle_ = -1;
         field_40B04_ = 0;
         focus();
         draw_production(1);
@@ -6857,7 +6857,7 @@ void BaseWin::init() {
     RECT r;
     int window_height;
 
-    field_40B00_ = -1;
+    hover_vehicle_ = -1;
     g_BASEWIN_WAVE.load("fx\\menu2.wav", 16);
     WaveDeviceGlobal.add_to_group(1, &g_BASEWIN_WAVE);
     g_BASEWIN_WAVE.set_volume(65);
@@ -6977,7 +6977,7 @@ void BaseWin::init() {
     field_40B1C_ = 0xFFFFFFFFU;
     field_40B20_ = 0xFFFFFFFFU;
     field_40B24_ = 0xFFFFFFFFU;
-    field_40B54_ = -1;
+    drag_state_ = -1;
     field_40B58_ = 223;
     field_40AFC_ = 0;
     field_40AF4_ = 0;
@@ -7283,7 +7283,7 @@ int BaseWin::on_nc_hittest(int a1, int a2) {
 // Without it scroll3_'s first FlatButton inlines and prodPicker_.prod_b_'s
 // ~StringList does not; the image has the opposite.
 BaseWin::~BaseWin() {
-    if (0) field_40B00_ = 1;
+    if (0) hover_vehicle_ = 1;
 }
 
 // ~ProdPicker sits between ~BaseWin and the deleting destructors in the image,

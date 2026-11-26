@@ -354,7 +354,7 @@ class TextureStore {
   // TextureStore[0xC4] at front+0x98C - the image's own ??_M element
   // destructor is ??1TextureStore (0x006252B0) in both - and the second
   // array's end lands exactly on the lone TextureStore at front+0x1DB0C,
-  // whose end is the field the map already names field_1DD6C_. This pins
+  // whose end is the field the map already names altitude_scale_. This pins
   // stride 0x260 independently of the helper: 0x98C = 0xC + 4*0x260 and
   // 0x1DB0C = 0x98C + 0xC4*0x260. Helper6250EA..F4 selects +8+cursor*3C,
   // and accesses the same UV/X/light fields as an EdgeScan. Do not zero

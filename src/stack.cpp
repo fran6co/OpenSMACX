@@ -55,7 +55,7 @@ The dirty-tile arm is deliberately narrow. It fires only for the LOCAL faction,
 only the first time that faction sees the tile, and not at all under omniscient
 view or once the faction's map has been revealed outright - four conditions
 which between them mean it is the interactive map's repaint hint rather than
-game state. `bit2 |= 0x400000` and `WorldClimateWorldWin.field_239BC_ |= 1` are the same pair
+game state. `bit2 |= 0x400000` and `WorldClimateWorldWin.redraw_flags_ |= 1` are the same pair
 climate_set() sets at 00591A80 (WorldWin::on_redraw consumes that bit).
 */
 
@@ -70,7 +70,7 @@ void __cdecl spot_tile(int x, int y, int faction_id) {
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
         && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
         tile->visible[0] |= 0x400000; // TODO: identify value
-        WorldClimateWorldWin.field_239BC_ |= 1;
+        WorldClimateWorldWin.redraw_flags_ |= 1;
     }
     tile->visibility |= (uint8_t)(1 << faction_id);
     synch_bit(x, y, faction_id);
@@ -612,7 +612,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
             if (!(tile->visibility & faction_mask)) {
                 tile->visible[0] |= 0x400000;
-                WorldClimateWorldWin.field_239BC_ |= 1;
+                WorldClimateWorldWin.redraw_flags_ |= 1;
             }
             if (((tile->visible[faction_id] ^ tile->bit) & 0xFFFFFFFC)
                 || !(tile->visibility & faction_mask)) {
@@ -660,7 +660,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
             && !(PlayersData[faction_id].flags & PFLAG_MAP_REVEALED)) {
             tile->visible[0] |= 0x400000;
-            WorldClimateWorldWin.field_239BC_ |= 1;
+            WorldClimateWorldWin.redraw_flags_ |= 1;
         }
         if (faction_id) {
             tile->visible[faction_id] = tile->bit;

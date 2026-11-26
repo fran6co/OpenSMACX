@@ -64,36 +64,6 @@ class PickWin : public GraphicWin {
   // Small picker actions homed from their historical seeds. Button actions
   // dispatch through Win's virtual on_button_clicked interface.
   void close();                    // 0x00489B00, qualified GraphicWin close
-  // WORKAROUND(decl): 27 undefined declarations keep PickWin's member count
-  // at its value before field_625C_..6288_ and field_9210_..926C_ became
-  // nine RECTs (guide 2.5, "member count counts declarations").
-  void decl_count_stand_in_1();
-  void decl_count_stand_in_2();
-  void decl_count_stand_in_3();
-  void decl_count_stand_in_4();
-  void decl_count_stand_in_5();
-  void decl_count_stand_in_6();
-  void decl_count_stand_in_7();
-  void decl_count_stand_in_8();
-  void decl_count_stand_in_9();
-  void decl_count_stand_in_10();
-  void decl_count_stand_in_11();
-  void decl_count_stand_in_12();
-  void decl_count_stand_in_13();
-  void decl_count_stand_in_14();
-  void decl_count_stand_in_15();
-  void decl_count_stand_in_16();
-  void decl_count_stand_in_17();
-  void decl_count_stand_in_18();
-  void decl_count_stand_in_19();
-  void decl_count_stand_in_20();
-  void decl_count_stand_in_21();
-  void decl_count_stand_in_22();
-  void decl_count_stand_in_23();
-  void decl_count_stand_in_24();
-  void decl_count_stand_in_25();
-  void decl_count_stand_in_26();
-  void decl_count_stand_in_27();
   int on_key_click(int flags, int key);  // 0x0048A7C0
   int go_girl();                   // 0x0048A810
 

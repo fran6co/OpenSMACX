@@ -27,7 +27,7 @@
 // ORIGINAL: 0x005EB3B0 sub_5eb3b0 0x005EB3B0-0x005EB3CF FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned Win::screen_buffer_ storage starts at 0x9B7490; startup 0x5EB390 constructs the complete Buffer and registers finalizer 0x5EB3B0. The finalizer tests and publishes mask 2 of shared byte0x009B6E30 before the complete Buffer destructor0x005D7410, preserving other bits and repeated-cleanup skip.", "Original CRT slots0x00682678/0x0068267C register drawing then screen; ordinary class-static definitions retain that order and compiler-owned reverse cleanup. No placement storage, manual guard, accessor call, or dynamic pointer/reference facade remains.", "Original0x009B74C0 is screen Buffer+0x30 rect2_, established by pinned0x005EFED9/0x005EFEDE/0x005EFEE3; rendering accesses the real member. The original complete allocation bound remains unproved.", "Current compiler names are carried by the function symbol and object-target facts, not treated as historical debug names. Static members add no instance fields. Fresh strict measurement remains required; this binding transports no claim."], "reason": "Bind the pinned lifetime to typed class-static storage and compiler-generated initialization/destruction. Preserve original identity, spans, historical claims and guard/order obligations. Original nominal declarations and complete historical TU boundaries, linked data placement and game behavior remain unproved."}
 // symbol    _$E20
-// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49940 0x005F04E0
+// RECOVERY_LITERAL: v1 0x00696DEC 0x00696DF8 $SG49922 0x005F04E0
 #include "stdafx.h"
 // Drawing imports resolve by SDK export identity in the pinned PE directory.
 // RECOVERY_IMPORT: v1 __imp__CreateSolidBrush@4 GDI32.dll name:CreateSolidBrush
@@ -182,11 +182,11 @@ Win::Win() {
     multi_color_tables_ = 0;
     iVertScaleDenom_ = 0;
     iVertScaleNum_ = 0;
-    field_134_ = 0;
-    field_138_ = 0;
+    min_frame_width_ = 0;
+    min_frame_height_ = 0;
     cursor_sprite_ = 0;
-    field_18C_ = 0;
-    field_190_ = 0;
+    cursor_hot_x_ = 0;
+    cursor_hot_y_ = 0;
     cursor_handle_ = 0;
     cursor_name_ = 0;
     palette_seed_cache_ = 0;
@@ -194,27 +194,27 @@ Win::Win() {
     menu_ = 0;
     field_19C_ = 0;
     buffer5_ = 0;
-    field_130_ = 1;
-    field_FC_ = dynamic->field_0_;
-    field_100_ = fixed[0];
+    center_background_ = 1;
+    frame_tile_ = dynamic->field_0_;
+    frame_fill_color_ = fixed[0];
     caption_height_ = fixed[1];
-    field_104_ = dynamic->rest_[0];
-    field_108_ = fixed[2];
-    field_10C_ = fixed[3];
-    field_110_ = fixed[4];
+    caption_color1_ = dynamic->rest_[0];
+    caption_color2_ = fixed[2];
+    caption_color3_ = fixed[3];
+    caption_color4_ = fixed[4];
     border_thickness_ = fixed[5];
     bottom_border_thickness_ = fixed[6];
-    field_120_ = fixed[7];
-    field_124_ = dynamic->rest_[1];
-    field_128_ = fixed[8];
-    field_F8_ = dynamic->default_font_;
-    field_E0_ = 0;
+    frame_light_color_ = fixed[7];
+    frame_dark_color_ = dynamic->rest_[1];
+    bevel_width_ = fixed[8];
+    window_font_ = dynamic->default_font_;
+    caption_ = 0;
     minimize_button_ = 0;
     zoom_button_ = 0;
     close_button_ = 0;
     scroll_vert_ = 0;
     scroll_horz_ = 0;
-    field_F4_ = 0;
+    fill_color_index_ = 0;
     cached_outer_rect_.left = 0;
     cached_outer_rect_.top = 0;
     cached_outer_rect_.right = 0;
@@ -237,30 +237,30 @@ Win::Win() {
     buffer4_ = 0;
     buffer3_ = 0;
     buffer2_ = 0;
-    field_16C_ = 0;
-    field_170_ = 0;
+    top_inset_ = 0;
+    corner_inset_ = 0;
     iFlags_ = 0;
     // Same defect, same fix: 0x400 through 0x438 by 4, unrolled.
-    field_400_ = 0;
-    field_404_ = 0;
+    resize_hook_ = 0;
+    close_hook_ = 0;
     mouse_move_hook_ = 0;
-    field_40C_ = 0;
-    field_410_ = 0;
-    field_414_ = 0;
-    field_418_ = 0;
-    field_41C_ = 0;
-    field_420_ = 0;
-    field_424_ = 0;
-    field_428_ = 0;
-    field_42C_ = 0;
+    left_double_click_hook_ = 0;
+    right_double_click_hook_ = 0;
+    left_click_hook_ = 0;
+    left_down_hook_ = 0;
+    left_up_hook_ = 0;
+    right_click_hook_ = 0;
+    right_down_hook_ = 0;
+    right_up_hook_ = 0;
+    key_click_hook_ = 0;
     key_hook_ = 0;
-    field_434_ = 0;
-    field_438_ = 0;
+    key_up_hook_ = 0;
+    close_box_hook_ = 0;
     field_174_ = 1;
     field_178_ = 1;
     field_17C_ = 1;
     field_180_ = 1;
-    field_1A0_ = 2;
+    paint_state_ = 2;
 }
 
 
@@ -2174,7 +2174,7 @@ int Win::init(int x, int y, int width, int height, char * caption,
         this->border_thickness_ = border->border_thickness;
         this->bottom_border_thickness_ = border->bottom_border_thickness;
     }
-    this->field_1A0_ |= 2;
+    this->paint_state_ |= 2;
 
     // The original FuncInfo at 0x0067F8E8 maps construction states 0..3 to
     // delete-on-unwind actions for these four scalar Buffer allocations. VC6's
@@ -2234,8 +2234,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
             this->close();
             // Per-site literals in the image (the caption, pushed first,
             // was allocated first): 0x00696D60 and 0x00696D80.
-            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49613 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49612 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D80 0x00696D92 $SG49595 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D60 0x00696D7E $SG49594 0x005EBD80
             MessageBoxA(0, "Too many children", "Increase #define MAX_CHILDREN", 0);
             // MEASURED at 0x005EBFC4: `push 4; call 0x644dff` - the CRT's exit with
             // status 4, not a member call.
@@ -2247,8 +2247,8 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         if (WinRootCount == 0x28) {
             this->close();
-            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49617 0x005EBD80
-            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49616 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696DB4 0x00696DC5 $SG49599 0x005EBD80
+            // RECOVERY_LITERAL: v1 0x00696D94 0x00696DB1 $SG49598 0x005EBD80
             MessageBoxA(0, "Too many parents", "Increase #define MAX_PARENTS", 0);
             exit(4);
         }
@@ -2305,13 +2305,13 @@ int Win::init(int x, int y, int width, int height, char * caption,
     } else {
         inset = this->border_thickness_;
     }
-    this->field_16C_ = inset;
+    this->top_inset_ = inset;
 no_top:
     if ((this->iFlags_ & 0x400) != 0) {
         inset = this->border_thickness_;
-        this->field_170_ = inset;
+        this->corner_inset_ = inset;
     } else {
-        this->field_170_ = 0;
+        this->corner_inset_ = 0;
     }
 
     if ((this->iFlags_ & 4) != 0) {
@@ -2853,7 +2853,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
     wndclass.lpszMenuName = nullptr;
     // `JackalClass` is at 0x00696DC8 and again at 0x00696DD4: one per-site
     // literal for the registration and one for the creation (unpooled).
-    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49816 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DC8 0x00696DD4 $SG49798 0x005F01F0
     wndclass.lpszClassName = "JackalClass";
 
     if (RegisterClassA(&wndclass) == 0) {
@@ -2862,7 +2862,7 @@ int __cdecl Win::init_class(LPSTR window_name) {
 
     WinScreenWidth = GetSystemMetrics(SM_CXSCREEN);
     WinScreenHeight = GetSystemMetrics(SM_CYSCREEN);
-    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49819 0x005F01F0
+    // RECOVERY_LITERAL: v1 0x00696DD4 0x00696DE0 $SG49801 0x005F01F0
     HandleMain = CreateWindowExA(
         WS_EX_APPWINDOW, "JackalClass", window_name, WS_POPUP,
         0, 0, WinScreenWidth, WinScreenHeight,
@@ -3155,7 +3155,7 @@ void Win::on_paint(RECT *area) {
     int x;
     int y;
     hdc = get_hdc();
-    index = static_cast<int>(field_F4_);
+    index = static_cast<int>(fill_color_index_);
     source = buffer5_;
     brush = CreateSolidBrush(
         RGB(PaletteActive->entries_[index].peRed,
@@ -3173,7 +3173,7 @@ void Win::on_paint(RECT *area) {
             x = (frame.right - frame.left - width) / 2;
             y = (frame.bottom - frame.top - height) / 2;
 
-            if (field_130_ == 0) {
+            if (center_background_ == 0) {
                 // Tile the whole area, wrapping the origin into the first
                 // tile; `abs` really is called (0x00644F3A).
                 // Mac order: both phases first (sx, sy), then the negated
@@ -3228,7 +3228,7 @@ void Win::on_paint(RECT *area) {
 // TRIED: 10 of 116 at 112 instructions - four SHORT, which is unusual here;
 // most of this class's walls are over. The tail's `(iFlags_ & 0x4000010) ==
 // 0` reads the flag test before `[ecx + 0x16c]` where the image reads the
-// field first, but inverting the condition so the field_16C_ arm comes first
+// field first, but inverting the condition so the top_inset_ arm comes first
 // measures identically - VC6 schedules those two independently of source
 // order. The 13 differing runs are spread through the body, so this one
 // wants a full re-read against the image rather than another spelling.
@@ -3236,34 +3236,34 @@ void Win::on_paint(RECT *area) {
 // `x <` tests.
 int Win::on_nc_hittest(int x, int y) {
   if (iSomeFlag_ & 2) {
-    if (x < field_170_ && y < field_170_) {
+    if (x < corner_inset_ && y < corner_inset_) {
       return 0xd;
     }
-    if (x < field_170_ && y > client_rect_.bottom - client_rect_.top - field_170_) {
+    if (x < corner_inset_ && y > client_rect_.bottom - client_rect_.top - corner_inset_) {
       return 0x10;
     }
-    if (x > client_rect_.right - client_rect_.left - field_170_ && y < field_170_) {
+    if (x > client_rect_.right - client_rect_.left - corner_inset_ && y < corner_inset_) {
       return 0xe;
     }
-    if (x > client_rect_.right - client_rect_.left - field_170_ &&
-        y > client_rect_.bottom - client_rect_.top - field_170_) {
+    if (x > client_rect_.right - client_rect_.left - corner_inset_ &&
+        y > client_rect_.bottom - client_rect_.top - corner_inset_) {
       return 0x11;
     }
-    if (x < field_170_) {
+    if (x < corner_inset_) {
       return 0xa;
     }
-    if (y < field_170_) {
+    if (y < corner_inset_) {
       return 0xc;
     }
-    if (x > client_rect_.right - client_rect_.left - field_170_) {
+    if (x > client_rect_.right - client_rect_.left - corner_inset_) {
       return 0xb;
     }
-    if (y > client_rect_.bottom - client_rect_.top - field_170_) {
+    if (y > client_rect_.bottom - client_rect_.top - corner_inset_) {
       return 0xf;
     }
   }
   if (iFlags_ & 0x4000010) {
-    if (field_16C_ != 0 && y < (int)field_16C_) {
+    if (top_inset_ != 0 && y < (int)top_inset_) {
       return 2;
     }
   } else if (iFlags_ & 1) {
@@ -3328,7 +3328,7 @@ void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
 // `lea eax, [ebx + ebx + 2]`, 56 instructions against 57, everything after
 // shifted. Tried and all folded: `w * 2`; `2 * w`; `(w * 2)`; `w + w`;
 // `w * 2U`; an unsigned `w`; `const int w`; a `(2)` at the end; the
-// parenthesised chain; `field_128_ * 2` inline; and a separate `x -= 2;`
+// parenthesised chain; `bevel_width_ * 2` inline; and a separate `x -= 2;`
 // STATEMENT (35/57 - it still folds). `w << 1` is the one form VC6 will not
 // fold the constant into, but its scheduler then moves the shift to the END
 // of the subtract chain (ours: `lea` at instruction 14, image: 9), which is
@@ -3336,7 +3336,7 @@ void __cdecl Win::OnPaletteChanged(void * hwnd, void * lparam) {
 // Subtraction order is the image's, read off 0x005F2777-0x005F2794.
 // TRIED (2026-08-27, both 46/57 - unchanged): hoisting the shift into its
 // own declaration (`int ww = w << 1;` before the chain) and packing it into
-// the first declarator (`int w = field_128_, ww = w << 1;`). VC6's /O2
+// the first declarator (`int w = bevel_width_, ww = w << 1;`). VC6's /O2
 // scheduler is free with declaration order: it groups the memory loads and
 // runs any register-only op after them, so the doubling lands at the end of
 // the chain whatever the source says. The image interleaves (load w, shift,
@@ -3354,8 +3354,8 @@ void Win::redo_caption_buttons() {
     // The Mac's order: the field is read in the expression (`slwi` is
     // `<< 1`) and copied into the button size after it.
     int x = client_rect_.right - client_rect_.left - caption_height_ -
-            (field_128_ << 1) - 2 - border_thickness_;
-    int w = field_128_;
+            (bevel_width_ << 1) - 2 - border_thickness_;
+    int w = bevel_width_;
     if (close_button_ != 0) {
         close_button_->move(x, w);
         x += -3 - close_button_->dib_.bmiHeader.biWidth;
@@ -3514,8 +3514,8 @@ void Win::resize_event(int width, int height) {
             }
         }
     }
-    if (field_400_ != 0) {
-        field_400_(width, height);
+    if (resize_hook_ != 0) {
+        resize_hook_(width, height);
     }
     on_resize(width, height);
     redo_caption_buttons();
@@ -4128,8 +4128,8 @@ void Win::on_l_button_up(int x, int y, unsigned int keys, int dbl) {
 int Win::set_cursor(Sprite* sprite, int hot_x, int hot_y) {
     if (sprite != 0) {
         cursor_sprite_ = sprite;
-        field_18C_ = hot_x;
-        field_190_ = hot_y;
+        cursor_hot_x_ = hot_x;
+        cursor_hot_y_ = hot_y;
     }
     // IDENTIFIED: the image emits `push 1; push 0; call 0x5f1820` here, and
     // 0x005F1820 is `Win::update_cursor`. The artifact spelled it `fn(0, 1)`
@@ -5107,7 +5107,7 @@ typedef void (__cdecl *Sub5f8670Fn)(RECT *, int, int);
 // symbol    ?show@Win@@UAEXH@Z
 void Win::show(int visible) {
     if ((iSomeFlag_ & 1) == 0 && (iSomeFlag_ & 4) != 0) {
-        field_1A0_ |= 2;
+        paint_state_ |= 2;
         if ((iFlags_ & 2) == 0) {
             WinPointerOwner1 = 0;
             WinPointerOwner2 = 0;
@@ -5300,7 +5300,7 @@ int Win::key_up_event(int key) {
         }
     }
     WinCallbackWindow = this;
-    WinKeyHookFn callback = field_434_;
+    WinKeyHookFn callback = key_up_hook_;
     if (callback != 0) {
         result = callback(key);
     }
@@ -5397,25 +5397,25 @@ typedef int (__stdcall *MessageBoxAFn)(void *, const char *, const char *, unsig
 // ===== homed from src/unrecovered/005edf50.cpp =====
 
 void Win::set_caption(char * text) {
-    if (field_E0_ != 0) {
-        free_if_set(field_E0_);
-        field_E0_ = 0;
+    if (caption_ != 0) {
+        free_if_set(caption_);
+        caption_ = 0;
     }
     if (text != 0) {
         // The Mac twin tests the field itself after the store (lwz 0xE0 at
         // +0x54), with no length or buffer local.
-        field_E0_ = static_cast<char *>(mem_get(strlen(text) + 1));
-        if (field_E0_ == 0) {
+        caption_ = static_cast<char *>(mem_get(strlen(text) + 1));
+        if (caption_ == 0) {
             return;
         }
-        *field_E0_ = 0;
+        *caption_ = 0;
         // WORKAROUND(inline): the strcat destination is a named value. The
         // reload after the byte store takes the lowest free register, not the
         // scratch cursor: Win::init's expansion reloads into eax (0x005EC227)
-        // where a plain `strcat(field_E0_, text)` gets edx. The original
+        // where a plain `strcat(caption_, text)` gets edx. The original
         // probably passed the field through an inline helper's by-value
         // parameter; standalone (0x005EDF96) both spellings give eax.
-        char *caption = field_E0_;
+        char *caption = caption_;
         strcat(caption, text);
     }
     if (is_visible()) {
@@ -5494,7 +5494,7 @@ void __cdecl Win::add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50597 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50579 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -5564,8 +5564,8 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             if (window->cursor_sprite_ != WinFlipSprite) {
                 WinClipWidth = window->cursor_sprite_->iWidth_;
                 WinClipHeight = window->cursor_sprite_->iHeight_;
-                WinDragOffsetX = window->field_18C_;
-                WinDragOffsetY = window->field_190_;
+                WinDragOffsetX = window->cursor_hot_x_;
+                WinDragOffsetY = window->cursor_hot_y_;
                 if (Win::drawing_buffer_.dib_.bmiHeader.biWidth != WinClipWidth ||
                     -Win::drawing_buffer_.dib_.bmiHeader.biHeight != WinClipHeight) {
                     Win::drawing_buffer_.init(WinClipWidth, WinClipHeight, 0, 0);
@@ -5767,7 +5767,7 @@ void Win::left_down_event(int x, int y, int from_parent) {
 
     if (from_parent == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback cb = field_418_;
+        WinMouseEventCallback cb = left_down_hook_;
         if (cb != 0) {
             cb(x, y);
         }
@@ -5927,32 +5927,32 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         }
         if (IntersectRect(&clip, &clip, &outer)) {
             this->buffer1_->set_clip(&clip);
-            if (this->field_FC_ != 0) {
-                this->buffer1_->tile((Buffer *)this->field_FC_, 0, 0, 0, 0, clientW, clientH);
+            if (this->frame_tile_ != 0) {
+                this->buffer1_->tile((Buffer *)this->frame_tile_, 0, 0, 0, 0, clientW, clientH);
             } else {
-                this->buffer1_->fill(this->field_100_);
+                this->buffer1_->fill(this->frame_fill_color_);
             }
             make_rect(&r, 0, 0, clientW, clientH);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer1_->box(&r, this->field_120_, this->field_124_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer1_->box(&r, this->frame_light_color_, this->frame_dark_color_);
                 r.left++; r.right--; r.top++; r.bottom--;
             }
             r = frame;
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer1_->box(&r, this->field_124_, this->field_120_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer1_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
-            if (this->field_E0_ != 0) {
-                make_rect(&r, this->field_128_, this->field_128_, clientW - (this->field_128_ << 1), capHeight - (this->field_128_ << 1));
-                this->buffer1_->set_text_color(this->field_104_, this->field_108_, this->field_10C_, this->field_110_);
-                this->buffer1_->set_font(this->field_F8_, 0, 0, 0);
+            if (this->caption_ != 0) {
+                make_rect(&r, this->bevel_width_, this->bevel_width_, clientW - (this->bevel_width_ << 1), capHeight - (this->bevel_width_ << 1));
+                this->buffer1_->set_text_color(this->caption_color1_, this->caption_color2_, this->caption_color3_, this->caption_color4_);
+                this->buffer1_->set_font(this->window_font_, 0, 0, 0);
                 this->buffer1_->set_clip(&r);
                 if ((this->iFlags_ & 0x10000) != 0) {
-                    this->buffer1_->write_l(this->field_E0_, &r);
+                    this->buffer1_->write_l(this->caption_, &r);
                 } else if ((this->iFlags_ & 0x40000) != 0) {
-                    this->buffer1_->write_right_l(this->field_E0_, &r);
+                    this->buffer1_->write_right_l(this->caption_, &r);
                 } else {
-                    this->buffer1_->write_cent_l(this->field_E0_, &r);
+                    this->buffer1_->write_cent_l(this->caption_, &r);
                 }
             }
             this->buffer1_->set_clip(&this->buffer1_->rect2_);
@@ -5972,21 +5972,21 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         }
         if (IntersectRect(&clip, &clip, &outer)) {
             this->buffer4_->set_clip(&clip);
-            if (this->field_FC_ != 0) {
-                this->buffer4_->tile((Buffer *)this->field_FC_, 0, bottomY, 0, 0, clientW, clientH);
+            if (this->frame_tile_ != 0) {
+                this->buffer4_->tile((Buffer *)this->frame_tile_, 0, bottomY, 0, 0, clientW, clientH);
             } else {
-                this->buffer4_->fill(this->field_100_);
+                this->buffer4_->fill(this->frame_fill_color_);
             }
             make_rect(&r, 0, 0, clientW, clientH);
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer4_->box(&r, this->field_120_, this->field_124_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer4_->box(&r, this->frame_light_color_, this->frame_dark_color_);
                 r.left++; r.right--; r.top++; r.bottom--;
             }
             r = frame;
             offset_rect(&r, 0, (this->client_rect_.top - this->client_rect_.bottom) + bottomThick);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer4_->box(&r, this->field_124_, this->field_120_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer4_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
             this->buffer4_->set_clip(&this->buffer4_->rect2_);
@@ -6005,21 +6005,21 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         }
         if (IntersectRect(&clip, &clip, &outer)) {
             this->buffer3_->set_clip(&clip);
-            if (this->field_FC_ != 0) {
-                this->buffer3_->tile((Buffer *)this->field_FC_, 0, capHeight, 0, 0, clientW, clientH);
+            if (this->frame_tile_ != 0) {
+                this->buffer3_->tile((Buffer *)this->frame_tile_, 0, capHeight, 0, 0, clientW, clientH);
             } else {
-                this->buffer3_->fill(this->field_100_);
+                this->buffer3_->fill(this->frame_fill_color_);
             }
             make_rect(&r, 0, 0, clientW, clientH);
             offset_rect(&r, 0, -capHeight);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer3_->box(&r, this->field_120_, this->field_124_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer3_->box(&r, this->frame_light_color_, this->frame_dark_color_);
                 r.left++; r.right--; r.top++; r.bottom--;
             }
             r = frame;
             offset_rect(&r, 0, -capHeight);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer3_->box(&r, this->field_124_, this->field_120_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer3_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
             this->buffer3_->set_clip(&this->buffer3_->rect2_);
@@ -6040,21 +6040,21 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         }
         if (IntersectRect(&clip, &clip, &outer)) {
             this->buffer2_->set_clip(&clip);
-            if (this->field_FC_ != 0) {
-                this->buffer2_->tile((Buffer *)this->field_FC_, clientW - this->border_thickness_, capHeight, 0, 0, clientW, clientH);
+            if (this->frame_tile_ != 0) {
+                this->buffer2_->tile((Buffer *)this->frame_tile_, clientW - this->border_thickness_, capHeight, 0, 0, clientW, clientH);
             } else {
-                this->buffer2_->fill(this->field_100_);
+                this->buffer2_->fill(this->frame_fill_color_);
             }
             make_rect(&r, 0, 0, clientW, clientH);
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer2_->box(&r, this->field_120_, this->field_124_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer2_->box(&r, this->frame_light_color_, this->frame_dark_color_);
                 r.left++; r.right--; r.top++; r.bottom--;
             }
             r = frame;
             offset_rect(&r, (this->client_rect_.left - this->client_rect_.right) + this->border_thickness_, -capHeight);
-            for (i = 0; i < (int)this->field_128_; i++) {
-                this->buffer2_->box(&r, this->field_124_, this->field_120_);
+            for (i = 0; i < (int)this->bevel_width_; i++) {
+                this->buffer2_->box(&r, this->frame_dark_color_, this->frame_light_color_);
                 r.left--; r.right++; r.top--; r.bottom++;
             }
             this->buffer2_->set_clip(&this->buffer2_->rect2_);
@@ -6216,8 +6216,8 @@ int Win::key_click_event(int key, int flags) {
     }
 
     WinCallbackWindow = this;
-    if (field_42C_ != 0) {
-        result = field_42C_(key, flags);
+    if (key_click_hook_ != 0) {
+        result = key_click_hook_(key, flags);
     }
     result += on_key_click(key, flags);
     play_if_idle(val_14_);
@@ -6337,8 +6337,8 @@ void Win::do_tracking(int x, int y) {
     if (dx == 0 && dy == 0) return;
 
     // ---- 0x005F7673-0x005F76E9: min-size threshold, transformed to nonclient space ----
-    int minW = field_134_;
-    int minH = field_138_;
+    int minW = min_frame_width_;
+    int minH = min_frame_height_;
     client_to_nonclient(&minW, &minH);
 
     // ---- 0x005F7698-0x005F77CD: build an absolute-screen "before" rect ----
@@ -6696,7 +6696,7 @@ void Win::on_key(unsigned int key, long flags, int repeat, unsigned int scan) {
         }
 
         WinCallbackWindow = this;
-        WinKeyHookFn cb = field_434_;
+        WinKeyHookFn cb = key_up_hook_;
         if (cb != 0) {
             cb(key);
         }
@@ -6951,13 +6951,13 @@ long Win::on_window_pos_changing(WINDOWPOS * pos) {
         GraphicWin *ok = this->is_graphicwin();
         if (ok != 0) {
             int cx = pos->cx;
-            int f134 = field_134_;
+            int f134 = min_frame_width_;
             if (cx <= f134) {
                 cx = f134;
             }
             pos->cx = cx;
             int cy = pos->cy;
-            int f138 = field_138_;
+            int f138 = min_frame_height_;
             if (cy <= f138) {
                 cy = f138;
             }
@@ -7087,7 +7087,7 @@ Purpose: Close a window: clear it from every focus/bubble/hover slot, hide
 //        call is AutoSound::close at 0x005EBC80, `mov ecx,esi; call
 //        0x62bbf0`, now spelled qualified below.
 // LEVER: the mouse-owner test is hide()'s inlined is_descendant form, the
-//        child/root searches are plain for-loops, and the scroll, field_E0_
+//        child/root searches are plain for-loops, and the scroll, caption_
 //        and rect-reset blocks follow the image's nesting.
 */
 void Win::close() {
@@ -7172,12 +7172,12 @@ keep_owner:
     field_19C_ = 0;
     iVertScaleDenom_ = 0;
     iVertScaleNum_ = 0;
-    field_134_ = 0;
-    field_138_ = 0;
+    min_frame_width_ = 0;
+    min_frame_height_ = 0;
     poWinBase_ = this;
     cursor_sprite_ = 0;
-    field_18C_ = 0;
-    field_190_ = 0;
+    cursor_hot_x_ = 0;
+    cursor_hot_y_ = 0;
     cursor_name_ = 0;
     cursor_handle_ = 0;
     palette_seed_cache_ = 0;
@@ -7186,7 +7186,7 @@ keep_owner:
 
     list_.close();
     buffer5_ = 0;
-    field_130_ = 1;
+    center_background_ = 1;
 
     // TWO TABLES, NOT THIRTEEN GLOBALS. 0x00696D34 and 0x009B7AF0 are the
     // heads of contiguous default arrays; the addresses this block used to
@@ -7195,23 +7195,23 @@ keep_owner:
     // the caption height assigned below, which is what confirms the indexing.
     // The assignment ORDER is the image's: fields go in field order while the
     // table is read out of order, so do not tidy it into index order.
-    field_FC_ = WinDynamicDefaults.field_0_;
-    field_100_ = WinStaticDefaults[0];
-    field_104_ = WinDynamicDefaults.rest_[0];
-    field_108_ = WinStaticDefaults[2];
-    field_10C_ = WinStaticDefaults[3];
-    field_110_ = WinStaticDefaults[4];
+    frame_tile_ = WinDynamicDefaults.field_0_;
+    frame_fill_color_ = WinStaticDefaults[0];
+    caption_color1_ = WinDynamicDefaults.rest_[0];
+    caption_color2_ = WinStaticDefaults[2];
+    caption_color3_ = WinStaticDefaults[3];
+    caption_color4_ = WinStaticDefaults[4];
     caption_height_ = WinStaticDefaults[1];
     border_thickness_ = WinStaticDefaults[5];
     bottom_border_thickness_ = WinStaticDefaults[6];
-    field_120_ = WinStaticDefaults[7];
-    field_124_ = WinDynamicDefaults.rest_[1];
-    field_128_ = WinStaticDefaults[8];
-    field_F8_ = WinDynamicDefaults.default_font_;
+    frame_light_color_ = WinStaticDefaults[7];
+    frame_dark_color_ = WinDynamicDefaults.rest_[1];
+    bevel_width_ = WinStaticDefaults[8];
+    window_font_ = WinDynamicDefaults.default_font_;
 
-    if (field_E0_ != 0) {
-        free_if_set(field_E0_);
-        field_E0_ = 0;
+    if (caption_ != 0) {
+        free_if_set(caption_);
+        caption_ = 0;
     }
     {
         Win *button = minimize_button_;
@@ -7234,7 +7234,7 @@ keep_owner:
             close_button_ = 0;
         }
     }
-    field_F4_ = 0;
+    fill_color_index_ = 0;
     iFlags_ = 0;
     field_174_ = 1;
     field_178_ = 1;
@@ -7245,25 +7245,25 @@ keep_owner:
     set_rectangle_dimensions(&cached_outer_rect_, 0, 0, 0, 0);
     set_rectangle_dimensions(&outer_rect_, 0, 0, 0, 0);
     set_rectangle_dimensions(&client_rect_, 0, 0, 0, 0);
-    field_16C_ = 0;
-    field_170_ = 0;
+    top_inset_ = 0;
+    corner_inset_ = 0;
 
-    field_400_ = 0;
-    field_404_ = 0;
+    resize_hook_ = 0;
+    close_hook_ = 0;
     mouse_move_hook_ = 0;
-    field_40C_ = 0;
-    field_410_ = 0;
-    field_414_ = 0;
-    field_418_ = 0;
-    field_41C_ = 0;
-    field_420_ = 0;
-    field_424_ = 0;
-    field_428_ = 0;
-    field_42C_ = 0;
+    left_double_click_hook_ = 0;
+    right_double_click_hook_ = 0;
+    left_click_hook_ = 0;
+    left_down_hook_ = 0;
+    left_up_hook_ = 0;
+    right_click_hook_ = 0;
+    right_down_hook_ = 0;
+    right_up_hook_ = 0;
+    key_click_hook_ = 0;
     key_hook_ = 0;
-    field_434_ = 0;
-    field_438_ = 0;
-    field_1A0_ = 2;
+    key_up_hook_ = 0;
+    close_box_hook_ = 0;
+    paint_state_ = 2;
     iSomeFlag_ = 0;
     color_table_ = 0;
     multi_color_tables_ = 0;
@@ -7695,12 +7695,12 @@ void Win::send_to_window(int value, int which) {
 // calls     (none)
 // indirect  0x005EE473 0x005EE479 0x005EE487 0x005EE492
 // NAMED from the body: it publishes `this` as WinCallbackWindow, runs the
-// field_404_ hook when one is installed, raises its own slot 14, and then
+// close_hook_ hook when one is installed, raises its own slot 14, and then
 // offers the contextual Sound at val_6_ the status/play pair also used
 // for Sound receivers in the other dispatchers. Installation remains unknown.
 void Win::publish_callback_window() {
     WinCallbackWindow = this;
-    WinNullaryEventCallback callback = field_404_;
+    WinNullaryEventCallback callback = close_hook_;
     if (callback != 0) {
         callback();
     }
@@ -7755,7 +7755,7 @@ void Win::dispatch_17(int a, int b, int alternate) {
 // calls     (none)
 // indirect  0x005EE5B0 0x005EE5BB 0x005EE5CB 0x005EE5D6 0x005EE5EB 0x005EE5FC 0x005EE607
 // NAMED from its slot: the dispatcher family again, slot 28 (0x70) with slot
-// 38 (0x98) as the alternate arm, the hook at field_40C_, the children off
+// 38 (0x98) as the alternate arm, the hook at left_double_click_hook_, the children off
 // val_17_ (0x44) and val_26_ (0x68).
 void Win::dispatch_28(int a, int b, int alternate) {
     if ((iFlags_ & 0x200000) != 0) {
@@ -7766,7 +7766,7 @@ void Win::dispatch_28(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback hook = field_40C_;
+        WinMouseEventCallback hook = left_double_click_hook_;
         if (hook != 0) {
             hook(a, b);
         }
@@ -7793,7 +7793,7 @@ void Win::dispatch_28(int a, int b, int alternate) {
 // Receiver correction: the retained VCall2 lesson describes the child
 // Sound status result; Win self events are coordinate-taking void calls.
 // NAMED from its slot: the dispatcher family again, slot 29 (0x74) with slot
-// 39 (0x9c) as the alternate arm, the hook at field_410_, the children off
+// 39 (0x9c) as the alternate arm, the hook at right_double_click_hook_, the children off
 // val_18_ (0x48) and val_27_ (0x6c).
 void Win::dispatch_29(int a, int b, int alternate) {
     if ((iFlags_ & 0x200000) != 0) {
@@ -7804,7 +7804,7 @@ void Win::dispatch_29(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback hook = field_410_;
+        WinMouseEventCallback hook = right_double_click_hook_;
         if (hook != 0) {
             hook(a, b);
         }
@@ -7831,7 +7831,7 @@ void Win::dispatch_29(int a, int b, int alternate) {
 // Receiver correction: the retained VCall2 lesson describes the child
 // Sound status result; Win self events are coordinate-taking void calls.
 // NAMED from its slot: the dispatcher family again, slot 19 (0x4c) with slot
-// 32 (0x80) as the alternate arm, the hook at field_414_, the children off
+// 32 (0x80) as the alternate arm, the hook at left_click_hook_, the children off
 // AutoSound+0x20 and val_20_ (0x50).
 //
 // AutoSound+0x20 is a Sound receiver. The former BasePop flag attribution
@@ -7846,7 +7846,7 @@ void Win::dispatch_19(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback hook = field_414_;
+        WinMouseEventCallback hook = left_click_hook_;
         if (hook != 0) {
             hook(a, b);
         }
@@ -7870,7 +7870,7 @@ void Win::dispatch_19(int a, int b, int alternate) {
 // calls     (none)
 // indirect  0x005EE850 0x005EE85B 0x005EE86B 0x005EE876 0x005EE88B 0x005EE89C 0x005EE8A7
 // NAMED from its slot: the dispatcher family again, slot 21 (0x54) with slot
-// 34 (0x88) as the alternate arm, the hook at field_41C_, the children off
+// 34 (0x88) as the alternate arm, the hook at left_up_hook_, the children off
 // val_10_ (0x28) and val_22_ (0x58).
 void Win::dispatch_21(int a, int b, int alternate) {
     if ((iFlags_ & 0x200000) != 0) {
@@ -7881,7 +7881,7 @@ void Win::dispatch_21(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback hook = field_41C_;
+        WinMouseEventCallback hook = left_up_hook_;
         if (hook != 0) {
             hook(a, b);
         }
@@ -7906,7 +7906,7 @@ void Win::dispatch_21(int a, int b, int alternate) {
 // calls     (none)
 // indirect  0x005EE8F0 0x005EE8FB 0x005EE90B 0x005EE916 0x005EE92B 0x005EE93C 0x005EE947
 // NAMED from its slot: the dispatcher family again, slot 22 (0x58) with slot
-// 35 (0x8c) as the alternate arm, the hook at field_420_, the children off
+// 35 (0x8c) as the alternate arm, the hook at right_click_hook_, the children off
 // val_11_ (0x2c) and val_23_ (0x5c).
 void Win::dispatch_22(int a, int b, int alternate) {
     if ((iFlags_ & 0x200000) != 0) {
@@ -7917,7 +7917,7 @@ void Win::dispatch_22(int a, int b, int alternate) {
     }
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback hook = field_420_;
+        WinMouseEventCallback hook = right_click_hook_;
         if (hook != 0) {
             hook(a, b);
         }
@@ -7945,7 +7945,7 @@ void Win::dispatch_23(int x, int y, int alternate) {
 
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback callback = field_424_;
+        WinMouseEventCallback callback = right_down_hook_;
         if (callback != 0) {
             callback(x, y);
         }
@@ -7970,7 +7970,7 @@ void Win::dispatch_24(int x, int y, int alternate) {
 
     if (alternate == 0) {
         WinCallbackWindow = this;
-        WinMouseEventCallback callback = field_428_;
+        WinMouseEventCallback callback = right_up_hook_;
         if (callback != 0) {
             callback(x, y);
         }
@@ -8425,7 +8425,7 @@ Purpose: Copy 1 argument(s) into field(s) of `this`.
          no mangled name. Declaring fewer would leave them on the caller's
          stack.
 // ORIGINAL: 0x005F05C0 sub_5f05c0 0x005F05C0-0x005F05CD BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence":["pinned 0x005F05C0 stores its one stack argument at receiver+0x128 and returns","the pinned Win constructor at 0x005EB50F writes receiver+0x128; docs/recovery/member-accesses.csv attributes that access to Win","src/win.h declares Win::field_128_ at +0x128","the neighboring pinned entries 0x005F0580, 0x005F05D0 and 0x005F0610 are Win methods already owned in src/win.cpp","the prior RECOVERY_ROLE/SCAFFOLD and emitted symbol ?field_accessor_005f05c0_redirect@@YIXPAX0H@Z described this transitional adapter, not a qualified current owner or emitted method symbol","original call-site and table ownership evidence remains unresolved in this proposal; absence from the current mapped-caller list is not treated as evidence that the function had no caller or owner","the current emitted method symbol remains unqualified until the coordinator captures fresh physical COFF evidence"],"reason":"Home the scalar store on the existing Win owner and its source-declared +0x128 member. Keep the method name offset-derived and its emitted symbol unqualified pending fresh object evidence; preserve open original caller/type questions."}
+// RECOVERY_BINDING: v1 {"evidence":["pinned 0x005F05C0 stores its one stack argument at receiver+0x128 and returns","the pinned Win constructor at 0x005EB50F writes receiver+0x128; docs/recovery/member-accesses.csv attributes that access to Win","src/win.h declares Win::bevel_width_ at +0x128","the neighboring pinned entries 0x005F0580, 0x005F05D0 and 0x005F0610 are Win methods already owned in src/win.cpp","the prior RECOVERY_ROLE/SCAFFOLD and emitted symbol ?field_accessor_005f05c0_redirect@@YIXPAX0H@Z described this transitional adapter, not a qualified current owner or emitted method symbol","original call-site and table ownership evidence remains unresolved in this proposal; absence from the current mapped-caller list is not treated as evidence that the function had no caller or owner","the current emitted method symbol remains unqualified until the coordinator captures fresh physical COFF evidence"],"reason":"Home the scalar store on the existing Win owner and its source-declared +0x128 member. Keep the method name offset-derived and its emitted symbol unqualified pending fresh object evidence; preserve open original caller/type questions."}
 // symbol    ?set_field_128@Win@@QAEXH@Z
 // size      13 bytes
 // prototype
@@ -8437,7 +8437,7 @@ Return Value: n/a
 Status: Complete
 */
 void Win::set_field_128(int value) {
-    field_128_ = static_cast<uint32_t>(value);
+    bevel_width_ = static_cast<uint32_t>(value);
 }
 
 /*
@@ -8452,7 +8452,7 @@ Purpose: The main-window display dispatch behind the interface's
 
 // HISTORICAL SCAFFOLD ROLE: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
 // ORIGINAL: 0x005F2830 sub_5f2830 0x005F2830-0x005F293B FILE BYTE_EXACT
-// RECOVERY_BINDING: v1 {"evidence": ["source:src/win.cpp WinCallbackWindow and WinPointerOwner1..4 owners", "source:src/win.h Win::on_lose_mouse_capture and vslot_52 declarations", "source:src/win.cpp field_438_ zero writers in Win construction and close", "source:src/sound.h Sound::is_playing slot 23 and Sound::play slot 7", "source:src/autosound.cpp AutoSoundDefaults[34] copied into AutoSound offset 0x8C", "pinned original 0x005F2830 leaves branch-dependent EAX values; mapped caller inspection has no resolved edges", "pinned 0x005F2830 action 0 ends with ShowWindow(HandleMain, 3), whose EAX survives the common epilogue; action 1 ends with ShowWindow(HandleMain, 6) and returns the same result", "pinned action 2 calls Win slot 52, loads/calls field +0x438 if nonzero, then returns Sound slot 23's nonzero result or Sound slot 7's result; with no child, the hook-call EAX or loaded zero survives", "pinned unknown action leaves the unsigned 32-bit EAX value action-2 after two DEC instructions", "Win owns WinCallbackWindow, pointer-owner globals, field_438_ and the Sound child; the existing Sound declarations expose int results for slots 7 and 23", "field_438_ has no known nonzero source writer and no mapped direct caller is established; this binding does not invent either"], "reason": "Return the original EAX path from the genuine Win owner. Type the callback return as int only to expose the machine-level register result that escapes when action 2 has no child; its semantic meaning and any external caller remain unresolved. Remove the scaffold because the source now represents all observed result paths as well as the retained side effects."}
+// RECOVERY_BINDING: v1 {"evidence": ["source:src/win.cpp WinCallbackWindow and WinPointerOwner1..4 owners", "source:src/win.h Win::on_lose_mouse_capture and vslot_52 declarations", "source:src/win.cpp close_box_hook_ zero writers in Win construction and close", "source:src/sound.h Sound::is_playing slot 23 and Sound::play slot 7", "source:src/autosound.cpp AutoSoundDefaults[34] copied into AutoSound offset 0x8C", "pinned original 0x005F2830 leaves branch-dependent EAX values; mapped caller inspection has no resolved edges", "pinned 0x005F2830 action 0 ends with ShowWindow(HandleMain, 3), whose EAX survives the common epilogue; action 1 ends with ShowWindow(HandleMain, 6) and returns the same result", "pinned action 2 calls Win slot 52, loads/calls field +0x438 if nonzero, then returns Sound slot 23's nonzero result or Sound slot 7's result; with no child, the hook-call EAX or loaded zero survives", "pinned unknown action leaves the unsigned 32-bit EAX value action-2 after two DEC instructions", "Win owns WinCallbackWindow, pointer-owner globals, close_box_hook_ and the Sound child; the existing Sound declarations expose int results for slots 7 and 23", "close_box_hook_ has no known nonzero source writer and no mapped direct caller is established; this binding does not invent either"], "reason": "Return the original EAX path from the genuine Win owner. Type the callback return as int only to expose the machine-level register result that escapes when action 2 has no child; its semantic meaning and any external caller remain unresolved. Remove the scaffold because the source now represents all observed result paths as well as the retained side effects."}
 // Historical emitted source symbol (void API): ?display_action@Win@@SAXH@Z
 // symbol    ?display_action@Win@@SAXH@Z
 // size      267 bytes
@@ -8477,8 +8477,8 @@ void __cdecl Win::display_action(int action) {
     switch (action) {
     case 2: {
         self->on_closebox();
-        if (self->field_438_ != 0) {
-            self->field_438_();
+        if (self->close_box_hook_ != 0) {
+            self->close_box_hook_();
         }
         self->play_if_idle(self->val_35_);
         break;
@@ -9316,7 +9316,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52004 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51986 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

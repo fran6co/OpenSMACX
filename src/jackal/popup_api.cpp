@@ -70,8 +70,8 @@ static int PopupSavedLocX = 0x2000;  // 0x006973DC
 // RECOVERY_OBJECT: v1 0x006973E0 _PopupSavedLocY
 static int PopupSavedLocY = 0x2000;  // 0x006973E0
 
-// The `a5 & 0x8000` tail's rectangle: BasePop's field_30B4_/_30B8_ are an
-// origin, field_30BC_/_30C0_ a width and height added to that origin to
+// The `a5 & 0x8000` tail's rectangle: BasePop's popup_x_/_30B8_ are an
+// origin, popup_width_/_30C0_ a width and height added to that origin to
 // close the rectangle. Inferred from the arithmetic pattern alone.
 // Zero-initialised .bss in the image at 0x009BC058..0x009BC064.
 static RECT PopupCloseRect;  // 0x009BC058
@@ -687,10 +687,10 @@ int __cdecl pops(char *caption, char *label, int value, char *override_text,
     }
 
     if (flags & 0x8000) {
-        int h = pop->field_30C0_;
-        int w = pop->field_30BC_;
-        int y = pop->field_30B8_;
-        pair_value_a = pop->field_30B4_;
+        int h = pop->popup_height_;
+        int w = pop->popup_width_;
+        int y = pop->popup_y_;
+        pair_value_a = pop->popup_x_;
         // NAMED SUMS IN THE IMAGE'S COMPUTE ORDER: the image adds w+x
         // (0x006277B4, into w's register) BEFORE y+h, and only then does it
         // store Left, Bottom, and finally Right - sunk past the pops. The

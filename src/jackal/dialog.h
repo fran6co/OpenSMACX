@@ -140,7 +140,7 @@ class Dialog {
   // derived 0x6698C4/0x6698C0 refresh), and the Dialog vftable store at
   // [this]. The body keeps the field initialization in the image's store
   // order - including the three -1 stores, which the image computes once
-  // (or eax,-1) and stores to field_F0_, field_48_ and field_1C_ at three
+  // (or eax,-1) and stores to hover_index_, fixed_item_height_ and heap_size_ at three
   // separate points.
   Dialog();
   // The dtor is VIRTUAL (declared first above, matching the image's slot 0),
@@ -190,61 +190,61 @@ class Dialog {
   // modelled, which is what keeps sizeof(Dialog) at 0xF4.
   Heap heap_;
   Heap *heap_ptr_;
-  int field_1C_;  // 0x001c
+  int heap_size_;  // 0x1C, provisional: Dialog::init 0x00609150 sizes heap_ from it; init(heap_size) stores it, close 0x00608F50 stores -1
  public:
-  // field_20_, field_44_ and field_6C_ are PUBLIC for the same reason the
+  // style_bits_, cell_spacing_ and field_6C_ are PUBLIC for the same reason the
   // block near the bottom of the class is: the derived families write them
   // through their VIRTUAL Dialog base, and an access through a virtual base
   // can only be spelled from outside it. DipEdit::init's
-  // `list_box_.field_20_ &= ~4` walks the ListBox vbtable to find the base
+  // `list_box_.style_bits_ &= ~4` walks the ListBox vbtable to find the base
   // (0x004DB381..0x004DB397) and stores through the displacement it finds
   // there - no Dialog member function could emit that walk. Access is
   // compile-time only; the static_assert below still pins the layout.
-  uint32_t field_20_;
-  void set_style_bits(uint32_t mask) { field_20_ |= mask; }
-  void clear_style_bits(uint32_t mask) { field_20_ &= ~mask; }
+  uint32_t style_bits_;  // 0x20, provisional: set_style_bits/clear_style_bits; DipEdit::init clears bit 4
+  void set_style_bits(uint32_t mask) { style_bits_ |= mask; }
+  void clear_style_bits(uint32_t mask) { style_bits_ &= ~mask; }
   int window_x_;
   int window_y_;
   // These shared dimensions and spacing/count operands are signed in the
   // recovered control arithmetic. The original SpriteBox and RadioButton
   // sizing bodies use signed IDIV with +0x2c/+0x30/+0x40/+0x4c/+0x64/+0x68;
   // ListBox subtracts +0x38/+0x3c/+0x44 into signed quotients as well.
-  int field_2C_;
-  int field_30_;
+  int requested_width_;  // 0x2C, provisional: requested extent; laid_out_width() falls back to it
+  int requested_height_;  // 0x30, provisional: requested extent; laid_out_height() falls back to it
   // WORKAROUND(decl): names unknown. BasePop::exec's expanded set_width /
   // set_height (0x006026B7..0x0060272E) form the whole Dialog pointer in
   // each arm (`lea ecx,[edx+esi+0x21D0]`) and share one `mov [ecx+0x2C],eax`
   // after the join: a Dialog member called on the virtual base, not a
   // qualified field store.
-  void set_field_2C(int value) { field_2C_ = value; }
-  void set_field_30(int value) { field_30_ = value; }
-  uint32_t field_34_;
+  void set_field_2C(int value) { requested_width_ = value; }
+  void set_field_30(int value) { requested_height_ = value; }
+  uint32_t glyph_width_;  // 0x34, provisional: CheckBox layout takes the wider check sprite when 0
   int field_38_;
   int field_3C_;
-  int field_40_;
-  int field_44_;
-  uint32_t field_48_;
-  int field_4C_;
-  int field_50_;
+  int margin_;  // 0x40, provisional: CheckBox/SpriteBox layout subtract it twice from the width
+  int cell_spacing_;  // 0x44, provisional: gap added between item cells (CheckBox/SpriteBox layout)
+  uint32_t fixed_item_height_;  // 0x48, provisional: -1 = item height from sprites/text (CheckBox layout)
+  int requested_columns_;  // 0x4C, provisional: CheckBox layout copies it to column_count_ and divides the width by it
+  int max_rows_;  // 0x50, provisional: SpriteBox layout: row_count_ = min(items, it)
 #ifdef DIALOG_LAYOUT_SETTERS
   // WORKAROUND(decl): per-unit guard. The image leaves a dead
   // `lea reg,[ebp+reg-base]` of the Dialog virtual base right after its
   // +0x34 and +0x50 stores in design_workshop (0x584000, 0x584054) but not
   // after +0x48 (0x584039): inline setters (guide 3.2). Names unknown.
-  void set_field_34(uint32_t value) { field_34_ = value; }
-  void set_field_50(uint32_t value) { field_50_ = value; }
+  void set_field_34(uint32_t value) { glyph_width_ = value; }
+  void set_field_50(uint32_t value) { max_rows_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS3
   // WORKAROUND(decl): per-unit guard. Datalink::init leaves the dead
   // `lea eax,[eax+esi+0xF628]` of listBox_'s Dialog virtual base right
   // after its +0x44 store (0x00429BBA) but not after +0xB4. Name unknown.
-  void set_field_44(uint32_t value) { field_44_ = value; }
+  void set_field_44(uint32_t value) { cell_spacing_ = value; }
 #endif
 #ifdef DIALOG_LAYOUT_SETTERS2
   // WORKAROUND(decl): per-unit guard. MessageWin::init leaves the same dead
   // `lea reg,[reg+esi+0x64]` after its +0x6C and +0x4C stores (0x471E27,
   // 0x471EA9) but not after +0x38/+0x3C/+0x48/+0xB4. Names unknown.
-  void set_field_4C(int value) { field_4C_ = value; }
+  void set_field_4C(int value) { requested_columns_ = value; }
   void set_field_6C(uint32_t value) { field_6C_ = value; }
 #endif
   // Grid dimensions: +0x54 is the signed column count and +0x58 the signed
@@ -255,17 +255,17 @@ class Dialog {
   // RECOVERY_MEMBER: v1 Dialog row_count_ 0x58 0x00611400
   int column_count_;
   int row_count_;
-  int field_5C_;
-  uint32_t field_60_;
+  int laid_out_width_;  // 0x5C, provisional: computed width; laid_out_width() prefers it
+  uint32_t laid_out_height_;  // 0x60, provisional: computed height; laid_out_height() prefers it
   // The laid-out extent when one was computed, else the requested one.
   // BasePop::calculate_dimensions (0x00603B60..0x00603C4F) reads both
   // fields through one Dialog pointer (lea ecx,[esi+edx+0x21D0], then
   // [ecx+0x5C]/[ecx+0x2C]): an inline that uses `this` more than once.
   // WORKAROUND(decl): the names are descriptive, not recovered.
-  uint32_t laid_out_width() { return field_5C_ != 0 ? field_5C_ : field_2C_; }
-  uint32_t laid_out_height() { return field_60_ != 0 ? field_60_ : field_30_; }
-  int field_64_;
-  int field_68_;
+  uint32_t laid_out_width() { return laid_out_width_ != 0 ? laid_out_width_ : requested_width_; }
+  uint32_t laid_out_height() { return laid_out_height_ != 0 ? laid_out_height_ : requested_height_; }
+  int item_width_;  // 0x64, provisional: one cell's width (CheckBox/SpriteBox layout and item rects)
+  int item_height_;  // 0x68, provisional: one cell's height (SpriteBox draw: cell_height)
   uint32_t field_6C_;
   Font *font1_;
   Font *font2_;
@@ -316,7 +316,7 @@ class Dialog {
   int selected_position_;
   // 0xF0: the hover index the on_mouse_leave overrides clear (-1) through
   // their virtual Dialog base - same public reason as selected_position_.
-  uint32_t field_F0_;
+  uint32_t hover_index_;  // 0xF0, provisional: hovered item, cleared to -1 by the on_mouse_leave overrides
 };
 
 static_assert(sizeof(Dialog) == 0xF4, "Dialog layout must match the original executable");

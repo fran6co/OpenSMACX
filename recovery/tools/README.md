@@ -26,8 +26,18 @@ an explicit `--pfx` is only needed to pick another lane.
   (`CANARY-PADS` / `HEADER-PADS`, function or extern kind) 0..63: per count, which markers of the unit are not
   fe-exact (markers never exact at any count are left out). Use it after a header batch so a pad that restores
   one canary does not flip another function of the unit. `--at ADDR` sweeps pads inserted before that marker
-  instead (no block needed). `analysis/padext.py <unit> <addr[,addr]> [--write]` is the single-function form
+  instead (no block needed); `--block NAME` picks a unit's other block by pad name (default: its first block, usually
+  the TopPad before the includes). `analysis/padext.py <unit> <addr[,addr]> [--write]` is the single-function form
   for an extern-kind block.
+- `analysis/unuseddecl.py [--all] [--json F] [--file SUBSTR]` declarations that are never defined and never used
+  (3 s text screen, no compile): functions/methods declared `...;` at file, namespace or class scope and `extern` /
+  static-member data, with no body or definition anywhere in src/ (namespace-qualified bodies count), not virtual or
+  pure, no ORIGINAL/RECOVERY marker on or directly above the line, and not a pad (`(CANARY|HEADER)-PADS` blocks,
+  `*_pad_<n>`, `*Pad<n>`). `UNUSED` = the name occurs nowhere else in src/ (.asm/.inc tokens count): remove it.
+  `--all` adds `SHARED` rows (the name is used by another entity, an overload or a library prototype; read them).
+  Removing them moves the symbol counter of every includer (MATCHING_GUIDE 2.5): re-tune with unitpad.py.
+  2026-11-26: 103 UNUSED rows (50 class `decl_count_stand_in_<n>` members, undefined externs, pre-rename methods)
+  plus Heap::reset, the free internal_receive and ProdPicker::queue_change_blocked removed; now 0.
 - `analysis/declpad.py top|report|syms|at|who|padfree|common ...` symbol-number ties (MATCHING_GUIDE 2.5 "Bucket order of
   referenced symbols"). `top OUT.jsonl [unit ...]` puts 0..63 prototypes before the first line of each unit and records every
   marker that moves (64 compiles per unit, about 2 h tree-wide on 5 lanes; resumable); `report OUT.jsonl [--max N] [--delta]`

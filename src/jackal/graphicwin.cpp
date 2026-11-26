@@ -105,12 +105,12 @@ GraphicWin::GraphicWin() {
 
     // Win's own vtable slot and the Buffer subobject's vtable slot are
     // compiler-managed, not ordinary members a derived class can name.
-    // field_134_/field_138_ are Win's own, named now that the base's fields
+    // min_frame_width_/min_frame_height_ are Win's own, named now that the base's fields
     // are protected - one object, which is how the image reaches them.
     // Everything else below is GraphicWin's own field, written directly.
-    field_A10_ = 0;
-    field_134_ = 0;
-    field_138_ = 0;
+    paint_hook_ = 0;
+    min_frame_width_ = 0;
+    min_frame_height_ = 0;
     frame_top_left_ = 0;
     frame_bottom_left_ = 0;
     frame_top_right_ = 0;
@@ -127,7 +127,7 @@ GraphicWin::GraphicWin() {
     overlay_top_right_ = 0;
     overlay_bottom_right_ = 0;
     owned_buffer_ = 0;
-    field_A0C_ = GraphicWinFieldA0CDefault;
+    caption_draw_hook_ = GraphicWinFieldA0CDefault;
 }
 
 
@@ -150,7 +150,7 @@ Status: Complete; compiler-generated Buffer and Win base destruction.
 // and Win as a real base - and both are, so VC6 generates the SEH unwind
 // chain and the base destructor calls itself.
 GraphicWin::~GraphicWin() {
-    field_A10_ = 0;
+    paint_hook_ = 0;
 }
 
 
@@ -176,13 +176,13 @@ void GraphicWin::close() {
     Win::close();
     Buffer::close();
 
-    // Win's own field_134_/field_138_ are named now that the base's fields
+    // Win's own min_frame_width_/min_frame_height_ are named now that the base's fields
     // are protected; everything else here is GraphicWin's own field, written
     // directly.
     Buffer *const release_target = owned_buffer_;
-    field_A10_ = 0;
-    field_134_ = 0;
-    field_138_ = 0;
+    paint_hook_ = 0;
+    min_frame_width_ = 0;
+    min_frame_height_ = 0;
     frame_top_left_ = 0;
     frame_bottom_left_ = 0;
     frame_top_right_ = 0;
@@ -199,7 +199,7 @@ void GraphicWin::close() {
     overlay_top_right_ = 0;
     overlay_bottom_right_ = 0;
     const GraphicWinCaptionDraw default_value = GraphicWinFieldA0CDefault;
-    field_A0C_ = default_value;
+    caption_draw_hook_ = default_value;
     if (!release_target) {
         return;
     }
@@ -712,17 +712,17 @@ void GraphicWin::redraw() {
     }
     // Win's own re-entrancy latch, named now that the base's fields are
     // protected.
-    uint32_t state = field_1A0_;
+    uint32_t state = paint_state_;
     if ((state & 1) != 0) {
         return;
     }
     state |= 1;
-    field_1A0_ = state;
+    paint_state_ = state;
     WinCallbackWindow = this;
 
     // The paint hook, called before the paint itself.
-    if (field_A10_ != nullptr) {
-        field_A10_();
+    if (paint_hook_ != nullptr) {
+        paint_hook_();
     }
     // The window's own paint, vtable slot 12: the image reaches it the way
     // any virtual call is reached, so the call is spelled as one.
@@ -732,9 +732,9 @@ void GraphicWin::redraw() {
     // Re-read, do NOT reuse the latched value: the original reloads at
     // 0x005D5ABB before clearing bit 0, so any bit the paint hook or the
     // virtual paint set on 0x1A0 survives this clear.
-    state = field_1A0_;
+    state = paint_state_;
     state &= 0xFFFFFFFEU;
-    field_1A0_ = state;
+    paint_state_ = state;
 
     if (!static_cast<Win *>(this)->is_visible()) {
         return;
@@ -1155,11 +1155,11 @@ void GraphicWin::on_redraw_nc(RECT *area, int side) {
                                  top_right->width() - top_left->width(),
                              buffer1_->pixel_height());
             }
-            if (field_E0_ != 0 && (iFlags_ & 0x10) != 0) {
-                if (field_A0C_ != 0) {
-                    field_A0C_(this, field_E0_, buffer1_);
+            if (caption_ != 0 && (iFlags_ & 0x10) != 0) {
+                if (caption_draw_hook_ != 0) {
+                    caption_draw_hook_(this, caption_, buffer1_);
                 }
-                on_caption_draw(field_E0_, buffer1_);
+                on_caption_draw(caption_, buffer1_);
             }
             on_post_redraw_nc_buffer(buffer1_, 0);
         }
@@ -1278,17 +1278,17 @@ void GraphicWin::apply_frame_sprites(const NCSprites *sprites) {
     if ((iFlags_ & 0x10) != 0) {
         if (!frame_top_left_ || !frame_top_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
-        field_134_ = frame_top_left_->width() + frame_top_right_->width();
-        field_134_ = max((int)field_134_, frame_bottom_right_->width() + frame_bottom_left_->width());
-        field_138_ = frame_top_left_->height() + frame_bottom_left_->height();
-        field_138_ = max((int)field_138_, frame_bottom_right_->height() + frame_top_right_->height());
+        min_frame_width_ = frame_top_left_->width() + frame_top_right_->width();
+        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_height_ = frame_top_left_->height() + frame_bottom_left_->height();
+        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
     } else {
         if (!frame_noncaption_left_ || !frame_noncaption_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
-        field_134_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
-        field_134_ = max((int)field_134_, frame_bottom_right_->width() + frame_bottom_left_->width());
-        field_138_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
-        field_138_ = max((int)field_138_, frame_bottom_right_->height() + frame_noncaption_right_->height());
+        min_frame_width_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
+        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_height_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
+        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
     }
 }
 
@@ -1473,17 +1473,17 @@ void GraphicWin::compute_min_size() {
     if ((iFlags_ & 0x10) != 0) {
         if (!frame_top_left_ || !frame_top_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
-        field_134_ = frame_top_left_->width() + frame_top_right_->width();
-        field_134_ = max((int)field_134_, frame_bottom_right_->width() + frame_bottom_left_->width());
-        field_138_ = frame_top_left_->height() + frame_bottom_left_->height();
-        field_138_ = max((int)field_138_, frame_bottom_right_->height() + frame_top_right_->height());
+        min_frame_width_ = frame_top_left_->width() + frame_top_right_->width();
+        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_height_ = frame_top_left_->height() + frame_bottom_left_->height();
+        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_top_right_->height());
     } else {
         if (!frame_noncaption_left_ || !frame_noncaption_right_ || !frame_bottom_left_
             || !frame_bottom_right_) return;
-        field_134_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
-        field_134_ = max((int)field_134_, frame_bottom_right_->width() + frame_bottom_left_->width());
-        field_138_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
-        field_138_ = max((int)field_138_, frame_bottom_right_->height() + frame_noncaption_right_->height());
+        min_frame_width_ = frame_noncaption_left_->width() + frame_noncaption_right_->width();
+        min_frame_width_ = max((int)min_frame_width_, frame_bottom_right_->width() + frame_bottom_left_->width());
+        min_frame_height_ = frame_noncaption_left_->height() + frame_bottom_left_->height();
+        min_frame_height_ = max((int)min_frame_height_, frame_bottom_right_->height() + frame_noncaption_right_->height());
     }
 }
 

@@ -124,27 +124,27 @@ Dialog::Dialog() {
     // selected_position_/field_F0_ after field_30_, field_34_ between
     // field_44_ and field_48_, and field_1C_ near the end. The three -1
     // stores are the image's one `or eax,-1` reused.
-    field_20_ = DialogDefaults[36];
+    style_bits_ = DialogDefaults[36];
     window_x_ = 0;
     window_y_ = 0;
-    field_2C_ = DialogDefaults[19];
-    field_30_ = DialogField30Default;
+    requested_width_ = DialogDefaults[19];
+    requested_height_ = DialogField30Default;
     selected_position_ = 0;
-    field_F0_ = -1;
+    hover_index_ = -1;
     field_38_ = 0;
     field_3C_ = 0;
-    field_40_ = DialogField40Default;
-    field_44_ = DialogDefaults[20];
-    field_34_ = DialogField34Default;
-    field_48_ = -1;
-    field_4C_ = DialogDefaults[21];
-    field_50_ = DialogDefaults[22];
+    margin_ = DialogField40Default;
+    cell_spacing_ = DialogDefaults[20];
+    glyph_width_ = DialogField34Default;
+    fixed_item_height_ = -1;
+    requested_columns_ = DialogDefaults[21];
+    max_rows_ = DialogDefaults[22];
     column_count_ = 0;
     row_count_ = 0;
-    field_5C_ = 0;
-    field_60_ = 0;
-    field_64_ = 0;
-    field_68_ = 0;
+    laid_out_width_ = 0;
+    laid_out_height_ = 0;
+    item_width_ = 0;
+    item_height_ = 0;
     field_6C_ = DialogDefaults[23];
     field_AC_ = DialogFieldACDefault;
     field_B0_ = DialogFieldB0Default;
@@ -168,8 +168,8 @@ Dialog::Dialog() {
     // `mov edx,[0x6970d8]` above the `mov [esi+0x1c],eax` store. See the
     // LEVER note on the marker above.
     text_color_3d_ = DialogDefaults[35];
-    field_1C_ = -1;
-    field_1C_ = -1;
+    heap_size_ = -1;
+    heap_size_ = -1;
 }
 
 // The four list-stage constants (DialogListDerived/VirtualBase and
@@ -244,27 +244,27 @@ void Dialog::close() {
     list->current_position_ = 0;
     heap_.shutdown();
     heap_ptr_ = 0;
-    field_20_ = DialogDefaults[36];
+    style_bits_ = DialogDefaults[36];
     window_x_ = 0;
     window_y_ = 0;
-    field_2C_ = DialogDefaults[19];
-    field_30_ = DialogField30Default;
+    requested_width_ = DialogDefaults[19];
+    requested_height_ = DialogField30Default;
     selected_position_ = 0;
-    field_F0_ = -1;
+    hover_index_ = -1;
     field_38_ = 0;
     field_3C_ = 0;
-    field_40_ = DialogField40Default;
-    field_44_ = DialogDefaults[20];
-    field_48_ = -1;
-    field_34_ = DialogField34Default;
-    field_4C_ = DialogDefaults[21];
-    field_50_ = DialogDefaults[22];
+    margin_ = DialogField40Default;
+    cell_spacing_ = DialogDefaults[20];
+    fixed_item_height_ = -1;
+    glyph_width_ = DialogField34Default;
+    requested_columns_ = DialogDefaults[21];
+    max_rows_ = DialogDefaults[22];
     column_count_ = 0;
     row_count_ = 0;
-    field_5C_ = 0;
-    field_60_ = 0;
-    field_64_ = 0;
-    field_68_ = 0;
+    laid_out_width_ = 0;
+    laid_out_height_ = 0;
+    item_width_ = 0;
+    item_height_ = 0;
     field_6C_ = DialogDefaults[23];
     field_AC_ = DialogFieldACDefault;
     field_B0_ = DialogFieldB0Default;
@@ -285,7 +285,7 @@ void Dialog::close() {
     text_color_3b_ = DialogDefaults[29];
     text_color_3c_ = DialogDefaults[32];
     text_color_3d_ = DialogDefaults[35];
-    field_1C_ = -1;
+    heap_size_ = -1;
 }
 
 // Initialize using the already requested size; unlike init(int), the negative
@@ -305,15 +305,15 @@ void Dialog::close() {
 // historical Status: Complete
 // TRIED: the three inlined entry-list clears written out with a locally redefined dispatch shim for the notify/destroy virtual calls; stack frame layout differs from instruction 1 on.
 int Dialog::init() {
-    if (field_1C_ < 0) {
+    if (heap_size_ < 0) {
         return 1;
     }
     StringList *list = &item_list_;
     list->remove_all();
     list->current_position_ = 0;
-    if (field_1C_ != 0) {
+    if (heap_size_ != 0) {
         Heap *heap = &heap_;
-        if (heap->init(static_cast<size_t>(field_1C_))) {
+        if (heap->init(static_cast<size_t>(heap_size_))) {
             return 4;
         }
         list->remove_all();
@@ -342,10 +342,10 @@ int Dialog::init(int left, int top, int right, int bottom, int heap_size) {
 
     window_x_ = left;
     window_y_ = top;
-    field_2C_ = right;
-    field_30_ = bottom;
-    field_20_ |= 3U;
-    field_1C_ = heap_size;
+    requested_width_ = right;
+    requested_height_ = bottom;
+    style_bits_ |= 3U;
+    heap_size_ = heap_size;
 
     if (heap_size != 0) {
         Heap *heap = &heap_;
@@ -397,11 +397,11 @@ int Dialog::init(RECT *rect, int heap_size) {
 
     window_x_ = left;
     window_y_ = top;
-    field_2C_ = width;
-    field_30_ = height;
-    field_20_ |= 1;
-    field_20_ |= 2;
-    field_1C_ = heap_size;
+    requested_width_ = width;
+    requested_height_ = height;
+    style_bits_ |= 1;
+    style_bits_ |= 2;
+    heap_size_ = heap_size;
     // The Mac witness: ClassList::init per arm, one result. The failure
     // jumps to the shared return, so VC6 defers the ebx/ebp/edi saves past
     // the null-rect guard (0x00609486..0x0060948E).
@@ -443,7 +443,7 @@ Status: Coverage transcription - unclaimed body
 */
 int Dialog::init(int heap_size) {
     close();
-    field_1C_ = heap_size;
+    heap_size_ = heap_size;
     if (heap_size != 0) {
         Heap *heap = &heap_;
         if (heap->init(static_cast<size_t>(heap_size))) {
@@ -490,9 +490,9 @@ int Dialog::init(int left, int top, int right, int bottom, Heap *heap) {
     close();
     window_x_ = left;
     window_y_ = top;
-    field_20_ |= 3;
-    field_2C_ = right;
-    field_30_ = bottom;
+    style_bits_ |= 3;
+    requested_width_ = right;
+    requested_height_ = bottom;
     heap_ptr_ = heap;
     StringList &list = item_list_;
     if (list.head_ != 0) {
@@ -546,9 +546,9 @@ int Dialog::init(RECT *rect, Heap *heap) {
 
     window_x_ = left;
     window_y_ = top;
-    field_2C_ = width;
-    field_30_ = height;
-    field_20_ |= 3U;
+    requested_width_ = width;
+    requested_height_ = height;
+    style_bits_ |= 3U;
     heap_ptr_ = heap;
 
     StringList *list = &item_list_;
@@ -579,7 +579,7 @@ Status: Coverage transcription - unclaimed body
 */
 int Dialog::init(Heap *heap) {
     close();
-    field_1C_ = -1;
+    heap_size_ = -1;
     heap_ptr_ = heap;
     StringList &list = item_list_;
     if (list.head_ != 0) {

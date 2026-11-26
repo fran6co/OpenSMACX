@@ -48,11 +48,6 @@ class Palette {
   // homed from 005fe2f0.cpp
   // Mac traceback symbol __as__7PaletteFRC7Palette: the copy is operator=.
   Palette &operator=(const Palette &src);
-  // WORKAROUND(decl): the pre-rename declaration, never defined or called.
-  // Dropping it shifts the front-end symbol counter of every unit including
-  // this header (vehdraw_construct_chassis, action_give, wants_to_attack,
-  // load_interface lost); remove it in the header cleanup pass.
-  Palette &copy_from(Palette *src);
 
  public:
   // homed from 005fe900.cpp

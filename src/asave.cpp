@@ -140,7 +140,7 @@ void AlphaSave::init() {
     file_win_.list_box_.set_dialog_font(MainInterfaceGlobal.secondary_font(), 0, 0);
     file_win_.list_box_.set_dialog_text_color(TextColourTable[0], TextColourTable[1], 1, 1);
     file_win_.list_box_.set_report_text_color(TextColourTable[2]);
-    file_win_.list_box_.field_48_ = 0x16;
+    file_win_.list_box_.fixed_item_height_ = 0x16;
     file_win_.list_box_.set_field_4C(1);
     file_win_.list_box_.field_B4_ = 0;
     file_win_.list_box_.set_draw_callback(filebox_draw);

@@ -82,7 +82,7 @@ int MonuWin::init() {
     GraphicWin::init((WinScreenWidth - 0x400) / 2, WinScreenHeight - 0x300, 0x400, 0x300,
                      MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
   }
-  frame_or_page_ = ReportIfGlobal.field_1E184_->line_advance();
+  frame_or_page_ = ReportIfGlobal.font12_->line_advance();
   buffer_first_.init(0x400, 0x300, 0, 0);
   if (animation.init(&buffer_first_, "monument.flc", 0, 0, 0)) {
     return 1;
@@ -338,7 +338,7 @@ void MonuWin::on_redraw() {
   int row;
   int type;
   MonumentRecord *rec;
-  Buffer::set_font(ReportIfGlobal.field_1E184_, 0, 0, 0);
+  Buffer::set_font(ReportIfGlobal.font12_, 0, 0, 0);
   Buffer::set_text_color(0xF2, -1, 1, 1);
   preview_faction_or_page_ = ConsoleGlobal.faction_id_;
   Buffer::restore_clip();

@@ -53,7 +53,28 @@ void ProbeTopPad20();
 void ProbeTopPad21();
 void ProbeTopPad22();
 void ProbeTopPad23();
-extern uint32_t LockEnableMask;  // 0x009A64E8, defined in lock.cpp
+void ProbeTopPad24();
+void ProbeTopPad25();
+void ProbeTopPad26();
+void ProbeTopPad27();
+void ProbeTopPad28();
+void ProbeTopPad29();
+void ProbeTopPad30();
+void ProbeTopPad31();
+void ProbeTopPad32();
+void ProbeTopPad33();
+void ProbeTopPad34();
+void ProbeTopPad35();
+void ProbeTopPad36();
+void ProbeTopPad37();
+void ProbeTopPad38();
+void ProbeTopPad39();
+void ProbeTopPad40();
+void ProbeTopPad41();
+void ProbeTopPad42();
+void ProbeTopPad43();
+void ProbeTopPad44();
+void ProbeTopPad45();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34

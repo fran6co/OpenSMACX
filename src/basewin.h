@@ -146,7 +146,7 @@ class BaseWin : public GraphicWin, public SubInterface {
  public:
   // (code, pos), the Win32 WM_VSCROLL shape the image mirrors. Evidence
   // is in the bodies: BaseWin::on_scrolled does `switch (a1)` and then
-  // stores a2 in field_40B10_; StringBox::on_scrolled stores a2 in
+  // stores a2 in facility_scroll_pos_; StringBox::on_scrolled stores a2 in
   // field_A1C_; BaseWin::on_iface_scrolled tests `a1 != 2` and copies a2.
   // The first is switched on, the second is kept - a code and a position.
   virtual void on_scrolled(int code, int position);
@@ -216,11 +216,6 @@ class BaseWin : public GraphicWin, public SubInterface {
   // garrison_click's arguments select a vehicle and screen coordinates, with
   // the final argument selecting the right-button path (original40B140).
   void garrison_click(int vehicle_id, int x, int y, int right);  // 0x0040B140
-  // WORKAROUND(decl): no definition (the hand-copied stand-in was removed;
-  // garrison_click expands exit() itself). The declaration stays because the
-  // BaseWin member count shifts VC6 counters in includers: dropping it changed
-  // end_of_game (0x00524870, control.cpp) and nine other functions.
-  void dismiss_garrison_selection();
   int on_key_click(int repeat, int key) override;  // 0x0041AF50
   void draw_facilities(int a1);                            // 0x0040FCC0
   // 0x0041E560  ?update_gov_buttons@BaseWin@@QAEXXZ - public, __thiscall,
@@ -504,11 +499,14 @@ class BaseWin : public GraphicWin, public SubInterface {
   uint32_t field_40AF4_;  // 0x40AF4
   uint32_t field_40AF8_;  // 0x40AF8
   uint32_t field_40AFC_;  // 0x40AFC
-  int32_t field_40B00_;  // 0x40B00; signed hover selection, -1 means none
+  // Provisional name: draw_flash 0x0040D250 draws this vehicle id; -1 = none
+  int32_t hover_vehicle_;  // 0x40B00; signed hover selection, -1 means none
   uint32_t field_40B04_;  // 0x40B04
   uint32_t field_40B08_;  // 0x40B08
   int focusedBaseID_;  // 0x40B0C
-  int field_40B10_;  // 0x40B10
+  // Provisional name: draw_facilities 0x0040FCC0 passes it to scroll1_.set_pos
+  // and skips rows before it
+  int facility_scroll_pos_;  // 0x40B10
   int field_40B14_;  // 0x40B14
   uint32_t field_40B18_;  // 0x40B18
   uint32_t field_40B1C_;  // 0x40B1C
@@ -533,17 +531,25 @@ class BaseWin : public GraphicWin, public SubInterface {
   uint32_t field_40B38_;  // 0x40B38
   uint32_t field_40B3C_;  // 0x40B3C
   uint32_t field_40B40_;  // 0x40B40
-  uint32_t field_40B44_;  // 0x40B44
-  uint32_t field_40B48_;  // 0x40B48
+  // Provisional name: on_left_down 0x0041B110 stores the press x;
+  // farm_get(press_x_, press_y_)
+  uint32_t press_x_;  // 0x40B44
+  uint32_t press_y_;  // 0x40B48, provisional: on_left_down 0x0041B110 stores the press y
   // SIGNED, and the image says so twice. The trio holds a Spot hit and the
   // cursor's hover state, and "none" is -1: on_iface_left_down compares the
   // third with `test eax,eax / jle` (0x0041DE73), which is a signed test, and
   // all three are reset with the same `or eax,0xffffffff`. Declared `int32_t`
   // rather than the IDB's `uint32_t`: same four bytes at the same offset, and
   // an unsigned spelling compiles `jbe` where the image has `jle`.
-  int32_t field_40B4C_;   // 0x40B4C
-  int32_t field_40B50_;   // 0x40B50
-  int32_t field_40B54_;   // 0x40B54
+  // Provisional name: on_left_down 0x0041B110 stores spot2_.check's type (-1 =
+  // none)
+  int32_t press_spot_type_;   // 0x40B4C
+  // Provisional name: on_left_down 0x0041B110 stores spot2_.check's position
+  // (-1 = none)
+  int32_t press_spot_pos_;   // 0x40B50
+  // Provisional name: -1 idle, 0 pressed on a spot (on_left_down 0x0041B110),
+  // >0 dragging with a drag cursor; on_left_up drops on it
+  int32_t drag_state_;   // 0x40B54
   uint32_t field_40B58_;  // 0x40B58
   // RECOVERY_MEMBER: v2 BaseWin supported_title_rect_ tagRECT 0x40B5C 0x0041E8D0
   RECT supported_title_rect_;  // 0x40B5C
@@ -683,29 +689,29 @@ inline int MapWin::tile_in_view(int x, int y, int margin) {
     if (margin != 0 && y >= 0 && y < MapLatitudeBounds && x >= 0 &&
         x < MapLongitudeBounds) {
         if (alt_at(x, y) > 3 &&
-            y - alt_at(x, y) + 3 < field_1DDA8_ + margin) {
+            y - alt_at(x, y) + 3 < view_origin_y_ + margin) {
             return 0;
         }
     }
-    if (y < field_1DDA8_ + margin) {
+    if (y < view_origin_y_ + margin) {
         return 0;
     }
-    if (y >= field_1DDD8_ + field_1DDD0_ - margin + field_1DDA8_) {
+    if (y >= rows_below_ + rows_above_ - margin + view_origin_y_) {
         return 0;
     }
     if ((MapIsFlat & 1) == 0) {
-        if (x < field_1DDA4_ + margin) {
+        if (x < view_origin_x_ + margin) {
             x += MapLongitudeBounds;
         }
-        if (x >= field_1DDD4_ + field_1DDCC_ - margin + field_1DDA4_) {
+        if (x >= even_row_columns_ + odd_row_columns_ - margin + view_origin_x_) {
             x -= MapLongitudeBounds;
         }
     }
-    if (x < field_1DDA4_ + margin) {
+    if (x < view_origin_x_ + margin) {
         return 0;
     }
     // The expanded copies branch here; the out-of-line copy still uses setl.
-    if (x >= field_1DDD4_ + field_1DDCC_ - margin + field_1DDA4_) {
+    if (x >= even_row_columns_ + odd_row_columns_ - margin + view_origin_x_) {
         return 0;
     }
     return 1;

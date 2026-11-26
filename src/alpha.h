@@ -737,10 +737,6 @@ static const int MaxDiffNum = 6;
 extern LPSTR Difficulty[MaxDiffNum];
 
 extern LPCSTR AlphaxFileID;
-// WORKAROUND(decl): the SCRIPT file name is ScriptPopupFile (0x00691B0C,
-// game.h); this declaration has no definition and no user, but removing it
-// shifts includers' counters (custom_planet 0.978 -> 0.926).
-extern LPCSTR ScriptTxtID;
 // THE RULES OBJECTS ARE REAL STORAGE, not typed pointers into the image.
 // In the shipped binary each address below is zero-initialised data
 // (image_data.py: past the bytes the file carries) that read_rules() and
@@ -875,14 +871,3 @@ MEASURED inline void __cdecl say_label(int label_offset) {   // 005A5880
     strcat(StringTemp, StringTable.get(label_value));
 }
 
-
-// WORKAROUND(decl): these two declarations name helpers that no longer exist
-// (NetDaemon::synch now does its own rule compaction). Removing them flips
-// corner_the_market (0x004E2000) and action_give (0x004CEDE0) from BYTE_EXACT
-// to MNEMONIC_ONLY; keep them until the header's original declaration set is
-// reconstructed.
-namespace NetDaemonSyncRules {
-bool copy_rule_wire_chunk(int opcode, size_t offset, unsigned char *chunk,
-                          size_t count, bool packet_to_owner,
-                          unsigned char *shared_staging);
-}

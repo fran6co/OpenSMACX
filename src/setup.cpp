@@ -225,7 +225,7 @@ void __cdecl crash_landing(int faction_id) {
     }
 
     {
-    MapWinTable[0]->field_1DD70_ &= 0xfffff73f;
+    MapWinTable[0]->view_flags_ &= 0xfffff73f;
     MapWinTable[0]->set_center(tile_x, tile_y, 1);
     draw_map(1);
     do_all_draws();
@@ -325,7 +325,7 @@ flush_and_continue:
         make_base_unique(base_id);
     }
 
-    MapWinTable[0]->field_1DD70_ |= 0x8c0;
+    MapWinTable[0]->view_flags_ |= 0x8c0;
     draw_map(1);
     flush_input();
     captured_screen.close();
@@ -1773,9 +1773,6 @@ void __cdecl clear_scenario() {
 }
 
 extern int __cdecl tech_advance(int faction_id);
-extern uint32_t TerraformAnnouncedMask[2];
-extern int TutorialFlags;
-extern int TutorialFlags2;
 
 // ORIGINAL: 0x005B3920 ?setup_game@@YAXH@Z 0x005B3920-0x005B4201 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retained setup owner full native seed and independent full-body review; corrected shared social-effect seen state and pre-callback player labels; actual-source setup controls; no historical byte claim copied."], "reason": "Recover complete game setup using actual source-owned reset storage, player construction and diplomacy initialization; preserve native callback order and final time-warp versus balance branch."}

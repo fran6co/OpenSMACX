@@ -74,7 +74,7 @@ int FameWin::init() {
     GraphicWin::init(x, y, 0x400, 0x300, FameWinWideCaption, 0x1000000, 0, 0, 0);
   }
 
-  Font *font = ReportIfGlobal.field_1E190_;
+  Font *font = ReportIfGlobal.font14_;
   field_A44_ = font_line_advance(*font);
   if (buffer1_.load_pcx("frame.pcx", 0, 0xA, 0xEC) != 0) {
     return 1;
@@ -210,7 +210,7 @@ void FameWin::on_redraw() {
   }
   buffer2_.copy(this, 0, 0, frame_rect_.left, frame_rect_.top, 0x320, 0x258);
   set_clip(&frame_rect_);
-  set_font(ReportIfGlobal.field_1E190_, 0, 0, 0);
+  set_font(ReportIfGlobal.font14_, 0, 0, 0);
   set_text_color(0xE6, -1, 1, 1);
 
   for (i = 0; 6 > i; ++i) {
@@ -422,7 +422,7 @@ void FameWin::on_redraw() {
     field_A18_ += field_A44_;
 
     restore_clip();
-    set_font(ReportIfGlobal.field_1E1B4_, 0, 0, 0);
+    set_font(ReportIfGlobal.font22_, 0, 0, 0);
     set_text_color(0xF4, -1, 1, 1);
     for (i = 0; i < 6; ++i) {
       if (banner_drawn == 0 && (record->award_flags & (1 << i)) != 0) {
@@ -434,7 +434,7 @@ void FameWin::on_redraw() {
         banner_drawn = 1;
       }
     }
-    set_font(ReportIfGlobal.field_1E190_, 0, 0, 0);
+    set_font(ReportIfGlobal.font14_, 0, 0, 0);
     set_text_color(0xE6, -1, 1, 1);
   } else {
     for (i = 0; i < 6; ++i) {
@@ -443,7 +443,7 @@ void FameWin::on_redraw() {
     }
   }
 
-  set_font(ReportIfGlobal.field_1E19C_, 0, 0, 0);
+  set_font(ReportIfGlobal.font16_, 0, 0, 0);
   set_text_color(0xF4, -1, 1, 1);
   StringTemp[0] = '\0';
   strcat(StringTemp, label_get(1063));
@@ -456,7 +456,7 @@ void FameWin::on_redraw() {
   strcat(StringTemp, label_get(964));
   write_cent_text(StringTemp, frame_rect_.left + 0x227, frame_rect_.top + 0xF7, 0xD4);
 
-  set_font(ReportIfGlobal.field_1E190_, 0, 0, 0);
+  set_font(ReportIfGlobal.font14_, 0, 0, 0);
   set_text_color(0xE6, -1, 1, 1);
   spot_.kill_type(0);
   cell_rect_ = ranks_rect_;
@@ -867,7 +867,7 @@ int __cdecl hof_save() {
     // The pinned hall_of_fame and hof_save fopen calls both reference the
     // initial "wb\0" bytes at 0x68460C; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG59054 0x44AE50
+    // RECOVERY_LITERAL: v1 0x68460C 0x68460F $SG58989 0x44AE50
     FILE *file = fopen(HallOfFameWriteFilename, "wb");
     if (file == 0) {
         return 1;
@@ -895,7 +895,7 @@ int __cdecl hof_load() {
     // The pinned hall_of_fame and hof_load fopen calls both reference the
     // initial "rb\0" bytes at 0x684620; this writable-data correspondence does
     // not claim runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG59059 0x44AE50
+    // RECOVERY_LITERAL: v1 0x684620 0x684623 $SG58994 0x44AE50
     FILE *f = fopen(HallOfFameReadFilename, "rb");
     if (f == 0) {
         clear_hall_of_fame();

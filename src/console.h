@@ -521,8 +521,8 @@ class Console : public MapWin {
   // the four dwords at 0x1DDCC..0x1DDD8, and the front 0x3C90 of the slab
   // that used to run 0x1DDDC..0x22A2C - is the base's, and mapwin.h
   // declares every one of those bytes itself: MapWin carries its own
-  // field_1DDA4_, field_1DDA8_, field_1DDCC_, field_1DDD0_, field_1DDD4_ and
-  // field_1DDD8_ at the same offsets, read independently from MapWin's own
+  // view_origin_x_, view_origin_y_, odd_row_columns_, rows_above_, even_row_columns_ and
+  // rows_below_ at the same offsets, read independently from MapWin's own
   // methods. Two scans of the same storage agreeing is why this edge is safe
   // to declare rather than merely believable.
   //
@@ -570,8 +570,12 @@ class Console : public MapWin {
   Time time_;               // 0x22A04
   AlphaMenu alpha_menu_;    // 0x22A2C - menu_+buffer_+sprite1_+sprites_[3]
   uint32_t field_23BC8_;  // 0x23BC8
-  uint32_t field_23BCC_;  // 0x23BCC
-  uint32_t field_23BD0_;  // 0x23BD0
+  // Provisional name: init stores WinScreenWidth and publishes it as
+  // IfaceScreenWidth (0x0051D760, 0x0051D890)
+  uint32_t iface_width_;  // 0x23BCC
+  // Provisional name: init stores the interface height and publishes it as
+  // IfaceScreenHeight (0x0051D760, init 0x0051D890)
+  uint32_t iface_height_;  // 0x23BD0
   // SIGNED, and not a spelling choice: editor_fungus runs its tile-copy
   // counter in this slot and the image's back edge is `jl` (0x004E1461), so
   // the field is an int - `uint32_t` compiles `jb` and diverges there.
@@ -605,8 +609,10 @@ class Console : public MapWin {
  public:
   // 0x9392A8 in ConsoleGlobal. Cursor/radius drawing tests this flag;
   // editor_generate clears it. Its broader meaning is still provisional.
-  // RECOVERY_MEMBER: v1 Console field_23BF8_ 0x23BF8 0x004E0FD0
-  uint32_t field_23BF8_;  // 0x23BF8
+  // RECOVERY_MEMBER: v1 Console cursor_blink_phase_ 0x23BF8 0x004E0FD0
+  // Provisional name: blink_timer 0x0050EA40 toggles it and redraws the cursor;
+  // draw_cursor/radius drawing test it
+  uint32_t cursor_blink_phase_;  // 0x23BF8
  private:
   uint32_t field_23BFC_;  // 0x23BFC
  public:
@@ -637,13 +643,19 @@ class Console : public MapWin {
  public:
   // Cursor/interaction mode stored by cursor_on; MapWin feedback and this
   // window's selecting predicate use the same state, not a global alias.
-  // RECOVERY_MEMBER: v1 Console field_23D10_ 0x23D10 0x0046F000
-  uint32_t field_23D10_;  // 0x23D10
+  // RECOVERY_MEMBER: v1 Console cursor_mode_ 0x23D10 0x0046F000
+  // Provisional name: cursor_on 0x00510490 stores its cursor_shape; 1 go-to, 8
+  // patrol (label 410 "Patrol to"), 0 after cursor_off
+  uint32_t cursor_mode_;  // 0x23D10
  private:
   // Signed vehicle/range latch: cursor_on stores its int veh_id, and
   // selecting's pinned JL gate treats negative values as sentinels.
-  int32_t field_23D14_;  // 0x23D14
-  uint32_t field_23D18_;  // 0x23D18
+  // Provisional name: cursor_on stores it; selecting 0x005105C0 rejects tiles whose
+  // cursor_dist exceeds it when >= 0
+  int32_t cursor_range_;  // 0x23D14
+  // Provisional name: ready() 0x00510F50 calls ready_search(-1) instead of from the
+  // selected vehicle while set, then clears it
+  uint32_t ready_from_start_;  // 0x23D18
   uint32_t field_23D1C_;  // 0x23D1C
  public:
   // The former standalone MessageWinMessageCount at 0x009393D0 is this word
@@ -659,10 +671,18 @@ class Console : public MapWin {
   // in the order destruction reverses.
   Sprite sprite_b_;  // 0x23D28
   Sprite sprite_a_;  // 0x23D54
-  int field_23D80_;  // 0x23D80 horizontal splitter X, -1 when armed
-  int field_23D84_;  // 0x23D84 horizontal splitter X, -1 when armed
-  int field_23D88_;  // 0x23D88 vertical splitter Y, -1 when armed
-  int field_23D8C_;  // 0x23D8C vertical splitter Y, -1 when armed
+  // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: horizontal splitter X, -1
+  // while dragged
+  int splitter_x1_;  // 0x23D80 horizontal splitter X, -1 when armed
+  // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: second horizontal
+  // splitter X, -1 while dragged
+  int splitter_x2_;  // 0x23D84 horizontal splitter X, -1 when armed
+  // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: vertical splitter Y, -1
+  // while dragged
+  int splitter_y1_;  // 0x23D88 vertical splitter Y, -1 when armed
+  // Provisional name: on_nc_hittest 0x0050F680 / on_nc_left_down 0x0050FB10: second vertical splitter
+  // Y, -1 while dragged
+  int splitter_y2_;  // 0x23D8C vertical splitter Y, -1 when armed
   // The vtordisp for the virtual base at 0x23D94 USED to be declared here,
   // because nothing in the chain spelled `virtual` and VC6 emits one only
   // where a virtual base's virtuals are overridden. Win declares its 88
@@ -756,8 +776,6 @@ extern char CursorNextDangerMsg1[16];
 // plain zero/non-zero gate. focus consults it only at 0x00510910, to decide
 // whether an untagged primary window still gets the cursor path.
 extern int ConsoleControlTurnActive;
-// Existing turn-time policy selection in console.cpp, transferred by game sync.
-extern int TimeControlsSelection;
 
 // on_sys_close raises the flag the turn loop watches. The dword at 0x009B2068
 // is game.h's ExitTurnLoop now - a real global, defined in game.cpp when

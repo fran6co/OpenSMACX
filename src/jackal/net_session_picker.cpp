@@ -302,7 +302,7 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   sessions_view_.Dialog::set_dialog_text_color(tail_.field_3714_, -1, 1, 1);
   sessions_view_.Dialog::set_dialog_text_color2(tail_.field_3718_, -1, 1, 1);
   sessions_view_.Dialog::set_dialog_font(fonts_[0], 0, 0);
-  sessions_view_.Dialog::field_34_ = NetSessionPickerWin::blank_sprite_.width();
+  sessions_view_.Dialog::glyph_width_ = NetSessionPickerWin::blank_sprite_.width();
   return 0;
 }
 
@@ -680,7 +680,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49738 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49712 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

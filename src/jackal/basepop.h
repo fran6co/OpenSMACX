@@ -166,7 +166,7 @@ class BasePop : public GraphicWin {
    * Dialog+0x2C, the height at +0x30, and the two show-state bits at +0x20 -
    * are spelled as a QUALIFIED MEMBER ACCESS on the member:
    *
-   *       dialogs_.Dialog::field_2C_ = width;
+   *       dialogs_.Dialog::requested_width_ = width;
    *
    * VC6 walks the vbtable at +0x21d0 for the base's displacement and folds
    * the rest into the store, which is exactly the image's addressing
@@ -176,7 +176,7 @@ class BasePop : public GraphicWin {
    * its own field_2C_ at the same offset) and binds there silently.
    */
   // `pops()` (apopup.cpp) reaches BasePop's fields directly - caller_sprite_,
-  // external_window_, field_30B4_..field_30C0_, field_3100_, field_3104_,
+  // external_window_, popup_x_..popup_height_, field_3100_, field_3104_,
   // field_3108_ - the way the image's own free function does, through the
   // same object rather than through an accessor per field.
   friend int __cdecl pops(char *caption, char *label, int value,
@@ -577,8 +577,8 @@ class BasePop : public GraphicWin {
   // these for GraphicWin::init; tutorial placement reads the same values.
   // Return the stored type so existing signed casts and unsigned additions
   // at each call site retain their original behavior.
-  uint32_t layout_width() const { return field_30BC_; }
-  uint32_t layout_height() const { return field_30C0_; }
+  uint32_t layout_width() const { return popup_width_; }
+  uint32_t layout_height() const { return popup_height_; }
   // Satellite target selection initializes the owned picture, then selects
   // that same member only after Sprite::init succeeds (4A067F..4A0694).
   Sprite &owned_picture() { return sprite_; }
@@ -626,25 +626,43 @@ class BasePop : public GraphicWin {
   // straight (`call eax`, 0x0060369C and 0x00603787) with a text block and a
   // flag, cleaning eight bytes afterwards. FX::init supplies the void
   // popup_wave_callback; neither call consumes a return value.
-  BasePopConfigCallback field_3094_;  // 0x3094
+  // Provisional name: BasePop::exec 0x00602600 calls it with a text block and
+  // a flag unless popup_flags_ 0x400000
+  BasePopConfigCallback config_callback_;  // 0x3094
   Spot spot_;
-  uint32_t field_30A4_;
-  uint32_t field_30A8_;
+  // Provisional name: BasePop::exec 0x00602600 reads it as the window style;
+  // init seeds it from BasePopDefaultField30A4
+  uint32_t popup_style_;
+  // Provisional name: BasePop::exec 0x00602600 tests its option bits (0x20,
+  // 0x40, 0x400, 0x4100, 0x8000, 0x400000 ...)
+  uint32_t popup_flags_;
   int field_30AC_;
   int field_30B0_;
-  uint32_t field_30B4_;
-  uint32_t field_30B8_;
-  int field_30BC_;
-  int field_30C0_;
+  // Provisional name: BasePop::exec 0x00602600 resolves loc_a_ (0x1000 =
+  // centred, negative = from the right) into it
+  uint32_t popup_x_;
+  // Provisional name: BasePop::exec 0x00602600 resolves loc_b_ (0x1000 =
+  // centred, negative = from the bottom) into it
+  uint32_t popup_y_;
+  // Provisional name: BasePop::exec 0x00602600 passes it to GraphicWin::init
+  // as the width and centres with it
+  int popup_width_;
+  // Provisional name: BasePop::exec 0x00602600 passes it to GraphicWin::init
+  // as the height and centres with it
+  int popup_height_;
   uint32_t field_30C4_;
   uint32_t field_30C8_;
-  uint32_t field_30CC_;
-  uint32_t field_30D0_;
+  // Provisional name: BasePop::exec 0x00602600 passes it as the width of each
+  // FlatButton row button
+  uint32_t button_width_;
+  // Provisional name: BasePop::exec 0x00602600 passes it as the height of each
+  // FlatButton row button
+  uint32_t button_height_;
   int field_30D4_;
   int field_30D8_;
   int field_30DC_;
   int field_30E0_;
-  int field_30E4_;
+  int button_gap_;  // provisional: BasePop::exec 0x00602600 steps button x by button_width_ + it
   uint32_t field_30E8_;
   uint32_t field_30EC_;
   uint32_t field_30F0_;

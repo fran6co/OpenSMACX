@@ -721,7 +721,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             }
         }
     } while (index2_ && index1_ != index2_);
-    if (MapWinTable[0]->field_1DD70_ & 0x4000) {
+    if (MapWinTable[0]->view_flags_ & 0x4000) {
         MapWinTable[0]->MapWin::draw_map(1);
     }
     if (best_cost == 2000000000) {

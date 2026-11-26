@@ -137,7 +137,7 @@ static inline void prodpicker_pad(int v) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/004927c0.cpp", "source:src/prodpicker.h", "source:src/stringstruct.h", "source:src/buffer.h", "source:src/sprite.h", "source:src/veh.h"], "reason": "Paint production-picker cells through typed item lists, buffer/base services, sprite tables and Caviar rendering; preserve observed wrapped icon and panel-style data views."}
 // TRIED: direct translation of Ghidra's (already-clean) pseudocode into RD()-based offset access, matching the bounds check / grid position calc / set_clip+ box_sprite / three seek-list blocks / mandate_color+wrap_cent name draw / veh_fake+veh_draw+Caviar render-or-Sprite::draw_mono branch / veh_cost string; MISMATCH #0 (prologue/frame) not chased further. Typed source now measures 583 compiled instructions versus 672 original, with first divergence in stack-frame setup. The original sign-based icon dispatch conflicts with the positive IDs visible from StringList::current_id(); this source preserves the ID unchanged and leaves that producer/consumer discrepancy unresolved.
 void ProdPicker::draw_item(int item, int update) {
-    if ((item < field_A77C_ || item >= field_A77C_ + field_A82C_) != 0) return;
+    if ((item < first_visible_ || item >= first_visible_ + visible_capacity_) != 0) return;
     // WORKAROUND(inline): see prodpicker_pad.
     prodpicker_pad(0);
     prodpicker_pad(0);
@@ -164,7 +164,7 @@ void ProdPicker::draw_item(int item, int update) {
     set_rectangle_dimensions(&cell, 0x17, 0, cell_width_, row_height_);
     // WORKAROUND(decl): the image homes `item - first` in color's slot
     // ([ebp-0x1c]); reusing color for it reproduces that (24 -> 20 rows).
-    int color = item - field_A77C_;
+    int color = item - first_visible_;
     offset_rect(&cell, color % column_count_ * cell_width_,
                 color / column_count_ * row_height_);
     offset_rect(&cell, 4, 4);
@@ -173,8 +173,8 @@ void ProdPicker::draw_item(int item, int update) {
     RECT update_area = cell;
 
     set_clip(&cell);
-    box_sprite(&cell, &InterfaceBoxStyles[field_A774_ == item ? 2 : 0]);
-    if (item >= field_A818_) return;
+    box_sprite(&cell, &InterfaceBoxStyles[selected_item_ == item ? 2 : 0]);
+    if (item >= production_count_) return;
 
     cell.left++;
     cell.right--;
@@ -231,7 +231,7 @@ void ProdPicker::draw_item(int item, int update) {
         size = row_height_ * 2 / 3;
         const int model = size * 75 / 100;
         const int veh_id = veh_fake(id, BaseCurrent->faction_id_current);
-        if (field_A774_ == item) {
+        if (selected_item_ == item) {
             color = field_B64_;
         } else {
             color = 0;
@@ -281,7 +281,7 @@ void ProdPicker::draw_item(int item, int update) {
         }
     }
 
-    if (field_A774_ == item) box(&cell, 0xFF, 0xFF);
+    if (selected_item_ == item) box(&cell, 0xFF, 0xFF);
     // Buffer::restore_clip: the image forms &rect2_ off the Buffer base
     // (`lea edx,[edi+0x30]`), as the Mac's set_clip(buffer + 0x30).
     restore_clip();
@@ -292,12 +292,12 @@ void ProdPicker::draw_item(int item, int update) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004941c0.cpp", "source:src/prodpicker.h", "source:src/prodpicker.cpp"], "reason": "Apply the click-to-grid selection through the picker’s measured geometry and redraw both changed cells through draw_item and GraphicWin."}
 // symbol    ?on_left_click@ProdPicker@@UAEXHH@Z
 void ProdPicker::on_left_click(int x, int y) {
-    const uint32_t oldSelection = field_A774_;
-    field_A774_ = field_A77C_ + (y / row_height_ * column_count_ + x / cell_width_);
-    if (oldSelection != field_A774_) {
+    const uint32_t oldSelection = selected_item_;
+    selected_item_ = first_visible_ + (y / row_height_ * column_count_ + x / cell_width_);
+    if (oldSelection != selected_item_) {
         field_B64_ = 0;
         draw_item(static_cast<int>(oldSelection), 0);
-        draw_item(static_cast<int>(field_A774_), 0);
+        draw_item(static_cast<int>(selected_item_), 0);
         soft_update();
     }
 }
@@ -307,8 +307,8 @@ void ProdPicker::on_left_click(int x, int y) {
 // kind      game
 // symbol    ?on_redraw@ProdPicker@@UAEXXZ
 void ProdPicker::on_redraw() {
-    int item = static_cast<int>(field_A77C_);
-    for (; item < field_A77C_ + field_A82C_; ++item) {
+    int item = static_cast<int>(first_visible_);
+    for (; item < first_visible_ + visible_capacity_; ++item) {
         draw_item(item, 0);
     }
 }
@@ -335,43 +335,43 @@ void ProdPicker::on_left_double_click(int x, int y) {
 void ProdPicker::on_button_clicked(int button_id) {
     switch (button_id) {
     case 0:
-        if (field_A774_ == static_cast<uint32_t>(-1)) return;
-        field_A778_ = 1;
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        selected_action_ = 1;
         break;
     case 1:
-        field_A778_ = 2;
+        selected_action_ = 2;
         break;
     case 3:
-        field_A778_ = 3;
+        selected_action_ = 3;
         break;
     case 2:
-        if (field_A774_ == static_cast<uint32_t>(-1)) return;
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
         // The same action as case 7, written out here and again in the
         // switch's last case, not a fall-through. VC6 merges the two
         // identical endings into the last case, lays that case and the code
         // after the switch right behind this block, and puts cases 4, 5, 6,
         // -1 and -2 after the epilogue, each jumping back, as the image has.
-        field_A778_ = 7;
+        selected_action_ = 7;
         break;
     case 4:
-        field_A778_ = 4;
+        selected_action_ = 4;
         break;
     case 5:
-        if (field_A774_ == static_cast<uint32_t>(-1)) return;
-        field_A778_ = 5;
+        if (selected_item_ == static_cast<uint32_t>(-1)) return;
+        selected_action_ = 5;
         break;
     case 6:
-        field_A778_ = 6;
+        selected_action_ = 6;
         break;
     case -1:
-        field_A778_ = 0;
+        selected_action_ = 0;
         break;
     case -2:
-        field_A778_ = 0;
-        field_A774_ = static_cast<uint32_t>(-1);
+        selected_action_ = 0;
+        selected_item_ = static_cast<uint32_t>(-1);
         break;
     case 7:
-        field_A778_ = 7;
+        selected_action_ = 7;
         break;
     default:
         return;
@@ -386,14 +386,14 @@ void ProdPicker::on_button_clicked(int button_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/00493cb0.cpp", "source:src/prodpicker.h", "source:src/buffer.h", "source:src/win.h", "pinned original own table 0x0066A250, pointer word at +0xC0, identifies original entry 0x00493CB0", "source:src/win.h inherited virtual interface; actual emitted method ?vslot_48@ProdPicker@@UAEXHH@Z in primary Win table ??_7ProdPicker@@6BWin@@@"], "reason": "Scroll the displayed item window using measured picker geometry, its real Buffer blit operation, draw_item, and inherited redraw virtual. The original own Win table binds this entry as virtual slot 48. Use genuine member dispatch, not an opaque redirect; retain the catalogued original spelling as historical evidence. The previous on_scrolled definition is the class slot-48 target; renaming connects the unchanged body to its real virtual slot."}
 // symbol    ?on_scrolled@ProdPicker@@UAEXHH@Z
 void ProdPicker::on_scrolled(int, int position) {
-    const int oldPosition = field_A77C_;
-    field_A77C_ = column_count_ * position;
+    const int oldPosition = first_visible_;
+    first_visible_ = column_count_ * position;
     // ABS of the difference: the macro's negative arm compiles to the
     // reversed subtraction, so an INT_MIN distance stays negative.
-    int distance = ABS(field_A77C_ - oldPosition);
+    int distance = ABS(first_visible_ - oldPosition);
     if (distance > column_count_) {
         redraw();
-    } else if (field_A77C_ < oldPosition) {
+    } else if (first_visible_ < oldPosition) {
         // The list moves down one row: the rows are copied from the list
         // rectangle to a copy of it shifted by a row, and the vacated first
         // row is redrawn. The shifted copy is the rectangle the image keeps
@@ -409,11 +409,11 @@ void ProdPicker::on_scrolled(int, int position) {
         copy(this, list.left, list.top, moved.left, moved.top,
              moved.right - moved.left, moved.bottom - moved.top);
 
-        for (int item = field_A77C_; item < field_A77C_ + column_count_;
+        for (int item = first_visible_; item < first_visible_ + column_count_;
              ++item) {
             draw_item(item, 0);
         }
-    } else if (field_A77C_ > oldPosition) {
+    } else if (first_visible_ > oldPosition) {
         // The list moves up one row: the shifted copy is now the source.
         RECT list;
         RECT moved;
@@ -427,7 +427,7 @@ void ProdPicker::on_scrolled(int, int position) {
              list.right - list.left, list.bottom - list.top);
 
         const int first = (field_A814_ - 1) * column_count_
-            + field_A77C_;
+            + first_visible_;
         for (int item = first; item < column_count_ + first; ++item) {
             draw_item(item, 0);
         }
@@ -447,8 +447,8 @@ void ProdPicker::on_scrolled(int, int position) {
 // symbol    ?on_key_click@ProdPicker@@UAEHHH@Z
 int ProdPicker::on_key_click(int repeat, int key) {
     (void)repeat;
-    const int oldFirst = field_A77C_;
-    const int oldSelection = field_A774_;
+    const int oldFirst = first_visible_;
+    const int oldSelection = selected_item_;
 
     switch (key) {
     case 0x26: // Up; keypad 8
@@ -458,11 +458,11 @@ int ProdPicker::on_key_click(int repeat, int key) {
         if (oldSelection < step) return 1;
         int current;
         do {
-            current = field_A774_ - step;
-            field_A774_ = current;
-        } while (current >= field_A82C_ + oldFirst);
+            current = selected_item_ - step;
+            selected_item_ = current;
+        } while (current >= visible_capacity_ + oldFirst);
         if (current < oldFirst) {
-            field_A77C_ = oldFirst - step;
+            first_visible_ = oldFirst - step;
             scroll_.set_pos(scroll_.position() - 1);
         }
         break;
@@ -471,17 +471,17 @@ int ProdPicker::on_key_click(int repeat, int key) {
     case 0x62:
     {
         const int step = column_count_;
-        if (oldSelection > field_A818_ - step - 1) {
-            if (field_A818_ <= field_A82C_) return 1;
+        if (oldSelection > production_count_ - step - 1) {
+            if (production_count_ <= visible_capacity_) return 1;
             scroll_.set_pos(scroll_.position() + 1);
-            field_A77C_ = scroll_.position() * column_count_;
+            first_visible_ = scroll_.position() * column_count_;
         } else {
             do {
-                field_A774_ += step;
-            } while (field_A774_ < oldFirst);
-            const int current = field_A774_;
-            if (current >= field_A82C_ + oldFirst) {
-                field_A77C_ = step + oldFirst;
+                selected_item_ += step;
+            } while (selected_item_ < oldFirst);
+            const int current = selected_item_;
+            if (current >= visible_capacity_ + oldFirst) {
+                first_visible_ = step + oldFirst;
                 scroll_.set_pos(scroll_.position() + 1);
             }
         }
@@ -492,9 +492,9 @@ int ProdPicker::on_key_click(int repeat, int key) {
     {
         const int first = (oldSelection / column_count_) * column_count_;
         int last = first + column_count_ - 1;
-        if (last >= field_A818_ - 1) last = field_A818_ - 1;
-        field_A774_ = oldSelection - 1;
-        field_A774_ = range(field_A774_, first, last);
+        if (last >= production_count_ - 1) last = production_count_ - 1;
+        selected_item_ = oldSelection - 1;
+        selected_item_ = range(selected_item_, first, last);
         break;
     }
     case 0x27: // Right; keypad 6
@@ -502,42 +502,42 @@ int ProdPicker::on_key_click(int repeat, int key) {
     {
         const int first = (oldSelection / column_count_) * column_count_;
         int last = first + column_count_ - 1;
-        if (last >= field_A818_ - 1) last = field_A818_ - 1;
-        field_A774_ = oldSelection + 1;
-        field_A774_ = range(field_A774_, first, last);
+        if (last >= production_count_ - 1) last = production_count_ - 1;
+        selected_item_ = oldSelection + 1;
+        selected_item_ = range(selected_item_, first, last);
         break;
     }
     case 0x23: // End
-        field_A774_ = field_A818_ - 1;
-        if (field_A82C_ < field_A818_)
-            field_A77C_ = (field_A774_ / column_count_ + 1)
-                * column_count_ - field_A82C_;
-        scroll_.set_pos(field_A77C_ / column_count_);
+        selected_item_ = production_count_ - 1;
+        if (visible_capacity_ < production_count_)
+            first_visible_ = (selected_item_ / column_count_ + 1)
+                * column_count_ - visible_capacity_;
+        scroll_.set_pos(first_visible_ / column_count_);
         break;
     case 0x24: // Home
         scroll_.set_pos(0);
-        field_A77C_ = 0;
-        field_A774_ = 0;
+        first_visible_ = 0;
+        selected_item_ = 0;
         break;
     case 0x21: // Page Up
-        if (field_A818_ <= field_A82C_) return 1;
+        if (production_count_ <= visible_capacity_) return 1;
         scroll_.set_pos(scroll_.position() - scroll_.paging());
-        field_A77C_ = column_count_ * scroll_.position();
+        first_visible_ = column_count_ * scroll_.position();
         break;
     case 0x22: // Page Down
-        if (field_A818_ <= field_A82C_) return 1;
+        if (production_count_ <= visible_capacity_) return 1;
         scroll_.set_pos(scroll_.paging() + scroll_.position());
-        field_A77C_ = column_count_ * scroll_.position();
+        first_visible_ = column_count_ * scroll_.position();
         break;
     }
 
-    if (oldFirst != field_A77C_) {
+    if (oldFirst != first_visible_) {
         field_B64_ = 0;
         redraw();
-    } else if (oldSelection != field_A774_) {
+    } else if (oldSelection != selected_item_) {
         field_B64_ = 0;
         draw_item(oldSelection, 0);
-        draw_item(field_A774_, 0);
+        draw_item(selected_item_, 0);
     }
     soft_update();
     return 1;
@@ -552,7 +552,7 @@ int ProdPicker::on_key_click(int repeat, int key) {
 void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
     if (picker == 0) return;
     ++picker->field_B64_;
-    picker->draw_item(picker->field_A774_, 1);
+    picker->draw_item(picker->selected_item_, 1);
 }
 
 // The inline edbc_unit/edbc_fac switches keep their tables after the body.
@@ -566,13 +566,13 @@ void __cdecl ProdPicker::UNK2(int, ProdPicker *picker) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00492fa0.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: void return confirmed (0,1,2,3 are switch-derived flag bits; 9999/999999 are itoa() display clamps, not status codes - the single `ret` has no `mov eax,K` before it, eax at exit is whatever Font::init() last returned). Structural transcription via named ProdPicker::field_XXXX_ members instead of raw pointer casts didn't close the divergence; prologue shape differs (#0 push vs sub) from local layout, not a wrong op.
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60165 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF0 0x00686DF2 $SG60098 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60169 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60170 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF4 0x00686DF6 $SG60102 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DF8 0x00686DFA $SG60103 0x00492FA0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60203 0x00492FA0
-// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60204 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686DFC 0x00686DFE $SG60136 0x00492FA0
+// RECOVERY_LITERAL: v1 0x00686E00 0x00686E02 $SG60137 0x00492FA0
 void ProdPicker::calculate() {
     int has_proto_cost = 0;
     const int base_id = BaseIDCurrentSelected;
@@ -585,48 +585,48 @@ void ProdPicker::calculate() {
     prod_a_.init(0);
     prod_b_.init(0);
     prod_c_.init(0);
-    field_A818_ = 0;
-    field_A774_ = -1;
-    field_A77C_ = 0;
+    production_count_ = 0;
+    selected_item_ = -1;
+    first_visible_ = 0;
 
     const int queued_id = BaseCurrent->queue_production_id[field_B68_];
     const int last_id = BaseCurrent->production_id_last;
-    proto_sort(field_A76C_);
+    proto_sort(picker_faction_);
 
     // A faction with any researched prerequisite above its current weapon,
     // armor, or chassis technology receives the editor's upgrade action.
     int found = 0;
     int i;
     for (i = 0; i < MaxWeaponNum; i++) {
-        if (Weapon[i].offense_rating > 1 && has_tech(Weapon[i].preq_tech, field_A76C_)) {
+        if (Weapon[i].offense_rating > 1 && has_tech(Weapon[i].preq_tech, picker_faction_)) {
             found = 1;
             break;
         }
     }
     for (i = 0; !found && i < MaxArmorNum; i++) {
-        if (Armor[i].defense_rating > 1 && has_tech(Armor[i].preq_tech, field_A76C_)) {
+        if (Armor[i].defense_rating > 1 && has_tech(Armor[i].preq_tech, picker_faction_)) {
             found = 1;
         }
     }
     for (i = 0; !found && i < MaxChassisNum; i++) {
-        if (Chassis[i].speed > 1 && has_tech(Chassis[i].preq_tech, field_A76C_)) {
+        if (Chassis[i].speed > 1 && has_tech(Chassis[i].preq_tech, picker_faction_)) {
             found = 1;
         }
     }
 
     for (i = 0; i < 128; i++) {
         const int id = ProtoSortIds[i];
-        if (!veh_avail(id, field_A76C_, BaseIDCurrentSelected)) continue;
+        if (!veh_avail(id, picker_faction_, BaseIDCurrentSelected)) continue;
 
         int flags = 0;
         name[0] = 0;
         strcat(name, VehPrototypes[id].veh_name);
         if (GameDataStateStorage.fields_.game_state_ & 0x80) {
             paren_on(name);
-            _itoa(PlayersData[field_A76C_].proto_id_active[id], active, 10);
+            _itoa(PlayersData[picker_faction_].proto_id_active[id], active, 10);
             strcat(name, active);
             strcat(name, "/");
-            _itoa(PlayersData[field_A76C_].proto_id_queue[id], queued, 10);
+            _itoa(PlayersData[picker_faction_].proto_id_queue[id], queued, 10);
             strcat(name, queued);
             paren_off(name);
         }
@@ -644,7 +644,7 @@ void ProdPicker::calculate() {
             if (!field_B68_) {
                 if (base_making(id, BaseIDCurrentSelected)
                         != base_making(last_id, BaseIDCurrentSelected)
-                    && PlayersData[field_A76C_].diff_level > 1) {
+                    && PlayersData[picker_faction_].diff_level > 1) {
                     const int minerals =
                         BaseCurrent->minerals_accumulated_2 > static_cast<int>(Rules.retool_exemption)
                         ? (BaseCurrent->minerals_accumulated_2 - static_cast<int>(Rules.retool_exemption))
@@ -701,8 +701,8 @@ void ProdPicker::calculate() {
             list->field_24_ = 0;
             list->add(0);
         }
-        if (id == queued_id) field_A774_ = field_A818_;
-        field_A818_++;
+        if (id == queued_id) selected_item_ = production_count_;
+        production_count_++;
     }
 
     for (i = 1; i < MaxFacilityNum; i++) {
@@ -721,7 +721,7 @@ void ProdPicker::calculate() {
         int cost = cost_factor(BaseCurrent->faction_id_current, 1, -1) * Facility[i].cost;
         if (!field_B68_) {
             if (base_making(-i, BaseIDCurrentSelected) != base_making(last_id, BaseIDCurrentSelected)
-                && PlayersData[field_A76C_].diff_level > 1) {
+                && PlayersData[picker_faction_].diff_level > 1) {
                 cost -= BaseCurrent->minerals_accumulated / 2;
             } else {
                 cost -= BaseCurrent->minerals_accumulated;
@@ -776,11 +776,11 @@ void ProdPicker::calculate() {
             list->field_24_ = 0;
             list->add(0);
         }
-        if (-i == queued_id) field_A774_ = field_A818_;
-        field_A818_++;
+        if (-i == queued_id) selected_item_ = production_count_;
+        production_count_++;
     }
 
-    if (field_A818_) {
+    if (production_count_) {
         field_A824_ = TutWinBaseWindow.pixel_width();
         field_A828_ = TutWinBaseWindow.pixel_height();
         const int avail = field_A824_ - 0x51;
@@ -789,7 +789,7 @@ void ProdPicker::calculate() {
         cell_width_ = avail / column_count_;
         row_height_ = field_A838_;
         column_count_ = avail / cell_width_;
-        field_A82C_ = column_count_ * field_A814_;
+        visible_capacity_ = column_count_ * field_A814_;
         font1_.init(DefaultFontFace, 0xC, 1);
         int size = cell_width_ / 15;
         if (size < 0x18) size = 0x18;
@@ -835,23 +835,23 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             BoxSpriteParams localTemplate = InterfaceBoxStyles[0];
             localTemplate.mask_ = &localBuffer2;
             field_B64_ = 0;
-            field_A76C_ = static_cast<uint32_t>(factionId);
+            picker_faction_ = static_cast<uint32_t>(factionId);
             field_A770_ = base;
             caviar_.init();
             field_A740_ = 0.0f;
             caviar_.set_field_A4(0);
             field_A744_ = 0.785f;
             field_A73C_ = 0.0f;
-            caviar_apply_rotation(&field_A73C_, &field_A748_);
+            caviar_apply_rotation(&field_A73C_, &picker_rotation_);
 
-            field_A748_.values[2][0] = -field_A748_.values[2][0];
-            field_A748_.values[2][1] = -field_A748_.values[2][1];
-            field_A748_.values[2][2] = -field_A748_.values[2][2];
+            picker_rotation_.values[2][0] = -picker_rotation_.values[2][0];
+            picker_rotation_.values[2][1] = -picker_rotation_.values[2][1];
+            picker_rotation_.values[2][2] = -picker_rotation_.values[2][2];
             VOX_Vect camera;
-            camera.values[0] = field_A748_.values[2][0] * -10000.0f;
-            camera.values[1] = field_A748_.values[2][1] * -10000.0f;
-            camera.values[2] = field_A748_.values[2][2] * -10000.0f;
-            caviar_.set_camera_direct(&camera, &field_A748_);
+            camera.values[0] = picker_rotation_.values[2][0] * -10000.0f;
+            camera.values[1] = picker_rotation_.values[2][1] * -10000.0f;
+            camera.values[2] = picker_rotation_.values[2][2] * -10000.0f;
+            caviar_.set_camera_direct(&camera, &picker_rotation_);
             caviar_.set_scaling(0.1f);
 
             camera.values[0] = 0.0f;
@@ -882,23 +882,23 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             box_sprite(&frame, &localTemplate);
 
             field_B70_ = 100;
-            if (field_A82C_ < field_A818_) {
+            if (visible_capacity_ < production_count_) {
                 scroll_.init(pixel_width() - 0x14,
                              0x15, 0x18, 0x13A, this, 0, 1);
                 scroll_.set_range(0,
-                    field_A818_ / column_count_ - field_A814_ + 2);
+                    production_count_ / column_count_ - field_A814_ + 2);
                 scroll_.set_paging(field_A814_ - 1);
                 scroll_.set_field_A30(0);
                 scroll_.redraw();
                 scroll_.hide();
             }
 
-            field_A77C_ = 0;
-            if (field_A774_ >= field_A82C_) {
+            first_visible_ = 0;
+            if (selected_item_ >= visible_capacity_) {
                 do {
-                    field_A77C_ += column_count_;
-                    scroll_.set_pos(field_A77C_ / column_count_);
-                } while (field_A774_ >= field_A77C_ + field_A82C_);
+                    first_visible_ += column_count_;
+                    scroll_.set_pos(first_visible_ / column_count_);
+                } while (selected_item_ >= first_visible_ + visible_capacity_);
             }
         }
 
@@ -1022,12 +1022,12 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
 
     if (modal == 0) hide();
 
-    int index = field_A774_;
+    int index = selected_item_;
     if (index == -1) {
-        if (field_A778_ != 0) return 0;
+        if (selected_action_ != 0) return 0;
         return -9999;
     }
-    prod_a_.seek_pos(field_A774_);
+    prod_a_.seek_pos(selected_item_);
 
     const uint32_t flags = prod_a_.current_flags();
     int result;
@@ -1050,7 +1050,7 @@ void ProdPicker::on_right_click(int x, int y) {
 
     // The seek result is ignored: a failed bound leaves the cursor where it
     // was and the flag test still reads it.
-    prod_a_.seek_pos(field_A774_);
+    prod_a_.seek_pos(selected_item_);
     const uint32_t flags = prod_a_.current_flags();
     const int productionId = (flags & 0x20) != 0
         ? prod_a_.current_id() : -1;
@@ -1171,7 +1171,7 @@ void ProdPicker::show(int) {
     }
     if (TutWinBaseWindow.is_visible() == 0)
         slide_show(this, 0);
-    if (field_A82C_ < field_A818_)
+    if (visible_capacity_ < production_count_)
         scroll_show(this, &scroll_);
     Win::show(2);
 }
@@ -1187,7 +1187,7 @@ void ProdPicker::hide() {
         TutWinBaseWindow.flatButtons_[20].set_pressed_visual(0);
         TutWinBaseWindow.flatButtons_[20].redraw();
     }
-    if (field_A82C_ < field_A818_)
+    if (visible_capacity_ < production_count_)
         scroll_hide(this, &scroll_);
     if (TutWinBaseWindow.is_visible() == 0)
         slide_hide(this, 0);

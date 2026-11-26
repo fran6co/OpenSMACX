@@ -1507,8 +1507,8 @@ int Dialogs::calculate_dimensions() {
       case 4:
         return EditGroup::calculate_dimensions();
       default:
-        Dialog::field_5C_ = 0;
-        Dialog::field_60_ = 0;
+        Dialog::laid_out_width_ = 0;
+        Dialog::laid_out_height_ = 0;
         return 0;
     }
 }

@@ -304,7 +304,7 @@ int RadioButton::attach(GraphicWin *parent, int x, int y, int flags) {
     Dialog::window_y_ = y;
     if ((parent->iFlags_ & 0x1000) == 0) flags |= 0x100000;
     const int init_result = GraphicWin::init(
-        x, y, Dialog::field_5C_, Dialog::field_60_, flags, parent);
+        x, y, Dialog::laid_out_width_, Dialog::laid_out_height_, flags, parent);
     if (init_result != 0) return init_result;
     Buffer::set_text_color(text_color_a_, text_color_b_, text_color_c_, text_color_d_);
     Buffer::set_text_color2(text_color_2a_, text_color_2b_, text_color_2c_, text_color_2d_);
@@ -331,33 +331,33 @@ int RadioButton::calculate_dimensions() {
     Buffer::set_text_color3(text_color_3a_, text_color_3b_, text_color_3c_, text_color_3d_);
     Buffer::set_font(Dialog::font1_, Dialog::font2_, Dialog::font3_, 0);
 
-    if (Dialog::field_34_ == 0 && unchecked_sprite_ != 0 && checked_sprite_ != 0) {
-        Dialog::field_34_ = max(unchecked_sprite_->width(), checked_sprite_->width());
+    if (Dialog::glyph_width_ == 0 && unchecked_sprite_ != 0 && checked_sprite_ != 0) {
+        Dialog::glyph_width_ = max(unchecked_sprite_->width(), checked_sprite_->width());
     }
-    if (Dialog::field_48_ == -1) {
+    if (Dialog::fixed_item_height_ == -1) {
         if (unchecked_sprite_ != 0 && checked_sprite_ != 0) {
-            Dialog::field_68_ = max(unchecked_sprite_->height(), checked_sprite_->height());
+            Dialog::item_height_ = max(unchecked_sprite_->height(), checked_sprite_->height());
         } else {
-            Dialog::field_68_ = 0;
+            Dialog::item_height_ = 0;
         }
     } else {
-        Dialog::field_68_ = Dialog::field_48_;
+        Dialog::item_height_ = Dialog::fixed_item_height_;
     }
 
     Dialog::row_count_ = min(Dialog::item_list_.num(),
-                             Dialog::field_50_);
+                             Dialog::max_rows_);
     if (Dialog::row_count_ < Dialog::item_list_.num()) {
-        Dialog::field_4C_ = Dialog::item_list_.num() / Dialog::row_count_ + 1;
-        Dialog::row_count_ = Dialog::item_list_.num() / Dialog::field_4C_;
-        if (Dialog::field_4C_ * Dialog::row_count_ < Dialog::item_list_.num()) {
+        Dialog::requested_columns_ = Dialog::item_list_.num() / Dialog::row_count_ + 1;
+        Dialog::row_count_ = Dialog::item_list_.num() / Dialog::requested_columns_;
+        if (Dialog::requested_columns_ * Dialog::row_count_ < Dialog::item_list_.num()) {
             ++Dialog::row_count_;
         }
     }
 
     int max_wrap_width;
-    if ((Dialog::field_20_ & 2) != 0 && Dialog::field_2C_ != 0) {
-        max_wrap_width = Dialog::field_2C_ / Dialog::field_4C_
-                       - Dialog::field_40_ * 2 - Dialog::field_34_;
+    if ((Dialog::style_bits_ & 2) != 0 && Dialog::requested_width_ != 0) {
+        max_wrap_width = Dialog::requested_width_ / Dialog::requested_columns_
+                       - Dialog::margin_ * 2 - Dialog::glyph_width_;
     } else {
         max_wrap_width = 100000;
     }
@@ -369,26 +369,26 @@ int RadioButton::calculate_dimensions() {
         }
         Dialog::item_list_.current_entry()->field_8_ = width / max_wrap_width + 1;
     }
-    Dialog::field_64_ = Dialog::field_44_ + Dialog::field_34_ + max_text_width;
-    Dialog::field_68_ = max(Dialog::field_68_, Buffer::text_height());
+    Dialog::item_width_ = Dialog::cell_spacing_ + Dialog::glyph_width_ + max_text_width;
+    Dialog::item_height_ = max(Dialog::item_height_, Buffer::text_height());
 
-    if ((Dialog::field_20_ & 2) != 0 && Dialog::field_2C_ != 0) {
-        Dialog::field_5C_ = Dialog::field_2C_;
-        Dialog::field_64_ = (Dialog::field_2C_ - Dialog::field_40_ * 2) / Dialog::field_4C_
-                          - Dialog::field_44_;
+    if ((Dialog::style_bits_ & 2) != 0 && Dialog::requested_width_ != 0) {
+        Dialog::laid_out_width_ = Dialog::requested_width_;
+        Dialog::item_width_ = (Dialog::requested_width_ - Dialog::margin_ * 2) / Dialog::requested_columns_
+                          - Dialog::cell_spacing_;
     } else {
-        Dialog::field_5C_ = max(Dialog::field_2C_ + Dialog::field_40_ * 2,
-                                Dialog::field_64_ * Dialog::field_4C_ + Dialog::field_40_ * 2);
-        Dialog::field_64_ = (Dialog::field_5C_ - Dialog::field_40_ * 2)
-                          / Dialog::field_4C_ - Dialog::field_44_;
-        Dialog::field_5C_ -= Dialog::field_44_;
+        Dialog::laid_out_width_ = max(Dialog::requested_width_ + Dialog::margin_ * 2,
+                                Dialog::item_width_ * Dialog::requested_columns_ + Dialog::margin_ * 2);
+        Dialog::item_width_ = (Dialog::laid_out_width_ - Dialog::margin_ * 2)
+                          / Dialog::requested_columns_ - Dialog::cell_spacing_;
+        Dialog::laid_out_width_ -= Dialog::cell_spacing_;
     }
-    Dialog::column_count_ = Dialog::field_4C_;
-    if ((Dialog::field_20_ & 1) != 0 && Dialog::field_30_ != 0) {
-        Dialog::field_60_ = Dialog::field_30_;
-        Dialog::row_count_ = Dialog::field_30_ / Dialog::field_68_;
+    Dialog::column_count_ = Dialog::requested_columns_;
+    if ((Dialog::style_bits_ & 1) != 0 && Dialog::requested_height_ != 0) {
+        Dialog::laid_out_height_ = Dialog::requested_height_;
+        Dialog::row_count_ = Dialog::requested_height_ / Dialog::item_height_;
     } else {
-        Dialog::field_60_ = (Dialog::field_68_ + Dialog::field_44_) * Dialog::row_count_;
+        Dialog::laid_out_height_ = (Dialog::item_height_ + Dialog::cell_spacing_) * Dialog::row_count_;
     }
     return 0;
 }
@@ -418,38 +418,38 @@ void RadioButton::draw_item(int position, int state) {
     Dialog::item_list_.seek_pos(-1);
     for (int i = 0; i < position; ++i) {
         if (Dialog::item_list_.next_flags() > 1) {
-            extra_height += max(Dialog::field_68_,
+            extra_height += max(Dialog::item_height_,
                                 Buffer::text_line_height() *
                                     Dialog::item_list_.current_flags())
-                          - Dialog::field_68_;
+                          - Dialog::item_height_;
         }
     }
 
-    const int x = (Dialog::field_64_ + Dialog::field_44_) *
+    const int x = (Dialog::item_width_ + Dialog::cell_spacing_) *
                       (position / Dialog::row_count_) +
-                  Dialog::field_40_;
-    const int y = (Dialog::field_44_ >> 1) +
+                  Dialog::margin_;
+    const int y = (Dialog::cell_spacing_ >> 1) +
                   (extra_height +
                    (position - position / Dialog::row_count_ * Dialog::row_count_) *
-                       (Dialog::field_68_ + Dialog::field_44_));
+                       (Dialog::item_height_ + Dialog::cell_spacing_));
     if (!Dialog::item_list_.seek_pos(position)) {
         return;
     }
 
-    const int item_height = max(Dialog::field_68_,
+    const int item_height = max(Dialog::item_height_,
                                 Buffer::text_line_height() *
                                     Dialog::item_list_.current_flags());
 
     RECT area;
-    set_rectangle_dimensions(&area, x, y, Dialog::field_64_, item_height);
+    set_rectangle_dimensions(&area, x, y, Dialog::item_width_, item_height);
 
     if (parent->on_dialog_item_back_draw(
             static_cast<GraphicWin *>(this), Dialog::pos_to_id(position),
-            state != 0 ? 2 : Dialog::field_F0_ == static_cast<uint32_t>(position),
+            state != 0 ? 2 : Dialog::hover_index_ == static_cast<uint32_t>(position),
             &area) == 0) {
         static_cast<GraphicWin *>(parent)->copy(
             this, Dialog::window_x_ + x, Dialog::window_y_ + y, x, y,
-            Dialog::field_64_, item_height);
+            Dialog::item_width_, item_height);
 
         if (checked_sprite_ != 0 && unchecked_sprite_ != 0) {
             if (state != 0) {
@@ -466,7 +466,7 @@ void RadioButton::draw_item(int position, int state) {
         }
     }
 
-    area.left += Dialog::field_34_;
+    area.left += Dialog::glyph_width_;
     if (Dialog::item_list_.current_flags() == 1) {
         char *separator = strchr(Dialog::item_list_.current_text(), '|');
         if (separator == 0) {
@@ -494,7 +494,7 @@ void RadioButton::draw_item(int position, int state) {
     if (Dialog::field_B8_ != static_cast<uint32_t>(-1) &&
         state != 0 && Win::is_dialog_focus() != 0) {
         set_rectangle_dimensions(&area, 0, 0, area.right - area.left, item_height);
-        offset_rect(&area, Dialog::field_34_, y);
+        offset_rect(&area, Dialog::glyph_width_, y);
         Buffer::dotted_box(&area, Dialog::field_B8_);
     }
     // WORKAROUND(inline): budget pads, see radiobutton_pad.
@@ -527,17 +527,17 @@ void RadioButton::on_left_down(int x, int y) {
         first = 0;
         int lines = Dialog::item_list_.next_flags();
         int item_height = Buffer::text_line_height() * lines;
-        if ((Dialog::field_44_ + Dialog::field_68_) > item_height) {
-            item_height = Dialog::field_44_ + Dialog::field_68_;
+        if ((Dialog::cell_spacing_ + Dialog::item_height_) > item_height) {
+            item_height = Dialog::cell_spacing_ + Dialog::item_height_;
         }
         y -= item_height;
     }
-    const int position = (x / (Dialog::field_64_ + Dialog::field_44_)) *
+    const int position = (x / (Dialog::item_width_ + Dialog::cell_spacing_)) *
                          Dialog::row_count_ +
                          Dialog::item_list_.current_position_;
 
     if (Dialog::selected_position_ == position) {
-        if ((Dialog::field_20_ & 4) != 0 && win_parent_ != 0) {
+        if ((Dialog::style_bits_ & 4) != 0 && win_parent_ != 0) {
             win_parent_->on_button_clicked(-1);
         }
         return;
@@ -547,9 +547,9 @@ void RadioButton::on_left_down(int x, int y) {
     Dialog::selected_position_ = position;
     if (selection_callback_ != 0) selection_callback_(Dialog::selected_position_);
     draw_item(position, 1);
-    Dialog::field_F0_ = static_cast<uint32_t>(-1);
+    Dialog::hover_index_ = static_cast<uint32_t>(-1);
     soft_update();
-    if ((Dialog::field_20_ & 4) != 0 && win_parent_ != 0) {
+    if ((Dialog::style_bits_ & 4) != 0 && win_parent_ != 0) {
         win_parent_->on_button_clicked(-1);
     }
 }
@@ -614,7 +614,7 @@ int RadioButton::on_key_down(int key) {
         return 0;
     }
 
-    Dialog::field_F0_ = 0xFFFFFFFFu;
+    Dialog::hover_index_ = 0xFFFFFFFFu;
     draw_item(previous, 0);
     if (selection_callback_ != 0) {
         selection_callback_(selected_position_);
@@ -725,20 +725,20 @@ void RadioButton::on_mouse_move(int x, int y) {
         first = 0;
         int lines = Dialog::item_list_.next_flags();
         int item_height = Buffer::text_line_height() * lines;
-        if ((Dialog::field_44_ + Dialog::field_68_) > item_height) {
-            item_height = Dialog::field_44_ + Dialog::field_68_;
+        if ((Dialog::cell_spacing_ + Dialog::item_height_) > item_height) {
+            item_height = Dialog::cell_spacing_ + Dialog::item_height_;
         }
         y -= item_height;
     }
-    int position = (x / (Dialog::field_64_ + Dialog::field_44_)) *
+    int position = (x / (Dialog::item_width_ + Dialog::cell_spacing_)) *
                          Dialog::row_count_ +
                          Dialog::item_list_.current_position_;
     if (position == Dialog::selected_position_) {
-        const uint32_t previous_hover = Dialog::field_F0_;
+        const uint32_t previous_hover = Dialog::hover_index_;
         position = -1;
         if (previous_hover == static_cast<uint32_t>(position)) return;
     }
-    Dialog::field_F0_ = static_cast<uint32_t>(position);
+    Dialog::hover_index_ = static_cast<uint32_t>(position);
     redraw();
 }
 
@@ -757,11 +757,11 @@ Return Value: n/a
 Status: Complete
 */
 void RadioButton::on_mouse_leave(int a1, int a2) {
-    // Clear the hover index (Dialog::field_F0_, through the virtual base)
+    // Clear the hover index (Dialog::hover_index_, through the virtual base)
     // and repaint (the redraw virtual) - plain member forms; the
     // compiler's virtual-base machinery does the walking the old hand
     // chains spelled. Both parameters are dead; `ret 8` still pops them.
-    field_F0_ = -1;
+    hover_index_ = -1;
     redraw();
 }
 
@@ -845,4 +845,4 @@ void RadioButton::close_class() {
 // RECOVERY_GENERATED: v1 vtable 0x00669A58 ? ??_7RadioButton@@6B@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A64 ? ??_7RadioButton@@6BBuffer@@@ 0x0060D0E0
 // RECOVERY_GENERATED: v1 vtable 0x00669A6C ? ??_7RadioButton@@6BWin@@@ 0x0060D0E0
-// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42967 0x0060E4D0
+// RECOVERY_LITERAL: v1 0x006970F8 0x00697103 $SG42951 0x0060E4D0

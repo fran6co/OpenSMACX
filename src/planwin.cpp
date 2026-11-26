@@ -286,7 +286,7 @@ void PlanWin::monocenter(int x, int y, int force_redraw) {
     calculate_dimensions();
     if (force_redraw || old_x != center_x_ ||
         old_y != center_y_ || old_zoom != zoom_offset_) {
-        field_1DD70_ = 0x84010002U;
+        view_flags_ = 0x84010002U;
         GraphicWin::fill(0);
         draw_map(0);
         Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,
@@ -317,10 +317,10 @@ void PlanWin::draw_line_base(int base_id1, int base_id2, int color) {
     tile_to_pixel(Bases[base_id1].x, Bases[base_id1].y, &base_id1, &pixel_y1);
     tile_to_pixel(Bases[base_id2].x, Bases[base_id2].y, &pixel_x2, &pixel_y2);
 
-    base_id1 += field_1DDBC_;
-    pixel_y1 += field_1DDC0_;
-    pixel_x2 += field_1DDBC_;
-    pixel_y2 += field_1DDC0_;
+    base_id1 += tile_center_dx_;
+    pixel_y1 += tile_center_dy_;
+    pixel_x2 += tile_center_dx_;
+    pixel_y2 += tile_center_dy_;
 
     line(base_id1, pixel_y1, pixel_x2, pixel_y2, 0, color,
          4, 4, PlanLineCounter);
@@ -381,7 +381,7 @@ void PlanWin::on_redraw() {
 
         tile_to_pixel(Bases[base_index].x, Bases[base_index].y, &pixel_x, &pixel_y);
         base_draw(this, base_index, pixel_x,
-                  pixel_y - field_1DDC0_, zoom_offset_,
+                  pixel_y - tile_center_dy_, zoom_offset_,
                   0x100 | ((field_21A6C_ != 0 && intersects_plan_line) ? 0x200 : 0));
     }
 
@@ -407,7 +407,7 @@ void PlanWin::on_redraw() {
             }
 
             tile_to_pixel(endpoint_x, endpoint_y, &pixel_x, &pixel_y);
-            pixel_y -= field_1DDC0_;
+            pixel_y -= tile_center_dy_;
             {
                 const int vehicle_id = veh_fake(2, ConsoleGlobal.faction_id_);
                 veh_draw(this, vehicle_id, pixel_x, pixel_y,
@@ -480,10 +480,10 @@ void PlanWin::draw_line(int tile_x1, int tile_y1, int tile_x2, int tile_y2,
     tile_to_pixel(tile_x1, tile_y1, &pixel_x1, &pixel_y1);
     tile_to_pixel(tile_x2, tile_y2, &pixel_x2, &pixel_y2);
 
-    pixel_x1 += field_1DDBC_;
-    pixel_y1 += field_1DDC0_;
-    pixel_x2 += field_1DDBC_;
-    pixel_y2 += field_1DDC0_;
+    pixel_x1 += tile_center_dx_;
+    pixel_y1 += tile_center_dy_;
+    pixel_x2 += tile_center_dx_;
+    pixel_y2 += tile_center_dy_;
 
     line(pixel_x1, pixel_y1, pixel_x2, pixel_y2, 0, color,
          4, 4, PlanLineCounter);
@@ -666,7 +666,7 @@ Status: Complete
 // also refuses xrange (below), so this is its budget, not the size cap.
 #pragma auto_inline(off)
 void PlanWin::back_redraw() {
-    field_1DD70_ = 0x84010002;
+    view_flags_ = 0x84010002;
     GraphicWin::fill(0);
     draw_map(0);
     Buffer::copy(&buffer_, 0, 0, dib_.bmiHeader.biWidth,

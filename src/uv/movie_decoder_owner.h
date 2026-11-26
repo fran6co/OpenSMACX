@@ -146,10 +146,6 @@ void __cdecl sub_5cea09(const BYTE *component_rows,
                         const BYTE *chroma_rows,
                         BYTE *destination, int row_pitch_bytes);
 
-// Shared concrete consumers used by the two native macroblock decoders.
-void movie_media_write_macroblock_rows(unsigned char *destination,
-                                       int row_pitch_bytes,
-                                       int sixteen_bit);
 
 // Semantic decoder bodies normalized from the shared-register 5D0AAB/5D0D82
 // flow. Six block outputs occupy observed interleaved positions in the one

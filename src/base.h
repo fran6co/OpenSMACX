@@ -627,13 +627,11 @@ static const int SP_Destroyed = -2;
 extern RulesFacility Facility[MaxFacilityNum];      // 0x009A4B68
 extern RulesCitizen Citizen[MaxCitizenNum];         // 0x00946020
 extern Base Bases[MaxBaseNum];                      // 0x0097D040
-extern BaseSecretProject SecretProject;             // 0x009A6514
 extern int BaseIDCurrentSelected;
 extern int BaseFindDist;
 extern Base *BaseCurrent;
 extern int CurrentFactionEnergyReserves;
 extern int BaseComputedID;
-extern uint32_t ScnVictFacilityObj;
 extern uint32_t BaseUpkeepStage;
 extern uint32_t BaseCurrentConvoyFrom[4]; // resources convoyed from base
 extern uint32_t BaseCurrentConvoyTo[4]; // resources convoyed/extracted to base
@@ -655,8 +653,6 @@ extern int BasePsychTalents[5]; // social, spending, facilities, police, suppres
 extern int BasePsychDrones[5];
 extern int BasePsychSuperDrones[5];
 extern int BaseSquareEnergy; // energy_yield's publication for a base square
-extern int GovernorFaction; // elected Planetary Governor; see the note in base.cpp
-extern int GlobalEnergyEventState; // energy tripling state driven by random_events
 extern int UnkGlobal0093A934; // TODO: identify global; selects the bit above
 
 void __cdecl farm_compute();
@@ -856,9 +852,6 @@ MEASURED inline int __cdecl has_fac_built(int facility_id) {
 MEASURED int __cdecl breed_mod(int base_id, int faction_id);
 
 void __cdecl compute_score(int faction, int *total, int *items, int recursive);
-// Existing score storage in base.cpp, also transferred by game sync.
-extern int TranscendenceScoreBonus;
-extern int TranscendenceScoreWeights[8];
 // Unfinished implementation in base.cpp; retained original seed owns behavior.
 void __cdecl capture_base(int base_id, int faction_id, int mode);
 void __cdecl base_terraform(int force);

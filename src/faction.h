@@ -686,8 +686,6 @@ extern RulesBonusName BonusName[MaxBonusNameNum];               // 0x009461A8
 extern Player Players[MaxPlayerNum];   // Players[0] is AI native life faction (0x00946A50)
 extern PlayerData PlayersData[MaxPlayerNum];                    // 0x0096C9E0
 extern uint32_t PendingDiplomacyFlags[MaxPlayerNum][MaxPlayerNum];
-extern uint32_t FactionRankings[MaxPlayerNum];                  // 0x009A64EC
-extern uint32_t LockEnableMask;  // 0x009A64E8 - declared in lock.h too; byte 0 = is_human bytes, byte 1 = is_alive
 extern FactionArt FactionsArt[MaxPlayerNum];  // 0x0078E978
 extern Sprite *FactionDiplomacyPortraits[MaxPlayerNum];
 // Mutable borrowed pointers, populated by load_bases. The original's other
@@ -698,8 +696,6 @@ extern Sprite *FactionBaseSprites[MaxPlayerNum][2][4][3];  // 0x0076E590
 // MaxRankingHistoryTurns turns and indexed faction + turn * MaxPlayerNum. Sixteen bits per
 // entry, which is why a score above 65535 wraps in the graph and not in the ranking.
 extern uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
-extern uint32_t RankingFactionIDUnk1;
-extern uint32_t RankingFactionIDUnk2;
 extern int FactionRankingsUnk[MaxPlayerNum];  // 0x00945DD8; signed score and -1 sentinel
 extern int DiploFriction;
 extern uint32_t DiploFrictionFactionIDWith;

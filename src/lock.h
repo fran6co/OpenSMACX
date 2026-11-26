@@ -71,9 +71,6 @@ static_assert(sizeof(Lock) == 0xEC,
 // MapArea at original949884 supplies the shared tile count through the
 // genuine MapStorage metadata member declared by the map.h include above.
 
-// A per-slot enable mask any_locks gates its record scan on, at a fixed
-// address; rebindable for tests.
-extern uint32_t LockEnableMask;   // 0x009A64E8 - byte 0/1 are the faction is_human/is_alive bytes
 
 // SquareLock::unlock is 231 bytes of coordinate wrapping over several
 // globals and is not recovered; unlock forwards each record entry to it.

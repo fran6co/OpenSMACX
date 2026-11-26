@@ -66,6 +66,23 @@ void BattleTopPad37();
 void BattleTopPad38();
 void BattleTopPad39();
 void BattleTopPad40();
+void BattleTopPad41();
+void BattleTopPad42();
+void BattleTopPad43();
+void BattleTopPad44();
+void BattleTopPad45();
+void BattleTopPad46();
+void BattleTopPad47();
+void BattleTopPad48();
+void BattleTopPad49();
+void BattleTopPad50();
+void BattleTopPad51();
+void BattleTopPad52();
+void BattleTopPad53();
+void BattleTopPad54();
+void BattleTopPad55();
+void BattleTopPad56();
+void BattleTopPad57();
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"
@@ -3414,7 +3431,7 @@ L_50835D:
     // 0x508F5E: planet buster (planet_buster2 inlined on the attacker proto)
     if (planet_buster2(Vehs[veh_id].proto_id)) {
         planet_busting(veh_id, target_x, target_y);
-        WorldClimateWorldWin.field_239BC_ |= 4;
+        WorldClimateWorldWin.redraw_flags_ |= 4;
         return 0;   // 0x508FA5
     }
 

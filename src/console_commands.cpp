@@ -68,6 +68,8 @@ void ConsoleCommandsTopPad36();
 void ConsoleCommandsTopPad37();
 void ConsoleCommandsTopPad38();
 void ConsoleCommandsTopPad39();
+void ConsoleCommandsTopPad40();
+void ConsoleCommandsTopPad41();
 #include "stdafx.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
@@ -667,7 +669,7 @@ void Console::skip(int veh_id) {
 // ORIGINAL: 0x004D04A0 ?wait@Console@@QAEXH@Z 0x004D04A0-0x004D04E0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d04a0.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
 void Console::wait(int veh_id) {
-    field_23D18_ = 0;
+    ready_from_start_ = 0;
     Vehs[veh_id].state |= 2;
     ready();
     field_23BE4_ = 0;
@@ -2244,7 +2246,7 @@ void __cdecl Console::goto_routine(int base_id) {
 void Console::go_to(int subject, int order, int grouped) {
     int artifact = 0;
     Popup popup;
-    const unsigned int saved_flags = MapWinTable[0]->field_1DD70_;
+    const unsigned int saved_flags = MapWinTable[0]->view_flags_;
     int sorting = prefs_get("Base Sort", 0, 0);
     int source_x;
     int source_y;
@@ -2266,8 +2268,8 @@ void Console::go_to(int subject, int order, int grouped) {
             return;
         }
         if (!(saved_flags & 0x40000)) {
-            MapWinTable[0]->field_1DD70_ &= ~0x40u;
-            MapWinTable[0]->field_1DD70_ |= 0x40000;
+            MapWinTable[0]->view_flags_ &= ~0x40u;
+            MapWinTable[0]->view_flags_ |= 0x40000;
             ::draw_map(1);
         }
         parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -2634,8 +2636,8 @@ finish:
             NetDaemonNet.unlock_veh();
         }
     }
-    if (MapWinTable[0]->field_1DD70_ != saved_flags) {
-        MapWinTable[0]->field_1DD70_ = saved_flags;
+    if (MapWinTable[0]->view_flags_ != saved_flags) {
+        MapWinTable[0]->view_flags_ = saved_flags;
         ::draw_map(1);
     }
 }
@@ -2762,7 +2764,7 @@ Purpose: Clear one vehicle's waypoint run and switch every live map window to
 */
 void Console::set_patrol(int veh_id) {
     Vehs[veh_id].waypoint_count = 0;
-    if (field_23D10_ == 8) {
+    if (cursor_mode_ == 8) {
         cursor_off();
         return;
     }
@@ -2772,7 +2774,7 @@ void Console::set_patrol(int veh_id) {
     for (int slot = 0; slot < 8; ++slot) {
         if (MapWinTable[slot] != 0 &&
             (slot == 0 || MapWinTable[slot]->view_active_ != 0)) {
-            MapWinTable[slot]->field_1DD70_ |= 0x400000;
+            MapWinTable[slot]->view_flags_ |= 0x400000;
             MapWinTable[slot]->draw_base_dest(1);
         }
     }
@@ -3118,8 +3120,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG64002 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG64010 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63931 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63939 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3230,7 +3232,7 @@ void Console::group(int vehicle_id) {
     for (int slot = 0; slot < 8; ++slot) {
         MapWin *window = MapWinTable[slot];
         if (!window || (slot && !window->view_active_)) continue;
-        window->field_1DD84_ = 1;
+        window->group_move_ = 1;
         for (int i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; ++i) {
             Veh &vehicle = Vehs[i];
             if (vehicle.faction_id == ConsoleGlobal.faction_id_ && (vehicle.state & 0x08000000)) {
@@ -3240,7 +3242,7 @@ void Console::group(int vehicle_id) {
             }
         }
         on_update(); // Original slot 63 belongs to this Console, not the iterated MapWin.
-        MapWinTable[slot]->field_1DD84_ = 0;
+        MapWinTable[slot]->group_move_ = 0;
     }
     field_23D1C_ = 1;
     ::draw_map(1);
@@ -3367,10 +3369,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64132 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64134 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64137 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64139 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64061 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64063 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64066 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64068 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -4109,7 +4111,7 @@ void DipEdit::init(int faction_index) {
     list_box_.field_6C_ = 9;
     list_box_.clear_style_bits(4);
     list_box_.set_list_field_2C(0);
-    list_box_.field_44_ = 0;
+    list_box_.cell_spacing_ = 0;
     list_box_.field_B4_ = 0;
     list_box_.set_dialog_font(&font_, 0, 0);
     list_box_.attach(this, rect.left, rect.top, 0x1000120);
@@ -5941,7 +5943,7 @@ void Console::editor_generate() {
         tile->bit &= ~(BIT_BASE_IN_TILE | BIT_VEH_IN_TILE);
     }
 
-    ConsoleGlobal.field_23BF8_ = 0;
+    ConsoleGlobal.cursor_blink_phase_ = 0;
     GameDataStateStorage.fields_.game_state_ |= 4;
     // 0x004E1033 loads slot zero before accessing the window's +0x1DD98
     // member. The array itself is neither the receiver nor member storage.

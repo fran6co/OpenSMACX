@@ -41,8 +41,6 @@ struct ProtoBung {
     uint8_t reactor_id;
 };
 extern ProtoBung BungList[8][64];
-// Existing terraform announcement state, also transferred by game sync.
-extern uint32_t TerraformAnnouncedMask[2];
 extern uint32_t VehTerraformStingLatch;
 // Source-owned drowned-base announcement state used by planet strikes.
 extern int TerraformDrownedBaseId;
@@ -1001,8 +999,6 @@ inline BOOL __cdecl is_missile(uint32_t veh_id) {
 
 // Explicitly unfinished link-continuity bodies in veh.cpp, not recovered effects.
 void __cdecl spot_all(int veh_id, int toggle);
-// Shared signed selection slot, retained across airdrop capture and compaction.
-extern int VehSelectionFollowLimit;
 int __cdecl goody_box(int veh_id, int type);
 
 // Existing original5B9510 implementation removes the stack containing this vehicle.

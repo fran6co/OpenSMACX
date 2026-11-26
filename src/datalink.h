@@ -84,12 +84,6 @@ class Datalink : public GraphicWin, public SubInterface {
   void UNK7(char *file, char *section);
   void UNK8();
   void UNK9();
-  // WORKAROUND(decl): three undefined declarations keep Datalink's member
-  // count at its value before field_103E4_..field_103F0_ became one RECT
-  // (guide 2.5, "member count counts declarations").
-  void decl_count_stand_in_1();
-  void decl_count_stand_in_2();
-  void decl_count_stand_in_3();
   void close();
   void on_left_click(int a1, int a2) override;
   void on_group_clicked(int a1, int a2) override;

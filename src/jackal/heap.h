@@ -58,11 +58,6 @@ class Heap {
   // embedded Heap for later initialization. shutdown does not end its
   // lifetime (Mac traceback name; this tree called it reset).
   void shutdown();
-  // WORKAROUND(decl): the pre-rename declaration (this tree's `reset`, the
-  // Mac's shutdown above), never defined or called. Dropping it shifts the
-  // front-end symbol counter of every unit including this header
-  // (vehdraw_construct_armor lost); remove it in the header cleanup pass.
-  void reset();
   void squeeze(int UNUSED(toggle) toggle);
     BOOL init(int req_size);
   LPVOID get(int req_size);

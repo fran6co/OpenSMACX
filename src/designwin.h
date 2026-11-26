@@ -79,15 +79,6 @@ class DesignWin : public GraphicWin, public SubInterface {
 
   // homed from 0043e960.cpp
   void shut_that_badboy_down();
-  // WORKAROUND(decl): six undefined declarations keep DesignWin's member
-  // count at its value before field_A7C_..A88_ and field_CCC_..CD8_ became
-  // two RECTs (guide 2.5, "member count counts declarations").
-  void decl_count_stand_in_1();
-  void decl_count_stand_in_2();
-  void decl_count_stand_in_3();
-  void decl_count_stand_in_4();
-  void decl_count_stand_in_5();
-  void decl_count_stand_in_6();
 
  public:
   // homed from 00434650.cpp

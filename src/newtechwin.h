@@ -50,12 +50,6 @@ class NewTechWin : public GraphicWin {
   virtual void on_button_clicked(int button_id);
   void on_group_clicked(int, int) override;
   int on_key_click(int a, int b);
-  // WORKAROUND(decl): these undefined declarations (with info above, once
-  // a third stand-in) keep NewTechWin's member count at its value before
-  // field_A14_..field_A20_ became one RECT (guide 2.5, "member count counts
-  // declarations").
-  void decl_count_stand_in_1();
-  void decl_count_stand_in_2();
 
   // Original exec uses these rectangle words and technology/faction IDs.
   // Lifecycle accesses establish the embedded arrays and final object end.

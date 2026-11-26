@@ -500,13 +500,13 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 active[j] = 1;
                 MapWinTable[j]->tile_to_pixel(tile_x, tile_y, &start_x[j], &start_y[j]);
                 MapWinTable[j]->tile_to_pixel(next_x, next_y, &end_x[j], &end_y[j]);
-                start_y[j] -= MapWinTable[j]->field_1DDC0_;
-                end_y[j] -= MapWinTable[j]->field_1DDC0_;
+                start_y[j] -= MapWinTable[j]->tile_center_dy_;
+                end_y[j] -= MapWinTable[j]->tile_center_dy_;
                 // Four edges evaluated right to left (0x55A423..0x55A459): the
                 // edge setter, not the origin/size one.
                 set_rect(&tile_rect, start_x[j], start_y[j],
                     start_x[j] + MapWinTable[j]->tile_pixel_width_,
-                    start_y[j] + MapWinTable[j]->tile_pixel_height_ + MapWinTable[j]->field_1DDC0_);
+                    start_y[j] + MapWinTable[j]->tile_pixel_height_ + MapWinTable[j]->tile_center_dy_);
                 set_rect(&area[j],
                     start_x[j] < end_x[j] ? start_x[j] : end_x[j],
                     start_y[j] < end_y[j] ? start_y[j] : end_y[j],
@@ -514,7 +514,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                         MapWinTable[j]->tile_pixel_width_,
                     (start_y[j] > end_y[j] ? start_y[j] : end_y[j]) +
                         MapWinTable[j]->tile_pixel_height_ +
-                        MapWinTable[j]->field_1DDC0_);
+                        MapWinTable[j]->tile_center_dy_);
                 UnionRect(&area[j], &tile_rect, &area[j]);
                 MapWinTable[j]->compute_clip(next_x, next_y, 0, &end_clip);
                 MapWinTable[j]->compute_clip(tile_x, tile_y, 0, &start_clip);
@@ -549,8 +549,8 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                 active[i] = 1;
                 MapWinTable[i]->tile_to_pixel(tile_x, tile_y, &start_x[i], &start_y[i]);
                 MapWinTable[i]->tile_to_pixel(next_x, next_y, &end_x[i], &end_y[i]);
-                start_y[i] -= MapWinTable[i]->field_1DDC0_;
-                end_y[i] -= MapWinTable[i]->field_1DDC0_;
+                start_y[i] -= MapWinTable[i]->tile_center_dy_;
+                end_y[i] -= MapWinTable[i]->tile_center_dy_;
                 position[i].x_ = static_cast<float>(start_x[i]);
                 position[i].y_ = static_cast<float>(start_y[i]);
                 destination.x_ = static_cast<float>(end_x[i]);
@@ -565,7 +565,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                         MapWinTable[i]->tile_pixel_width_,
                     (start_y[i] > end_y[i] ? start_y[i] : end_y[i]) +
                         MapWinTable[i]->tile_pixel_height_ +
-                        MapWinTable[i]->field_1DDC0_);
+                        MapWinTable[i]->tile_center_dy_);
                 MapWinTable[i]->compute_clip(next_x, next_y, 0, &end_clip);
                 MapWinTable[i]->compute_clip(tile_x, tile_y, 0, &start_clip);
                 UnionRect(&area[i], &end_clip, &start_clip);

@@ -37,9 +37,9 @@
 // calls     (none)
 void Dialog::set_style_bit_0(int on) {
     if (on) {
-        field_20_ |= 1U;
+        style_bits_ |= 1U;
     } else {
-        field_20_ &= ~1U;
+        style_bits_ &= ~1U;
     }
 }
 
@@ -54,9 +54,9 @@ void Dialog::set_style_bit_0(int on) {
 // calls     (none)
 void Dialog::set_style_bit_1(int on) {
     if (on) {
-        field_20_ |= 2U;
+        style_bits_ |= 2U;
     } else {
-        field_20_ &= ~2U;
+        style_bits_ &= ~2U;
     }
 }
 

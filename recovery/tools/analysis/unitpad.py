@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""unitpad.py <unit> [--write] [--at ADDR]: whole-unit sweep of the unit's pad block (CANARY-PADS/HEADER-PADS: function NAME) 0..63.
-Per count: number of fe-exact markers and the claimed markers that are not exact. --at ADDR sweeps pads inserted before that marker instead (no block needed)."""
+"""unitpad.py <unit> [--write] [--at ADDR] [--block NAME]: whole-unit sweep of the unit's pad block (CANARY-PADS/HEADER-PADS: function NAME) 0..63.
+Per count: number of fe-exact markers and the claimed markers that are not exact. --at ADDR sweeps pads inserted before that marker instead (no block needed). --block NAME picks
+the unit's block by pad name (default: the first block of the unit)."""
 import sys,os,re,collections
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0,R+'/recovery/tools'); import fe
@@ -12,7 +13,8 @@ if '--at' in sys.argv:
     if c>e: m0=c
     mk=lambda n: src[:m0]+''.join('void FePadDecl%d();\n'%i for i in range(n))+src[m0:]; cur=0
 else:
-    m=re.search(r'(// (?:CANARY|HEADER)-PADS: (function|extern) (\w+)\n\n?)((?:[^\n]*\b\3\d+[^\n]*;\n)*)',src)
+    bn=sys.argv[sys.argv.index('--block')+1] if '--block' in sys.argv else r'\w+'
+    m=re.search(r'(// (?:CANARY|HEADER)-PADS: (function|extern) (%s)\n\n?)((?:[^\n]*\b\3\d+[^\n]*;\n)*)'%bn,src)
     kind=m.group(2); name=m.group(3); lines=[l for l in m.group(4).split('\n') if l]; cur=len(lines)
     fmt=('void %s%d();\n' if kind=='function' else None)
     if fmt is None:

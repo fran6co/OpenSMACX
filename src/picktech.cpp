@@ -971,7 +971,7 @@ int PickTech::pick(int faction, int mode, int count, char *section_id) {
         const int width = (cell_width + 1) * columns + 1;
         GraphicWin::init(0, 0, width, (cell_height_ + 1) * rows + 30, 0x05000800, 0);
         Win::center();
-        field_16C_ = 29;
+        top_inset_ = 29;
         RECT frame = Buffer::clip_rect();
         Buffer::box_sprite(&frame, &InterfaceBoxStyles[9]);
         expand_rect(&frame, -3, -3);

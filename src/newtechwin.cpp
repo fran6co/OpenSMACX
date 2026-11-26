@@ -309,7 +309,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     switch (group) {
     case 1:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG56522 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686968 0x0068696D $SG56474 0x00483EB0
         strcat(StringTemp, "TECH");
         _itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
@@ -318,12 +318,12 @@ void NewTechWin::on_group_clicked(int, int group) {
         break;
     case 2:
         StringTemp[0] = '\0';
-// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG56525 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686970 0x00686975 $SG56477 0x00483EB0
         strcat(StringTemp, "TECH");
         _itoa(static_cast<int>(field_B24_), number, 10);
         strcat(StringTemp, number);
         stringBox2_.clear();
-// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG56527 0x00483EB0
+// RECOVERY_LITERAL: v1 0x00686978 0x00686982 $SG56479 0x00483EB0
         stringBox2_.strings().load("techlongs", StringTemp, 1, 0);
         break;
     default:
@@ -413,7 +413,7 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 
     init(bounds, 0, 0x05000000, 0, 0, 0);
     fill(9);
-    field_16C_ = 0x1a;
+    top_inset_ = 0x1a;
     center();
 
     boxes[0] = row_rects_[0];

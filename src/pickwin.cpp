@@ -383,9 +383,9 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
   listBox_.field_2C_ = 0;
   listBox_.clear_selection_index();
   listBox_.Dialog::field_B4_ = 0;
-  listBox_.Dialog::field_40_ = 0;
-  listBox_.Dialog::field_48_ = 0x13;
-  listBox_.Dialog::field_44_ = 3;
+  listBox_.Dialog::margin_ = 0;
+  listBox_.Dialog::fixed_item_height_ = 0x13;
+  listBox_.Dialog::cell_spacing_ = 3;
   PickWinListAccess::set_win_flags(this, 0x40);
   listBox_.clear_style_bits(4);
   listBox_.double_click_callback_ = list_was_dblclicked;
@@ -435,16 +435,16 @@ void PickWin::init(void (__cdecl *callback)(int), int mode, int faction) {
 // operand at the relocation site and checked against the literal text in
 // the body; the repeated "JENN282" and "|" are separate unpooled copies at
 // distinct addresses, in source order.
-// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51171 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51175 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51185 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51186 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51194 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51195 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51226 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51227 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51236 0x00489BA0
-// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51237 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AD0 0x00686AD9 $SG51101 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686ADC 0x00686AE8 $SG51105 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AE8 0x00686AF0 $SG51115 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF0 0x00686AF8 $SG51116 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686AF8 0x00686B00 $SG51124 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B00 0x00686B02 $SG51125 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B04 0x00686B0C $SG51156 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B0C 0x00686B14 $SG51157 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B14 0x00686B1C $SG51166 0x00489BA0
+// RECOVERY_LITERAL: v1 0x00686B1C 0x00686B1E $SG51167 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00489BA0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00489BA0
 // ORIGINAL: 0x00489BA0 ?on_button_clicked@PickWin@@QAEXH@Z 0x00489BA0-0x0048A798;0x00657F85-0x006581C9 BYTE_EXACT
@@ -483,9 +483,9 @@ void PickWin::on_button_clicked(int button) {
     listBox_.field_2C_ = 0;
     listBox_.clear_selection_index();
     listBox_.Dialog::field_B4_ = 0;
-    listBox_.Dialog::field_40_ = 0;
-    listBox_.Dialog::field_48_ = 0x13;
-    listBox_.Dialog::field_44_ = 3;
+    listBox_.Dialog::margin_ = 0;
+    listBox_.Dialog::fixed_item_height_ = 0x13;
+    listBox_.Dialog::cell_spacing_ = 3;
     PickWinListAccess::set_win_flags(this, 0x40);
     for (faction = 1; faction < 8; ++faction) {
       if (field_5DA0_ != 2 ||
@@ -580,9 +580,9 @@ void PickWin::on_button_clicked(int button) {
       listBox_.field_2C_ = 0;
     listBox_.clear_selection_index();
       listBox_.Dialog::field_B4_ = 0;
-      listBox_.Dialog::field_40_ = 0;
-      listBox_.Dialog::field_48_ = 0x13;
-      listBox_.Dialog::field_44_ = 3;
+      listBox_.Dialog::margin_ = 0;
+      listBox_.Dialog::fixed_item_height_ = 0x13;
+      listBox_.Dialog::cell_spacing_ = 3;
       PickWinListAccess::set_win_flags(this, 0x40);
       for (int row = 1; row < 8; ++row) {
         if (field_5DA0_ != 2 ||

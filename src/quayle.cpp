@@ -77,7 +77,7 @@ int QuayleWin::init() {
     GraphicWin::init(0, 0, 0x400, 0x300, QuayleWideCaption, 0x1000000, 0, 0, 0);
   }
 
-  line_advance_ = ReportIfGlobal.field_1E184_->line_advance();
+  line_advance_ = ReportIfGlobal.font12_->line_advance();
   if (buffer1_.load_pcx("frame.pcx", 0, 0xA, 0xEC) != 0) return 1;
   if (buffer2_.load_pcx("holobook.pcx", 0, 0xA, 0xEC) != 0) return 1;
 
@@ -198,7 +198,7 @@ void QuayleWin::on_redraw() {
   char temporary[0x100];
   Buffer local_buffer;
 
-  set_font(ReportIfGlobal.field_1E1AC_, 0, 0, 0);
+  set_font(ReportIfGlobal.font26_, 0, 0, 0);
   set_text_color(0x9B, -1, 1, 1);
   restore_clip();
   spot_.kill_type(0);
@@ -211,7 +211,7 @@ void QuayleWin::on_redraw() {
   parse_it("Holobook", "BOOKTITLE");
   wrap_cent(StringTemp, title_rect_.left, title_rect_.top,
             rect_width(&title_rect_));
-  set_font(ReportIfGlobal.field_1E1B0_, 0, 0, 0);
+  set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);
   set_text_color(0x63, -1, 1, 1);
 
   if (field_2144_ + 1 != 0) {
@@ -254,7 +254,7 @@ void QuayleWin::on_redraw() {
       strcat(StringTemp, get_title(faction));
       space();
       strcat(StringTemp, get_name(faction));
-      set_font(ReportIfGlobal.field_1E1AC_, 0, 0, 0);
+      set_font(ReportIfGlobal.font26_, 0, 0, 0);
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
       restore_clip();
@@ -266,7 +266,7 @@ void QuayleWin::on_redraw() {
       strcat(StringTemp, get_title(faction));
       space();
       strcat(StringTemp, get_name(faction));
-      set_font(ReportIfGlobal.field_1E1B8_, 0, 0, 0);
+      set_font(ReportIfGlobal.font32_, 0, 0, 0);
       set_text_color(0x45, -1, 1, 1);
       write_cent_l(StringTemp, &text_scratch_rect_);
       restore_clip();
@@ -278,7 +278,7 @@ void QuayleWin::on_redraw() {
       strcat(StringTemp, get_title(faction));
       space();
       strcat(StringTemp, get_name(faction));
-      set_font(ReportIfGlobal.field_1E1B8_, 0, 0, 0);
+      set_font(ReportIfGlobal.font32_, 0, 0, 0);
       set_text_color(0x5E, -1, 1, 1);
       wrap_cent(StringTemp, &text_scratch_rect_);
       restore_clip();
@@ -292,7 +292,7 @@ void QuayleWin::on_redraw() {
               rect_width(&introduction_rect_));
     if (Language == 0) {
       restore_clip();
-      Font *font = ReportIfGlobal.field_1E1A8_;
+      Font *font = ReportIfGlobal.font11_;
       set_font(font, font, font, 0);
       set_text_color(0x63, -1, 1, 1);
       set_text_color2(0x9B, -1, 1, 1);
@@ -325,9 +325,9 @@ void QuayleWin::on_redraw() {
       }
     } else {
       list_box_.init(&chapter_list_rect_, 0);
-      list_box_.set_dialog_font(ReportIfGlobal.field_1E1A8_,
-                                ReportIfGlobal.field_1E1A8_,
-                                ReportIfGlobal.field_1E1A8_);
+      list_box_.set_dialog_font(ReportIfGlobal.font11_,
+                                ReportIfGlobal.font11_,
+                                ReportIfGlobal.font11_);
       list_box_.set_dialog_text_color(0x63, -1, 1, 1);
       list_box_.set_report_text_color(0x9B);
       for (page = field_2148_; page >= 0; --page) {
@@ -360,7 +360,7 @@ void QuayleWin::on_redraw() {
     _itoa(rating, number, 10);
     strcat(StringTemp, number);
     strcat(StringTemp, "%");
-    set_font(ReportIfGlobal.field_1E1B0_, 0, 0, 0);
+    set_font(ReportIfGlobal.font18_s2_, 0, 0, 0);
     set_text_color(0x9B, -1, 1, 1);
     restore_clip();
     write_l(StringTemp, &rating_rect_);

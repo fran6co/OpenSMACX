@@ -27,9 +27,6 @@ void VehicleRenderTopPad5();
 void VehicleRenderTopPad6();
 void VehicleRenderTopPad7();
 void VehicleRenderTopPad8();
-void VehicleRenderTopPad9();
-void VehicleRenderTopPad10();
-void VehicleRenderTopPad11();
 #include "stdafx.h"
 // WORKAROUND(decl): vehdraw_construct_armor 0x004C3090 ties on how many declarations precede
 // caviar.h's (pads here or before stdafx.h move it; pads after the last
@@ -770,9 +767,9 @@ void __cdecl vehdraw_unk1(Buffer *buffer, int vehicle_id, int x, int y,
 // ORIGINAL: 0x004C1B10 ?vehdraw_compute_facet_normals@@YAXXZ 0x004C1B10-0x004C1CF7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original control flow and original seed extent; observed VC6 external symbol. Tests exercise actual bodies, call/publication order, unordered/zero camera branches and complete facet tables at both established baselines.", "Camera publishes its first Euler triple before the second rotation; original CRT atan calls round their quotient to double. Facet initialization snapshots ConsoleGlobal inherited MapWin field at1DD6C, established by receiver-relative MapWin initialization; four independent 2401-element tables replace cross-object pointer arithmetic."], "reason": "Vehicle rendering setup with real VOX types, source-owned tables and actual Console terrain-height state."}
 void __cdecl vehdraw_compute_facet_normals() {
-    // 0x93341C is ConsoleGlobal + MapWin::field_1DD6C_, initialized to 25
+    // 0x93341C is ConsoleGlobal + MapWin::altitude_scale_, initialized to 25
     // or 8 by MapWin::calculate_dimensions. It is not an independent global.
-    const int baseline = ConsoleGlobal.field_1DD6C_;
+    const int baseline = ConsoleGlobal.altitude_scale_;
     int i, j, k, l;
     for (i = 1; i < 8; ++i) {
         const float height_i = (float)((i * 30 >> 2) - baseline);

@@ -337,7 +337,7 @@ class MapWin : public virtual GraphicWin {
   // (0x006252B0) as their element destructor, so the elements ARE
   // TextureStore objects, and the arithmetic closes exactly -
   // 0xC + 4*0x260 = 0x98C and 0x98C + 0xC4*0x260 = 0x1DB0C, where the
-  // lone store sits, ending at the already-named field_1DD6C_. The
+  // lone store sits, ending at the already-named altitude_scale_. The
   // destructors and constructors in mapwin.cpp spelled these same
   // addresses through VectorCtorIterator/VectorDtorIterator before the
   // carve; declaring the members hands the array lifetimes to the
@@ -345,22 +345,40 @@ class MapWin : public virtual GraphicWin {
   TextureStore textures_a_[4];      // 0xC
   TextureStore textures_b_[0xC4];   // 0x98C
   TextureStore texture_store_;      // 0x1DB0C
-  int field_1DD6C_;  // 0x1DD6C
+  // Provisional name: calculate_dimensions 0x00462980 stores 0x19 (8 under
+  // preference 0x10000); relief draws (alt - 3) * by_zoom(it)
+  int altitude_scale_;  // 0x1DD6C
   // on_resize suppresses image-button refresh when the high bit is set.
-  // RECOVERY_MEMBER: v1 MapWin field_1DD70_ 0x1DD70 0x0046FA00
-  uint32_t field_1DD70_;  // 0x1DD70
+  // RECOVERY_MEMBER: v1 MapWin view_flags_ 0x1DD70 0x0046FA00
+  // Provisional name: view mode bit set: planwin/worldwin/basewin init it, &2
+  // enables the fog extents, 0x40000 base picking (on_mouse_move), 0x20000
+  // tutorial
+  uint32_t view_flags_;  // 0x1DD70
   uint32_t view_active_;  // 0x1DD74
   int map_view_index_;  // 0x1DD78
   // DWORD, not uint8_t[4]: the image writes it whole
   // (`mov dword ptr [entered - 0x3cf0], 0` in on_right_down), and the
   // byte-array form made that a member pun.
   int field_1DD7C_;  // 0x1DD7C
-  uint32_t field_1DD80_;  // 0x1DD80
-  uint32_t field_1DD84_;  // 0x1DD84
-  uint32_t field_1DD88_;  // 0x1DD88
-  uint32_t field_1DD8C_;  // 0x1DD8C
-  uint32_t field_1DD90_;  // 0x1DD90
-  uint32_t field_1DD94_;  // 0x1DD94
+  // Provisional name: set with grab_pointer + cover window when a Console go-
+  // to/patrol mode starts (0x0046ED30, Console::cursor_on), cleared with
+  // set_title(0)
+  uint32_t goto_targeting_;  // 0x1DD80
+  // Provisional name: targeting prompt shows label 433 "Group Move To" when
+  // set (0x0046F000); lock_veh mode 4; 'j' toggles it
+  uint32_t group_move_;  // 0x1DD84
+  // Provisional name: set when targeting is cancelled; MapWin::click
+  // 0x0046D5D0 clears it and returns
+  uint32_t ignore_next_click_;  // 0x1DD88
+  // Provisional name: scenario-editor drag: 1 paint / 2 erase
+  // (on_left_down/on_right_down), editor() skips repeats while set
+  uint32_t editor_drag_;  // 0x1DD8C
+  // Provisional name: last tile editor() 0x0046B510 painted during a drag;
+  // reset to -1
+  uint32_t editor_last_x_;  // 0x1DD90
+  // Provisional name: last tile editor() 0x0046B510 painted during a drag;
+  // reset to -1
+  uint32_t editor_last_y_;  // 0x1DD94
   // Signed zoom offset: Console::zoom's original JGE/JLE tests clamp it
   // around +0x10 and -0xE, and MapWin init publishes values such as -8.
   // Role names below are recovered semantics, not original identifiers.
@@ -378,30 +396,54 @@ class MapWin : public virtual GraphicWin {
   int32_t center_y_;
   // Tile origins and visible extents are signed: tile_to_pixel at0x00462F00
   // compares them using JL/JGE, including maps whose viewport crosses zero.
-  // RECOVERY_MEMBER: v1 MapWin field_1DDA4_ 0x1DDA4 0x00462F00
-  int field_1DDA4_;
-  // RECOVERY_MEMBER: v1 MapWin field_1DDA8_ 0x1DDA8 0x00462F00
-  int field_1DDA8_;
-  uint32_t field_1DDAC_;  // 0x1DDAC
-  uint32_t field_1DDB0_;  // 0x1DDB0
+  // RECOVERY_MEMBER: v1 MapWin view_origin_x_ 0x1DDA4 0x00462F00
+  // Provisional name: calculate_dimensions: center_x_ - odd_row_columns_, the
+  // left tile of the view
+  int view_origin_x_;
+  // RECOVERY_MEMBER: v1 MapWin view_origin_y_ 0x1DDA8 0x00462F00
+  // Provisional name: calculate_dimensions: center_y_ - rows_above_, the top
+  // tile row of the view
+  int view_origin_y_;
+  // Provisional name: calculate_dimensions centres a map narrower than the
+  // window: (pixel_width - columns * tile width) / 2
+  uint32_t margin_x_;  // 0x1DDAC
+  // Provisional name: calculate_dimensions centres a map shorter than the
+  // window: (pixel_height - rows * tile height) / 2
+  uint32_t margin_y_;  // 0x1DDB0
   // calculate_dimensions stores signed tile-pixel dimensions here; pixel_to_tile
   // consumes both through signed IDIV when converting adjusted pixel inputs.
   // RECOVERY_MEMBER: v1 MapWin tile_pixel_width_ 0x1DDB4 0x00463040
   int tile_pixel_width_;
   // RECOVERY_MEMBER: v1 MapWin tile_pixel_height_ 0x1DDB8 0x00463040
   int tile_pixel_height_;
-  int field_1DDBC_;  // 0x1DDBC
-  int field_1DDC0_;  // 0x1DDC0
-  uint32_t field_1DDC4_;  // 0x1DDC4
-  int field_1DDC8_;  // 0x1DDC8
-  // RECOVERY_MEMBER: v1 MapWin field_1DDCC_ 0x1DDCC 0x00462F00
-  int field_1DDCC_;
-  // RECOVERY_MEMBER: v1 MapWin field_1DDD0_ 0x1DDD0 0x00462F00
-  int field_1DDD0_;
-  // RECOVERY_MEMBER: v1 MapWin field_1DDD4_ 0x1DDD4 0x00462F00
-  int field_1DDD4_;
-  // RECOVERY_MEMBER: v1 MapWin field_1DDD8_ 0x1DDD8 0x00462F00
-  int field_1DDD8_;
+  // Provisional name: calculate_dimensions: half the tile pixel width; labels
+  // and draw_map's centre x add it
+  int tile_center_dx_;  // 0x1DDBC
+  // Provisional name: calculate_dimensions: half the tile pixel height;
+  // vehicles draw at pixel_y - it
+  int tile_center_dy_;  // 0x1DDC0
+  // Provisional name: calculate_dimensions: 2 * zoom_unit_, feeds the row-
+  // count roundings
+  uint32_t half_tile_height_;  // 0x1DDC4
+  // Provisional name: calculate_dimensions: (by_zoom(50) + 1) / 4, at least 1;
+  // tile height is 4 units, width 8
+  int zoom_unit_;  // 0x1DDC8
+  // RECOVERY_MEMBER: v1 MapWin odd_row_columns_ 0x1DDCC 0x00462F00
+  // Provisional name: calculate_dimensions: tiles across the window; odd rows
+  // draw this many
+  int odd_row_columns_;
+  // RECOVERY_MEMBER: v1 MapWin rows_above_ 0x1DDD0 0x00462F00
+  // Provisional name: calculate_dimensions: rows from the top of the view to
+  // the centre (view_origin_y_ = center_y_ - it)
+  int rows_above_;
+  // RECOVERY_MEMBER: v1 MapWin even_row_columns_ 0x1DDD4 0x00462F00
+  // Provisional name: calculate_dimensions: tiles across including the half-
+  // tile overhang; even rows draw this many
+  int even_row_columns_;
+  // RECOVERY_MEMBER: v1 MapWin rows_below_ 0x1DDD8 0x00462F00
+  // Provisional name: calculate_dimensions: rows below the centre; draw loops
+  // run rows_above_ + rows_below_ + 1 rows
+  int rows_below_;
   // Fog extents, signed: calculate_dimensions divides both by 3 with `imul`
   // (0x00462D42, 0x00462D56), the Mac with `mulhw`.
   int field_1DDDC_;  // 0x1DDDC
@@ -416,8 +458,10 @@ class MapWin : public virtual GraphicWin {
   int feedback_y_[5];
   // Cached hover X; go_reset invalidates it with -1, mouse feedback reads
   // and writes it. It also occupies the original y[5] endpoint address.
-  // RECOVERY_MEMBER: v1 MapWin field_1DE0C_ 0x1DE0C 0x0046F000
-  uint32_t field_1DE0C_;  // 0x1DE0C
+  // RECOVERY_MEMBER: v1 MapWin feedback_hover_x_ 0x1DE0C 0x0046F000
+  // Provisional name: go-to feedback caches the hovered tile x beside
+  // feedback_hover_y_ (0x0046F000); go_reset stores -1
+  uint32_t feedback_hover_x_;  // 0x1DE0C
   // RECOVERY_MEMBER: v1 MapWin feedback_hover_y_ 0x1DE10 0x0046F000
   int feedback_hover_y_;
   // RECOVERY_MEMBER: v1 MapWin feedback_proto_ 0x1DE14 0x0046F000
@@ -429,8 +473,10 @@ class MapWin : public virtual GraphicWin {
   // RECOVERY_MEMBER: v1 MapWin feedback_segment_count_ 0x1DE20 0x0046F000
   int feedback_segment_count_;
   // Base index used when no vehicle is selected.
-  // RECOVERY_MEMBER: v1 MapWin field_1DE24_ 0x1DE24 0x0046F000
-  int field_1DE24_;
+  // RECOVERY_MEMBER: v1 MapWin picked_base_id_ 0x1DE24 0x0046F000
+  // Provisional name: base_find result while view_flags_ 0x40000 is set
+  // (on_mouse_move), read as Bases[it]
+  int picked_base_id_;
   // THE THREE BUFFERS, carved from what was field_1DE28_[0x1098]: three
   // consecutive 0x588-byte Buffer objects, ??1Buffer@front+0x1E938/
   // +0x1E3B0/+0x1DE28 in ??_DMapWin's own call list. Declared in the
@@ -440,15 +486,25 @@ class MapWin : public virtual GraphicWin {
   Buffer buffer_c_;  // 0x1DE28
   Buffer buffer_b_;  // 0x1E3B0
   Buffer buffer_a_;  // 0x1E938
-  uint32_t field_1EEC0_;  // 0x1EEC0
-  uint32_t field_1EEC4_;  // 0x1EEC4
+  // Provisional name: calculate_dimensions re-inits the fonts when
+  // zoom_offset_ differs from it, then stores it
+  uint32_t cached_zoom_offset_;  // 0x1EEC0
+  // Provisional name: calculate_dimensions clears the altitude cache when
+  // altitude_scale_ differs from it
+  uint32_t cached_altitude_scale_;  // 0x1EEC4
   Font font_a_;  // 0x1EEC8 - three Fonts, ??1Font calls at these offsets in
                  // ??_DMapWin; each followed by one dword the map named.
-  uint32_t field_1EEF0_;  // 0x1EEF0
+  // Provisional name: calculate_dimensions re-inits font_a_ only when the
+  // computed size differs
+  uint32_t font_a_size_;  // 0x1EEF0
   Font font_b_;  // 0x1EEF4
-  uint32_t field_1EF1C_;  // 0x1EF1C
+  // Provisional name: calculate_dimensions re-inits font_b_ only when the
+  // computed size differs
+  uint32_t font_b_size_;  // 0x1EF1C
   Font font_c_;  // 0x1EF20
-  uint32_t field_1EF48_;  // 0x1EF48
+  // Provisional name: calculate_dimensions re-inits font_c_ only when the
+  // computed size differs
+  uint32_t font_c_size_;  // 0x1EF48
   // Borrowed cursor cache: Console::cursor_on stores a g_CURSOR_SPRITES
   // element here; resource-cursor resets clear it without destroying a Sprite.
   // RECOVERY_MEMBER: v3 MapWin cursor_sprite_ Sprite* 0x1EF4C 0x00510400
@@ -460,7 +516,9 @@ class MapWin : public virtual GraphicWin {
   // the map already names picks up. The image's ??_M arg here is
   // ??1ImageButton (0x00625310).
   ImageButton image_buttons_[4];  // 0x1EF54
-  uint32_t field_21A44_;  // 0x21A44
+  // Provisional name: set around set_center from focus/click on the primary
+  // view; draw keeps the old origin and redraws only the exposed strip
+  uint32_t incremental_scroll_;  // 0x21A44
   // Tile-selection bounds shared by draw_map and gen_map, not pixel clipping:
   // RECTs (draw_map copies Buffer's clip RECT into one). X is half-open and
   // may wrap around the map seam; Y includes both endpoints. Original
@@ -624,7 +682,7 @@ void __cdecl terrain_fixup(MapWin *window);
 // at 0x00469E47) spell - they push exactly ten words with the window as
 // the SECOND argument and clean up 0x28 bytes themselves, so no implicit
 // receiver rides the call. Arguments 3..10 are, in order, zoom_offset_,
-// the caller's draw_type, the literal -1, field_1DD70_, the original tile
+// the caller's draw_type, the literal -1, view_flags_, the original tile
 // x, the original tile y, and the pair tile_to_pixel wrote back.
 // Declared in MapWin as a static member: the Mac traceback symbol is
 // gen_terrain_poly__6MapWinFP6BufferP6MapWiniiiiiiii (Buffer *, MapWin *,

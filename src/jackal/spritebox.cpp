@@ -337,7 +337,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     Dialog::window_y_ = y;
     if ((parent->iFlags_ & 0x1000) == 0) flags |= 0x100000;
     const int init_result = GraphicWin::init(
-        x, y, Dialog::field_5C_, Dialog::field_60_, flags, parent);
+        x, y, Dialog::laid_out_width_, Dialog::laid_out_height_, flags, parent);
     if (init_result != 0) return init_result;
 
     spots_.init(static_cast<int>(list_.num()));
@@ -346,7 +346,7 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     // field_54_ is read before abs and parked in a dead parameter home
     // (0x00610613), then stored to rect.right after the call (0x00610650).
     RECT rect;
-    const int cell_height = Dialog::field_68_;
+    const int cell_height = Dialog::item_height_;
     const int right = field_54_;
     const int top = abs(cell_height - field_58_) >> 1;
     rect.left = 0;
@@ -358,14 +358,14 @@ int SpriteBox::attach(GraphicWin *parent, int x, int y, int flags) {
     for (int column = 0; column < Dialog::column_count_; ++column) {
         for (int row = 0; row < Dialog::row_count_; ++row) {
             spots_.add(list_.next_id(), 0, &rect);
-            rect.top += Dialog::field_68_;
-            rect.bottom += Dialog::field_68_;
+            rect.top += Dialog::item_height_;
+            rect.bottom += Dialog::item_height_;
             if (list_.current_position_ == list_.num() - 1) break;
         }
         if (list_.current_position_ == list_.num() - 1) break;
-        rect.top = abs(Dialog::field_68_ - field_58_) >> 1;
+        rect.top = abs(Dialog::item_height_ - field_58_) >> 1;
         rect.bottom = field_58_;
-        const int gap = Dialog::field_44_ + Dialog::field_64_;
+        const int gap = Dialog::cell_spacing_ + Dialog::item_width_;
         rect.left += gap;
         rect.right += gap;
     }
@@ -446,26 +446,26 @@ int SpriteBox::calculate_dimensions() {
     field_60_ = text_line_height();
     int row_height = field_58_;
     if (static_cast<int>(field_60_) > row_height) row_height = field_60_;
-    Dialog::field_68_ = Dialog::field_44_ + row_height;
-    Dialog::field_64_ = field_5C_ + Dialog::field_40_ * 2 + field_54_;
-    Dialog::row_count_ = list_.num() < Dialog::field_50_
-        ? list_.num() : Dialog::field_50_;
-    if ((Dialog::field_20_ & 1) != 0 && Dialog::field_30_ != 0) {
-        Dialog::row_count_ = Dialog::field_30_ / Dialog::field_68_;
-        Dialog::field_60_ = Dialog::field_30_;
+    Dialog::item_height_ = Dialog::cell_spacing_ + row_height;
+    Dialog::item_width_ = field_5C_ + Dialog::margin_ * 2 + field_54_;
+    Dialog::row_count_ = list_.num() < Dialog::max_rows_
+        ? list_.num() : Dialog::max_rows_;
+    if ((Dialog::style_bits_ & 1) != 0 && Dialog::requested_height_ != 0) {
+        Dialog::row_count_ = Dialog::requested_height_ / Dialog::item_height_;
+        Dialog::laid_out_height_ = Dialog::requested_height_;
     } else {
-        Dialog::field_60_ = Dialog::field_68_ * Dialog::row_count_ + Dialog::field_44_;
+        Dialog::laid_out_height_ = Dialog::item_height_ * Dialog::row_count_ + Dialog::cell_spacing_;
     }
-    if ((Dialog::field_20_ & 2) != 0 && Dialog::field_2C_ != 0) {
-        Dialog::column_count_ = Dialog::field_2C_ / Dialog::field_64_;
-        Dialog::field_5C_ = Dialog::field_2C_;
+    if ((Dialog::style_bits_ & 2) != 0 && Dialog::requested_width_ != 0) {
+        Dialog::column_count_ = Dialog::requested_width_ / Dialog::item_width_;
+        Dialog::laid_out_width_ = Dialog::requested_width_;
     } else {
         Dialog::column_count_ =
             (Dialog::row_count_ + list_.num() - 1) / Dialog::row_count_;
-        int height = (Dialog::field_64_ + Dialog::field_44_)
-                     * Dialog::column_count_ - Dialog::field_44_;
-        if (Dialog::field_2C_ > height) height = Dialog::field_2C_;
-        Dialog::field_5C_ = height;
+        int height = (Dialog::item_width_ + Dialog::cell_spacing_)
+                     * Dialog::column_count_ - Dialog::cell_spacing_;
+        if (Dialog::requested_width_ > height) height = Dialog::requested_width_;
+        Dialog::laid_out_width_ = height;
     }
     return 0;
 }
@@ -492,8 +492,8 @@ void SpriteBox::draw_item(int position) {
     Win *const parent = win_parent_;
     if (parent == 0) return;
     const int column = position / Dialog::row_count_;
-    int x = (static_cast<int>(Dialog::field_64_) + Dialog::field_44_) * column;
-    int y = (position - Dialog::row_count_ * column) * static_cast<int>(Dialog::field_68_) + (Dialog::field_44_ >> 1);
+    int x = (static_cast<int>(Dialog::item_width_) + Dialog::cell_spacing_) * column;
+    int y = (position - Dialog::row_count_ * column) * static_cast<int>(Dialog::item_height_) + (Dialog::cell_spacing_ >> 1);
 
     if (!list_.seek_pos(position)) return;
     if (!Dialog::item_list_.seek_pos(position)) return;
@@ -503,8 +503,8 @@ void SpriteBox::draw_item(int position) {
     // (the address-taken RECT otherwise forces a re-fetch). Written right
     // first, VC6 schedules the bottom store first, as the image does.
     RECT area;
-    const int height = static_cast<int>(Dialog::field_68_);
-    const int width = static_cast<int>(Dialog::field_64_);
+    const int height = static_cast<int>(Dialog::item_height_);
+    const int width = static_cast<int>(Dialog::item_width_);
     area.right = width + x;
     area.bottom = height + y;
     area.top = y;
@@ -519,9 +519,9 @@ void SpriteBox::draw_item(int position) {
         static_cast<Buffer *>(this),
         static_cast<int32_t>(Dialog::window_x_) + x,
         static_cast<int32_t>(Dialog::window_y_) + y,
-        x, y, Dialog::field_64_, Dialog::field_68_);
+        x, y, Dialog::item_width_, Dialog::item_height_);
 
-    y += (static_cast<int>(Dialog::field_68_) -
+    y += (static_cast<int>(Dialog::item_height_) -
           current_list_sprite(list_)->height() * static_cast<int>(field_1C_) / static_cast<int>(field_20_)) / 2;
     x += (field_54_ -
           // This one read goes through the guarded entry helper (the head
@@ -546,7 +546,7 @@ void SpriteBox::draw_item(int position) {
     if (Dialog::selected_position_ == position && field_4_ != 0) {
         box(x, ++y, x + current_list_sprite(list_)->width() * static_cast<int>(field_1C_) /
                           static_cast<int>(field_20_) - 1,
-            static_cast<int>(Dialog::field_68_) + y - 3,
+            static_cast<int>(Dialog::item_height_) + y - 3,
             static_cast<int>(field_8_), static_cast<int>(field_8_));
     }
 

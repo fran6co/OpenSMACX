@@ -75,7 +75,7 @@ int __cdecl sound_header_version() {
 // 0x009B7AF4 is WinDynamicDefaults.default_font_ (win.h) - the store below
 // seeds it from FontDefault (0x009BB484), and config_popups later re-points
 // it via find_font; the two readers are the Win constructor and Win::close,
-// both of which move it into field_F8_.
+// both of which move it into window_font_.
 
 // Original 0x0062D4DB loads flags; 0x0062D4E1 sets bit 0; 0x0062D4E4 stores them; start only.
 // RECOVERY_OBJECT: v1 0x009BC4B0 ?JackalInitFlags@@3HA
@@ -158,7 +158,7 @@ int __cdecl jackal_init_real(Palette *palette, Font *font, LPSTR window_name,
     }
 
     // THE DEFAULT WINDOW FONT (win.h's WinDynamicDefaults.default_font_,
-    // 0x009B7AF4): every Win the game opens takes its field_F8_ font from
+    // 0x009B7AF4): every Win the game opens takes its window_font_ font from
     // this slot until config_popups re-points it at the popup 12px font.
     // It used to be a second object named jackal_unk_9b7af4 - a duplicate
     // of the defaults table's own storage - so the font never flowed.
@@ -222,9 +222,9 @@ void __cdecl jackal_close() {
     JackalInitFlags &= ~1;
 }
 
-// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG44874 0x0062D570
-// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG44875 0x0062D570
-// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG44876 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697478 0x0069747E $SG44858 0x0062D570
+// RECOVERY_LITERAL: v1 0x00697480 0x006974AD $SG44859 0x0062D570
+// RECOVERY_LITERAL: v1 0x006974B0 0x00697547 $SG44860 0x0062D570
 /*
 Purpose: Checks to see if the JACKAL library version is up to date. Pretty pointless but might add
          an OpenSMACX check in the future.
