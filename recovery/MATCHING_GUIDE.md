@@ -12319,6 +12319,21 @@ says the original had one level more. StringList::sort stays open-coded.
 - `call(a) != call(b)`: the left operand is called first and kept as cmp's
   first operand; when the image calls the other side first, mirror it
   (Console::upgrade has_abil 0x4D0D8E).
+- A stored-then-reloaded zero slot (`mov [F],0; ... mov reg,[F]`) inside an
+  orphanowner hit is an inlined callee's local initializer: write the call
+  (propose_pact -> energy_value 0x544A61). `-f()` with f returning
+  `(x+4)/5` folds to an image `/ -5` (0x99999999). Inlined, `range()` keeps
+  its `v < 0` test on loop entry; the standalone copy threads it away.
+- Frame-size rung from a spilled temporary: draw_expenses' extra slot
+  [ebp-0x24] holds the inner max of `total = max(...)` while `wide` is live;
+  ours keeps it in a register, so the frame is 4 smaller. Register-bound
+  (declaration order and 32 max orders neutral). load_box_sprites' frame
+  already matches (its 6 rows are scheduling).
+- Counter pad blocks added to units without one (aggression, goals, setup,
+  orders, tutor, game, daemon, enemy) recover rows only (capture_base
+  11 -> 5, enemy_move 3667 -> 3595) and make nothing exact; not landed
+  (new stand-ins for rows only). capture_base's floor of 5 is a scheduling
+  tie at 0x50C5AF, not a counter tie.
 - Names (H10, 2026-11-26): original function, method and class names come
   from the Mac Alien Crossfire build's CodeWarrior traceback symbols
   (`.opensmacx/witness/mac/acx/Alien Crossfire`, read with
