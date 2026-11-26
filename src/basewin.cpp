@@ -3954,7 +3954,7 @@ void BaseWin::draw_info(int update_mode) {
 // production's and hurry's teardown decisions (MATCHING_GUIDE 2.8).
 void BaseWin::focus() {
     const int worked_tiles = Bases[focusedBaseID_].resource_sqr_radius;
-    set_base(static_cast<int>(focusedBaseID_));
+    set_base(focusedBaseID_);
     base_compute(0);
     if (IsMultiplayerNet && !ConsoleControlTurnActive
         && worked_tiles != Bases[focusedBaseID_].resource_sqr_radius) {
@@ -3969,7 +3969,7 @@ void BaseWin::focus() {
 // in the 0x134-byte Base record. focusedBaseID_ is at +0x40B0C; the earlier
 // scaffold's pad-derived field name was based on the wrong +0x40B10 offset.
 void BaseWin::UNK3(int base_id) {
-    focusedBaseID_ = static_cast<uint32_t>(base_id);
+    focusedBaseID_ = base_id;
     BaseComputedID = -1;
     focus();
 }
@@ -4795,7 +4795,7 @@ int BaseWin::governor(int settings_only) {
 // ORIGINAL: 0x0041A010 ?prev@BaseWin@@QAEXXZ 0x0041A010-0x0041A15D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0041a010.cpp;source:src/base.h;image:0x0041A010-0x0041A15D"], "reason": "Recover previous base selection through the actual Base array, selected-base member, faction context and case-insensitive name order."}
 void BaseWin::prev() {
-    set_base(static_cast<int>(focusedBaseID_));
+    set_base(focusedBaseID_);
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         return;
@@ -4806,9 +4806,9 @@ void BaseWin::prev() {
     }
 
     int nearest = -1;
-    int selected = static_cast<int>(focusedBaseID_);
+    int selected = focusedBaseID_;
     for (int candidate = 0; candidate < GameDataStateStorage.fields_.base_current_count_; ++candidate) {
-        if (candidate != static_cast<int>(focusedBaseID_)
+        if (candidate != focusedBaseID_
             && Bases[candidate].faction_id_current == Bases[focusedBaseID_].faction_id_current) {
             if (_strcmpi(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) < 0
                 && (nearest < 0 || _strcmpi(Bases[candidate].name_string,
@@ -4828,7 +4828,7 @@ void BaseWin::prev() {
 // ORIGINAL: 0x0041A160 ?next@BaseWin@@QAEXXZ 0x0041A160-0x0041A2AD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/0041a160.cpp;source:src/base.h;image:0x0041A160-0x0041A2AD"], "reason": "Recover next base selection through the actual Base array, selected-base member, faction context and case-insensitive name order."}
 void BaseWin::next() {
-    set_base(static_cast<int>(focusedBaseID_));
+    set_base(focusedBaseID_);
     if (BaseCurrent->faction_id_current != ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         return;
@@ -4839,9 +4839,9 @@ void BaseWin::next() {
     }
 
     int nearest = -1;
-    int selected = static_cast<int>(focusedBaseID_);
+    int selected = focusedBaseID_;
     for (int candidate = 0; candidate < GameDataStateStorage.fields_.base_current_count_; ++candidate) {
-        if (candidate != static_cast<int>(focusedBaseID_)
+        if (candidate != focusedBaseID_
             && Bases[candidate].faction_id_current == Bases[focusedBaseID_].faction_id_current) {
             if (_strcmpi(Bases[candidate].name_string, Bases[focusedBaseID_].name_string) > 0
                 && (nearest < 0 || _strcmpi(Bases[candidate].name_string,
@@ -4869,7 +4869,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64318 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64310 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
@@ -4920,9 +4920,9 @@ void BaseWin::UNK5(int) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/recovered/units/0041a620.cpp", "source:src/basewin.h", "image:original instruction and dispatch evidence for the BaseWin owner"], "reason": "Recover this original base-window operation through the real BaseWin owner, existing typed members and source-owned shared dependencies; catalogue naming and original intervals remain distinct from current compiler symbols."}
 void BaseWin::base_killed(int base_id) {
     if (is_visible()) {
-        if (static_cast<int>(focusedBaseID_) > base_id) {
+        if (focusedBaseID_ > base_id) {
             --focusedBaseID_;
-        } else if (static_cast<int>(focusedBaseID_) == base_id) {
+        } else if (focusedBaseID_ == base_id) {
             exit();
         }
     }

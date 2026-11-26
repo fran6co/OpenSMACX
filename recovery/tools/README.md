@@ -467,6 +467,23 @@ an explicit `--pfx` is only needed to pick another lane.
   for dword loads through typescan's follower). Flags: OVER (operand wider than the declared field), NARROW (extension,
   store, compare or inc/dec through a narrower operand; a narrowed mask test is normal and not counted), SIGN, INNER
   (non-mask access inside a scalar), NOLEAF. Ranked by non-exact functions with a contradicting access.
+- `analysis/fieldwidth.py params [--feall FEALL.json] [--all] [--fn SUBSTR] [--json F]` /
+  `fieldwidth.py fields TYPESCAN.json [--imgtypes IMGTYPES.json] [--field SUBSTR] [--json F]` declared-width census
+  (H8, 2026-11-26). `params` (6 s, image only, no compile): every marker's span is disassembled with the stack
+  pointer tracked (ebp frames and esp frames; a jcc carries its delta to its target), each parameter slot's accesses
+  are classified (ld/sx/zx/cmp/mask/st/op/lea per width) and compared with the parameter types of the emitted symbol
+  (`// symbol` line, else the ORIGINAL symbol, through llvm-undname): NARROW (declared int, only byte/word reads),
+  WIDE (declared char/short, dword reads), SIGN. 2026-11-26: 3,045 functions, 7,040 parameters; NARROW 61 exact /
+  0 non-exact, WIDE 11 exact / 1 non-exact, SIGN 0: a single byte read of an int parameter (stored into a byte
+  field) and a dword read of an unsigned char parameter are normal VC6, so parameter types are not a lever. The one
+  non-exact WIDE row (Buffer::gouraud's alpha slot) is VC6 reusing a dead parameter slot for a local, which both
+  sides do (the image reuses `lights`, ours `alpha`). `fields` merges typescan.py's paired uses and imgtypes.py's
+  image-only uses per field: access forms split exact/non-exact, flags W (operand width differs from the
+  declaration outside mask tests; arrays and pointer globals skipped), S (signed dword use of a field declared
+  unsigned, no unsigned use, imul excluded), Z/X (movzx/movsx against a signed/unsigned narrow field), and the source
+  lines that cast the field; fields no exact user contradicts sort first (a flag that exact users share is the
+  screen's, not the type's). 2026-11-26: 107 fields flagged, none with more than 4 non-exact contradicting rows
+  and no exact disagreement; retype.py's unsigned-to-int candidates remain the only field lever (MATCHING_GUIDE 3.4).
 - `analysis/accdiff.py [unit ...] [--all] [--json F]` access-form differences in the non-exact functions (60 s): inside
   each differing block, image and our instructions that name the same operand (same address expression, a global by
   its relocation symbol) but differ in extension, operand width or the signedness of the following jcc, keyed by

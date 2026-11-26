@@ -12320,6 +12320,39 @@ says the original had one level more. StringList::sort stays open-coded.
   first operand; when the image calls the other side first, mirror it
   (Console::upgrade has_abil 0x4D0D8E).
 
+### 4.0zj Header H8: declared types (2026-11-26)
+
+- `analysis/fieldwidth.py params` (image-only parameter census, 7,040
+  parameters of 3,045 functions): parameter types are not a lever. Its flags
+  are calibrated by the exact functions: an int parameter read once as a
+  byte (stored into a byte field) and an `unsigned char` parameter loaded as a
+  dword are ordinary VC6 (61 and 11 exact rows; 0 and 1 non-exact). VC6 also
+  reuses a dead parameter's slot for a local (Buffer::gouraud: the image
+  reuses `lights` [ebp+0xC], ours `alpha` [ebp+0x18]): a slot-choice gap.
+- `fieldwidth.py fields` (typescan + imgtypes merged): no field whose width
+  or extension contradicts its declaration beyond 4 alignment-noise rows.
+- Kept retypes (uint32_t -> int, image signed use or load-bearing int casts,
+  casts dropped at the use sites): Flic::decoded_width_ (draw_sat's cdq;
+  height was already int), BaseWin::focusedBaseID_ (base_killed's signed
+  `> base_id`), ProdPicker::field_A814_/field_B6C_, the whole
+  PrimaryLockStateTail (leading_words_ and trailing_words_: init.cpp's
+  `< 8`, daemon.cpp's `>= 0` phase tests; either alone moves synch 5 rows,
+  both together restore it), MapWin::field_1DDC0_, BasePop::field_30B0_/
+  loc_a_/loc_b_, BaseButton::field_A18_. Header-inline casts that became
+  `static_cast<int>(int)` are left in place: dropping one shifts every
+  includer's symbol counter (give_hints, order_veh, battle_plans, the
+  vehdraw/corner_the_market canaries), with no type content.
+- Open, no type found: gen_terrain_poly/base_build/enemy_move/world_rainfall
+  test MapTile `bit` hi-16 masks as `test byte [r+r*4+0xA],K` (4 sites, all
+  non-exact; 25 other sites, 11 exact, use the dword form): `>> 16 & 0x20`,
+  `>> 21 & 1`, uint8_t/uint16_t casts of the shift, `!(.. == 0)`, a bool cast
+  and an int cast all keep the dword test; only a byte-pointer read gives
+  it. propose_proto's `mov ecx,[ebp+0x18]; cmp [edi+K],ecx` is not the
+  field's or the parameter's signedness (int field, casts of either side,
+  both orders: 94-95 rows, the xor form 9).
+- Rejected: GameDataStateWindowFields::faction_rankings_ (setup_player
+  worse); 27 candidates whose int casts are not load-bearing were left.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

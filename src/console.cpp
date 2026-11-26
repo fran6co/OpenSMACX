@@ -1519,7 +1519,7 @@ char ConsoleStrCustomTime[] = "CUSTOMTIME";  // 0x0068A948
 
 // Existing typed owner cells: NetDaemonNet's shared assignment word and
 // Popup's full-width checkbox state.
-inline unsigned int &console_turns_assigned() {
+inline int &console_turns_assigned() {
     return NetDaemonNet.primary_state_.leading_words_[0];
 }
 

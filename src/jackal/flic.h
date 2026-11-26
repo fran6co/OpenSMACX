@@ -133,12 +133,13 @@ class Flic {
   RECT update_rect_;  // passed to GraphicWin::soft_update
   // init copies the 16-bit header dimensions here; fill and the decoders
   // consume them as the destination buffer's dimensions. Original accesses
-  // are dword-wide; retain storage type without asserting original signedness.
+  // are dword-wide. Both are int: ReportWin::draw_sat halves the width with a
+  // signed divide (cdq at 0x0049FB00..), as it does the height (H8 2026-11-26).
   // Public: ReportWin::draw_sat (0x0049FB00) reads them as plain members; the
   // accessors' inline `this` adds an alias barrier the image does not have.
 public:
   // RECOVERY_MEMBER: v1 Flic decoded_width_ 0x59C 0x00629E50
-  uint32_t decoded_width_;
+  int decoded_width_;
   // RECOVERY_MEMBER: v1 Flic decoded_height_ 0x5A0 0x00629E50
   int decoded_height_;
 private:

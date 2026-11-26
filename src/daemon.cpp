@@ -165,7 +165,7 @@ int __cdecl current_server() {
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 && ConsoleControlTurnActive == 0) {
         return 0;
     }
-    return static_cast<int>(NetDaemonNet.primary_state_.leading_words_[0]);
+    return NetDaemonNet.primary_state_.leading_words_[0];
 }
 // ORIGINAL: 0x0052DBF0 ?next_player_turn@@YAHXZ 0x0052DBF0-0x0052DC68 FILE BYTE_EXACT
 // TRIED: do-while loop over i=[NetTurnFaction+1, 8) with hi/lo byte reads hoisted before the loop, matching the Ghidra hypothesis closely; diverges at instr #14 (original 'lea' vs rebuilt 'inc'), a register/addressing-mode choice around the `+1`.
@@ -181,7 +181,7 @@ int __cdecl current_server() {
 // Keep the unsigned owner storage and recover the original signed int view
 // only at the two functions whose ABI returns/compares it as int.
 static int turns_assigned() {
-    return static_cast<int>(NetDaemonNet.primary_state_.leading_words_[0]);
+    return NetDaemonNet.primary_state_.leading_words_[0];
 }
 
 int __cdecl next_player_turn() {
@@ -359,7 +359,7 @@ int DeletionList::convert(int veh_id, int new_owner) {
         }
     }
     if (original_id != veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62780 0x0052DDC0
+// RECOVERY_LITERAL: v1 0x0068C120 0x0068C133 $SG62778 0x0052DDC0
         log_say("DelConverted index", original_id, veh_id, 0);
     }
     return veh_id;
@@ -375,7 +375,7 @@ Purpose: Queue one vehicle deletion against its owner's deletion record.
 Status: Coverage transcription - unclaimed body
 */
 int DeletionList::add_deletion(int veh_id) {
-// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62785 0x0052DE70
+// RECOVERY_LITERAL: v1 0x0068C134 0x0068C145 $SG62783 0x0052DE70
     log_say("Deleting vehicle", veh_id, Vehs[veh_id].x, Vehs[veh_id].y);
 
     int slot = find_owner_slot(current_owner_);
@@ -1881,7 +1881,7 @@ int NetDaemon::lock(int target, int x, int y, int payload_18, int payload_1C, in
         if (veh_locked_ != 0) {
             return 1;
         }
-// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63562 0x00530630
+// RECOVERY_LITERAL: v1 0x0068C21C 0x0068C228 $SG63560 0x00530630
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, (const char *)0);
         return 1;
     }
@@ -2170,7 +2170,7 @@ void NetDaemon::unlock() {
     // 0x1BC8 and 0x1BCC are that entry's dword_[2], dword_[3], dword_[9] and
     // dword_[10]. Named through the declared member rather than a raw offset.
     if (IsMultiplayerNet != 0) {
-        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63700 0x00530D00
+        // RECOVERY_LITERAL: v1 0x0068C2DC 0x0068C2F2 $SG63698 0x00530D00
         log_say("Client releasing lock", ConsoleGlobal.faction_id_, 0, 0);
         message_data(0x2212, 0, 0, 0, 0, 0);
         exec_pending_ = 0;
@@ -2185,8 +2185,8 @@ void NetDaemon::unlock() {
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00530D50-0x00530E48"], "reason": "Recover the base-menu network guard through real Base records, shared turn state and NetDaemon lock-state members; original calls establish argument forwarding and log strings."}
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63708 0x00530D50
-// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63713 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63706 0x00530D50
+// RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63711 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
     log_say("LockBase", UnkGlobal0093A934, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
@@ -2286,7 +2286,7 @@ void NetDaemon::unlock_base(int base_id) {
 // (2026-09-04).
 // Pinned arguments identify these NUL-terminated keys in the original;
 // the literal spans cover their text and terminators, not surrounding storage.
-// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63731 0x00531020
+// RECOVERY_LITERAL: v1 0x0068C340 0x0068C34C $SG63729 0x00531020
 int NetDaemon::lock_veh(int *veh_id, int target, int payload_1C,
                         int payload_20, int payload_18) {
     if (IsMultiplayerNet == 0) {
@@ -2612,7 +2612,7 @@ int NetDaemon::maybe_lock(int *veh_id, int flag, int payload_1C, int payload_20,
       ++move_requests_;
       // The image compares the count SIGNED here (`jle`), not unsigned.
       if (1 < move_requests_) {
-        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63826 0x00531700
+        // RECOVERY_LITERAL: v1 0x0068C474 0x0068C480 $SG63824 0x00531700
         NetMsgPrimary.pop("MOVEPENDING", 0, 2, 0);
       }
     }
@@ -3251,12 +3251,12 @@ void __cdecl rebuild_base_bits() {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532C30 0x00532DA4 0x00532DC0 0x00532C47
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x00532C30 0x00532DC0 0x00532DF1 0x00532C41
-// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64287 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64293 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64285 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64289 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64291 0x00532C30
-// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64295 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C594 0x0068C5A5 $SG64285 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5C8 0x0068C5DA $SG64291 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C584 0x0068C592 $SG64283 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5A8 0x0068C5B7 $SG64287 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5B8 0x0068C5C7 $SG64289 0x00532C30
+// RECOVERY_LITERAL: v1 0x0068C5DC 0x0068C5EB $SG64293 0x00532C30
 // ORIGINAL: 0x00532C30 ?synch_display@@YAXHHHH@Z 0x00532C30-0x00532DA2 FILE BYTE_EXACT
 // size      370 bytes
 // prototype 
@@ -3409,7 +3409,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     size = 8;
     switch (opcode) {
     case 0x00:
-        if (!outgoing && static_cast<int>(primary_state_.trailing_words_[1]) >= 0) {
+        if (!outgoing && primary_state_.trailing_words_[1] >= 0) {
             NetMsgPrimary.pop("SYNCHINGGAME", 0, 1, 0);
             do_all_draws();
             primary_state_.trailing_words_[1] = 1;
@@ -3550,7 +3550,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         size = (MapLongitudeBounds >> 1) * size * sizeof(Map);
         break;
     case 0x80:
-        if (!outgoing && static_cast<int>(primary_state_.trailing_words_[2]) >= 0) {
+        if (!outgoing && primary_state_.trailing_words_[2] >= 0) {
             NetMsgPrimary.pop("RULESYNCHTECH", 0, 1, 0);
             do_all_draws();
             primary_state_.trailing_words_[2] = 1;

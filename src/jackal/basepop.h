@@ -631,7 +631,7 @@ class BasePop : public GraphicWin {
   uint32_t field_30A4_;
   uint32_t field_30A8_;
   int field_30AC_;
-  uint32_t field_30B0_;
+  int field_30B0_;
   uint32_t field_30B4_;
   uint32_t field_30B8_;
   int field_30BC_;
@@ -649,8 +649,8 @@ class BasePop : public GraphicWin {
   uint32_t field_30EC_;
   uint32_t field_30F0_;
   uint32_t field_30F4_;
-  uint32_t loc_a_;
-  uint32_t loc_b_;
+  int loc_a_;
+  int loc_b_;
   uint32_t field_3100_;
   // PUBLIC: veh_pick (0x0048D14E..0x0048D16C) and tech_achieved (0x005BB978)
   // store the sprite layout pair straight into the popup.

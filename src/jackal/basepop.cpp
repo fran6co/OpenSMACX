@@ -871,10 +871,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     field_30B4_ = (owner_window_->client_rect().left -
                                    owner_window_->client_rect().right +
                                    WinScreenWidth) >> 1;
-                } else if (static_cast<int>(loc_a_) < 0) {
+                } else if (loc_a_ < 0) {
                     field_30B4_ = owner_window_->client_rect().left -
                                   owner_window_->client_rect().right +
-                                  static_cast<int>(loc_a_) + WinScreenWidth;
+                                  loc_a_ + WinScreenWidth;
                 } else {
                     field_30B4_ = loc_a_;
                 }
@@ -882,10 +882,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     field_30B8_ = (owner_window_->client_rect().top -
                                    owner_window_->client_rect().bottom +
                                    WinScreenHeight) >> 1;
-                } else if (static_cast<int>(loc_b_) < 0) {
+                } else if (loc_b_ < 0) {
                     field_30B8_ = owner_window_->client_rect().top -
                                   owner_window_->client_rect().bottom +
-                                  static_cast<int>(loc_b_) + WinScreenHeight;
+                                  loc_b_ + WinScreenHeight;
                 } else {
                     field_30B8_ = loc_b_;
                 }
@@ -894,8 +894,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     field_30B4_ = (WinScreenWidth -
                                    static_cast<int>(
                                        owner_window_->pixel_width())) >> 1;
-                } else if (static_cast<int>(loc_a_) < 0) {
-                    field_30B4_ = static_cast<int>(loc_a_) -
+                } else if (loc_a_ < 0) {
+                    field_30B4_ = loc_a_ -
                                   static_cast<int>(
                                       owner_window_->pixel_width()) +
                                   WinScreenWidth;
@@ -906,8 +906,8 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                     field_30B8_ = (WinScreenHeight -
                                    static_cast<int>(
                                        owner_window_->pixel_height())) >> 1;
-                } else if (static_cast<int>(loc_b_) < 0) {
-                    field_30B8_ = static_cast<int>(loc_b_) -
+                } else if (loc_b_ < 0) {
+                    field_30B8_ = loc_b_ -
                                   static_cast<int>(
                                       owner_window_->pixel_height()) +
                                   WinScreenHeight;
@@ -920,10 +920,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 field_30B4_ = (static_cast<int>(
                                    owner_window_->pixel_width()) -
                                field_30BC_) >> 1;
-            } else if (static_cast<int>(loc_a_) < 0) {
+            } else if (loc_a_ < 0) {
                 field_30B4_ =
                     owner_window_->pixel_width() -
-                    field_30BC_ + static_cast<int>(loc_a_);
+                    field_30BC_ + loc_a_;
             } else {
                 field_30B4_ = loc_a_;
             }
@@ -931,10 +931,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 field_30B8_ = (static_cast<int>(
                                    owner_window_->pixel_height()) -
                                field_30C0_) >> 1;
-            } else if (static_cast<int>(loc_b_) < 0) {
+            } else if (loc_b_ < 0) {
                 field_30B8_ =
                     owner_window_->pixel_height() -
-                    field_30C0_ + static_cast<int>(loc_b_);
+                    field_30C0_ + loc_b_;
             } else {
                 field_30B8_ = loc_b_;
             }
@@ -1032,7 +1032,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             if (flags < 0) {
                 x = flags -
                     (field_30E4_ + static_cast<int>(field_30CC_)) *
-                    (static_cast<int>(field_30B0_) - 1);
+                    (field_30B0_ - 1);
             }
 
             // ONE ROW PER ITEM. item_buttons_ is the row the ctor clears with its
@@ -1077,7 +1077,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
                 if (flags >= 0) {
                     x = flags +
                         (field_30E4_ + static_cast<int>(field_30CC_)) *
-                        (static_cast<int>(field_30B0_) - 1);
+                        (field_30B0_ - 1);
                 }
 
                 // THE CANCEL CAPTION, or the default. The fallback sizes for
@@ -3766,9 +3766,9 @@ int BasePop::calculate_dimensions() {
         // stored as unsigned dwords, so every operand is widened here.
         field_30CC_ =
             (field_30BC_ - field_30E0_ * 2 -
-             (static_cast<int>(field_30B0_) - 1) *
+             (field_30B0_ - 1) *
                  field_30E4_) /
-            static_cast<int>(field_30B0_);
+            field_30B0_;
     } else {
         field_30D0_ = 0;
         field_30CC_ = 0;

@@ -888,7 +888,7 @@ void Flic::decode_fli_copy() {
         } else {
             fread(scratch, 1, decoded_width_, file_);
             uint8_t *src = static_cast<uint8_t *>(scratch);
-            for (int i = 0; i < static_cast<int>(decoded_width_); i++) {
+            for (int i = 0; i < decoded_width_; i++) {
                 dst[i] = static_cast<uint8_t>(src[i] + palette_offset_);
             }
         }
@@ -1383,7 +1383,7 @@ void Flic::decode_fli_copy_trans() {
     uint8_t *src = static_cast<uint8_t *>(background_buffer_.get_data());
 
     for (int row = 0; row < decoded_height_; row++) {
-        for (int i = 0; i < static_cast<int>(decoded_width_); i++) {
+        for (int i = 0; i < decoded_width_; i++) {
             uint8_t value;
             fread(&value, 1, 1, file_);
             value = static_cast<uint8_t>(value + palette_offset_);

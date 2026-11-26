@@ -387,7 +387,7 @@ class MapWin : public virtual GraphicWin {
   // RECOVERY_MEMBER: v1 MapWin tile_pixel_height_ 0x1DDB8 0x00463040
   int tile_pixel_height_;
   int field_1DDBC_;  // 0x1DDBC
-  uint32_t field_1DDC0_;  // 0x1DDC0
+  int field_1DDC0_;  // 0x1DDC0
   uint32_t field_1DDC4_;  // 0x1DDC4
   int field_1DDC8_;  // 0x1DDC8
   // RECOVERY_MEMBER: v1 MapWin field_1DDCC_ 0x1DDCC 0x00462F00

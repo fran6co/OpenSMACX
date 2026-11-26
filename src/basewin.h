@@ -507,7 +507,7 @@ class BaseWin : public GraphicWin, public SubInterface {
   int32_t field_40B00_;  // 0x40B00; signed hover selection, -1 means none
   uint32_t field_40B04_;  // 0x40B04
   uint32_t field_40B08_;  // 0x40B08
-  uint32_t focusedBaseID_;  // 0x40B0C
+  int focusedBaseID_;  // 0x40B0C
   int field_40B10_;  // 0x40B10
   int field_40B14_;  // 0x40B14
   uint32_t field_40B18_;  // 0x40B18

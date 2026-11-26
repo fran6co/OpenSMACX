@@ -83,11 +83,11 @@ struct NetChecksumReport;
 // saved process slots afterward are disjoint fields, not another21 channels.
 // 0x538A64 branches to0x538A59, after the one-time owner clear at0x538A53.
 struct PrimaryLockStateTail {
-  uint32_t leading_words_[3];
+  int leading_words_[3];
   uint32_t flags_;
   // RECOVERY_MEMBER: v1 PrimaryLockStateTail session_phase_ 0x10 0x0048254A
   int session_phase_;
-  uint32_t trailing_words_[9];
+  int trailing_words_[9];
 };
 static_assert(sizeof(PrimaryLockStateTail) == 0x38,
               "primary channel excludes the deletion owner's dword");
@@ -213,10 +213,10 @@ class NetDaemon : public AlphaNet {
   // Shared faction wait mask, at NetDaemon+0x1B5C (entry 0 trailing dword 7).
   // The original address is also read by callers outside this class; keeping
   // the accessor on the genuine owner avoids a second scalar storage object.
-  uint32_t &factions_waiting_mask() {
+  int &factions_waiting_mask() {
     return primary_state_.trailing_words_[6];
   }
-  const uint32_t &factions_waiting_mask() const {
+  const int &factions_waiting_mask() const {
     return primary_state_.trailing_words_[6];
   }
   // MessageWin's network message count shares entry 2, trailing dword 7.

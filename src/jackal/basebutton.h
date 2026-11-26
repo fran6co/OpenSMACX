@@ -141,7 +141,7 @@ class BaseButton : public GraphicWin {
  public:
   // PrefWin reads and stores the volume toggles' word directly; the inline
   // selected_state accessor/setter pair blocks the image's load/store order.
-  uint32_t field_A18_;
+  int field_A18_;
  private:
   Time time1_;
   uint32_t field_A44_;

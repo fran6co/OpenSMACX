@@ -99,7 +99,7 @@ class ProdPicker : public GraphicWin {
   int32_t field_B68_;  // nonzero for editor picker mode, 0xB68
 
  private:
-  uint32_t field_B6C_;  // 0xB6C
+  int field_B6C_;  // 0xB6C
   uint32_t field_B70_;  // 0xB70
   FlatButton flatButtons_[9];  // 0xB74
   Scroll scroll_;  // 0x7120
@@ -134,7 +134,7 @@ class ProdPicker : public GraphicWin {
   StringList prod_b_;  // 0xA7B0
   StringList prod_c_;  // 0xA7E0
   int32_t column_count_;  // 0xA810, production columns per row
-  uint32_t field_A814_;  // 0xA814
+  int32_t field_A814_;  // 0xA814
   int32_t field_A818_;   // available production-entry count, 0xA818
   int32_t cell_width_;  // 0xA81C, horizontal cell stride
   int32_t row_height_;  // 0xA820, vertical cell pitch
