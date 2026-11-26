@@ -1140,3 +1140,28 @@ an explicit `--pfx` is only needed to pick another lane.
   operator unless CW_ARGALL=1. The probe declarations move the symbol counter: compare a win with the unprobed
   fe row count before believing it. 2026-11-26 pass (130 non-exact functions, 3,642 sites, 6 lanes, ~45 min):
   81% identical; one keeper, capture_base (coordinates read into int locals before region_at, 11 -> 7).
+- `analysis/spillscan.py census [unit ..] [--from FEALL.json] [--addr A,..] [-v] [--json F] | fn <unit> <addr> [--list]
+  [--show KEY] [--write KEY] | tree --from FEALL.json --out RES.json [--skip A,..] [--only A,..] [--max-rows N]`
+  one-sided frame-slot screen (round 52, Console::upgrade's `uint8_t morale` stand-in and hoisted triad). Pairs
+  both sides' frame accesses (ebp slots; esp slots normalised by a linear push/pop walk) through the fe alignment,
+  re-aligning each differing hunk on a register- and slot-abstracted shape, and lists the ONE-SIDED values: `OURS`
+  per /FAsc variable name (`name`, `name#NNN` block-locals, `$T`/`tv` temporaries) whose accesses never (strong) or
+  mostly (weak) pair with an image slot access, `IMG` per image slot, both with our source lines. A per-name view is
+  needed because VC6 packs several locals into one slot (upgrade's morale shares -0x10 with three temporaries).
+  `fn`/`tree` generate variants from them: `INL:v` (single-assignment scalar local read in place at every use),
+  `S:v@L` (one use), `SINK:v` (declaration moved to its first use's statement), `INTRO:E@L` / `INTROALL:E@L`
+  (`int spill_N = E;` before the first occurrence of a member/subscript chain or simple call on an IMG slot's line,
+  one or every later occurrence while no identifier of E is written), ranked by (EH, named calls, frame difference,
+  jcc/jmp/call/ret counts + hunks, unpaired slot accesses, rows). Textual safety only: aggregates with member
+  writes, `&v`, compound assignments and initialisers with assignments are skipped, but calls between a read and a
+  use are not proved, INTRO types the local `int`, and a better key is not image evidence: read the site with
+  `fe.py --all` (the image must read the value where the variant does). Census 1.3 min tree-wide, tree pass
+  ~25 min on 6 lanes. 2026-11-26 pass (178 non-exact, enemy_move skipped): 286 one-sided values (OURS 65 strong /
+  86 weak, IMG 67 strong / 68 weak; most OURS strong are `$T` temporaries, most IMG strong are aggregate elements
+  addressed differently), 225 variants over 35 functions, 24 key wins in 13 functions, one keeper: propose_pact
+  392 -> 237. `S:partner_id@L4198` (a stand-in read) showed the image keeps `partner_id` in memory and CSEs
+  `PlayersData[partner_id].mil_strength_1` from the compare into the update; the source fix is the nested
+  `if (has_treaty(..)) { if (a < b) {..} }` (an `&&` in one `if` reloads after the branch). Rejected: draw_farm
+  INL:text_top (image holds it in edi, not in place), draw_energy INTRO (dropped an increment; the real signal is the
+  title/account_head RECT slot order tie), caviar_apply_rotation (second fcos), base_yield/battle_report (2-row
+  scheduling), draw_expenses INTROALL (frame fixed but the image's extra slot is elsewhere, rows +105).
