@@ -6514,13 +6514,7 @@ production_again:
             int project_base_id = base_project(project_id);
             if (project_base_id >= 0) {
                 parse_says(2, Bases[project_base_id].name_string, -1, -1);
-                PluralityDefault =
-                    Players[Bases[project_base_id].faction_id_current].is_noun_plural;
-                GenderDefault =
-                    Players[Bases[project_base_id].faction_id_current].noun_gender;
-                parse_says(3,
-                    Players[Bases[project_base_id].faction_id_current].noun_faction,
-                    -1, -1);
+                parse_says(3, get_noun(Bases[project_base_id].faction_id_current), -1, -1);
                 if (Bases[project_base_id].faction_id_current == faction_id) {
                     says("1");
                 } else {
