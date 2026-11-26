@@ -137,11 +137,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
     // planet buster's halved flag (was l_44) reuses weight, dead until the weight scan (rolesplit, round 54)
     int fac_id;     // facility loop index (was l_20)
-    int rival;      // project rival-faction loop (was l_5c)
-    int sp_fac;     // project facility id, or the recreation commons (was l_d8)
     int mod_id;     // weapon/armor scan 0..127 (was l_b4)
     int res_tiles;  // resource-bit tiles in the radius (was l_78)
-    int need;       // facility need score before range(.., 1, 4) (was l_18)
+    // One image home (rolesplit 2026-11-26): the base y of the radius scan
+    // (L918, was an l_48 web), the facility need score before range(.., 1, 4)
+    // (was l_18) and the project rival-faction loop.
+    int need;
+    int mineral_surplus;  // was the reused base_id parameter slot (rolesplit 2026-11-26)
     int a_1f6c[512];
     int a_176c[512];
     int a_f6c[512];
@@ -157,7 +159,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int a_130[3];
     int a_114[3];
     int l_164;
-    int l_160;
     int l_15c;
     int l_158;
     int l_154;
@@ -191,6 +192,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_cc;
     int l_c8;
     int l_c4;
+    int l_c4_L509;  // home-base support count, a web of its own (rolesplit 2026-11-26)
     int l_c0;
     int l_bc;
     int l_b8;
@@ -200,7 +202,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_a8;
     int l_a4;
     int l_a0;
-    int l_9c; int l_9c_L870;
+    int l_9c; int l_9c_L870;  // l_9c also holds the former l_160 count (rolesplit 2026-11-26)
     int l_98;
     int l_94;
     int l_90;
@@ -212,7 +214,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_78;
     int l_74;
     int l_70;
-    int l_6c;
+    int l_6c;  // also the project facility id or the recreation commons (rolesplit 2026-11-26)
     int l_68;
     int l_64;
     int l_60;
@@ -221,7 +223,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_54;
     int l_50;
     int l_4c;
-    int l_48; int l_48_L918;
+    int l_48;
     int l_44;
     int l_40;
     int l_3c;
@@ -462,8 +464,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
         }
     }
-    base_id = BaseCurrent->surplus[RSC_MINERALS];  // param slot reused: mineral surplus
-    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + base_id * 2;
+    mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
+    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + mineral_surplus * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
             && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
@@ -494,7 +496,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             a_3e4[i / 8]++;
         }
     }
-    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && base_id > 0
+    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && mineral_surplus > 0
         && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
@@ -505,8 +507,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_6c = 0;
     l_164 = 24;
     l_d0 = 0;
-    l_160 = 0;
-    l_c4 = 0;
+    l_9c = 0;
+    l_c4_L509 = 0;
     l_d8 = 0;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         // param slot reused: base loop index
@@ -703,10 +705,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     || Vehs[j].home_base_id == BaseIDCurrentSelected)) {
                 if (Vehs[j].home_base_id == BaseIDCurrentSelected) {
                     l_94++;
-                    if (l_94 > l_c4) {
+                    if (l_94 > l_c4_L509) {
                         continue;
                     }
-                    l_c4++;
+                    l_c4_L509++;
                 }
                 def++;
             }
@@ -723,7 +725,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     continue;
                 }
             }
-            l_160++;
+            l_9c++;
         }
     }
     if (BaseCurrent->state & 1) {
@@ -915,11 +917,11 @@ L_4f9c43:
                     && (l_a4 || PlayersData[l_8].current_num_bases < 3)
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
-            l_48_L918 = BaseCurrent->y;
+            need = BaseCurrent->y;
             l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
                 int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
-                int y = RadiusOffsetY[i] + l_48_L918;
+                int y = RadiusOffsetY[i] + need;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
                     if (sq->region == l_10
@@ -1185,7 +1187,7 @@ L_4f9e89:
         goto L_4fc68f;
     case 2:  // defense
         w *= 16;
-        if (l_160 && !l_28 && has_fac_built(FAC_COMMAND_CENTER)) {
+        if (l_9c && !l_28 && has_fac_built(FAC_COMMAND_CENTER)) {
             w /= 2;
         }
         if (l_88 > 1 && !l_5c
@@ -2795,8 +2797,11 @@ L_4fd912:
         break;
 
     case FAC_FUSION_LAB:
-        value = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 3, 1, 12);
+        // 0x4FE4CA: this arm jumps into the quantum lab's range call and
+        // bonus tail (0x4FE4EE); with the statements in the quantum order the
+        // quantum arm jumps back into this one instead.
         bonus = l_40 | l_3c;
+        value = range((6 - l_58) * 2 - BaseCurrent->intake_2[RSC_ENERGY] / 3, 1, 12);
         break;
 
     case FAC_QUANTUM_LAB:
@@ -3348,9 +3353,9 @@ L_4ff11f:
             && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
             weight /= 2;
             if (Facility[base_id + FacilitySPStart].preq_tech >= 0) {
-                for (rival = 1; rival < 8; rival++) {
-                    if (rival != l_8 && PlayersData[rival].ranking > PlayersData[l_8].ranking) {
-                        if (!(!has_tech(Facility[base_id + FacilitySPStart].preq_tech, rival))) {
+                for (need = 1; need < 8; need++) {
+                    if (need != l_8 && PlayersData[need].ranking > PlayersData[l_8].ranking) {
+                        if (!(!has_tech(Facility[base_id + FacilitySPStart].preq_tech, need))) {
                             weight *= 2;
                         } else {
                             weight /= 2;
@@ -3464,14 +3469,14 @@ L_4ff11f:
             && (!l_d4 || is_ocean(BaseCurrent->x, BaseCurrent->y) || a_3c4[30] + a_2ec[30] > 2)) {
             continue;
         }
-        sp_fac = base_id + FacilitySPStart;
+        l_6c = base_id + FacilitySPStart;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x10000)) {
                 if (!has_tech(Facility[FAC_RECREATION_COMMONS].preq_tech, l_8)) {
                     continue;
                 }
-                sp_fac = FAC_RECREATION_COMMONS;
+                l_6c = FAC_RECREATION_COMMONS;
             }
         }
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -3492,7 +3497,7 @@ L_4ff11f:
                             && base_claimed(-(base_id + FacilitySPStart), weight, l_64, l_3c, l_40, l_30)) {
                             s = weight + 100000;
                         }
-                        a_130[j] = -sp_fac;
+                        a_130[j] = -l_6c;
                         if (weight < a_114[j]) {
                             a_114[j] = s;
                         }
@@ -3510,7 +3515,7 @@ L_4ff11f:
                     }
                     if (s < a_114[j]) {
                         a_114[j] = s;
-                        a_130[j] = l_84 ? 5 : -sp_fac;
+                        a_130[j] = l_84 ? 5 : -l_6c;
                         l_9c = l_ac;
                     }
                 }

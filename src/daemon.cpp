@@ -3930,11 +3930,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     // notification and message blocks; VC6 places them after
                     // that branch's gotos (image 0x533C14/0x533C20), where this
                     // branch's sete and message exits reach them too.
-                    size = 0;
-                    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive) {
-                        size = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
-                    }
-                    if (size
+                    if (net_turn_is_local()
                         || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
                             && NetDaemonNet.primary_state_.leading_words_[0]) {
                     notify_spock:
@@ -3961,11 +3957,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                         X_pop("VEHSYNCH", 0);
                         if (!ConsoleGroupAction) GetAsyncKeyState(VK_CONTROL);
                     }
-                    size = 0;
-                    if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive) {
-                        size = GameDataStateStorage.fields_.net_turn_faction_ == ConsoleGlobal.faction_id_;
-                    }
-                    if (size
+                    if (net_turn_is_local()
                         || !((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) && !ConsoleControlTurnActive)
                             && NetDaemonNet.primary_state_.leading_words_[0]) {
                         goto notify_spock;
@@ -5579,8 +5571,10 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x150C:
         log_say("Received NO DEAL", packet->faction_, 0, 0);
-        DiploWindow.set_offer_state(0, packet->payload_14_);
-        DiploWindow.set_offer_state(1, packet->payload_10_);
+        // 0x535A4F: two plain member stores (ecx, then edx); the selecting
+        // set_offer_state() helper rotated every later scratch register.
+        DiploWindow.offer_state_[0] = packet->payload_14_;
+        DiploWindow.offer_state_[1] = packet->payload_10_;
         DiploWindow.redraw();
         break;
 

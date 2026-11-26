@@ -206,6 +206,41 @@ an explicit `--pfx` is only needed to pick another lane.
   L173-202 puts `this` in the image's edi (cs 57 -> 48), the zero then sits in ebx above the width piece the image has
   there; extra zero stores move nothing (the zero already outranks `this` in ours). tut_win's x'/y' do not move with
   2, 4 or 8 more `flags` references: not a single-web margin.
+- `analysis/inlweight.py list|run --from FEALL.json [--only NAME,..] [--kinds p2i,i2p,pc2i,i2pc] [--all-helpers] [--json F]
+  [--show NAME:LABEL]` inline-weight screen (MATCHING_GUIDE 4.0zi "Zero-register margin", Net::check_message): a helper
+  VC6 expands can give the same standalone bytes in two spellings while one inline copy weighs more and tips its
+  host's allocation. Helpers: marked functions the image calls fewer times (E8 targets) than the unit's source names
+  them (`--all-helpers` drops that filter), and unmarked header inlines with a loop; hosts are the non-exact markers
+  (per the feall json) that name them. Rewrites per helper: `p2i` pointer walk `++i, ++p` / `p->f` -> `E[i].f`,
+  `i2p` the reverse (`T *iw_p = &X[0]`, T from X's declaration), `pc2i` a cached `T *p = &X[E];` -> `X[E]` at every
+  use, `i2pc` repeated `X[E].f` -> one `T *iw_c = &X[E];`. Each variant compiles in a shadow src/ (outside.py) and keys
+  the helper (`H=ok|LOST|no`) and every host by sdeck's structural key; `WIN` = some host better and none worse.
+  2026-11-26 (r54d) tree pass, 138 variants (no p2i site survives the expanded-helper filter; check_message was the
+  last one) (~12 min on 7 lanes): no image-verified win. Every
+  i2p/i2pc/pc2i variant that moves a host moves it away (MonuWin::init 92 -> 94..121, BaseWin::focus breaks farm_click
+  27 -> 91, has_fac's i2pc 15 hosts worse), the only "wins" (do_upgrade i2p: base_production 154 -> 152,
+  armor_budget i2p: veh.cpp host rows 274 -> 779 with fewer branch tokens) are not expansions of the helper.
+  The tree's remaining inlined loop helpers already use the spelling the image's hosts want.
+- `analysis/zeroprobe.py <unit> <0xADDR> [--src ALT] [--kinds zero,false] [--top N] [--json F]` /
+  `--scan [--from FEALL.json] [unit ..]` / `--tree ...` zero-register diagnostic (MATCHING_GUIDE 4.0zi): every literal `0`
+  / `false` of the body replaced alone by an opaque `extern int __zp_<k>` (declared at the top of the unit; the base gets one
+  unused declaration so symbol counts match), keyed by sdeck's structural key plus `z=image/ours` zero-register uses
+  (reads of a callee-saved register between its `xor r,r` and its next write). `B` = key better than the base,
+  `Z` = zero uses closer to the image's. Pointer-context zeros do not compile and are skipped. `--scan` (25 s
+  tree-wide) lists non-exact functions where ours zeroes more callee-saved registers than the image (anywhere, or in
+  the first ZP_HEAD=24 instructions) or uses its zero ZP_USES=4 or more times more. Validated on Net::internal_receive
+  with check_message's pointer walk restored (143 rows): `from == 0` -> 2 rows, the `queue_10c_.add(.., 0, ..)` zero
+  -> 10, the check_message line -> 12, which is where the commit found the cause. Probes are scratch-only: the
+  answer is a source structure around the critical zero (inline spelling, merged store), never the extern.
+  The zeros of inlined helpers are not probed (control_turn has none of its own). `--uses` lists the aligned rows where
+  only one side reads its zero register (BasePop::calculate_dimensions: the image's zero web dies before
+  `dialogs_.calculate_dimensions()`, ours keeps it for five later null tests).
+  2026-11-26 scan: 18 functions; strongest probes give_hints `anything_at(x, y) >= 0` 546 -> 103 (the bonus loop's
+  counter goes to memory as the image's [ebp-0x18]; reusing native_i or one shared counter is identical, so a loop
+  margin, not the counter's identity), alt_get_ocean_detail corner `detail = 0` 171 -> 144 (image keeps detail in
+  [ebp-4], `sar [ebp-4],2`; a separate sum local / `detail = detail >> 2` / i outside the loop are neutral),
+  calculate_dimensions `picture_inset_*_ = 0` 194 -> 168 (chained/swapped stores neutral; a ternary top_extra adds a
+  jcc), diplomacy_check `DiploScratchFA98 = 0` 626 -> 574, process_message offer_state_ 290 -> 213. None fixed yet.
 - `analysis/constfold.py [unit ..] [--all|--exact] [--json F]` runtime constant arithmetic on both sides
   (MATCHING_GUIDE 3.4): straight-line `op r,K2` (and `lea r,[s+K]`) whose register input is a known constant from
   `mov r,K`, `xor r,r` or a register copy; image pairs marked `ours-folded` when ours uses the folded value as an

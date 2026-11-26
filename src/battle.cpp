@@ -1104,18 +1104,14 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
             }
             if (psi_combat_type) {
                 // 0x00502665: `mov al, [faction]; test al, al; je; and eax,
-                // 0xff`: a BYTE local (an int local gives `xor; mov al; test
-                // eax, eax`). Its PlayersData index (esi) is reused after the
-                // get/strcpy calls with no Vehs re-read, so it is a local,
-                // and all three uses go through it.
-                // WORKAROUND(type): image keeps the byte in al with no home
-                // (`and eax, 0xff`); a uint8_t local is homed at [ebp-0x18]
-                // (mov bl / store / dword reload), a char local is not but
-                // widens with movsx. int, short, const, assignment-in-test and
-                // raw-test spellings all lose (2026-11-20, 35/32 rows).
-                char faction_id_planet = Vehs[veh_id_atk].faction_id;
-                if (faction_id_planet
-                    && PlayersData[faction_id_planet].soc_effect_active.values_[SocialEffect::PLANET]
+                // 0xff`: the byte is tested from memory and the same load is
+                // zero-extended for the PlayersData index, which (esi) is
+                // reused after the add_bat call with no Vehs re-read. An int
+                // local assigned inside the first index reproduces both (a
+                // char local gave movsx, a uint8_t local a [ebp-0x18] home).
+                int faction_id_planet;
+                if (Vehs[veh_id_atk].faction_id
+                    && PlayersData[faction_id_planet = Vehs[veh_id_atk].faction_id].soc_effect_active.values_[SocialEffect::PLANET]
                     && Rules.combat_pct_psi_atk_bonus_planet) {
                     add_bat(0, PlayersData[faction_id_planet]
                         .soc_effect_active.values_[SocialEffect::PLANET]
