@@ -12238,6 +12238,27 @@ says the original had one level more. StringList::sort stays open-coded.
   with every typed zero constant; base_growth bad_farms empty reads;
   sub_5cbe30 sum orders (12) and helper forms; sub_5cdd10 720 declaration
   orders.
+- Two memory-dword `a == b` (param vs field) can rotate every later scratch
+  register; `!(field ^ param)` / `!(param - field)` does not (propose_proto
+  91 -> 26; the image's `cmp [m],r` encoding is still unexplained, tagged
+  WORKAROUND(type)).
+- A function that stores the same globals at two sites: copy the store order
+  from the other site (`perm.py --lines`; propose_proto 26 -> 9).
+- `p++; ... p++` and `*p++; p++` merge into one `add`; two `*p++` reads in
+  separate statements keep two `inc` (encrypt_read probe; costs elsewhere).
+- /Ob2 spend before an exit counts only as a total: moving probes from after
+  the exit to the function top is identical (session_picker_dialog).
+- Two expansions of one rectangle with different operand orders in one
+  function are two source shapes (origin + size vs offset of a size rect),
+  not a reference-order tie (Win::update_cursor).
+- An inline call replacing written-out statements can drop a variable's
+  reference count by one and cost it its callee-saved register: before
+  rejecting the inline form, check the count against the image's holder
+  (draw_pie: `offset_rect(area, 0, -thickness)` reproduces `mov eax,ebx; neg`;
+  regflip +1 thickness reference gives 93 -> 8; faithful spelling not found).
+- A byte tested from memory (`cmp byte [eax],0`) and reloaded for the store
+  is `while (*p) { x = *p; ...}`, not a cached `(c = *p) != 0`
+  (write_vertical, slots/reload rung).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

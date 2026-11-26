@@ -9757,10 +9757,12 @@ int Buffer::write_vertical(char *text, RECT *area) {
     int x = area->left;
     char one_character[2];
     one_character[1] = 0;
+    // No cached char: the image tests *p from memory and reloads it into cl
+    // for the store (0x005DB514..0x005DB520), as this spelling does; the
+    // former `(c = *p) != 0` kept one load in al (44 -> 51 rows, registers).
     char *p = text;
-    char c;
-    while ((c = *p) != 0) {
-        one_character[0] = c;
+    while (*p) {
+        one_character[0] = *p;
         p++;
         write_cent_text(one_character, x, y, width);
         y += advance;
