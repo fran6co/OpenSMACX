@@ -1037,3 +1037,17 @@ an explicit `--pfx` is only needed to pick another lane.
   shapes (RSWAP/RINV, mostly allocation noise). 50 s tree-wide. 2026-11-20: SWAP is the useful class (prune_protos fixed;
   SpriteBox::calculate_dimensions is a ternary whose arm order VC6 picks itself); INV rows are block layout or epilogue
   duplication, and spelling the test the other way compiles identically (Console::activate, veh_init).
+- `analysis/cmpflip.py LIST OUTDIR | --from FEALL.json OUTDIR [--skip A,..] | --fn <unit> <addr> [--show N] |
+  --sites <unit> <addr> | --cover CMPSCAN.json` comparison-orientation sweep (MATCHING_GUIDE 4.0zi): every `<`, `<=`,
+  `>`, `>=`, `==`, `!=` with side-effect-free operands (no call, macro call, `++`/`--`, assignment, `_cast<>` or
+  chained compare) is mirrored alone (`a < b` -> `b > a`; exact for ints and floats), then pairs of the CF_TOP (12)
+  best moved sites that do not hurt structure (cap CF_MAX2 150). Ranked by the sdeck key with the frame distance
+  after the calls; `best` = beats the base. A rows-only win whose fixed image rows are all reg-reg `cmp`s still
+  preceded by a differing load is labelled `regswap` and dropped: the operands were in each other's registers
+  and the source order already matched (4 of the first 6 rows-only wins were that). `--cover` checks every
+  cmpscan SWAP-class row lies on a site line. Resumable log OUTDIR/log.jsonl, best variant per function as a
+  whole file. `(x & K) == 0` -> `0 == (x & K)` is skipped (CF_MASKZERO=1 keeps it): it defeats the `test [m],K`
+  fold. 2026-11-26 tree pass (178 non-exact functions, enemy_move skipped, ~80 min on 10+5 lanes): 23 functions
+  beat the base, 13 kept after checking each site against the image (rows only, no EH/call/frame change); the
+  rest were register swaps, `test`-fold losses, summand reorders or lost guard threading. Always check that the
+  operand loads, not just the `cmp` text, match before applying a rows-only win.

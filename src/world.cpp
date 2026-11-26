@@ -2940,7 +2940,7 @@ void __cdecl world_rivers() {
                         }
                         int nb_contour = next->contour;
                         int weight = range(contour - nb_contour + 2, 1, 9999) * 0x20;
-                        if (turn == dir) {
+                        if (dir == turn) {
                             weight += 0x1f;
                         }
                         if (nb_contour > contour) {

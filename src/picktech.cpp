@@ -546,7 +546,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     }
 
     for (int armor_id = 0; armor_id < MaxArmorNum; ++armor_id) {
-        if (tech == Armor[armor_id].preq_tech) {
+        if (Armor[armor_id].preq_tech == tech) {
             StringTemp[0] = '\0';
             strcat(StringTemp, "{");
             strcat(StringTemp, table_text(Armor[armor_id].name));

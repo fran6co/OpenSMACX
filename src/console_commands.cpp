@@ -863,8 +863,8 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                        != VehPrototypes[Vehs[veh_id].proto_id].unk_1) {
                 continue;
             }
-            if (VehPrototypes[proto_id].chassis_id
-                != VehPrototypes[Vehs[veh_id].proto_id].chassis_id) {
+            if (VehPrototypes[Vehs[veh_id].proto_id].chassis_id
+                != VehPrototypes[proto_id].chassis_id) {
                 continue;
             }
             if (has_abil(Vehs[veh_id].proto_id, 0x8000) != has_abil(proto_id, 0x8000)) {
@@ -2502,7 +2502,7 @@ void Console::go_to(int subject, int order, int grouped) {
                     }
                 }
             }
-            if (Bases[id].faction_id_current != faction
+            if (faction != Bases[id].faction_id_current
                 && !(Bases[id].visibility & (1 << faction))
                 && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
                 continue;

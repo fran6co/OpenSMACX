@@ -12294,6 +12294,15 @@ says the original had one level more. StringList::sort stays open-coded.
 - One more source copy can make two reload-order copies identical so they
   merge: a new jmp hunk far from the edit -> compare the copies' load orders
   (probe 0x5A27A5).
+- Comparison orientation (cmpflip.py tree sweep, 13 rows-only wins): constant
+  vs variable compiles the same `cmp` in isolation, but in real bodies a
+  constant-left relational stops range threading into a later guard
+  (draw_expenses ABS, veh_top guard, spot_all) and can reorder slot homes and
+  memory-operand folds (base_production, probe). Variable vs variable keeps
+  source order in the cmp and the loads: an int local against a byte field is
+  written int first (`faction != Bases[..].faction_id_current`). Mask zero
+  tests stay `(x & K) == 0` (`0 == (x & K)` loses `test byte [m],K`). A
+  rows-only win on a reg-reg cmp is a register swap until the loads match.
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

@@ -4853,7 +4853,7 @@ void __cdecl base_terraform(int force_improve) {
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
         uint32_t worked = (1 << tile) & BaseCurrent->resource_sqr_radius;
         int height = best_region - 2 < 0 ? 0 : best_region - 2;
-        if (!worked && worked_improved == worked_rough && !unworked_rich && !forest && !fungus) {
+        if (!worked && worked_rough == worked_improved && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
                 worked = 1;
             }
@@ -5338,7 +5338,7 @@ void __cdecl base_terraform(int force_improve) {
             if (occupant < 0 || occupant == faction) {
                 int base_id = base_find(bore_seen, tile);
                 if (base_id < 0 || base_id == BaseIDCurrentSelected
-                    || (Bases[base_id].faction_id_current != faction
+                    || (faction != Bases[base_id].faction_id_current
                         && !(PlayersData[faction].diplo_treaties[Bases[base_id].faction_id_current]
                              & (DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)))) {
                     if ((!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
@@ -6226,7 +6226,9 @@ production_again:
     if (BaseCurrent->queue_production_id[0] == -FAC_STOCKPILE_ENERGY) {
         return;
     }
-    if (BaseCurrent->queue_production_id[0] >= 0) {
+    // Constant-left: same `cmp`, but it gives the image's frame-slot order for
+    // the production locals (cmpflip, 208 -> 188 rows).
+    if (0 <= BaseCurrent->queue_production_id[0]) {
         // ---- Unit production ----
         int proto_id = BaseCurrent->queue_production_id[0];
         int cost = cost_factor(BaseCurrent->faction_id_current, RSC_MINERALS, -1)

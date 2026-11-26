@@ -721,7 +721,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             continue;
         }
         v_30 = base_at(x, y); // [ebp-0x30]
-        if (v_30 >= 0 && Bases[v_30].faction_id_current != faction_id) {
+        if (v_30 >= 0 && faction_id != Bases[v_30].faction_id_current) {
             // 0x5B70FD
             if (triad != TRIAD_AIR
                 || !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].range) {

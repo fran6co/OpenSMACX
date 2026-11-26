@@ -433,7 +433,9 @@ int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
     int is_alien = 0;
     int local_64 = -1;
     int faction = Vehs[veh_id].faction_id;
-    int faction_tgt = base_id >= 0 ? Bases[base_id].faction_id_current
+    // Constant-left: same test, but later sums fold the image's memory
+    // operands (`add ecx,[eax+..]`, cmpflip 629 -> 619 rows).
+    int faction_tgt = 0 <= base_id ? Bases[base_id].faction_id_current
                                    : Vehs[veh_id_tgt].faction_id;
     ProbeTargetFactionID = faction_tgt;
     if (Players[faction].rule_flags & RFLAG_ALIEN) {

@@ -2530,7 +2530,7 @@ void ReportWin::draw_labs() {
             StringTemp[0] = 0;
             for (v_4 = 0; v_4 < 4; v_4++) {
                 for (int j = 0; j < 4; j++) {
-                    if (SocialCategories[v_4].preq_tech[j] == tech) {
+                    if (tech == SocialCategories[v_4].preq_tech[j]) {
                         if (!StringTemp[0]) {
                             strcat(StringTemp, label_get(0x118 / 4));
                             say_colon();

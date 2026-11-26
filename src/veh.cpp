@@ -1825,7 +1825,7 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                          && found && !processed)
                         || (found && (!options
                                       || !NetDaemonNet.lock_base(base_id, 0, -1, -1)))) {
-                        if (!IsMultiplayerNet && ConsoleGlobal.faction_id_ == faction_id
+                        if (!IsMultiplayerNet && faction_id == ConsoleGlobal.faction_id_
                             && !processed) {
                             parse_prototype_report(0, m);
                             parse_prototype_report(1, rid);

@@ -4390,7 +4390,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 }
                 NetDaemonFileTransferReceiveBuffer = 0;
             }
-            if (packet->timestamp_ == NetDaemonFileTransferCurrentFile) {
+            if (NetDaemonFileTransferCurrentFile == packet->timestamp_) {
                 if (NetDaemonNet.file_index_records_[packet->timestamp_].chunk_count ==
                     packet->sequence_ + 1) {
                     packet->opcode_ = 0xF0C;
@@ -5373,7 +5373,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         my_srand(packet->timestamp_);
         tech_achieved(packet->payload_10_, packet->payload_14_, packet->payload_18_, 0);
         if (packet->opcode_ == 0x444C
-            && packet->payload_18_ == ConsoleGlobal.faction_id_) {
+            && ConsoleGlobal.faction_id_ == packet->payload_18_) {
             parse_says(0, get_noun(packet->payload_10_), -1, -1);
             StringTemp[0] = 0;
             say_tech(packet->payload_14_, 0);

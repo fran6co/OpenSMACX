@@ -3422,7 +3422,7 @@ void BaseWin::draw_expenses(int update_mode) {
     StringTemp[0] = 0;
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
     energy_count = 0;
-    if (0 <= energy) {
+    if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);

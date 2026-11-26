@@ -10399,7 +10399,7 @@ if ((has_treaty(faction_id, faction_id_with, 1) || has_treaty(faction_id_with, f
     communicate_report_rival = 0;
     for (communicate_stack_c = 1; communicate_stack_c < 8; communicate_stack_c++) {
         if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << communicate_stack_c)) &&
-            communicate_stack_c != faction_id && communicate_stack_c != faction_id_with &&
+            faction_id != communicate_stack_c && faction_id_with != communicate_stack_c &&
             has_treaty(faction_id_with, communicate_stack_c, 0x10) &&
             has_treaty(faction_id_with, communicate_stack_c, 8) &&
             has_treaty(faction_id_with, communicate_stack_c, 0x8000) &&
