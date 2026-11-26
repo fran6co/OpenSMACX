@@ -254,20 +254,22 @@ extern "C" void __fastcall sub_5cc2b0(int selected_component) {
                            (adjusted & 0xff)) << 8) | (second & 0xff);
   }
 
-  // Anonymous (signed char) temporary: the image's dl is the scratch cursor.
-  // An explicit walked bank pointer gives the image's esi/edi; the image still
-  // tests the pointer at the latch (`cmp edi, end`) where this tests k.
-  int k = 0;
-  DWORD *bank = words + 128;
-  while (k < 128) {
-    unsigned int first = (unsigned int)media_fixed_mul(0x166e9, (signed char)(k * 2 + 1));
-    unsigned int second = (unsigned int)media_fixed_mul(-0xb6cf, (signed char)(k * 2 + 1));
+  // Subscripted like the first two banks: VC6 then tests the strength-reduced
+  // bank pointer at the latch (`cmp edi, end`) as the image does; the old
+  // walked `*bank++` with a `k < 128` test kept `cmp ebx, 0x80`. The named
+  // char puts the converted value in the image's esi and the pointer in edi;
+  // left: the char's scratch register (image dl, here al; the anonymous
+  // `(signed char)` temporary gives dl but swaps esi/edi).
+  int k;
+  for (k = 0; k < 128; ++k) {
+    signed char v = (signed char)(k * 2 + 1);
+    unsigned int first = (unsigned int)media_fixed_mul(0x166e9, v);
+    unsigned int second = (unsigned int)media_fixed_mul(-0xb6cf, v);
     int selected = 0;
     if ((int)second < 0) --first;
     if ((int)first < 0) selected = -1;
-    *bank++ = ((((first & 0xff) | ((unsigned int)selected << 8)) << 8 |
+    words[128 + k] = ((((first & 0xff) | ((unsigned int)selected << 8)) << 8 |
                            (second & 0xff)) << 8);
-    ++k;
   }
 }
 

@@ -2905,11 +2905,13 @@ void __cdecl base_yield() {
             int needed = BaseCurrent->population_size * Rules.nutrient_req_citizen;
             if (BasePopulationUnassigned / Rules.nutrient_req_citizen + BaseCurrent->intake_2[0] < needed) {
                 food_bonus = (BaseCurrent->intake_2[0] + BasePopulationUnassigned < needed) ? 8 : 2;
-                if (food_bonus) {
-                    nutrients += range(nutrients, 0, food_bonus);
-                }
             } else {
                 BaseNutrientAdequate = 1;
+            }
+            // 0x004E8924: the image re-tests food_bonus (`test eax, eax` after the
+            // `add eax, 2` of the 8 : 2 select), so the test follows the join.
+            if (food_bonus) {
+                nutrients += range(nutrients, 0, food_bonus);
             }
             nutrients *= 2;
             minerals *= 2;
