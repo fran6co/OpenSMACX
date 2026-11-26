@@ -64,17 +64,6 @@ void ProbeTopPad31();
 void ProbeTopPad32();
 void ProbeTopPad33();
 void ProbeTopPad34();
-void ProbeTopPad35();
-void ProbeTopPad36();
-void ProbeTopPad37();
-void ProbeTopPad38();
-void ProbeTopPad39();
-void ProbeTopPad40();
-void ProbeTopPad41();
-void ProbeTopPad42();
-void ProbeTopPad43();
-void ProbeTopPad44();
-void ProbeTopPad45();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34
@@ -1252,7 +1241,7 @@ L_5a2571:
                 found = 0;
                 if (has_treaty(faction, faction_tgt, 0x30)) {
                     for (int i = 0; i < 21; i++) {
-                        int x = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
+                        int x = xrange(Bases[base_id].x + RadiusOffsetX[i]);
                         int y = Bases[base_id].y + RadiusOffsetY[i];
                         if (on_map(x, y) && !is_ocean(x, y)) {
                             int veh_id_near = stack_fix(veh_at(x, y));

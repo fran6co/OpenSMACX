@@ -625,7 +625,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         tile->visibility |= faction_mask;
     }
     for (i = sensor ? 25 : 9; i < (sensor ? 49 : 25); i++) {
-        x = wrap_map_x(x0 + RadiusOffsetX[i]);
+        x = xrange(x0 + RadiusOffsetX[i]);
         stack_id = y0 + RadiusOffsetY[i];
         if (!on_map(x, stack_id)) {
             continue;

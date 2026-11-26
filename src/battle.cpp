@@ -3535,7 +3535,7 @@ L_50835D:
             best_dir = -1;
             best_angle = 0;
             for (withdraw = 0; withdraw < 8; withdraw++) {
-                int x = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
+                int x = wrap_x_in_place(VehMoveDeltaX[withdraw] + target_x);
                 rx = x;
                 int y = VehMoveDeltaY[withdraw] + target_y;
                 ry = y;

@@ -620,7 +620,7 @@ void __cdecl time_warp() {
                     && is_port(new_base_id, FALSE)
                     && !v_58) {
                     for (int dir = 0; dir < 8; ++dir) {
-                        int sx = wrap_map_x(VehMoveDeltaX[dir] + best_x);
+                        int sx = wrap_x_in_place(VehMoveDeltaX[dir] + best_x);
                         int sy = VehMoveDeltaY[dir] + best_y;
                         if (on_map(sx, sy) && is_ocean(sx, sy)) {
                             if (naval_proto >= 0) {
@@ -1547,13 +1547,13 @@ search:
             if (IsMultiplayerNet
                 && Continents[region].tile_count / (bit_count(occupied) + 1) <= 75
                 && is_human(faction)) {
-                int vessel = veh_init(0xd, faction, wrap_map_x(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
+                int vessel = veh_init(0xd, faction, wrap_x_in_place(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
                 Vehs[vessel].morale = 2;
                 veh_demote(vessel);
                 Vehs[vessel].home_base_id = -1;
             }
             if (Continents[region].tile_count / (bit_count(occupied) + 1) <= 50) {
-                int vessel2 = veh_init(0xd, faction, wrap_map_x(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
+                int vessel2 = veh_init(0xd, faction, wrap_x_in_place(x + RadiusOffsetX[coast]), y + RadiusOffsetY[coast]);
                 Vehs[vessel2].morale = 2;
                 veh_demote(vessel2);
                 Vehs[vessel2].home_base_id = -1;

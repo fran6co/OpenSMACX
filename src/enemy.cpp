@@ -3767,7 +3767,7 @@ base_attack:
             val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[region] * 2) << 5;
             target_x = 0;
             for (int k = 1; k < 9; k++) {
-                int x_k = xrange(RadiusOffsetX[k] + x);
+                int x_k = wrap_x_in_place(RadiusOffsetX[k] + x);
                 flag = RadiusOffsetY[k] + y;
                 if (on_map(x_k, flag) && map_loc(x_k, flag)->region == region
                     && veh_who(x_k, flag) == faction_id) {
@@ -4534,7 +4534,7 @@ L_56c30f:
                     if (best_dir < 0) {
                         break;
                     }
-                    px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
+                    px = wrap_x_in_place(px + VehMoveDeltaX[best_dir]);
                     py += VehMoveDeltaY[best_dir];
                     dist++;
                     if (px == bx && py == n) {
