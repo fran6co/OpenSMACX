@@ -597,18 +597,18 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         spot_base(base_id, faction_id_def);
         reset_territory();
         for (int veh_index = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_index >= 0; veh_index--) {
-            if (veh_index < GameDataStateStorage.fields_.vehicle_current_count_
-                && Vehs[veh_index].faction_id == faction_id_def
-                && Vehs[veh_index].home_base_id == base_id) {
-                Bases[base_id].faction_id_current = 0xFF;
-                int home_id = base_find(base_x, base_y, faction_id_def);
-                Bases[base_id].faction_id_current = faction_id;
-                if (home_id >= 0
-                    && territory_dist(base_x, base_y, Vehs[veh_index].x, Vehs[veh_index].y)) {
-                    Vehs[veh_index].home_base_id = home_id;
-                } else {
-                    kill(veh_index);
-                }
+            // Three skip guards (59 fe rows -> 9; one combined guard 12).
+            if (veh_index >= GameDataStateStorage.fields_.vehicle_current_count_) continue;
+            if (Vehs[veh_index].faction_id != faction_id_def) continue;
+            if (Vehs[veh_index].home_base_id != base_id) continue;
+            Bases[base_id].faction_id_current = 0xFF;
+            int home_id = base_find(base_x, base_y, faction_id_def);
+            Bases[base_id].faction_id_current = faction_id;
+            if (home_id >= 0
+                && territory_dist(base_x, base_y, Vehs[veh_index].x, Vehs[veh_index].y)) {
+                Vehs[veh_index].home_base_id = home_id;
+            } else {
+                kill(veh_index);
             }
         }
 
@@ -745,9 +745,9 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 tech_count++;
             }
         }
-        int multiplier = base_id >= 0 ? Bases[base_id].population_size + 1 : 1;
         PlayersData[faction_id].tech_accumulated +=
-            (PlayersData[faction_id].tech_ranking + 3) * tech_count * multiplier / 8;
+            (PlayersData[faction_id].tech_ranking + 3) * tech_count
+            * (base_id >= 0 ? Bases[base_id].population_size + 1 : 1) / 8;
     } else {
         steal_tech(faction_id, faction_id_def, 1);
         if (base_id >= 0

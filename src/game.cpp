@@ -899,6 +899,8 @@ typedef char GameDataBaseV1Extent[sizeof(GameDataBaseV1) == 0x130 ? 1 : -1];
 // symbol    ?game_data@@YAHPAU_iobuf@@H@Z
 int __cdecl game_data(FILE *file, int write_mode) {
     int index;
+    int j;
+    int k;
     GameDataHeaderWire header;  // deliberately not initialized before write
     GameDataWriteMode = write_mode;
     GameDataEncryptedMode = 0;
@@ -965,8 +967,6 @@ int __cdecl game_data(FILE *file, int write_mode) {
             static_cast<GameDataPlayerV3 *>(mem_get(sizeof(GameDataPlayerV3) * 8));
         int v;
         int f;
-        int j;
-        int k;
         if (GameDataStateStorage.fields_.save_daemon_state_word_ < 3) {
             GameDataPlayerV2 *const old_rows =
                 static_cast<GameDataPlayerV2 *>(mem_get(sizeof(GameDataPlayerV2) * 8));
@@ -1287,7 +1287,6 @@ int __cdecl game_data(FILE *file, int write_mode) {
         // i in [ebp-4]; count re-read every iteration (5A813F)
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             memcpy(&Bases[i], &old[i], sizeof(GameDataBaseV1));   // 0x130, call
-            int k;
             for (k = 0; k < 5; k++)                                // 5A8033
                 Bases[i].facilities_built[k] = old[i].facilities_built[k];
             for (k = 5; k < 9; k++)                                // 5A8040
@@ -1327,7 +1326,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
         // counter [ebp-4] counts down from base_current_count_ (read once)
         for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             // queue_size re-read each inner iteration (5A8203); guard 0 <= qs
-            for (int j = 0; j <= Bases[i].queue_size; j++) {
+            for (j = 0; j <= Bases[i].queue_size; j++) {
                 if (Bases[i].queue_production_id[j] >= 0)          // test; jl
                     Bases[i].queue_production_id[j] =
                         Bases[i].queue_production_id[j] / 32 * 64
