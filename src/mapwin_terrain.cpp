@@ -27,7 +27,7 @@
 int __cdecl gen_window_terrain(MapWin *window, int zoom, int faction,
                               int base_id, int flags, int x, int y,
                               int pixel_x, int pixel_y) {
-    return gen_terrain_poly(static_cast<Buffer *>(window), window,
+    return MapWin::gen_terrain_poly(static_cast<Buffer *>(window), window,
                             zoom, faction, base_id, flags,
                             x, y, pixel_x, pixel_y);
 }

@@ -1980,7 +1980,7 @@ void PrefWin::on_button_clicked(int button_id) {
   Gamma gamma;
   switch (button_id) {
     case 6:
-      g_PALETTE1.copy_from(&g_PALETTE2);
+      g_PALETTE1 = g_PALETTE2;
       PrefWinGammaCorrection = static_cast<float>(
           gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 0));
       prefs_put("Gamma Correction",

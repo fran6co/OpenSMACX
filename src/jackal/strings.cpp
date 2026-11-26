@@ -119,7 +119,7 @@ Status: Complete
 int Strings::shutdown() {
     // 616950 calls the live reset at 5D4580. The base remains alive for
     // later init/put and will be destroyed normally when Strings dies.
-    Heap::reset();
+    Heap::shutdown();
     is_populated_ = false;
     return 0;
 }

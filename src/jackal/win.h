@@ -115,10 +115,6 @@ class Win : public AutoSound {
   friend class Popup;
   // The installed free caption callback reads this window's caption state.
   friend int __cdecl def_caption_draw(GraphicWin *, char *, Buffer *);
-  // Reaches Win's fields directly: the byte-exact body for 0x005F5080
-  // is a free function (both member spellings were measured and
-  // refuted), and it reads `iFlags_` the way the image does.
-  friend void __cdecl add_parent(Win *);
   // Homed into window.cpp 2026-08-25. It walks a window's children and
   // reads the same private fields the class's own z-order code does;
   // the image treats it as part of Win even though it is not a member.
@@ -133,13 +129,8 @@ class Win : public AutoSound {
   // 0x005ED490, homed into window.cpp 2026-09-06. The exact mirror of the one
   // above: every add is a subtract, the walk and the correction identical.
   friend void __cdecl remove_ancestor_origin(int *x, int *y, Win *window);
-  // The window class's WM_SYSKEY router, homed into window.cpp. It reads
-  // poWinBase_, iSomeFlag_ and win_parent_ off whichever window it
-  // resolves as active; the image treats it as part of Win even though
-  // its receiver is an HWND, not a `this`.
-  friend void __cdecl OnSysKey(void *, unsigned int, long, int, unsigned int);
-  // The matching WM_CHAR router is also a free function and reads the same
-  // protected focus/base-window members.
+  // The WM_CHAR router (see OnSysKey below) reads the protected
+  // focus/base-window members.
   friend void __cdecl OnChar(void *, char, int);
   friend int __stdcall win_reparent_window(HWND, int);
  public:
@@ -921,6 +912,15 @@ class Win : public AutoSound {
   static void __cdecl OnKey(void * hwnd, unsigned int key, long flags, int repeat, unsigned int scan);
   static void OnLButtonUp(void *hwnd, int x, int y, unsigned int keys);
   static void __cdecl OnSysCommand(HWND hwnd, unsigned int command, int x, int y);
+  // Static members, not friends: the Mac traceback symbols are
+  // OnSysKey__3WinFPvUiliUi and add_parent__3WinFP3Win, and the image
+  // passes no receiver (the HWND / window is the first stack argument), as
+  // for OnKey and OnSysCommand above. OnChar (Mac OnChar__3WinFPvci) is the
+  // same case but stays a friend until its duplicate `// symbol` facts are
+  // resolved.
+  static void __cdecl OnSysKey(void *hwnd, unsigned int key, long flags,
+                               int repeat, unsigned int scan);
+  static void __cdecl add_parent(Win *window);
   // 0x005F86A0. OnSysCommand's play-if-idle tail. A member: the image
   // calls it with the owner in ecx (`mov ecx,esi` at 0x005F0946) and the
   // body never reads it; 0x005F86A0 has no other caller.

@@ -242,7 +242,7 @@ void Dialog::close() {
     StringList *list = &item_list_;
     list->remove_all();
     list->current_position_ = 0;
-    heap_.reset();
+    heap_.shutdown();
     heap_ptr_ = 0;
     field_20_ = DialogDefaults[36];
     window_x_ = 0;

@@ -1970,7 +1970,7 @@ void TutWin::draw_arrow() {
 void __cdecl TutWin::terrain_draw(Sprite *, GraphicWin *window, int,
                                   int pixel_x, int pixel_y) {
     Buffer *canvas = window ? static_cast<Buffer *>(window) : 0;
-    gen_terrain_poly(canvas, 0, 0, ConsoleGlobal.faction_id_, -1, 0x621,
+    MapWin::gen_terrain_poly(canvas, 0, 0, ConsoleGlobal.faction_id_, -1, 0x621,
                      TutorialWindow.field_537C_, TutorialWindow.field_5380_,
                      pixel_x, pixel_y);
 }

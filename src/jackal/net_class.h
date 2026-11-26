@@ -30,7 +30,11 @@ struct IDirectPlay2;
 #include "voice.h"
 
 struct NetThreadInfo;
-// Original 0x6327E0 consumes one explicit record pointer with cdecl cleanup.
+// WORKAROUND(decl): the pre-rename free declaration, never defined or called
+// (the function is the static Net::internal_receive). Dropping it shifts
+// the front-end symbol counter of every unit including this header
+// (load_interface, action_give, corner_the_market, base_kill lost); remove
+// it in the header cleanup pass.
 int __cdecl internal_receive(NetThreadInfo *thread_info);
 
 // Free polling entry points consumed by the Win message pump.
@@ -278,7 +282,12 @@ class Net {
   // Original multiplayer startup changes this owner's existing voice flags.
   friend int __cdecl multiplayer_init(int);
   friend class AlphaNet;
-  friend int __cdecl internal_receive(NetThreadInfo *);
+  // Original 0x6327E0 consumes one explicit record pointer with cdecl
+  // cleanup and no receiver: a static member (Mac traceback symbol
+  // internal_receive__3NetFP13NetThreadInfo).
+ public:
+  static int __cdecl internal_receive(NetThreadInfo *thread_info);
+ private:
   // Original MultiDebug paint 0x005C9920 displays these session/player fields.
   friend class MultiDebug;
  public:

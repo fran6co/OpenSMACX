@@ -5358,6 +5358,7 @@ void __cdecl base_terraform(int force_improve) {
 Purpose: Check what facility (if any) a base needs for additional population growth. Stand alone
          function unused in original game and likely optimized out.
 // ORIGINAL: 0x004EEF80 ?pop_goal_fac@@YAHH@Z 0x004EEF80-0x004EF087 BYTE_EXACT
+// symbol    ?population_limit@@YAHH@Z
 // size      263 bytes
 // prototype int (__cdecl ?pop_goal_fac@@YAHH@Z)(int baseID)
 // callers   0   call targets   1
@@ -5373,7 +5374,9 @@ Purpose: Check what facility (if any) a base needs for additional population gro
 Return Value: Facility id needed for pop growth or zero if base already has Hab Complex and Dome.
 Status: Complete
 */
-int __cdecl pop_goal_fac(int base_id) {
+// Name: Mac traceback symbol population_limit__Fi, between base_terraform and
+// pop_goal as here (this tree called it pop_goal_fac).
+int __cdecl population_limit(int base_id) {
     uint32_t faction_id = Bases[base_id].faction_id_current;
     uint32_t limit_mod = has_project(SP_ASCETIC_VIRTUES, faction_id) ? 2 : 0;
     if (Bases[base_id].population_size - (int)limit_mod + Players[faction_id].rule_population
@@ -5423,10 +5426,10 @@ int __cdecl pop_goal(int base_id) {
 }
 
 // WORKAROUND(inline): dead budget probe (folds to no code). base_growth's two
-// pop_goal_fac expansions call 0x00421670 for all four inner has_fac tests in
+// population_limit expansions call 0x00421670 for all four inner has_fac tests in
 // the image (has_fac x4, then the TREE_FARM test expanded); with base.h's
 // one-level has_fac one inner test still expands unless this spend follows the
-// second pop_goal_fac site.
+// second population_limit site.
 static inline int bg_budget_probe(int x) {
     if (x == 1) {
         x = 2;
@@ -5488,7 +5491,7 @@ int __cdecl base_growth() {
     if ((has_project(SP_CLONING_VATS, owner) || BaseCurrentGrowthRate >= 6)
         && Rules.nutrient_req_citizen != 0
         && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen)
-        && !pop_goal_fac(BaseIDCurrentSelected)) {
+        && !population_limit(BaseIDCurrentSelected)) {
         // Population boom.
         if (BaseCurrent->population_size < 127) {
             BaseCurrent->population_size++;
@@ -5506,7 +5509,7 @@ int __cdecl base_growth() {
             BaseCurrent->nutrients_accumulated = growth;
             return 0;
         }
-        int limit_facility = pop_goal_fac(BaseIDCurrentSelected);
+        int limit_facility = population_limit(BaseIDCurrentSelected);
         bg_budget_probe(0);  // WORKAROUND(inline): see bg_budget_probe
         if (limit_facility) {
             BaseCurrent->nutrients_accumulated =
@@ -7789,7 +7792,7 @@ void __cdecl base_drones() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2de7f29042d247ee9b448c814029bbbbc35f230:src/unrecovered/004f5f30.cpp", "source:src/base.h"], "reason": "Recover the selected Base's complete specialist/worker adjustment, riot eligibility, Matrix-gated removal and console warning paths through typed Base, citizen, Rules and project state. Preserve selected-base versus entry-faction distinctions and live BaseCurrent reloads across callbacks. Original unsafe accesses, full identity, seed history and matching/restoration obligations remain; no byte, ABI or runtime acceptance is implied."}
 // kind      game
 // TRIED: near-verbatim transcription of the (clean, non-SEH) Ghidra output with DAT_/FUN_ substituted for the catalogued globals and callees, and `*(char**)g_0090ea30` for the base-pointer dereference; the two duplicated "pick best doctor" loops are written out twice (matching the original's own duplication) rather than factored into a helper, to avoid the one-external-symbol risk seen on 0x00405140. Reaches MISMATCH #6 ('xor' vs 'push'); did not chase the exact register/stack layout further given the function's size.
-// Defined after best_specialist and pop_goal_fac: the image inlines both.
+// Defined after best_specialist and population_limit: the image inlines both.
 // has_fac_built (base.h) makes has_fac a nested (pass-2) site that
 // base_doctors' /Ob2 budget refuses, as in the image (0x421670 called);
 // has_fac written at the call site instead expands it (0 -> 28 rows).
@@ -7800,7 +7803,7 @@ void __cdecl base_doctors() {
     if ((BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE) != 0
         && PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
                + has_fac_built(FAC_BROOD_PIT) * 2 < -1
-        && !pop_goal_fac(BaseIDCurrentSelected)
+        && !population_limit(BaseIDCurrentSelected)
         && (((has_project(SP_CLONING_VATS, faction) || BaseCurrentGrowthRate >= 6)
              && Rules.nutrient_req_citizen != 0
              && BaseCurrent->surplus[RSC_NUTRIENTS] >= static_cast<int>(Rules.nutrient_req_citizen))

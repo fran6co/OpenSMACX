@@ -71,6 +71,6 @@ class Fractal {
   // 0..255 coordinate pair.
   int sample(int x_coord, int y_coord);
   // 0x005C1FC0 ?UNK2@Fractal@@QAEHHHH@Z - two octaves of sample(), reduced to
-  // a 0..100 level.
-  int level(int x_coord, int y_coord, int shift);
+  // a 0..100 level. Mac traceback name contour__7FractalFiii (after init).
+  int contour(int x_coord, int y_coord, int shift);
 };

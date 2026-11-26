@@ -58,7 +58,7 @@ Purpose: Determine ideal non-offense (defense, combat, recon) unit count for the
 // LEVER: that gap IS fixable here, for this one site - the FAC_HEADQUARTERS
 //        test has a LITERAL facility id, so routing it through
 //        has_fac_built_call forces the real `call 0x50ba00` the image makes
-//        (base_making/pop_goal/pop_goal_fac's lever). Compiled body
+//        (base_making/pop_goal/population_limit's lever). Compiled body
 //        159 -> 167 instructions against the image's 170, differing runs
 //        26 -> 19. NOTE the same lever is the WRONG way round in
 //        value_of_base (0x0054CB50): its `has_fac_built(fac, base_id)` has

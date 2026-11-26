@@ -310,10 +310,10 @@ void AlphaSave::hide() {
 }
 
 // ORIGINAL: 0x00407CD0 ?on_button_clicked@AlphaSave@@QAEXH@Z 0x00407CD0-0x00407CE6 BYTE_EXACT
-// symbol    ?forward_button_click@AlphaSave@@QAEXH@Z
-// The image symbol is nonvirtual; using that spelling here would override
-// Win::on_button_clicked and change AlphaSave's vtable.
-void AlphaSave::forward_button_click(int button_id) {
+// symbol    ?on_button_clicked@AlphaSave@@UAEXH@Z
+// An override: AlphaSave's Win table 0x669EC8 slot 44 (0x669F78) holds
+// 0x407CD0, and the Mac traceback names it on_button_clicked__9AlphaSaveFi.
+void AlphaSave::on_button_clicked(int button_id) {
     file_win_.on_button_clicked(button_id);
 }
 

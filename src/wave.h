@@ -224,4 +224,4 @@ extern Wave g_SCOOT_WAVE;  // 0x00749C18
 typedef void(__cdecl *func_effect_callback)();
 void __cdecl input_callback();
 void __cdecl ok_callback();
-void __cdecl button_hover_callback();
+void __cdecl passover_callback();

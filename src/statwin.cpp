@@ -592,7 +592,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     } else {
         MapWinCaptionScale = area.right - area.left - 4;
         MapWinCaptionDivisor = 100;
-        gen_terrain_poly(&MainInterfaceGlobal, 0, 0,
+        MapWin::gen_terrain_poly(&MainInterfaceGlobal, 0, 0,
                          (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
                              ? -1 : ConsoleGlobal.faction_id_,
                          0, 0x621, x, y, area.left + 2, area.top + 1);

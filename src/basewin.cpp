@@ -1963,7 +1963,7 @@ draw_map:
             if (FarmStatus[radius] & 2) continue;
             const int px = dx * (half_tile * 2) + origin_x;
             const int py = dy * half_tile + origin_y;
-            gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
+            MapWin::gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
                              radius, 0x4010621, x, y, px, py);
             if (FarmStatus[radius] & 0x20)
                 polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);

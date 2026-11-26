@@ -1102,7 +1102,7 @@ Purpose: Two octaves of sample() reduced to one 0..100 intensity - the value
          the fungus and erosion passes threshold against. Both callers spell
          the same arithmetic inline, which is how the name was read off them.
 // ORIGINAL: 0x005C1FC0 ?UNK2@Fractal@@QAEHHHH@Z 0x005C1FC0-0x005C2020 FILE BYTE_EXACT
-// symbol    ?level@Fractal@@QAEHHHH@Z
+// symbol    ?contour@Fractal@@QAEHHHH@Z
 // size      96 bytes
 // prototype int (__thiscall ?UNK2@Fractal@@QAEHHHH@Z)(Fractal* this, int, int, int)
 // callers   0   call targets   1
@@ -1120,7 +1120,7 @@ Purpose: Two octaves of sample() reduced to one 0..100 intensity - the value
 // disagreement either way (the image jumps forward to it, this tree inlines
 // it behind a `jns`), so the shape is block placement, not source form.
 */
-int Fractal::level(int x_coord, int y_coord, int shift) {
+int Fractal::contour(int x_coord, int y_coord, int shift) {
     // Preserve the original scaled-coordinate reuse and arithmetic order.
     int coarse_x = x_coord << 4;
     int coarse_y = y_coord << 4;

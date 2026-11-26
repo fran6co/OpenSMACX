@@ -2309,10 +2309,10 @@ void BasePop::close() {
     }
 
     // Native60159F calls005D4580 on this+0xA28. The same reset body is
-    // already bound to Heap::reset for live Dialog members. close() must
+    // already bound to Heap::shutdown for live Dialog members. close() must
     // leave this member alive for later init(); actual destruction belongs
     // to BasePop's compiler-owned member teardown.
-    heap_.reset();
+    heap_.shutdown();
 }
 
 // ORIGINAL: 0x00601980 ?string@BasePop@@QAEHPAD@Z 0x00601980-0x006019EE FILE BYTE_EXACT

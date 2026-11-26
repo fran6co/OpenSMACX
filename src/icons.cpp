@@ -4019,7 +4019,7 @@ void __cdecl load_palette() {
     PrefWinGammaCorrection = 0.01f * (static_cast<float>(prefs_get(PaletteGammaPreferenceName, 100, 0)));
 
     buffer.load_pcx(PaletteSheetName, &g_PALETTE1, 0x0A, 0xEC);
-    g_PALETTE2.copy_from(&g_PALETTE1);
+    g_PALETTE2 = g_PALETTE1;
     gamma.exec(&g_PALETTE1, PrefWinGammaCorrection, 1);
 }
 

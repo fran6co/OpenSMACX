@@ -2665,7 +2665,7 @@ static inline void gen_tile_expanded(MapWin *window, int x, int y, int a3, int a
     window->tile_to_pixel(x, y, &pixel_x, &pixel_y);
     const int flags = window->field_1DD70_;
     const int zoom = window->zoom_offset_;
-    gen_terrain_poly(window, window, zoom, a3, -1, flags,
+    MapWin::gen_terrain_poly(window, window, zoom, a3, -1, flags,
                      x, y, pixel_x, pixel_y);
     // WORKAROUND(noinline): the image calls on_map (0x004712A0) out of line
     // inside this expansion (0x469283, 0x46930F); the original's /Ob2
@@ -3372,7 +3372,7 @@ Purpose: Render one map tile's terrain polygon stack - the base land or
          tile->bit & BIT_RIVER) that selects g_RIVER_TEXTURES[mask].
 // ORIGINAL: 0x004632D0 ?gen_terrain_poly@MapWin@@QAAHPAUBuffer@@PAUMapWin@@HHHHHHHH@Z 0x004632D0-0x00466C92;0x00655920-0x00655932 FILE
 // RECOVERY_BINDING: v1 {"evidence": ["Original4632D0..466C92 and unwind655920..655932; the retired seed git:3e36a6a4:src/unrecovered/004632d0.cpp records the same identity and spans, including historical missing-receiver analysis (its durable facts live in the TRIED note below; the seed file's deletion and this body's landing are one change).", "Original4712D0..471316 explicitly converts its nullable MapWin argument to Buffer before forwarding ten arguments to this renderer. Original469190..469718 and40F0F0..40FCB3 also supply explicit buffer/window arguments.", "Original texture/sprite call sites require genuine object receivers; declaring Random local_rand gives the compiler ownership of constructor, destructor and exception cleanup. Original464D12..464D21 copies four shared corner vertices for the map-radius and scroll consumers."], "reason": "The source-owned terrain renderer is a cdecl free function with explicit Buffer and nullable MapWin arguments, not the catalogue member spelling. It owns the compiled candidate while the original seed remains provenance; storage, lifecycle and dependent-renderer discoveries remain unfinished recovery obligations."}
-// symbol    ?gen_terrain_poly@@YAHPAVBuffer@@PAVMapWin@@HHHHHHHH@Z
+// symbol    ?gen_terrain_poly@MapWin@@SAHPAVBuffer@@PAV1@HHHHHHHH@Z
 // size      14804 bytes
 // prototype int (__cdecl ?gen_terrain_poly@MapWin@@QAAHPAUBuffer@@PAUMapWin@@HHHHHHHH@Z)(Buffer*, MapWin*, int, int, int, int, int, int, int, int)
 // callers   7   call targets   38
@@ -3398,7 +3398,7 @@ Purpose: Render one map tile's terrain polygon stack - the base land or
 //            frame and the Random ctor/dtor calls are the compiler's, from
 //            declaring `Random local_rand;` - the note's own TRIED result.
 */
-int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
+int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int a4,
                              int a5, int a6, int a7, int a8, int a9,
                              int a10) {
     // THE FRAME (image `sub esp, 0x5bc`, locals [ebp-0x5c8]..[ebp-0x10]):

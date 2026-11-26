@@ -98,6 +98,10 @@ class MapWin : public virtual GraphicWin {
   // setup_player5B334B/5B3356 writes its actual map-coordinate members.
   friend int __cdecl setup_player(int, int, int);
  public:
+  // 0x004632D0, the terrain polygon renderer; see the note after the class.
+  static int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3,
+                                      int a4, int a5, int a6, int a7, int a8,
+                                      int a9, int a10);
   // homed from 00463040.cpp
   int pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                     int *out_tile_y);
@@ -622,9 +626,9 @@ void __cdecl terrain_fixup(MapWin *window);
 // receiver rides the call. Arguments 3..10 are, in order, zoom_offset_,
 // the caller's draw_type, the literal -1, field_1DD70_, the original tile
 // x, the original tile y, and the pair tile_to_pixel wrote back.
-int __cdecl gen_terrain_poly(Buffer *buffer, MapWin *window, int a3,
-                             int a4, int a5, int a6, int a7, int a8,
-                             int a9, int a10);
+// Declared in MapWin as a static member: the Mac traceback symbol is
+// gen_terrain_poly__6MapWinFP6BufferP6MapWiniiiiiiii (Buffer *, MapWin *,
+// eight ints), and the call sites above pass no receiver.
 
 // The terrain producer and its map/farm consumers share these four-corner
 // arrays. They are not aliases of the adjacent primary-view rectangle.

@@ -1251,7 +1251,7 @@ static void __cdecl net_receive_thread(void *argument) {
             LeaveCriticalSection(&thread_info->receive_lock_);
             break;
         }
-        while (internal_receive(thread_info) != 0) {
+        while (Net::internal_receive(thread_info) != 0) {
         }
         LeaveCriticalSection(&thread_info->receive_lock_);
     }
@@ -3868,8 +3868,8 @@ static_assert(sizeof(MMIOINFO) == 0x48, "voice packet MMIOINFO extent");
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x006327E0 ?internal_receive@Net@@QAAHPAUNetThreadInfo@@@Z 0x006327E0-0x00632CB3
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/006327e0.cpp"], "reason": "Recover the original explicit NetThreadInfo pointer and cdecl caller cleanup. Native6327F6 reads entry ESP+4;632787/632794 push the record and add ESP,4 after return. The prior intentional thiscall refactor is superseded; no historical class membership is inferred."}
-// symbol    ?internal_receive@@YAHPAUNetThreadInfo@@@Z
-int __cdecl internal_receive(NetThreadInfo *thread_info) {
+// symbol    ?internal_receive@Net@@SAHPAUNetThreadInfo@@@Z
+int __cdecl Net::internal_receive(NetThreadInfo *thread_info) {
     if (NetDirectPlay == 0) return 0;
     Net *const net = thread_info->owner_;
 

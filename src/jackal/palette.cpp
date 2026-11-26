@@ -151,11 +151,11 @@ Palette::Palette() {
 Palette::~Palette() { close(); }
 
 // ORIGINAL: 0x005FE2F0 ?__as@Palette@@QAEHQAUPalette@@@Z 0x005FE2F0-0x005FE32F FILE BYTE_EXACT
-// symbol    ?copy_from@Palette@@QAEAAV1@PAV1@@Z
-// copy_from is a semantic name; the original method/operator spelling is
-//   unproved. The image copies only entries_ (0x400 bytes), leaves the five
+// symbol    ??4Palette@@QAEAAV0@ABV0@@Z
+// operator=: the Mac build's traceback symbol is __as__7PaletteFRC7Palette
+//   (Palette::operator=(const Palette &)); this tree called it copy_from.
+//   The image copies only entries_ (0x400 bytes), leaves the five
 //   animation slots untouched, rerolls seed_ and returns the receiver.
-//   These effects alone do not distinguish a method from operator=.
 //   Neither caller destroys the destination immediately beforehand:
 //   load_palette copies at 0x00451A9C and cleans up its local Palette later
 //   at 0x00451C10; PrefWin copies at 0x00491466. The old destroy-then-refill
@@ -246,8 +246,8 @@ Palette::~Palette() { close(); }
 
 // The copy below is a real `call _memcpy` (0x00645930, constant 0x400): the
 // units have no intrinsics (stdafx.h).
-Palette &Palette::copy_from(Palette *src) {
-    memcpy(entries_, src->entries_, sizeof(entries_));
+Palette &Palette::operator=(const Palette &src) {
+    memcpy(entries_, src.entries_, sizeof(entries_));
 
     seed_ = 0;
     while (seed_ == 0) {

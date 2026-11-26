@@ -5424,9 +5424,8 @@ void Win::set_caption(char * text) {
 }
 
 // ===== homed from src/recovered/units/005f5080.cpp =====
-void __cdecl add_parent(Win *);
 // ORIGINAL: 0x005F5080 ?add_parent@Win@@QAAXPAUWin@@@Z 0x005F5080-0x005F50D5 FILE BYTE_EXACT
-// symbol    ?add_parent@@YAXPAVWin@@@Z
+// symbol    ?add_parent@Win@@SAXPAV1@@Z
 // size      85 bytes
 // prototype
 // callers   0   call targets   0
@@ -5464,7 +5463,7 @@ void __cdecl add_parent(Win *);
 // where they can be edited without regenerating anything and are in
 // context from the first token rather than behind a file read. This
 // emitter computes declarations; it does not carry lessons.
-void __cdecl add_parent(Win * window) {
+void __cdecl Win::add_parent(Win * window) {
     if (window == 0) return;
     int count = WinRootCount;
     unsigned int flags = window->iFlags_;
@@ -5495,7 +5494,7 @@ void __cdecl add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50599 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50597 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -9038,13 +9037,13 @@ Purpose: The window class's WM_SYSKEYDOWN/WM_SYSCHAR router. It resolves
          the build emits.
 */
 // ORIGINAL: 0x005F16D0 ?OnSysKey@Win@@QAAXPAXIJHI@Z 0x005F16D0-0x005F1745 FILE BYTE_EXACT
-// symbol    ?OnSysKey@@YAXPAXIJHI@Z
+// symbol    ?OnSysKey@Win@@SAXPAXIJHI@Z
 // size      118 bytes
 // callers   0   call targets   1
 // kind      game
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005F7E90
-void __cdecl OnSysKey(void *hwnd, unsigned int key, long flags, int repeat,
+void __cdecl Win::OnSysKey(void *hwnd, unsigned int key, long flags, int repeat,
                       unsigned int scan) {
     Win *const focus = Win::get_key_window();
     if (focus != nullptr) {
@@ -9317,7 +9316,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52006 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG52004 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

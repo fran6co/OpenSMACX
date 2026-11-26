@@ -80,7 +80,7 @@ Heap::Heap() {
 
 /*
 // ORIGINAL: 0x005D4580 ??1Heap@@QAE@XZ 0x005D4580-0x005D45AA BYTE_EXACT
-// symbol    ?reset@Heap@@QAEXXZ
+// symbol    ?shutdown@Heap@@QAEXXZ
 // LEVER (2026-09-03, moved out of heap.h): the in-class `MEASURED ~Heap`
 //        reproduced ITS OWN COMDAT - that claim never moved - but /Ob2 also
 //        EXPANDED it at every implicit base/member teardown site, so
@@ -102,8 +102,10 @@ Heap::Heap() {
 // The catalogued destructor spelling above is historical, not an original
 // debug symbol. Strings::shutdown (616950), TextIndex::make_index (5FDFB9)
 // and Dialog::close (608FDB) call this entry on a still-live Heap.
-// reset is descriptive; its original name is not established.
-void Heap::reset() {
+// Name: the Mac build's traceback symbols list Heap's members as <ctor>,
+// shutdown, <dtor>, squeeze, init, get - the order of 5D4560, 5D4580,
+// 5D45B0, 5D45E0 here - so this entry is Heap::shutdown (was `reset`).
+void Heap::shutdown() {
     // IMAGE ORDER, and the null goes INSIDE the guard as well as after it.
     if (base_) {
         free(base_);
@@ -131,28 +133,11 @@ Status: Complete
 */
 // Strings base teardown (6169C0) and TextIndex member teardown (5FDF60,
 // receiver +104) both reach this distinct entry. Genuine C++ destruction
-// therefore owns 5D45B0, not the equal-body live reset at 5D4580.
+// therefore owns 5D45B0, not the equal-body live Heap::shutdown at 5D4580.
 Heap::~Heap() {
     // Same reset operations: the null goes INSIDE the guard as well
     // as after it, and the store order is err_flags_, current_, base_,
     // free_size_, base_size_ - not declaration order.
-    if (base_) {
-        free_if_set(base_);
-        base_ = nullptr;
-    }
-    err_flags_ = 0;
-    current_ = nullptr;
-    base_ = nullptr;
-    free_size_ = 0;
-    base_size_ = 0;
-}
-
-// Existing explicit shutdown calls retain the 5D45B0 cleanup contract.
-// This additional live API shares the destructor's operations, not its
-// C++ lifetime effect. The TextIndex teardown witness anchors the entry;
-// equal bytes alone do not establish the role or original method name.
-// RECOVERY_SHARED: v1 0x005D45B0 0x005D45DA ?shutdown@Heap@@QAEXXZ 0x005FDF60
-void Heap::shutdown() {
     if (base_) {
         free_if_set(base_);
         base_ = nullptr;

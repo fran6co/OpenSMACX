@@ -12319,6 +12319,24 @@ says the original had one level more. StringList::sort stays open-coded.
 - `call(a) != call(b)`: the left operand is called first and kept as cmp's
   first operand; when the image calls the other side first, mirror it
   (Console::upgrade has_abil 0x4D0D8E).
+- Names (H10, 2026-11-26): original function, method and class names come
+  from the Mac Alien Crossfire build's CodeWarrior traceback symbols
+  (`.opensmacx/witness/mac/acx/Alien Crossfire`, read with
+  `recovery/tools/witness/pef.py`; the mangling also gives parameter types).
+  `build/recovery/w5/macruns.py` maps them to Windows addresses by name
+  inside each `__sinit_<FILE>` run; a Mac name with no Windows match is
+  placed by the mapped neighbours on both sides (same order in both builds)
+  plus signature. Compare against the emitted `// symbol`, not the
+  historical `ORIGINAL:` name (most of the marker differences were already
+  applied). Apply a rename with `recover correct-symbol <addr> --in <file>
+  --to <decorated> --source-sha256 <digest> --reason <evidence>
+  --allow-identity-change`; it compiles to prove emission and rewrites only
+  the `// symbol` fact. A Mac `Class::f` whose Windows body takes no receiver
+  is a static member (Win::OnChar, Net::internal_receive,
+  MapWin::gen_terrain_poly); a Mac override name is confirmed by the image's
+  vtable slot (AlphaSave::on_button_clicked, Win slot 44). Most remaining
+  `sub_`/`UNK`/`nullsub` functions have no Mac counterpart (Windows-only
+  code, or folded/inlined on the Mac).
 
 ### 4.0zj Header H8: declared types (2026-11-26)
 

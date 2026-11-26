@@ -25,7 +25,8 @@ class AlphaSave : public GraphicWin {
 
   void close();
   void on_double_clicked(int button_id) override;
-  void forward_button_click(int button_id);
+  // Win slot 44: the primary table 0x669EC8 selects 0x407CD0 at 0x669F78.
+  void on_button_clicked(int button_id) override;
   // Constructor-installed primary table 0x669EC8 selects 0x407E80/0x407ED0
   // in Win slots 8/9; the create result is the embedded Scroll at +0x3DD8.
   Scroll *on_listbox_scroll_delete(Scroll *scroll) override;

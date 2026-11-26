@@ -714,7 +714,7 @@ void __cdecl base_doctors();                     // 0x004F5F30
 int __cdecl black_market(int energy);
 void __cdecl base_psych();
 int __cdecl base_rank(int faction_id, int rank_position);
-int __cdecl pop_goal_fac(int base_id);
+int __cdecl population_limit(int base_id);
 int __cdecl pop_goal(int base_id);
 BOOL __cdecl base_queue(int base_id);
 void __cdecl base_energy_costs();

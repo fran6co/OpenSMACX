@@ -55,9 +55,14 @@ class Heap {
   ~Heap();  // 005D45B0: ordinary base/member teardown
 
   // Dialog::close calls the cleanup body at 005D4580 while retaining its
-  // embedded Heap for later initialization. A reset does not end its lifetime.
+  // embedded Heap for later initialization. shutdown does not end its
+  // lifetime (Mac traceback name; this tree called it reset).
+  void shutdown();
+  // WORKAROUND(decl): the pre-rename declaration (this tree's `reset`, the
+  // Mac's shutdown above), never defined or called. Dropping it shifts the
+  // front-end symbol counter of every unit including this header
+  // (vehdraw_construct_armor lost); remove it in the header cleanup pass.
   void reset();
-  void shutdown(); // Live cleanup sharing the teardown entry's operations.
   void squeeze(int UNUSED(toggle) toggle);
     BOOL init(int req_size);
   LPVOID get(int req_size);
