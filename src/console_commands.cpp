@@ -863,11 +863,15 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                        != VehPrototypes[Vehs[veh_id].proto_id].unk_1) {
                 continue;
             }
-            if (VehPrototypes[Vehs[veh_id].proto_id].chassis_id
-                != VehPrototypes[proto_id].chassis_id) {
+            // Candidate first, as the unk_1 test above: the image loads
+            // proto_id's chassis into al and compares the unit's from memory
+            // (0x4D0D76), and calls has_abil(proto_id) first, keeping its
+            // result as the left operand (0x4D0D8E, `cmp esi, eax`).
+            if (VehPrototypes[proto_id].chassis_id
+                != VehPrototypes[Vehs[veh_id].proto_id].chassis_id) {
                 continue;
             }
-            if (has_abil(Vehs[veh_id].proto_id, 0x8000) != has_abil(proto_id, 0x8000)) {
+            if (has_abil(proto_id, 0x8000) != has_abil(Vehs[veh_id].proto_id, 0x8000)) {
                 continue;
             }
             int human = GameDataStateStorage.fields_.lock_masks_.human_mask_
