@@ -123,9 +123,13 @@ struct AlphaNetProcessState {
   // The lookup functions sign-extend this identity byte.
   // RECOVERY_MEMBER: v1 AlphaNetProcessState identity_ 0x0 0x004E2610
   int8_t identity_;
-  uint8_t field_25_;
-  uint8_t field_26_;
-  int8_t field_27_;
+  // Provisional names (H13), from observed use; offsets are slot +0x25..+0x27.
+  // The 0x2F00 announcement (daemon 0x00537BDF) stores its payload +0x10 here.
+  uint8_t announced_value_;
+  // Same packet, payload +0x14; netwin copies it into PlayerData::diff_level.
+  uint8_t difficulty_level_;
+  // Constructed and reset to -1; no reader in the recovered source.
+  int8_t reset_marker_;
   // Starts at original AlphaNet +0x794 (slot +0x28). process_message writes its first byte in
   // the indexed player record; the remaining bytes stay untyped evidence.
   // RECOVERY_MEMBER: v1 AlphaNetProcessState status_bytes_ 0x4 0x00534400
@@ -133,9 +137,9 @@ struct AlphaNetProcessState {
 
   AlphaNetProcessState() {
     identity_ = -1;
-    field_25_ = 0;
-    field_26_ = 0;
-    field_27_ = -1;
+    announced_value_ = 0;
+    difficulty_level_ = 0;
+    reset_marker_ = -1;
     status_bytes_[0] = 2;
   }
 };

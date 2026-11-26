@@ -3402,11 +3402,11 @@ time_controls:
     }
     if (IsMultiplayerPBEM) {
         clear_tamper();
-        TamperState93A9AC = timeGetTime() + MapRandSeed;
+        TamperGameId = timeGetTime() + MapRandSeed;
         SYSTEMTIME date;    // [ebp-0x40]
         GetSystemTime(&date);
-        TamperState93A9B4 = 0;
-        TamperState93A9B0 = ((date.wYear << 4) + date.wMonth) * 32 + date.wDay;
+        TamperSaveSerial = 0;
+        TamperStartDate = ((date.wYear << 4) + date.wMonth) * 32 + date.wDay;
     }
     return 0;
 }

@@ -369,7 +369,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     PlayersData[faction_id].diplo_combat_recent[faction_id_def] += Bases[base_id].population_size * 2;
     PlayersData[faction_id].diplo_combat_total[faction_id_def] += Bases[base_id].population_size * 2;
     strcpy(base_name, Bases[base_id].name_string);
-    treaty_off(faction_id, faction_id_def, DTREATY_UNK_40);
+    treaty_off(faction_id, faction_id_def, DTREATY_HOSTILE_INTENT);
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
         treaty_on(faction_id, faction_id_def, DTREATY_WANT_TO_TALK);
     }
@@ -662,12 +662,12 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         draw_tile_fixup(base_x, base_y, 1, 2);
         if (has_treaty(ConsoleGlobal.faction_id_, faction_id, DTREATY_PACT)
             || (has_treaty(faction_id, ConsoleGlobal.faction_id_, DTREATY_UNK_80)
-                && has_treaty(faction_id, faction_id_def, DTREATY_UNK_40))) {
+                && has_treaty(faction_id, faction_id_def, DTREATY_HOSTILE_INTENT))) {
             strcat(label, "2");
             popp(label, "liberate_sm.pcx", 0);
         } else if (has_treaty(ConsoleGlobal.faction_id_, faction_id_def, DTREATY_PACT)
                    || (has_treaty(faction_id_def, ConsoleGlobal.faction_id_, DTREATY_UNK_80)
-                       && has_treaty(faction_id_def, faction_id, DTREATY_UNK_40))) {
+                       && has_treaty(faction_id_def, faction_id, DTREATY_HOSTILE_INTENT))) {
             strcat(label, "3");
             popp(label, "seized_sm.pcx", 0);
         } else if (spying(faction_id) || spying(faction_id_def)) {

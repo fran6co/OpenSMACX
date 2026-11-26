@@ -21,20 +21,23 @@
 struct NetSessionPickerTail {
   RECT panel_rect_;             // owner +0x36E8, Dialog::init bounds
   RECT first_label_rect_;       // owner +0x36F8
-  uint32_t field_3708_;
-  uint32_t field_370c_;
-  uint32_t field_3710_;
-  uint32_t field_3714_;
-  uint32_t field_3718_;
+  // Provisional names (H13): owner_<offset>_ words are only stored by the
+  // two constructors in the recovered source (no reader found yet); the
+  // name keeps the owner offset, not a tail offset.
+  uint32_t owner_3708_;         // owner +0x3708
+  uint32_t owner_370c_;         // owner +0x370C
+  uint32_t owner_3710_;         // owner +0x3710, constructed 2
+  uint32_t text_color_;         // owner +0x3714, set_dialog_text_color
+  uint32_t text_color2_;        // owner +0x3718, set_dialog_text_color2
   RECT frame_rect_;             // owner +0x371C
   uint32_t frame_color_;        // owner +0x372C
   uint32_t box_color_a_;        // owner +0x3730
   uint32_t box_color_b_;        // owner +0x3734
   int row_count_;               // owner +0x3738
-  uint32_t field_373c_;
-  uint32_t field_3740_;
-  uint32_t field_3744_;
-  uint32_t field_3748_;
+  uint32_t owner_373c_;         // owner +0x373C
+  uint32_t owner_3740_;         // owner +0x3740, constructed -1
+  uint32_t owner_3744_;         // owner +0x3744, constructed 1
+  uint32_t owner_3748_;         // owner +0x3748, constructed 1
   RECT rows_rect_;              // owner +0x374C
   RECT second_label_rect_;      // owner +0x375C
   int row_height_;              // owner +0x376C
@@ -42,12 +45,12 @@ struct NetSessionPickerTail {
   uint32_t row_box_color_a_;    // owner +0x3774
   uint32_t row_box_color_b_;    // owner +0x3778
   int boxes_per_row_;           // owner +0x377C
-  uint32_t field_3780_;
+  uint32_t owner_3780_;         // owner +0x3780
   uint32_t selected_text_color_a_; // owner +0x3784
   uint32_t selected_text_color_b_; // owner +0x3788
   uint32_t selected_text_color_c_; // owner +0x378C
   uint32_t selected_text_color_d_; // owner +0x3790
-  uint32_t field_3794_;
+  uint32_t selected_text_color_e_; // owner +0x3794, set_text_color 4th argument
   int client_width_;            // owner +0x3798
   int client_height_;           // owner +0x379C
   int rows_visible_;            // owner +0x37A0

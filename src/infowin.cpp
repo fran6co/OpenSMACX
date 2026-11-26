@@ -456,15 +456,15 @@ void InfoWin::setup_text() {
                 rankings(0);
                 value = 1;
                 for (i = 1; i < MaxPlayerNum; i++) {
-                    if (FactionRankingsUnk[i] > value) {
-                        value = FactionRankingsUnk[i];
+                    if (FactionRankingScores[i] > value) {
+                        value = FactionRankingScores[i];
                     }
                 }
                 width = (rect.right - rect.left) / 7;
                 rect.left += (rect.right - rect.left - width * 7) / 2;
                 rect.right = rect.left + width;
                 for (i = 1; i < MaxPlayerNum; i++) {
-                    int height = FactionRankingsUnk[i] * plot_height / value;
+                    int height = FactionRankingScores[i] * plot_height / value;
                     if (height < 1) {
                         height = 1;
                     }
@@ -517,8 +517,8 @@ void InfoWin::setup_text() {
                 rankings(0);
                 maximum = 1;
                 for (i = 1; i < MaxPlayerNum; i++) {
-                    if (FactionRankingsUnk[i] > maximum) {
-                        maximum = FactionRankingsUnk[i];
+                    if (FactionRankingScores[i] > maximum) {
+                        maximum = FactionRankingScores[i];
                     }
                 }
                 step = 1;

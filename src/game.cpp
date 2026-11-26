@@ -139,7 +139,7 @@ typedef char ScenarioSaveObjectivePtsOffset[offsetof(ScenarioSaveState, objectiv
 typedef char ScenarioSaveVictoryBonusOffset[offsetof(ScenarioSaveState, victory_achieve_bonus_points) == 0x0C ? 1 : -1];
 typedef char ScenarioSaveStartingYearOffset[offsetof(ScenarioSaveState, starting_mission_year) == 0x10 ? 1 : -1];
 typedef char ScenarioSaveEndingYearOffset[offsetof(ScenarioSaveState, ending_mission_year) == 0x14 ? 1 : -1];
-typedef char ScenarioSaveTailOffset[offsetof(ScenarioSaveState, wire_opaque_94b4d8) == 0x18 ? 1 : -1];
+typedef char ScenarioSaveTailOffset[offsetof(ScenarioSaveState, reserved_tail) == 0x18 ? 1 : -1];
 // Native control_game reads only this pinned NUL-terminated source string;
 // one byte is the observed lower bound, not its complete original capacity.
 char SaveGameFileName[1];  // 0x0093AA0C
@@ -177,7 +177,7 @@ char SaveGameFileName[1];  // 0x0093AA0C
 
 // Opcode0x24 transfers this persistent window at 0x0094B4D8.
 // No semantic fields or complete original allocation extent are asserted.
-// Historical identity moved to ScenarioSaveState::wire_opaque_94b4d8 at parent offset +0x18; see member provenance.
+// Historical identity moved to ScenarioSaveState::reserved_tail at parent offset +0x18; see member provenance.
 
 
 // Shared load request: NetWin47D501/47D79D and58E79B/58E7AD write it;
@@ -756,7 +756,7 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int enemy_transports_packed;                                 // 0x083C
     int enemy_naval_reactor_total;                                 // 0x0840
     int enemy_air_attackers;                                 // 0x0844
-    int unk_67;                                 // 0x0848
+    int enemy_air_threat;                            // 0x0848
     int enemy_missiles;                                 // 0x084C  -> 0x0850
     int unk_69;                                 // 0x0850  -> 0x0854
     uint8_t proto_id_active[512];               // 0x0854  -> 0x0858
@@ -1079,7 +1079,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 PlayersData[v].enemy_transports_packed = rows[v].enemy_transports_packed;
                 PlayersData[v].enemy_naval_reactor_total = rows[v].enemy_naval_reactor_total;
                 PlayersData[v].enemy_air_attackers = rows[v].enemy_air_attackers;
-                PlayersData[v].unk_67 = rows[v].unk_67;
+                PlayersData[v].enemy_air_threat = rows[v].enemy_air_threat;
                 PlayersData[v].enemy_missiles = rows[v].enemy_missiles;
                 PlayersData[v].unk_69 = rows[v].unk_69;
                 for (k = 0; k < 512; k++) {                 // one loop, three statements
@@ -1140,7 +1140,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
 
     if (game_data_candidate_transfer(file, Players, 0x2CE0) == 0)
         return 1;
-    if (game_data_candidate_transfer(file, FactionRankingsUnk, 0x20) == 0)
+    if (game_data_candidate_transfer(file, FactionRankingScores, 0x20) == 0)
         return 1;
 
     if (GameDataWriteMode == 0 && GameDataLoadRequest == 0
@@ -1511,11 +1511,11 @@ int __cdecl game_data(FILE *file, int write_mode) {
             return 1;
         if (game_data_candidate_transfer(file, CouncilNotifyPluralSlots, 0x20) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, &TamperState93A9AC, 4) == 0)
+        if (game_data_candidate_transfer(file, &TamperGameId, 4) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, &TamperState93A9B0, 4) == 0)
+        if (game_data_candidate_transfer(file, &TamperStartDate, 4) == 0)
             return 1;
-        if (game_data_candidate_transfer(file, &TamperState93A9B4, 4) == 0)
+        if (game_data_candidate_transfer(file, &TamperSaveSerial, 4) == 0)
             return 1;
         if (game_data_candidate_transfer(file, TamperDialogFaction, 0x20) == 0)
             return 1;
@@ -1604,7 +1604,7 @@ int __cdecl save_daemon(char *save_path) {
 // RECOVERY_OBJECT: v1 0x00690D84 _?SaveFileMode@?1??save_daemon@@YAHPAD@Z@4PADA
     static char SaveFileMode[] = "wb";
 
-    if (IsMultiplayerPBEM != 0) ++TamperState93A9B4;
+    if (IsMultiplayerPBEM != 0) ++TamperSaveSerial;
 
     DWORD save_tick = timeGetTime();
     if ((GameDataStateStorage.fields_.game_rules_ & RULES_IRONMAN) != 0 && IsMultiplayerNet == 0) {

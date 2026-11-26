@@ -44,7 +44,7 @@ enum GameStateBitfield { // used by GameState
     STATE_GAME_DONE = 0x1, // inferred (H11): set with EndgameExitReason by the council victory paths
     STATE_UNK_2 = 0x2,
     STATE_UNK_4 = 0x4,
-    STATE_UNK_8 = 0x8,
+    STATE_ENDGAME_PRESENTED = 0x8, // inferred (H13): end_of_game sets it after the credits, score and replay; faction_upkeep and popups resume while it is set after STATE_GAME_DONE
     STATE_IS_SCENARIO = 0x10,
     STATE_SCENARIO_CHEATED_FLAG = 0x20,
     STATE_SCENARIO_EDITOR = 0x40,
@@ -178,9 +178,9 @@ struct OfferResetCell {
 };
 static_assert(sizeof(OfferResetCell) == 0x90, "offer cell stride");
 extern OfferResetCell OfferResetCells[8][8];
-extern int TamperState93A9AC;
-extern int TamperState93A9B0;
-extern int TamperState93A9B4;
+extern int TamperGameId;
+extern int TamperStartDate;
+extern int TamperSaveSerial;
 extern int TamperDialogFaction[8];
 extern int TamperDialogValue[8];
 // Field names inferred (H11) from control.cpp's match/record against the
@@ -220,7 +220,8 @@ struct ScenarioSaveState {
     uint32_t victory_achieve_bonus_points;  // former VictoryAchieveBonusPts global, src/game.cpp, 0x0094B4CC; no separate object marker
     int starting_mission_year;  // former StartingMissionYear global, src/game.cpp, 0x0094B4D0; no separate object marker
     int ending_mission_year;  // former EndingMissionYear global, src/game.cpp, 0x0094B4D4; no separate object marker
-    uint8_t wire_opaque_94b4d8[0x80];  // old ?GameWireOpaque_94B4D8@@3PAEA start 0x0094B4D8, former src/game.cpp, parent member +0x18
+    // Inferred (H13): no image instruction addresses 0x0094B4D8..0x0094B557.
+    uint8_t reserved_tail[0x80];  // old ?GameWireOpaque_94B4D8@@3PAEA start 0x0094B4D8, former src/game.cpp, parent member +0x18
 };
 extern ScenarioSaveState ScenarioSave;
 // `int`: great_beelzebub compares it with `<= 1000` and the image's
@@ -254,7 +255,7 @@ extern int PopupThemeBevelLower;
 #define PopupThemeSurfaceColor (IfaceColorTable[6])  // 0x0068A5B8
 #define PopupThemeBevelUpper   (IfaceColorTable[7])  // 0x0068A5BC
 #define PopupThemeBevelLower   (IfaceColorTable[8])  // 0x0068A5C0
-extern int TurnControlWord93A954;  // 0x0093A954, lock admission gate
+extern int NetLocalTurnDone;  // 0x0093A954, lock admission gate
 extern BOOL IsMultiplayerNet;
 extern BOOL IsMultiplayerPBEM;
 

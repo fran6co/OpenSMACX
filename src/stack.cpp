@@ -361,8 +361,8 @@ BOOL __cdecl want_to_wake(int faction_id, int veh_id, int spotted_veh_id) {
 check_spotted:
     if (veh_id >= 0 && spotted_veh_id >= 0) {
         uint8_t triad_spotted = get_triad(spotted_veh_id);
-        if (triad != triad_spotted && ((Vehs[veh_id].state & (VSTATE_UNK_1000000 | VSTATE_UNK_200))
-            != (VSTATE_UNK_1000000 | VSTATE_UNK_200) || triad_spotted == TRIAD_LAND)) {
+        if (triad != triad_spotted && ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
+            != (VSTATE_PATROL | VSTATE_AUTOMATED) || triad_spotted == TRIAD_LAND)) {
             wants_to_wake = false;
         }
     }
@@ -1325,8 +1325,8 @@ int __cdecl stack_veh(int veh_id, int mode) {
                     && !(bit_at(Vehs[veh_id].x, Vehs[veh_id].y) & BIT_AIRBASE)) {
                     board = FALSE;
                 } else if (is_human(Vehs[i].faction_id)
-                           && !((Vehs[veh_id].state & VSTATE_UNK_200)
-                                && (Vehs[i].state & VSTATE_UNK_200))) {
+                           && !((Vehs[veh_id].state & VSTATE_AUTOMATED)
+                                && (Vehs[i].state & VSTATE_AUTOMATED))) {
                     if (Vehs[i].order == ORDER_SENTRY_BOARD) {
                         board = Vehs[i].waypoint_x[0] < 0;
                     } else if (!open_ocean) {
@@ -1371,7 +1371,7 @@ int __cdecl stack_veh(int veh_id, int mode) {
                 Vehs[i].waypoint_x[0] = (int16_t)veh_id;
                 if (mode) {
                     veh_drop(veh_lift(i), -2, -2);
-                    Vehs[i].state &= ~VSTATE_UNK_10000;
+                    Vehs[i].state &= ~VSTATE_HAS_FACING;
                 } else {
                     Vehs[i].state |= VSTATE_UNK_1;
                 }

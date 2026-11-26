@@ -243,3 +243,16 @@ def test_cli_layout_progress_stays_out_of_json(layout_project, monkeypatch, caps
     assert json.loads(captured.out)["result"] == "pass"
     assert "layout: trial 1/2 started: code/f.cc" in captured.err
     assert "layout: trial 2/2 finished: code/f.cc" in captured.err
+
+
+def test_template_instantiation_class_names_parse_as_codeview_spells_them():
+    rows = parse_members("// RECOVERY_MEMBER: v1 ClassList<Entry> head_ 0x8 0x00401000\n"
+                         "// RECOVERY_MEMBER: v3 ns::Pool<A,B*> allocator_ Heap* 0x18 0x00401000\n"
+                         "// RECOVERY_MEMBER: v2 Owner list_ ClassList<Entry> 0x4 0x00401000",
+                         "code/types.h", "a" * 64, address_space="pe:va")
+    assert [(row.class_name, row.member) for row in rows] == [
+        ("ClassList<Entry>", "head_"), ("ns::Pool<A,B*>", "allocator_"), ("Owner", "list_")]
+    assert rows[1].class_pointer_type == "Heap" and rows[2].class_type == "ClassList<Entry>"
+    with pytest.raises(ValueError, match="invalid original member expectation"):
+        parse_members("// RECOVERY_MEMBER: v1 ClassList<Entry, Other> head_ 0x8 0x00401000",
+                      "code/types.h", "a" * 64, address_space="pe:va")

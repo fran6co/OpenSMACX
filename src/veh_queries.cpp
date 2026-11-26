@@ -657,7 +657,7 @@ void __cdecl kill(int veh_id) {
     veh_kill(veh_id);
 killed:
     TutWinBaseWindow.check_base(home_base_id);
-    if (!VehBattleUnkTgl && on_map(x, y)) {
+    if (!PlanetBustingActive && on_map(x, y)) {
         if (faction_id == ConsoleGlobal.faction_id_
             && (!stack_check(veh_at(x, y), 1, faction_id, -1, -1) || worm)) {
             draw_radius(x, y, 2, 2);
@@ -1377,12 +1377,12 @@ int __cdecl veh_wake(int veh_id) {
             Vehs[veh_id].terraforming_turns = (uint8_t)terra_turns;
         }
     }
-    if (Vehs[veh_id].state & VSTATE_UNK_200 && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
+    if (Vehs[veh_id].state & VSTATE_AUTOMATED && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
         && !(Vehs[veh_id].state & VSTATE_FOUGHT_THIS_TURN)) {
         Vehs[veh_id].moves_expended = 0;
     }
     Vehs[veh_id].order = ORDER_NONE;
-    Vehs[veh_id].state &= ~(VSTATE_UNK_200 | VSTATE_EXPLORE | VSTATE_UNK_1000000
+    Vehs[veh_id].state &= ~(VSTATE_AUTOMATED | VSTATE_EXPLORE | VSTATE_PATROL
         | VSTATE_UNK_2000000 | VSTATE_UNK_8000000); // TODO: Identify VSTATE flags
     return veh_id;
 }

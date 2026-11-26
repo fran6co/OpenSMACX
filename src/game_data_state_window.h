@@ -23,13 +23,18 @@ struct GameDataStateWindowFields {
     uint32_t game_more_preferences_;             // +0x004
     uint32_t game_warnings_;                     // +0x008
     uint32_t game_rules_;                        // +0x00C
-    uint8_t game_wire_opaque_9a64a0_[4];          // +0x010
+    // Inferred (H13): no image instruction addresses +0x010 or +0x018 except
+    // as a loop end bound (help_tech_info's cmp esi, 0x009A64A0); only the
+    // whole-block save/load carries them.
+    uint8_t reserved_010_[4];                    // +0x010
     uint32_t game_interlude_flags_;              // +0x014
-    uint8_t game_wire_opaque_9a64a8_[4];          // +0x018
+    uint8_t reserved_018_[4];                    // +0x018
     int tutorial_flags_;                         // +0x01C
     int tutorial_flags_2_;                       // +0x020
     uint32_t terraform_announced_mask_[2];       // +0x024
-    int tutwin_flags_9a64bc_;                    // +0x02C
+    // Inferred (H13): TutWin ORs its finished-hint bits in (tutor.cpp) and
+    // the Console gates its tutorial hints on them; setup clears it.
+    int tutorial_completed_mask_;                // +0x02C
     uint32_t game_state_;                        // +0x030
     int diff_level_current_;                     // +0x034
     int vehicle_current_count_;                  // +0x038
@@ -52,7 +57,8 @@ struct GameDataStateWindowFields {
     int council_last_resolution_turn_[11];         // +0x1B4
     uint8_t game_tech_achieved_[89];               // +0x1E0
     char legacy_game_save_name_[256];            // +0x239
-    uint8_t game_wire_opaque_9a67c9_[3];         // +0x339
+    // Inferred (H13): the 3 bytes between the 0x100-byte name and the next int.
+    uint8_t alignment_pad_339_[3];               // +0x339
     int climate_rise_step_;                     // +0x33C
     int climate_rise_limit_;                    // +0x340
     int climate_rise_accum_;                    // +0x344
@@ -88,11 +94,11 @@ extern GameDataStateWindow GameDataStateStorage;
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // GameRules at 0x009A649C -> game_rules_; former source src/game.cpp:1326; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// GameWireOpaque_9A64A0 at 0x009A64A0 -> game_wire_opaque_9a64a0_; former source src/game.cpp:2330; no explicit initializer; static zero initialization.
+// GameWireOpaque_9A64A0 at 0x009A64A0 -> reserved_010_; former source src/game.cpp:2330; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A64A0 0x009A64A4 ?GameWireOpaque_9A64A0@@3PAEA 0x00532E00
 // GameInterludeFlags at 0x009A64A4 -> game_interlude_flags_; former source src/game.cpp:2324; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v1 0x009A64A4 ?GameInterludeFlags@@3IA
-// GameWireOpaque_9A64A8 at 0x009A64A8 -> game_wire_opaque_9a64a8_; former source src/game.cpp:2332; no explicit initializer; static zero initialization.
+// GameWireOpaque_9A64A8 at 0x009A64A8 -> reserved_018_; former source src/game.cpp:2332; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A64A8 0x009A64AC ?GameWireOpaque_9A64A8@@3PAEA 0x00532E00
 // TutorialFlags at 0x009A64AC -> tutorial_flags_; former source src/tutor.cpp:88; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
@@ -100,7 +106,7 @@ extern GameDataStateWindow GameDataStateStorage;
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // TerraformAnnouncedMask at 0x009A64B4 -> terraform_announced_mask_; former source src/veh.cpp:10714; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// TutWinFlags9A64BC at 0x009A64BC -> tutwin_flags_9a64bc_; former source src/tutor.cpp:76; no explicit initializer; static zero initialization.
+// TutWinFlags9A64BC at 0x009A64BC -> tutorial_completed_mask_; former source src/tutor.cpp:76; no explicit initializer; static zero initialization.
 // Original identity (src/tutor.cpp): // RECOVERY_OBJECT: v1 0x009A64BC ?TutWinFlags9A64BC@@3HA
 // GameState at 0x009A64C0 -> game_state_; former source src/game.cpp:1327; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
@@ -142,7 +148,7 @@ extern GameDataStateWindow GameDataStateStorage;
 // Original identity (src/tech.cpp): // RECOVERY_OBJECT: v2 0x009A6670 0x009A66C9 ?GameTechAchieved@@3PAEA 0x004DFAD0
 // LegacyGameSaveName at 0x009A66C9 -> legacy_game_save_name_; former source src/game.cpp:2336; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A66C9 0x009A67C9 ?LegacyGameSaveName@@3PADA 0x005A6AC0
-// GameWireOpaque_9A67C9 at 0x009A67C9 -> game_wire_opaque_9a67c9_; former source src/game.cpp:2338; no explicit initializer; static zero initialization.
+// GameWireOpaque_9A67C9 at 0x009A67C9 -> alignment_pad_339_; former source src/game.cpp:2338; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A67C9 0x009A67CC ?GameWireOpaque_9A67C9@@3PAEA 0x00532E00
 // ClimateRiseStep at 0x009A67CC -> climate_rise_step_; former source src/game.cpp:3340; no explicit initializer; static zero initialization.
 // Original identity (src/game.cpp): // RECOVERY_OBJECT: v2 0x009A67CC 0x009A67D0 ?ClimateRiseStep@@3HA 0x00524210
@@ -201,20 +207,20 @@ typedef char GameDataStateOffset_game_warnings_[
     offsetof(GameDataStateWindowFields, game_warnings_) == 0x008 ? 1 : -1];
 typedef char GameDataStateOffset_game_rules_[
     offsetof(GameDataStateWindowFields, game_rules_) == 0x00C ? 1 : -1];
-typedef char GameDataStateOffset_game_wire_opaque_9a64a0_[
-    offsetof(GameDataStateWindowFields, game_wire_opaque_9a64a0_) == 0x010 ? 1 : -1];
+typedef char GameDataStateOffset_reserved_010_[
+    offsetof(GameDataStateWindowFields, reserved_010_) == 0x010 ? 1 : -1];
 typedef char GameDataStateOffset_game_interlude_flags_[
     offsetof(GameDataStateWindowFields, game_interlude_flags_) == 0x014 ? 1 : -1];
-typedef char GameDataStateOffset_game_wire_opaque_9a64a8_[
-    offsetof(GameDataStateWindowFields, game_wire_opaque_9a64a8_) == 0x018 ? 1 : -1];
+typedef char GameDataStateOffset_reserved_018_[
+    offsetof(GameDataStateWindowFields, reserved_018_) == 0x018 ? 1 : -1];
 typedef char GameDataStateOffset_tutorial_flags_[
     offsetof(GameDataStateWindowFields, tutorial_flags_) == 0x01C ? 1 : -1];
 typedef char GameDataStateOffset_tutorial_flags_2_[
     offsetof(GameDataStateWindowFields, tutorial_flags_2_) == 0x020 ? 1 : -1];
 typedef char GameDataStateOffset_terraform_announced_mask_[
     offsetof(GameDataStateWindowFields, terraform_announced_mask_) == 0x024 ? 1 : -1];
-typedef char GameDataStateOffset_tutwin_flags_9a64bc_[
-    offsetof(GameDataStateWindowFields, tutwin_flags_9a64bc_) == 0x02C ? 1 : -1];
+typedef char GameDataStateOffset_tutorial_completed_mask_[
+    offsetof(GameDataStateWindowFields, tutorial_completed_mask_) == 0x02C ? 1 : -1];
 typedef char GameDataStateOffset_game_state_[
     offsetof(GameDataStateWindowFields, game_state_) == 0x030 ? 1 : -1];
 typedef char GameDataStateOffset_diff_level_current_[
@@ -255,8 +261,8 @@ typedef char GameDataStateOffset_game_tech_achieved_[
     offsetof(GameDataStateWindowFields, game_tech_achieved_) == 0x1E0 ? 1 : -1];
 typedef char GameDataStateOffset_legacy_game_save_name_[
     offsetof(GameDataStateWindowFields, legacy_game_save_name_) == 0x239 ? 1 : -1];
-typedef char GameDataStateOffset_game_wire_opaque_9a67c9_[
-    offsetof(GameDataStateWindowFields, game_wire_opaque_9a67c9_) == 0x339 ? 1 : -1];
+typedef char GameDataStateOffset_alignment_pad_339_[
+    offsetof(GameDataStateWindowFields, alignment_pad_339_) == 0x339 ? 1 : -1];
 typedef char GameDataStateOffset_climate_rise_step_[
     offsetof(GameDataStateWindowFields, climate_rise_step_) == 0x33C ? 1 : -1];
 typedef char GameDataStateOffset_climate_rise_limit_[

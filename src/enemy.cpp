@@ -3041,7 +3041,7 @@ int __cdecl alien_move(int veh_id) {
 move_direction:
     if (dir_selected < 0) {
         Vehs[veh_id].order = ORDER_NONE;
-        Vehs[veh_id].state &= ~VSTATE_UNK_10000;
+        Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
         veh_skip(veh_id);
         return 0;
     }
@@ -3581,8 +3581,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     continue;
                 }
             }
-            if (PlayersData[faction_id].unk_67
-                && PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < PlayersData[faction_id].unk_67 * 2
+            if (PlayersData[faction_id].enemy_air_threat
+                && PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < PlayersData[faction_id].enemy_air_threat * 2
                 && whose_territory(faction_id, Vehs[target_x].x, Vehs[target_x].y, 0, 0) != faction_id) {
                 int near_id = base_find(Vehs[target_x].x, Vehs[target_x].y);
                 if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
@@ -7766,7 +7766,7 @@ L_575b27:
                     dist /= 2;
                     if (PlayersData[faction_id].flags & PFLAG_STRAT_ATK_OBJECTIVES) dist /= 2;
                 }
-                if (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_UNK_40)) {
+                if (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_HOSTILE_INTENT)) {
                     dist /= 2;
                 }
                 if (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA)) {
@@ -8049,7 +8049,7 @@ L_57717f:
             || (Vehs[veh_id].moves_expended
                 && speed(veh_id, false) > Rules.move_rate_roads
                 && !plan && !triad))
-        && !(Vehs[veh_id].state & VSTATE_UNK_8)
+        && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)
         && cursor_dist(x, y, Vehs[veh_id].waypoint_x[0], Vehs[veh_id].waypoint_y[0]) > 1) {
         best_dir = Paths.move(veh_id, faction_id);
         if (best_dir >= 0) {
@@ -8119,7 +8119,7 @@ L_57717f:
     if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
         && (other_id < 0 || !i)
         && base_id < 0
-        && !(Vehs[veh_id].state & VSTATE_UNK_8)) {
+        && !(Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD)) {
         owner = zoc_sea(tx, ty, faction_id);
         if (owner > 0) {
             if (owner == 1) goto L_578ae1;

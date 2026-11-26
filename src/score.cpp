@@ -66,11 +66,13 @@
 
 // Score/ranking state: allocated in this TU's .bss, beside ReplayWin's.
 // rankings' max scans (5AC8F1..5AC904) walk 0x00945DDC up to the 0x00945DF8 end.
-// RECOVERY_OBJECT: v4 0x00945DD8 0x00945DF8 ?FactionRankingsUnk@@3PAIA 0x005AC690 target ?FactionRankingsUnk@@3PAHA
+// RECOVERY_OBJECT: v4 0x00945DD8 0x00945DF8 ?FactionRankingsUnk@@3PAIA 0x005AC690 target ?FactionRankingScores@@3PAHA
 // The producer computes signed ranking scores and stores -1 while selecting
 // winners; numeric consumers and pinned great_satan SETGE use signed ints.
 // Game/network serialization copies this 0x20-byte array unchanged.
-int FactionRankingsUnk[MaxPlayerNum];
+// Provisional name (H13): rankings computes each faction's ranking score
+// here and InfoWin plots it as the score graph.
+int FactionRankingScores[MaxPlayerNum];
 
 // ORIGINAL: 0x005ABFF0 ?get_rating@@YAHHH@Z 0x005ABFF0-0x005AC051 FILE BYTE_EXACT
 // LEVER: the archive's `g_faction_table[a1 * 2099]` is PlayersData's
@@ -558,20 +560,20 @@ void __cdecl rankings(int apply_ranks) {
             continue;
         }
         if (!is_alive(faction_id)) {
-            FactionRankingsUnk[faction_id] = 0;
+            FactionRankingScores[faction_id] = 0;
         } else if ((ScenarioSave.objective_req_victory < 9000 || ScenarioSave.objectives_sudden_death_victory < 9000)
             && !ScenarioSave.objective_achieve_points) {
-            FactionRankingsUnk[faction_id] = num_objectives(faction_id, false) * 10;
+            FactionRankingScores[faction_id] = num_objectives(faction_id, false) * 10;
         } else {
-            FactionRankingsUnk[faction_id] = (PlayersData[faction_id].theory_of_everything
+            FactionRankingScores[faction_id] = (PlayersData[faction_id].theory_of_everything
                 + PlayersData[faction_id].pop_total) * 4;
             for (int tech_id = 0; tech_id < MaxTechnologyNum; tech_id++) {
                 // has_tech_call: the image CALLS 0x005B9F20 twice from here.
                 if (has_tech(tech_id, faction_id)) {
                     if (tech_id >= MaxTechnologyNum) {
-                        FactionRankingsUnk[faction_id] = FactionRankingsUnk[faction_id] + 4;
+                        FactionRankingScores[faction_id] = FactionRankingScores[faction_id] + 4;
                     } else {
-                        FactionRankingsUnk[faction_id] = FactionRankingsUnk[faction_id]
+                        FactionRankingScores[faction_id] = FactionRankingScores[faction_id]
                             + (Technology[tech_id].growth_value
                             + Technology[tech_id].tech_value + Technology[tech_id].wealth_value
                             + Technology[tech_id].power_value);
@@ -580,10 +582,10 @@ void __cdecl rankings(int apply_ranks) {
             }
             for (int i = 0; i < MaxSecretProjectNum; i++) {
                 if (rankings_has_project(i, faction_id)) {
-                    FactionRankingsUnk[faction_id] += 10;
+                    FactionRankingScores[faction_id] += 10;
                 }
             }
-            FactionRankingsUnk[faction_id] += num_objectives(faction_id, false) * ScenarioSave.objective_achieve_points;
+            FactionRankingScores[faction_id] += num_objectives(faction_id, false) * ScenarioSave.objective_achieve_points;
             for (proto_id = 0; proto_id < MaxVehProtoNum; proto_id++) {
                 if (proto_id < MaxVehProtoFactionNum
                     && !has_tech(VehPrototypes[proto_id].preq_tech, faction_id)) {
@@ -596,20 +598,20 @@ void __cdecl rankings(int apply_ranks) {
                 if (value) {
                     int offense = Weapon[VehPrototypes[proto_id].weapon_id].offense_rating;
                     if (!offense) {
-                        FactionRankingsUnk[faction_id] += value / 4;
+                        FactionRankingScores[faction_id] += value / 4;
                     } else if (offense < 0) {
-                        FactionRankingsUnk[faction_id] += value / 2;
+                        FactionRankingScores[faction_id] += value / 2;
                     } else if (offense >= 99) {
-                        FactionRankingsUnk[faction_id] += value;
+                        FactionRankingScores[faction_id] += value;
                     } else {
-                        FactionRankingsUnk[faction_id] += (offense / best_offense) * value;
+                        FactionRankingScores[faction_id] += (offense / best_offense) * value;
                     }
                 }
             }
         }
         if (GameDataStateStorage.fields_.turn_current_num_ < MaxRankingHistoryTurns) {
             FactionRankingHistory[faction_id + GameDataStateStorage.fields_.turn_current_num_ * MaxPlayerNum]
-                = (uint16_t)FactionRankingsUnk[faction_id];
+                = (uint16_t)FactionRankingScores[faction_id];
         }
     }
     if (!apply_ranks) {
@@ -620,12 +622,12 @@ void __cdecl rankings(int apply_ranks) {
         int best_score = -1;
         int best_faction = 0;
         for (int faction_id = 1; faction_id < MaxPlayerNum; faction_id++) {
-            if (FactionRankingsUnk[faction_id] > best_score) {
+            if (FactionRankingScores[faction_id] > best_score) {
                 best_faction = faction_id;
-                best_score = FactionRankingsUnk[faction_id];
+                best_score = FactionRankingScores[faction_id];
             }
         }
-        FactionRankingsUnk[best_faction] = -1;
+        FactionRankingScores[best_faction] = -1;
         PlayersData[best_faction].ranking = (uint32_t)rank;
     }
     for (int clear = 0; clear < 8; clear++) {

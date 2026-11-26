@@ -14,9 +14,13 @@ from .source_config import SourceConfiguration
 
 
 PREFIX = "// RECOVERY_MEMBER:"
-PATTERN = re.compile(r"// RECOVERY_MEMBER: v(?P<version>[1234]) (?P<class_name>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*) (?P<target>[A-Za-z_]\w*) (?:(?P<class_type>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)(?:(?P<pointer>\*)|\[(?P<count>[1-9][0-9]*)\])? )?(?P<offset>0x[0-9a-fA-F]+) (?:(?P<array_size>0x[0-9a-fA-F]+) )?(?P<evidence>0x[0-9a-fA-F]+)")
+# A class is a qualified name whose components may be template-ids written
+# without spaces, as CodeView names an instantiation: ClassList<JackalVoiceRx>.
+_ID = r"[A-Za-z_]\w*(?:<[\w:*,<>]+>)?"
+CLASS = _ID + r"(?:::" + _ID + r")*"
+PATTERN = re.compile(r"// RECOVERY_MEMBER: v(?P<version>[1234]) (?P<class_name>" + CLASS + r") (?P<target>[A-Za-z_]\w*) (?:(?P<class_type>" + CLASS + r")(?:(?P<pointer>\*)|\[(?P<count>[1-9][0-9]*)\])? )?(?P<offset>0x[0-9a-fA-F]+) (?:(?P<array_size>0x[0-9a-fA-F]+) )?(?P<evidence>0x[0-9a-fA-F]+)")
 BASE_PREFIX = "// RECOVERY_BASE:"
-BASE_PATTERN = re.compile(r"// RECOVERY_BASE: v1 (?P<class_name>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*) (?P<target>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*) (?P<offset>0x[0-9a-fA-F]+) (?P<evidence>0x[0-9a-fA-F]+)")
+BASE_PATTERN = re.compile(r"// RECOVERY_BASE: v1 (?P<class_name>" + CLASS + r") (?P<target>" + CLASS + r") (?P<offset>0x[0-9a-fA-F]+) (?P<evidence>0x[0-9a-fA-F]+)")
 
 
 @dataclass(frozen=True)

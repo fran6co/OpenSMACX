@@ -213,12 +213,14 @@ int NetPeerTurnChecksums[NetTurnChecksumPeerSlots][NetTurnChecksumWords];
  * Console::on_key_click, faction_upkeep, NetDaemon::lock_base, wait_loop,
  * check_spock, base_yield and base_doctors; sits immediately below
  * ConsoleControlTurnActive (0x0093A938) and near IsMultiplayerPBEM (0x0093A95C).
- * TODO: identify global - its writer was not located, so it is not named.
+ * Provisional name (H13): the only writers are faction_upkeep's
+ * `mov [0x0093A934], 1` at 0x0052729C (entry) and its store at 0x00527502
+ * (exit), so it is set while a faction's upkeep runs.
  */
 // Pinned NetDaemon::lock_base reads this source-owned int at 0x0093A934;
 // start-only binding, not an allocation extent or recovered writer.
-// RECOVERY_OBJECT: v1 0x0093A934 ?UnkGlobal0093A934@@3HA
-int UnkGlobal0093A934;  // 0x0093A934
+// RECOVERY_OBJECT: v4 0x0093A934 ?UnkGlobal0093A934@@3HA target ?FactionUpkeepActive@@3HA
+int FactionUpkeepActive;  // 0x0093A934
 // Shared by the turn loop and network lock guards. The original writers
 // are control_turn, net_end_of_turn and net_control_turn (see console.h).
 // RECOVERY_OBJECT: v2 0x0093A938 0x0093A93C ?ConsoleControlTurnActive@@3HA 0x00530D50
@@ -292,14 +294,17 @@ extern char *InterludeTextFile;  // interlude.cpp
 
 
 // Original51E390 clears these independent words and two faction arrays.
-// Consumer5275B0 displays the faction and repeated-event value. The three
-// scalar meanings remain unknown; they are not fabricated gameplay names.
-// RECOVERY_OBJECT: v2 0x0093A9AC 0x0093A9B0 ?TamperState93A9AC@@3HA 0x0051E390
-int TamperState93A9AC;
-// RECOVERY_OBJECT: v2 0x0093A9B0 0x0093A9B4 ?TamperState93A9B0@@3HA 0x0051E390
-int TamperState93A9B0;
-// RECOVERY_OBJECT: v2 0x0093A9B4 0x0093A9B8 ?TamperState93A9B4@@3HA 0x0051E390
-int TamperState93A9B4;
+// Consumer5275B0 displays the faction and repeated-event value.
+// Provisional names (H13): check_tamper stores the three words into a
+// TamperRecord's game_id_/start_date_/save_serial_ and matches them against
+// it; init seeds the first from timeGetTime() + MapRandSeed and each PBEM
+// save increments the third.
+// RECOVERY_OBJECT: v4 0x0093A9AC 0x0093A9B0 ?TamperState93A9AC@@3HA 0x0051E390 target ?TamperGameId@@3HA
+int TamperGameId;
+// RECOVERY_OBJECT: v4 0x0093A9B0 0x0093A9B4 ?TamperState93A9B0@@3HA 0x0051E390 target ?TamperStartDate@@3HA
+int TamperStartDate;
+// RECOVERY_OBJECT: v4 0x0093A9B4 0x0093A9B8 ?TamperState93A9B4@@3HA 0x0051E390 target ?TamperSaveSerial@@3HA
+int TamperSaveSerial;
 // RECOVERY_OBJECT: v2 0x0093A9B8 0x0093A9D8 ?TamperDialogFaction@@3PAHA 0x0051E390
 int TamperDialogFaction[MaxPlayerNum];
 // RECOVERY_OBJECT: v2 0x0093A9D8 0x0093A9F8 ?TamperDialogValue@@3PAHA 0x0051E390
@@ -402,18 +407,18 @@ void __cdecl set_tamper() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:e82971b277b557e89a52143c7c51170d6d3b0bd4:src/recovered/units/0051e110.cpp", "recovery/tasks/game-save-load-owner-coverage.json"], "reason": "Recover the full PBEM tamper check using shared typed registry records and cursor, faction state, direct registry APIs and the original unguarded corrupt-cursor/error behavior."}
 // symbol    ?check_tamper@@YAXXZ
 void __cdecl check_tamper() {
-    if (IsMultiplayerPBEM == 0 || TamperState93A9AC == 0) {
+    if (IsMultiplayerPBEM == 0 || TamperGameId == 0) {
         return;
     }
 
     read_tamper();
 
     for (int index = 0; index < 50; ++index) {
-        if (TamperState93A9AC == TamperRegistryRecords[index].game_id_ &&
-            TamperState93A9B0 == TamperRegistryRecords[index].start_date_ &&
+        if (TamperGameId == TamperRegistryRecords[index].game_id_ &&
+            TamperStartDate == TamperRegistryRecords[index].start_date_ &&
             GameDataStateStorage.fields_.turn_current_num_ == TamperRegistryRecords[index].turn_ &&
             ConsoleGlobal.faction_id_ == TamperRegistryRecords[index].faction_ &&
-            TamperState93A9B4 == TamperRegistryRecords[index].save_serial_) {
+            TamperSaveSerial == TamperRegistryRecords[index].save_serial_) {
             const int current_faction = ConsoleGlobal.faction_id_;
             const int count = ++TamperRegistryRecords[index].count_;
             for (int faction = 1; faction < MaxPlayerNum; ++faction) {
@@ -432,12 +437,12 @@ void __cdecl check_tamper() {
     // Native code uses the registry cursor directly as an index before
     // reducing it modulo 50. Keep that corrupt/out-of-range behavior intact.
     const int cursor = TamperRegistryCursor;
-    TamperRegistryRecords[cursor].game_id_ = TamperState93A9AC;
-    TamperRegistryRecords[cursor].start_date_ = TamperState93A9B0;
+    TamperRegistryRecords[cursor].game_id_ = TamperGameId;
+    TamperRegistryRecords[cursor].start_date_ = TamperStartDate;
     TamperRegistryRecords[cursor].turn_ = GameDataStateStorage.fields_.turn_current_num_;
     TamperRegistryRecords[cursor].faction_ = ConsoleGlobal.faction_id_;
     TamperRegistryRecords[cursor].count_ = 0;
-    TamperRegistryRecords[cursor].save_serial_ = TamperState93A9B4;
+    TamperRegistryRecords[cursor].save_serial_ = TamperSaveSerial;
     TamperRegistryCursor = (cursor + 1) % 50;
 
     set_tamper();
@@ -447,9 +452,9 @@ void __cdecl check_tamper() {
 // ORIGINAL: 0x0051E390 ?clear_tamper@@YAXXZ 0x0051E390-0x0051E3BC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned51E390 resets value93A9D8 then faction93A9B8 arrays and scalar93A9AC/B0/B4. Consumer5275B0 uses typed faction/value pairs for tamper dialogs; source-extracted fixture checks full arrays and scalars."], "reason": "Recover complete tamper reset with two independent faction arrays and three independent state words. Keep scalar semantics neutral until their actual consumers are recovered."}
 void __cdecl clear_tamper() {
-    TamperState93A9AC = 0;
-    TamperState93A9B0 = 0;
-    TamperState93A9B4 = 0;
+    TamperGameId = 0;
+    TamperStartDate = 0;
+    TamperSaveSerial = 0;
     for (int i = 0; i < MaxPlayerNum; i++) {
         TamperDialogFaction[i] = 0;
         TamperDialogValue[i] = 0;
@@ -717,13 +722,13 @@ void __cdecl help_spock() {
 // are the flags synch sets and help_spock clears. Homed 2026-09-04 so the
 // wait loops in this file could call it with the image's `E8` instead of a
 // forwarder beside a compiled claim.
-// 0x0093A934 is base.cpp's UnkGlobal0093A934 (the energy-event flag), and
+// 0x0093A934 is base.cpp's FactionUpkeepActive (the energy-event flag), and
 // 0x0093E230 is &NetDaemonNet.locks_ - the Lock the image dereferences as an
 // absolute, and NetDaemonNet.locks_.any_locks() folds to the same load.
 void __cdecl help_spock();  // defined below
 void __cdecl check_spock() {
     if (NetDaemonNet.primary_state_.leading_words_[0] != 0 &&
-        SpockNotifyPending != 0 && UnkGlobal0093A934 == 0 &&
+        SpockNotifyPending != 0 && FactionUpkeepActive == 0 &&
         ConsoleControlTurnActive == 0) {
         SpockHelpActive = 1;
         if (NetDaemonNet.locks_.any_locks() == 0) {
@@ -738,7 +743,7 @@ void __cdecl wait_loop() {
     if (IsMultiplayerNet != 0) {
         NetDaemonNet.net_tasks();
         int faction = ConsoleGlobal.faction_id_;
-        if (UnkGlobal0093A934 == 0 && ConsoleControlTurnActive == 0 &&
+        if (FactionUpkeepActive == 0 && ConsoleControlTurnActive == 0 &&
             (NetDaemonNet.factions_waiting_mask() & (1u << faction)) == 0) {
             for (int other = 1; other < MaxPlayerNum; ++other) {
                 faction = ConsoleGlobal.faction_id_;
@@ -2947,7 +2952,7 @@ enum EndgameReasonValue {
     EndgameReason17, EndgameReason18
 };
 static const uint32_t EndgameRecorded = STATE_GAME_DONE;
-static const uint32_t EndgamePresented = STATE_UNK_8;
+static const uint32_t EndgamePresented = STATE_ENDGAME_PRESENTED;
 static const uint32_t EndgameNetResults = STATE_IS_SCENARIO;
 static const uint32_t EndgameScoreMode = STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
 static const uint32_t PlayerEndgameFlagA = 0x00020000u;
@@ -3599,11 +3604,11 @@ void __cdecl repair_phase(int faction_id) {
                 }
             }
         }
-        if (Vehs[veh_id].state & VSTATE_UNK_8) {
+        if (Vehs[veh_id].state & VSTATE_ATTACKED_IN_FIELD) {
             if (base_who(x, y) >= 0
                 || (get_triad(veh_id) == TRIAD_LAND && (map_loc(x, y)->bit & BIT_BUNKER))
                 || (get_triad(veh_id) == TRIAD_AIR && (map_loc(x, y)->bit & BIT_AIRBASE))) {
-                Vehs[veh_id].state &= ~VSTATE_UNK_8;
+                Vehs[veh_id].state &= ~VSTATE_ATTACKED_IN_FIELD;
             }
         }
         if (Vehs[veh_id].proto_id == BSC_FUNGAL_TOWER) {
@@ -4019,7 +4024,7 @@ void __cdecl production_phase(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence":["original:0x00527290-0x005275AC:the full pinned function span is faction upkeep","original:0x0052756D-0x00527581:the final call_council gate tests the HUMAN mask and calls for nonhuman factions","original:0x00527506-0x0052750B:the two Path destination words are reset independently at function exit","source:src/faction.h:Players and PlayersData own faction state and turn bookkeeping","source:src/path.h:Path owns x_dst_ and y_dst_ and the candidate uses its reset operation","source:src/council.h:can_call_council and call_council are the canonical council interfaces"],"reason":"Recover faction upkeep in its faction owner with the native nonhuman council gate, fresh callback state, and Path-owned destination reset."}
 // TRIED: literal asm-mirrored translation compiles and matches through instr #41 (of ~230); diverges at #42 (shl vs and, likely the corner_market/has_tech gated block's field-offset codegen) - not chased further, landed at MISMATCH.
 void __cdecl faction_upkeep(int faction_id) {
-    UnkGlobal0093A934 = 1;
+    FactionUpkeepActive = 1;
     social_upkeep(faction_id);
     do_all_non_input();
     repair_phase(faction_id);
@@ -4027,7 +4032,7 @@ void __cdecl faction_upkeep(int faction_id) {
     production_phase(faction_id);
     do_all_non_input();
 
-    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) {
         allocate_energy(faction_id);
         do_all_non_input();
         enemy_diplomacy(faction_id);
@@ -4076,10 +4081,10 @@ void __cdecl faction_upkeep(int faction_id) {
         eliminate_player(faction_id, 0);
     }
 
-    UnkGlobal0093A934 = 0;
+    FactionUpkeepActive = 0;
     Paths.clear_destination();
 
-    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_ENDGAME_PRESENTED)) {
         if (faction_id == ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & (STATE_DISPLAYED_COUNCIL_AVAIL_MSG | STATE_COUNCIL_HAS_CONVENED))
             && can_call_council(faction_id, 0)
@@ -4472,10 +4477,13 @@ void __cdecl control_turn() {
 }
 
 // Original four-byte accesses529Cxx/52A3xx/52A7xx identify this separate
-// turn-control latch. Its complete surrounding allocation/meaning is unknown.
+// turn-control latch. Its complete surrounding allocation is unknown.
+// Provisional name (H13): with net_turn_flags 0x10 control_turn sets it
+// before the loop and after human_turn, and clears it just before
+// human_turn; MultiWin shows the waiting status while it is set.
 // Initial PE virtual-tail storage is zero, not a runtime-state assertion.
-// RECOVERY_OBJECT: v2 0x0093A954 0x0093A958 ?TurnControlWord93A954@@3HA 0x0052A2E0
-int TurnControlWord93A954 = 0;
+// RECOVERY_OBJECT: v4 0x0093A954 0x0093A958 ?TurnControlWord93A954@@3HA 0x0052A2E0 target ?NetLocalTurnDone@@3HA
+int NetLocalTurnDone = 0;
 extern uint32_t UpgradePromptAnswered; // base.cpp, original90EA3C
 extern int SpockHelpActive; // daemon.cpp, original93F674
 extern int SpockNotifyPending; // daemon.cpp, original93F670
@@ -5228,7 +5236,7 @@ void __cdecl net_control_turn() {
     }
     do_checksums(1);
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-        TurnControlWord93A954 = 1;
+        NetLocalTurnDone = 1;
     }
 
     for (;;) {
@@ -5317,12 +5325,12 @@ void __cdecl net_control_turn() {
                     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
                         NetDaemonWaitTicks = static_cast<int>(GameDataStateStorage.fields_.turn_control_duration_milliseconds_);
                         GameDataStateStorage.fields_.game_state_ &= 0xFFFFF7FFu;
-                        TurnControlWord93A954 = 0;
+                        NetLocalTurnDone = 0;
                         NetDaemonNet.factions_waiting_mask() &= ~(1u << ConsoleGlobal.faction_id_);
                     }
                     ConsoleGlobal.human_turn();
                     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10u) != 0) {
-                        TurnControlWord93A954 = 1;
+                        NetLocalTurnDone = 1;
                         while (ExitTurnLoop == 0 && NetDaemonNet.locks_.any_locks() != 0) {
                             NetDaemonNet.net_tasks();
                         }

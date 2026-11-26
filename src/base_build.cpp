@@ -1150,13 +1150,13 @@ L_4f9e89:
             }
         }
         if (l_20 == 2 && l_c != 2) {
-            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].unk_67
-                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].unk_67)
+            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].enemy_air_threat
+                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].enemy_air_threat)
                 > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }
-            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].unk_67
-                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].unk_67) * 2
+            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].enemy_air_threat
+                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].enemy_air_threat) * 2
                 > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }

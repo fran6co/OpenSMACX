@@ -26,8 +26,9 @@ class EditBox;
 // GraphicWin at8C and Dialog atAA4. The ten controls, owned text buffers
 // and limits occupy4..7B. The own prefix ends88; the compiler emits the
 // GraphicWin vtordisp at88. Dialogs adds its own kind after that prefix.
-// RECOVERY_BASE: v1 EditGroup GraphicWin 0x8C 0x00611940
-// RECOVERY_BASE: v1 EditGroup Dialog 0xAA4 0x00611940
+// Both bases are virtual (vbtable entries 1 and 2), so RECOVERY_BASE, which
+// checks nonvirtual base offsets only, cannot express them; the vbtable
+// displacements 0x8C/0xAA4 above remain the evidence.
 class EditGroup : public virtual GraphicWin, public virtual Dialog {
  public:
   // 0x006126C0, a pending_bodies forwarder.

@@ -54,30 +54,30 @@ NetSessionPickerWin::NetSessionPickerWin() {
   // SessionList owns its own list/vbase stages; do not reproduce the seed's
   // manual table stores or placement construction here.
   net_ = 0;
-  tail_.field_3710_ = 2;
+  tail_.owner_3710_ = 2;
   tail_.row_count_ = 2;
   tail_.action_result_ = 0;
-  tail_.field_3708_ = 0;
-  tail_.field_370c_ = 0;
-  tail_.field_3714_ = 0;
-  tail_.field_3718_ = 7;
+  tail_.owner_3708_ = 0;
+  tail_.owner_370c_ = 0;
+  tail_.text_color_ = 0;
+  tail_.text_color2_ = 7;
   tail_.frame_color_ = 0xff;
   tail_.box_color_a_ = 0;
   tail_.box_color_b_ = 0;
-  tail_.field_373c_ = 0;
-  tail_.field_3740_ = -1;
-  tail_.field_3744_ = 1;
-  tail_.field_3748_ = 1;
+  tail_.owner_373c_ = 0;
+  tail_.owner_3740_ = -1;
+  tail_.owner_3744_ = 1;
+  tail_.owner_3748_ = 1;
   tail_.selected_row_color_ = 7;
   tail_.row_box_color_a_ = 0xf7;
   tail_.row_box_color_b_ = 0;
   tail_.boxes_per_row_ = 3;
-  tail_.field_3780_ = 0;
+  tail_.owner_3780_ = 0;
   tail_.selected_text_color_a_ = 0xf8;
   tail_.selected_text_color_b_ = 0;
   tail_.selected_text_color_c_ = -1;
   tail_.selected_text_color_d_ = 1;
-  tail_.field_3794_ = 1;
+  tail_.selected_text_color_e_ = 1;
 }
 // ORIGINAL: 0x00633160 sub_633160 0x00633160-0x0063317E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
@@ -117,29 +117,29 @@ void NetSessionPickerWin::close() {
   tail_.action_result_ = 0;
   tail_.client_width_ = 0;
   tail_.client_height_ = 0;
-  tail_.field_3708_ = 0;
-  tail_.field_370c_ = 0;
-  tail_.field_3710_ = 2;
-  tail_.field_3714_ = 0;
-  tail_.field_3718_ = 7;
+  tail_.owner_3708_ = 0;
+  tail_.owner_370c_ = 0;
+  tail_.owner_3710_ = 2;
+  tail_.text_color_ = 0;
+  tail_.text_color2_ = 7;
   tail_.frame_color_ = 0xff;
   tail_.box_color_a_ = 0;
   tail_.box_color_b_ = 0;
   tail_.row_count_ = 2;
-  tail_.field_373c_ = 0;
-  tail_.field_3740_ = -1;
-  tail_.field_3744_ = 1;
-  tail_.field_3748_ = 1;
+  tail_.owner_373c_ = 0;
+  tail_.owner_3740_ = -1;
+  tail_.owner_3744_ = 1;
+  tail_.owner_3748_ = 1;
   tail_.selected_row_color_ = 7;
   tail_.row_box_color_a_ = 0;
   tail_.row_box_color_b_ = 0;
   tail_.boxes_per_row_ = 2;
-  tail_.field_3780_ = 0;
+  tail_.owner_3780_ = 0;
   tail_.selected_text_color_a_ = 0xf8;
   tail_.selected_text_color_b_ = 0;
   tail_.selected_text_color_c_ = -1;
   tail_.selected_text_color_d_ = 1;
-  tail_.field_3794_ = 1;
+  tail_.selected_text_color_e_ = 1;
 }
 
 /*
@@ -299,8 +299,8 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   sessions_view_.Dialog::field_B4_ = 2;
   // 0x0063C2BB stores the 2 at Dialog+0x6C (esi+0xA50+0x6C = 0xABC), not +0x5C.
   sessions_view_.Dialog::field_6C_ = 2;
-  sessions_view_.Dialog::set_dialog_text_color(tail_.field_3714_, -1, 1, 1);
-  sessions_view_.Dialog::set_dialog_text_color2(tail_.field_3718_, -1, 1, 1);
+  sessions_view_.Dialog::set_dialog_text_color(tail_.text_color_, -1, 1, 1);
+  sessions_view_.Dialog::set_dialog_text_color2(tail_.text_color2_, -1, 1, 1);
   sessions_view_.Dialog::set_dialog_font(fonts_[0], 0, 0);
   sessions_view_.Dialog::glyph_width_ = NetSessionPickerWin::blank_sprite_.width();
   return 0;
@@ -565,7 +565,7 @@ void NetSessionPickerWin::draw_selected_rows() {
   list.seek_pos(-1);
   Buffer::set_text_color(tail_.selected_text_color_b_,
                          tail_.selected_text_color_c_,
-                         tail_.selected_text_color_d_, tail_.field_3794_);
+                         tail_.selected_text_color_d_, tail_.selected_text_color_e_);
 
   for (int i = 0; i < selected->entries_.entry_count_; i++) {
     list.next_entry();

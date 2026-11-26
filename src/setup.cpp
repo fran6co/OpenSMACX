@@ -1826,7 +1826,7 @@ void __cdecl setup_game(int reload) {
     GameDataStateStorage.fields_.tutorial_flags_2_ = 0;
     GameDataStateStorage.fields_.terraform_announced_mask_[0] = 0;
     GameDataStateStorage.fields_.terraform_announced_mask_[1] = 0;
-    GameDataStateStorage.fields_.tutwin_flags_9a64bc_ = 0;
+    GameDataStateStorage.fields_.tutorial_completed_mask_ = 0;
     GameDataStateStorage.fields_.turn_current_num_ = 0;
     GameDataStateStorage.fields_.lock_masks_.alive_mask_ = 0xFF;
     GameDataStateStorage.fields_.base_current_count_ = 0;

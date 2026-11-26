@@ -3141,7 +3141,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
         const int wide = WinScreenWidth != 0x320;
         const int frame_edge = wide ? 0xee : 0x5e;
         const int frame_divisor = (IsMultiplayerNet != 0
-                                   || UnkGlobal0093A934 != 0
+                                   || FactionUpkeepActive != 0
                                    || ConsoleControlTurnActive != 0) ? 3 : 5;
         area = window->Buffer::clip_rect();
         window->client_to_screen(&area);
@@ -3214,7 +3214,7 @@ void __cdecl slide_hide(GraphicWin *window, int mode) {
             do {
                 do_sound();
                 int delay;
-                if (UnkGlobal0093A934 == 0 && ConsoleControlTurnActive == 0)
+                if (FactionUpkeepActive == 0 && ConsoleControlTurnActive == 0)
                     delay = WindowAnimationFrameDelay;
                 else
                     delay = WindowAnimationFrameDelay / 2;

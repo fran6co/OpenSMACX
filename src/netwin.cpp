@@ -3287,7 +3287,7 @@ void NetWin::prepare_game() {
         for (seat = 1; seat < 8; seat++) {
             const AlphaNetProcessSlot &process = NetDaemonNet.process_slots_[seat];
             const int faction = process.state_.identity_;
-            PlayersData[faction].diff_level = static_cast<int8_t>(process.state_.field_26_);
+            PlayersData[faction].diff_level = static_cast<int8_t>(process.state_.difficulty_level_);
             if (!(hidden_mask & (1u << seat))) {
                 const NetWinLobbyRow &row = NetWinLobbyRows.rows_[seat];
                 strcpy(Players[faction].name_leader, row.leader_name_);

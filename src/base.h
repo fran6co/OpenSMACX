@@ -653,7 +653,7 @@ extern int BasePsychTalents[5]; // social, spending, facilities, police, suppres
 extern int BasePsychDrones[5];
 extern int BasePsychSuperDrones[5];
 extern int BaseSquareEnergy; // energy_yield's publication for a base square
-extern int UnkGlobal0093A934; // TODO: identify global; selects the bit above
+extern int FactionUpkeepActive; // provisional (H13): set during faction_upkeep; selects the bit above
 
 void __cdecl farm_compute();
 void __cdecl say_base(LPSTR base_str, int base_id);

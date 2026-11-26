@@ -83,7 +83,7 @@ Wave g_MULTIWIN_WAVE;  // 0x007FFF00
 // Existing source-owned storage, defined in daemon.cpp/game.cpp. The
 // original body reads the wait accumulator and turn-control word directly.
 extern int NetDaemonWaitTicks;
-extern int TurnControlWord93A954;
+extern int NetLocalTurnDone;
 extern int MultiWinState7FFF78;
 extern uint32_t MultiWinState7FFF7C;
 
@@ -610,7 +610,7 @@ void MultiWin::draw_time(RECT *bounds, int draw_type) {
 
   if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) != 0 &&
       (GameDataStateStorage.fields_.net_turn_faction_ !=
-           ConsoleGlobal.faction_id_ || TurnControlWord93A954 != 0)) {
+           ConsoleGlobal.faction_id_ || NetLocalTurnDone != 0)) {
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ &
          (1 << GameDataStateStorage.fields_.net_turn_faction_)) == 0) {
       goto done;

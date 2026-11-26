@@ -1846,7 +1846,7 @@ void TutWin::on_button_clicked(int button_id) {
 
 finish_button:
     if (field_53D0_ != 0) {
-        GameDataStateStorage.fields_.tutwin_flags_9a64bc_ |= field_53D0_;
+        GameDataStateStorage.fields_.tutorial_completed_mask_ |= field_53D0_;
     }
 }
 

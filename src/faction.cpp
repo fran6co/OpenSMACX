@@ -748,8 +748,8 @@ BOOL __cdecl great_satan(int faction_id, BOOL is_aggressive) {
         factor = 1;
         diff_factor = DLVL_TALENT;
     }
-    return (factor * FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]]
-        >= diff_factor * FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[6]]);
+    return (factor * FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]]
+        >= diff_factor * FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[6]]);
 }
 
 /*
@@ -2015,7 +2015,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
     } else {
         DiploScratchFA3C = 0;
     }
-    if (FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]] > FactionRankingsUnk[faction] * 2
+    if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] > FactionRankingScores[faction] * 2
         && PlayersData[other].ranking != 7) {
         DiploScratchF7F0 = 1;
     } else {
@@ -2075,7 +2075,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                     DiploScratchF7FC++;
                 }
                 DiploScratchF7E0++;
-                DiploScratchF7F8 += FactionRankingsUnk[allied_faction];
+                DiploScratchF7F8 += FactionRankingScores[allied_faction];
             }
         }
     }
@@ -2544,7 +2544,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         DiploScratchFA60 = DiploScratchFA68 = 1;
     }
     if (great_satan(faction, 1) && DiploScratchF7E0 < 2
-        && FactionRankingsUnk[faction] >= DiploScratchF7F8 + FactionRankingsUnk[other] * 3
+        && FactionRankingScores[faction] >= DiploScratchF7F8 + FactionRankingScores[other] * 3
         && PlayersData[other].ranking < 6
         && PlayersData[other].mil_strength_1 < PlayersData[faction].mil_strength_1) {
         DiploScratchFA24 = 1;
@@ -3801,7 +3801,7 @@ void __cdecl make_gift(int giver, int receiver) {
         strcat(key_buf, "GAVETECH");
         if (value >= 0x10) {
             // The image's mask is 0x60 at 0x0054804F, 0x00548426 and 0x00548C1D.
-            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_UNK_40) &&
+            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT) &&
                 DiploFriction != 0)
                 strcat(key_buf, "2");
             else
@@ -3893,7 +3893,7 @@ void __cdecl make_gift(int giver, int receiver) {
         StringTemp[0] = 0;
         strcat(StringTemp, "GAVEENERGY");
         if (favored) {
-            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_UNK_40)
+            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
                 || great_satan(giver, 0)) {
                 strcat(StringTemp, "2");
             } else {
@@ -3949,7 +3949,7 @@ void __cdecl make_gift(int giver, int receiver) {
         key_buf[0] = 0;
         strcat(key_buf, "BASEGIFT");
         if (favored) {
-            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_UNK_40)
+            if (has_treaty(receiver, giver, DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT)
                 || great_satan(giver, 0)) {
                 strcat(key_buf, "2");
             } else {
@@ -4145,13 +4145,13 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     if (IsMultiplayerNet) {
         if (myFac == GameDataStateStorage.fields_.top_human_faction_
             && (PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking < 6
-                || FactionRankingsUnk[myFac] * 2 > FactionRankingsUnk[GameDataStateStorage.fields_.bottom_human_faction_] * 3)) {
+                || FactionRankingScores[myFac] * 2 > FactionRankingScores[GameDataStateStorage.fields_.bottom_human_faction_] * 3)) {
             score++;
         }
         if (myFac == GameDataStateStorage.fields_.bottom_human_faction_
             && (PlayersData[myFac].ranking < 6
-                || FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]] * 2
-                    > FactionRankingsUnk[myFac] * 3)) {
+                || FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] * 2
+                    > FactionRankingScores[myFac] * 3)) {
             score--;
         }
     }
@@ -6531,13 +6531,13 @@ int __cdecl propose_attack(int actor, int other) {
         score /= 2;
     }
     if (GameDataStateStorage.fields_.faction_rankings_[7] == target) {
-        if (FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]]
-            >= FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[6]] * 2) {
+        if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]]
+            >= FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[6]] * 2) {
             score /= 4;
         } else if (great_satan(target, 0)) {
             score /= 3;
-        } else if (FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]] * 2
-                   >= FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[6]] * 3) {
+        } else if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] * 2
+                   >= FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[6]] * 3) {
             score /= 2;
         }
     }
@@ -7142,8 +7142,8 @@ again:
             !has_treaty(actor, partner, 1) &&
             !(PlayersData[partner].flags & PFLAG_COOP_WITH_HUMAN)) {
             if (great_satan(actor, 0) ||
-                (FactionRankingsUnk[actor] * 3 >
-                     FactionRankingsUnk[GameDataStateStorage.fields_.bottom_human_faction_] * 4 &&
+                (FactionRankingScores[actor] * 3 >
+                     FactionRankingScores[GameDataStateStorage.fields_.bottom_human_faction_] * 4 &&
                  PlayersData[actor].tech_ranking * 3 >
                      PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking * 4)) {
                 // 0x5423D8
@@ -7342,7 +7342,7 @@ again:
             !has_treaty(actor, partner, 1)) {
             int top = GameDataStateStorage.fields_.bottom_human_faction_;
             if (PlayersData[top].ranking < 5) goto reject_later;
-            if (FactionRankingsUnk[actor] * 2 > FactionRankingsUnk[top] * 3) goto reject_later;
+            if (FactionRankingScores[actor] * 2 > FactionRankingScores[top] * 3) goto reject_later;
         }
         if (has_agenda(actor, partner, 0x100)) {
             if (actor != (int)GameDataStateStorage.fields_.bottom_human_faction_) goto reject_later;
@@ -7358,8 +7358,8 @@ again:
         has_agenda(actor, partner, 0x80) &&
         actor == (int)GameDataStateStorage.fields_.top_human_faction_ &&
         !has_treaty(actor, partner, 1)) {
-        if (FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[7]] * 3 >
-            FactionRankingsUnk[GameDataStateStorage.fields_.faction_rankings_[6]] * 4) goto reject_later;
+        if (FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[7]] * 3 >
+            FactionRankingScores[GameDataStateStorage.fields_.faction_rankings_[6]] * 4) goto reject_later;
     }
     // 0x54187E
     if ((GameDataStateStorage.fields_.game_rules_ & 0x40) &&

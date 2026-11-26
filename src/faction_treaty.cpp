@@ -361,7 +361,7 @@ void __cdecl set_treaty(int faction_id, int faction_id_with, int treaty, BOOL se
     if (set) {
         uint32_t *treaty_slot = &PlayersData[faction_id].diplo_treaties[faction_id_with];
         *treaty_slot |= treaty;
-        if (treaty & DTREATY_UNK_40) {
+        if (treaty & DTREATY_HOSTILE_INTENT) {
             PlayersData[faction_id].diplo_merc[faction_id_with] = 50;
         }
     } else {
@@ -457,7 +457,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
         return true;
     }
     if (has_treaty(faction_id, faction_id_tgt,
-        DTREATY_WANT_REVENGE | DTREATY_UNK_40 | DTREATY_ATROCITY_VICTIM)) {
+        DTREATY_WANT_REVENGE | DTREATY_HOSTILE_INTENT | DTREATY_ATROCITY_VICTIM)) {
         return true;
     }
     // The image tests the actor's count for zero (0x0055BD2C `je`): only a
@@ -753,7 +753,7 @@ void __cdecl pact_attacks(int faction_id, int faction_id_with) {
 // the treaty tests are has_treaty; the two revenge rolls are rnd(...,
 // "ENEMIESWAR"/"ENEMIESWAR2") (unreferenced literals 0x0068E5EC, 0x0068E5F8);
 // treaty_off(a, b, DTREATY_WANT_REVENGE) expands to the four agenda/treaty
-// clears, and of the two set_treaty(.., DTREATY_UNK_40, 1) only the last is a
+// clears, and of the two set_treaty(.., DTREATY_HOSTILE_INTENT, 1) only the last is a
 // call. The has_treaty spellings are what take pass 2's room: with the tests
 // written as raw PlayersData reads, get_noun expands inside pact_attacks.
 // ORIGINAL: 0x0055C840 ?enemies_war@@YAXHH@Z 0x0055C840-0x0055CC9A BYTE_EXACT
@@ -780,14 +780,14 @@ void __cdecl enemies_war(int faction_id, int faction_id_with) {
         && !has_treaty(faction_id, faction_id_with, DTREATY_ATROCITY_VICTIM)) {
         if (rnd(GameDataStateStorage.fields_.diff_level_current_, "ENEMIESWAR")) {
             treaty_off(faction_id, faction_id_with, DTREATY_WANT_REVENGE);
-            set_treaty(faction_id, faction_id_with, DTREATY_UNK_40, 1);
+            set_treaty(faction_id, faction_id_with, DTREATY_HOSTILE_INTENT, 1);
         }
     }
     if (has_treaty(faction_id_with, faction_id, DTREATY_WANT_REVENGE)
         && !has_treaty(faction_id_with, faction_id, DTREATY_ATROCITY_VICTIM)) {
         if (rnd(GameDataStateStorage.fields_.diff_level_current_, "ENEMIESWAR2")) {
             treaty_off(faction_id_with, faction_id, DTREATY_WANT_REVENGE);
-            set_treaty(faction_id_with, faction_id, DTREATY_UNK_40, 1);
+            set_treaty(faction_id_with, faction_id, DTREATY_HOSTILE_INTENT, 1);
         }
     }
 }
@@ -1543,7 +1543,7 @@ int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_
 void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
     int was_victim = PlayersData[victim_id].diplo_treaties[actor_id] & DTREATY_ATROCITY_VICTIM;
     PlayersData[victim_id].diplo_treaties[actor_id] |= DTREATY_ATROCITY_VICTIM | DTREATY_WANT_REVENGE;
-    PlayersData[victim_id].diplo_agenda[actor_id] |= DAGENDA_UNK_4;
+    PlayersData[victim_id].diplo_agenda[actor_id] |= DAGENDA_SUFFERED_ATROCITY;
     if (GameDataStateStorage.fields_.council_resolution_count_[PROP_REPEAL_UN_CHARTER] >
         GameDataStateStorage.fields_.council_resolution_count_[PROP_REINSTATE_UN_CHARTER]) {
         return;
@@ -1593,7 +1593,7 @@ void __cdecl atrocity(int actor_id, int victim_id, int kind, int unknown) {
                         x_pops_minimal("ATROCIOUSITY", FactionDiplomacyPortraits[other_id], 0);
                     }
                     treaty_on(actor_id, other_id, DTREATY_VENDETTA);
-                    PlayersData[other_id].diplo_treaties[actor_id] |= DTREATY_UNK_40;
+                    PlayersData[other_id].diplo_treaties[actor_id] |= DTREATY_HOSTILE_INTENT;
                     PlayersData[other_id].diplo_merc[actor_id] = 50;
                 }
             }

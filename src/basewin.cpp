@@ -4549,7 +4549,7 @@ setup:
                         const uint8_t plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                         if (plan == 12 || plan == 10) {
                             Vehs[veh_id].order = 0; // +0x11 (0x00417D69)
-                            Vehs[veh_id].state &= ~VSTATE_UNK_200;
+                            Vehs[veh_id].state &= ~VSTATE_AUTOMATED;
                             if (IsMultiplayerNet) synch_veh(veh_id);
                         }
                     }

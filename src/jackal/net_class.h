@@ -212,7 +212,8 @@ class Net;
 struct NetThreadInfo {
   // RECOVERY_MEMBER: v1 NetThreadInfo thread_id_ 0x0 0x0062D8E0
   DWORD thread_id_;                    // +00 == Net+04
-  // RECOVERY_MEMBER: v4 NetThreadInfo events_ HANDLE[5] 0x4 0x14 0x0062D8E0
+  // HANDLE is a pointer typedef, not a class, so only the offset is checked.
+  // RECOVERY_MEMBER: v1 NetThreadInfo events_ 0x4 0x0062D8E0
   HANDLE events_[5];                   // +04..+14 == Net+08..+18
   // RECOVERY_MEMBER: v3 NetThreadInfo direct_play_ IDirectPlay2* 0x18 0x0062D8E0
   IDirectPlay2 *direct_play_;          // +18 == Net+1C
@@ -222,7 +223,8 @@ struct NetThreadInfo {
   void *buffer_;                       // +20 == Net+24
   // RECOVERY_MEMBER: v1 NetThreadInfo lock_initialized_ 0x24 0x0062D8E0
   DWORD lock_initialized_;             // +24 == Net+28
-  // RECOVERY_MEMBER: v2 NetThreadInfo receive_lock_ CRITICAL_SECTION 0x28 0x0062D8E0
+  // CRITICAL_SECTION is the SDK typedef of struct _RTL_CRITICAL_SECTION.
+  // RECOVERY_MEMBER: v2 NetThreadInfo receive_lock_ _RTL_CRITICAL_SECTION 0x28 0x0062D8E0
   CRITICAL_SECTION receive_lock_;      // +28..+3F == Net+2C..+43
 };
 static_assert(sizeof(NetThreadInfo) == 0x40,

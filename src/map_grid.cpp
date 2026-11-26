@@ -422,7 +422,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                     if (Bases[base_id].population_size <= 0) {
                         if (PlayersData[faction_id].current_num_bases > 1 &&
                             (!IsMultiplayerNet || ConsoleControlTurnActive)) {
-                            if (!VehBattleUnkTgl) {
+                            if (!PlanetBustingActive) {
                                 int local = ConsoleGlobal.faction_id_;
                                 if (faction_id == local) {
                                     ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);
@@ -442,7 +442,7 @@ void __cdecl alt_set(int x, int y, int altitude) {
                             base_id = -1;
                         } else {
                             Bases[base_id].population_size = 1;
-                            if (!VehBattleUnkTgl) {
+                            if (!PlanetBustingActive) {
                                 int local = ConsoleGlobal.faction_id_;
                                 if (faction_id == local) {
                                     ConsoleGlobal.focus(Bases[base_id].x, Bases[base_id].y, local);

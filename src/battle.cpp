@@ -475,7 +475,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
     draw_radius(x, y, 0, 2);
     if (intercepted != 0) return intercepted;
 
-    VehBattleUnkTgl = 1;
+    PlanetBustingActive = 1;
     int blame_vehicle = -1;
     int blame_base = -1;
     for (int lower = 0; lower < bust_level; ++lower) {
@@ -514,7 +514,7 @@ int __cdecl planet_busting(int veh_id, int x, int y) {
         }
     }
 
-    VehBattleUnkTgl = 0;
+    PlanetBustingActive = 0;
     if (blame_base < 0) blame_base = blame_vehicle;
     draw_map(0);
     boom(x, y, 0x40);
@@ -906,7 +906,7 @@ Purpose: Initialize or reset the battle related global variables.
 // ORIGINAL: 0x00501D30 ?battle_init@@YAXXZ 0x00501D30-0x00501D47 BYTE_EXACT
 // body      src/veh.h
 // LEVER: the real-object conversion SURVIVED the claim. 2026-08-29
-//        VehBattleModCount/VehBattleUnkTgl became real arrays (veh.h);
+//        VehBattleModCount/PlanetBustingActive became real arrays (veh.h);
 //        measured 6/6, 16 bytes discounted as relocations.
 // size      23 bytes
 // prototype
@@ -1633,8 +1633,11 @@ int VehBasicBattleMorale[2];  // 0x00912420
 // RECOVERY_OBJECT: v2 0x00915614 0x0091561C ?VehBattleModCount@@3PAHA 0x0042287B
 int VehBattleModCount[2];  // 0x00915614
 // Original battle_init/planet_busting write 0x0091561C; kill and alt_set read it.
-// RECOVERY_OBJECT: v1 0x0091561C ?VehBattleUnkTgl@@3HA
-BOOL VehBattleUnkTgl;  // 0x0091561C
+// Provisional name (H13): planet_busting sets it (0x00500EE3) before
+// killing the stacks in the blast and clears it (0x0050103C) after; kill
+// skips its redraw and stack checks while it is set.
+// RECOVERY_OBJECT: v4 0x0091561C ?VehBattleUnkTgl@@3HA target ?PlanetBustingActive@@3HA
+BOOL PlanetBustingActive;  // 0x0091561C
 // add_bat/battle_compute write indexed modifiers; battle_report reads them.
 // Extent: compiled sizeof 0x20; next mapped object 0x00915614, gap unreferenced.
 // RECOVERY_OBJECT: v2 0x009155F0 0x00915610 ?VehBattleModifier@@3PAHA 0x004228A3
@@ -1650,10 +1653,12 @@ char VehBattleDisplay[8][80];  // 0x0090F554
 int VehDrawSuppressedVehicle = -1;
 // Independent original selection scratch words; both start at -1. The
 // selection painter uses these source-owned words, not original addresses.
-// RECOVERY_OBJECT: v1 0x00689F28 ?VehDrawSelection689F28@@3HA
-int VehDrawSelection689F28 = -1;
-// RECOVERY_OBJECT: v1 0x00689F2C ?VehDrawSelection689F2C@@3HA
-int VehDrawSelection689F2C = -1;
+// Provisional names (H13): battle_fight stores the attacking vehicle in the
+// first and the defender in the second before focusing the battle.
+// RECOVERY_OBJECT: v4 0x00689F28 ?VehDrawSelection689F28@@3HA target ?BattleDrawAttacker@@3HA
+int BattleDrawAttacker = -1;
+// RECOVERY_OBJECT: v4 0x00689F2C ?VehDrawSelection689F2C@@3HA target ?BattleDrawDefender@@3HA
+int BattleDrawDefender = -1;
 // The paired arrays are indexed by the prototype weapon byte (+0x25). The
 // original reads both at 0x504DB0..0x504DF7; the first selects a 16-frame
 // indexed-sprite bank and the second selects its explosion colour group.
@@ -1729,8 +1734,8 @@ int __cdecl boom(int x, int y, int flags) {
     int divisor_or_bank;
     int palette_row;
     {
-        veh_a = VehDrawSelection689F28;
-        veh_b = VehDrawSelection689F2C;
+        veh_a = BattleDrawAttacker;
+        veh_b = BattleDrawDefender;
         animation_state = flags & 0x70;
         if (animation_state) {
             if ((flags & 0x20) && !working_buffer.init(300, 0xf8, 0, nullptr) &&
@@ -1756,8 +1761,8 @@ int __cdecl boom(int x, int y, int flags) {
                 }
             }
             if (!size_or_psi && !(flags & 8)) {
-                veh_b = VehDrawSelection689F28;
-                veh_a = VehDrawSelection689F2C;
+                veh_b = BattleDrawAttacker;
+                veh_a = BattleDrawDefender;
             }
             if ((flags & 2) && veh_b >= 0) {
                 const int16_t proto_id = Vehs[veh_b].proto_id;
@@ -1910,9 +1915,9 @@ int __cdecl boom(int x, int y, int flags) {
                         original_screen_snapshots[slot].pixel_width(),
                         original_screen_snapshots[slot].pixel_height());
                     if (flags & 8) {
-                        VehDrawSuppressedVehicle = VehDrawSelection689F2C;
+                        VehDrawSuppressedVehicle = BattleDrawDefender;
                     } else {
-                        VehDrawSuppressedVehicle = VehDrawSelection689F28;
+                        VehDrawSuppressedVehicle = BattleDrawAttacker;
                     }
                     MapWinTable[slot]->draw_tile(x, y, 0);
                     VehDrawSuppressedVehicle = -1;
@@ -3087,7 +3092,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
         (static_cast<uint8_t>(att_bit) & GameDataStateStorage.fields_.lock_masks_.human_mask_) &&
         att_faction == ConsoleGlobal.faction_id_ && mode == 0 &&
         !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile &&
-        !(Vehs[veh_id].state & (VSTATE_UNK_200 | VSTATE_EXPLORE))) {
+        !(Vehs[veh_id].state & (VSTATE_AUTOMATED | VSTATE_EXPLORE))) {
         if (2 * (att_hp * def_step * att_strength) < def_hp * atk_step * def_strength) {
             // 0x507D48: BADIDEA
             g_BattleWin.set_iface_mode();
@@ -3296,9 +3301,9 @@ L_50835D:
                 // 0x5087EC
                 if (allow_interceptor) {
                     bombard_boomed = 0;
-                    VehDrawSelection689F2C = def_id;
+                    BattleDrawDefender = def_id;
                     Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
-                    VehDrawSelection689F28 = veh_id;
+                    BattleDrawAttacker = veh_id;
                     if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
                         draw_tile(src_x, src_y, 2);
                         draw_tile(target_x, target_y, 2);
@@ -3321,14 +3326,14 @@ L_50835D:
                     Vehs[def_id].terraforming_turns = 0;
                 }
                 if (base_id < 0) {
-                    Vehs[def_id].state |= VSTATE_UNK_8;
+                    Vehs[def_id].state |= VSTATE_ATTACKED_IN_FIELD;
                 }
                 // 0x508936
                 if (allow_interceptor) {
                     ConsoleStatusWin.draw(veh_id, def_id, att_strength, def_strength, 1);
                     draw_tile(target_x, target_y, 2);
-                    VehDrawSelection689F28 = -1;
-                    VehDrawSelection689F2C = -1;
+                    BattleDrawAttacker = -1;
+                    BattleDrawDefender = -1;
                     if (GameDataStateStorage.fields_.game_more_preferences_ & MPREF_ADV_PAUSE_AFTER_BATTLES) {
                         g_BattleWin.stop_timer();
                         popp(ScriptPopupFile, "BATTLEPAUSE", 0, "batwon_sm.pcx", 0);
@@ -3377,8 +3382,8 @@ L_50835D:
             zoom_refresh = 1;
         }
         Vehs[veh_id].visibility |= static_cast<uint8_t>(1 << def_faction);
-        VehDrawSelection689F28 = veh_id;
-        VehDrawSelection689F2C = def_id;
+        BattleDrawAttacker = veh_id;
+        BattleDrawDefender = def_id;
         if (!ConsoleGlobal.focus(target_x, target_y, att_faction)) {
             draw_tile(src_x, src_y, 2);
             draw_tile(target_x, target_y, 2);
@@ -3643,8 +3648,8 @@ L_50835D:
                 }
             }
             // 0x509F10
-            VehDrawSelection689F28 = -1;
-            VehDrawSelection689F2C = -1;
+            BattleDrawAttacker = -1;
+            BattleDrawDefender = -1;
         }
     }
 

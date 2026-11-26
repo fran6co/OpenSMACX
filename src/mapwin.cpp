@@ -2286,7 +2286,7 @@ int MapWin::on_nc_hittest(int x, int y) {
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046f000.cpp): 'this' treated as a secondary-base receiver (MapWin front recovered via self - 0x21a6c, verified against field_1EF4C_/field_1EF50_ in the existing MapWin scaffold layout), with the per-unit waypoint loop and vbtable-adjusted set_cursor thunk transcribed mechanically field-offset-by-field-offset against raw disassembly. It compiles and reaches instruction #3 before diverging (prologue register-save order); not chased further given the function's size and fixed-point waypoint bookkeeping in the middle third.
 // symbol    ?on_mouse_move@MapWin@@UAEXHH@Z
 void MapWin::on_mouse_move(int pixel_x, int pixel_y) {
-    if (MapMouseFeedbackBusy != 0 || UnkGlobal0093A934 != 0 ||
+    if (MapMouseFeedbackBusy != 0 || FactionUpkeepActive != 0 ||
         ConsoleControlTurnActive != 0 || MapInputEnabled == 0 ||
         map_view_index_ != 0) {
         return;
@@ -2493,20 +2493,20 @@ void MapWin::draw_vehicles(int tile_x, int tile_y, int pixel_x, int pixel_y,
         draw_state = 3;
         goto draw_target;
     }
-    if (VehDrawSelection689F28 >= 0 &&
-        tile_x == Vehs[VehDrawSelection689F28].x &&
-        tile_y == Vehs[VehDrawSelection689F28].y) {
-        target = VehDrawSelection689F28;
+    if (BattleDrawAttacker >= 0 &&
+        tile_x == Vehs[BattleDrawAttacker].x &&
+        tile_y == Vehs[BattleDrawAttacker].y) {
+        target = BattleDrawAttacker;
         if (VehPrototypes[Vehs[target].proto_id].chassis_id == 8) {
             target = mapwin_next_in_stack(target);
             if (target < 0) return;
         }
         goto draw_target;
     }
-    if (VehDrawSelection689F2C >= 0 &&
-        tile_x == Vehs[VehDrawSelection689F2C].x &&
-        tile_y == Vehs[VehDrawSelection689F2C].y) {
-        target = VehDrawSelection689F2C;
+    if (BattleDrawDefender >= 0 &&
+        tile_x == Vehs[BattleDrawDefender].x &&
+        tile_y == Vehs[BattleDrawDefender].y) {
+        target = BattleDrawDefender;
         goto draw_target;
     }
 

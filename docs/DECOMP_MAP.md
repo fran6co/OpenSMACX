@@ -847,6 +847,9 @@ Place evidence-backed layout expectations beside their owning C++ declarations:
 // RECOVERY_BASE: v1 Window BaseWindow 0x0 0x00401000
 ```
 
+A class (owner or type target) may be a template instantiation spelled as
+CodeView names it, without spaces: `ClassList<JackalVoiceRx>`.
+
 These are illustrative identities. The final address anchors original evidence;
 do not create expectations from current compiler observations alone. Member v1
 requires only an offset, v2 also requires an embedded class value, and v3 requires

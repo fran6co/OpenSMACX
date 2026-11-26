@@ -980,8 +980,8 @@ int Path::move(int veh_id, int faction_id) {
         == (VSTATE_TARGET_ASSIGNED | VSTATE_MARAUDER))) {
         flags = 0xE0;
     }
-    if ((Vehs[veh_id].state & (VSTATE_UNK_1000000 | VSTATE_UNK_200))
-        == (VSTATE_UNK_1000000 | VSTATE_UNK_200)) {
+    if ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
+        == (VSTATE_PATROL | VSTATE_AUTOMATED)) {
         flags &= ~0x40;
     // LEVER: the image calls veh_moves(veh_id) (`speed(veh_id,false)` +
     // clamp, veh.h) TWICE, not once - the disassembly's second `call speed`
@@ -1011,14 +1011,14 @@ int Path::move(int veh_id, int faction_id) {
         && cursor_dist(veh_x, veh_y, x_waypoint, y_waypoint) != 0) {
         int dir = find(veh_x, veh_y, x_waypoint, y_waypoint, Vehs[veh_id].proto_id,
             faction_id, flags,
-            (Vehs[veh_id].state & VSTATE_UNK_10000) ? Vehs[veh_id].facing : -1);
+            (Vehs[veh_id].state & VSTATE_HAS_FACING) ? Vehs[veh_id].facing : -1);
         if (dir >= 0) {
             return dir;
         }
-        if ((Vehs[veh_id].state & (VSTATE_UNK_1000000 | VSTATE_UNK_200))
-            == (VSTATE_UNK_1000000 | VSTATE_UNK_200)) {
+        if ((Vehs[veh_id].state & (VSTATE_PATROL | VSTATE_AUTOMATED))
+            == (VSTATE_PATROL | VSTATE_AUTOMATED)) {
             Vehs[veh_id].order = ORDER_NONE;
-            Vehs[veh_id].state &= ~(VSTATE_UNK_1000000 | VSTATE_UNK_200);
+            Vehs[veh_id].state &= ~(VSTATE_PATROL | VSTATE_AUTOMATED);
             return -1;
         }
     }
@@ -1078,10 +1078,10 @@ int Path::move(int veh_id, int faction_id) {
             veh_skip(veh_id);
         }
     }
-    if ((Vehs[veh_id].state & VSTATE_UNK_10000)
+    if ((Vehs[veh_id].state & VSTATE_HAS_FACING)
         && best_dir == (Vehs[veh_id].facing ^ 4)
         && get_proto_triad(Vehs[veh_id].proto_id) != TRIAD_AIR) {
-        Vehs[veh_id].state &= ~VSTATE_UNK_10000;
+        Vehs[veh_id].state &= ~VSTATE_HAS_FACING;
         Vehs[veh_id].order = ORDER_NONE;
         if (!is_human(veh_faction_id)) {
             veh_skip(veh_id);

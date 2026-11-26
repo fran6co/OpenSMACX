@@ -782,7 +782,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
     }
 
     if (faction == ConsoleGlobal.faction_id_) {
-        if (Vehs[veh_id].state & VSTATE_UNK_200
+        if (Vehs[veh_id].state & VSTATE_AUTOMATED
             && GameDataStateStorage.fields_.game_preferences_ & 0x20 && !IsMultiplayerNet) {
             const uint32_t bit = 1 << action;
             if (!(bit & GameDataStateStorage.fields_.terraform_announced_mask_[is_ocean])) {
@@ -860,7 +860,7 @@ int __cdecl action_terraform(int veh_id, int action, int do_it) {
         }
     }
     if (faction == ConsoleGlobal.faction_id_ && !Vehs[veh_id].order
-        && !(Vehs[veh_id].state & VSTATE_UNK_200) && !VehTerraformStingLatch) {
+        && !(Vehs[veh_id].state & VSTATE_AUTOMATED) && !VehTerraformStingLatch) {
         VehTerraformStingLatch = 1;
         wave_it(0x14);
         ambience(0xCF);
@@ -1302,7 +1302,7 @@ void __cdecl action_road_to(int veh_id) {
                 NetDaemonNet.await_synch();
                 NetDaemonNet.unlock_veh();
             }
-            if (!(Vehs[veh_id].state & VSTATE_UNK_200) && faction_id == ConsoleGlobal.faction_id_) {
+            if (!(Vehs[veh_id].state & VSTATE_AUTOMATED) && faction_id == ConsoleGlobal.faction_id_) {
                 StringTemp[0] = 0;
                 say_loc(StringTemp, x_goal, y_goal, 0, 2, 0);
                 parse_says(0, StringTemp, -1, -1);
@@ -1423,7 +1423,7 @@ int __cdecl action_home(int veh_id, int flags) {
             continue;
         }
         const int dist = cursor_dist(veh_x, veh_y, Bases[base_id].x, Bases[base_id].y);
-        if ((Vehs[veh_id].state & VSTATE_UNK_200)
+        if ((Vehs[veh_id].state & VSTATE_AUTOMATED)
             && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
             && Bases[base_id].x == Vehs[veh_id].waypoint_x[1]
             && Bases[base_id].y == Vehs[veh_id].waypoint_y[1] && dist <= max_dist) {
@@ -1498,7 +1498,7 @@ int __cdecl action_home(int veh_id, int flags) {
                 }
             }
             const int dist = cursor_dist(veh_x, veh_y, x_radius, y_radius);
-            if ((Vehs[veh_id].state & VSTATE_UNK_200) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
+            if ((Vehs[veh_id].state & VSTATE_AUTOMATED) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
                 && !Vehs[veh_id].dmg_incurred && x_radius == Vehs[veh_id].waypoint_x[1]
                 && y_radius == Vehs[veh_id].waypoint_y[1] && dist <= max_dist) {
                 // best_dist is deliberately left alone here, unlike the base loop's shortcut.
@@ -1547,7 +1547,7 @@ found:
         // Out of reach for a human-controlled endurance unit: drop the order rather than fly it
         // into the ground.
         Vehs[veh_id].order = ORDER_NONE;
-        // 0xFCFFBDFF clears VSTATE_UNK_200, VSTATE_EXPLORE, VSTATE_UNK_1000000 and
+        // 0xFCFFBDFF clears VSTATE_AUTOMATED, VSTATE_EXPLORE, VSTATE_PATROL and
         // VSTATE_UNK_2000000, and nothing else.
         Vehs[veh_id].state &= 0xFCFFBDFFU;
     }

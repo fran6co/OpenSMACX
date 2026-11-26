@@ -662,9 +662,9 @@ player_found:
     log_say(ParseStrBuffer[0].str, "Dropped *************************",
             static_cast<int>(id), slot, 0);
     process_slots_[slot].state_.identity_ = -1;
-    process_slots_[slot].state_.field_25_ = 0;
-    process_slots_[slot].state_.field_26_ = 0;
-    process_slots_[slot].state_.field_27_ = -1;
+    process_slots_[slot].state_.announced_value_ = 0;
+    process_slots_[slot].state_.difficulty_level_ = 0;
+    process_slots_[slot].state_.reset_marker_ = -1;
     process_slots_[slot].state_.status_bytes_[0] = 2;
     if (NetDaemonNet.primary_state_.session_phase_ < 2) {
         NetWinLobbyRows.rows_[slot].prefix_ = -1;
@@ -2188,12 +2188,12 @@ void NetDaemon::unlock() {
 // RECOVERY_LITERAL: v1 0x0068C2F4 0x0068C2FD $SG63625 0x00530D50
 // RECOVERY_LITERAL: v1 0x0068C300 0x0068C314 $SG63630 0x00530D50
 int NetDaemon::lock_base(int base_id, int target, int payload_1C, int payload_20) {
-    log_say("LockBase", UnkGlobal0093A934, ConsoleControlTurnActive,
+    log_say("LockBase", FactionUpkeepActive, ConsoleControlTurnActive,
             BaseIDCurrentSelected);
     if (!IsMultiplayerNet) {
         return 0;
     }
-    if (UnkGlobal0093A934) {
+    if (FactionUpkeepActive) {
         Bases[base_id].state |= BSTATE_NET_LOCKED;
         message_data(0x4304, 0, 0, 0, 0, 0);
         return 0;
@@ -3765,7 +3765,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             src += reinterpret_cast<int>(&PlayersData[a2].unk_37);
             break;
         case 0x19:
-            src += reinterpret_cast<int>(FactionRankingsUnk);
+            src += reinterpret_cast<int>(FactionRankingScores);
             break;
         case 0x20:
             src += reinterpret_cast<int>(FactionRankingHistory);
@@ -4528,7 +4528,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
 
     case 0x2210:
         log_say("From Client: LOCK", who, packet->payload_10_, packet->payload_14_);
-        if ((SpockHelpActive || TurnControlWord93A954) &&
+        if ((SpockHelpActive || NetLocalTurnDone) &&
             who != ConsoleGlobal.faction_id_) {
             log_say("(Sending: Lock failed -- REJECT)", 0, 0, 0);
             message_data(0x1203, who, 0, 0, 0, 0);
@@ -4602,7 +4602,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         break;
 
     case 0x2215:
-        if (!(SpockHelpActive || TurnControlWord93A954)) {
+        if (!(SpockHelpActive || NetLocalTurnDone)) {
             log_say("From Client: ADD LOCK", who, packet->payload_10_, packet->payload_14_);
             if (locks_.add_lock(who, packet->payload_18_, packet->payload_10_,
                                 packet->payload_14_)) {
@@ -4634,7 +4634,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         int faction = packet->payload_10_;
         GameDataStateStorage.fields_.net_turn_faction_ = faction;
         if (faction == ConsoleGlobal.faction_id_) {
-            TurnControlWord93A954 = 0;
+            NetLocalTurnDone = 0;
             parse_says(0, get_title(faction), -1, -1);
             parse_says(1, get_name(GameDataStateStorage.fields_.net_turn_faction_), -1, -1);
             parse_says(2, get_noun(GameDataStateStorage.fields_.net_turn_faction_), -1, -1);
@@ -5641,8 +5641,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // fall through: 0x2F00 enters at 0x537bdf
     case 0x2F00:
         process_slots_[packet->faction_].state_.identity_ = (int8_t)packet->payload_18_;
-        process_slots_[packet->faction_].state_.field_26_ = (uint8_t)packet->payload_14_;
-        process_slots_[packet->faction_].state_.field_25_ = (uint8_t)packet->payload_10_;
+        process_slots_[packet->faction_].state_.difficulty_level_ = (uint8_t)packet->payload_14_;
+        process_slots_[packet->faction_].state_.announced_value_ = (uint8_t)packet->payload_10_;
         if (packet->opcode_ & 0x2000) {
             packet->opcode_ = (packet->opcode_ & 0xDFFF) | 0x4000;
             send_message(message, message_size, 0);

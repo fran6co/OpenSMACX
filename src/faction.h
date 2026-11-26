@@ -78,7 +78,7 @@ enum DiplomacyTreatyBitfield {
     DTREATY_COMMLINK = 0x8,
     DTREATY_VENDETTA = 0x10,
     DTREATY_WANT_REVENGE = 0x20,
-    DTREATY_UNK_40 = 0x40,
+    DTREATY_HOSTILE_INTENT = 0x40, // inferred (H13): set when a vendetta is declared in retaliation (enemies_war revenge roll, aid-them, human/AI war); cleared when a base is captured from that target; set_treaty seeds diplo_merc 50
     DTREATY_UNK_80 = 0x80,
     DTREATY_UNK_100 = 0x100,
     DTREATY_UNK_200 = 0x200,
@@ -109,7 +109,7 @@ enum DiplomacyTreatyBitfield {
 enum DiploAgenda {
     DAGENDA_UNK_1 = 0x1,
     DAGENDA_UNK_2 = 0x2,
-    DAGENDA_UNK_4 = 0x4,
+    DAGENDA_SUFFERED_ATROCITY = 0x4, // inferred (H13): atrocity() sets it on the victim toward the actor, with DTREATY_ATROCITY_VICTIM
     DAGENDA_FIGHT_TO_DEATH = 0x8,
     DAGENDA_UNK_10 = 0x10,
     DAGENDA_UNK_20 = 0x20,
@@ -528,7 +528,10 @@ struct PlayerData {
     int enemy_transports_packed;
     int enemy_naval_reactor_total;
     int enemy_air_attackers;
-    int unk_67;
+    // Inferred (H13): read only as max(enemy_air_attackers, this) by
+    // base_build (0x004FA882) and as a nonzero air threat by air_power
+    // (0x00569951); the only writer is game_data's legacy-save import.
+    int enemy_air_threat;
     int enemy_missiles;
     // game_data's legacy PlayerData import copies this as one dword.
     int unk_69;
@@ -696,7 +699,7 @@ extern Sprite *FactionBaseSprites[MaxPlayerNum][2][4][3];  // 0x0076E590
 // MaxRankingHistoryTurns turns and indexed faction + turn * MaxPlayerNum. Sixteen bits per
 // entry, which is why a score above 65535 wraps in the graph and not in the ranking.
 extern uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
-extern int FactionRankingsUnk[MaxPlayerNum];  // 0x00945DD8; signed score and -1 sentinel
+extern int FactionRankingScores[MaxPlayerNum];  // 0x00945DD8; signed score and -1 sentinel
 extern int DiploFriction;
 extern uint32_t DiploFrictionFactionIDWith;
 extern uint32_t DiploFrictionFactionID;

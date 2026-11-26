@@ -115,8 +115,8 @@ void __cdecl compute_camera(VOX_Vect *normal, VOX_Matrix *matrix);
 void __cdecl vehdraw_compute_facet_normals();
 extern int VehDrawSuppressedVehicle;
 // Original689F28/2C selection scratch words; semantic roles are provisional.
-extern int VehDrawSelection689F28;
-extern int VehDrawSelection689F2C;
+extern int BattleDrawAttacker;
+extern int BattleDrawDefender;
 int __cdecl pick_top_veh(int veh_id);
 int __cdecl veh_draw(Buffer *buffer, int veh_id, int screen_x, int screen_y,
                      int zoom, int flags, int frame);
@@ -303,20 +303,20 @@ enum VehStateBitfield {
     VSTATE_UNK_1 = 0x1,
     VSTATE_UNK_2 = 0x2,
     VSTATE_FOUGHT_THIS_TURN = 0x4, // inferred (H11): set on combatants in battle; repair skips them
-    VSTATE_UNK_8 = 0x8,
+    VSTATE_ATTACKED_IN_FIELD = 0x8, // inferred (H13): battle_fight sets it on a defender hit outside a base; repair_phase clears it at a base, bunker or airbase
     VSTATE_REQUIRES_SUPPORT = 0x10,
     VSTATE_MADE_AIRDROP = 0x20,
     VSTATE_UNK_40 = 0x40,
     VSTATE_DESIGNATE_DEFENDER = 0x80,
     VSTATE_MONOLITH_UPGRADED = 0x100,
-    VSTATE_UNK_200 = 0x200,
+    VSTATE_AUTOMATED = 0x200, // inferred (H13): set by base_production for governor GOV_NEW_VEH_FULLY_AUTO units and by ReportIf automate; veh_wake/BaseWin::production clear it
     VSTATE_UNK_400 = 0x400,
     VSTATE_UNK_800 = 0x800,
     VSTATE_UNK_1000 = 0x1000,
     VSTATE_UNK_2000 = 0x2000,
     VSTATE_EXPLORE = 0x4000,
     VSTATE_UNK_8000 = 0x8000,
-    VSTATE_UNK_10000 = 0x10000,
+    VSTATE_HAS_FACING = 0x10000, // inferred (H13): set when a move stores Veh::facing; Path::move passes facing to find only while set
     // Inferred (H11): the AI's attack assignment (veh_queries.cpp, rnd tag
     // "MARAUDER"): a free raider, or a unit sent at the faction's x/y_target;
     // both bits once the target is gone.
@@ -327,7 +327,7 @@ enum VehStateBitfield {
     VSTATE_PACIFISM_DRONE = 0x200000,
     VSTATE_PACIFISM_FREE_SKIP = 0x400000,
     VSTATE_ASSISTANT_WORM = 0x800000, // Int: Brood Trainer; Human player's 1st spawned Mind Worm
-    VSTATE_UNK_1000000 = 0x1000000,
+    VSTATE_PATROL = 0x1000000, // inferred (H13): action_patrol sets it with VSTATE_AUTOMATED (0x1000200); Path::move drops both when the route fails
     VSTATE_UNK_2000000 = 0x2000000,
     VSTATE_CRAWLING = 0x4000000, // more than just crawling, terraforming also?
     VSTATE_UNK_8000000 = 0x8000000,
@@ -699,9 +699,9 @@ extern BOOL VehBitError;
 extern int VehBasicBattleMorale[2];  // 0x00912420
 extern int VehMoraleModifierCount;
 // Battle related globals
-// Fills to VehBattleUnkTgl: 2 * 4 ends exactly at 0x0091561C.
+// Fills to PlanetBustingActive: 2 * 4 ends exactly at 0x0091561C.
 extern int VehBattleModCount[2];  // 0x00915614 (signed: add_bat tests it with jge)
-extern BOOL VehBattleUnkTgl;  // 0x0091561C
+extern BOOL PlanetBustingActive;  // 0x0091561C
 // 2 types x 4 modifier slots (add_bat's `type * 4 + offset`), ends 0x00915610.
 extern int VehBattleModifier[8];  // 0x009155F0
 // Eight inline character rows, not string pointers: add_bat copies into
@@ -848,7 +848,7 @@ uint32_t __cdecl planet_buster(int veh_id);
 // four stores even where a zero register is live (battle_compute
 // 0x00501DB4): the unrolled form of a four-int array clear.
 // WORKAROUND(type): the four words are modelled as VehBattleModCount[2],
-// VehBattleUnkTgl and TimerHoldFlag (adjacent in link order).
+// PlanetBustingActive and TimerHoldFlag (adjacent in link order).
 MEASURED inline void __cdecl battle_init() {
     for (int i = 0; i < 4; i++) {
         VehBattleModCount[i] = 0;

@@ -2551,7 +2551,7 @@ event_tail:
     if (GameDataStateStorage.fields_.dust_cloud_duration_ && energy) {
         energy--;
     }
-    int event_active = UnkGlobal0093A934 ? (GameDataStateStorage.fields_.global_energy_event_state_ & 2)
+    int event_active = FactionUpkeepActive ? (GameDataStateStorage.fields_.global_energy_event_state_ & 2)
                                           : (GameDataStateStorage.fields_.global_energy_event_state_ & 1);
     return event_active ? energy * 3 : energy;
 }
@@ -2783,7 +2783,7 @@ void __cdecl base_yield() {
     }
 
     // Reuse the base's previous worked squares when every one of them can be staffed.
-    if (!automatic || !UnkGlobal0093A934) {
+    if (!automatic || !FactionUpkeepActive) {
         if (automatic) {
             for (i = 0; i < BaseCurrent->specialist_total; i++) {
                 if (!Citizen[get_specialist(i)].bonus[1]) {
@@ -6310,7 +6310,7 @@ production_again:
         if (is_human(faction_id)
             && BaseCurrent->governor & GOV_NEW_VEH_FULLY_AUTO
             && BaseCurrent->governor & GOV_ACTIVE) {
-            Vehs[veh_id].state |= VSTATE_UNK_200;
+            Vehs[veh_id].state |= VSTATE_AUTOMATED;
             Vehs[veh_id].order_auto_type = 0;
         }
         if (proto_id == 8 && faction_id == ConsoleGlobal.faction_id_
@@ -7293,7 +7293,7 @@ void __cdecl base_check_support() {
             continue;
         }
         if (faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_) {
-            if (!(Vehs[veh_id].state & VSTATE_UNK_200)
+            if (!(Vehs[veh_id].state & VSTATE_AUTOMATED)
                 || (Vehs[veh_id].state & 0x1000200) == 0x1000200
                 || ((Vehs[veh_id].state & 0x2000200) == 0x2000200
                     && Vehs[veh_id].patrol_current_point < Vehs[veh_id].waypoint_count)
@@ -7812,7 +7812,7 @@ void __cdecl base_doctors() {
             base_specialist_set(BaseCurrent->specialist_total++, best_specialist());
             base_compute(1);
             if (BaseCurrent->drone_total + riot_adjust <= BaseCurrent->talent_total) {
-                if (UnkGlobal0093A934 == 0) return;
+                if (FactionUpkeepActive == 0) return;
                 if (faction != ConsoleGlobal.faction_id_) return;
                 if (PlayersData[faction].se_alloc_psych >= 2) return;
                 if (BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count <= 1) return;

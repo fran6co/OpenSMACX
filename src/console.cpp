@@ -2398,7 +2398,7 @@ void Console::give_hints() {
         const int chassis_id = VehPrototypes[proto_id].chassis_id;
         if (VehPrototypes[proto_id].plan == PLAN_COLONIZATION &&
             Chassis[chassis_id].triad == TRIAD_LAND &&
-            (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x1000000u) == 0) {
+            (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x1000000u) == 0) {
             best_site = 0;
             int best_x = -1;
             int best_y = -1;
@@ -2581,7 +2581,7 @@ void Console::give_hints() {
             if (((base.population_size > 2 ||
                 PlayersData[faction_id_].total_mil_veh > 3 ||
                 PlayersData[faction_id_].proto_id_active[current_proto] > 1) && enemy_move(-1 - selected_vehicle_) != 0 &&
-                    (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x800000u) == 0) != 0) {
+                    (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x800000u) == 0) != 0) {
                     StringTemp[0] = '\0';
                     say_stats_3(StringTemp, Vehs[selected_vehicle_].proto_id);
                     parse_says(2, StringTemp, -1, -1);
@@ -2612,7 +2612,7 @@ void Console::give_hints() {
         // return.
         proto_id = Vehs[selected_vehicle_].proto_id;
         if (GameDataStateStorage.fields_.turn_current_num_ >= 0x14 &&
-            (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x4000000u) == 0 &&
+            (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x4000000u) == 0 &&
             Weapon[VehPrototypes[proto_id].weapon_id].offense_rating != 0) {
             for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_;
                  ++base_id) {
@@ -2768,7 +2768,7 @@ void Console::give_hints() {
     }
     proto_id = Vehs[selected_vehicle_].proto_id;
     if (VehPrototypes[proto_id].plan == PLAN_COLONIZATION &&
-        (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x10000u) == 0) {
+        (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x10000u) == 0) {
         int site = site_at(cursor_x, cursor_y, 0);
         if (!(site < 4 &&
             site < PlayersData[faction_id_].region_best_site[map_loc(cursor_x, cursor_y)->region])) {
@@ -2807,7 +2807,7 @@ void Console::give_hints() {
         }
         if (BaseFindDist <= 2) {
             if (at_goal(faction_id_, 0x29, cursor_x, cursor_y) != 0 &&
-                (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x200000u) == 0) {
+                (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x200000u) == 0) {
                 parse_says(0, BaseCurrent->name_string, -1, -1);
                 if ((map_loc(cursor_x, cursor_y)->bit & 0x40u) != 0) {
                     TutorialWindow.tut_map("TERRARAISE", cursor_x, cursor_y, -1, 0,
@@ -2821,7 +2821,7 @@ void Console::give_hints() {
                                               0, base_id);
             if (improve == 4) {
                 // 0x513344 tests tile bit 0x8000 (`test dh,80h`).
-                if ((GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x100000u) == 0 &&
+                if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x100000u) == 0 &&
                     (map_loc(cursor_x, cursor_y)->bit & 0x8000u) == 0) {
                     GameDataStateStorage.fields_.game_state_ |= 0x400u;
                     parse_says(0, Bases[base_id].name_string, -1, -1);
@@ -2830,19 +2830,19 @@ void Console::give_hints() {
                     return;
                 }
             } else if (improve == 6) {
-                if ((GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x40000u) == 0) {
+                if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x40000u) == 0) {
                     TutorialWindow.tut_map("TERRAMINE", cursor_x, cursor_y, -1,
                                            &g_TER1_MINE_SPRITE, 0x40000, -1, -1);
                     goto terra_shown;
                 }
             } else if (improve == 7) {
-                if ((GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x20000u) == 0) {
+                if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x20000u) == 0) {
                     TutorialWindow.tut_map("TERRASOLAR", cursor_x, cursor_y, -1,
                                            &g_TER1_SOLAR_COLLECTOR_SPRITE, 0x20000, -1, -1);
                     goto terra_shown;
                 }
             } else if (improve == 8) {
-                if ((GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x400000u) == 0) {
+                if ((GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x400000u) == 0) {
                     TutorialWindow.tut_map("TERRAFOREST", cursor_x, cursor_y, -1, 0,
                                            0x400000, -1, -1);
                     goto terra_shown;
@@ -2851,7 +2851,7 @@ void Console::give_hints() {
 
             if ((at_goal(faction_id_, 0x79, cursor_x, cursor_y) != 0 ||
                  good_sensor(ConsoleGlobal.faction_id_, cursor_x, cursor_y) != 0) &&
-                (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x2000000u) == 0) {
+                (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x2000000u) == 0) {
                 TutorialWindow.tut_map("TERRASENSOR", cursor_x, cursor_y, -1, 0,
                                        0x2000000, -1, -1);
                 goto terra_shown;
@@ -2859,7 +2859,7 @@ void Console::give_hints() {
             uint32_t tile_flags;
             tile_flags = map_loc(cursor_x, cursor_y)->bit;
             if ((tile_flags & 4u) == 0 &&
-                (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x80000u) == 0 &&
+                (GameDataStateStorage.fields_.tutorial_completed_mask_ & 0x80000u) == 0 &&
                 ((tile_flags & 0x10u) != 0 ||
                  at_goal(faction_id_, 9, cursor_x, cursor_y) != 0)) {
                 TutorialWindow.tut_map("TERRAROAD", cursor_x, cursor_y, -1, 0,
@@ -5450,7 +5450,7 @@ int Console::on_key_click(int a1, int a2) {
         default:
             if (normalized >= '0' && normalized <= '9') {
                 if (net_lock == 0 ||
-                    (UnkGlobal0093A934 != 0 &&
+                    (FactionUpkeepActive != 0 &&
                      (NetDaemonNet.primary_state_.trailing_words_[7] &
                       (1 << ConsoleGlobal.faction_id_)) == 0)) {
                     TutWinBaseWindow.production(normalized - '0', 0);
@@ -5461,7 +5461,7 @@ int Console::on_key_click(int a1, int a2) {
             switch (normalized) {
             case 'p':
                 if (net_lock == 0 ||
-                    (UnkGlobal0093A934 != 0 &&
+                    (FactionUpkeepActive != 0 &&
                      (NetDaemonNet.primary_state_.trailing_words_[7] &
                       (1 << ConsoleGlobal.faction_id_)) == 0)) {
                     TutWinBaseWindow.production(0, 0);
@@ -5469,7 +5469,7 @@ int Console::on_key_click(int a1, int a2) {
                 return 1;
             case 'c':
                 if (net_lock == 0 ||
-                    (UnkGlobal0093A934 != 0 &&
+                    (FactionUpkeepActive != 0 &&
                      (NetDaemonNet.primary_state_.trailing_words_[7] &
                       (1 << ConsoleGlobal.faction_id_)) == 0)) {
                     TutWinBaseWindow.production(0, 0);
