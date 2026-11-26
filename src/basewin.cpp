@@ -1953,7 +1953,9 @@ draw_map:
         MapWinCaptionScale = MapWinCaptionDivisor = 1;
         for (tile = 0; tile < 21; ++tile) {
             const int dx = BaseRadiusOffsetX[tile];
-            const int x = wrap_map_x(BaseCurrent->x + dx);
+            // 0x40F286: xrange, whose two returns store each arm to x's home
+            // (`add esi,ecx; mov [ebp-4],esi` / `sub ecx,esi; mov [ebp-4],ecx`).
+            const int x = xrange(BaseCurrent->x + dx);
             const int dy = BaseRadiusOffsetY[tile];
             y = BaseCurrent->y + dy;
             if (y < 0 || y >= MapLatitudeBounds || x < 0 || x >= MapLongitudeBounds)

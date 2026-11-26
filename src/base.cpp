@@ -8051,7 +8051,9 @@ void __cdecl base_ecology() {
     BOOL shown = false;
     int report_terraform = -1;
     int ecology = ++PlayersData[faction].planet_ecology;
-    int event_x = wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[best_index]);
+    // 0x4F6BFA: the ternary wrap (wrapaudit): the image stores event_x after the
+    // join's reload, not at the join as the in-place form does (H14).
+    int event_x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[best_index]);
     int event_y = BaseCurrent->y + RadiusOffsetY[best_index];
     int spread = 1;
     if (is_ocean(event_x, event_y) && ecology >= 4) {

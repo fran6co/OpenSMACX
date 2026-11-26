@@ -531,7 +531,9 @@ void __cdecl time_warp() {
                 int center_region = region_at(x, y);
                 // Rings 3..8: RadiusOffset entries 25..288.
                 for (int offset = 0; offset < 264; ++offset) {
-                    int cx = wrap_map_x(RadiusOffsetX[offset + 25] + x);
+                    // 0x5AF64A: xrange; each return stores cx (`lea ecx,[edx+eax];
+                    // mov [ebp-0xc],ecx` / `sub eax,edx; mov [ebp-0xc],eax`).
+                    int cx = xrange(RadiusOffsetX[offset + 25] + x);
                     int cy = RadiusOffsetY[offset + 25] + y;
                     if (!(cy >= 0 && cy < (int)MapLatitudeBounds && cx >= 0 && cx < (int)MapLongitudeBounds)) continue;
                     Map *tile = map_loc(cx, cy);

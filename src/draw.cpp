@@ -318,7 +318,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     if (((flags & 0x40) || (flags & 0x400)) && !no_sprite) {
         goto tail;
     }
-    if (faction != ConsoleGlobal.faction_id_
+    if (ConsoleGlobal.faction_id_ != faction
         && VehPrototypes[Vehs[veh_id].proto_id].plan == 11
         && !(GameDataStateStorage.fields_.game_state_ & 0x80)) {
         goto tail;
@@ -331,7 +331,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
             if (!veh_moves(veh_id)) {
                 exhausted = 1;
             }
-        } else if (faction == ConsoleGlobal.faction_id_ && !veh_moves(veh_id)) {
+        } else if (ConsoleGlobal.faction_id_ == faction && !veh_moves(veh_id)) {
             exhausted = 1;
         }
 

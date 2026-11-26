@@ -587,7 +587,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
                     }
                     DatalinkMain.construct_id(
                         idbuf, 0xC, outerIndex * 5 + j + 1);
-                    char *link = table_text(
+                    char *link = StringTable.get(
                         SocialCategories[outerIndex].name[j]);
                     help_create_link(buf, link, idbuf);
                     if (*buf != 0) {
@@ -607,7 +607,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = StringTable.get(Labels.strings_ptr[0x4CC / 4]);
+                    char *s = table_text(Labels.strings_ptr[0x4CC / 4]);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {

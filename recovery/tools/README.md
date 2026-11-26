@@ -1273,3 +1273,23 @@ an explicit `--pfx` is only needed to pick another lane.
   before the offset store), enemy_strategy 0x561565 `mov eax,edi; and eax,0x3f` (region & 0x3F beside
   region_total_bases[region]++, which the image does as load/inc/store), base_terraform 0x4EEC56 `mov eax,[ebp-0x48]`
   (a reload overwritten before the next call's result).
+- `analysis/wrapaudit.py [unit ..] [--exact] [--show] [--json F] | --try [unit ..]` x-wrap site audit (map.h's
+  wrap_map_x / xrange / wrap_x_in_place, MATCHING_GUIDE 4.0zi). Every image MapIsFlat read, and every wrap shape whose
+  flat test reads a cached `MapIsFlat & 1` (`test x,x; jge` with an add arm and a `cmp x,b` arm), is a site; both
+  sides are classified by their arms: INPLACE (add/sub into the tested register, nothing copied out) or NEW (`lea
+  r2,[x+b]` / `mov r2,x` (N), `add b,x` into the bounds register (B), `sub x,b; mov r2,x` (>N), a store per arm (s),
+  a copy at the join (J>N)); the signature adds the bounds reads (`b=H1` one load after the flat test, `b=R0` already
+  in a register, `b=Pn` read in the arms). Image sites are paired with ours through the fe alignment (cheapest
+  predicted-offset match, no order assumed), ours attributed to a source line through the /FAsc listing (inlined
+  code carries the call site's line) and its spelling (helper name, `hand`, `?`). Verdicts AGREE / FORM-OK (same
+  form, other signature) / DISAGREE (INPLACE against NEW) / UNPAIRED / OURS-ONLY. `--try`: every DISAGREE / FORM-OK
+  helper site of a non-exact function with each other helper alone (then the window-improving singles combined),
+  scored by sdeck's key plus the site's own window rows (fe --win); `WIN` = window rows drop, EH/calls/branch counts
+  not worse. 20 s tree-wide audit, under a minute for `--try`. Lanes FE_PFX_BASE..+FE_JOBS-1.
+  2026-11-26 (r63c): 551 rows, every exact function's site AGREEs (295), 14 DISAGREE + 11 FORM-OK in 13 non-exact
+  functions. The arms alone do not separate the ternary from xrange (VC6 CSEs the ternary's bounds reads; both add
+  into the bounds register when it dies); what separates them is the store: xrange's two returns store each arm to a
+  home (`Bs`/`Xs`), the ternary stores once after the join. Kept: draw_farm 0x40F286 and time_warp 0x5AF64A ->
+  xrange (per-arm stores), base_ecology 0x4F6BFA -> wrap_map_x (the H14 in-place form stored at the join). Most
+  DISAGREE sites already spell wrap_map_x and compile INPLACE because ours lets the argument die: no helper swap
+  moves them (spot_all, gen_terrain_poly, setup_player, pixel_to_tile); they are dataflow / allocation sites.
