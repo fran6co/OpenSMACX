@@ -10906,6 +10906,16 @@ image's and our expression trees and spills can be compared directly).
   VC6's 29 (three bodies patched to return a value, which VC5 requires:
   C2561/C2202 on int functions without a return).
 
+- (r47b, 2026-11-26) VC5 forwards a local array element from the x87 stack
+  and drops its store when its only reads come before any store through an
+  output pointer that may alias the inputs, so output statement order decides
+  which cofactors are stored (vox_matrix_inverse: cofactor-order outputs give
+  the image's stored-slot set). Integer `+`/`-` chains are re-associated by
+  VC5: follow the Mac formulas plainly (fill_delta_tab_ex). VC5 vector/matrix
+  buffer layout depends on neither declaration order nor names
+  (GetSceneBoundBox, 5040 orders flat). fe does not mask post-link patched
+  bytes (Caviar::init_class 20 fe rows, BYTE_EXACT in recover measure).
+
 ## 4. Measured and neutral (do not retry without new evidence)
 
 ### 4.0a Near-exact residue pass (2026-11-21, the 79 functions within 12 fe rows)

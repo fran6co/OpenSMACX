@@ -900,110 +900,105 @@ void __cdecl fill_delta_tab_ex() {
 
     // Cell (a,b,c) = a*basis0 + b*basis1 + c*basis2, a,b,c in {-1,0,1},
     // c fastest, (0,0,0) omitted. z is kept in 24.8 fixed point.
-    // VC6 re-associates these sums against the cells already computed, so
-    // the operand order written here is a code-generation lever rather than
-    // the evaluation order: the orders below were chosen by measuring every
-    // permutation of each cell against the image (6404F0..6409E3), not read
-    // from it.
-    // Executing the image symbolically gives each cell's tree. All match
-    // except the three two-plus-one-minus cells: the image forms 8, 19 and
-    // 23 as (sum of the positives) - negative in x and y (8 from a fresh
-    // lea, 19 and 23 from the pairs cells 3 and 1 spilled) and as
-    // (positive - negative) + positive in z (the cell 5, 11 and 14 pairs).
-    // VC6 gives the opposite association for every spelling of these cells
-    // and of their neighbours 5, 7, 9 and 16 (384 combinations), so their
-    // original expressions were not three-term chains of the basis reads.
-    // Cell 17 is the image's (b0 - b1) - b2 with the pair shared by cell 18;
-    // 19 x and 25 z are spelled to keep the thirteen temporaries.
-    PROJ_CELL(0).x_ = -(PROJ_X0 + PROJ_X1 + PROJ_X2);
-    PROJ_CELL(0).y_ = -(PROJ_Y0 + PROJ_Y1 + PROJ_Y2);
-    PROJ_CELL(0).z_ = -(PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(1).x_ = -(PROJ_X0 + PROJ_X1);
-    PROJ_CELL(1).y_ = -(PROJ_Y0 + PROJ_Y1);
-    PROJ_CELL(1).z_ = -(PROJ_Z0 + PROJ_Z1) << 8;
-    PROJ_CELL(2).x_ = PROJ_X2 - PROJ_X0 - PROJ_X1;
-    PROJ_CELL(2).y_ = PROJ_Y2 - PROJ_Y0 - PROJ_Y1;
-    PROJ_CELL(2).z_ = (PROJ_Z2 - PROJ_Z1 - PROJ_Z0) << 8;
-    PROJ_CELL(3).x_ = -(PROJ_X0 + PROJ_X2);
-    PROJ_CELL(3).y_ = -(PROJ_Y0 + PROJ_Y2);
-    PROJ_CELL(3).z_ = -(PROJ_Z0 + PROJ_Z2) << 8;
+    // Each cell is written as the plain signed sum, terms in basis order -
+    // the SMAC 1.5.2 Mac fill_delta_tab_ex's formulas (-b0 - b1 + b2 reads
+    // there as b2 - (b0 + b1), -b0 + b1 - b2 as (b1 - b0) - b2). VC5
+    // re-associates the sums against the cells already computed itself:
+    // every grouping of a cell compiles the same, so the operand order is
+    // not a lever (the earlier per-cell permutation screen, 364 fe rows,
+    // was a stand-in for that key).
+    // The three unit cells' float copies follow each component's store, as
+    // on the Mac and in the image (the fild of cells 13 and 15 precede the
+    // cell 16..21 stores, 0x640817..0x6408EA): 364 -> 281 fe rows with the
+    // image's 0x34 frame. `* 256` for the z shift gives 258 rows but a 0x30
+    // frame (one pair temporary fewer), so the shift stays.
+    PROJ_CELL(0).x_ = -PROJ_X0 - PROJ_X1 - PROJ_X2;
+    PROJ_CELL(0).y_ = -PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(0).z_ = (-PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(1).x_ = -PROJ_X0 - PROJ_X1;
+    PROJ_CELL(1).y_ = -PROJ_Y0 - PROJ_Y1;
+    PROJ_CELL(1).z_ = (-PROJ_Z0 - PROJ_Z1) << 8;
+    PROJ_CELL(2).x_ = -PROJ_X0 - PROJ_X1 + PROJ_X2;
+    PROJ_CELL(2).y_ = -PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(2).z_ = (-PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(3).x_ = -PROJ_X0 - PROJ_X2;
+    PROJ_CELL(3).y_ = -PROJ_Y0 - PROJ_Y2;
+    PROJ_CELL(3).z_ = (-PROJ_Z0 - PROJ_Z2) << 8;
     PROJ_CELL(4).x_ = -PROJ_X0;
     PROJ_CELL(4).y_ = -PROJ_Y0;
     PROJ_CELL(4).z_ = -PROJ_Z0 << 8;
-    PROJ_CELL(5).x_ = PROJ_X2 - PROJ_X0;
-    PROJ_CELL(5).y_ = PROJ_Y2 - PROJ_Y0;
-    PROJ_CELL(5).z_ = (PROJ_Z2 - PROJ_Z0) << 8;
-    PROJ_CELL(6).x_ = PROJ_X1 - PROJ_X0 - PROJ_X2;
-    PROJ_CELL(6).y_ = PROJ_Y1 - PROJ_Y0 - PROJ_Y2;
-    PROJ_CELL(6).z_ = (PROJ_Z1 - PROJ_Z2 - PROJ_Z0) << 8;
-    PROJ_CELL(7).x_ = PROJ_X1 - PROJ_X0;
-    PROJ_CELL(7).y_ = PROJ_Y1 - PROJ_Y0;
-    PROJ_CELL(7).z_ = (PROJ_Z1 - PROJ_Z0) << 8;
-    PROJ_CELL(8).x_ = PROJ_X1 + PROJ_X2 - PROJ_X0;
-    PROJ_CELL(8).y_ = PROJ_Y1 + PROJ_Y2 - PROJ_Y0;
-    PROJ_CELL(8).z_ = (PROJ_Z2 - PROJ_Z0 + PROJ_Z1) << 8;
-    PROJ_CELL(9).x_ = -(PROJ_X1 + PROJ_X2);
-    PROJ_CELL(9).y_ = -(PROJ_Y1 + PROJ_Y2);
-    PROJ_CELL(9).z_ = -(PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(5).x_ = -PROJ_X0 + PROJ_X2;
+    PROJ_CELL(5).y_ = -PROJ_Y0 + PROJ_Y2;
+    PROJ_CELL(5).z_ = (-PROJ_Z0 + PROJ_Z2) << 8;
+    PROJ_CELL(6).x_ = -PROJ_X0 + PROJ_X1 - PROJ_X2;
+    PROJ_CELL(6).y_ = -PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(6).z_ = (-PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
+    PROJ_CELL(7).x_ = -PROJ_X0 + PROJ_X1;
+    PROJ_CELL(7).y_ = -PROJ_Y0 + PROJ_Y1;
+    PROJ_CELL(7).z_ = (-PROJ_Z0 + PROJ_Z1) << 8;
+    PROJ_CELL(8).x_ = -PROJ_X0 + PROJ_X1 + PROJ_X2;
+    PROJ_CELL(8).y_ = -PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(8).z_ = (-PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
+    PROJ_CELL(9).x_ = -PROJ_X1 - PROJ_X2;
+    PROJ_CELL(9).y_ = -PROJ_Y1 - PROJ_Y2;
+    PROJ_CELL(9).z_ = (-PROJ_Z1 - PROJ_Z2) << 8;
     PROJ_CELL(10).x_ = -PROJ_X1;
     PROJ_CELL(10).y_ = -PROJ_Y1;
     PROJ_CELL(10).z_ = -PROJ_Z1 << 8;
-    PROJ_CELL(11).x_ = PROJ_X2 - PROJ_X1;
-    PROJ_CELL(11).y_ = PROJ_Y2 - PROJ_Y1;
-    PROJ_CELL(11).z_ = (PROJ_Z2 - PROJ_Z1) << 8;
+    PROJ_CELL(11).x_ = -PROJ_X1 + PROJ_X2;
+    PROJ_CELL(11).y_ = -PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(11).z_ = (-PROJ_Z1 + PROJ_Z2) << 8;
     PROJ_CELL(12).x_ = -PROJ_X2;
     PROJ_CELL(12).y_ = -PROJ_Y2;
     PROJ_CELL(12).z_ = -PROJ_Z2 << 8;
     PROJ_CELL(13).x_ = PROJ_X2;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
     PROJ_CELL(13).y_ = PROJ_Y2;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
     PROJ_CELL(13).z_ = PROJ_Z2 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
     PROJ_CELL(14).x_ = PROJ_X1 - PROJ_X2;
     PROJ_CELL(14).y_ = PROJ_Y1 - PROJ_Y2;
     PROJ_CELL(14).z_ = (PROJ_Z1 - PROJ_Z2) << 8;
     PROJ_CELL(15).x_ = PROJ_X1;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
     PROJ_CELL(15).y_ = PROJ_Y1;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
     PROJ_CELL(15).z_ = PROJ_Z1 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
     PROJ_CELL(16).x_ = PROJ_X1 + PROJ_X2;
     PROJ_CELL(16).y_ = PROJ_Y1 + PROJ_Y2;
     PROJ_CELL(16).z_ = (PROJ_Z1 + PROJ_Z2) << 8;
     PROJ_CELL(17).x_ = PROJ_X0 - PROJ_X1 - PROJ_X2;
     PROJ_CELL(17).y_ = PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(17).z_ = (PROJ_Z0 - PROJ_Z2 - PROJ_Z1) << 8;
+    PROJ_CELL(17).z_ = (PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
     PROJ_CELL(18).x_ = PROJ_X0 - PROJ_X1;
     PROJ_CELL(18).y_ = PROJ_Y0 - PROJ_Y1;
     PROJ_CELL(18).z_ = (PROJ_Z0 - PROJ_Z1) << 8;
-    PROJ_CELL(19).x_ = -PROJ_X1 + PROJ_X2 + PROJ_X0;
-    PROJ_CELL(19).y_ = PROJ_Y0 + PROJ_Y2 - PROJ_Y1;
-    PROJ_CELL(19).z_ = (PROJ_Z2 - PROJ_Z1 + PROJ_Z0) << 8;
+    PROJ_CELL(19).x_ = PROJ_X0 - PROJ_X1 + PROJ_X2;
+    PROJ_CELL(19).y_ = PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
+    PROJ_CELL(19).z_ = (PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
     PROJ_CELL(20).x_ = PROJ_X0 - PROJ_X2;
     PROJ_CELL(20).y_ = PROJ_Y0 - PROJ_Y2;
     PROJ_CELL(20).z_ = (PROJ_Z0 - PROJ_Z2) << 8;
     PROJ_CELL(21).x_ = PROJ_X0;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
     PROJ_CELL(21).y_ = PROJ_Y0;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
     PROJ_CELL(21).z_ = PROJ_Z0 << 8;
+    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
     PROJ_CELL(22).x_ = PROJ_X0 + PROJ_X2;
     PROJ_CELL(22).y_ = PROJ_Y0 + PROJ_Y2;
     PROJ_CELL(22).z_ = (PROJ_Z0 + PROJ_Z2) << 8;
     PROJ_CELL(23).x_ = PROJ_X0 + PROJ_X1 - PROJ_X2;
     PROJ_CELL(23).y_ = PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(23).z_ = (PROJ_Z1 - PROJ_Z2 + PROJ_Z0) << 8;
+    PROJ_CELL(23).z_ = (PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
     PROJ_CELL(24).x_ = PROJ_X0 + PROJ_X1;
     PROJ_CELL(24).y_ = PROJ_Y0 + PROJ_Y1;
     PROJ_CELL(24).z_ = (PROJ_Z0 + PROJ_Z1) << 8;
-    PROJ_CELL(25).x_ = PROJ_X1 + PROJ_X2 + PROJ_X0;
+    PROJ_CELL(25).x_ = PROJ_X0 + PROJ_X1 + PROJ_X2;
     PROJ_CELL(25).y_ = PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
     PROJ_CELL(25).z_ = (PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
-
-    // The three unit cells as floats; fild reads the cells just stored.
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
 
     // 6409E3..640A38: a cell cursor (ecx, with edi = -&cells[0] for the
     // [edi+ecx+K] accesses) and a row cursor (esi), with the 26-trip counter

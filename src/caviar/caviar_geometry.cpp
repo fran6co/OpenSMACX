@@ -110,10 +110,17 @@ extern int vox_mm_pad_6(int);
 extern int vox_mm_pad_7(int);
 extern int vox_mm_pad_8;
 
-// The image reserves nine cofactor slots (sub esp,0x24) and stores the
-// reciprocal in the dead `matrix` home. The chained stores back into
-// cof[0][1]/cof[0][2] give its schedule (0.660 -> 0.737); the image never
-// writes those two slots, and no spelling found keeps them unwritten.
+// The image reserves nine cofactor slots (sub esp,0x24), stores the
+// reciprocal in the dead `matrix` home and never writes cof[0][1] or
+// cof[0][2]. The outputs are written in cofactor order (out[j][i] from
+// cof[i][j], i.e. out column by column): out[1][0] and out[2][0] then follow
+// the reciprocal directly, VC5 forwards those two cofactors from the x87
+// stack and drops their stores. The stored set is then the image's exactly
+// (cof[0][0] at [esp], the other six at +0xC..+0x20, the reciprocal at +0x2C;
+// no input reloads after the first output store). Row-major output stores
+// every cofactor (or, with the two minors inlined, re-reads the input after
+// out[0] is written). 125 -> 139 fe rows; the rest is VC5's operand-order key
+// (0..63 declarations before it cycle 121/126/128/139) and the schedule.
 // All cofactors are formed before any destination write. This preserves the
 // inverse's in-place/overlapping behavior, unlike the sequential multiply.
 // A zero determinant is not special-cased in the original arithmetic.
@@ -121,26 +128,25 @@ extern int vox_mm_pad_8;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
     float cof[3][3];
-    cof[0][1] = matrix[1][0] * matrix[2][2] - matrix[2][0] * matrix[1][2];
+    float reciprocal;
     cof[0][0] = matrix[1][1] * matrix[2][2] - matrix[1][2] * matrix[2][1];
-    cof[0][2] = matrix[1][0] * matrix[2][1] - matrix[2][0] * matrix[1][1];
-    float reciprocal = 1.0f / ((matrix[0][0] * cof[0][0] - cof[0][1] * matrix[0][1])
-                              + cof[0][2] * matrix[0][2]);
+    cof[0][1] = matrix[1][0] * matrix[2][2] - matrix[1][2] * matrix[2][0];
+    cof[0][2] = matrix[1][0] * matrix[2][1] - matrix[1][1] * matrix[2][0];
+    reciprocal = 1.0f / (matrix[0][0] * cof[0][0] - matrix[0][1] * cof[0][1] + matrix[0][2] * cof[0][2]);
     cof[1][0] = matrix[0][1] * matrix[2][2] - matrix[0][2] * matrix[2][1];
-    cof[1][2] = matrix[0][0] * matrix[2][1] - matrix[0][1] * matrix[2][0];
     cof[1][1] = matrix[0][0] * matrix[2][2] - matrix[0][2] * matrix[2][0];
+    cof[1][2] = matrix[0][0] * matrix[2][1] - matrix[0][1] * matrix[2][0];
     cof[2][0] = matrix[0][1] * matrix[1][2] - matrix[0][2] * matrix[1][1];
     cof[2][1] = matrix[0][0] * matrix[1][2] - matrix[0][2] * matrix[1][0];
     cof[2][2] = matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
-
     out[0][0] = reciprocal * cof[0][0];
+    out[1][0] = -(reciprocal * cof[0][1]);
+    out[2][0] = reciprocal * cof[0][2];
     out[0][1] = -(reciprocal * cof[1][0]);
-    out[0][2] = reciprocal * cof[2][0];
-    out[1][0] = cof[0][1] = -(reciprocal * cof[0][1]);
-    out[1][2] = -(reciprocal * cof[2][1]);
     out[1][1] = reciprocal * cof[1][1];
-    out[2][0] = cof[0][2] = reciprocal * cof[0][2];
     out[2][1] = -(reciprocal * cof[1][2]);
+    out[0][2] = reciprocal * cof[2][0];
+    out[1][2] = -(reciprocal * cof[2][1]);
     out[2][2] = reciprocal * cof[2][2];
 }
 
