@@ -12216,6 +12216,29 @@ stand-ins retired; RadioButton::draw_item 55 -> 4. Rule: a Mac open-coded
 sequence is weak evidence against a header inline when the VC6 call depth
 says the original had one level more. StringList::sort stays open-coded.
 
+### 4.0zi Round 42 (2026-11-26)
+
+- Strict refusal "selected evidence result: unknown" on a masked-exact
+  function that owns `RECOVERY_ASSOCIATED switch_targets`: the associated-owner
+  verifier needs a bounded v2 `RECOVERY_OBJECT` for every DIR32 target the
+  body references (action_terraform: three globals with address comments only).
+- Latch compare: a loop storing `a[K + k]` that also uses k gets its latch test
+  on the strength-reduced pointer (`cmp ptr, end` with k still incremented); a
+  hand-walked `*p++` with `k < N` keeps `cmp k, N`. When the image compares a
+  pointer at the latch and ours the counter, write the subscript (sub_5cc2b0).
+- A magic-division quotient the image leaves in edx and copies to eax for a
+  following `/2` is its own named value: `const int model = scale * 75 / 100;`
+  makes draw_flash's veh_draw block exact (as ProdPicker::draw), though it
+  rotates the rest of draw_flash (72 rows), so not kept.
+- A flag test the image repeats after a select's join (`test eax,eax` after
+  `add eax,2` of `? 8 : 2`) means the guarded statement follows the join
+  (base_yield).
+- Neutral: set_ai/editor_personality readback idiom with bitfield views of
+  every storage type and int/char-parameter bit helpers; base_hurry Z11 merge
+  with every typed zero constant; base_growth bad_farms empty reads;
+  sub_5cbe30 sum orders (12) and helper forms; sub_5cdd10 720 declaration
+  orders.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]
