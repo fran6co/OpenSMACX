@@ -12264,6 +12264,13 @@ says the original had one level more. StringList::sort stays open-coded.
   folds to `cmp word ptr [..],0` (battle_fight 0x5088B1).
 - A store-then-step `add src; mov [buf+K],ebx; push; inc ebx` before a call is
   `buf->field = counter++` (send_files 0x52F337, 108 -> 95).
+- mapwin.cpp giants (gen_terrain_poly, draw_map, alt_get_ocean_detail,
+  pixel_to_tile, right_menu): EH, calls and frame already match; every
+  rung-4 layout difference is caused by register/home allocation (an edge
+  reload block the image keeps pins the jump target in place; without it VC6
+  hoists the target chain, alt_get_ocean_detail 4c). Fix the allocation, not
+  the block order. gen_terrain_poly tests BIT_FOREST as `test byte [..+0xa],0x20`
+  (a bit 16..31 mask narrowed: open, byte-cast read is 1259 but a type stand-in).
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
