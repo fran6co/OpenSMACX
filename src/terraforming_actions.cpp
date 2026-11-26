@@ -498,12 +498,18 @@ int __cdecl contribution(int veh_id, int terraform_id) {
 // MapBaseIdClosestSubmergedVeh[8] (0x009B22BC) and hold two ids the terraform
 // epilogue reads: the faction whose territory the tile sits in, and the base
 // that lost land to the raise/lower. Both are -1 when nobody is involved.
+// Extent: compiled sizeof 0x4; read as a dword at 0x004CA371.
+// RECOVERY_OBJECT: v2 0x009B22DC 0x009B22E0 ?TerraformTileFaction@@3HA 0x004CA371
 int TerraformTileFaction;    // 0x009B22DC
+// Extent: compiled sizeof 0x4; read as a dword at 0x004CA3F8.
+// RECOVERY_OBJECT: v2 0x009B22E0 0x009B22E4 ?TerraformDrownedBaseId@@3HA 0x004CA3F8
 int TerraformDrownedBaseId;  // 0x009B22E0
 
 // 0x0090DB84. A latch: the first terraform a unit completes with no order
 // queued raises it and plays the unit-improvement sting, and nothing here
 // clears it.
+// Extent: compiled sizeof 0x4; read and set as a dword at 0x004CA738/0x004CA743.
+// RECOVERY_OBJECT: v2 0x0090DB84 0x0090DB88 ?VehTerraformStingLatch@@3IA 0x004CA738
 uint32_t VehTerraformStingLatch;  // 0x0090DB84
 
 // The native base-id reads at 0x009A651C, 0x009A6534 and 0x009A6580 are slots
@@ -523,7 +529,7 @@ extern Sprite g_TER1_SOLAR_COLLECTOR_SPRITE;      // 0x007991F8, sprite.cpp
 
 /*
 Purpose: Perform one terraforming action on a unit's tile, over its stack.
-// ORIGINAL: 0x004C9B00 ?action_terraform@@YAHHHH@Z 0x004C9B00-0x004CA76B
+// ORIGINAL: 0x004C9B00 ?action_terraform@@YAHHHH@Z 0x004C9B00-0x004CA76B BYTE_EXACT
 // size      3179 bytes
 // prototype int (__cdecl ?action_terraform@@YAHHHH@Z)(int veh_id, int action, int do_it)
 // callers   8   call targets   4

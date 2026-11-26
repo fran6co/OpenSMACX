@@ -1169,36 +1169,35 @@ void __cdecl enemy_strategy(int faction_id) {
                     PlayersData[faction_id].flags &= ~0x800;
                 }
                 for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
-                    if (Vehs[veh_id].faction_id != faction_id || (Vehs[veh_id].state & 0x60000)
-                        || VehPrototypes[Vehs[veh_id].proto_id].plan > 2
-                        || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
-                        || has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
-                        || region_at(Vehs[veh_id].x, Vehs[veh_id].y) != best_region
-                        || (Vehs[veh_id].order && Vehs[veh_id].order != 0x18)) {
-                        continue;
-                    }
-                    base_find(Vehs[veh_id].x, Vehs[veh_id].y, enemy);
-                    if (BaseFindDist <= vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
-                                                    PlayersData[faction_id].x_target,
-                                                    PlayersData[faction_id].y_target)) {
-                        continue;
-                    }
-                    int weapon_strat = weap_strat(VehPrototypes[Vehs[veh_id].proto_id].weapon_id, faction_id);
-                    int armor_strat = arm_strat(VehPrototypes[Vehs[veh_id].proto_id].armor_id, faction_id);
-                    if (weapon_strat < armor_strat
-                        && ((PlayersData[faction_id].unk_72 & 1) || coast_only)) {
-                        continue;
-                    }
-                    Vehs[veh_id].state = (Vehs[veh_id].state & ~0x20000) | 0x40000;
-                    PlayersData[faction_id].unk_71++;
-                    if (weapon_strat < armor_strat) {
-                        PlayersData[faction_id].unk_72 |= 1;
-                    }
-                    if (PlayersData[faction_id].unk_71 >= 8
-                        || (coast_only
-                            && PlayersData[faction_id].unk_71
-                                >= PlayersData[faction_id].unk_70 * 2 / 0x400000)) {
-                        break;
+                    if (!(Vehs[veh_id].faction_id != faction_id || (Vehs[veh_id].state & 0x60000)
+                          || VehPrototypes[Vehs[veh_id].proto_id].plan > 2
+                          || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad
+                          || has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
+                          || region_at(Vehs[veh_id].x, Vehs[veh_id].y) != best_region
+                          || (Vehs[veh_id].order && Vehs[veh_id].order != 0x18))) {
+                        base_find(Vehs[veh_id].x, Vehs[veh_id].y, enemy);
+                        if (BaseFindDist <= vector_dist(Vehs[veh_id].x, Vehs[veh_id].y,
+                                                        PlayersData[faction_id].x_target,
+                                                        PlayersData[faction_id].y_target)) {
+                            continue;
+                        }
+                        int weapon_strat = weap_strat(VehPrototypes[Vehs[veh_id].proto_id].weapon_id, faction_id);
+                        int armor_strat = arm_strat(VehPrototypes[Vehs[veh_id].proto_id].armor_id, faction_id);
+                        if (weapon_strat < armor_strat
+                            && ((PlayersData[faction_id].unk_72 & 1) || coast_only)) {
+                            continue;
+                        }
+                        Vehs[veh_id].state = (Vehs[veh_id].state & ~0x20000) | 0x40000;
+                        PlayersData[faction_id].unk_71++;
+                        if (weapon_strat < armor_strat) {
+                            PlayersData[faction_id].unk_72 |= 1;
+                        }
+                        if (PlayersData[faction_id].unk_71 >= 8
+                            || (coast_only
+                                && PlayersData[faction_id].unk_71
+                                    >= PlayersData[faction_id].unk_70 * 2 / 0x400000)) {
+                            break;
+                        }
                     }
                 }
             }
@@ -3246,14 +3245,15 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     val2 = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
-                        if (Bases[i].faction_id_current == faction_id
-                            && cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
-                                <= speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
-                            int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
-                            if (dist < val2) {
-                                val2 = dist;
-                                go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
-                            }
+                        if (Bases[i].faction_id_current != faction_id
+                            || cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
+                                > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
+                            continue;
+                        }
+                        int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
+                        if (dist < val2) {
+                            val2 = dist;
+                            go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
                         }
                     }
                     return -3;

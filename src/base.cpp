@@ -6469,11 +6469,10 @@ production_again:
                         int upgrade_id = i < MaxVehProtoFactionNum ? i
                             : i % MaxVehProtoFactionNum
                                 + faction_id * MaxVehProtoFactionNum;
-                        if (VehPrototypes[upgrade_id].flags & 1
-                            && VehPrototypes[upgrade_id].flags & 4
-                            && VehPrototypes[upgrade_id].flags & 0x100) {
-                            upgrade_prototypes(faction_id, upgrade_id);
-                        }
+                        if (!(VehPrototypes[upgrade_id].flags & 1)) continue;
+                        if (!(VehPrototypes[upgrade_id].flags & 4)) continue;
+                        if (!(VehPrototypes[upgrade_id].flags & 0x100)) continue;
+                        upgrade_prototypes(faction_id, upgrade_id);
                     }
                 }
             }
@@ -6567,17 +6566,18 @@ production_again:
     // same project can already pay for it.
     if (project_id >= 0 && !is_human(faction_id)) {
         for (scan_id = 0; scan_id < GameDataStateStorage.fields_.base_current_count_; scan_id++) {
-            if (is_human(Bases[scan_id].faction_id_current)
-                && Bases[scan_id].queue_production_id[0]
-                    == BaseCurrent->queue_production_id[0]) {
-                if (Bases[scan_id].queue_production_id[0]
-                        != -(FacilitySPStart + SP_ASCENT_TO_TRANSCENDENCE)
-                    || ascending(Bases[scan_id].faction_id_current)) {
-                    if (Bases[scan_id].surplus[RSC_MINERALS] + Bases[scan_id].minerals_accumulated
-                        >= cost_factor(Bases[scan_id].faction_id_current, RSC_MINERALS, -1)
-                            * Facility[facility_id].cost) {
-                        return;
-                    }
+            if (!is_human(Bases[scan_id].faction_id_current)
+                || Bases[scan_id].queue_production_id[0]
+                    != BaseCurrent->queue_production_id[0]) {
+                continue;
+            }
+            if (Bases[scan_id].queue_production_id[0]
+                    != -(FacilitySPStart + SP_ASCENT_TO_TRANSCENDENCE)
+                || ascending(Bases[scan_id].faction_id_current)) {
+                if (Bases[scan_id].surplus[RSC_MINERALS] + Bases[scan_id].minerals_accumulated
+                    >= cost_factor(Bases[scan_id].faction_id_current, RSC_MINERALS, -1)
+                        * Facility[facility_id].cost) {
+                    return;
                 }
             }
         }
@@ -8488,7 +8488,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65485 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65488 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

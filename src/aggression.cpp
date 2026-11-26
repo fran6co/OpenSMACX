@@ -374,11 +374,12 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
         treaty_on(faction_id, faction_id_def, DTREATY_WANT_TO_TALK);
     }
     for (int player_id = 1; player_id < MaxPlayerNum; player_id++) {
-        if (player_id != faction_id && player_id != faction_id_def
-            && has_treaty(faction_id_def, player_id, DTREATY_PACT)
-            && !has_treaty(player_id, faction_id, DTREATY_VENDETTA)) {
-            treaty_on(faction_id_def, player_id, DTREATY_WANT_TO_TALK);
+        if (player_id == faction_id || player_id == faction_id_def
+            || !has_treaty(faction_id_def, player_id, DTREATY_PACT)
+            || has_treaty(player_id, faction_id, DTREATY_VENDETTA)) {
+            continue;
         }
+        treaty_on(faction_id_def, player_id, DTREATY_WANT_TO_TALK);
     }
 
     if (faction_id == ConsoleGlobal.faction_id_) {
@@ -444,14 +445,14 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 int dist_sum = 1;
                 int other_region = region_at(other_x, other_y);
                 for (int neighbor = 0; neighbor < GameDataStateStorage.fields_.base_current_count_; neighbor++) {
-                    if (neighbor != candidate && neighbor != base_id
-                        && Bases[neighbor].faction_id_current == faction_id_def) {
-                        int dist = vector_dist(other_x, other_y, Bases[neighbor].x, Bases[neighbor].y);
-                        if (region_at(Bases[neighbor].x, Bases[neighbor].y) != other_region) {
-                            dist *= 2;
-                        }
-                        dist_sum += dist;
+                    if (neighbor == candidate) continue;
+                    if (neighbor == base_id) continue;
+                    if (Bases[neighbor].faction_id_current != faction_id_def) continue;
+                    int dist = vector_dist(other_x, other_y, Bases[neighbor].x, Bases[neighbor].y);
+                    if (region_at(Bases[neighbor].x, Bases[neighbor].y) != other_region) {
+                        dist *= 2;
                     }
+                    dist_sum += dist;
                 }
                 int score = (dist_sum << 8)
                     / (PlayersData[faction_id_def].region_total_bases[other_region]
