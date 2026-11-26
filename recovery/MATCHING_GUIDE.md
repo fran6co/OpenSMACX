@@ -12271,6 +12271,13 @@ says the original had one level more. StringList::sort stays open-coded.
   hoists the target chain, alt_get_ocean_detail 4c). Fix the allocation, not
   the block order. gen_terrain_poly tests BIT_FOREST as `test byte [..+0xa],0x20`
   (a bit 16..31 mask narrowed: open, byte-cast read is 1259 but a type stand-in).
+- Comparison operand order is not neutral: `0 > id` before an inlined
+  `id >= 0` guard stops VC6 threading that guard; `id < 0` threads it
+  (spot_all 0x5B7874). `9 <= i` built a strength-reduced byte counter the
+  image lacks; `i >= 9` keeps `cmp i,9` (spot_all, blocks 638 -> 634).
+- VC6 never removes an inlined `v >= 0` guard on the loop variable using the
+  loop's own test (for/while/do/for(;;)/goto, all probed); it does after the
+  same straight-line test or an explicit `int v = ..; if (v >= 0)`.
 
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 

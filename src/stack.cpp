@@ -604,7 +604,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         // `cmp [ebp-0x18], 9`) and indexes RadiusOffsetX/Y by `[i*4+table]`;
         // the constant-left compare let VC6 build a byte-offset IV in ebx and
         // compare it with 0x24 (MATCHING_GUIDE 2.7, SR blocking).
-        if (9 <= i && triad != TRIAD_AIR && is_ocean(x_L513, stack_id) != (triad == TRIAD_SEA)) {
+        if (i >= 9 && triad != TRIAD_AIR && is_ocean(x_L513, stack_id) != (triad == TRIAD_SEA)) {
             continue;
         }
         if (faction_id == ConsoleGlobal.faction_id_
@@ -770,7 +770,9 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
         // 0x5B7435
         stack_id = stack_fix(veh_at(x, y)); // [ebp-0x2c]
-        if (0 > stack_id) {
+        // `stack_id < 0`, not `0 > stack_id`: only the operand order of
+        // spot_stack's `veh_id >= 0` lets VC6 thread its guard below (0x5B7874).
+        if (stack_id < 0) {
             continue;
         }
         int stack_faction = Vehs[stack_id].faction_id; // [ebp-0x10]
