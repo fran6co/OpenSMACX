@@ -4542,7 +4542,12 @@ L_56c30f:
                     if (best_dir < 0) {
                         break;
                     }
-                    px = wrap_x_in_place(px + VehMoveDeltaX[best_dir]);
+                    // wrap_map_x, not the in-place wrap: each arm makes a new
+                    // value (0x56C4B9 `lea esi,[edx+eax]`, 0x56C4C2 `sub eax,edx;
+                    // mov esi,eax`). The wrap_x_in_place spelling (H14) rotated
+                    // the registers here and moved L_56e62d's block after the
+                    // airdrop code (+49 rows).
+                    px = wrap_map_x(px + VehMoveDeltaX[best_dir]);
                     py += VehMoveDeltaY[best_dir];
                     dist++;
                     if (px == bx && py == n) {
