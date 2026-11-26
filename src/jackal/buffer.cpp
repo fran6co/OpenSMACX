@@ -7707,8 +7707,11 @@ int Buffer::write_pcx(char *filename) {
             while (col < stride_) {
                 const uint8_t value = bits[col];
                 uint8_t count = 1;
-                while ((value == bits[col + count] && col + count < stride_ &&
-                       count < 0x3f) != 0) {
+                // The image peels the first test with count folded to 1
+                // (`cmp dl,[ebx+edi+1]; mov al,1`): the plain condition, not
+                // a materialised `(..) != 0` value, which keeps count in memory.
+                while (value == bits[col + count] && col + count < stride_ &&
+                       count < 0x3f) {
                     count++;
                 }
                 if (count > 1 || value >= 0x40) {
