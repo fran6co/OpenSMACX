@@ -3531,8 +3531,9 @@ L_50835D:
             best_dir = -1;
             best_angle = 0;
             for (withdraw = 0; withdraw < 8; withdraw++) {
-                int x = wrap_x_in_place(VehMoveDeltaX[withdraw] + target_x);
-                rx = x;
+                // 0x509403: the ternary wrap (lea esi,[eax+ecx] / mov esi,eax into a
+                // new register, rx stored in each arm), not the in-place one (H14)
+                int x = rx = wrap_map_x(VehMoveDeltaX[withdraw] + target_x);
                 int y = VehMoveDeltaY[withdraw] + target_y;
                 ry = y;
                 if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) continue;

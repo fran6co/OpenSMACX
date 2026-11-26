@@ -1233,8 +1233,13 @@ L_596052:
             }
             if (base_id >= 0)
                 goto L_597350;
-                if (!(triad == TRIAD_SEA && IsMultiplayerNet)) {
-                if (triad != TRIAD_SEA || IsMultiplayerNet)
+                // Two statements (Mac order_veh__Fiii +0x2e58: both full
+                // conditions retest base_id/triad/net): the image keeps the
+                // fall-through retest of triad and IsMultiplayerNet at 0x596105.
+                if (triad == TRIAD_SEA && IsMultiplayerNet)
+                    goto done;
+                {
+                if (base_id >= 0 || triad != TRIAD_SEA || IsMultiplayerNet)
                     goto L_597345;
                 if (faction == ConsoleGlobal.faction_id_) {
                     if ((NetDaemonNet.action_mode_ & 1) != 0) {
