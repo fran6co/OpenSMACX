@@ -5860,7 +5860,7 @@ void Win::nonclient_to_client(RECT * rect) {
 // ===== homed from src/unrecovered/005f2cf0.cpp =====
 typedef int (__stdcall *IntersectRectFn)(RECT *, const RECT *, const RECT *);
 
-// ORIGINAL: 0x005F2CF0 ?on_redraw_nc@Win@@QAEXPAURECT@@H@Z 0x005F2CF0-0x005F37BA FILE
+// ORIGINAL: 0x005F2CF0 ?on_redraw_nc@Win@@QAEXPAURECT@@H@Z 0x005F2CF0-0x005F37BA FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned terranx_original.exe SHA-256 01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf: Win primary virtual table slot 67 at cell 0x0066FEDC selects original entry 0x005F2CF0.", "src/win.h declares the corresponding Win virtual contract and slot; the unique typed definition in src/win.cpp is the source owner: Win::on_redraw_nc is the slot-67 Win virtual.", "The complete preserved seed identity, span, formal facts, claim state, and useful historical notes are restored from 2bf26a914^:src/unrecovered/005f2cf0.cpp; see the digest-bound inert archive below.", "The existing typed Win body is retained unchanged. This restores source identity and evidence only; it grants no byte/semantic claim or original-TU provenance."], "reason": "Restore the preserved original Win method identity to its existing genuine Win definition using the observed current compiler symbol; retain the old source evidence and claims unchanged."}
 // symbol    ?on_redraw_nc@Win@@UAEXPAUtagRECT@@H@Z
 // size      2762 bytes
@@ -5909,14 +5909,22 @@ void Win::on_redraw_nc(RECT * area, int flags) {
     // Mac twin 0x27AC4C: one {0, 0, clientW, clientH} rectangle is built
     // here and copied into r by every edge; each box pair counts with its own
     // loop variable (Mac r22/r21). With both the frame is the image's 0x64.
-    int clientH = rect_height(&this->client_rect_);
+    // The frame's right edge is built before bottomY is read: the image
+    // reloads bottomThick after storing frame.right (0x5F2DCC), and with
+    // bottomY defined first VC6 keeps bottomThick in ecx from its if/else
+    // and stores it once instead of once per arm (57 rows).
     int clientW = rect_width(&this->client_rect_);
-    int bottomY = clientH - bottomThick;
+    int clientH = rect_height(&this->client_rect_);
     RECT size = {0, 0, clientW, clientH};
     RECT frame;
-    make_rect(&frame, this->border_thickness_ - 1, capHeight - 1,
-              rect_width(&this->outer_rect_) + 2,
-              (bottomY - capHeight) + 2);
+    int frameY = capHeight - 1;
+    int frameX = this->border_thickness_ - 1;
+    int outerW = rect_width(&this->outer_rect_);
+    frame.left = frameX;
+    frame.top = frameY;
+    frame.right = frameX + outerW + 2;
+    int bottomY = clientH - bottomThick;
+    frame.bottom = frameY + (bottomY - capHeight) + 2;
     int i;
     int j;
 
@@ -6037,7 +6045,9 @@ void Win::on_redraw_nc(RECT * area, int flags) {
         if (area != 0) {
             clip = *area;
             offset_rect(&clip,
-                        rect_width(&this->client_rect_) - this->border_thickness_ - savedLeft,
+                        // Written out: through rect_width VC6 reassociates
+                        // this as right - border - left (0x5F35AF).
+                        (this->client_rect_.right - this->client_rect_.left) - this->border_thickness_ - savedLeft,
                         capHeight - savedTop);
         } else {
             clip = outer;
@@ -9320,7 +9330,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51988 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51991 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
