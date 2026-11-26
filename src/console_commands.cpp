@@ -880,7 +880,7 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 && (!human
                     || Armor[VehPrototypes[proto_id].armor_id].defense_rating == 1
                     || (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating
-                        && get_proto_offense_rating(proto_id)
+                        && Weapon[VehPrototypes[proto_id].weapon_id].offense_rating
                                <= Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating))) {
                 continue;
             }

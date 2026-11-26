@@ -1239,6 +1239,11 @@ an explicit `--pfx` is only needed to pick another lane.
   frame-slot reshuffles from the duplicated statement's extra references; enemy_strategy O1@901 (jcc/jmp 3 -> 1) where
   the image keeps one shared `reach = path = 1` block, i.e. the `||`, and the rest of the region is register vs memory
   (path/reach in esi against the image's slots); capture_base, propose_pact, battle_fight rows-only scheduling.
+- `analysis/conjswap.py <unit> <addr> [--lanes 0,1,..] [--src ALT.cpp]` operand-order screen (MATCHING_GUIDE 4.0zm): every
+  top-level `&&`/`||` chain of 2..6 side-effect-free operands in an if/while condition, each adjacent swap and each
+  operand moved first and last, keyed by the cmpflip key (`*` = below the base). One serial lane per prefix in
+  `--lanes`. A key gain can be a trade (one rung fixed by breaking a matching block elsewhere): read the window.
+  2026-11-27, the 81-300 row tier: social_ai police test 192 -> 118 (all rungs), no other keeper.
 - `analysis/spillscan.py census [unit ..] [--from FEALL.json] [--addr A,..] [-v] [--json F] | fn <unit> <addr> [--list]
   [--show KEY] [--write KEY] | tree --from FEALL.json --out RES.json [--skip A,..] [--only A,..] [--max-rows N]`
   one-sided frame-slot screen (round 52, Console::upgrade's `uint8_t morale` stand-in and hoisted triad). Pairs

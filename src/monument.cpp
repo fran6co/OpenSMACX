@@ -309,10 +309,7 @@ int MonuWin::init() {
     scratch_rect_.right = 0x400;
     scratch_rect_.bottom = 0x300;
   } else {
-    scratch_rect_.left = 0x258;
-    scratch_rect_.top = 0x243;
-    scratch_rect_.right = 0x320;
-    scratch_rect_.bottom = 0x258;
+    set_rect(&scratch_rect_, 0x258, 0x243, 0x320, 0x258);
   }
   button_second_.init(StringTemp, 0x3E7, scratch_rect_.left, scratch_rect_.top, scratch_rect_.right - scratch_rect_.left,
                       scratch_rect_.bottom - scratch_rect_.top, this, 0);

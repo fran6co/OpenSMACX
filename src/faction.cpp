@@ -4367,8 +4367,10 @@ int __cdecl propose_pact(int myFac, int otherFac) {
                 > PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking))) {
         // windows.h max: cmp; jg; mov.
         cap = max(cap * 2, GameDataStateStorage.fields_.turn_current_num_ * 5) / 50 * 50;
+        // Image 0x544610: the second test reads FA18 and the mode only; no
+        // reserve compare (it is implied when the first test fails with FA18 < 0).
         if ((PlayersData[myFac].energy_reserves < cap && (DiplomacyProposalMode == 5 || DiploScratchFA18 < 0))
-            || (PlayersData[myFac].energy_reserves >= cap && DiploScratchFA18 < 0 && DiplomacyProposalMode == 4)) {
+            || (DiploScratchFA18 < 0 && DiplomacyProposalMode == 4)) {
             parse_says(3, get_noun_phrase(otherFac, 9), -1, -1);
             X_pops("REJPACT", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
             return 1;

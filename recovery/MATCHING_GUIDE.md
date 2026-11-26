@@ -12554,6 +12554,36 @@ says the original had one level more. StringList::sort stays open-coded.
   slots (gen_terrain_poly -52, base_terraform -10 rows) without the image
   showing two arms: not a source form.
 
+### 4.0zm Redundant and reordered conjuncts (r64a, 2026-11-27)
+
+- A conjunct the image does not test is visible as one extra `cmp/jcc` in
+  ours with a re-test VC6 cannot thread away. propose_pact's REJPACT test
+  `(e < cap && (mode == 5 || fa18 < 0)) || (e >= cap && fa18 < 0 &&
+  mode == 4)`: the image's second disjunct reads FA18 and the mode only
+  (0x544610); `e >= cap` is implied whenever the first disjunct fails with
+  FA18 < 0. Dropping it fixed the jcc rung and cascaded through the whole
+  function: the region-local register split of myFac (edi early, ebx late),
+  the diplo_lock expansion's `call ebx` for timeGetTime, the three
+  pact_of_brotherhood tails, named-call distance 6 -> 0, fe 237 -> 110 with
+  every structural rung equal. Moving the redundant test last gives the same
+  count (VC6 threads it) but four more rows. A one-site identity inline at
+  the cap loop's range() result also restored the calls (callwrap R site,
+  237 -> 126), a stand-in that the real fix made unnecessary: when a single
+  wrap fixes the call rung, look for the source test that changes the same
+  allocation before landing it.
+- `&&` operand order is not neutral when both operands are memory compares:
+  social_ai's police test compares `ranking` before `tech_ranking` in the
+  image (0x5B505E); written tech-first VC6 builds one more jcc and every
+  later register choice moves (192 -> 118, all rungs equal). Screen:
+  `analysis/conjswap.py`. Its prune_protos and write_pcx hits were trades
+  (a matching block broken elsewhere, or the RLE bounds test moved before
+  the image's peeled value compare): read the window before keeping one.
+- Hand-written header inline at a call where the image open-codes the field
+  chain: Console::upgrade's `get_proto_offense_rating(proto_id)` (an
+  invented helper, `INLINE: the image has no ...`) at the ranged-armor test
+  written raw is 159 -> 93 (reinline --rev, one site; the remaining rows are
+  scratch-register rotations of a count canary).
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040
