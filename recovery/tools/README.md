@@ -1120,3 +1120,18 @@ an explicit `--pfx` is only needed to pick another lane.
   RI_MAX2=30): 13 functions beat the base, 11 kept (Console::upgrade 313 -> 215, on_key_click 109 -> 46, the
   go_to/base_terraform block-layout wins with more rows); battle_fight's four equal-key sites and queue_click's
   `says` EH gain were /Ob2 total-spend effects (a probe does the same), not the site.
+- `analysis/callwrap.py --sites <unit> <addr> | --fn <unit> <addr> [--show N] | --from FEALL.json OUTDIR [--max N]
+  [--skip A,..]` (all with `[--kinds R,A,C,H,X]`) call-side twin of accobj.py: does an inline expansion at a CALL
+  decide an ordering tie (which call first, which operand first, where a temporary lives)? Each site alone, then
+  pairs of the CW_TOP (8) best non-hurting ones (CW_MAX2 40; CW_MAXSITES 100 per function, argument sites last):
+  R `cw_id(f(x))` (the result through an identity inline), A `f(a, cw_id(b))` (one non-literal argument), C
+  `cw_lt(f(a), g(b))` (a comparison holding a call as a template compare helper), H `cw_hx(a, b)` (the calls moved
+  into a per-site helper `return f(p0) < g(p1);`), X the call comparison mirrored (moves CALL order: only for
+  side-effect-free callees; cmpflip skips call operands). The probes (and an unused `cw_hx` placeholder that an H
+  site replaces) are declared in the base too, so the symbol counter does not move. Ranked with cmpflip.py's key and
+  regswap rule. A WIN marks where an original helper may sit; find it (header inline, Mac traceback, .cpp static)
+  or land `// WORKAROUND(inline): <evidence>`; never commit a cw_* probe.
+  Kinds: E `cw_id(a * b) / 56` (a parenthesised arithmetic subexpression); A covers only arguments with an
+  operator unless CW_ARGALL=1. The probe declarations move the symbol counter: compare a win with the unprobed
+  fe row count before believing it. 2026-11-26 pass (130 non-exact functions, 3,642 sites, 6 lanes, ~45 min):
+  81% identical; one keeper, capture_base (coordinates read into int locals before region_at, 11 -> 7).

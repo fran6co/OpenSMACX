@@ -12406,6 +12406,31 @@ says the original had one level more. StringList::sort stays open-coded.
   vtable slot (AlphaSave::on_button_clicked, Win slot 44). Most remaining
   `sub_`/`UNK`/`nullsub` functions have no Mac counterpart (Windows-only
   code, or folded/inlined on the Mac).
+- Call-side identity inlines (callwrap.py, r47c, 130 non-exact functions,
+  3,642 sites): an inline level at a call is almost always transparent.
+  81% of sites compile identically; wrapping a call RESULT, a parenthesised
+  arithmetic subexpression (`cw_id(a * b) / 56`), an arithmetic argument, a
+  comparison holding calls (`cw_lt(f(a), g(b))`) or both calls moved into a
+  helper changes nothing in tech_rate, wants_prototype, set_time_controls,
+  tech_trade, design_workshop and the other 2-4 row leads. VC6 also orders
+  the two calls of `armor_val(a) > armor_val(b)` the same way whichever side
+  is written first (wants_prototype: both orders call armor_val(proto_id)
+  first; the image's order comes with its edx cache of proto_id_cmp where
+  ours caches proto_id, so treat it as a register tie, not a call-order
+  tie). One keeper: capture_base 0x50CB75,
+  `region_at(Bases[n].x, Bases[n].y) != r` with the coordinates read into int
+  locals first (`int neighbor_x = Bases[n].x; ...`, after the vector_dist
+  call that reads them in its own argument list) moves the [ebp-0x1c] reload
+  from both arms of the following best-score test to the loop latch (11 -> 7,
+  jump targets 1 -> 0); an inline helper taking them by value does the same,
+  a `Base *`/`Base &` row binding does not, and locals used by vector_dist
+  too cost 570 rows. Probe artefacts to discount: the probe declarations
+  themselves move the unit's symbol counter, so a win that only restores the
+  unprobed row count (draw_sat C@7390 17 -> 15 = the unprobed 15) is not a
+  win; equal keys from unrelated sites (goody_box E@667/742/954/1015) are /Ob2
+  total-spend; write_pcx `const char *dot = memrchr(..)` matches the frame
+  size (0x158) but drops a callee-saved push, so every esp offset is still 4
+  off (not the image's extra slot).
 
 ### 4.0zk accobj tree pass: identity inlines beyond member reads (2026-11-26)
 

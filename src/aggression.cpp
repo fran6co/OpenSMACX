@@ -449,7 +449,16 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     if (neighbor == base_id) continue;
                     if (Bases[neighbor].faction_id_current != faction_id_def) continue;
                     int dist = vector_dist(other_x, other_y, Bases[neighbor].x, Bases[neighbor].y);
-                    if (region_at(Bases[neighbor].x, Bases[neighbor].y) != other_region) {
+                    // The region test reads the neighbour's coordinates as
+                    // int values of their own (callwrap.py H@452: an inline
+                    // helper taking them by value does the same): the image
+                    // keeps the [ebp-0x1c] reload at the loop latch
+                    // (0x50CB75) instead of in both arms of the best-score
+                    // test; reading the fields inside region_at's argument
+                    // list duplicates it (11 -> 7 rows, jump targets 1 -> 0).
+                    int neighbor_x = Bases[neighbor].x;
+                    int neighbor_y = Bases[neighbor].y;
+                    if (region_at(neighbor_x, neighbor_y) != other_region) {
                         dist *= 2;
                     }
                     dist_sum += dist;
