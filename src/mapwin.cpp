@@ -418,9 +418,8 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         detail = map_loc(x, y)->contour;
     } else if (point & 1) {
         // An edge midpoint: this tile averaged with the one across that edge.
-        int dir = (point + corner * 2 + 3) & 7;
-        int x_edge = wrap_x_in_place(x + VehMoveDeltaX[dir]);
-        int y_edge = y + VehMoveDeltaY[dir];
+        int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
+        int y_edge = y + VehMoveDeltaY[(point + corner * 2 + 3) & 7];
         int sum = range(map_loc(x, y)->contour, 0, 79);
         if (on_map(x_edge, y_edge)) {
             sum += range(map_loc(x_edge, y_edge)->contour, 0, 79);
@@ -454,9 +453,8 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     } else if ((map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
         // Water looking for land.
         for (int i = 0; i < 3; i++) {
-            int dir = (corner * 2 - 4 + i) & 7;
-            int x_scan = wrap_map_x(x + VehMoveDeltaX[dir]);
-            int y_scan = y + VehMoveDeltaY[dir];
+            int x_scan = wrap_map_x(x + VehMoveDeltaX[(corner * 2 - 4 + i) & 7]);
+            int y_scan = y + VehMoveDeltaY[(corner * 2 - 4 + i) & 7];
             if (on_map(x_scan, y_scan)
                 && (map_loc(x_scan, y_scan)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                 if (point == 1 && !i) {
@@ -469,9 +467,8 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     } else {
         // Land looking for water.
         for (int i = 0; i < 3; i++) {
-            int dir = (corner * 2 - 4 + i) & 7;
-            int x_scan = wrap_map_x(x + VehMoveDeltaX[dir]);
-            int y_scan = y + VehMoveDeltaY[dir];
+            int x_scan = wrap_map_x(x + VehMoveDeltaX[(corner * 2 - 4 + i) & 7]);
+            int y_scan = y + VehMoveDeltaY[(corner * 2 - 4 + i) & 7];
             if (on_map(x_scan, y_scan)
                 && (map_loc(x_scan, y_scan)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                 if (point == 1 && !i) {
@@ -5062,37 +5059,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62552 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62549 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62554 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62551 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62556 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62553 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62558 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62555 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62560 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62557 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62562 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62559 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62564 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62561 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5868,11 +5865,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62906 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62903 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62925 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62922 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
