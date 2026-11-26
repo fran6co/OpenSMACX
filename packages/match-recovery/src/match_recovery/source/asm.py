@@ -1752,10 +1752,20 @@ def eh_region_listings(compiled: RegionCandidate, bound, image: PeImage) -> list
                 and any(offset >= split.code_bytes for offset in candidate.mask)):
             if len(region.code) > span_size:
                 extended = Span(low, low + len(region.code))
-                original = Listing(image.read(extended), low, code_bytes=span_size,
-                                   mask=frozenset(offset + byte
-                                       for offset in image.absolute_sites(extended)
-                                       for byte in range(4)))
+                try:
+                    sites = image.absolute_sites(extended)
+                except ValueError:
+                    # The read starts where the span (already accepted)
+                    # does, so this is its END cutting an image relocation:
+                    # the image's own tables end on whole relocated words,
+                    # so the extents differ. The image keeps just its span
+                    # and the differing lengths stay a non-exact verdict
+                    # instead of refusing the region.
+                    sites = None
+                if sites is not None:
+                    original = Listing(image.read(extended), low, code_bytes=span_size,
+                                       mask=frozenset(offset + byte
+                                           for offset in sites for byte in range(4)))
             candidate = split
         pairs.append((original, candidate))
     return pairs

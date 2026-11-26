@@ -1567,3 +1567,50 @@ def test_all_selector_pairs_still_report_mapped_dispatches():
     report = compare_associated_code(obj, subject, span, image, bindings, targets)
     assert report["result"] == Result.PASS
     assert [row["mode"] for row in report["dispatch_extents"]] == ["mapped-index"] * 4
+
+
+def _region_listing(code_length):
+    """One bound EH region over BODY whose compiled COMDAT runs `code_length` bytes."""
+    from types import SimpleNamespace
+    from match_recovery.binary import RelocationKind
+    from match_recovery.source.asm import eh_region_listings
+
+    raw = _pe_fixture()
+    image = PeImage(raw, hashlib.sha256(raw).hexdigest())
+    compiled = _coff_fixture()
+    cell = len(BODY) + (len(GAP) if code_length > len(BODY) + 4 else 0)
+    code = bytes(BODY[:9] + bytes(4) + BODY[13:16] + bytes(4) + BODY[20:])
+    code += (GAP if cell > len(BODY) else b"") + bytes(4)
+    code += bytes(code_length - len(code))
+    relocations = tuple(SimpleNamespace(offset=offset, kind=RelocationKind.ABSOLUTE32, target=target)
+                        for offset, target in ((9, 4), (16, 3), (cell, 5)))
+    region = SimpleNamespace(original=Span(BASE, BASE + len(BODY)), code=code,
+                             relocations=relocations, section=1)
+    candidate = SimpleNamespace(object_bytes=compiled, flags="trial")
+    (original, listing), = eh_region_listings(candidate, (region,), image)
+    return original, listing
+
+
+def test_eh_region_tail_reads_the_image_tables_when_extents_agree():
+    from match_recovery.source.asm import compare_regions
+    from match_recovery.source.model import Tier
+
+    original, candidate = _region_listing(len(BODY) + len(GAP) + 5)
+    assert original.code_bytes == candidate.code_bytes == len(BODY)
+    assert compare_regions(((original, candidate),)).verdict is Tier.BYTE_EXACT
+
+
+def test_eh_region_tail_that_would_cut_an_image_relocation_is_a_mismatch_not_a_refusal():
+    # communicate 0x0054FFD0: the compiled COMDAT is longer than the image's
+    # code plus tables, so a read of its length ends inside the next
+    # function's relocated word. The image keeps only its span.
+    from match_recovery.source.asm import compare_regions
+    from match_recovery.source.model import Tier
+
+    original, candidate = _region_listing(len(BODY) + 4)
+    raw = _pe_fixture()
+    assert BASE + len(BODY) + len(GAP) in PeImage(raw, hashlib.sha256(raw).hexdigest()).relocations
+    assert original.code_bytes is None and original.code == _original_body()
+    assert candidate.code_bytes == len(BODY)
+    result = compare_regions(((original, candidate),))
+    assert result.verdict is not Tier.BYTE_EXACT and result.verdict is not Tier.REFUSED

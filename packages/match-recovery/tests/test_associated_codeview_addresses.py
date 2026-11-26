@@ -23,7 +23,9 @@ def payload(**options):
         (S_LDATA32_ST, struct.pack("<IIH", options.get("data_type", 0),
                                   options.get("addend", 0), 0) + name(data_name)),
         (S_LABEL32_ST, struct.pack("<IHB", 0, 0, options.get("flags", 0))
-         + name(options.get("label_name", ".Lcase")))])
+         + name(options.get("label_name", ".Lcase")))]
+        + [(S_LABEL32_ST, struct.pack("<IHB", 0, 0, 0) + name(extra))
+           for extra in options.get("extra_labels", ())])
 
 
 def with_debug(raw, data):
@@ -188,3 +190,47 @@ def test_label_name_rule_is_exact_or_vc6_decoration():
     assert not label_names_agree("$L52070", "$$L52070$1")
     assert not label_names_agree("a.b", "$a.b$1")
     assert not label_names_agree("", "$$1")
+
+
+def shared_address_case(*, owners=("$grid_done$61733",), alias=None):
+    """Extra goto labels at `.Lcase`'s address, each owned by its own COFF static."""
+    labels = [owner.split("$")[1] for owner in owners]
+    obj, root, *rest = case(extra_labels=labels)
+    child = obj.sections[1]
+    relocations = list(child.relocations)
+    for number, owner in enumerate(owners):
+        index = 100 + number
+        obj.symbols[index] = replace(obj.symbols[5], index=index, name=owner)
+        at = 6 + 2 * number
+        relocations[at:at + 2] = [(relocations[at][0], index, 11),
+                                  (relocations[at + 1][0], index, 10)]
+    if alias is not None:
+        obj.symbols[99] = replace(obj.symbols[alias], index=99, name="alias")
+    obj.sections = (obj.sections[0], replace(child, relocations=tuple(relocations)))
+    return (obj, root, *rest)
+
+
+@pytest.mark.parametrize("owners", [("$grid_done$61733",),
+    ("$grid_done$61733", "$base_grid_done$61734", "$base_names_done$61735")])
+def test_goto_labels_sharing_one_address_each_own_their_static(owners):
+    # VC6 gives empty adjacent goto labels one address but a static each
+    # (Console::menu_proc 0x0051BC70: four labels after one switch).
+    report = compare_associated_code(*shared_address_case(owners=owners))
+    assert report["result"] == Result.PASS
+
+
+@pytest.mark.parametrize("damage", ["unowned_alias", "shared_owner", "data_alias"])
+def test_shared_label_address_still_requires_complete_distinct_ownership(damage):
+    if damage == "unowned_alias":
+        args = shared_address_case(alias=5)
+    elif damage == "data_alias":
+        args = shared_address_case(alias=3)
+    else:
+        obj, root, *rest = shared_address_case(owners=("$Lcase$61733",))
+        child = obj.sections[1]
+        relocations = list(child.relocations)
+        relocations[6:8] = [(relocations[6][0], 5, 11), (relocations[7][0], 5, 10)]
+        obj.sections = (obj.sections[0], replace(child, relocations=tuple(relocations)))
+        args = (obj, root, *rest)
+    with pytest.raises(ValueError, match="unique owned root label"):
+        compare_associated_code(*args)

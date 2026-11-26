@@ -142,6 +142,12 @@ def source_procedure(obj, number, root, *, local_addresses=False, eh_tail=None):
     expected.extend([(start + 32, root.index, 11), (start + 36, root.index, 10)])
     label_counts = Counter(symbol.value for symbol in obj.symbols.values()
                            if symbol.section == root.section and symbol.storage == 6)
+    # Several source labels can share one code address (VC6 emits each empty
+    # `goto` label placed together as its own S_LABEL32 and COFF static). Each
+    # record still owns exactly one distinctly named symbol; after the walk,
+    # every static at a shared address must be owned by a label record, so an
+    # unexplained alias still refuses. Procedure-local data never shares.
+    covered = Counter()
     used = set()
     for address in procedure.addresses:
         if address.offset or address.section:
@@ -164,11 +170,14 @@ def source_procedure(obj, number, root, *, local_addresses=False, eh_tail=None):
         if (target is None or target.section != root.section or target.storage != 6
                 or target.type or not 0 <= target.value < procedure.length
                 or target.index in used
-                or label_counts[target.value] != 1
+                or (address.kind != S_LABEL32_ST and label_counts[target.value] != 1)
                 or (address.kind == S_LABEL32_ST and not label_names_agree(address.name, target.name))):
             raise ValueError("CodeView local address lacks a unique owned root label")
         used.add(target.index)
+        covered[target.value] += 1
         expected.extend(pairs)
+    if any(label_counts[value] != count for value, count in covered.items()):
+        raise ValueError("CodeView local address lacks a unique owned root label")
     if tuple(expected) != section.relocations:
         raise ValueError("CodeView child has unexplained or reordered relocations")
     return procedure
