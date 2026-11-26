@@ -12348,6 +12348,27 @@ says the original had one level more. StringList::sort stays open-coded.
   shape), not a reference count. A margin many unrelated variables flip equally is a tie,
   not a one-variable margin. sdeck's call distance from `call reg` vs
   `call [import]` is register allocation, not a call decision.
+- Mac out-of-line accessors are exhausted (r46a, 2026-11-26): every small
+  Mac member function of a class we have already exists in our headers
+  except SpriteBox::get_num_items (`list_.num()`, Mac 0xD1C7C; its Mac callers are
+  the inlined Popup::set_picture in communicate/process_message; using it
+  there or in picture_enabled is neutral or loses veh_pick, so it is not
+  declared: an uncalled declaration only shifts the symbol counter and
+  cost 4 exact functions). Small Mac accessors CodeWarrior
+  inlined are invisible. Mac call-site use (`accuse` study: a Mac caller
+  calls an out-of-line accessor our body does not name) mostly lands on our
+  invented helpers (picture_enabled, dl_body_colors) that expand the same.
+- accsweep2.py (getters incl. `&f`/`a[K]`/predicates, setters, constant
+  setters, both directions, all-sites and pairs): 1,082 sites tree-wide,
+  one keeper (write_pcx `pixel_width()` at the map size, 181 -> 157, the
+  site now matches but for this in ebp). accobj.py asks the nameless
+  question (an identity inline at one member access): veh_scoot became
+  exact with one inline level on the area rect's height read
+  (`tile_pixel_height_ + tile_center_dy_` added before the max term);
+  parenthesizing the sum does nothing, every MapWinTable read through it
+  costs 203 rows. Landed as a WORKAROUND(inline) stand-in; the MapWin
+  accessor behind it is unidentified. Most one-site probes are identical
+  (4,813 of 6,101): an inline level alone rarely moves anything.
 - orphanowner hits on pure forwarding inlines (say_num, say_label,
   has_fac_built, set_height, xrange) compile to the same bytes as the
   written-out form: only one-sided rows in the window are evidence (r45a

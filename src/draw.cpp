@@ -451,7 +451,15 @@ tail:
     return 0;
 }
 
-// ORIGINAL: 0x0055A150 ?veh_scoot@@YAXHHHHH@Z 0x0055A150-0x0055AF11;0x0065FF70-0x0065FFC7
+// WORKAROUND(inline): one inline level on the j-view's height read in the
+// area rect (0x55A484): the image adds tile_pixel_height_ + tile_center_dy_
+// before the max term; the plain member read schedules the max first (4 rows).
+// Any identity inline at this one site reproduces it (accobj.py probe); every
+// MapWinTable read through it does not (203 rows), so the original MapWin
+// accessor or view helper behind it is still unidentified.
+static inline MapWin &scoot_view(MapWin &win) { return win; }
+
+// ORIGINAL: 0x0055A150 ?veh_scoot@@YAXHHHHH@Z 0x0055A150-0x0055AF11;0x0065FF70-0x0065FFC7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original55A175..55A1D9 constructs Buffer[8],Vector[8],singleton Vector,Vector[8], with reverse normal teardown55AEA7..55AEFB and EH65FF70..65FFC7. Use genuine value subtraction, mutating scale and compound operations. Preserve flags1 turn-only cleanup, flags4000 immediate redraw, fresh MapWinTable receivers and preference reads, source/destination copy direction, wrap and timing. Original55A29D/55A65C skips active-slot zeroing for null MapWinTable entries; later reads55AA60/55AC10/55AE26 retain the indeterminate-stack quirk. Buffer array [EBP-2EF8,EBP-2B8) is disjoint from active flags [EBP-B0,EBP-90). Null-slot runtime effects remain unverified, not normalized to inactive.", "Preserve existing seed identity and complete original spans. Source binding is not a measured matching or runtime claim."], "reason": "Recover real movement animation with automatic Buffer and Vector lifetime rather than raw stack/return-slot scaffolding."}
 void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int flags) {
     int retain_origin = 0;
@@ -513,7 +521,7 @@ void __cdecl veh_scoot(int veh_id, int tile_x, int tile_y, int direction, int fl
                     (start_x[j] > end_x[j] ? start_x[j] : end_x[j]) +
                         MapWinTable[j]->tile_pixel_width_,
                     (start_y[j] > end_y[j] ? start_y[j] : end_y[j]) +
-                        MapWinTable[j]->tile_pixel_height_ +
+                        scoot_view(*MapWinTable[j]).tile_pixel_height_ +  // WORKAROUND(inline): see scoot_view
                         MapWinTable[j]->tile_center_dy_);
                 UnionRect(&area[j], &tile_rect, &area[j]);
                 MapWinTable[j]->compute_clip(next_x, next_y, 0, &end_clip);

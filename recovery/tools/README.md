@@ -866,6 +866,18 @@ an explicit `--pfx` is only needed to pick another lane.
   distance (analysis/cdeck.py) per family where either moves. `analysis/foldsite.py <unit> <addr>` replaces each two-way
   treaty/agenda write pair with treaty_off/treaty_on/agenda_off/agenda_on (each site alone and all, MATCHING_GUIDE 3.7
   "folded writers"); `analysis/foldunit.py <unit>` runs that greedily over a unit. Variants go to build/recovery/fe/.
+- `analysis/accsweep2.py FEALL.json [--units u,..] [--addr A,..] [--only name,..] [--pairs K] [--no-reverse] [--list]
+  [--json F]` header-accessor sweep (successor of the r45 accsweep.py/raccsweep.py getter sweeps): every header
+  getter `T name() { return CHAIN; }` (CHAIN a member chain, `list_.num()`, `&field`, `arr[K]`; `!= 0` predicates),
+  setter `void name(T v) { f = v; }` and constant setter `void name() { f = K; }`, non-virtual, both directions
+  (raw -> accessor and back), per non-exact function: every single site, every site of one accessor at once (A),
+  and pairs of the K best singles (P). Keyed by sdeck without the named-call rung (callees.py misreads it when
+  threads share it). 2026-11-26 tree pass (1,082 sites, 25 min on 20 lanes): write_pcx `pixel_width()` (181 -> 157)
+  the only keeper; BasePop::exec `dialogs()` wins are register shuffles around the `&dialogs_` holder.
+- `analysis/accobj.py FEALL.json [--max-diff N] [--addr A,..] [--list]` nameless form of the same question: each
+  member access `X.f` / `p->f` / implicit-this `f_` respelled alone through `acc_obj_probe(X).f` (a template
+  identity inline, declared in the base too), i.e. the inline level and object reference an accessor would add.
+  A WIN says where to look for an original accessor name (Mac witness), never commit the probe.
 - `analysis/tumap.py [--text] [--lits] [--units] [--cands [--strong]] [--inside] [--unit U]` translation-unit evidence
   map from the image alone (3 s, no compile): every unit's .text runs in address order with its flag set, the span of
   the literals only its functions reference, and `INIT n` where the run starts with static-initializer thunks (the
