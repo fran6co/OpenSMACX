@@ -225,8 +225,8 @@ void __cdecl treaty_on(int faction_id, int faction_id_with, int treaty) {
     }
     if (treaty & DTREATY_VENDETTA) {
         if (PlayersData[faction_id].diplo_treaties[faction_id_with] & 7) {
-            PlayersData[faction_id_with].diplo_unk4[faction_id] = 0;
-            PlayersData[faction_id].diplo_unk4[faction_id_with] = 0;
+            PlayersData[faction_id_with].diplo_combat_recent[faction_id] = 0;
+            PlayersData[faction_id].diplo_combat_recent[faction_id_with] = 0;
             local_faction = ConsoleGlobal.faction_id_;
         }
         treaty |= 0x80000108;
@@ -427,7 +427,7 @@ Purpose: Determine if the specified faction want to attack the target faction.
 Return Value: Does the faction want to attack target? true/false
 Status: Complete - testing
 */
-BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_unk) {
+BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_ally) {
     BOOL unk_tgl = false;
     uint32_t peace_faction_id = 0;
     if (Players[faction_id].rule_flags & RFLAG_ALIEN
@@ -547,20 +547,20 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
             || region == region_hq) {
             if (PlayersData[faction_id_tgt].region_force_rating[region]
                 > force_rating + (PlayersData[faction_id].region_total_combat_vehs[region]
-                    + (faction_id_unk > 0
-                        ? PlayersData[faction_id_unk].region_force_rating[region] / 4 : 0))) {
+                    + (faction_id_ally > 0
+                        ? PlayersData[faction_id_ally].region_force_rating[region] / 4 : 0))) {
                 return false;
             }
         }
         if (PlayersData[faction_id_tgt].region_total_bases[region]) {
-            factor_force_rating += force_rating + (faction_id_unk > 0
-                ? PlayersData[faction_id_unk].region_force_rating[region] / 2 : 0);
+            factor_force_rating += force_rating + (faction_id_ally > 0
+                ? PlayersData[faction_id_ally].region_force_rating[region] / 2 : 0);
         }
         if ((PlayersData[faction_id_tgt].region_total_bases[region]
                 >= region_top_base_count[faction_id_tgt] * 3 / 4
             || region == region_target_hq) && force_rating > total_cmbt_vehs) {
-            factor_force_rating += force_rating + (faction_id_unk > 0
-                ? PlayersData[faction_id_unk].region_force_rating[region] / 2 : 0);
+            factor_force_rating += force_rating + (faction_id_ally > 0
+                ? PlayersData[faction_id_ally].region_force_rating[region] / 2 : 0);
         }
         factor_unk += total_cmbt_vehs + (PlayersData[faction_id].region_total_bases[region]
             ? PlayersData[faction_id_tgt].region_force_rating[region] / 2 : 0);
@@ -591,7 +591,7 @@ BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt, int faction_id_
     if (has_treaty(faction_id, faction_id_tgt, DTREATY_PACT)) {
         want_to_attack++;
     }
-    if (faction_id_unk > 0 && !great_satan(faction_id_unk, false)) {
+    if (faction_id_ally > 0 && !great_satan(faction_id_ally, false)) {
         want_to_attack--;
     }
     if (has_agenda(faction_id, faction_id_tgt, DAGENDA_UNK_200)
@@ -1031,13 +1031,13 @@ void __cdecl enemies_trade_tech(int faction_id, int faction_id_with) {
          & DTREATY_PACT) == 0 ||
         !great_satan(GameDataStateStorage.fields_.faction_rankings_[MaxPlayerNum - 1], 0)) return;
     if (best_tech_to_faction >= 0) {
-        const int leader = GameDataStateStorage.fields_.ranking_faction_id_unk1_;
+        const int leader = GameDataStateStorage.fields_.top_human_faction_;
         if (PlayersData[leader].tech_ranking >=
             PlayersData[faction_id_with].tech_ranking)
             tech_achieved(faction_id, best_tech_to_faction, faction_id_with, 0);
     }
     if (best_tech_to_partner >= 0) {
-        const int leader = GameDataStateStorage.fields_.ranking_faction_id_unk1_;
+        const int leader = GameDataStateStorage.fields_.top_human_faction_;
         if (PlayersData[leader].tech_ranking >= PlayersData[faction_id].tech_ranking)
             tech_achieved(faction_id_with, best_tech_to_partner, faction_id, 0);
     }
@@ -1509,7 +1509,7 @@ int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_
         }
     }
     if (weight) {
-        PlayersData[faction_id].flags |= PFLAG_UNK_10000;
+        PlayersData[faction_id].flags |= PFLAG_TERRITORY_COMPLAINT;
     }
     return weight;
 }
@@ -1885,7 +1885,7 @@ void __cdecl enemy_diplomacy(int faction_id) {
             diplomacy_check(i, faction_id, 0);
             if (DiploScratchFAA0) {
                 if ((PlayersData[faction_id].diplo_treaties[i] & 0x20)
-                    || (PlayersData[faction_id].field_207C_[PD_FLAGS_EXT] & 0x20)
+                    || (PlayersData[faction_id].extension_words_[PD_FLAGS_EXT] & 0x20)
                     || (PlayersData[i].diff_level > 4 && (GameDataStateStorage.fields_.game_rules_ & 0x40))) {
                     PlayersData[faction_id].diplo_treaties[i] =
                         (PlayersData[faction_id].diplo_treaties[i] & ~0x20400u) | 0x840;

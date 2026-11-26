@@ -2604,7 +2604,7 @@ void __cdecl action_give(int vehicle_id, int faction_id) {
                     VehPrototypes[Vehs[i].proto_id].armor_id,
                     VehPrototypes[Vehs[i].proto_id].ability_flags,
                     VehPrototypes[Vehs[i].proto_id].reactor_id,
-                    VehPrototypes[Vehs[i].proto_id].unk_1, nullptr);
+                    VehPrototypes[Vehs[i].proto_id].category, nullptr);
                 if (proto_id < 0) {
                     for (int j = 0; j < MaxVehProtoFactionNum; j++) {
                         id = faction_id * MaxVehProtoFactionNum + j;

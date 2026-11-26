@@ -41,7 +41,7 @@ int __cdecl load_daemon(const char *save_path, int linearize_contours);
   * Game related objects, variables and functions.
   */
 enum GameStateBitfield { // used by GameState
-    STATE_UNK_1 = 0x1,
+    STATE_GAME_DONE = 0x1, // inferred (H11): set with EndgameExitReason by the council victory paths
     STATE_UNK_2 = 0x2,
     STATE_UNK_4 = 0x4,
     STATE_UNK_8 = 0x8,
@@ -183,13 +183,16 @@ extern int TamperState93A9B0;
 extern int TamperState93A9B4;
 extern int TamperDialogFaction[8];
 extern int TamperDialogValue[8];
+// Field names inferred (H11) from control.cpp's match/record against the
+// PBEM tamper state init.cpp seeds: a game id (timeGetTime + MapRandSeed), the
+// packed start date, the turn, the local faction and the PBEM save serial.
 struct TamperRecord {
-    int field_0_;
-    int field_4_;
-    int field_8_;
-    int field_C_;
+    int game_id_;
+    int start_date_;
+    int turn_;
+    int faction_;
     int count_;
-    int field_14_;
+    int save_serial_;
 };
 extern TamperRecord TamperRegistryRecords[50];
 extern int TamperRegistryCursor;

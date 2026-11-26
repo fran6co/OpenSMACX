@@ -2151,7 +2151,7 @@ int __cdecl battle_kill(int vehicle_id, int *attacker_count_out,
     }
 
     if (Vehs[vehicle_id].flags & 0x20 && credit_faction >= 0) {
-        ++PlayersData[credit_faction].field_207C_[PD_UNK_101];
+        ++PlayersData[credit_faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED];
     }
 
     if (Vehs[vehicle_id].state & 0x800000 && killer_id >= 0
@@ -2608,8 +2608,8 @@ inline void battle_nerve_gas_choice(int &att_faction, int &att_bit, int &veh_id,
              PlayersData[def_faction].integrity_blemishes +
                      (((GameDataStateStorage.fields_.game_rules_ & RULES_INTENSE_RIVALRY) &&
                        (PlayersData[def_faction].ranking > PlayersData[att_faction].ranking ||
-                        PlayersData[def_faction].diplo_unk4[att_faction] >
-                            PlayersData[att_faction].diplo_unk4[def_faction]))
+                        PlayersData[def_faction].diplo_combat_recent[att_faction] >
+                            PlayersData[att_faction].diplo_combat_recent[def_faction]))
                           ? (PlayersData[att_faction].ai_fight + 1) * 3
                           : 0) >= 6)) {
             Vehs[veh_id].state = nerve_state | VSTATE_USED_NERVE_GAS;
@@ -2859,7 +2859,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
 
     // 0x5073D8
     if (base_id >= 0) {
-        Vehs[veh_id].state &= ~VSTATE_UNK_40000;
+        Vehs[veh_id].state &= ~VSTATE_TARGET_ASSIGNED;
     }
     if (!(Vehs[veh_id].state & VSTATE_UNK_1000) &&
         (NetDaemonNet.action_mode_ & 2)) {
@@ -2882,9 +2882,9 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     // 0x5074F4
     {
         uint32_t &attacker_state = Vehs[veh_id].state;
-        attacker_state = (attacker_state & ~VSTATE_UNK_1000) | VSTATE_UNK_4;
+        attacker_state = (attacker_state & ~VSTATE_UNK_1000) | VSTATE_FOUGHT_THIS_TURN;
     }
-    Vehs[def_id].state |= VSTATE_UNK_4;
+    Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
     if (!(NetDaemonNet.action_mode_ & 2)) {
         return 0;
     }
@@ -3299,7 +3299,7 @@ L_50835D:
                 }
                 // 0x5088E6
                 Vehs[def_id].dmg_incurred += static_cast<uint8_t>(dmg);
-                Vehs[def_id].state |= VSTATE_UNK_4;
+                Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
                 if (VehPrototypes[Vehs[def_id].proto_id].plan == PLAN_TERRAFORMING) {
                     Vehs[def_id].terraforming_turns = 0;
                 }
@@ -3335,8 +3335,8 @@ L_50835D:
                 stack_veh(k, 2);
                 stack_kill(k);
                 k = stack_fix(veh_at(target_x, target_y));
-                PlayersData[att_faction].diplo_unk3[def_faction]++;
-                PlayersData[att_faction].diplo_unk4[def_faction]++;
+                PlayersData[att_faction].diplo_combat_total[def_faction]++;
+                PlayersData[att_faction].diplo_combat_recent[def_faction]++;
             } else {
                 k = veh_down(k);   // inlined
             }
@@ -3664,8 +3664,8 @@ L_50835D:
             if (owner != att_faction && owner != def_faction
                 && has_treaty(owner, def_faction, DTREATY_VENDETTA)
                 && has_treaty(owner, att_faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
-                if (!PlayersData[att_faction].diplo_unk1[owner]) {
-                    PlayersData[att_faction].diplo_unk1[owner] = 1;
+                if (!PlayersData[att_faction].diplo_favors[owner]) {
+                    PlayersData[att_faction].diplo_favors[owner] = 1;
                 }
                 cause_friction(owner, att_faction, -1);
             }
@@ -3724,8 +3724,8 @@ L_50835D:
     }
     if (atk_left != 0) {
         // 0x50A478: the attacker won
-        PlayersData[att_faction].diplo_unk3[def_faction]++;
-        PlayersData[att_faction].diplo_unk4[def_faction]++;
+        PlayersData[att_faction].diplo_combat_total[def_faction]++;
+        PlayersData[att_faction].diplo_combat_recent[def_faction]++;
         FactionTurnCombatWins[att_faction]++;
         FactionTurnCombatLosses[def_faction]++;
         if (IsMultiplayerNet && def_faction == ConsoleGlobal.faction_id_) {
@@ -3808,7 +3808,7 @@ L_50835D:
                                   ? VehPrototypes[Vehs[v].proto_id].reactor_id
                                   : VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
                 Vehs[v].dmg_incurred += reactor * 3;   // 8-bit imul/add
-                Vehs[v].state |= VSTATE_UNK_4;
+                Vehs[v].state |= VSTATE_FOUGHT_THIS_TURN;
                 bombard_boomed++;
             }
 
@@ -3948,8 +3948,8 @@ L_50aebf:
         // 0x50B157
         stack_veh(veh_id, 1);
         battle_kill_stack(veh_id, &kill_count, &booty_count, &husk_energy, -1, def_faction);
-        PlayersData[def_faction].diplo_unk3[att_faction]++;
-        PlayersData[def_faction].diplo_unk4[att_faction]++;
+        PlayersData[def_faction].diplo_combat_total[att_faction]++;
+        PlayersData[def_faction].diplo_combat_recent[att_faction]++;
         if (att_faction != 0 && def_faction != 0) {
             mon_enemy_destroyed(def_faction, att_faction);
         }

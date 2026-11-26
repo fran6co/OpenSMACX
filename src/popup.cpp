@@ -237,7 +237,7 @@ int __cdecl popb(LPCSTR text_label, int warning_mask, int sound_id,
     if (!is_human(faction)) {
         return 0;
     }
-    if ((GameDataStateStorage.fields_.game_state_ & STATE_UNK_1) != 0
+    if ((GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) != 0
         && (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8) == 0) {
         return 0;
     }

@@ -668,7 +668,7 @@ void __cdecl world_temperature() {
     Map *tile = MapTiles;
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2, tile++) {
-            if ((bit2_at(x, y) & (BIT2_UNK_80000000 | BIT2_CRATER)) != BIT2_CRATER
+            if ((bit2_at(x, y) & (BIT2_LANDMARK_SUPPRESSED | BIT2_CRATER)) != BIT2_CRATER
                 || ((int)bit2_at(x, y) >> 24) >= 21) {
                 int rand_seed = random(0, thermal_deviance * 2);
                 int rand_orbit = random(0, MapPlanetaryOrbit + 1);
@@ -815,18 +815,18 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
             int bit2 = landmark_tile->visible[0];
             // The top byte is the landmark's tile sequence code; past nine the
             // tile is too far along the landmark to be worth anything.
-            if ((bit2 & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO
+            if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO
                 && (bit2 >> 24) < 9) {
                 special += i ? 1 : -1;
             }
-            if ((bit2 & (BIT2_UNK_80000000 | BIT2_CRATER)) == BIT2_CRATER
+            if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_CRATER)) == BIT2_CRATER
                 && (bit2 >> 24) < 9) {
                 special += i ? 2 : -1;
             }
-            if ((bit2 & (BIT2_UNK_80000000 | BIT2_URANIUM)) == BIT2_URANIUM) {
+            if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) == BIT2_URANIUM) {
                 special += i ? 1 : -3;
             }
-            if ((bit2 & (BIT2_UNK_80000000 | BIT2_JUNGLE)) == BIT2_JUNGLE
+            if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) == BIT2_JUNGLE
                 && (landmark_tile->climate & ~0x1F) >= ALT_BIT_SHORE_LINE) {
                 special += 2;
             }
@@ -840,7 +840,7 @@ int __cdecl world_site(int x, int y, BOOL is_ocean_site) {
         int elevation = terrain_tile->climate >> 5;
         elevation = (elevation - 2 < 0) ? 0 : elevation - 2;
         if (rockiness == ROCKINESS_ROCKY
-            || (terrain_tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO))
+            || (terrain_tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO))
                 == BIT2_VOLCANO) {
             rainfall = 0;
         }
@@ -3378,7 +3378,7 @@ void __cdecl world_rainfall() {
     TerraformTileFaction = -1;
     Map *tile = MapTiles;
     for (int i = 0; i < MapArea; i++, tile++) {
-        tile->unk_1 = 0;
+        tile->work_flags = 0;
     }
 
     int y;
@@ -3389,10 +3389,10 @@ void __cdecl world_rainfall() {
                     int x_radius = wrap_map_x(x + RadiusOffsetX[i]);
                     int y_radius = y + RadiusOffsetY[i];
                     if (on_map(x_radius, y_radius)) {
-                        if (map_loc(x_radius, y_radius)->unk_1 & 1) {
-                            map_loc(x_radius, y_radius)->unk_1 |= 4;
+                        if (map_loc(x_radius, y_radius)->work_flags & 1) {
+                            map_loc(x_radius, y_radius)->work_flags |= 4;
                         } else {
-                            map_loc(x_radius, y_radius)->unk_1 |= 1;
+                            map_loc(x_radius, y_radius)->work_flags |= 1;
                         }
                     }
                 }
@@ -3407,27 +3407,27 @@ void __cdecl world_rainfall() {
                         if (alt_west >= alt_here) {
                             if (alt_west == alt_here) {
                                 if (k <= MapCloudCover) {
-                                    map_loc(x_west, y)->unk_1 &= ~0x10;
+                                    map_loc(x_west, y)->work_flags &= ~0x10;
                                 }
                             } else if (k <= MapCloudCover) {
-                                map_loc(x_west, y)->unk_1 &= ~0x10;
+                                map_loc(x_west, y)->work_flags &= ~0x10;
                             }
                         }
                     }
                 }
                 int x_east = wrap_map_x(x + 2);
                 if (on_map(x_east, y)) {
-                    map_loc(x_east, y)->unk_1 |= 0x80;
+                    map_loc(x_east, y)->work_flags |= 0x80;
                 }
                 if (MapCloudCover > 0) {
                     int x_east2 = wrap_map_x(x + 4);
                     if (on_map(x_east2, y)
                         && (temp_at(x_east2, y) > 1 || MapCloudCover > 1)) {
-                        map_loc(x_east2, y)->unk_1 |= 0x80;
+                        map_loc(x_east2, y)->work_flags |= 0x80;
                         if (MapCloudCover > 1) {
                             int x_east3 = wrap_map_x(x + 6);
                             if (on_map(x_east3, y) && temp_at(x_east3, y)) {
-                                map_loc(x_east3, y)->unk_1 |= 0x80;
+                                map_loc(x_east3, y)->work_flags |= 0x80;
                             }
                         }
                     }
@@ -3439,12 +3439,12 @@ void __cdecl world_rainfall() {
                     for (int y_forest = y - 1; y_forest <= y + 1; y_forest++) {
                         int x_forest = wrap_map_x(x + 1);
                         if (on_map(x_forest, y_forest)) {
-                            map_loc(x_forest, y_forest)->unk_1 |= 0x40;
+                            map_loc(x_forest, y_forest)->work_flags |= 0x40;
                         }
                     }
                     int x_forest2 = wrap_map_x(x + 2);
                     if (on_map(x_forest2, y)) {
-                        map_loc(x_forest2, y)->unk_1 |= 0x40;
+                        map_loc(x_forest2, y)->work_flags |= 0x40;
                     }
                 }
             } else {
@@ -3458,7 +3458,7 @@ void __cdecl world_rainfall() {
                         if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
                             break;
                         }
-                        map_loc(x_cloud, y)->unk_1 |= 0x20;
+                        map_loc(x_cloud, y)->work_flags |= 0x20;
                     }
                 }
                 for (i = 1;
@@ -3469,7 +3469,7 @@ void __cdecl world_rainfall() {
                         if (is_ocean(x_cloud, y) || alt_at(x_cloud, y) >= altitude_20) {
                             break;
                         }
-                        map_loc(x_cloud, y)->unk_1 |= 0x10;
+                        map_loc(x_cloud, y)->work_flags |= 0x10;
                     }
                 }
             }
@@ -3493,7 +3493,7 @@ void __cdecl world_rainfall() {
                 if (coastal == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
                     rain_carry = 1;
                 }
-                uint8_t scratch = cursor->unk_1;
+                uint8_t scratch = cursor->work_flags;
                 if (scratch & 0x20) {
                     rainfall_class = 1;
                     cloud_count = 0;

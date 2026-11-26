@@ -1946,7 +1946,7 @@ L_599154:
                             // 599732
                             if (src_ocean && !dest_ocean
                                     && VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_COLONIZATION)
-                                PlayersData[faction].unk_77[region] |= 2;
+                                PlayersData[faction].region_flags[region] |= 2;
 
                             // 59977d
                             if (flag_68) {
@@ -2009,16 +2009,16 @@ L_599154:
                             // 599a24: KEEPMOVING nag for the local player.
                             if (faction == ConsoleGlobal.faction_id_
                                     && (Vehs[veh_id].order == ORDER_MOVE_TO || (Vehs[veh_id].state & 0x4200))) {
-                                Vehs[veh_id].unk_6++;
+                                Vehs[veh_id].move_stall_count++;
                                 if ((Vehs[veh_id].state & 0x10000) && direction == (Vehs[veh_id].facing ^ 4))
-                                    Vehs[veh_id].unk_6 += 8;
-                                if (Vehs[veh_id].unk_6 >= 0x20) {
+                                    Vehs[veh_id].move_stall_count += 8;
+                                if (Vehs[veh_id].move_stall_count >= 0x20) {
                                     parse_says(0, VehPrototypes[Vehs[veh_id].proto_id].veh_name, -1, -1);
                                     if (IsMultiplayerNet || X_pop("KEEPMOVING", NULL)) {
                                         Vehs[veh_id].order = ORDER_NONE;
                                         Vehs[veh_id].state &= 0xFCFFBDFF;
                                     }
-                                    Vehs[veh_id].unk_6 = 0;
+                                    Vehs[veh_id].move_stall_count = 0;
                                 }
                             }
                             if (direction >= 0 && direction < 8) {
@@ -2044,8 +2044,8 @@ L_599b2a:
         const int locked = (1 << faction) &
             GameDataStateStorage.fields_.lock_masks_.human_mask_;
         if (!locked || (Vehs[veh_id].state & 0x4200) != 0) {
-            if (++Vehs[veh_id].unk_6 >= 24 || locked) {
-                Vehs[veh_id].unk_6 = 0;
+            if (++Vehs[veh_id].move_stall_count >= 24 || locked) {
+                Vehs[veh_id].move_stall_count = 0;
                 veh_skip(veh_id);
             }
         }

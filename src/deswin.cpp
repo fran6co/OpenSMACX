@@ -1492,7 +1492,7 @@ void DesignWin::draw_info() {
                       & (1 << factionID_))) {
                     continue;
                 }
-                if (VehPrototypes[proto_id].unk_1 == VehPrototypes[protoID_].unk_1
+                if (VehPrototypes[proto_id].category == VehPrototypes[protoID_].category
                     || !PlayersData[factionID_].proto_id_active[proto_id]) {
                     // queue == 0 (not queue == active): same test under the
                     // !active guard, and the spelling the image's bl/al
@@ -1503,8 +1503,8 @@ void DesignWin::draw_info() {
                         found = 1;
                     } else if (!PlayersData[factionID_].proto_id_active[proto_id]
                                && !found
-                               && VehPrototypes[proto_id].unk_1
-                                      == VehPrototypes[protoID_].unk_1) {
+                               && VehPrototypes[proto_id].category
+                                      == VehPrototypes[protoID_].category) {
                         protoID_ = proto_id;
                         found = 1;
                     }
@@ -2597,7 +2597,7 @@ int DesignWin::design_it() {
                 goto settled;
             }
             if (VehPrototypes[id].obsolete_factions & (1 << factionID_)) {
-                if (VehPrototypes[id].unk_1 == VehPrototypes[protoID_].unk_1
+                if (VehPrototypes[id].category == VehPrototypes[protoID_].category
                     || !PlayersData[factionID_].proto_id_active[id]) {
                     if (!PlayersData[factionID_].proto_id_active[id]
                         && !PlayersData[factionID_].proto_id_queue[id]) {
@@ -2605,7 +2605,7 @@ int DesignWin::design_it() {
                         replaced = 1;
                     } else if (!PlayersData[factionID_].proto_id_active[id]
                         && !replaced
-                        && VehPrototypes[id].unk_1 == VehPrototypes[protoID_].unk_1) {
+                        && VehPrototypes[id].category == VehPrototypes[protoID_].category) {
                         protoID_ = id;
                     }
                 }

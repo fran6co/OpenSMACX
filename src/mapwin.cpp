@@ -898,59 +898,59 @@ void MapWin::editor(int tile_x, int tile_y, int erase) {
                 case 26:
                     if (erase != 0) {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_JUNGLE)) ==
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
                                       BIT2_JUNGLE &&
                                   !is_ocean(x, y);
                         bit2_set(x, y, BIT2_JUNGLE, 0);
                     } else {
                         changed = !((map_loc(x, y)->visible[0] &
-                                     (BIT2_UNK_80000000 | BIT2_JUNGLE)) ==
+                                     (BIT2_LANDMARK_SUPPRESSED | BIT2_JUNGLE)) ==
                                         BIT2_JUNGLE &&
                                     !is_ocean(x, y));
                         bit2_set(x, y, BIT2_JUNGLE, 1);
-                        bit2_set(x, y, BIT2_UNK_80000000, 0);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
                     }
                     break;
                 case 27:
                     if (erase != 0) {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_DUNES)) ==
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) ==
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 0);
                     } else {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_DUNES)) !=
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_DUNES)) !=
                                   BIT2_DUNES;
                         bit2_set(x, y, BIT2_DUNES, 1);
-                        bit2_set(x, y, BIT2_UNK_80000000, 0);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
                     }
                     break;
                 case 28:
                     if (erase != 0) {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_URANIUM)) ==
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) ==
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 0);
                     } else {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_URANIUM)) !=
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_URANIUM)) !=
                                   BIT2_URANIUM;
                         bit2_set(x, y, BIT2_URANIUM, 1);
-                        bit2_set(x, y, BIT2_UNK_80000000, 0);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
                     }
                     break;
                 case 29:
                     if (erase != 0) {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) ==
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) ==
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 0);
                     } else {
                         changed = (map_loc(x, y)->visible[0] &
-                                   (BIT2_UNK_80000000 | BIT2_GEOTHERMAL)) !=
+                                   (BIT2_LANDMARK_SUPPRESSED | BIT2_GEOTHERMAL)) !=
                                   BIT2_GEOTHERMAL;
                         bit2_set(x, y, BIT2_GEOTHERMAL, 1);
-                        bit2_set(x, y, BIT2_UNK_80000000, 0);
+                        bit2_set(x, y, BIT2_LANDMARK_SUPPRESSED, 0);
                     }
                     break;
                 default: {

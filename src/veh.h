@@ -304,7 +304,7 @@ enum VehFlagsBitfield {
 enum VehStateBitfield {
     VSTATE_UNK_1 = 0x1,
     VSTATE_UNK_2 = 0x2,
-    VSTATE_UNK_4 = 0x4,
+    VSTATE_FOUGHT_THIS_TURN = 0x4, // inferred (H11): set on combatants in battle; repair skips them
     VSTATE_UNK_8 = 0x8,
     VSTATE_REQUIRES_SUPPORT = 0x10,
     VSTATE_MADE_AIRDROP = 0x20,
@@ -319,8 +319,11 @@ enum VehStateBitfield {
     VSTATE_EXPLORE = 0x4000,
     VSTATE_UNK_8000 = 0x8000,
     VSTATE_UNK_10000 = 0x10000,
-    VSTATE_UNK_20000 = 0x20000,
-    VSTATE_UNK_40000 = 0x40000,
+    // Inferred (H11): the AI's attack assignment (veh_queries.cpp, rnd tag
+    // "MARAUDER"): a free raider, or a unit sent at the faction's x/y_target;
+    // both bits once the target is gone.
+    VSTATE_MARAUDER = 0x20000,
+    VSTATE_TARGET_ASSIGNED = 0x40000,
     VSTATE_USED_NERVE_GAS = 0x80000, // set/reset on attacking Veh after each attack
     VSTATE_UNK_100000 = 0x100000,
     VSTATE_PACIFISM_DRONE = 0x200000,
@@ -551,7 +554,10 @@ struct Veh {
     // Turn setup reads the old facing and stores the new eight-way direction.
     // RECOVERY_MEMBER: v1 Veh facing 0x29 0x004BF8D0
     int8_t facing;
-    uint8_t unk_6; // automated action iterator count
+    // Inferred (H11): move-stall counter. The move loop (orders.cpp) adds 1
+    // per stalled step (8 when reversing), asks KEEPMOVING at 0x20 and skips
+    // the unit at 24; veh_clear and order changes reset it.
+    uint8_t move_stall_count;
     uint8_t move_to_ai_type; // shown as status icon with debug mode active
     // 000 00 000 : framed faction : secondary options : primary action id (0-7)
     // secondary options: THOUGHTMENU, ADVVIRUS, DECIPHER, SUBVERTMENU
@@ -576,7 +582,10 @@ struct VehPrototype {
     uint8_t carry_capacity;
     uint8_t cost;
     uint8_t plan;
-    uint8_t unk_1; // some kind of internal prototype category?
+    // Inferred (H11): the AI design class make_proto stores beside plan
+    // (1 attack, 2 defend, 3 balanced, 4/5 fast, 10 scout, 13/14/22/23
+    // missiles, 0x20 + weapon mode for non-combat); BaseWin groups by it.
+    uint8_t category;
     uint8_t obsolete_factions; // faction bitfield of those who marked this prototype obsolete
     int8_t combat_factions; // faction bitfield for those that have seen it in combat (atk/def)
     int8_t icon_offset;

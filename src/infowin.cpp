@@ -404,7 +404,7 @@ void InfoWin::setup_text() {
                     int sum = 0;
                     for (j = 1; j < 64; j++) {
                         if (!bad_reg(j)) {
-                            sum += PlayersData[faction].unk_78[j];
+                            sum += PlayersData[faction].region_territory_tiles[j];
                         }
                     }
                     if (sum >= value) {
@@ -423,7 +423,7 @@ void InfoWin::setup_text() {
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
             // Signed test in the image (test/jle, 0x004577F4).
-            if ((int)GameDataStateStorage.fields_.ranking_faction_id_unk1_ > 0) {
+            if ((int)GameDataStateStorage.fields_.top_human_faction_ > 0) {
                 text[0] = 0;
                 strcat(text, label_get(0x428 / 4));
                 strcat_colon(text);

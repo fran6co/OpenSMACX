@@ -124,7 +124,9 @@ enum TerrainLandmarkBit2 {
     BIT2_UNITY = 0x4000,
     BIT2_FOSSIL = 0x8000,
     //
-    BIT2_UNK_80000000 = 0x80000000,
+    // Inferred (H11): every landmark bonus test masks it in and wants it
+    // clear; the map editor clears it when it places a landmark.
+    BIT2_LANDMARK_SUPPRESSED = 0x80000000,
 };
 
 enum TerrainLandmarkId {
@@ -174,7 +176,10 @@ struct Map {
     uint8_t region; // grouping of disjoint water/land areas; see above notes for more details
     uint8_t visibility; // faction bitfield of those who can see tile (mapped: dim/bright)
     uint8_t val3; // 00 000 000 | rocky (2 bit); lock faction_id (3 bit); using faction_id (3 bit)
-    uint8_t unk_1; // flags? bitfield
+    // Inferred (H11): per-pass scratch bits. Cleared over the whole map before
+    // use: world_rainfall's wind/cloud marks, the path flood fill's visited
+    // mark (path.cpp) and a faction.cpp region scan.
+    uint8_t work_flags;
     int8_t territory; // physical owner factionID of geographic area or -1 for unclaimed
     uint32_t bit; // see terrain_bit
     // One eight-dword array (H17): map_wipe clears it with a single `rep stosd`
@@ -212,7 +217,7 @@ struct Landmark {
 struct Continent {
     int tile_count; // signed: original uses signed division and ordering comparisons
     int open_terrain; // count of non-rocky, non-fungus tiles (only 1 movement point to travel)
-    int unk_3; // highest world_site value (0-15)
+    int best_site; // inferred (H11): highest world_site value (0-15), reset_territory
     uint32_t pods; // current count of supply and unity pods in region
     uint32_t unk_5; // padding?
     uint8_t sea_coasts[8]; // sea specific regions, connections to land regions? bitmask

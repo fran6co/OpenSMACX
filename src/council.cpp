@@ -301,10 +301,10 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                             int humans = GameDataStateStorage.fields_.lock_masks_.human_mask_;  // [ebp-0x14]
                             if (humans & option_bit) {
                                 if (IsMultiplayerNet != 0 &&
-                                    option == GameDataStateStorage.fields_.ranking_faction_id_unk1_ &&
+                                    option == GameDataStateStorage.fields_.top_human_faction_ &&
                                     PlayersData[option].ranking >= 5) {
                                     score--;
-                                } else if (option != GameDataStateStorage.fields_.ranking_faction_id_unk1_ ||
+                                } else if (option != GameDataStateStorage.fields_.top_human_faction_ ||
                                            PlayersData[option].diff_level < 2) {
                                     score++;
                                 }
@@ -471,8 +471,8 @@ int __cdecl wants_prop(int faction, int proposal, int option) {
                 } else {
                     relative--;
                 }
-                if (PlayersData[other].unk_13 - PlayersData[other].maint_cost_total
-                    > PlayersData[faction].unk_13 - PlayersData[faction].maint_cost_total) {
+                if (PlayersData[other].energy_surplus_total - PlayersData[other].maint_cost_total
+                    > PlayersData[faction].energy_surplus_total - PlayersData[faction].maint_cost_total) {
                     relative++;
                 } else {
                     relative--;
@@ -758,8 +758,8 @@ int __cdecl council_get_vote(int faction, int proposal, int target_faction) {
             ++i;
         } while (i < 8);
 
-        if (PlayersData[faction].unk_29[proposal] == 0 ||
-            (PlayersData[faction].diplo_treaties[result = PlayersData[faction].unk_30[proposal]] & 0x40c30) != 0) {
+        if (PlayersData[faction].council_bought_vote[proposal] == 0 ||
+            (PlayersData[faction].diplo_treaties[result = PlayersData[faction].council_vote_buyer[proposal]] & 0x40c30) != 0) {
             return target_faction;
         }
     } else {
@@ -774,7 +774,7 @@ int __cdecl council_get_vote(int faction, int proposal, int target_faction) {
         if ((status & 1) != 0) {
             ++result;
         }
-        int direct = PlayersData[faction].unk_29[proposal];
+        int direct = PlayersData[faction].council_bought_vote[proposal];
         if (direct != 0) {
             return direct;
         }
@@ -926,8 +926,8 @@ void __cdecl council_action(int proposal, int faction_id) {
             }
 
             EndgameExitReason = 6;
-            PlayersData[faction_id].flags |= PFLAG_UNK_20000;
-            GameDataStateStorage.fields_.game_state_ |= STATE_UNK_1;
+            PlayersData[faction_id].flags |= PFLAG_COUNCIL_VICTOR;
+            GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
         } else {
             if ((GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_COOPERATIVE)
                 && (PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id] & DTREATY_PACT)) {
@@ -936,9 +936,9 @@ void __cdecl council_action(int proposal, int faction_id) {
                     && popp(ScriptPopupFile, "ACCEDECOOP", 0, "dipvic_sm.pcx", 0)) {
                     candidate_found = 1;
                 } else {
-                    GameDataStateStorage.fields_.game_state_ |= STATE_UNK_1;
+                    GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
                     EndgameExitReason = 10;
-                    PlayersData[faction_id].flags |= PFLAG_UNK_20000;
+                    PlayersData[faction_id].flags |= PFLAG_COUNCIL_VICTOR;
 
                 }
             } else {
@@ -947,9 +947,9 @@ void __cdecl council_action(int proposal, int faction_id) {
                     && popp(ScriptPopupFile, "ACCEDE", 0, "dipvic_sm.pcx", 0)) {
                     candidate_found = 1;
                 } else {
-                    GameDataStateStorage.fields_.game_state_ |= STATE_UNK_1;
+                    GameDataStateStorage.fields_.game_state_ |= STATE_GAME_DONE;
                     EndgameExitReason = 11;
-                    PlayersData[faction_id].flags |= PFLAG_UNK_20000;
+                    PlayersData[faction_id].flags |= PFLAG_COUNCIL_VICTOR;
 
                 }
             }
@@ -1286,10 +1286,10 @@ void __cdecl call_council(int faction_id) {
         if (is_human(faction_id)) {
             continue;
         }
-        // Source fields named unk_29/unk_30 are independently anchored at
+        // Source fields named council_bought_vote/council_vote_buyer are independently anchored at
         // PlayerData+0x400/+0x42C; their meanings remain provisional.
-        if (PlayersData[faction_id].unk_29[proposal]) {
-            if (proposal || eligible(PlayersData[faction_id].unk_30[0])) {
+        if (PlayersData[faction_id].council_bought_vote[proposal]) {
+            if (proposal || eligible(PlayersData[faction_id].council_vote_buyer[0])) {
                 continue;
             }
         }

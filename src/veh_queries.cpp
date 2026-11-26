@@ -328,7 +328,7 @@ void __cdecl veh_clear(int veh_id, int proto_id, int faction_id) {
     Vehs[veh_id].order_auto_type = 0;
     uint8_t rule_morale = (uint8_t)Players[faction_id].rule_morale;
     Vehs[veh_id].terraforming_turns = 0;
-    Vehs[veh_id].unk_6 = 0;
+    Vehs[veh_id].move_stall_count = 0;
     Vehs[veh_id].move_to_ai_type = 0;
     Vehs[veh_id].visibility = 0;
     Vehs[veh_id].home_base_id = -1;
@@ -409,12 +409,12 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     }
     int limit = range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8);
     if (PlayersData[faction].region_base_plan[region] == 7) {
-        const int sea_limit = PlayersData[faction].unk_70 * 2 / 0x400000;
+        const int sea_limit = PlayersData[faction].naval_census_packed * 2 / 0x400000;
         if (limit >= sea_limit) {
             limit = sea_limit;
         }
     }
-    if (PlayersData[faction].unk_71 - bit_count(PlayersData[faction].unk_72) >= limit) {
+    if (PlayersData[faction].target_assault_units - bit_count(PlayersData[faction].target_assault_flags) >= limit) {
         return vehicle_id;
     }
     const int weapon_value =
@@ -425,10 +425,10 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         return vehicle_id;
     }
     if (VehPrototypes[Vehs[vehicle_id].proto_id].plan == PLAN_INFO_WARFARE) {
-        if (!(PlayersData[faction].unk_72 & 2)) {
-            Vehs[vehicle_id].state |= VSTATE_UNK_40000;
-            PlayersData[faction].unk_71++;
-            PlayersData[faction].unk_72 |= 2;
+        if (!(PlayersData[faction].target_assault_flags & 2)) {
+            Vehs[vehicle_id].state |= VSTATE_TARGET_ASSIGNED;
+            PlayersData[faction].target_assault_units++;
+            PlayersData[faction].target_assault_flags |= 2;
         }
         return vehicle_id;
     }
@@ -437,7 +437,7 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
         // return (`jne RET; je RET; jmp JOIN`). A `||`, or `return` in place
         // of the gotos, gives this exit its own epilogue copy
         // (MATCHING_GUIDE 3.7 "Epilogue copy or branch").
-        if (PlayersData[faction].unk_72 & 1) {
+        if (PlayersData[faction].target_assault_flags & 1) {
             goto done;
         }
         if (PlayersData[faction].region_base_plan[region] == 7) {
@@ -446,13 +446,13 @@ int __cdecl veh_init(int prototype, int faction, int x, int y) {
     } else if (PlayersData[faction].region_base_plan[region] != 7
             && !rnd(
                 range(PlayersData[faction].region_total_bases[region] * 2 / 3, 3, 8) + 2, "MARAUDER")) {
-        Vehs[vehicle_id].state |= VSTATE_UNK_20000;
+        Vehs[vehicle_id].state |= VSTATE_MARAUDER;
         return vehicle_id;
     }
-    Vehs[vehicle_id].state |= VSTATE_UNK_40000;
-    PlayersData[faction].unk_71++;
+    Vehs[vehicle_id].state |= VSTATE_TARGET_ASSIGNED;
+    PlayersData[faction].target_assault_units++;
     if (weapon_value < armor_value) {
-        PlayersData[faction].unk_72 |= 1;
+        PlayersData[faction].target_assault_flags |= 1;
     }
 done:
     return vehicle_id;
@@ -1378,7 +1378,7 @@ int __cdecl veh_wake(int veh_id) {
         }
     }
     if (Vehs[veh_id].state & VSTATE_UNK_200 && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT
-        && !(Vehs[veh_id].state & VSTATE_UNK_4)) {
+        && !(Vehs[veh_id].state & VSTATE_FOUGHT_THIS_TURN)) {
         Vehs[veh_id].moves_expended = 0;
     }
     Vehs[veh_id].order = ORDER_NONE;

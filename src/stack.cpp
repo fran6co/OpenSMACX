@@ -978,8 +978,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 // ? 5B8938: y_target is stored before x_target (chained assignment).
                 PlayersData[occupant].x_target = PlayersData[occupant].y_target = -1;
                 for (int v = veh_at(x, y); v >= 0; v = Vehs[v].next_veh_id_stack) {   // register
-                    if (Vehs[v].state & VSTATE_UNK_40000) {
-                        Vehs[v].state |= VSTATE_UNK_40000 | VSTATE_UNK_20000;
+                    if (Vehs[v].state & VSTATE_TARGET_ASSIGNED) {
+                        Vehs[v].state |= VSTATE_TARGET_ASSIGNED | VSTATE_MARAUDER;
                     }
                 }
             }
@@ -1334,8 +1334,8 @@ int __cdecl stack_veh(int veh_id, int mode) {
                     } else {
                         board = TRUE;
                     }
-                } else if (Vehs[i].state & VSTATE_UNK_40000) {
-                    if (Vehs[i].state & VSTATE_UNK_20000) {
+                } else if (Vehs[i].state & VSTATE_TARGET_ASSIGNED) {
+                    if (Vehs[i].state & VSTATE_MARAUDER) {
                         board = PlayersData[Vehs[i].faction_id]
                                .region_base_plan[region_at(Vehs[i].x, Vehs[i].y)]
                            == PLAN_NAVAL_TRANSPORT;
@@ -1565,7 +1565,7 @@ int __cdecl stack_check(int veh_id, int type, int cond1, int cond2, int cond3) {
             break;
           case 17:
             if ((cond2 < 0 || Vehs[i].faction_id == cond2)
-                && VehPrototypes[Vehs[i].proto_id].unk_1 == cond1) {
+                && VehPrototypes[Vehs[i].proto_id].category == cond1) {
                 retn_val++;
             }
             break;

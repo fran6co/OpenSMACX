@@ -457,7 +457,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             || BaseCurrent->minerals_accumulated <= Rules.retool_exemption) {
             if ((BaseCurrent->state & 2)
-                || (l_74 && BaseCurrent->specialist_total - BaseCurrent->specialist_unk_1 > 1)) {
+                || (l_74 && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count > 1)) {
                 l_74++;
             }
         }
@@ -495,7 +495,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
     }
     if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && base_id > 0
-        && BaseCurrent->specialist_total - BaseCurrent->specialist_unk_1
+        && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
     }
@@ -608,7 +608,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_20 = Chassis[VehPrototypes[item].chassis_id].triad;
         if (plan == 7
             && (VehPrototypes[item].carry_capacity < 2
-                || VehPrototypes[item].carry_capacity < PlayersData[l_8].unk_70 / 0x400000)) {
+                || VehPrototypes[item].carry_capacity < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
         if (!l_20 && has_abil(item, 0x8000)) {
@@ -742,13 +742,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         l_20 = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
         int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         if (plan == 7
-            && (veh_cargo(l_4c) < 2 || veh_cargo(l_4c) < PlayersData[l_8].unk_70 / 0x400000)) {
+            && (veh_cargo(l_4c) < 2 || veh_cargo(l_4c) < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
         if (!l_20 && has_abil(Vehs[l_4c].proto_id, 0x8000)) {
             plan = 16;
         }
-        if (VehPrototypes[Vehs[l_4c].proto_id].unk_1 == 0x15) {
+        if (VehPrototypes[Vehs[l_4c].proto_id].category == 0x15) {
             plan = 17;
         }
         if (Vehs[l_4c].state & 0x10000000) {
@@ -1017,7 +1017,7 @@ L_4f9e89:
         l_18 = a_2ec[l_20 + l_2c * 3] + a_3c4[l_20 + l_2c * 3] * 2;
         if (l_c != 7 && !l_38) {
             if (l_c == 2) l_18++;
-            if (PlayersData[l_8].unk_77[l_10] & 0x400) l_18++;
+            if (PlayersData[l_8].region_flags[l_10] & 0x400) l_18++;
             l_18 += a_1dc[1];
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
@@ -1042,11 +1042,11 @@ L_4f9e89:
             if (VehPrototypes[l_14].plan <= 1) {
                 // lim = 1 is the deferred else arm (0x4fa631/0x4fa634) shared by both
                 // of its paths; the two lim = 2 stores stay separate (0x4fa603, 0x4fa62a).
-                if (!PlayersData[l_8].unk_71
-                    && (l_c != 2 || !(PlayersData[l_8].unk_77[l_10] & 0x400))) {
+                if (!PlayersData[l_8].target_assault_units
+                    && (l_c != 2 || !(PlayersData[l_8].region_flags[l_10] & 0x400))) {
                     if (l_c == 2) {
                         lim = 2;
-                    } else if (PlayersData[l_8].unk_77[l_10] & 0x600) {
+                    } else if (PlayersData[l_8].region_flags[l_10] & 0x600) {
                         lim = 2;
                     }
                 } else {
@@ -1054,7 +1054,7 @@ L_4f9e89:
                 }
             }
             int extra = 0;
-            if (l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x400)) {
+            if (l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x400)) {
                 extra = a_594[l_2c * 3];
             }
             l_18 = (a_f6c[l_14]
@@ -1096,7 +1096,7 @@ L_4f9e89:
         if (l_c != 7 && l_2c != 5 && !l_38) {
             if (PlayersData[l_8].x_target >= 0) n++;
             if (l_c == 2) n++;
-            if (PlayersData[l_8].unk_77[l_10] & 0x400) n++;
+            if (PlayersData[l_8].region_flags[l_10] & 0x400) n++;
             n += a_1dc[2];
         }
         w = n * w;
@@ -1150,20 +1150,20 @@ L_4f9e89:
             }
         }
         if (l_20 == 2 && l_c != 2) {
-            if ((PlayersData[l_8].unk_66 > PlayersData[l_8].unk_67
-                     ? PlayersData[l_8].unk_66 : PlayersData[l_8].unk_67)
+            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].unk_67
+                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].unk_67)
                 > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }
-            if ((PlayersData[l_8].unk_66 > PlayersData[l_8].unk_67
-                     ? PlayersData[l_8].unk_66 : PlayersData[l_8].unk_67) * 2
+            if ((PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].unk_67
+                     ? PlayersData[l_8].enemy_air_attackers : PlayersData[l_8].unk_67) * 2
                 > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && Chassis[VehPrototypes[l_14].chassis_id].missile
-            && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10)) {
+            && (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x10)) {
             w /= 3;
         }
         goto L_4fc68f;
@@ -1208,7 +1208,7 @@ L_4f9e89:
                 }
                 if (l_d0) {
                     w /= 2;
-                } else if (!PlayersData[l_8].unk_66 && !PlayersData[l_8].unk_68) {
+                } else if (!PlayersData[l_8].enemy_air_attackers && !PlayersData[l_8].enemy_missiles) {
                     w *= 4;
                 }
             }
@@ -1272,7 +1272,7 @@ L_4f9e89:
         if (has_fac_built(FAC_NAVAL_YARD)) {
             w = (l_118 + 2) * w / (l_118 + 3);
         }
-        if (VehPrototypes[l_14].unk_1 == 21) {
+        if (VehPrototypes[l_14].category == 21) {
             if (l_38) {
                 w /= 2;
             }
@@ -1287,8 +1287,8 @@ L_4f9e89:
         if (at_goal(l_8, 6, BaseCurrent->x, BaseCurrent->y)) {
             w /= 2;
         }
-        w = (range((a_2ec[l_20 + 18] - (PlayersData[l_8].unk_64 & 0x7ff)) * 2 + 8
-                            - PlayersData[l_8].unk_65 / 2, 0, 8) + 8) * w / 16;
+        w = (range((a_2ec[l_20 + 18] - (PlayersData[l_8].enemy_transports_packed & 0x7ff)) * 2 + 8
+                            - PlayersData[l_8].enemy_naval_reactor_total / 2, 0, 8) + 8) * w / 16;
         if (a_2ec[19] + a_3c4[19] * 2 < l_c4) {
             w /= 2;
             if (l_c == 7) {
@@ -1320,18 +1320,18 @@ L_4f9e89:
     }
     case 4:  // air superiority
         w *= 64;
-        if (PlayersData[l_8].field_207C_[PD_UNK_106] * 2 >= PlayersData[l_8].field_207C_[PD_UNK_105]) {
+        if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] * 2 >= PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
             l_48 = a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3];
-            if (l_48 > PlayersData[l_8].unk_66 * 4 / 3) {
+            if (l_48 > PlayersData[l_8].enemy_air_attackers * 4 / 3) {
                 w *= 2;
             }
-        } else if (PlayersData[l_8].field_207C_[PD_UNK_106] < PlayersData[l_8].field_207C_[PD_UNK_105] / 2) {
+        } else if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 2) {
             w /= 2;
-            if (PlayersData[l_8].field_207C_[PD_UNK_106] < PlayersData[l_8].field_207C_[PD_UNK_105] / 4) {
+            if (PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS] < PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS] / 4) {
                 w /= 2;
             }
         }
-        if (PlayersData[l_8].unk_66 > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
+        if (PlayersData[l_8].enemy_air_attackers > a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) {
             if (!a_2ec[l_20 + l_2c * 3]) {
                 w /= 2;
             }
@@ -1340,7 +1340,7 @@ L_4f9e89:
                 if (!a_2ec[l_20 + l_2c * 3]) {
                     w /= 2;
                 }
-                if (PlayersData[l_8].unk_66 >= (a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) * 2) {
+                if (PlayersData[l_8].enemy_air_attackers >= (a_3c4[l_20 + l_2c * 3] + a_2ec[l_20 + l_2c * 3]) * 2) {
                     w /= 2;
                 }
                 w /= 2;
@@ -1380,7 +1380,7 @@ L_4f9e89:
         }
         if (PlayersData[l_8].planet_busters > l_54) goto L_4fd8f6;
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)) {
-            if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
+            if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x10) {
                 w /= 2;
             }
             if (PlayersData[l_8].flags & 0x1000000) {
@@ -1395,7 +1395,7 @@ L_4f9e89:
         if (l_58 && !l_60) {
             w /= 2;
         }
-        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
+        if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
         goto L_4fc68f;
@@ -1409,7 +1409,7 @@ L_4f9e89:
         if (l_a4 && !l_60) {
             w /= 2;
         }
-        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x10) {
+        if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x10) {
             w /= 2;
         }
         goto L_4fc68f;
@@ -1448,7 +1448,7 @@ L_4f9e89:
                 w /= 2;
             }
         }
-        if (BaseCurrent->unk_1) {
+        if (BaseCurrent->assembly_turns) {
             w *= 2;
         }
         if (l_c == 7) {
@@ -1471,7 +1471,7 @@ L_4f9e89:
                 w *= 2;
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) goto L_4fc68f;
-            if (a_176c[l_14] > 1 || l_c == 2 || (PlayersData[l_8].unk_77[l_10] & 0x400)) {
+            if (a_176c[l_14] > 1 || l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x400)) {
                 l_78 = 1;
             }
         }
@@ -1502,7 +1502,7 @@ L_4f9e89:
             // keep path jumps over the land block to 0x4fb650.
             if (l_38
                 || (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                    && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4))
+                    && (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 4))
                 || (!PlayersData[l_8].proto_id_active[l_14] && !a_1f6c[l_14])) {
                 goto L_4fb650;
             }
@@ -1551,10 +1551,10 @@ L_4fb650:
                 }
             }
         }
-        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 1) {
+        if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 1) {
             w /= 2;
         }
-        if (PlayersData[l_8].unk_77[l_10] & 0x400) {
+        if (PlayersData[l_8].region_flags[l_10] & 0x400) {
             w *= 2;
             l_78 = 1;
         }
@@ -1571,14 +1571,14 @@ L_4fb650:
             }
             // a_4bc/a_594 [9] = land reconnaissance, [27] = land terraforming
             if (l_c == 8
-                && (a_4bc[9] || a_594[9] || !PlayersData[l_8].unk_83[l_10])
+                && (a_4bc[9] || a_594[9] || !PlayersData[l_8].region_territory_pods[l_10])
                 && (a_4bc[27] || a_594[27] || !has_tech(VehPrototypes[1].preq_tech, l_8))
-                && !(PlayersData[l_8].unk_77[l_10] & 0x20)) {
+                && !(PlayersData[l_8].region_flags[l_10] & 0x20)) {
                 w /= 2;
             }
             if (!a_2ec[l_2c * 3] && !a_3c4[l_2c * 3] && BaseCurrent->surplus[RSC_NUTRIENTS] >= 0
                 && l_c != 2
-                && (!(PlayersData[l_8].unk_77[l_10] & 0x401) || l_c == 7)) {
+                && (!(PlayersData[l_8].region_flags[l_10] & 0x401) || l_c == 7)) {
                 w /= 2;
             }
             if (l_28 < 3 && !a_4bc[l_2c * 3] && !a_594[l_2c * 3]) {
@@ -1620,18 +1620,18 @@ L_4fb650:
             }
             if (!l_38 && l_c != 7
                 && ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                    || !(PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4))) {
+                    || !(PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 4))) {
                 w *= 2;
             }
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-                && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 4)) {
+                && (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 4)) {
                 w /= 2;
             }
         }
 L_4fba4f:
         if (l_c != 8 || PlayersData[l_8].region_total_bases[l_10] > 1) {
 L_4fba68:
-            if (PlayersData[l_8].current_num_bases >= 3 && l_e0 == PlayersData[l_8].unk_28) {
+            if (PlayersData[l_8].current_num_bases >= 3 && l_e0 == PlayersData[l_8].best_mineral_output) {
                 w *= 2;
             }
             if (PlayersData[l_8].current_num_bases >= 4 && BaseCurrent->population_size > l_144) {
@@ -1645,7 +1645,7 @@ L_4fba68:
         }
         if (!strcmp(Players[l_8].filename, "BELIEVE")
             && !(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && !(PlayersData[l_8].unk_77[l_10] & 1)) {
+            && !(PlayersData[l_8].region_flags[l_10] & 1)) {
             w /= 2;
         }
         if (l_64) {
@@ -1660,7 +1660,7 @@ L_4fba68:
         } else if (l_30) {
             w *= 2;
         }
-        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 2) {
+        if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 2) {
             w /= 2;
         }
         if (l_20 == 1) {
@@ -1721,7 +1721,7 @@ L_4fbd33:
             goto L_4fd8f6;
         }
 L_4fbd3d:
-        l_b8 = PlayersData[l_8].unk_77[l_10];  // 16-bit value (stored as a dword)
+        l_b8 = PlayersData[l_8].region_flags[l_10];  // 16-bit value (stored as a dword)
         if (l_b8 & 0x400) {
             w <<= 2;
         }
@@ -1784,7 +1784,7 @@ L_4fbd3d:
                 l_54++;
             }
         }
-        if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8) {
+        if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) {
             l_54 += 2;
         }
         if (a_594[l_20 + l_2c * 3] > l_54) {
@@ -1892,7 +1892,7 @@ L_4fbd3d:
                 w /= 2;
             }
         }
-        if (l_c != 7 && (PlayersData[l_8].unk_77[l_10] & 0x20) && l_b4) {
+        if (l_c != 7 && (PlayersData[l_8].region_flags[l_10] & 0x20) && l_b4) {
             if (l_3c && !a_2ec[l_20 + l_2c * 3] && !a_3c4[l_20 + l_2c * 3]) {
                 w /= 2;
             }
@@ -1911,7 +1911,7 @@ L_4fbd3d:
             }
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
-            && (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8)) {
+            && (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8)) {
             w /= 4;
         }
         if (l_70 == 1 && l_7c > 0) {
@@ -2038,9 +2038,9 @@ L_4fc68f:
             }
         }
         if (!a_1f6c[l_14]) {
-            int lim = PlayersData[l_8].unk_28 * 3 / 4;
-            if (PlayersData[l_8].unk_28 - 1 < lim) {
-                lim = PlayersData[l_8].unk_28 - 1;
+            int lim = PlayersData[l_8].best_mineral_output * 3 / 4;
+            if (PlayersData[l_8].best_mineral_output - 1 < lim) {
+                lim = PlayersData[l_8].best_mineral_output - 1;
             }
             if (l_e0 >= lim && BaseCurrent->queue_production_id[0] > -70 && !l_124) {
                 if (l_ec < 2) {
@@ -2097,10 +2097,10 @@ L_4fc68f:
         if (Weapon[VehPrototypes[l_14].weapon_id].mode > 2 && !l_124) {
             w *= 2;
         }
-        if (l_e0 >= PlayersData[l_8].unk_28 * 2 / 3 && l_c != 8) {
+        if (l_e0 >= PlayersData[l_8].best_mineral_output * 2 / 3 && l_c != 8) {
             w = w * 2 / 3;
         }
-        if (l_e0 < PlayersData[l_8].unk_28 / 2) {
+        if (l_e0 < PlayersData[l_8].best_mineral_output / 2) {
             if (!l_124 && !(l_80 && l_2c == 2)) {
                 w *= 2;
             }
@@ -2192,12 +2192,12 @@ L_4fc68f:
     }
 L_4fcf6d:
 L_4fcf70:
-    if (PlayersData[l_8].unk_77[l_10] & 0x4200) {
+    if (PlayersData[l_8].region_flags[l_10] & 0x4200) {
         if (VehPrototypes[l_14].plan == 0 || VehPrototypes[l_14].plan == 1
             || VehPrototypes[l_14].plan == 4 || VehPrototypes[l_14].plan == 11
             || VehPrototypes[l_14].plan == 5) {
             w /= 2;
-            if (l_c == 2 && (PlayersData[l_8].unk_77[l_10] & 0x4000)) {
+            if (l_c == 2 && (PlayersData[l_8].region_flags[l_10] & 0x4000)) {
                 w /= 2;
             }
         }
@@ -2215,8 +2215,8 @@ L_4fcf70:
         && has_fac_built(FAC_BIOENHANCEMENT_CENTER)) {
         w = (l_134 + 2) * w / (l_134 + 3);
     }
-    if (PlayersData[l_8].unk_66 && PlayersData[l_8].unk_66 > PlayersData[l_8].field_207C_[PD_UNK_106]
-        && PlayersData[l_8].unk_66 > PlayersData[l_8].field_207C_[PD_UNK_105]) {
+    if (PlayersData[l_8].enemy_air_attackers && PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].extension_words_[PD_AIR_SUPERIORITY_UNITS]
+        && PlayersData[l_8].enemy_air_attackers > PlayersData[l_8].extension_words_[PD_AIR_OFFENSIVE_UNITS]) {
         if (has_abil(l_14, 0x120)) {
             w /= 2;
         } else if (has_abil(l_14, 0x8000)) {
@@ -2226,7 +2226,7 @@ L_4fcf70:
         }
     }
     if (has_abil(l_14, 0x8000)) {
-        if (!(PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 0x40)
+        if (!(PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 0x40)
             && !at_goal(l_8, 0x10, BaseCurrent->x, BaseCurrent->y)
             && !(BaseCurrent->state & 0x200000)) {
             l_18 += a_4bc[l_20 + l_2c * 3] + a_594[l_20 + l_2c * 3];
@@ -2456,7 +2456,7 @@ L_4fd912:
     if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) goto L_4ff11f;
     l_14 = 0;
     l_90 = 0;
-    l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_unk_1;
+    l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
     bonus = l_40;
     value = 999;
     l_24 = 0x10000;
@@ -2765,7 +2765,7 @@ L_4fd912:
             l_14 = l_70;
         }
         if (l_3c
-            || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].unk_77[l_10] & 0x4000))) {
+            || (l_30 && mor < 0 && l_c != 2 && !(PlayersData[l_8].region_flags[l_10] & 0x4000))) {
             bonus = 1;
             break;
         }
@@ -2789,7 +2789,7 @@ L_4fd912:
         }
         // Image: the two stores follow the range call and the arm keeps its own
         // `mov esi, eax` (it is not merged into the psi gate's tail).
-        value = PlayersData[l_8].unk_28 * value / range(l_e0, 1, 999);
+        value = PlayersData[l_8].best_mineral_output * value / range(l_e0, 1, 999);
         bonus = l_3c;
         l_14 = 1;
         break;
@@ -2820,7 +2820,7 @@ L_4fd912:
         break;
 
     case FAC_COVERT_OPS_CENTER:
-        value = (2 - ((PlayersData[l_8].field_207C_[PD_FLAGS_EXT] >> 3) & 1)) * 5;
+        value = (2 - ((PlayersData[l_8].extension_words_[PD_FLAGS_EXT] >> 3) & 1)) * 5;
         break;
 
     case FAC_GEOSYNC_SURVEY_POD:
@@ -2871,7 +2871,7 @@ L_4fd912:
         value = range(v, 1, 99);
         if (PlayersData[l_8].region_total_combat_vehs[l_10]
                 < PlayersData[l_8].region_total_bases[l_10] * 2
-            || (PlayersData[l_8].unk_77[l_10] & 0x4000)
+            || (PlayersData[l_8].region_flags[l_10] & 0x4000)
             || (GameDataStateStorage.fields_.turn_current_num_ >= 100
                 && PlayersData[l_8].region_total_bases[l_10] <= 8 && l_c != 7)) {
             bonus = 0;
@@ -2887,7 +2887,7 @@ L_4fd912:
             l_90 = 1;
             // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
             int c = (l_58 - l_7c - l_60 + l_a4) * 2 + 24 - Bases[base_id].population_size / 3
-                    - PlayersData[l_8].unk_65 - l_15c / 2 + l_118;
+                    - PlayersData[l_8].enemy_naval_reactor_total - l_15c / 2 + l_118;
             if (l_c == 7) {
                 c /= 2;
             }
@@ -2903,8 +2903,8 @@ L_4fd912:
         l_90 = 1;
         l_14 = 1;
         // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
-        int c = (l_58 - PlayersData[l_8].unk_66 - l_7c + l_a4) * 2
-                - Bases[base_id].population_size / 3 - PlayersData[l_8].unk_68
+        int c = (l_58 - PlayersData[l_8].enemy_air_attackers - l_7c + l_a4) * 2
+                - Bases[base_id].population_size / 3 - PlayersData[l_8].enemy_missiles
                 + (8 - l_60) * 3 - l_164 / 3 + l_ac;
         if (l_c == 7) {
             c /= 2;
@@ -2917,7 +2917,7 @@ L_4fd912:
         }
         value = range(c, 1, 24);
         // Image: `test` here, then `jmp 0x4fef06` (chunk 4's jne L_4fe410 / bonus = 1).
-        if (!l_30 || l_c == 2 || (PlayersData[l_8].unk_77[l_10] & 0x4000)) {
+        if (!l_30 || l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x4000)) {
             bonus = 0;
             break;
         }
@@ -3038,7 +3038,7 @@ L_4fe99d:
             value = (PlayersData[l_8].soc_effect_pending.values_[SocialEffect::MORALE] - 1) / 2
                     + value / 2;
             l_14 = l_70;
-            bonus = (l_30 && !(PlayersData[l_8].unk_77[l_10] & 0x4000)) | l_40;
+            bonus = (l_30 && !(PlayersData[l_8].region_flags[l_10] & 0x4000)) | l_40;
         }
         value = range(value, 1, 12);
         break;
@@ -3086,9 +3086,9 @@ L_4fe99d:
             if (PlayersData[l_8].satellites_[3] < best + 2) {
                 value = range((PlayersData[l_8].satellites_[3] - best) * 2 + 12
                               - BaseCurrent->population_size, 1, 12);
-                if (!PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].planet_busters
-                    && !PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].major_atrocities
-                    && PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].satellites_[3]
+                if (!PlayersData[GameDataStateStorage.fields_.top_human_faction_].planet_busters
+                    && !PlayersData[GameDataStateStorage.fields_.top_human_faction_].major_atrocities
+                    && PlayersData[GameDataStateStorage.fields_.top_human_faction_].satellites_[3]
                            <= PlayersData[l_8].satellites_[3]) {
                     value *= 2;
                 }
@@ -3131,7 +3131,7 @@ L_4fef49:
     if ((l_14 != 0) != (l_70 != 0) || (l_70 && l_28)) {
         l_18 *= 2;
     }
-    if (l_c == 2 || (PlayersData[l_8].unk_77[l_10] & 0x4000)) {
+    if (l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x4000)) {
         l_18 *= 2;
     }
     if (l_c <= 2 && !l_90) {
@@ -3190,10 +3190,10 @@ L_4ff11f:
             || (BaseCurrent->state & 2)
             || (BaseCurrent->drone_total
                 && BaseCurrent->drone_total >= BaseCurrent->talent_total
-                && BaseCurrent->specialist_total > BaseCurrent->specialist_unk_1
+                && BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count
                 && BaseCurrent->population_size < 8)
             || (BaseCurrent->population_size <= (l_d8 + 1) / 2
-                && l_e0 <= (PlayersData[l_8].unk_28 + 1) / 2)) {
+                && l_e0 <= (PlayersData[l_8].best_mineral_output + 1) / 2)) {
             goto L_4ffea4;
         }
         if ((l_c == 7 ? PlayersData[l_8].current_num_bases
@@ -3274,9 +3274,9 @@ L_4ff11f:
             }
         }
         if (base_id == SP_COMMAND_NEXUS || base_id == SP_CITIZENS_DEFENSE_FORCE) {
-            if (PlayersData[l_8].unk_77[l_10] & 0x40) {
+            if (PlayersData[l_8].region_flags[l_10] & 0x40) {
                 weight /= 2;
-            } else if (PlayersData[l_8].unk_77[l_10] & 0x20) {
+            } else if (PlayersData[l_8].region_flags[l_10] & 0x20) {
                 weight = weight * 2 / 3;
             }
         }
@@ -3298,7 +3298,7 @@ L_4ff11f:
             }
         }
         if (base_id == SP_NETHACK_TERMINUS) {
-            if (PlayersData[l_8].field_207C_[PD_FLAGS_EXT] & 8) {
+            if (PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) {
                 weight /= 2;
             }
         }
@@ -3307,9 +3307,9 @@ L_4ff11f:
             weight /= 2;
         }
         if (base_id == SP_CLOUDBASE_ACADEMY) {
-            if (PlayersData[l_8].unk_77[l_10] & 0x40) {
+            if (PlayersData[l_8].region_flags[l_10] & 0x40) {
                 weight /= 2;
-            } else if (PlayersData[l_8].unk_77[l_10] & 0x20) {
+            } else if (PlayersData[l_8].region_flags[l_10] & 0x20) {
                 weight = weight * 2 / 3;
             }
         }
@@ -3341,7 +3341,7 @@ L_4ff11f:
             }
         }
         if (!l_b0 && base_id < SP_VOICE_OF_PLANET
-            && (l_c == 2 || (PlayersData[l_8].unk_77[l_10] & 0x4000))) {
+            && (l_c == 2 || (PlayersData[l_8].region_flags[l_10] & 0x4000))) {
             weight *= 2;
         }
         if (base_id == SP_VOICE_OF_PLANET && !l_dc
@@ -3363,7 +3363,7 @@ L_4ff11f:
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc
-            && l_e0 >= PlayersData[l_8].unk_28 / 2) {
+            && l_e0 >= PlayersData[l_8].best_mineral_output / 2) {
             weight /= 4;
         }
         clear();
@@ -3385,7 +3385,7 @@ L_4ff11f:
                 weight = (lost + cost) * weight / cost;  // no zero test here
             }
         }
-        weight = (PlayersData[l_8].unk_28 + 8) * l_18 * weight * 32
+        weight = (PlayersData[l_8].best_mineral_output + 8) * l_18 * weight * 32
                  / ((l_58 - l_60 + 3) * (l_e0 + 8));
         if (l_14 != l_70) {
             int cost = cost_factor(l_8, 1, -1) * Facility[base_id + FacilitySPStart].cost + 1;

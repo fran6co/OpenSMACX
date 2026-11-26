@@ -659,7 +659,7 @@ struct GameDataLegacyVehRow {
     uint8_t visibility;
     uint8_t moves_expended;
     int8_t facing;
-    uint8_t unk_6;
+    uint8_t move_stall_count;
     uint8_t move_to_ai_type;
     uint8_t probe_action;
     uint8_t probe_sabotage_id;
@@ -734,12 +734,12 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     char saved_queue_name[8][24];               // 0x046C  -> 0x0470
     int saved_queue_size[8];                    // 0x052C  -> 0x0530  (0x52C/4 = 0x14B)
     int saved_queue_items[8][10];               // 0x054C  -> 0x0550
-    int unk_38[8];                              // 0x068C  -> 0x0690
-    int unk_39[8][9];                           // 0x06AC  -> 0x06B0
-    int unk_46[9];                              // 0x07CC  -> 0x07D0
-    int unk_47;                                 // 0x07F0  -> 0x07F4
-    int unk_48;                                 // 0x07F4  -> 0x07F8
-    int unk_49;                                 // 0x07F8  -> 0x07FC
+    int support_cost_by_level[8];                              // 0x068C  -> 0x0690
+    int talent_score_by_level[8][9];                           // 0x06AC  -> 0x06B0
+    int efficiency_energy_by_level[9];                              // 0x07CC  -> 0x07D0
+    int worked_tile_weight;                                 // 0x07F0  -> 0x07F4
+    int offensive_unit_tally;                                 // 0x07F4  -> 0x07F8
+    int eco_damage_total;                                 // 0x07F8  -> 0x07FC
     int nutrient_surplus_total;                 // 0x07FC  -> 0x0800
     int labs_total;                             // 0x0800  -> 0x0804
     uint32_t satellites_[4];                    // 0x0804  -> 0x0808
@@ -753,11 +753,11 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int enemy_best_land_speed;                  // 0x0830
     int enemy_best_psi_offense;                 // 0x0834
     int enemy_best_psi_defense;                 // 0x0838
-    int unk_64;                                 // 0x083C
-    int unk_65;                                 // 0x0840
-    int unk_66;                                 // 0x0844
+    int enemy_transports_packed;                                 // 0x083C
+    int enemy_naval_reactor_total;                                 // 0x0840
+    int enemy_air_attackers;                                 // 0x0844
     int unk_67;                                 // 0x0848
-    int unk_68;                                 // 0x084C  -> 0x0850
+    int enemy_missiles;                                 // 0x084C  -> 0x0850
     int unk_69;                                 // 0x0850  -> 0x0854
     uint8_t proto_id_active[512];               // 0x0854  -> 0x0858
     uint8_t proto_id_queue[512];                // 0x0A54  -> 0x0A58
@@ -767,36 +767,36 @@ struct GameDataPlayerV3 {                       // 0x20BC bytes (0x82F dwords)
     int mil_strength_1;                         // 0x105C
     int mil_strength_2;                         // 0x1060
     int pop_total;                              // 0x1064
-    int unk_70;                                 // 0x1068
+    int naval_census_packed;                                 // 0x1068
     int planet_busters;                         // 0x106C
-    int unk_71;                                 // 0x1070
-    int unk_72;                                 // 0x1074  -> 0x1078
+    int target_assault_units;                                 // 0x1070
+    int target_assault_flags;                                 // 0x1074  -> 0x1078
     uint16_t region_total_combat_vehs[128];     // 0x1078  -> 0x107C
     uint8_t region_total_bases[128];            // 0x1178  -> 0x117C
     uint8_t region_total_offensive_vehs[128];   // 0x11F8  -> 0x11FC
     uint16_t region_force_rating[128];          // 0x1278  -> 0x127C
-    uint16_t unk_77[128];                       // 0x1378  -> 0x137C
-    uint16_t unk_78[128];                       // 0x1478
-    uint16_t unk_79[128];                       // 0x1578
-    uint16_t unk_80[128];                       // 0x1678
-    uint16_t unk_81[128];                       // 0x1778  -> 0x177C
-    uint8_t unk_82[128];                        // 0x1878  -> 0x187C
-    uint8_t unk_83[128];                        // 0x18F8  -> 0x18FC
+    uint16_t region_flags[128];                       // 0x1378  -> 0x137C
+    uint16_t region_territory_tiles[128];                       // 0x1478
+    uint16_t region_visible_tiles[128];                       // 0x1578
+    uint16_t region_good_tiles[128];                       // 0x1678
+    uint16_t region_good_tiles_in_radius[128];                       // 0x1778  -> 0x177C
+    uint8_t region_best_site[128];                        // 0x1878  -> 0x187C
+    uint8_t region_territory_pods[128];                        // 0x18F8  -> 0x18FC
     uint8_t region_base_plan[128];              // 0x1978  -> 0x197C
     Goal goals[75];                             // 0x19F8  -> 0x19FC
     Goal sites[25];                             // 0x1EA8  -> 0x1EAC
     int unk_93;                                 // 0x2038  -> 0x203C
-    int unk_94;                                 // 0x203C
-    int unk_95;                                 // 0x2040
-    int unk_96;                                 // 0x2044
-    int unk_97;                                 // 0x2048
+    int goody_opened;                                 // 0x203C
+    int goody_artifacts;                                 // 0x2040
+    int goody_quakes;                                 // 0x2044
+    int goody_techs;                                 // 0x2048
     uint32_t tech_achieved;                     // 0x204C
     int time_bonus_count;                       // 0x2050
     int unk_99;                                 // 0x2054  -> 0x2058
     uint32_t secret_project_intel[5];           // 0x2058  -> 0x205C (new: [8], [5..7] cleared)
     int corner_market_[10];                     // 0x206C  -> 0x207C..0x20A3 (one 10-dword loop;
-                                                //   new: corner_market_turn..unk_108)
-    int unk_109;                                // 0x2094  -> 0x20A4
+                                                //   new: corner_market_turn..PD_FACTIONS_ELIMINATED)
+    int score_total;                                // 0x2094  -> 0x20A4
     int score_items_[9];                        // 0x2098  -> 0x20A8
 };                                              // 0x20BC
 typedef char GameDataPlayerV3Extent[sizeof(GameDataPlayerV3) == 0x20BC ? 1 : -1];
@@ -813,35 +813,35 @@ struct GameDataPlayerV2 {
     int mil_strength_1;
     int mil_strength_2;
     int pop_total;
-    int unk_70;
+    int naval_census_packed;
     int planet_busters;
-    int unk_71;
-    int unk_72;
+    int target_assault_units;
+    int target_assault_flags;
     uint16_t region_total_combat_vehs[128]; // +0xC78
     uint8_t region_total_bases[128];
     uint8_t region_total_offensive_vehs[128];
     uint16_t region_force_rating[128];
-    uint16_t unk_77[128];
-    uint16_t unk_78[128];
-    uint16_t unk_79[128];
-    uint16_t unk_80[128];
-    uint16_t unk_81[128];
-    uint8_t unk_82[128];
-    uint8_t unk_83[128];
+    uint16_t region_flags[128];
+    uint16_t region_territory_tiles[128];
+    uint16_t region_visible_tiles[128];
+    uint16_t region_good_tiles[128];
+    uint16_t region_good_tiles_in_radius[128];
+    uint8_t region_best_site[128];
+    uint8_t region_territory_pods[128];
     uint8_t region_base_plan[128];
     Goal goals[75];                        // +0x15F8
     Goal sites[25];                        // +0x1AA8
     int unk_93;                            // +0x1C38
-    int unk_94;
-    int unk_95;
-    int unk_96;
-    int unk_97;
+    int goody_opened;
+    int goody_artifacts;
+    int goody_quakes;
+    int goody_techs;
     uint32_t tech_achieved;
     int time_bonus_count;
     int unk_99;
     uint32_t secret_project_intel[5];      // +0x1C58
     int corner_market_[10];                // +0x1C6C
-    int unk_109;                           // +0x1C94
+    int score_total;                           // +0x1C94
     int score_items_[9];                   // +0x1C98
 };
 typedef char GameDataPlayerV2Extent[sizeof(GameDataPlayerV2) == 0x1CBC ? 1 : -1];
@@ -855,12 +855,12 @@ struct GameDataBaseV1 {
     int8_t population_size;             // 0x06
     uint8_t assimilation_turns_left;    // 0x07
     uint8_t nerve_staple_turns_left;    // 0x08
-    uint8_t unk_1;                      // 0x09
+    uint8_t assembly_turns;             // 0x09
     uint8_t visibility;                 // 0x0A
     uint8_t faction_pop_size_intel[8];  // 0x0B
     char name_string[25];               // 0x13
-    int16_t unk_x;                      // 0x2C
-    int16_t unk_y;                      // 0x2E
+    int16_t landing_x;                  // 0x2C
+    int16_t landing_y;                  // 0x2E
     uint32_t state;                     // 0x30
     uint32_t event;                     // 0x34
     uint32_t governor;                  // 0x38
@@ -872,7 +872,7 @@ struct GameDataBaseV1 {
     int queue_production_id[10];        // 0x50
     int resource_sqr_radius;            // 0x78
     int specialist_total;               // 0x7C
-    int specialist_unk_1;               // 0x80
+    int specialist_auto_count;          // 0x80
     int spec[2];                        // 0x84
     // ---- diverges from Base here (Base: facilities_built[12]) ----
     uint8_t facilities_built[8];        // 0x8C  (only [0..4] read)
@@ -993,38 +993,38 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 rows[v].mil_strength_1 = old_rows[v].mil_strength_1;
                 rows[v].mil_strength_2 = old_rows[v].mil_strength_2;
                 rows[v].pop_total = old_rows[v].pop_total;
-                rows[v].unk_70 = old_rows[v].unk_70;
+                rows[v].naval_census_packed = old_rows[v].naval_census_packed;
                 rows[v].planet_busters = old_rows[v].planet_busters;
-                rows[v].unk_71 = old_rows[v].unk_71;
-                rows[v].unk_72 = old_rows[v].unk_72;
+                rows[v].target_assault_units = old_rows[v].target_assault_units;
+                rows[v].target_assault_flags = old_rows[v].target_assault_flags;
                 for (k = 0; k < 128; ++k) {
                     rows[v].region_total_combat_vehs[k] = old_rows[v].region_total_combat_vehs[k];
                     rows[v].region_total_bases[k] = old_rows[v].region_total_bases[k];
                     rows[v].region_total_offensive_vehs[k] = old_rows[v].region_total_offensive_vehs[k];
                     rows[v].region_force_rating[k] = old_rows[v].region_force_rating[k];
-                    rows[v].unk_77[k] = old_rows[v].unk_77[k];
-                    rows[v].unk_78[k] = old_rows[v].unk_78[k];
-                    rows[v].unk_79[k] = old_rows[v].unk_79[k];
-                    rows[v].unk_80[k] = old_rows[v].unk_80[k];
-                    rows[v].unk_81[k] = old_rows[v].unk_81[k];
-                    rows[v].unk_82[k] = old_rows[v].unk_82[k];
-                    rows[v].unk_83[k] = old_rows[v].unk_83[k];
+                    rows[v].region_flags[k] = old_rows[v].region_flags[k];
+                    rows[v].region_territory_tiles[k] = old_rows[v].region_territory_tiles[k];
+                    rows[v].region_visible_tiles[k] = old_rows[v].region_visible_tiles[k];
+                    rows[v].region_good_tiles[k] = old_rows[v].region_good_tiles[k];
+                    rows[v].region_good_tiles_in_radius[k] = old_rows[v].region_good_tiles_in_radius[k];
+                    rows[v].region_best_site[k] = old_rows[v].region_best_site[k];
+                    rows[v].region_territory_pods[k] = old_rows[v].region_territory_pods[k];
                     rows[v].region_base_plan[k] = old_rows[v].region_base_plan[k];
                 }
                 for (k = 0; k < 75; ++k) rows[v].goals[k] = old_rows[v].goals[k];
                 for (k = 0; k < 25; ++k) rows[v].sites[k] = old_rows[v].sites[k];
                 rows[v].unk_93 = old_rows[v].unk_93;
-                rows[v].unk_94 = old_rows[v].unk_94;
-                rows[v].unk_95 = old_rows[v].unk_95;
-                rows[v].unk_96 = old_rows[v].unk_96;
-                rows[v].unk_97 = old_rows[v].unk_97;
+                rows[v].goody_opened = old_rows[v].goody_opened;
+                rows[v].goody_artifacts = old_rows[v].goody_artifacts;
+                rows[v].goody_quakes = old_rows[v].goody_quakes;
+                rows[v].goody_techs = old_rows[v].goody_techs;
                 rows[v].tech_achieved = old_rows[v].tech_achieved;
                 rows[v].time_bonus_count = old_rows[v].time_bonus_count;
                 rows[v].unk_99 = old_rows[v].unk_99;
                 // Original bug: eight words copied through five-word arrays.
                 for (k = 0; k < 8; ++k) rows[v].secret_project_intel[k] = old_rows[v].secret_project_intel[k];
                 for (k = 0; k < 10; ++k) rows[v].corner_market_[k] = old_rows[v].corner_market_[k];
-                rows[v].unk_109 = old_rows[v].unk_109;
+                rows[v].score_total = old_rows[v].score_total;
                 for (k = 0; k < 9; ++k) rows[v].score_items_[k] = old_rows[v].score_items_[k];
             }
             if (old_rows) free(old_rows);
@@ -1053,15 +1053,15 @@ int __cdecl game_data(FILE *file, int write_mode) {
                         PlayersData[v].saved_queue_items[j][k] = rows[v].saved_queue_items[j][k];
                 }
                 for (j = 0; j < 8; j++)
-                    PlayersData[v].unk_38[j] = rows[v].unk_38[j];
+                    PlayersData[v].support_cost_by_level[j] = rows[v].support_cost_by_level[j];
                 for (k = 0; k < 9; k++)                     // outer = column (count 9, +4)
                     for (j = 0; j < 8; j++)                 // inner = row (count 8, +0x24)
-                        PlayersData[v].unk_39[j][k] = rows[v].unk_39[j][k];
+                        PlayersData[v].talent_score_by_level[j][k] = rows[v].talent_score_by_level[j][k];
                 for (k = 0; k < 9; k++)
-                    PlayersData[v].unk_46[k] = rows[v].unk_46[k];
-                PlayersData[v].unk_47 = rows[v].unk_47;
-                PlayersData[v].unk_48 = rows[v].unk_48;
-                PlayersData[v].unk_49 = rows[v].unk_49;
+                    PlayersData[v].efficiency_energy_by_level[k] = rows[v].efficiency_energy_by_level[k];
+                PlayersData[v].worked_tile_weight = rows[v].worked_tile_weight;
+                PlayersData[v].offensive_unit_tally = rows[v].offensive_unit_tally;
+                PlayersData[v].eco_damage_total = rows[v].eco_damage_total;
                 PlayersData[v].nutrient_surplus_total = rows[v].nutrient_surplus_total;
                 PlayersData[v].labs_total = rows[v].labs_total;
                 for (k = 0; k < 4; k++)
@@ -1076,11 +1076,11 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 PlayersData[v].enemy_best_land_speed = rows[v].enemy_best_land_speed;
                 PlayersData[v].enemy_best_psi_offense = rows[v].enemy_best_psi_offense;
                 PlayersData[v].enemy_best_psi_defense = rows[v].enemy_best_psi_defense;
-                PlayersData[v].unk_64 = rows[v].unk_64;
-                PlayersData[v].unk_65 = rows[v].unk_65;
-                PlayersData[v].unk_66 = rows[v].unk_66;
+                PlayersData[v].enemy_transports_packed = rows[v].enemy_transports_packed;
+                PlayersData[v].enemy_naval_reactor_total = rows[v].enemy_naval_reactor_total;
+                PlayersData[v].enemy_air_attackers = rows[v].enemy_air_attackers;
                 PlayersData[v].unk_67 = rows[v].unk_67;
-                PlayersData[v].unk_68 = rows[v].unk_68;
+                PlayersData[v].enemy_missiles = rows[v].enemy_missiles;
                 PlayersData[v].unk_69 = rows[v].unk_69;
                 for (k = 0; k < 512; k++) {                 // one loop, three statements
                     PlayersData[v].proto_id_active[k] = rows[v].proto_id_active[k];
@@ -1092,22 +1092,22 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 PlayersData[v].mil_strength_1 = rows[v].mil_strength_1;
                 PlayersData[v].mil_strength_2 = rows[v].mil_strength_2;
                 PlayersData[v].pop_total = rows[v].pop_total;
-                PlayersData[v].unk_70 = rows[v].unk_70;
+                PlayersData[v].naval_census_packed = rows[v].naval_census_packed;
                 PlayersData[v].planet_busters = rows[v].planet_busters;
-                PlayersData[v].unk_71 = rows[v].unk_71;
-                PlayersData[v].unk_72 = rows[v].unk_72;
+                PlayersData[v].target_assault_units = rows[v].target_assault_units;
+                PlayersData[v].target_assault_flags = rows[v].target_assault_flags;
                 for (k = 0; k < 128; k++) {                 // one loop, twelve statements, decl order
                     PlayersData[v].region_total_combat_vehs[k] = rows[v].region_total_combat_vehs[k];
                     PlayersData[v].region_total_bases[k] = rows[v].region_total_bases[k];
                     PlayersData[v].region_total_offensive_vehs[k] = rows[v].region_total_offensive_vehs[k];
                     PlayersData[v].region_force_rating[k] = rows[v].region_force_rating[k];
-                    PlayersData[v].unk_77[k] = rows[v].unk_77[k];
-                    PlayersData[v].unk_78[k] = rows[v].unk_78[k];
-                    PlayersData[v].unk_79[k] = rows[v].unk_79[k];
-                    PlayersData[v].unk_80[k] = rows[v].unk_80[k];
-                    PlayersData[v].unk_81[k] = rows[v].unk_81[k];
-                    PlayersData[v].unk_82[k] = rows[v].unk_82[k];
-                    PlayersData[v].unk_83[k] = rows[v].unk_83[k];
+                    PlayersData[v].region_flags[k] = rows[v].region_flags[k];
+                    PlayersData[v].region_territory_tiles[k] = rows[v].region_territory_tiles[k];
+                    PlayersData[v].region_visible_tiles[k] = rows[v].region_visible_tiles[k];
+                    PlayersData[v].region_good_tiles[k] = rows[v].region_good_tiles[k];
+                    PlayersData[v].region_good_tiles_in_radius[k] = rows[v].region_good_tiles_in_radius[k];
+                    PlayersData[v].region_best_site[k] = rows[v].region_best_site[k];
+                    PlayersData[v].region_territory_pods[k] = rows[v].region_territory_pods[k];
                     PlayersData[v].region_base_plan[k] = rows[v].region_base_plan[k];
                 }
                 for (k = 0; k < 75; k++)
@@ -1115,10 +1115,10 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 for (k = 0; k < 25; k++)
                     PlayersData[v].sites[k] = rows[v].sites[k];
                 PlayersData[v].unk_93 = rows[v].unk_93;
-                PlayersData[v].unk_94 = rows[v].unk_94;
-                PlayersData[v].unk_95 = rows[v].unk_95;
-                PlayersData[v].unk_96 = rows[v].unk_96;
-                PlayersData[v].unk_97 = rows[v].unk_97;
+                PlayersData[v].goody_opened = rows[v].goody_opened;
+                PlayersData[v].goody_artifacts = rows[v].goody_artifacts;
+                PlayersData[v].goody_quakes = rows[v].goody_quakes;
+                PlayersData[v].goody_techs = rows[v].goody_techs;
                 PlayersData[v].tech_achieved = rows[v].tech_achieved;
                 PlayersData[v].time_bonus_count = rows[v].time_bonus_count;
                 PlayersData[v].unk_99 = rows[v].unk_99;
@@ -1127,8 +1127,8 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 for (k = 5; k < 8; k++)
                     PlayersData[v].secret_project_intel[k] = 0;
                 for (k = 0; k < 10; k++)
-                    PlayersData[v].field_207C_[k] = rows[v].corner_market_[k];
-                PlayersData[v].unk_109 = rows[v].unk_109;
+                    PlayersData[v].extension_words_[k] = rows[v].corner_market_[k];
+                PlayersData[v].score_total = rows[v].score_total;
                 for (k = 0; k < 9; k++)
                     PlayersData[v].score_items_[k] = rows[v].score_items_[k];
             }
@@ -1151,7 +1151,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
             for (int faction = 1; faction < 8; ++faction) {
                 if ((GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << faction)) != 0
                     && (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction)) != 0
-                    && PlayersData[faction].field_207C_[PD_UNK_102] != 0) {
+                    && PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0) {
                     GameDataLoadStatusWord = 1;
                     return 1;
                 }
@@ -1189,7 +1189,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                  ++cleared_prototype) {
                 VehPrototypes[prototype_block + cleared_prototype].veh_name[0] = '\0';
                 VehPrototypes[prototype_block + cleared_prototype].flags = 0;
-                VehPrototypes[prototype_block + cleared_prototype].unk_1 = 0;
+                VehPrototypes[prototype_block + cleared_prototype].category = 0;
             }
         }
     }
@@ -1248,7 +1248,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                 Vehs[vehicle_id].visibility = old_rows[vehicle_id].visibility;
                 Vehs[vehicle_id].moves_expended = old_rows[vehicle_id].moves_expended;
                 Vehs[vehicle_id].facing = old_rows[vehicle_id].facing;
-                Vehs[vehicle_id].unk_6 = old_rows[vehicle_id].unk_6;
+                Vehs[vehicle_id].move_stall_count = old_rows[vehicle_id].move_stall_count;
                 Vehs[vehicle_id].move_to_ai_type = old_rows[vehicle_id].move_to_ai_type;
                 Vehs[vehicle_id].probe_action = old_rows[vehicle_id].probe_action;
                 Vehs[vehicle_id].probe_sabotage_id = old_rows[vehicle_id].probe_sabotage_id;
@@ -2080,7 +2080,7 @@ int __cdecl save_game(int mode) {
     }
 
     // Both scenario branches mark the game state and clear every faction's
-    // unk_102 (native 0x5AA456); the saved names are the whole stem.
+    // PD_PASSWORD_HASH (native 0x5AA456); the saved names are the whole stem.
     if (mode != 0) {
         if (_stricmp(selected_basename, default_basename) != 0) {
             strcpy(ScenarioSaveNameBuffer, filename_stem);
@@ -2089,7 +2089,7 @@ int __cdecl save_game(int mode) {
         }
         GameDataStateStorage.fields_.game_state_ |= 0x10;
         for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-            PlayersData[faction].field_207C_[PD_UNK_101] = 0;
+            PlayersData[faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED] = 0;
         }
     } else {
         if (_stricmp(selected_basename, default_basename) != 0) {
@@ -2240,7 +2240,7 @@ again:
 
     if (IsMultiplayerNet == 0 && IsMultiplayerPBEM == 0) {
         for (faction = 1; faction < MaxPlayerNum; ++faction) {
-            if (PlayersData[faction].field_207C_[PD_UNK_102] != 0) {
+            if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0) {
                 break;
             }
         }

@@ -2055,7 +2055,7 @@ void Console::ready() {
         }
         alpha_menu_.check(selected_vehicle_);
         flush_input();
-        Vehs[selected_vehicle_].unk_6 = 0;
+        Vehs[selected_vehicle_].move_stall_count = 0;
     }
     const int base = base_at(Vehs[selected_vehicle_].x, Vehs[selected_vehicle_].y);
     if (!Vehs[selected_vehicle_].order && !(Vehs[selected_vehicle_].state & 0x200) &&
@@ -2771,7 +2771,7 @@ void Console::give_hints() {
         (GameDataStateStorage.fields_.tutwin_flags_9a64bc_ & 0x10000u) == 0) {
         int site = site_at(cursor_x, cursor_y, 0);
         if (!(site < 4 &&
-            site < PlayersData[faction_id_].unk_82[map_loc(cursor_x, cursor_y)->region])) {
+            site < PlayersData[faction_id_].region_best_site[map_loc(cursor_x, cursor_y)->region])) {
         for (int site_i = 0; site_i < 21; ++site_i) {
             const int x = wrap_map_x(cursor_x + RadiusOffsetX[site_i]);
             const int y = cursor_y + RadiusOffsetY[site_i];

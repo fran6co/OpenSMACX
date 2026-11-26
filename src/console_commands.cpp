@@ -843,11 +843,11 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 continue;
             }
             if (!(is_human(faction_id))
-                && VehPrototypes[proto_id].unk_1
-                       != VehPrototypes[Vehs[veh_id].proto_id].unk_1) {
+                && VehPrototypes[proto_id].category
+                       != VehPrototypes[Vehs[veh_id].proto_id].category) {
                 continue;
             }
-            // Candidate first, as the unk_1 test above: the image loads
+            // Candidate first, as the category test above: the image loads
             // proto_id's chassis into al and compares the unit's from memory
             // (0x4D0D76), and calls has_abil(proto_id) first, keeping its
             // result as the left operand (0x4D0D8E, `cmp esi, eax`).
@@ -886,9 +886,9 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             }
             choice = upgrade_cost(faction_id, proto_id, Vehs[veh_id].proto_id) * 10;
             if (!(is_human(faction_id))) {
-                int threshold = GameDataStateStorage.fields_.diff_level_current_ * choice / 10 / (8 - PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].ranking);
+                int threshold = GameDataStateStorage.fields_.diff_level_current_ * choice / 10 / (8 - PlayersData[GameDataStateStorage.fields_.top_human_faction_].ranking);
                 if (PlayersData[faction_id].energy_reserves
-                    > PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk2_].energy_reserves) {
+                    > PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].energy_reserves) {
                     if (PlayersData[faction_id].energy_reserves >= 1000) {
                         threshold /= 2;
                     }
@@ -3607,17 +3607,17 @@ void DipEdit::on_button_clicked(int button_id) {
 
         // The six per-pair detail words, wiped both ways.
         PlayersData[faction_index_].loan_balance[selected_target_] = 0;
-        PlayersData[faction_index_].diplo_unk1[selected_target_] = 0;
+        PlayersData[faction_index_].diplo_favors[selected_target_] = 0;
         PlayersData[faction_index_].diplo_wrongs[selected_target_] = 0;
         PlayersData[faction_index_].diplo_betrayed[selected_target_] = 0;
-        PlayersData[faction_index_].diplo_unk3[selected_target_] = 0;
-        PlayersData[faction_index_].diplo_unk4[selected_target_] = 0;
+        PlayersData[faction_index_].diplo_combat_total[selected_target_] = 0;
+        PlayersData[faction_index_].diplo_combat_recent[selected_target_] = 0;
         PlayersData[selected_target_].loan_balance[faction_index_] = 0;
-        PlayersData[selected_target_].diplo_unk1[faction_index_] = 0;
+        PlayersData[selected_target_].diplo_favors[faction_index_] = 0;
         PlayersData[selected_target_].diplo_wrongs[faction_index_] = 0;
         PlayersData[selected_target_].diplo_betrayed[faction_index_] = 0;
-        PlayersData[selected_target_].diplo_unk3[faction_index_] = 0;
-        PlayersData[selected_target_].diplo_unk4[faction_index_] = 0;
+        PlayersData[selected_target_].diplo_combat_total[faction_index_] = 0;
+        PlayersData[selected_target_].diplo_combat_recent[faction_index_] = 0;
 
         do_check();
     } else if (button_id == 2) {
@@ -4390,14 +4390,14 @@ void Console::editor_personality() {
     popup_set_write_check_bit(7, PlayersData[faction].flags & 0x00400000u);
     popup_set_write_check_bit(8, PlayersData[faction].flags & 0x01000000u);
     popup_set_write_check_bit(9, PlayersData[faction].flags & 0x02000000u);
-    popup_set_write_check_bit(10, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x20u);
+    popup_set_write_check_bit(10, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x20u);
 
     if (x_pop_short("AIEDITOR", 0x41, nullptr) < 0) {
         return;
     }
 
     PlayersData[faction].flags &= ~0x03C00000u;
-    PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x20u;
+    PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x20u;
     // The image's `movsx; and; shr; test; setne` per store is still open
     // (MATCHING_GUIDE readback idiom); the Mac's double conversion is this.
     PlayersData[faction].ai_growth = popup_get_check_bit(0) != 0;
@@ -4415,7 +4415,7 @@ void Console::editor_personality() {
     if (popup_get_check_bit(7)) PlayersData[faction].flags |= 0x00400000u;
     if (popup_get_check_bit(8)) PlayersData[faction].flags |= 0x01000000u;
     if (popup_get_check_bit(9)) PlayersData[faction].flags |= 0x02000000u;
-    if (popup_get_check_bit(10)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20u;
+    if (popup_get_check_bit(10)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x20u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -4445,19 +4445,19 @@ void Console::editor_strategy() {
     popup_set_write_check_bit(4, PlayersData[faction].flags & 0x40000000u);
     popup_set_write_check_bit(5, PlayersData[faction].flags & 0x20000000u);
     popup_set_write_check_bit(6, PlayersData[faction].flags & 0x00200000u);
-    popup_set_write_check_bit(7, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 1u);
-    popup_set_write_check_bit(8, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 2u);
-    popup_set_write_check_bit(9, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 4u);
-    popup_set_write_check_bit(10, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 8u);
-    popup_set_write_check_bit(11, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x10u);
-    popup_set_write_check_bit(12, PlayersData[faction].field_207C_[PD_FLAGS_EXT] & 0x40u);
+    popup_set_write_check_bit(7, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 1u);
+    popup_set_write_check_bit(8, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 2u);
+    popup_set_write_check_bit(9, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 4u);
+    popup_set_write_check_bit(10, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 8u);
+    popup_set_write_check_bit(11, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x10u);
+    popup_set_write_check_bit(12, PlayersData[faction].extension_words_[PD_FLAGS_EXT] & 0x40u);
 
     const int result = x_pop_short("AIEDITOR2", 0x41, nullptr);
     if (result < 0) {
         return;
     }
     PlayersData[faction].flags &= ~0xFC200000u;
-    PlayersData[faction].field_207C_[PD_FLAGS_EXT] &= ~0x5Fu;
+    PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x5Fu;
     if (popup_get_check_bit(0)) PlayersData[faction].flags |= 0x04000000u;
     if (popup_get_check_bit(1)) PlayersData[faction].flags |= 0x08000000u;
     if (popup_get_check_bit(2)) PlayersData[faction].flags |= 0x10000000u;
@@ -4465,12 +4465,12 @@ void Console::editor_strategy() {
     if (popup_get_check_bit(4)) PlayersData[faction].flags |= 0x40000000u;
     if (popup_get_check_bit(5)) PlayersData[faction].flags |= 0x20000000u;
     if (popup_get_check_bit(6)) PlayersData[faction].flags |= 0x00200000u;
-    if (popup_get_check_bit(7)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1u;
-    if (popup_get_check_bit(8)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2u;
-    if (popup_get_check_bit(9)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4u;
-    if (popup_get_check_bit(10)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8u;
-    if (popup_get_check_bit(11)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10u;
-    if (popup_get_check_bit(12)) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40u;
+    if (popup_get_check_bit(7)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 1u;
+    if (popup_get_check_bit(8)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2u;
+    if (popup_get_check_bit(9)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4u;
+    if (popup_get_check_bit(10)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8u;
+    if (popup_get_check_bit(11)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10u;
+    if (popup_get_check_bit(12)) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x40u;
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -6639,8 +6639,8 @@ void Console::corner_the_market() { // 0x004E2000
     // Unsigned sum straight into the call: the image adds into ECX.
     parse_num(1, game_year(GameDataStateStorage.fields_.turn_current_num_ + Rules.turns_corner_gbl_energy_mrkt));
 
-    if (PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
-        parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN])));
+    if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_) {
+        parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
         NetMsgPrimary.pop("CORNERALREADY", 5000, 0, nullptr);
         goto shared_return;
     }
@@ -6658,17 +6658,17 @@ void Console::corner_the_market() { // 0x004E2000
         return;
     }
 
-    PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] =
+    PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] =
         static_cast<int>(Rules.turns_corner_gbl_energy_mrkt) + GameDataStateStorage.fields_.turn_current_num_;
-    PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] = amount;
+    PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] = amount;
     PlayersData[faction_id].energy_reserves -= amount;
     synch_leader(faction_id);
-    message_data(0x244F, 0, faction_id, PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN], amount, 0);
+    message_data(0x244F, 0, faction_id, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN], amount, 0);
     diplo_unlock();
     ConsoleGlobal.update_data(0);
 
-    parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN])));
-    parse_num(1, PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE]);
+    parse_num(0, static_cast<int>(game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN])));
+    parse_num(1, PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE]);
     popp(ScriptPopupFile, "CORNERING", 0, "econwin_sm.pcx", nullptr);
 shared_return:
     ;

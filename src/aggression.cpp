@@ -167,7 +167,7 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
                 friction_flag = 1;
             }
         }
-        PlayersData[faction_id].diplo_unk1[victim_id]++;
+        PlayersData[faction_id].diplo_favors[victim_id]++;
     }
     if (PlayersData[faction_id].diplo_treaties[partner_id] & 1) {
         if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
@@ -366,8 +366,8 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     int base_x = Bases[base_id].x;
     int base_y = Bases[base_id].y;
     int region = region_at(base_x, base_y);
-    PlayersData[faction_id].diplo_unk4[faction_id_def] += Bases[base_id].population_size * 2;
-    PlayersData[faction_id].diplo_unk3[faction_id_def] += Bases[base_id].population_size * 2;
+    PlayersData[faction_id].diplo_combat_recent[faction_id_def] += Bases[base_id].population_size * 2;
+    PlayersData[faction_id].diplo_combat_total[faction_id_def] += Bases[base_id].population_size * 2;
     strcpy(base_name, Bases[base_id].name_string);
     treaty_off(faction_id, faction_id_def, DTREATY_UNK_40);
     if ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) || (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id_def))) {
@@ -485,12 +485,12 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     }
 
     if (has_fac(FAC_HEADQUARTERS, base_id, 0)
-        && PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_
-        && PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_ACTIVE] > 0) {
-        PlayersData[faction_id_def].energy_reserves += PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_ACTIVE];
-        energy_stolen += PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_ACTIVE] / 2;
-        PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_ACTIVE] = 0;
-        PlayersData[faction_id_def].field_207C_[PD_CORNER_MARKET_TURN] = 0;
+        && PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_TURN] > GameDataStateStorage.fields_.turn_current_num_
+        && PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_ACTIVE] > 0) {
+        PlayersData[faction_id_def].energy_reserves += PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_ACTIVE];
+        energy_stolen += PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_ACTIVE] / 2;
+        PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_ACTIVE] = 0;
+        PlayersData[faction_id_def].extension_words_[PD_CORNER_MARKET_TURN] = 0;
         if (faction_id_def == ConsoleGlobal.faction_id_) {
             popp("CORNERFOILED", "econwin_sm.pcx", 0);
         } else {

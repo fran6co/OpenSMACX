@@ -130,8 +130,8 @@ enum PlayerFlagsBitfield {
     PFLAG_MAP_REVEALED = 0x200,
     PFLAG_GENETIC_PLAGUE_INTRO = 0x400, // +1 to defense against after 1st time faction experiences
     PFLAG_BEEN_ELECTED_GOVERNOR = 0x8000, // used to determine whether #GOVERNOR has been displayed
-    PFLAG_UNK_10000 = 0x10000, // set by territory() once it has something to complain about
-    PFLAG_UNK_20000 = 0x20000,
+    PFLAG_TERRITORY_COMPLAINT = 0x10000, // inferred (H11): set by territory() once it has something to complain about
+    PFLAG_COUNCIL_VICTOR = 0x20000, // inferred (H11): set with STATE_GAME_DONE on the faction the council elects
     PFLAG_STRAT_ATK_ENEMY_HQ = 0x200000,
     PFLAG_COOP_WITH_HUMAN = 0x400000,
     PFLAG_TEAM_UP_VS_HUMAN = 0x800000,
@@ -362,18 +362,25 @@ static_assert(sizeof(Player) == 0x59C,
               "Player layout must match the original executable");
 
 
-// Slots of PlayerData::field_207C_.
-enum PlayerDataField207C {
+// Slots of PlayerData::extension_words_. Slot names are inferred (H11) from
+// their writers/readers: OBJECTIVE_UNITS_KILLED battle.cpp's VFLAG_IS_OBJECTIVE
+// kill credit summed by num_objectives; PASSWORD_HASH the hotseat password
+// hash (control.cpp SWITCHING/SWITCHING2); AIR_* enemy_strategy's own air
+// unit counts for plan 0 and PLAN_AIR_SUPERIORITY; SCORE compute_score's
+// published score (doubled under the bonus rule); FACTIONS_ELIMINATED
+// incremented for the conqueror of an eliminated faction and decremented
+// when a probe team frees a captured leader.
+enum PlayerDataExtensionWord {
     PD_CORNER_MARKET_TURN = 0,
     PD_CORNER_MARKET_ACTIVE = 1,
-    PD_UNK_101 = 2,
-    PD_UNK_102 = 3,
+    PD_OBJECTIVE_UNITS_KILLED = 2,
+    PD_PASSWORD_HASH = 3,
     PD_PROTOTYPE_HISTORY_CURSOR = 4, // the 64-entry prototype-history write cursor (proto_bung_put)
     PD_FLAGS_EXT = 5, // see PlayerFlagsExtendedBitfield
-    PD_UNK_105 = 6,
-    PD_UNK_106 = 7,
-    PD_UNK_107 = 8,
-    PD_UNK_108 = 9,
+    PD_AIR_OFFENSIVE_UNITS = 6,
+    PD_AIR_SUPERIORITY_UNITS = 7,
+    PD_SCORE = 8,
+    PD_FACTIONS_ELIMINATED = 9,
 };
 
 struct PlayerData {
@@ -395,11 +402,19 @@ struct PlayerData {
     int unk_12[8];
     int integrity_blemishes; // Blacken
     int global_reputation; // ? integrity? related to signing treaties, freeing faction
-    int diplo_unk1[8]; // ? rights (vs wrongs below)? gift, bribe; Gifts and bribes we have received
+    // Inferred name (H11): favour credit this faction holds with each faction.
+    // Gifts raise it up to integrity_blemishes (faction.cpp), fighting a
+    // vendetta enemy of an ally sets it (battle.cpp), communicate spends it.
+    int diplo_favors[8];
     int diplo_wrongs[8]; // number of times the player has double crossed (wronged) this faction
     int diplo_betrayed[8]; // number of times the player has been double crossed by this faction
-    int diplo_unk3[8]; // ? combat related
-    int diplo_unk4[8]; // ? combat related
+    // Inferred names (H11): hostility counters against each faction. Both are
+    // raised by battles and by base capture (+2 per population, aggression.cpp);
+    // only the "recent" one is cleared when a treaty turns into vendetta
+    // (faction_treaty.cpp), so battle.cpp/communicate compare it to tell who
+    // started the current war.
+    int diplo_combat_total[8];
+    int diplo_combat_recent[8];
     int traded_maps; // bitfield of other factions that have traded maps with faction
     int base_governor_adv; // default advanced Governor settings; see governor_base_bitfield
     int atrocities; // count committed by faction
@@ -418,12 +433,16 @@ struct PlayerData {
     SocialEffect soc_effect_active; // ?
     SocialEffect soc_effect_temp; // maybe previous turn?
     SocialEffect soc_effect_base; // from faction files?
-    int unk_13;
+    // Inferred (H11): sum of base energy surpluses (base.cpp) plus interest
+    // credits, zeroed and published by production_phase.
+    int energy_surplus_total;
     int maint_cost_total; // Total maintenance costs for all bases (current turn); wants_prop compares it signed (jle)
     int tech_commerce_bonus; // Increases commerce income
     int turn_commerce_income;
-    int unk_17;
-    int unk_18;
+    // Inferred (H11): production_phase stores commerce - maintenance +
+    // energy_surplus_total, and a copy of energy_surplus_total.
+    int net_energy_income;
+    int energy_surplus_recorded;
     // Four 32-bit slots: 0x005BAE99 clears them; 0x005BAF9D clamps four in order.
     // The group begins at PlayerData+0x314; the original C++ declarator is unknown.
     // Crop/mine/energy readers at 0x004E70A5/0x004E7560/0x004E7A79 establish slots 0/1/2.
@@ -436,7 +455,9 @@ struct PlayerData {
     int se_alloc_labs;
     uint32_t tech_pact_shared_goals[12]; // Bitfield; Suggested techID goals from pacts (TEAMTECH)
     int tech_ranking; // Twice the number of techs achieved
-    int unk_26;
+    // Inferred (H11): setup_player's late-start credit (tech_ranking * 3 / 4),
+    // spent one per tech_ranking step and subtracted in tech_rate.
+    int tech_ranking_credit;
     int sat_odp_deployed;
     int theory_of_everything;
     char tech_trade_source[92];
@@ -452,10 +473,14 @@ struct PlayerData {
     BOOL ai_power;
     int x_target;
     int y_target;
-    int unk_28;
+    // Inferred (H11): per-turn max over bases of mineral intake + 2 * surplus
+    // (base production), read by the AI build choice in base_build.cpp.
+    int best_mineral_output;
     int council_call_turn;
-    int unk_29[11]; // used by council code related to buying votes; vote id?
-    int unk_30[11]; // used by council code related to buying votes; factionID
+    // Inferred names (H11): per proposal, the vote another faction bought from
+    // this one and the buyer (BUYPROMISED; council.cpp returns the bought vote).
+    int council_bought_vote[11];
+    int council_vote_buyer[11];
     // RECOVERY_MEMBER: v1 PlayerData facility_announced 0x458 0x004E4900
     // has_fac_announced accepts facility IDs through70; bitmask indexes
     // id/8. setup_player5B154B..155C independently clears exactly9 bytes.
@@ -468,12 +493,18 @@ struct PlayerData {
     char saved_queue_name[8][24]; // queue template
     int saved_queue_size[8]; // queue template
     int saved_queue_items[8][10]; // queue template
-    int unk_38[8];
-    int unk_39[8][9];
-    int unk_46[9];
-    int unk_47;
-    int unk_48;
-    int unk_49;
+    // Inferred names (H11): social_ai inputs that production_phase zeroes and
+    // base upkeep accumulates. support: unit support cost per SUPPORT level
+    // (index support + 4); talent: psych score per talent row/column;
+    // efficiency: energy kept per EFFICIENCY level; worked tiles weighted by
+    // region plan; offensive units (offense/combat plans count twice);
+    // eco_damage scaled by PLANET.
+    int support_cost_by_level[8];
+    int talent_score_by_level[8][9];
+    int efficiency_energy_by_level[9];
+    int worked_tile_weight;
+    int offensive_unit_tally;
+    int eco_damage_total;
     int nutrient_surplus_total;
     int labs_total;
     // Original 4CF64C and 49FBB0 index four consecutive word counters.
@@ -490,11 +521,15 @@ struct PlayerData {
     int enemy_best_land_speed;
     int enemy_best_psi_offense;
     int enemy_best_psi_defense;
-    int unk_64;
-    int unk_65;
-    int unk_66;
+    // Inferred names (H11), enemy_strategy over visible hostile units:
+    // transports (count | best rival transport capacity << 11), the summed
+    // reactor of naval-superiority units, offensive air units whose weapon
+    // beats our best armor, and (enemy_missiles) non-buster missiles.
+    int enemy_transports_packed;
+    int enemy_naval_reactor_total;
+    int enemy_air_attackers;
     int unk_67;
-    int unk_68;
+    int enemy_missiles;
     // game_data's legacy PlayerData import copies this as one dword.
     int unk_69;
     // upgrade 0x4D11F5..0x4D121B reads/writes this byte run at
@@ -510,10 +545,14 @@ struct PlayerData {
     int mil_strength_1;
     int mil_strength_2;
     int pop_total;
-    int unk_70; // AI total TRIAD_SEA Veh?
+    // Inferred (H11): enemy_strategy packs sea units | transports << 11 |
+    // best transport capacity << 22; readers divide by 0x400000.
+    int naval_census_packed;
     int planet_busters;
-    int unk_71;
-    int unk_72;
+    // Inferred (H11): units ordered against (x_target, y_target)'s region and
+    // their kinds (1 defensive, 2 PLAN_INFO_WARFARE), enemy_strategy/veh_queries.
+    int target_assault_units;
+    int target_assault_flags;
     /*
     * AI planning variables that relate to faction units in specific disjoint land/water areas.
     * All of these are indexed by the region value in Map struct (see for more details).
@@ -522,22 +561,30 @@ struct PlayerData {
     uint8_t region_total_bases[128];
     uint8_t region_total_offensive_vehs[128];
     uint16_t region_force_rating[128]; // Combined offensive/morale rating of all units in the area
-    uint16_t unk_77[128]; // Movement planning flags
-    uint16_t unk_78[128]; // controlled territory by region?
-    uint16_t unk_79[128]; // territory related to scenario obj or visible by region?
-    uint16_t unk_80[128]; // good quality controlled territory count by region?
-    uint16_t unk_81[128]; // something to do with territory / base radius by region?
-    uint8_t unk_82[128]; // world site territory by region?
-    uint8_t unk_83[128]; // related to goody_at()?
+    // Inferred names (H11). region_flags: AI planning bits enemy_strategy sets
+    // per region. The next six are reset_territory's tallies (control.cpp):
+    // owned tiles, visible tiles (objective-search tiles instead under
+    // PFLAG_STRAT_SEARCH_OBJECTIVES), owned wet non-rocky non-fungus tiles,
+    // the subset inside a base radius, best owned world_site score, pods.
+    uint16_t region_flags[128];
+    uint16_t region_territory_tiles[128];
+    uint16_t region_visible_tiles[128];
+    uint16_t region_good_tiles[128];
+    uint16_t region_good_tiles_in_radius[128];
+    uint8_t region_best_site[128];
+    uint8_t region_territory_pods[128];
     uint8_t region_base_plan[128]; // visible in map UI with omni view + debug mode under base name
     /* End of block */
     Goal goals[75];
     Goal sites[25]; // same struct as goals, subset of general goals?
     int unk_93;
-    int unk_94;
-    int unk_95;
-    int unk_96;
-    int unk_97;
+    // Inferred names (H11): goody_box counters - boxes opened (also the net
+    // RNG reseed), artifacts (GOODYARTIFACT), quakes (GOODYQUAKE) and techs
+    // (GOODYDATA); the net game compares them between human factions.
+    int goody_opened;
+    int goody_artifacts;
+    int goody_quakes;
+    int goody_techs;
     uint32_t tech_achieved; // count of technology faction has discovered/achieved
     int time_bonus_count; // Net MP: Each is worth amount in seconds under Time Controls Extra
     int unk_99; // unused?
@@ -546,10 +593,12 @@ struct PlayerData {
     // `rep stosd` (0x005B1369) and game_data's old-save import copies them in
     // one k < 10 loop (Windows; the Mac game_data unrolls the same loop by
     // eight with a counted residue). The array name is an interpretation;
-    // PlayerDataField207C names the known slots.
-    // RECOVERY_MEMBER: v1 PlayerData field_207C_ 0x207C 0x005B0E00
-    int field_207C_[10];
-    int unk_109;
+    // PlayerDataExtensionWord names the known slots.
+    // RECOVERY_MEMBER: v1 PlayerData extension_words_ 0x207C 0x005B0E00
+    int extension_words_[10];
+    // Inferred (H11): compute_score's raw total; PD_SCORE holds the published
+    // (possibly doubled) value and the score report reads the sign here.
+    int score_total;
     // Original score calculation clears and walks nine signed word items.
     // RECOVERY_MEMBER: v1 PlayerData score_items_ 0x20A8 0x005ACBE0
     int score_items_[9];
@@ -587,7 +636,7 @@ static_assert(offsetof(PlayerData, planet_ecology) == 0x464,
               "Announcement ownership must not move following ecology state");
 static_assert(offsetof(PlayerData, proto_id_active) == 0x858,
               "Prototype active counts must occupy the native faction member");
-static_assert(offsetof(PlayerData, field_207C_) + 4 * PD_PROTOTYPE_HISTORY_CURSOR == 0x208C,
+static_assert(offsetof(PlayerData, extension_words_) + 4 * PD_PROTOTYPE_HISTORY_CURSOR == 0x208C,
               "Prototype history cursor must occupy the native faction member");
 
 struct FactionArt {
@@ -672,7 +721,7 @@ extern int DiploRedrawFlag;  // 0x0074DA9C
 // 0x96CA18 +0x38 diplo_agenda; 0x96CA38 +0x58 diplo_friction;
 // 0x96CA58 +0x78 diplo_spoke; 0x96CA78 +0x98 diplo_merc;
 // 0x96CAA4 +0xC4 loan_balance; 0x96CAC4 +0xE4 loan_payment;
-// 0x96CB8C +0x1AC diplo_unk4 (the former vendetta view).
+// 0x96CB8C +0x1AC diplo_combat_recent (the former vendetta view).
 // Raised by pop_wait and pop_expire around their call to wait_loop, and
 // dropped again when it returns. Nothing this tree has recovered reads it -
 // whatever consults it lives in a body still unrecovered - so the name is the
@@ -921,8 +970,10 @@ MEASURED inline int __cdecl has_agenda(int faction_id, int faction_id_with, int 
 // `uint32_t` overload nothing defined, which stayed latent only because
 // nothing called it through the header; the moment tech.cpp did, it was
 // LNK2001.
+// faction_id_ally (name inferred, H11): a third faction whose region force
+// is added to faction_id's, and whose not being great_satan lowers the wish.
 BOOL __cdecl wants_to_attack(int faction_id, int faction_id_tgt,
-                             int faction_id_unk);
+                             int faction_id_ally);
 int __cdecl territory(int faction_id, int faction_id_with, int flags, int *base_id_out,
                                 int *count_out);
 void __cdecl rankings(int apply_ranks);

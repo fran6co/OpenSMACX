@@ -791,7 +791,7 @@ BOOL __cdecl has_temple(int faction_id) {
     for (int y = 0; y < MapLatitudeBounds; y++) {
         for (int x = y & 1; x < MapLongitudeBounds; x += 2) {
             uint32_t bit2 = map_loc(x, y)->visible[0];
-            if ((bit2 & (BIT2_UNK_80000000 | BIT2_NEXUS)) == BIT2_NEXUS
+            if ((bit2 & (BIT2_LANDMARK_SUPPRESSED | BIT2_NEXUS)) == BIT2_NEXUS
                 && !(bit2 >> 24)
                 && faction_id == whose_territory(faction_id, x, y, NULL, false)
                 && map_loc(x, y)->visibility & (1 << faction_id)) { // tile visible

@@ -571,7 +571,7 @@ void FameWin::try_to_add_me() {
   factionID_ = ConsoleGlobal.faction_id_;
   compute_score(factionID_, nullptr, nullptr, 0);
 
-  const int leader_score = PlayersData[factionID_].field_207C_[PD_UNK_107];
+  const int leader_score = PlayersData[factionID_].extension_words_[PD_SCORE];
   const int rating = get_rating(factionID_, leader_score);
   int rank = 0x11A;
   for (int candidate = 4; candidate >= 0; --candidate) {

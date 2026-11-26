@@ -454,7 +454,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         if (!bad_reg(region)) {
             if (PlayersData[faction_id].region_total_bases[region]) {
                 uint8_t plan = PlayersData[faction_id].region_base_plan[region];
-                if (plan == PLAN_DEFENSIVE || PlayersData[faction_id].unk_77[region] & 0x400) {
+                if (plan == PLAN_DEFENSIVE || PlayersData[faction_id].region_flags[region] & 0x400) {
                     threat += PlayersData[faction_id].region_total_combat_vehs[region] * 2;
                 } else if (plan == PLAN_OFFENSIVE) {
                     threat += PlayersData[faction_id].region_total_combat_vehs[region];
@@ -483,7 +483,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     if (GameDataStateStorage.fields_.game_state_ & 0x200
         && PlayersData[faction_id].ranking < 6) {
         int tech_rank_diff
-            = PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].tech_ranking / 2
+            = PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking / 2
             - PlayersData[faction_id].tech_ranking / 2;
         if (tech_rank_diff > 5) {
             rank_factor = 2;
@@ -555,7 +555,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             continue;
         }
         // economy
-        int effic_val = PlayersData[faction_id].unk_46[
+        int effic_val = PlayersData[faction_id].efficiency_energy_by_level[
             range(4 - soc_eff.values_[SocialEffect::EFFICIENCY], 0, 8)];
         int econ_weight = 0;
         if (soc_eff.values_[SocialEffect::ECONOMY] >= 2) {
@@ -563,7 +563,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (econ_val > 4) {
                 econ_val = 4;
             }
-            econ_weight = (PlayersData[faction_id].unk_47 + econ_val * 2 - 4) / (threat + 1);
+            econ_weight = (PlayersData[faction_id].worked_tile_weight + econ_val * 2 - 4) / (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] > 0) {
             for (int r = 0; r < MaxContinentNum; r++) {
                 econ_weight += PlayersData[faction_id].region_total_bases[r]
@@ -602,7 +602,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += econ_weight / rank_factor;
         // support
-        int support_weight = PlayersData[faction_id].unk_38[
+        int support_weight = PlayersData[faction_id].support_cost_by_level[
             range(soc_eff.values_[SocialEffect::SUPPORT] + 4, 0, 7)];
         if (soc_eff.values_[SocialEffect::SUPPORT] <= -4) {
             support_weight *= 3;
@@ -661,7 +661,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             morale_val--;
         }
         int morale_weight = (rank_factor * morale_val * (fight_val + 2) * (threat + 1)
-            * (PlayersData[faction_id].current_num_bases + PlayersData[faction_id].unk_48)) / 8;
+            * (PlayersData[faction_id].current_num_bases + PlayersData[faction_id].offensive_unit_tally)) / 8;
         if (output) {
             if (power_val) {
                 morale_weight *= 3;
@@ -732,15 +732,15 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         int police_weight = range(soc_eff.values_[SocialEffect::POLICE] + 2, -2, 2)
             * PlayersData[faction_id].current_num_bases * (offense_regions * 2 + 1);
         if (PlayersData[faction_id].tech_ranking
-            < PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk2_].tech_ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking
             && PlayersData[faction_id].ranking
-            < PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk2_].ranking) {
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking) {
             police_weight *= 2;
         }
         if (PlayersData[faction_id].tech_ranking
-            >= PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].tech_ranking
+            >= PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking
             && PlayersData[faction_id].ranking
-            > PlayersData[GameDataStateStorage.fields_.ranking_faction_id_unk1_].ranking) {
+            > PlayersData[GameDataStateStorage.fields_.top_human_faction_].ranking) {
             police_weight /= 2;
         }
         if (output && (power_val || growth_val)) {
@@ -748,7 +748,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += police_weight / (2 - fight_val);
         // talent
-        int talent_weight = PlayersData[faction_id].unk_39
+        int talent_weight = PlayersData[faction_id].talent_score_by_level
             [range(soc_eff.values_[SocialEffect::TALENT] + 4, 0, 7)]
             [range(soc_eff.values_[SocialEffect::POLICE] + 5, 0, 8)];
         if (threat) {
@@ -773,7 +773,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         score += talent_weight;
         // planet
         int planet_weight = (4 - soc_eff.values_[SocialEffect::PLANET])
-            * PlayersData[faction_id].unk_49 * 4 / 4;
+            * PlayersData[faction_id].eco_damage_total * 4 / 4;
         if (PlayersData[faction_id].soc_effect_base.values_[SocialEffect::PLANET] > 0
             || PlayersData[faction_id].best_psi_offense
             > PlayersData[faction_id].best_weapon_value) {

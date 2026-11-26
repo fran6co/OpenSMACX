@@ -42,8 +42,10 @@ struct GameDataStateWindowFields {
     int turn_control_duration_milliseconds_;    // +0x054
     GameDataLockMaskBytes lock_masks_;           // +0x058
     uint32_t faction_rankings_[8];              // +0x05C
-    int ranking_faction_id_unk1_;          // +0x07C
-    int ranking_faction_id_unk2_;          // +0x080
+    // Inferred (H11): rankings() stores the highest- and lowest-ranked
+    // human factions (0 when none).
+    int top_human_faction_;                     // +0x07C
+    int bottom_human_faction_;                  // +0x080
     BaseSecretProject secret_project_;          // +0x084, genuine nested owner
     int governor_faction_;                      // +0x184
     int council_resolution_count_[11];             // +0x188
@@ -124,9 +126,9 @@ extern GameDataStateWindow GameDataStateStorage;
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // FactionRankings at 0x009A64EC -> faction_rankings_; former source src/init.cpp:126; no explicit initializer; static zero initialization.
 // Original identity (src/init.cpp): // RECOVERY_OBJECT: v2 0x009A64EC 0x009A650C ?FactionRankings@@3PAIA 0x005AC690
-// RankingFactionIDUnk1 at 0x009A650C -> ranking_faction_id_unk1_; former source src/faction.cpp:567; no explicit initializer; static zero initialization.
+// RankingFactionIDUnk1 at 0x009A650C -> top_human_faction_; former source src/faction.cpp:567; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
-// RankingFactionIDUnk2 at 0x009A6510 -> ranking_faction_id_unk2_; former source src/faction.cpp:568; no explicit initializer; static zero initialization.
+// RankingFactionIDUnk2 at 0x009A6510 -> bottom_human_faction_; former source src/faction.cpp:568; no explicit initializer; static zero initialization.
 // No separate RECOVERY_OBJECT annotation was present for this former global.
 // SecretProject at 0x009A6514 -> secret_project_; former source src/init.cpp:147; no explicit initializer; static zero initialization.
 // Original identity (src/init.cpp): // RECOVERY_OBJECT: v2 0x009A6514 0x009A6614 ?SecretProject@@3UBaseSecretProject@@A 0x005002E0
@@ -237,10 +239,10 @@ typedef char GameDataStateOffset_lock_masks_[
     offsetof(GameDataStateWindowFields, lock_masks_) == 0x058 ? 1 : -1];
 typedef char GameDataStateOffset_faction_rankings_[
     offsetof(GameDataStateWindowFields, faction_rankings_) == 0x05C ? 1 : -1];
-typedef char GameDataStateOffset_ranking_faction_id_unk1_[
-    offsetof(GameDataStateWindowFields, ranking_faction_id_unk1_) == 0x07C ? 1 : -1];
-typedef char GameDataStateOffset_ranking_faction_id_unk2_[
-    offsetof(GameDataStateWindowFields, ranking_faction_id_unk2_) == 0x080 ? 1 : -1];
+typedef char GameDataStateOffset_top_human_faction_[
+    offsetof(GameDataStateWindowFields, top_human_faction_) == 0x07C ? 1 : -1];
+typedef char GameDataStateOffset_bottom_human_faction_[
+    offsetof(GameDataStateWindowFields, bottom_human_faction_) == 0x080 ? 1 : -1];
 typedef char GameDataStateOffset_secret_project_[
     offsetof(GameDataStateWindowFields, secret_project_) == 0x084 ? 1 : -1];
 typedef char GameDataStateOffset_governor_faction_[

@@ -1651,7 +1651,7 @@ BOOL __cdecl read_rules(BOOL tgl_all_rules) {
         for (int i = 0; i < MaxVehProtoNum; i++) {
             VehPrototypes[i].veh_name[0] = 0;
             VehPrototypes[i].flags = 0;
-            VehPrototypes[i].unk_1 = 0;
+            VehPrototypes[i].category = 0;
         }
         if (read_units()) {
             return true;
@@ -3906,9 +3906,9 @@ int __cdecl multiplayer_init(int startup_mode) {
             }
         }
 
-        // Native 0x58DE3D stores PlayerData +0x2088 (unk_102).
+        // Native 0x58DE3D stores PlayerData +0x2088 (PD_PASSWORD_HASH).
         for (int i = 1; i <= NetDaemonNet.player_count_; ++i)
-            PlayersData[NetDaemonNet.process_slots_[i].state_.identity_].field_207C_[PD_UNK_102] =
+            PlayersData[NetDaemonNet.process_slots_[i].state_.identity_].extension_words_[PD_PASSWORD_HASH] =
                 NetWinLobbyRows.rows_[i].owner_;
 
         GameDataStateStorage.fields_.game_state_ |= NetWinSessionOptions.fields_.rule_bits_b_ & 0x01800000u;

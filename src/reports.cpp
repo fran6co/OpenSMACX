@@ -4590,7 +4590,7 @@ void ReportWin::draw_score() {
     }
     if ((GameDataStateStorage.fields_.game_rules_ & 0x400)
         && !(GameDataStateStorage.fields_.game_state_ & 0x20)
-        && PlayersData[faction].unk_109 > 0) {
+        && PlayersData[faction].score_total > 0) {
         rect1_.top += field_E268_;
         StringTemp[0] = 0;
         strcat(StringTemp, label_get(0x1044 / 4));
@@ -4609,8 +4609,8 @@ void ReportWin::draw_score() {
     Buffer::write_l(StringTemp, rect1_.left, rect1_.top);
     StringTemp[0] = 0;
     strcat(StringTemp, "{");
-    if (PlayersData[faction].unk_109 < 0) strcat(StringTemp, "- ");
-    say_num(abs(PlayersData[faction].field_207C_[PD_UNK_107]));
+    if (PlayersData[faction].score_total < 0) strcat(StringTemp, "- ");
+    say_num(abs(PlayersData[faction].extension_words_[PD_SCORE]));
     strcat(StringTemp, "}");
     Buffer::write_right_l(StringTemp, rect1_.left + rect1_.right, rect1_.top);
     rect1_.top += field_E268_;

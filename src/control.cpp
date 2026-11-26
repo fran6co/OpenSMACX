@@ -316,12 +316,12 @@ int TamperRegistryCursor;
 void __cdecl clear_tamper_registry() {
     TamperRegistryCursor = 0;
     for (int index = 0; index < 50; ++index) {
-        TamperRegistryRecords[index].field_0_ = 0;
-        TamperRegistryRecords[index].field_4_ = 0;
-        TamperRegistryRecords[index].field_8_ = 0;
+        TamperRegistryRecords[index].game_id_ = 0;
+        TamperRegistryRecords[index].start_date_ = 0;
+        TamperRegistryRecords[index].turn_ = 0;
         TamperRegistryRecords[index].count_ = 0;
-        TamperRegistryRecords[index].field_C_ = 0;
-        TamperRegistryRecords[index].field_14_ = 0;
+        TamperRegistryRecords[index].faction_ = 0;
+        TamperRegistryRecords[index].save_serial_ = 0;
     }
 }
 
@@ -408,11 +408,11 @@ void __cdecl check_tamper() {
     read_tamper();
 
     for (int index = 0; index < 50; ++index) {
-        if (TamperState93A9AC == TamperRegistryRecords[index].field_0_ &&
-            TamperState93A9B0 == TamperRegistryRecords[index].field_4_ &&
-            GameDataStateStorage.fields_.turn_current_num_ == TamperRegistryRecords[index].field_8_ &&
-            ConsoleGlobal.faction_id_ == TamperRegistryRecords[index].field_C_ &&
-            TamperState93A9B4 == TamperRegistryRecords[index].field_14_) {
+        if (TamperState93A9AC == TamperRegistryRecords[index].game_id_ &&
+            TamperState93A9B0 == TamperRegistryRecords[index].start_date_ &&
+            GameDataStateStorage.fields_.turn_current_num_ == TamperRegistryRecords[index].turn_ &&
+            ConsoleGlobal.faction_id_ == TamperRegistryRecords[index].faction_ &&
+            TamperState93A9B4 == TamperRegistryRecords[index].save_serial_) {
             const int current_faction = ConsoleGlobal.faction_id_;
             const int count = ++TamperRegistryRecords[index].count_;
             for (int faction = 1; faction < MaxPlayerNum; ++faction) {
@@ -431,12 +431,12 @@ void __cdecl check_tamper() {
     // Native code uses the registry cursor directly as an index before
     // reducing it modulo 50. Keep that corrupt/out-of-range behavior intact.
     const int cursor = TamperRegistryCursor;
-    TamperRegistryRecords[cursor].field_0_ = TamperState93A9AC;
-    TamperRegistryRecords[cursor].field_4_ = TamperState93A9B0;
-    TamperRegistryRecords[cursor].field_8_ = GameDataStateStorage.fields_.turn_current_num_;
-    TamperRegistryRecords[cursor].field_C_ = ConsoleGlobal.faction_id_;
+    TamperRegistryRecords[cursor].game_id_ = TamperState93A9AC;
+    TamperRegistryRecords[cursor].start_date_ = TamperState93A9B0;
+    TamperRegistryRecords[cursor].turn_ = GameDataStateStorage.fields_.turn_current_num_;
+    TamperRegistryRecords[cursor].faction_ = ConsoleGlobal.faction_id_;
     TamperRegistryRecords[cursor].count_ = 0;
-    TamperRegistryRecords[cursor].field_14_ = TamperState93A9B4;
+    TamperRegistryRecords[cursor].save_serial_ = TamperState93A9B4;
     TamperRegistryCursor = (cursor + 1) % 50;
 
     set_tamper();
@@ -1313,7 +1313,7 @@ void __cdecl random_events(int mode) {
             return;
         }
         if ((map_loc(GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_)->visible[0]
-             & (BIT2_UNK_80000000 | BIT2_VOLCANO)) != BIT2_VOLCANO) {
+             & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO) {
             return;
         }
         if (cursor_dist(base.x, base.y, GameDataStateStorage.fields_.mount_planet_x_, GameDataStateStorage.fields_.mount_planet_y_) > 5) {
@@ -1339,7 +1339,7 @@ void __cdecl random_events(int mode) {
             bit_set(x2, mode, (int)0x81E8887C, 0);
             synch_bit(x2, mode, ConsoleGlobal.faction_id_);
             rocky_set(x2, mode, ROCKINESS_ROCKY);
-            if ((map_loc(x2, mode)->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO) {
+            if ((map_loc(x2, mode)->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO) {
                 for (v = GameDataStateStorage.fields_.vehicle_current_count_ - 1; v >= 0; v--) {
                     if (Vehs[v].x == x2 && Vehs[v].y == mode) {
                         veh_kill(v);
@@ -2121,7 +2121,7 @@ void __cdecl do_fungal_towers() {
             continue;
         }
 
-        Vehs[vehicle_id].state |= VSTATE_UNK_4;
+        Vehs[vehicle_id].state |= VSTATE_FOUGHT_THIS_TURN;
         const int x = Vehs[vehicle_id].x;
         const int y = Vehs[vehicle_id].y;
 
@@ -2410,7 +2410,7 @@ Purpose: Recompute which faction owns each tile of the map, and rebuild every
 //   wrap_map_x, which measures the same) again, rewritten
 //   `if (x < 0) ... else if (x >= bounds) ...`: the image's `jge` falls through to
 //   the negative arm, the `if (x >= 0)` spelling inverts it. 0.613 -> 0.630.
-//   (6) ONE `Continent *` for the region, reused by the unk_3 store and the pods
+//   (6) ONE `Continent *` for the region, reused by the best_site store and the pods
 //   increment: the image computes `region * 28` once into EDI and addresses both
 //   as `[edi + 0x9AA738]` / `[edi + 0x9AA73C]`, while `Continents[region].field`
 //   at each site made VC6 recompute the whole lea/sub/shl chain across the
@@ -2424,14 +2424,14 @@ Purpose: Recompute which faction owns each tile of the map, and rebuild every
 //   the masked climate/rockiness into `const int` locals: no change, VC6 folds
 //   them. A `PlayerData *` walked with `player++` in the zeroing loop: no change.
 //   Storing the byte arrays first in that loop: no change. `Continent &` instead
-//   of `Continent *`, and a `uint8_t *` for the unk_82 read/modify/write: both
+//   of `Continent *`, and a `uint8_t *` for the region_best_site read/modify/write: both
 //   identical to what is committed, so they are free spellings, not levers.
 // TRIED: what is left is register ASSIGNMENT, 20 diverging runs under
 //   /c /O2 /Gy /GR- /Oy- /GX and one instruction short of the image's 349. The
 //   faction loop is a straight ESI/EDI swap (image counts in ESI and walks the
-//   unk_79 pointer in EDI, this tree the other way round); `region * 2` is CSE'd
+//   region_visible_tiles pointer in EDI, this tree the other way round); `region * 2` is CSE'd
 //   into `shl eax, 1` by the image and re-encoded as `[eax + eax + disp]` here at
-//   all three unk_78/80/81 increments; and `cmp eax, ecx` / `cmp ecx, eax` at the
+//   all three region_territory_tiles/80/81 increments; and `cmp eax, ecx` / `cmp ecx, eax` at the
 //   territory-distance test is the same comparison with the operands in the other
 //   registers. None of those is reachable from the statement level.
 // size      1074 bytes
@@ -2453,19 +2453,19 @@ unclaimed, which the map stores as -1.
 Everything else here is tallies. Six per-region arrays are zeroed for all eight
 factions before the walk, and the walk refills them:
 
-  - unk_79[region] counts tiles the faction can see in that region - or, for a
+  - region_visible_tiles[region] counts tiles the faction can see in that region - or, for a
     faction whose AI is running the objectives strategy, tiles carrying
     BIT_SUPPLY_REMOVE instead. That substitution is what PFLAG_STRAT_SEARCH_-
     OBJECTIVES selects, and it is a substitution rather than an addition.
-  - unk_78[region] counts tiles the faction owns; unclaimed tiles count for
+  - region_territory_tiles[region] counts tiles the faction owns; unclaimed tiles count for
     faction zero.
-  - unk_80[region] counts owned tiles that are wet, not rocky and not fungus,
-    and unk_81[region] the subset of those already inside a base radius.
-  - unk_82[region] is the best world_site score the faction owns there, and
-    unk_83[region] the supply pods on its tiles.
+  - region_good_tiles[region] counts owned tiles that are wet, not rocky and not fungus,
+    and region_good_tiles_in_radius[region] the subset of those already inside a base radius.
+  - region_best_site[region] is the best world_site score the faction owns there, and
+    region_territory_pods[region] the supply pods on its tiles.
 
 Continents[region] gets the same last two facts for the region as a whole, in
-unk_3 and pods, which is what those two field comments already say.
+best_site and pods, which is what those two field comments already say.
 
 The walk is the same shape as num_objectives': one Map entry per tile visited,
 never reset between rows, starting each row at `x = y & 1`. An empty row - one
@@ -2494,17 +2494,17 @@ void __cdecl reset_territory() {
     // at each store instead is what reproduces that.
     for (int faction_id = 0; faction_id < MaxPlayerNum; faction_id++) {
         for (int region = 0; region < MaxContinentNum; region++) {
-            PlayersData[faction_id].unk_80[region] = 0;
-            PlayersData[faction_id].unk_78[region] = 0;
-            PlayersData[faction_id].unk_79[region] = 0;
-            PlayersData[faction_id].unk_81[region] = 0;
-            PlayersData[faction_id].unk_83[region] = 0;
-            PlayersData[faction_id].unk_82[region] = 0;
+            PlayersData[faction_id].region_good_tiles[region] = 0;
+            PlayersData[faction_id].region_territory_tiles[region] = 0;
+            PlayersData[faction_id].region_visible_tiles[region] = 0;
+            PlayersData[faction_id].region_good_tiles_in_radius[region] = 0;
+            PlayersData[faction_id].region_territory_pods[region] = 0;
+            PlayersData[faction_id].region_best_site[region] = 0;
         }
     }
     for (int region = 0; region < MaxContinentNum; region++) {
         Continents[region].pods = 0;
-        Continents[region].unk_3 = 0;
+        Continents[region].best_site = 0;
     }
     Map *tile = MapTiles;
     for (int y = 0; y < MapLatitudeBounds; y++) {
@@ -2522,7 +2522,7 @@ void __cdecl reset_territory() {
                     && !(tile->visibility & (1 << faction_id))) {
                     continue;
                 }
-                PlayersData[faction_id].unk_79[region]++;
+                PlayersData[faction_id].region_visible_tiles[region]++;
             }
             int owner = -1;
             int base_id = base_find(x, y, -1, region, -1, -1);
@@ -2564,16 +2564,16 @@ void __cdecl reset_territory() {
             if (owner < 0) {
                 owner = 0;
             }
-            PlayersData[owner].unk_78[region]++;
+            PlayersData[owner].region_territory_tiles[region]++;
             if (tile->climate & (RAINFALL_MOIST | RAINFALL_RAINY)) {
                 // `& ~0x3F` for the same reason as the altitude mask above: the
                 // image compares the widened dword (`and ecx, 0xFFFFFFC0 /
                 // cmp ecx, 0x80 / jge`), `& 0xC0` compares the byte (`jae`).
                 if ((tile->val3 & ~0x3F) < (ROCKINESS_ROCKY << 6)
                     && !(tile->bit & BIT_FUNGUS)) {
-                    PlayersData[owner].unk_80[region]++;
+                    PlayersData[owner].region_good_tiles[region]++;
                     if (tile->bit & BIT_BASE_RADIUS) {
-                        PlayersData[owner].unk_81[region]++;
+                        PlayersData[owner].region_good_tiles_in_radius[region]++;
                     }
                 }
             }
@@ -2596,15 +2596,15 @@ void __cdecl reset_territory() {
             // `region * 28` in EDI as an index (`[edi + 0x9AA738]`). Earlier
             // a `Continent *` beat this; with the loop/BaseFindDist fixes the
             // direct index measures better (0.868 -> 0.974).
-            Continents[region].unk_3 = max(site, (int)Continents[region].unk_3);
+            Continents[region].best_site = max(site, (int)Continents[region].best_site);
             if (owner) {
-                PlayersData[owner].unk_82[region] = (uint8_t)max(site, (int)PlayersData[owner].unk_82[region]);
+                PlayersData[owner].region_best_site[region] = (uint8_t)max(site, (int)PlayersData[owner].region_best_site[region]);
             }
             if (!goody_at(x, y)) {
                 continue;
             }
             Continents[region].pods++;
-            PlayersData[owner].unk_83[region]++;
+            PlayersData[owner].region_territory_pods[region]++;
             if (owner) {
                 if (tile->visibility & (1 << owner)
                     || (!is_human(owner) && GameDataStateStorage.fields_.diff_level_current_ > 3)) {
@@ -2945,7 +2945,7 @@ enum EndgameReasonValue {
     EndgameReason13, EndgameReason14, EndgameReason15, EndgameReason16,
     EndgameReason17, EndgameReason18
 };
-static const uint32_t EndgameRecorded = STATE_UNK_1;
+static const uint32_t EndgameRecorded = STATE_GAME_DONE;
 static const uint32_t EndgamePresented = STATE_UNK_8;
 static const uint32_t EndgameNetResults = STATE_IS_SCENARIO;
 static const uint32_t EndgameScoreMode = STATE_SCN_VICT_HIGHEST_AC_SCORE_WINS;
@@ -3046,9 +3046,9 @@ int __cdecl end_of_game(int check_victory) {
                 GameDataStateStorage.fields_.net_turn_flags_ |= 0x80u;
             }
 
-            if (PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] > 0 &&
-                PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] == GameDataStateStorage.fields_.turn_current_num_ &&
-                PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] > 0) {
+            if (PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] > 0 &&
+                PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] == GameDataStateStorage.fields_.turn_current_num_ &&
+                PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] > 0) {
                 PlayersData[faction_id].flags |= PlayerConquestWin;
                 if (faction_id == ConsoleGlobal.faction_id_) {
                     EndgameExitReason = EndgameReason12;
@@ -3577,7 +3577,7 @@ void __cdecl repair_phase(int faction_id) {
         int x = Vehs[veh_id].x;
         int y = Vehs[veh_id].y;
         int damage_before = Vehs[veh_id].dmg_incurred;
-        Vehs[veh_id].unk_6 = 0;
+        Vehs[veh_id].move_stall_count = 0;
         Vehs[veh_id].moves_expended = 0;
         Vehs[veh_id].state &= ~(VSTATE_UNK_2 | VSTATE_UNK_2000 | VSTATE_CRAWLING);
         Vehs[veh_id].flags &= ~VFLAG_UNK_1000;
@@ -3612,7 +3612,7 @@ void __cdecl repair_phase(int faction_id) {
             || Vehs[veh_id].proto_id == BSC_BATTLE_OGRE_MK3) {
             continue;  // the Unity Ogres never repair
         }
-        if (Vehs[veh_id].proto_id != BSC_FUNGAL_TOWER && (Vehs[veh_id].state & VSTATE_UNK_4)) {
+        if (Vehs[veh_id].proto_id != BSC_FUNGAL_TOWER && (Vehs[veh_id].state & VSTATE_FOUGHT_THIS_TURN)) {
             continue;
         }
         if (!Vehs[veh_id].dmg_incurred) {
@@ -3814,7 +3814,7 @@ void __cdecl allocate_energy(int faction_id) {
             if (BaseCurrent->state & BSTATE_DRONE_RIOTS_ACTIVE) {
                 goto increase_psych;
             }
-            if (BaseCurrent->specialist_total > BaseCurrent->specialist_unk_1) {
+            if (BaseCurrent->specialist_total > BaseCurrent->specialist_auto_count) {
                 idle = 0;
             }
         }
@@ -3918,8 +3918,8 @@ psych_done:
 // ORIGINAL: 0x00526E70 ?production_phase@@YAXH@Z 0x00526E70-0x00527285 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence":["original:0x00526E70-0x00527285:the full pinned function span is the production-phase body","original:0x00526F0E:the first indexed rule-flags access uses the actor faction id","original:0x00526F43:loan credit is written to the partner PlayerData energy_reserves field","source:src/faction.h:Players, PlayersData, Player.rule_flags, PlayerData.loan_balance, loan_payment, sanction_turns, energy_reserves","source:src/base.h:Base ownership and the declared base-upkeep interface","source:src/technology.h:technology effects and technology progression owners"],"reason":"Recover the production-phase identity in faction.cpp using the existing Player/PlayerData, Base and technology owners while retaining the pinned actor/partner commerce roles and native callback order."}
 void __cdecl production_phase(int faction_id) {
-    PlayersData[faction_id].unk_28 = 0;
-    PlayersData[faction_id].unk_13 = 0;
+    PlayersData[faction_id].best_mineral_output = 0;
+    PlayersData[faction_id].energy_surplus_total = 0;
     PlayersData[faction_id].maint_cost_total = 0;
     PlayersData[faction_id].turn_commerce_income = 0;
     tech_effects(faction_id);
@@ -3945,17 +3945,17 @@ void __cdecl production_phase(int faction_id) {
     PlayersData[faction_id].flags &= ~PFLAG_SELF_AWARE_COLONY_LOST_MAINT;
     CurrentFactionEnergyReserves = PlayersData[faction_id].energy_reserves;
     for (int slot = 0; slot < 9; slot++) {
-        PlayersData[faction_id].unk_46[slot] = 0;
+        PlayersData[faction_id].efficiency_energy_by_level[slot] = 0;
     }
     for (int row = 0; row < 8; row++) {
-        PlayersData[faction_id].unk_38[row] = 0;
+        PlayersData[faction_id].support_cost_by_level[row] = 0;
         for (int column = 0; column < 9; column++) {
-            PlayersData[faction_id].unk_39[row][column] = 0;
+            PlayersData[faction_id].talent_score_by_level[row][column] = 0;
         }
     }
-    PlayersData[faction_id].unk_47 = 0;
-    PlayersData[faction_id].unk_48 = 0;
-    PlayersData[faction_id].unk_49 = 0;
+    PlayersData[faction_id].worked_tile_weight = 0;
+    PlayersData[faction_id].offensive_unit_tally = 0;
+    PlayersData[faction_id].eco_damage_total = 0;
     PlayersData[faction_id].nutrient_surplus_total = 0;
     PlayersData[faction_id].labs_total = 0;
     for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
@@ -3984,14 +3984,14 @@ void __cdecl production_phase(int faction_id) {
             for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current == faction_id) {
                     PlayersData[faction_id].energy_reserves++;
-                    PlayersData[faction_id].unk_13++;
+                    PlayersData[faction_id].energy_surplus_total++;
                 }
             }
         }
     }
-    PlayersData[faction_id].unk_18 = PlayersData[faction_id].unk_13;
-    PlayersData[faction_id].unk_17 = PlayersData[faction_id].turn_commerce_income
-        - PlayersData[faction_id].maint_cost_total + PlayersData[faction_id].unk_13;
+    PlayersData[faction_id].energy_surplus_recorded = PlayersData[faction_id].energy_surplus_total;
+    PlayersData[faction_id].net_energy_income = PlayersData[faction_id].turn_commerce_income
+        - PlayersData[faction_id].maint_cost_total + PlayersData[faction_id].energy_surplus_total;
     if (GameDataStateStorage.fields_.turn_current_num_ == 1) {
         TechAchievedGate = 1;
         for (int i = 0; i < Players[faction_id].rule_tech_selected; i++) {
@@ -4026,7 +4026,7 @@ void __cdecl faction_upkeep(int faction_id) {
     production_phase(faction_id);
     do_all_non_input();
 
-    if (!(GameDataStateStorage.fields_.game_state_ & STATE_UNK_1) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
         allocate_energy(faction_id);
         do_all_non_input();
         enemy_diplomacy(faction_id);
@@ -4040,9 +4040,9 @@ void __cdecl faction_upkeep(int faction_id) {
             && PlayersData[faction_id].energy_reserves > corner_market(faction_id)
             && has_tech(Rules.tech_economic_victory, faction_id)
             && (GameDataStateStorage.fields_.game_rules_ & RULES_VICTORY_ECONOMIC)) {
-            PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN] =
+            PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN] =
                 GameDataStateStorage.fields_.turn_current_num_ + Rules.turns_corner_gbl_energy_mrkt;
-            PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] = corner_market(faction_id);
+            PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] = corner_market(faction_id);
             const int cost = corner_market(faction_id);
             PlayersData[faction_id].energy_reserves -= cost;
             parse_set(Players[faction_id].is_leader_female, 0);
@@ -4052,7 +4052,7 @@ void __cdecl faction_upkeep(int faction_id) {
             parse_set(Players[faction_id].noun_gender, Players[faction_id].is_noun_plural);
             parse_says(2, Players[faction_id].noun_faction, -1, -1);
             parse_says(3, Players[faction_id].adj_name_faction, -1, -1);
-            parse_num(0, game_year(PlayersData[faction_id].field_207C_[PD_CORNER_MARKET_TURN]));
+            parse_num(0, game_year(PlayersData[faction_id].extension_words_[PD_CORNER_MARKET_TURN]));
             popp(ScriptPopupFile, "CORNERWARNING", 0, "econwin_sm.pcx", 0);
         }
     }
@@ -4078,11 +4078,11 @@ void __cdecl faction_upkeep(int faction_id) {
     UnkGlobal0093A934 = 0;
     Paths.clear_destination();
 
-    if (!(GameDataStateStorage.fields_.game_state_ & STATE_UNK_1) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
+    if (!(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE) || (GameDataStateStorage.fields_.game_state_ & STATE_UNK_8)) {
         if (faction_id == ConsoleGlobal.faction_id_
             && !(GameDataStateStorage.fields_.game_state_ & (STATE_DISPLAYED_COUNCIL_AVAIL_MSG | STATE_COUNCIL_HAS_CONVENED))
             && can_call_council(faction_id, 0)
-            && !(GameDataStateStorage.fields_.game_state_ & STATE_UNK_1)) {
+            && !(GameDataStateStorage.fields_.game_state_ & STATE_GAME_DONE)) {
             GameDataStateStorage.fields_.game_state_ |= STATE_DISPLAYED_COUNCIL_AVAIL_MSG;
             popp(ScriptPopupFile, "COUNCILOPEN", 0, "council_sm.pcx", 0);
         }
@@ -4257,7 +4257,7 @@ void __cdecl control_turn() {
 
                     for (;;) {
                         popup.start(PopupStartCaption,
-                                    PlayersData[faction].field_207C_[PD_UNK_102] != 0 ? "SWITCHING2" : "SWITCHING",
+                                    PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0 ? "SWITCHING2" : "SWITCHING",
                                     -1, 0, 0x800004, 0);
                         if (popup.exec(0, 0) >= 0) {
                             if (popup.input_poll_state() != 0) {
@@ -4280,14 +4280,14 @@ void __cdecl control_turn() {
                                 return;
                             }
                             password_hash = checksum_password(ParseStrBuffer[0].str);
-                            if (password_hash == static_cast<uint32_t>(PlayersData[faction].field_207C_[PD_UNK_102])) {
+                            if (password_hash == static_cast<uint32_t>(PlayersData[faction].extension_words_[PD_PASSWORD_HASH])) {
                                 break;
                             }
-                            if (PlayersData[faction].field_207C_[PD_UNK_102] == 0) {
+                            if (PlayersData[faction].extension_words_[PD_PASSWORD_HASH] == 0) {
                                 if (X_pop_ask("VERIFYPASSWORD", 0x50, ControlTurnPasswordInitialText,
                                               static_cast<int (__cdecl *)()>(0), 0x800000) == 0
                                     && checksum_password(ParseStrBuffer[0].str) == password_hash) {
-                                    PlayersData[faction].field_207C_[PD_UNK_102] = static_cast<int>(password_hash);
+                                    PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = static_cast<int>(password_hash);
                                     break;
                                 }
                             } else if (++retry_count >= 3) {

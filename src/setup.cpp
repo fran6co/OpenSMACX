@@ -1127,30 +1127,30 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].mil_strength_1 = 0;
         PlayersData[faction].mil_strength_2 = 0;
         PlayersData[faction].pop_total = 0;
-        PlayersData[faction].unk_70 = 0;
+        PlayersData[faction].naval_census_packed = 0;
         PlayersData[faction].mind_control_total = 0;
         for (int other2 = 0; other2 < 8; ++other2)
             PlayersData[faction].stolen_data_count[other2] = PlayersData[faction].diplo_mind_control[other2] = 0;
         PlayersData[faction].net_random_event = 0;
-        // 5B1327: combat, bases, offensive, force, unk_77.
+        // 5B1327: combat, bases, offensive, force, region_flags.
         for (int region = 0; region < 128; ++region) {
             PlayersData[faction].region_total_combat_vehs[region] = 0;
             PlayersData[faction].region_total_bases[region] = 0;
             PlayersData[faction].region_total_offensive_vehs[region] = 0;
             PlayersData[faction].region_force_rating[region] = 0;
-            PlayersData[faction].unk_77[region] = 0;
+            PlayersData[faction].region_flags[region] = 0;
         }
         for (int council = 0; council < 11; ++council)
-            PlayersData[faction].unk_30[council] = PlayersData[faction].unk_29[council] = 0;
+            PlayersData[faction].council_vote_buyer[council] = PlayersData[faction].council_bought_vote[council] = 0;
         // 5B1369: one rep stosd of ten dwords.
         for (int clear = 0; clear < 10; clear++) {
-            PlayersData[faction].field_207C_[clear] = 0;
+            PlayersData[faction].extension_words_[clear] = 0;
         }
         PlayersData[faction].unk_93 = 0;
-        PlayersData[faction].unk_94 = 0;
-        PlayersData[faction].unk_95 = 0;
-        PlayersData[faction].unk_96 = 0;
-        PlayersData[faction].unk_97 = 0;
+        PlayersData[faction].goody_opened = 0;
+        PlayersData[faction].goody_artifacts = 0;
+        PlayersData[faction].goody_quakes = 0;
+        PlayersData[faction].goody_techs = 0;
         PlayersData[faction].tech_achieved = 0;
         PlayersData[faction].time_bonus_count = 1;
     }
@@ -1169,10 +1169,10 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
             int limit = ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? 5 : GameDataStateStorage.fields_.diff_level_current_) * 3 + 8;
             PlayersData[faction].diplo_friction[other] = range(rnd(limit, "SETUP1"), 1, 16);
             // 5B1490: unk1, wrongs, betrayed, patience, spoke, unk4, unk3.
-            PlayersData[faction].diplo_betrayed[other] = PlayersData[faction].diplo_wrongs[other] = PlayersData[faction].diplo_unk1[other] = 0;
+            PlayersData[faction].diplo_betrayed[other] = PlayersData[faction].diplo_wrongs[other] = PlayersData[faction].diplo_favors[other] = 0;
             PlayersData[faction].diplo_patience[other] = 0;
             PlayersData[faction].diplo_spoke[other] = -1;
-            PlayersData[faction].diplo_unk3[other] = PlayersData[faction].diplo_unk4[other] = 0;
+            PlayersData[faction].diplo_combat_total[other] = PlayersData[faction].diplo_combat_recent[other] = 0;
         }
         // 5B14BC: unk_12, balance, payment.
         PlayersData[faction].loan_payment[other] = PlayersData[faction].loan_balance[other] = PlayersData[faction].unk_12[other] = 0;
@@ -1191,11 +1191,11 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         // 5B157D: theory, tech_ranking, sat_odp.
         PlayersData[faction].sat_odp_deployed = PlayersData[faction].tech_ranking = PlayersData[faction].theory_of_everything = 0;
         PlayersData[faction].tech_id_researching = -1;
-        // 5B1599: accumulated, earned, unk_26, unk_102.
-        PlayersData[faction].field_207C_[PD_UNK_102] = PlayersData[faction].unk_26 = PlayersData[faction].earned_techs_saved = PlayersData[faction].tech_accumulated = 0;
+        // 5B1599: accumulated, earned, tech_ranking_credit, PD_PASSWORD_HASH.
+        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = PlayersData[faction].tech_ranking_credit = PlayersData[faction].earned_techs_saved = PlayersData[faction].tech_accumulated = 0;
     }
     // 5B15B1..5B162D: store order of the image.
-    PlayersData[faction].unk_17 = PlayersData[faction].unk_18 = PlayersData[faction].maint_cost_total = PlayersData[faction].unk_13 = PlayersData[faction].unk_28 = 0;
+    PlayersData[faction].net_energy_income = PlayersData[faction].energy_surplus_recorded = PlayersData[faction].maint_cost_total = PlayersData[faction].energy_surplus_total = PlayersData[faction].best_mineral_output = 0;
     // [S3] 5B15CF..5B15F1: bonus (+0x304), fresh `xor ecx,ecx` + four ascending
     // stores (a 4-trip zeroing loop, as satellites_ at 5B1551), then income (+0x308).
     PlayersData[faction].tech_commerce_bonus = 0;
@@ -1381,7 +1381,7 @@ search:
             GameDataStateStorage.fields_.game_state_ |= 1;
             return 0;
         }
-        PlayersData[faction].field_207C_[PD_UNK_102] = 0;
+        PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
         duplicate = faction == static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[7])
             ? static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[6])
@@ -1428,24 +1428,24 @@ search:
     PlayersData[faction].se_alloc_labs = 5;
     PlayersData[faction].se_alloc_psych = 0;
     if ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && GameDataStateStorage.fields_.diff_level_current_ >= 2) {
-        if ((PlayersData[faction].ai_wealth || PlayersData[faction].ai_tech) && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8;
+        if ((PlayersData[faction].ai_wealth || PlayersData[faction].ai_tech) && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
         // 5B2643: clear-and-append, not strcpy.
         StringTemp[0] = 0;
         strcat(StringTemp, Players[faction].filename);
         CharUpperA(StringTemp);
-        if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 8;
-        if (Players[faction].rule_flags & 0x100) { PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
-        if (Players[faction].rule_flags & 0x80) { PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= 0x10000000; }
-        if (!strcmp(StringTemp, "DRONE")) PlayersData[faction].field_207C_[PD_FLAGS_EXT] = (PlayersData[faction].field_207C_[PD_FLAGS_EXT] & ~8) | 2;
-        if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 4;
-        if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x10;
-        if (rand() % 6 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 2;
-        if (rand() % 6 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 1;
-        if (rand() % 5 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x40;
+        if (!strcmp(StringTemp, "ANGELS")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 8;
+        if (Players[faction].rule_flags & 0x100) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4; PlayersData[faction].flags |= 0x8000000; }
+        if (Players[faction].rule_flags & 0x80) { PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10; PlayersData[faction].flags |= 0x10000000; }
+        if (!strcmp(StringTemp, "DRONE")) PlayersData[faction].extension_words_[PD_FLAGS_EXT] = (PlayersData[faction].extension_words_[PD_FLAGS_EXT] & ~8) | 2;
+        if (Continents[region].tile_count < 250 && rand() % 3 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 4;
+        if (PlayersData[faction].ai_fight >= 0 && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x10;
+        if (rand() % 6 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 2;
+        if (rand() % 6 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 1;
+        if (rand() % 5 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x40;
         // 5B27E3: ai_fight on the left (cmp ai_fight, -(rules&0x40 != 0); jle).
         if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
             && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
-            && rand() % 4 == 0) PlayersData[faction].field_207C_[PD_FLAGS_EXT] |= 0x20;
+            && rand() % 4 == 0) PlayersData[faction].extension_words_[PD_FLAGS_EXT] |= 0x20;
         if (((GameDataStateStorage.fields_.game_rules_ & 0x40) || GameDataStateStorage.fields_.diff_level_current_ >= 4)
             && PlayersData[faction].ai_fight > ((GameDataStateStorage.fields_.game_rules_ & 0x40) ? -1 : 0)
             && rand() % 4 == 0) {
@@ -1640,7 +1640,7 @@ search:
             else veh_init(0, faction, x, y);
         }
         veh_promote(colony);
-        PlayersData[faction].unk_26 = PlayersData[faction].tech_ranking * 3 / 4;
+        PlayersData[faction].tech_ranking_credit = PlayersData[faction].tech_ranking * 3 / 4;
     }
     if (faction == ConsoleGlobal.faction_id_) {
         MapWinTable[0]->center_x_ = x;
@@ -1669,7 +1669,7 @@ int __cdecl eliminate_player(int faction, int conqueror) {
     int restored = setup_player(faction, conqueror, 0);
     if (!restored) {
         if (conqueror > 0 && !(GameDataStateStorage.fields_.game_state_ & 9))
-            ++PlayersData[conqueror].field_207C_[PD_UNK_108];
+            ++PlayersData[conqueror].extension_words_[PD_FACTIONS_ELIMINATED];
         if (faction == ConsoleGlobal.faction_id_) return 1;
     }
     if (conqueror < 0) {

@@ -226,8 +226,8 @@ void CouncWin::on_left_click(int x, int y) {
         X_pop("BUYNOTALK", pop_wait);
         return;
     }
-    if (PlayersData[clicked_faction].unk_29[field_A1C_] != 0 &&
-        PlayersData[clicked_faction].unk_30[field_A1C_] == ConsoleGlobal.faction_id_) {
+    if (PlayersData[clicked_faction].council_bought_vote[field_A1C_] != 0 &&
+        PlayersData[clicked_faction].council_vote_buyer[field_A1C_] == ConsoleGlobal.faction_id_) {
         return;
     }
     // Native 0x42523E tests the proposal (field_A1C_), not the clicked
@@ -600,8 +600,8 @@ int CouncWin::make_resolution(int resolve) {
         redraw();
         GameDataStateStorage.fields_.council_last_resolution_turn_[static_cast<int>(field_A1C_)] = GameDataStateStorage.fields_.turn_current_num_;
         for (int faction = 1; faction < MaxPlayerNum; ++faction) {
-            PlayersData[faction].unk_29[static_cast<int>(field_A1C_)] = 0;
-            PlayersData[faction].unk_30[static_cast<int>(field_A1C_)] = 0;
+            PlayersData[faction].council_bought_vote[static_cast<int>(field_A1C_)] = 0;
+            PlayersData[faction].council_vote_buyer[static_cast<int>(field_A1C_)] = 0;
         }
         for (int button = 0; button < 6; ++button) {
             buttons_[button].hide();

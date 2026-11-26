@@ -184,7 +184,7 @@ BOOL __cdecl map_init() {
     return result;
 }
 /*
-Purpose: Reset the map to a blank state. Doesn't wipe unk_1 and territory fields.
+Purpose: Reset the map to a blank state. Doesn't wipe work_flags and territory fields.
 // ORIGINAL: 0x00591040 ?map_wipe@@YAXXZ 0x00591040-0x005910B0 BYTE_EXACT
 // LEVER: `Map *tile = map_tiles();` walked with `tile++` each iteration,
 //        instead of indexing `map_tiles()[i]` (which re-reads the global

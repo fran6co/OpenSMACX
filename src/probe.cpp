@@ -182,7 +182,7 @@ int __cdecl mind_control(int base_id, int faction_id, BOOL is_corner_market) {
         * (stack_check(veh_id, 6, ABL_POLY_ENCRYPTION, -1, -1) + 1)
         + (int)PlayersData[faction_id].mind_control_total / 4 + Bases[base_id].population_size)
         * ((PlayersData[target_faction_id].energy_reserves
-            + PlayersData[target_faction_id].field_207C_[PD_CORNER_MARKET_ACTIVE] + 1200) / (cost + 4));
+            + PlayersData[target_faction_id].extension_words_[PD_CORNER_MARKET_ACTIVE] + 1200) / (cost + 4));
     int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
     if (!(human_mask & (1 << faction_id)) && (human_mask & (1 << target_faction_id))) {
         int diff = PlayersData[target_faction_id].diff_level;
@@ -1374,7 +1374,7 @@ L_5a2dcd:
                 for (mode = 1; mode < MaxPlayerNum; mode++) {
                     if (mode != faction && mode != faction_tgt
                         && is_human(mode) && is_alive(mode)
-                        && mode == GameDataStateStorage.fields_.ranking_faction_id_unk1_
+                        && mode == GameDataStateStorage.fields_.top_human_faction_
                         && !(has_treaty(faction_tgt, mode, 0x10))
                         && (has_treaty(faction_tgt, mode, 8))) {
                         break;
@@ -1675,7 +1675,7 @@ L_5a2dcd:
             }
             GameDataStateStorage.fields_.lock_masks_.alive_mask_ |= (uint8_t)(1 << local_64);
             setup_player(local_64, faction_tgt, 1);
-            PlayersData[faction_tgt].field_207C_[PD_UNK_108]--;
+            PlayersData[faction_tgt].extension_words_[PD_FACTIONS_ELIMINATED]--;
             for (int k = 15; k < 21; k++) {
                 if (FactionMonuments[faction_tgt].records_[k].achieved_
                     && FactionMonuments[faction_tgt].records_[k].word_8_ == local_64) {

@@ -1085,7 +1085,7 @@ void NetWin::pick_map() {
                 // Native 47D7AD..47D7D0 copies all eight owners, slot 0 too,
                 // re-reading faction_records_ per row.
                 for (int faction = 0; faction < 8; ++faction) {
-                    faction_records_->records_[faction].owner_ = PlayersData[faction].field_207C_[PD_UNK_102];
+                    faction_records_->records_[faction].owner_ = PlayersData[faction].extension_words_[PD_PASSWORD_HASH];
                 }
 
                 NetWinSessionOptions.fields_.option_4_ = static_cast<uint8_t>(
@@ -1136,7 +1136,7 @@ void NetWin::pick_map() {
                 }
 
                 faction_records_->records_[player_slot].active_ = 1;
-                faction_records_->records_[player_slot].owner_ = PlayersData[player_slot].field_207C_[PD_UNK_102];
+                faction_records_->records_[player_slot].owner_ = PlayersData[player_slot].extension_words_[PD_PASSWORD_HASH];
                 strcpy(faction_records_->records_[player_slot].filename_, Players[player_slot].filename);
                 // Native 47D959/47D96A copies the leader name twice.
                 strcpy(faction_records_->records_[player_slot].leader_name_, Players[player_slot].name_leader);

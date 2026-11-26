@@ -603,9 +603,9 @@ int __cdecl goody_box(int veh_id, int type) {
         return 0;
     }
     const int is_local = faction_id == ConsoleGlobal.faction_id_;
-    PlayersData[faction_id].unk_94++;
+    PlayersData[faction_id].goody_opened++;
     if (IsMultiplayerNet) {
-        my_srand(MapRandSeed + PlayersData[faction_id].unk_94 * 37);
+        my_srand(MapRandSeed + PlayersData[faction_id].goody_opened * 37);
     }
     if (GameDataStateStorage.fields_.turn_current_num_
             >= PlayersData[faction_id].soc_effect_pending.values_[SocialEffect::RESEARCH] * -5
@@ -735,8 +735,8 @@ reroll:
         if (PlayersData[faction_id].current_num_bases < 2) goto reroll;
         if (is_sea) goto reroll;
         if (IsMultiplayerNet) goto reroll;
-        if (rnd(PlayersData[faction_id].unk_96 * 2 + 2, "GAHOODY1")) goto reroll;
-        PlayersData[faction_id].unk_96++;
+        if (rnd(PlayersData[faction_id].goody_quakes * 2 + 2, "GAHOODY1")) goto reroll;
+        PlayersData[faction_id].goody_quakes++;
         g_FX.play(8);
         world_raise_alt(x, y);
         world_raise_alt(x, y);
@@ -890,12 +890,12 @@ reroll:
         if (IsMultiplayerNet && !(GameDataStateStorage.fields_.game_state_ & 0x40000)) {
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (i != faction_id && is_human(i)
-                    && PlayersData[faction_id].unk_95 > PlayersData[i].unk_95) {
+                    && PlayersData[faction_id].goody_artifacts > PlayersData[i].goody_artifacts) {
                     goto reroll;
                 }
             }
         }
-        PlayersData[faction_id].unk_95++;
+        PlayersData[faction_id].goody_artifacts++;
         if (VehPrototypes[Vehs[veh_id].proto_id].plan == 12) goto reroll;
         const int artifact_id = veh_init(BSC_ALIEN_ARTIFACT, faction_id, x, y);
         if (artifact_id < 0) {
@@ -926,7 +926,7 @@ reroll:
         }
         base_find(x, y);
         if (BaseFindDist < 3) goto reroll;
-        if (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.ranking_faction_id_unk2_
+        if (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.bottom_human_faction_
             && !rnd(2, "GOODYWIMPOUT")) {
             goto reroll;
         }
@@ -1093,7 +1093,7 @@ reroll:
         if (IsMultiplayerNet && !forced) {
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (i != faction_id && is_human(i)
-                    && PlayersData[faction_id].unk_97 > PlayersData[i].unk_97 + 1
+                    && PlayersData[faction_id].goody_techs > PlayersData[i].goody_techs + 1
                     && (PlayersData[faction_id].ranking > PlayersData[i].ranking
                         || PlayersData[faction_id].tech_ranking > PlayersData[i].tech_ranking)) {
                     goto reroll;
@@ -1130,7 +1130,7 @@ reroll:
             goto reroll;
         }
         if (!forced) {
-            PlayersData[faction_id].unk_97++;
+            PlayersData[faction_id].goody_techs++;
         }
         if (is_local) {
             StringTemp[0] = '\0';
@@ -1266,7 +1266,7 @@ reroll:
                 goto reroll;
             }
         }
-        if (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.ranking_faction_id_unk2_
+        if (IsMultiplayerNet && faction_id == GameDataStateStorage.fields_.bottom_human_faction_
             && !rnd(2, "GOODYWIMPOUT2")) {
             goto reroll;
         }
@@ -1350,7 +1350,7 @@ reroll:
             for (int i = 1; i < MaxPlayerNum; i++) {
                 if (GameDataStateStorage.fields_.lock_masks_.alive_mask_ & (1 << i) && is_human(i) && i != faction_id) {
                     if (is_sea) {
-                        if (PlayersData[i].unk_70 >= PlayersData[faction_id].unk_70) {
+                        if (PlayersData[i].naval_census_packed >= PlayersData[faction_id].naval_census_packed) {
                             found = 1;
                         }
                     } else if (PlayersData[i].total_mil_veh >= PlayersData[faction_id].total_mil_veh) {

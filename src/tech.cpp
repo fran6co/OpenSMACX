@@ -1085,12 +1085,12 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         return;
     }
     PlayersData[faction_id].tech_ranking++;
-    if (PlayersData[faction_id].unk_26) {
-        PlayersData[faction_id].unk_26--;
+    if (PlayersData[faction_id].tech_ranking_credit) {
+        PlayersData[faction_id].tech_ranking_credit--;
     }
     PlayersData[faction_id].tech_ranking++;
-    if (PlayersData[faction_id].unk_26) {
-        PlayersData[faction_id].unk_26--;
+    if (PlayersData[faction_id].tech_ranking_credit) {
+        PlayersData[faction_id].tech_ranking_credit--;
     }
     if (tech_id == 0x58) {
         PlayersData[faction_id].theory_of_everything++;
@@ -1680,7 +1680,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
                     value_ret *= 2;
                 }
             }
-            int eco_dmg_unk = PlayersData[faction_id].unk_49 / range(PlayersData[faction_id].current_num_bases, 1, 9999);
+            int eco_dmg_unk = PlayersData[faction_id].eco_damage_total / range(PlayersData[faction_id].current_num_bases, 1, 9999);
             if (eco_dmg_unk > PlayersData[faction_id].ai_power
                 && (tech_is_preq(tech_id, Facility[FAC_HYBRID_FOREST].preq_tech, 9999)
                 || tech_is_preq(tech_id, Facility[FAC_TREE_FARM].preq_tech, 9999)
@@ -1733,7 +1733,7 @@ int __cdecl tech_val(int tech_id, int faction_id, BOOL simple_calc) {
                                 break;
                             }
                         }
-                        if (search && PlayersData[faction_id].unk_79[region]
+                        if (search && PlayersData[faction_id].region_visible_tiles[region]
                             >= Continents[region].tile_count) {
                             value_ret *= 3;
                             if (is_human(faction_id)) {
@@ -2355,7 +2355,7 @@ int __cdecl tech_rate(int faction_id) {
         return 999999999; // max cost
     }
     int player_factor = range(PlayersData[faction_id].earned_techs_saved * 2
-        - PlayersData[faction_id].unk_26 + PlayersData[faction_id].tech_ranking, 2, 9999);
+        - PlayersData[faction_id].tech_ranking_credit + PlayersData[faction_id].tech_ranking, 2, 9999);
     int top_factor = 0;
     for (uint32_t i = 1; i < MaxPlayerNum; i++) {
         int compare = PlayersData[i].earned_techs_saved * 2 + PlayersData[i].tech_ranking;

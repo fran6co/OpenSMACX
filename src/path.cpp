@@ -976,8 +976,8 @@ int Path::move(int veh_id, int faction_id) {
     if (veh_x == x_waypoint && veh_y == y_waypoint) {
         return -1;
     }
-    if (!is_human(veh_faction_id) && ((Vehs[veh_id].state & (VSTATE_UNK_40000 | VSTATE_UNK_20000))
-        == (VSTATE_UNK_40000 | VSTATE_UNK_20000))) {
+    if (!is_human(veh_faction_id) && ((Vehs[veh_id].state & (VSTATE_TARGET_ASSIGNED | VSTATE_MARAUDER))
+        == (VSTATE_TARGET_ASSIGNED | VSTATE_MARAUDER))) {
         flags = 0xE0;
     }
     if ((Vehs[veh_id].state & (VSTATE_UNK_1000000 | VSTATE_UNK_200))
@@ -1199,7 +1199,7 @@ void Path::merge(int region_old, int region_new) {
 //   whatever the caller writes: `is_ocean(...)`, the open-coded
 //   `(climate & 0xE0) >= ALT_BIT_SHORE_LINE`, an `int` local for the loaded
 //   byte, `static_cast<int>(tile->climate)`, `!(... < ...)`, and an `int`
-//   local for `unk_1` all compile to the byte form and all score 0.871. The
+//   local for `work_flags` all compile to the byte form and all score 0.871. The
 //   shape belongs to `altitude_at`/`is_ocean` in src/map.h, which this batch
 //   does not own; it is the same divergence at BOTH ocean tests here.
 // TRIED: the bool-materialising guard spellings that fixed 0x0055BC00.
@@ -1244,8 +1244,8 @@ void Path::territory(int x, int y, int UNUSED(region), int faction_id) {
             if (on_map(x_radius, y_radius) && y && y != ((int)MapLatitudeBounds - 1)
                 && (tile = map_loc(x_radius, y_radius),
                     is_ocean(x_radius, y_radius) == is_ocean_tile
-                    && !tile->unk_1 && tile->territory == faction_id)) {
-                tile->unk_1 = 1;
+                    && !tile->work_flags && tile->territory == faction_id)) {
+                tile->work_flags = 1;
                 x_table_[index1_] = (int16_t)x_radius;
                 y_table_[index1_++] = (int16_t)y_radius;
             }

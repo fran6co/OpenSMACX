@@ -547,7 +547,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 PlayersData[faction].saved_queue_size[picked] = BaseCurrent->queue_size;
                 for (i = 0; i < 10; ++i) {
                     int entry = BaseCurrent->queue_production_id[i];
-                    if (entry >= 0) entry += VehPrototypes[entry].unk_1 << 16;
+                    if (entry >= 0) entry += VehPrototypes[entry].category << 16;
                     PlayersData[faction].saved_queue_items[picked][i] = entry;
                 }
                 synch_template(faction);
@@ -574,12 +574,12 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                     if (entry >= 0) {
                         const int category = entry >> 16;
                         entry &= 0xFFFF;
-                        if (VehPrototypes[entry].unk_1 != category
+                        if (VehPrototypes[entry].category != category
                             || (VehPrototypes[entry].obsolete_factions & (1 << faction))) {
                             for (int k = 0; k < 64; ++k) {
                                 if ((VehPrototypes[faction * 64 + k].flags & 1)
                                     && !(VehPrototypes[faction * 64 + k].obsolete_factions & (1 << faction))
-                                    && VehPrototypes[faction * 64 + k].unk_1 == category)
+                                    && VehPrototypes[faction * 64 + k].category == category)
                                     entry = faction * 64 + k;
                             }
                         }
@@ -653,7 +653,7 @@ void BaseWin::farm_click(int x, int y, int) {
     } else if (position == 0) {
         BaseCurrent->resource_sqr_radius = 0;
         BaseCurrent->specialist_total = 0;
-        BaseCurrent->specialist_unk_1 = 0;
+        BaseCurrent->specialist_auto_count = 0;
     } else {
         unsigned bit = 1u << position;
         if (BaseCurrent->resource_sqr_radius & bit) {
@@ -3986,7 +3986,7 @@ void BaseWin::gov_activate() {
         if (BaseCurrent->governor & GOV_MANAGES_CITIZENS_SPECS) {
             BaseCurrent->resource_sqr_radius = 0;
             BaseCurrent->specialist_total = 0;
-            BaseCurrent->specialist_unk_1 = 0;
+            BaseCurrent->specialist_auto_count = 0;
             base_compute(1);
             base_doctors();
         }

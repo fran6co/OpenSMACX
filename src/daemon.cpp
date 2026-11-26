@@ -3743,8 +3743,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 wire[3] = PlayersData[a3].diplo_friction[a2];
                 wire[4] = PlayersData[a2].global_reputation;
                 wire[5] = PlayersData[a3].global_reputation;
-                wire[6] = PlayersData[a2].diplo_unk1[a3];
-                wire[7] = PlayersData[a3].diplo_unk1[a2];
+                wire[6] = PlayersData[a2].diplo_favors[a3];
+                wire[7] = PlayersData[a3].diplo_favors[a2];
                 wire[8] = PlayersData[a2].diplo_wrongs[a3];
                 wire[9] = PlayersData[a3].diplo_wrongs[a2];
                 wire[10] = PlayersData[a2].diplo_spoke[a3];
@@ -4129,8 +4129,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         PlayersData[faction2].diplo_friction[faction1] = wire[3];
         PlayersData[faction1].global_reputation = wire[4];
         PlayersData[faction2].global_reputation = wire[5];
-        PlayersData[faction1].diplo_unk1[faction2] = wire[6];
-        PlayersData[faction2].diplo_unk1[faction1] = wire[7];
+        PlayersData[faction1].diplo_favors[faction2] = wire[6];
+        PlayersData[faction2].diplo_favors[faction1] = wire[7];
         PlayersData[faction1].diplo_wrongs[faction2] = wire[8];
         PlayersData[faction2].diplo_wrongs[faction1] = wire[9];
         PlayersData[faction1].diplo_spoke[faction2] = wire[10];

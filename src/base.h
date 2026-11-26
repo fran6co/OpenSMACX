@@ -241,9 +241,12 @@ enum BaseStateBitfield {
     BSTATE_FACILITY_SCRAPPED = 0x200, // Only one facility can be scrapped/recycled per turn
     BSTATE_ARTIFACT_LINKED = 0x400, // Alien Artifact linked to Network Node
     BSTATE_ARTIFACT_ALREADY_LINKED = 0x800, // Only show already linked alert once
-    BSTATE_UNK_1000 = 0x1000,
-    BSTATE_UNK_2000 = 0x2000,
-    BSTATE_UNK_4000 = 0x4000,
+    // Inferred (H11): the base's terraform needs, set from its energy/mineral
+    // need and nutrient surplus (base.cpp) and read by the AI former picks
+    // (solar collector, mine, farm) in enemy.cpp.
+    BSTATE_TERRA_WANT_ENERGY = 0x1000,
+    BSTATE_TERRA_WANT_MINERALS = 0x2000,
+    BSTATE_TERRA_WANT_NUTRIENTS = 0x4000,
     BSTATE_UNK_8000 = 0x8000,
     BSTATE_UNK_10000 = 0x10000,
     BSTATE_GENETIC_PLAGUE_INTRO = 0x20000,
@@ -334,12 +337,18 @@ struct Base {
     uint8_t assimilation_turns_left;
     // RECOVERY_MEMBER: v1 Base nerve_staple_turns_left 0x8 0x004EA540
     uint8_t nerve_staple_turns_left;
-    uint8_t unk_1; // AI plan state?
+    // Inferred (H11): assemble_passengers sets 2, enemy_strategy counts it
+    // down each turn; while nonzero the AI treats the base as a passenger
+    // staging point (enemy_move, base_build).
+    uint8_t assembly_turns;
     uint8_t visibility; // faction bitfield of those who can see base (mapped: dim/bright)
     uint8_t faction_pop_size_intel[8]; // last know population size for each faction
     char name_string[25];
-    int16_t unk_x; // terraforming related
-    int16_t unk_y; // terraforming related
+    // Inferred (H11): the raise-land candidate tile base_terraform records
+    // (8 tiles west, shore to two levels up, else -1); enemy_strategy turns it
+    // into an AI_GOAL_LANDING_SITE goal against the base.
+    int16_t landing_x;
+    int16_t landing_y;
     // RECOVERY_MEMBER: v1 Base state 0x30 0x004E80B0
     uint32_t state; // see base_state_bitfield
     uint32_t event; // see base_event_bitfield
@@ -358,11 +367,11 @@ struct Base {
     int resource_sqr_radius; // worked tiles
     // RECOVERY_MEMBER: v1 Base specialist_total 0x7C 0x004E80B0
     int specialist_total;
-    // RECOVERY_MEMBER: v1 Base specialist_unk_1 0x80 0x004E80B0
-    // Allocation scratch count: initially the existing non-psych specialists,
+    // RECOVERY_MEMBER: v1 Base specialist_auto_count 0x80 0x004E80B0
+    // Name inferred (H11) from this use. Allocation scratch count: initially the existing non-psych specialists,
     // then the slots assigned by the weighted specialist search. Those new
     // slots may have psych bonuses too; this is not a permanent non-psych total.
-    int specialist_unk_1;
+    int specialist_auto_count;
     /*
     * Specialist types for the first 16 (see citizen_specialists, 4 bits per specialist)
     * Stored from left to right in base view, with left most represented by lower bits of spec

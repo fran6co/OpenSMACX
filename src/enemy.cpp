@@ -336,17 +336,17 @@ void __cdecl enemy_strategy(int faction_id) {
     PlayersData[faction_id].mil_strength_1 = 0;
     PlayersData[faction_id].mil_strength_2 = 0;
     PlayersData[faction_id].pop_total = 0;
-    PlayersData[faction_id].unk_70 = 0;
+    PlayersData[faction_id].naval_census_packed = 0;
     PlayersData[faction_id].planet_busters = 0;
-    PlayersData[faction_id].unk_71 = 0;
-    PlayersData[faction_id].unk_72 = 0;
+    PlayersData[faction_id].target_assault_units = 0;
+    PlayersData[faction_id].target_assault_flags = 0;
     int i;
     for (i = 0; i < 128; i++) {
         PlayersData[faction_id].region_total_combat_vehs[i] = 0;
         PlayersData[faction_id].region_total_bases[i] = 0;
         PlayersData[faction_id].region_force_rating[i] = 0;
         // Every 16th turn (staggered per region) the retained bit 8 clears too.
-        PlayersData[faction_id].unk_77[i] &=
+        PlayersData[faction_id].region_flags[i] &=
             ((GameDataStateStorage.fields_.turn_current_num_ + faction_id + i) & 0xF) ? 8 : 0;
     }
     for (i = 0; i < 512; i++) {
@@ -388,7 +388,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (PlayersData[faction_id].flags & 0x200000) {
                     priority *= 2;
                 }
-                if (PlayersData[Bases[base_id].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
+                if (PlayersData[Bases[base_id].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
                     > GameDataStateStorage.fields_.turn_current_num_) {
                     priority <<= 3;
                 }
@@ -400,20 +400,20 @@ void __cdecl enemy_strategy(int faction_id) {
                 priority *= 4;
             }
             add_goal(faction_id, AI_GOAL_ATTACK, priority, x, y, -1);
-            if (on_map(Bases[base_id].unk_x, Bases[base_id].unk_y)) {
-                int near_base = base_find(Bases[base_id].unk_x, Bases[base_id].unk_y);
+            if (on_map(Bases[base_id].landing_x, Bases[base_id].landing_y)) {
+                int near_base = base_find(Bases[base_id].landing_x, Bases[base_id].landing_y);
                 if (near_base >= 0
                     && Bases[near_base].faction_id_current == Bases[base_id].faction_id_current
-                    && terraform_cost(Bases[base_id].unk_x, Bases[base_id].unk_y, faction_id)
+                    && terraform_cost(Bases[base_id].landing_x, Bases[base_id].landing_y, faction_id)
                         <= PlayersData[faction_id].energy_reserves / 8) {
                     add_goal(faction_id, AI_GOAL_LANDING_SITE, 2,
-                             Bases[base_id].unk_x, Bases[base_id].unk_y, -1);
+                             Bases[base_id].landing_x, Bases[base_id].landing_y, -1);
                 }
             }
         } else {
             Bases[base_id].state &= 0xF3FFFFFF;
-            if (Bases[base_id].unk_1) {
-                Bases[base_id].unk_1--;
+            if (Bases[base_id].assembly_turns) {
+                Bases[base_id].assembly_turns--;
             }
             PlayersData[faction_id].current_num_bases++;
             PlayersData[faction_id].pop_total += Bases[base_id].population_size;
@@ -431,7 +431,7 @@ void __cdecl enemy_strategy(int faction_id) {
             int region = region_at(x, y);
             PlayersData[faction_id].region_total_bases[region]++;
             if (is_port(base_id, 0)) {
-                PlayersData[faction_id].unk_77[region] |= 0x80;
+                PlayersData[faction_id].region_flags[region] |= 0x80;
             }
             if (!((GameDataStateStorage.fields_.turn_current_num_ + base_id) & 3)) {
                 Bases[base_id].event &= 0xFFFFFF00;
@@ -455,12 +455,12 @@ void __cdecl enemy_strategy(int faction_id) {
     }
 
     enemy_capabilities(faction_id);
-    PlayersData[faction_id].unk_68 = 0;
-    PlayersData[faction_id].unk_66 = 0;
-    PlayersData[faction_id].unk_65 = 0;
-    PlayersData[faction_id].unk_64 = 0;
-    PlayersData[faction_id].field_207C_[PD_UNK_106] = 0;
-    PlayersData[faction_id].field_207C_[PD_UNK_105] = 0;
+    PlayersData[faction_id].enemy_missiles = 0;
+    PlayersData[faction_id].enemy_air_attackers = 0;
+    PlayersData[faction_id].enemy_naval_reactor_total = 0;
+    PlayersData[faction_id].enemy_transports_packed = 0;
+    PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS] = 0;
+    PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] = 0;
 
     for (veh_id = GameDataStateStorage.fields_.vehicle_current_count_ - 1; veh_id >= 0; veh_id--) {
         if (veh_id >= GameDataStateStorage.fields_.vehicle_current_count_) {
@@ -473,20 +473,20 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 7) {
-                PlayersData[faction_id].unk_64++;
+                PlayersData[faction_id].enemy_transports_packed++;
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 6) {
-                PlayersData[faction_id].unk_65 += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
+                PlayersData[faction_id].enemy_naval_reactor_total += VehPrototypes[Vehs[veh_id].proto_id].reactor_id;
             }
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_AIR) {
                 if (!VehPrototypes[Vehs[veh_id].proto_id].plan
                     && !Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
                     && weap_val(Vehs[veh_id].proto_id, faction_id) >= PlayersData[faction_id].enemy_best_armor_value) {
-                    PlayersData[faction_id].unk_66++;
+                    PlayersData[faction_id].enemy_air_attackers++;
                 }
                 if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].missile
                     && !planet_buster(veh_id)) {
-                    PlayersData[faction_id].unk_68++;
+                    PlayersData[faction_id].enemy_missiles++;
                 }
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == 9
@@ -663,17 +663,17 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
             }
         } else if (plan == 8) {
-            if (PlayersData[faction_id].unk_77[region] & 2) {
-                PlayersData[faction_id].unk_77[region] |= 0x800;
+            if (PlayersData[faction_id].region_flags[region] & 2) {
+                PlayersData[faction_id].region_flags[region] |= 0x800;
             } else {
-                PlayersData[faction_id].unk_77[region] |= 2;
+                PlayersData[faction_id].region_flags[region] |= 2;
             }
             colony_count++;
         } else if (plan == 11) {
-            PlayersData[faction_id].unk_77[region] |= 0x1000;
+            PlayersData[faction_id].region_flags[region] |= 0x1000;
         } else if (plan == 3) {
             if (base_who(x_40, y) < 0) {
-                PlayersData[faction_id].unk_77[region] |= 0x2000;
+                PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
         }
         if (plan <= 7) {
@@ -683,13 +683,13 @@ void __cdecl enemy_strategy(int faction_id) {
             }
         }
         if (v_2c == TRIAD_SEA) {
-            PlayersData[faction_id].unk_70++;
+            PlayersData[faction_id].naval_census_packed++;
         }
         if (v_2c == TRIAD_AIR) {
             if (!plan) {
-                PlayersData[faction_id].field_207C_[PD_UNK_105]++;
+                PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]++;
             } else if (plan == 4) {
-                PlayersData[faction_id].field_207C_[PD_UNK_106]++;
+                PlayersData[faction_id].extension_words_[PD_AIR_SUPERIORITY_UNITS]++;
             }
         }
         if (plan == 7) {
@@ -718,11 +718,11 @@ void __cdecl enemy_strategy(int faction_id) {
             if (on_map(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)
                 && region == region_at(PlayersData[faction_id].x_target,
                                        PlayersData[faction_id].y_target)) {
-                PlayersData[faction_id].unk_71++;
+                PlayersData[faction_id].target_assault_units++;
                 if (plan == 11) {
-                    PlayersData[faction_id].unk_72 |= 2;
+                    PlayersData[faction_id].target_assault_flags |= 2;
                 } else if (armor_strat > weapon_strat) {
-                    PlayersData[faction_id].unk_72 |= 1;
+                    PlayersData[faction_id].target_assault_flags |= 1;
                 }
             } else {
                 Vehs[veh_id].state |= 0x20000;
@@ -733,17 +733,17 @@ void __cdecl enemy_strategy(int faction_id) {
         }
     }
 
-    PlayersData[faction_id].unk_70 += (transport_cap * 0x800 + transports) * 0x800;
+    PlayersData[faction_id].naval_census_packed += (transport_cap * 0x800 + transports) * 0x800;
     int rival_transports = 0;
     for (i = 1; i < MaxPlayerNum; i++) {
         if (i != faction_id) {
             if (has_treaty(faction_id, i, DTREATY_COMMLINK) && !has_treaty(faction_id, i, DTREATY_PACT)) {
-                int value = PlayersData[i].unk_70 / 0x400000;
+                int value = PlayersData[i].naval_census_packed / 0x400000;
                 rival_transports = max(rival_transports, value);
             }
         }
     }
-    PlayersData[faction_id].unk_64 += rival_transports * 0x800;
+    PlayersData[faction_id].enemy_transports_packed += rival_transports * 0x800;
     if (transports > 1) {
         for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id) {
@@ -783,16 +783,16 @@ void __cdecl enemy_strategy(int faction_id) {
             if (top >= 0) {
                 int count = stack_check(top, 0xB, 0x60000, 0x40000, -1);
                 int limit = range(PlayersData[faction_id].region_total_bases[target_region] * 2 / 3, 3, 8);
-                if (count - bit_count(PlayersData[faction_id].unk_72) >= limit) {
+                if (count - bit_count(PlayersData[faction_id].target_assault_flags) >= limit) {
                     abandon = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] == 2
-                    || (PlayersData[faction_id].unk_77[target_region] & 0x4200)) {
+                    || (PlayersData[faction_id].region_flags[target_region] & 0x4200)) {
                     abandon = 1;
                 }
                 if (PlayersData[faction_id].region_base_plan[target_region] > 2
                     && stack_check(top, 2, 7, -1, -1)) {
-                    if (count >= PlayersData[faction_id].unk_70 / 0x400000 * 2) {
+                    if (count >= PlayersData[faction_id].naval_census_packed / 0x400000 * 2) {
                         abandon = 1;
                     }
                     if (stack_check(top, 2, 7, -1, -1) > 1
@@ -828,8 +828,8 @@ void __cdecl enemy_strategy(int faction_id) {
         }
         PlayersData[faction_id].y_target = -1;
         PlayersData[faction_id].x_target = -1;
-        PlayersData[faction_id].unk_72 = 0;
-        PlayersData[faction_id].unk_71 = 0;
+        PlayersData[faction_id].target_assault_flags = 0;
+        PlayersData[faction_id].target_assault_units = 0;
     }
 
     // Plan every region from the balance of forces there.
@@ -867,9 +867,9 @@ void __cdecl enemy_strategy(int faction_id) {
             total_bases += their_bases;
             if (their_bases) {
                 occupied++;
-                PlayersData[faction_id].unk_77[region] |= (faction_id != other) ? 0x20 : 0x10;
+                PlayersData[faction_id].region_flags[region] |= (faction_id != other) ? 0x20 : 0x10;
                 if (has_treaty(faction_id, other, DTREATY_VENDETTA)) {
-                    PlayersData[faction_id].unk_77[region] |= 0x40;
+                    PlayersData[faction_id].region_flags[region] |= 0x40;
                 }
             } else if (!their_combat || my_force > their_force * 5) {
                 continue;
@@ -911,7 +911,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     contact++;
                 }
                 if (reach && ++wars > 1) {
-                    PlayersData[faction_id].unk_77[region] |= 0x200;
+                    PlayersData[faction_id].region_flags[region] |= 0x200;
                 }
                 if ((my_force <= their_combat || my_force <= their_force)
                     && my_combat <= their_force && my_bases && path) {
@@ -920,7 +920,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     weak++;
                 }
                 if (their_force >= my_force * 3 / 2 && my_bases > their_bases && path) {
-                    PlayersData[faction_id].unk_77[region] |= 0x4000;
+                    PlayersData[faction_id].region_flags[region] |= 0x4000;
                 }
                 if (((1 << other) & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     && (reach || path)) {
@@ -929,7 +929,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (Bases[base_id].faction_id_current == other
                             && Bases[base_id].faction_id_former == faction_id
                             && region_at(Bases[base_id].x, Bases[base_id].y) == region) {
-                            PlayersData[faction_id].unk_77[region] |= 0x400;
+                            PlayersData[faction_id].region_flags[region] |= 0x400;
                             break;
                         }
                     }
@@ -949,7 +949,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 hostile = 1;
             }
         }
-        uint8_t sites = PlayersData[faction_id].unk_82[region];
+        uint8_t sites = PlayersData[faction_id].region_best_site[region];
         int pressure = (GameDataStateStorage.fields_.turn_current_num_ > 75) + 3
             + (MapArea > 3200) + occupied
             + great_satan(GameDataStateStorage.fields_.faction_rankings_[7], 0)
@@ -958,25 +958,25 @@ void __cdecl enemy_strategy(int faction_id) {
         int settle = 0;
         if (my_bases) {
             int full = (sites < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
-            int good_tiles = PlayersData[faction_id].unk_80[region];
-            int free_tiles = good_tiles - PlayersData[faction_id].unk_81[region];
-            full |= (PlayersData[faction_id].unk_77[region] & 8) | (my_bases >= 20) | (4 > free_tiles);
+            int good_tiles = PlayersData[faction_id].region_good_tiles[region];
+            int free_tiles = good_tiles - PlayersData[faction_id].region_good_tiles_in_radius[region];
+            full |= (PlayersData[faction_id].region_flags[region] & 8) | (my_bases >= 20) | (4 > free_tiles);
             // BUG(original): adds faction 0's count for the region.
             int grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
                             * my_bases * 2
-                        > PlayersData[0].unk_80[region] + good_tiles
+                        > PlayersData[0].region_good_tiles[region] + good_tiles
                         && free_tiles / ((my_bases + 1) / 2) + sites < pressure * 2) ? 1 : 0;
             settle = full | grow;
         }
         if (hostile) {
-            PlayersData[faction_id].unk_77[region] |= 4;
+            PlayersData[faction_id].region_flags[region] |= 4;
         }
         if (settle) {
-            PlayersData[faction_id].unk_77[region] |= 1;
+            PlayersData[faction_id].region_flags[region] |= 1;
         }
         PlayersData[faction_id].region_base_plan[region] = (uint8_t)((settle == 0) + 7);
         if (!contact && PlayersData[faction_id].region_total_bases[region]) {
-            PlayersData[faction_id].unk_77[region] |= 0x100;
+            PlayersData[faction_id].region_flags[region] |= 0x100;
         } else {
             if (weak) {
                 threat = 0;
@@ -1000,14 +1000,14 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             PlayersData[faction_id].y_target = -1;
             PlayersData[faction_id].x_target = -1;
-            PlayersData[faction_id].unk_72 = 0;
-            PlayersData[faction_id].unk_71 = 0;
+            PlayersData[faction_id].target_assault_flags = 0;
+            PlayersData[faction_id].target_assault_units = 0;
             target_region = -1;
         }
         if (PlayersData[faction_id].x_target < 0 && !abandon
             && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             if (PlayersData[faction_id].region_base_plan[region] < 2 && wars < 2
-                && !(PlayersData[faction_id].unk_77[region] & 0x4000)) {
+                && !(PlayersData[faction_id].region_flags[region] & 0x4000)) {
                 int score = PlayersData[faction_id].region_total_bases[region] + 1000;
                 if (score > best_score) {
                     best_score = score;
@@ -1184,18 +1184,18 @@ void __cdecl enemy_strategy(int faction_id) {
                         int weapon_strat = weap_strat(VehPrototypes[Vehs[veh_id].proto_id].weapon_id, faction_id);
                         int armor_strat = arm_strat(VehPrototypes[Vehs[veh_id].proto_id].armor_id, faction_id);
                         if (weapon_strat < armor_strat
-                            && ((PlayersData[faction_id].unk_72 & 1) || coast_only)) {
+                            && ((PlayersData[faction_id].target_assault_flags & 1) || coast_only)) {
                             continue;
                         }
                         Vehs[veh_id].state = (Vehs[veh_id].state & ~0x20000) | 0x40000;
-                        PlayersData[faction_id].unk_71++;
+                        PlayersData[faction_id].target_assault_units++;
                         if (weapon_strat < armor_strat) {
-                            PlayersData[faction_id].unk_72 |= 1;
+                            PlayersData[faction_id].target_assault_flags |= 1;
                         }
-                        if (PlayersData[faction_id].unk_71 >= 8
+                        if (PlayersData[faction_id].target_assault_units >= 8
                             || (coast_only
-                                && PlayersData[faction_id].unk_71
-                                    >= PlayersData[faction_id].unk_70 * 2 / 0x400000)) {
+                                && PlayersData[faction_id].target_assault_units
+                                    >= PlayersData[faction_id].naval_census_packed * 2 / 0x400000)) {
                             break;
                         }
                     }
@@ -1269,7 +1269,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     && (PlayersData[faction_id].region_base_plan[region] > 2
                         || (base_owner_of(sq) == faction_id
                             && (PlayersData[faction_id].region_base_plan[region] == 2
-                                || (PlayersData[faction_id].unk_77[region] & 0x4000))
+                                || (PlayersData[faction_id].region_flags[region] & 0x4000))
                             && stack_check(veh_id, 0xB, 0x10000000, 0x10000000, -1) < 1))
                     && !(Vehs[veh_id].state & 0x60000)
                     && PlayersData[faction_id].region_total_offensive_vehs[region] < wanted) {
@@ -1367,7 +1367,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (((goal_sq->climate & ~0x1F) < ALT_BIT_SHORE_LINE) != (goal_triad == TRIAD_SEA)) {
                     continue;
                 }
-                if (VehPrototypes[proto_id].unk_1 == 0x15) {
+                if (VehPrototypes[proto_id].category == 0x15) {
                     continue;
                 }
                 if (!plan) {
@@ -1391,7 +1391,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 int taken = 0;
                 if (!retreat
                     && (goal_base < 0 || Bases[goal_base].faction_id_current != faction_id
-                        || !Bases[goal_base].unk_1)) {
+                        || !Bases[goal_base].assembly_turns)) {
                     taken = assigned[goal_id];
                 }
                 int left = goal.priority - taken;
@@ -1654,9 +1654,9 @@ void __cdecl assemble_passengers(int base_id, int mode, int priority) {
     }
 
     Bases[base_id].state |= BSTATE_UNK_1;
-    Bases[base_id].unk_1 = 2;
+    Bases[base_id].assembly_turns = 2;
 
-    if (mode != 8 || (PlayersData[faction_id].unk_77[region] & 0x0800) != 0) {
+    if (mode != 8 || (PlayersData[faction_id].region_flags[region] & 0x0800) != 0) {
         if (disconnected_factions <
             range(PlayersData[faction_id].ai_growth -
                       PlayersData[faction_id].ai_fight -
@@ -2002,7 +2002,7 @@ deleted, and a mutation sweep will report them as survivors.
      the original at 00565A23, 00565ADC, 00565B64, 00565DC5 and 00565E4C, not just of this
      transcription.
 
-  2. `rockiness < ROCKINESS_ROCKY` inside the BSTATE_UNK_2000 mine rule is reached only after
+  2. `rockiness < ROCKINESS_ROCKY` inside the BSTATE_TERRA_WANT_MINERALS mine rule is reached only after
      `rockiness > ROCKINESS_ROLLING` has already been excluded (00565BB2), so it is constant.
 
   3. The owner nibble is masked to 0xF before `owner >= 0` is asked (0056535A), so that half of
@@ -2043,7 +2043,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     uint32_t has_soil_enricher = bit & BIT_SOIL_ENRICHER;
     uint32_t has_forest = bit & BIT_FOREST;
     BOOL is_special = (bit & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE))
-        || (((map_loc(x, y)->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) == BIT2_VOLCANO)
+        || (((map_loc(x, y)->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) == BIT2_VOLCANO)
             && !code_at(x, y));  // landmark code zero, ie. the volcano's own tile
     int fungus_value = PlayersData[faction_id].tech_fungus_[RSC_NUTRIENTS]
         + PlayersData[faction_id].tech_fungus_[RSC_MINERALS]
@@ -2099,15 +2099,15 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         if (!has_solar && !has_mine && !is_special) {
             bonus_at(x, y, 0);   // result discarded by the original, see the note above
             if (base_id >= 0) {
-                if ((Bases[base_id].state & BSTATE_UNK_2000)
+                if ((Bases[base_id].state & BSTATE_TERRA_WANT_MINERALS)
                     && has_tech(Terraforming[TERRA_MINE].prerequisite_tech[1], faction_id)) {
                     return ORDER_MINE;
                 }
-                if ((Bases[base_id].state & BSTATE_UNK_1000)
+                if ((Bases[base_id].state & BSTATE_TERRA_WANT_ENERGY)
                     && has_tech(Terraforming[TERRA_SOLAR_TIDAL].prerequisite_tech[1], faction_id)) {
                     return ORDER_SOLAR_COLLECTOR;
                 }
-                if (((Bases[base_id].state & BSTATE_UNK_4000)
+                if (((Bases[base_id].state & BSTATE_TERRA_WANT_NUTRIENTS)
                         || Bases[base_id].surplus[RSC_NUTRIENTS] < 2)
                     && has_tech(Terraforming[TERRA_SOLAR_TIDAL].prerequisite_tech[1], faction_id)
                     && Rules.tgl_nutrient_effect_with_mine < 0) {
@@ -2148,7 +2148,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             if (has_tech(Terraforming[TERRA_MINE].prerequisite_tech[1], faction_id)
                 && (Rules.tgl_nutrient_effect_with_mine >= 0
                     || (base_id >= 0 && Bases[base_id].surplus[RSC_NUTRIENTS] > 1
-                        && !(Bases[base_id].state & BSTATE_UNK_4000)))) {
+                        && !(Bases[base_id].state & BSTATE_TERRA_WANT_NUTRIENTS)))) {
                 return ORDER_MINE;
             }
         }
@@ -2246,11 +2246,11 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         }
         if (base_id >= 0) {
             uint32_t state = Bases[base_id].state;
-            if ((state & BSTATE_UNK_1000) && solar_tech && elev
+            if ((state & BSTATE_TERRA_WANT_ENERGY) && solar_tech && elev
                 && (crop >= (has_farm ? 2 : 1) || elev > 1)) {
                 order = ORDER_SOLAR_COLLECTOR;
             }
-            if ((state & BSTATE_UNK_2000) && mine_tech) {
+            if ((state & BSTATE_TERRA_WANT_MINERALS) && mine_tech) {
                 if (crop >= (has_farm ? 3 : 2)) {
                     order = ORDER_MINE;
                 }
@@ -2268,7 +2268,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         Map *const farm_tile = map_loc(x, y);
         const uint32_t farm_bits = farm_tile->bit;
         if (!(farm_bits & BIT_THERMAL_BORE)
-            && (farm_tile->visible[0] & (BIT2_UNK_80000000 | BIT2_VOLCANO)) != BIT2_VOLCANO
+            && (farm_tile->visible[0] & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO
             && !(farm_bits & BIT_ECH_MIRROR)
             && (crop < 2 || has_tech(Rules.tech_three_nutrients_sqr, faction_id)
                 || bonus == 1 /* nutrient */)) {
@@ -2276,7 +2276,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                 order = ORDER_FARM;
             }
             BOOL forced_farm = false;
-            if (base_id >= 0 && (Bases[base_id].state & BSTATE_UNK_4000)) {
+            if (base_id >= 0 && (Bases[base_id].state & BSTATE_TERRA_WANT_NUTRIENTS)) {
                 order = ORDER_FARM;
             } else if (order == ORDER_SOLAR_COLLECTOR) {
                 if (crop < 2) {
@@ -2298,7 +2298,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             if (has_solar || has_mine) {
                 order = ORDER_FARM;
             }
-            if (base_id >= 0 && (Bases[base_id].state & BSTATE_UNK_4000)) {
+            if (base_id >= 0 && (Bases[base_id].state & BSTATE_TERRA_WANT_NUTRIENTS)) {
                 order = ORDER_FARM;
             }
         }
@@ -2313,7 +2313,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     if (base_id >= 0) {
         uint32_t state = Bases[base_id].state;
-        if (state & BSTATE_UNK_4000) {
+        if (state & BSTATE_TERRA_WANT_NUTRIENTS) {
             if (rainfall > 1) {
                 plant_value++;
             }
@@ -2321,7 +2321,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                 plant_value--;
             }
         }
-        if (state & BSTATE_UNK_1000) {
+        if (state & BSTATE_TERRA_WANT_ENERGY) {
             if (elev > 1) {
                 plant_value++;
             }
@@ -2329,12 +2329,12 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
                 plant_value--;
             }
         }
-        if (state & BSTATE_UNK_2000) {
+        if (state & BSTATE_TERRA_WANT_MINERALS) {
             if (rockiness == ROCKINESS_FLAT) {
                 plant_value--;
             }
         }
-        if (!(state & (BSTATE_UNK_2000 | BSTATE_UNK_4000))) {
+        if (!(state & (BSTATE_TERRA_WANT_MINERALS | BSTATE_TERRA_WANT_NUTRIENTS))) {
             if (has_solar) {
                 plant_value++;
             }
@@ -2349,7 +2349,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         && (!has_farm || (!elev && rainfall < 2 && !is_human(faction_id)))
         && !is_special
         // 565E6A..565E90: a fresh lookup at the final forest predicate.
-        && (bit2_at(x, y) & (BIT2_UNK_80000000 | BIT2_VOLCANO)) != BIT2_VOLCANO
+        && (bit2_at(x, y) & (BIT2_LANDMARK_SUPPRESSED | BIT2_VOLCANO)) != BIT2_VOLCANO
         && plant_value < forest_value
         && (!is_human(faction_id)
             || (faction_id == ConsoleGlobal.faction_id_
@@ -3582,7 +3582,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 }
             }
             if (PlayersData[faction_id].unk_67
-                && PlayersData[faction_id].field_207C_[PD_UNK_105] < PlayersData[faction_id].unk_67 * 2
+                && PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < PlayersData[faction_id].unk_67 * 2
                 && whose_territory(faction_id, Vehs[target_x].x, Vehs[target_x].y, 0, 0) != faction_id) {
                 int near_id = base_find(Vehs[target_x].x, Vehs[target_x].y);
                 if ((near_id >= 0 && Bases[near_id].faction_id_current != faction_id) != 0) {
@@ -3780,7 +3780,7 @@ base_attack:
             flag = 0;
             if (!target_x
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
-                if (PlayersData[faction_id].field_207C_[PD_UNK_105] < stack_check(veh_at(x, y), 1, -1, -1, -1) * 2) {
+                if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(x, y), 1, -1, -1, -1) * 2) {
                     flag = 1;
                 }
                 if (!has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {
@@ -3981,7 +3981,7 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                     score += PlayersData[Bases[base_id_hit].faction_id_current].ranking
                         * Bases[base_id_hit].population_size;
                     if (has_fac(FAC_HEADQUARTERS, base_id_hit, 0)
-                        && PlayersData[Bases[base_id_hit].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
+                        && PlayersData[Bases[base_id_hit].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
                             > GameDataStateStorage.fields_.turn_current_num_) {
                         score += 2000;
                     }
@@ -5206,7 +5206,7 @@ L_56e4a4:
         }
 L_56e62d:
         if (!home_dist && region_plan != plan) {
-            if (!Bases[home_base].unk_1) {
+            if (!Bases[home_base].assembly_turns) {
                 if (!stack_check(veh_id, 2, 7, -1, -1))
                     goto L_56ed87;
                 if (plan == 9)
@@ -5645,10 +5645,10 @@ L_56f8ad:
             continue;
         }
         if (!triad) {
-            if (!(PlayersData[faction_id].unk_77[region] & 0x80)
+            if (!(PlayersData[faction_id].region_flags[region] & 0x80)
                 && !is_coast(tx, ty, 0)
                 && (Continents[region].open_terrain
-                         - PlayersData[faction_id].unk_81[region]) < 20) {
+                         - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20) {
                 continue;
             }
         } else if (triad == TRIAD_SEA) {
@@ -5682,8 +5682,8 @@ L_56f8ad:
                 && PlayersData[faction_id].region_total_bases[region]
                 && PlayersData[faction_id].current_num_bases >= 2) {
                 int threshold = region_plan != 8 ? 4 : 1;
-                if (PlayersData[faction_id].unk_82[region] > threshold) {
-                    threshold = PlayersData[faction_id].unk_82[region];
+                if (PlayersData[faction_id].region_best_site[region] > threshold) {
+                    threshold = PlayersData[faction_id].region_best_site[region];
                 }
                 if (site < threshold
                     && (plan != PLAN_COLONIZATION || Vehs[veh_id].order == ORDER_MOVE_TO
@@ -5842,8 +5842,8 @@ L_5702c1:
                     garrison++;
                 }
             } else {
-                int threshold = PlayersData[faction_id].unk_82[region] > 8
-                    ? 8 : PlayersData[faction_id].unk_82[region];
+                int threshold = PlayersData[faction_id].region_best_site[region] > 8
+                    ? 8 : PlayersData[faction_id].region_best_site[region];
                 if (region_plan != 8 && threshold < 4) {
                     threshold = 4;
                 }
@@ -5936,16 +5936,16 @@ L_570725:
                     goto L_570aaf;
                 }
                 // keep_count's slot is written at 0x570758 with the byte offset
-                // faction_id*sizeof(PlayerData) + region*2 (VC6 CSE spill of the unk_77/unk_81
+                // faction_id*sizeof(PlayerData) + region*2 (VC6 CSE spill of the region_flags/region_good_tiles_in_radius
                 // element address, reused at 0x5708f7), not a source assignment.
-                if (!(!(PlayersData[faction_id].unk_77[region] & 0x80)
+                if (!(!(PlayersData[faction_id].region_flags[region] & 0x80)
                     && !is_coast(tx, ty, 0)
-                        && (Continents[region].open_terrain - PlayersData[faction_id].unk_81[region]) < 20)) {
+                        && (Continents[region].open_terrain - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20)) {
                     score = site_at(tx, ty, 0);
                     if (score) {
                         if (!(score < (8 - BaseFindDist) * 2
                                     - (PlayersData[faction_id].region_total_bases[region] < 2 ? 2 : 0)
-                            && score < PlayersData[faction_id].unk_82[region]
+                            && score < PlayersData[faction_id].region_best_site[region]
                             && PlayersData[faction_id].region_total_bases[region]
                                 && PlayersData[faction_id].current_num_bases >= 2)) {
                             // n: no better site in the surrounding ring.
@@ -5981,10 +5981,10 @@ L_570725:
                                         continue;
                                     }
                                 }
-                                if (!(PlayersData[faction_id].unk_77[region] & 0x80)
+                                if (!(PlayersData[faction_id].region_flags[region] & 0x80)
                                     && !is_coast(nx, ny, 0)
                                     && (Continents[region].open_terrain
-                                             - PlayersData[faction_id].unk_81[region]) < 20) {
+                                             - PlayersData[faction_id].region_good_tiles_in_radius[region]) < 20) {
                                     continue;
                                 }
                                 if (region_plan == 8 || whose_territory(faction_id, nx, ny, NULL, 0) == faction_id) {
@@ -6054,8 +6054,8 @@ L_570ad4:
             }
         }
         if (!count) {
-            PlayersData[faction_id].unk_80[region] += -10; // add word ptr ...,0xfff6
-            PlayersData[faction_id].unk_77[region] |= 9;
+            PlayersData[faction_id].region_good_tiles[region] += -10; // add word ptr ...,0xfff6
+            PlayersData[faction_id].region_flags[region] |= 9;
             if (region_plan == 8) {
                 region_plan = 7;
                 PlayersData[faction_id].region_base_plan[region] = 7;
@@ -6143,7 +6143,7 @@ L_570c89:
         action_destroy(veh_id, 0, -1, -1);
         goto L_578f46;
     }
-    if (region_plan > 2 && !(PlayersData[faction_id].unk_77[region] & 0x2000) &&
+    if (region_plan > 2 && !(PlayersData[faction_id].region_flags[region] & 0x2000) &&
         !zoc_owner && plan <= 3 && !triad) {
         Vehs[veh_id].state |= 0x40000000;
     } else if (triad == 2) {
@@ -6193,7 +6193,7 @@ L_5711d4:
             region_at(tx, ty) == region) {
             // Image places this block at 0x571537 (after the OBLIT return).
             if (Vehs[veh_id].state & 0x40000000) {
-                PlayersData[faction_id].unk_77[region] |= 0x2000;
+                PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
             go_to(veh_id, 'G', tx, ty);
             goto L_57707f;
@@ -6257,7 +6257,7 @@ L_571579:
         if (!zoc_veh(x, y, faction_id) && region_plan > 2 && !hint &&
             (plan == 3 ||
              (plan <= 2 && PlayersData[faction_id].region_total_combat_vehs[region] < 2)) &&
-            !(PlayersData[faction_id].unk_77[region] & 0x2000)) goto L_571982;
+            !(PlayersData[faction_id].region_flags[region] & 0x2000)) goto L_571982;
         if (plan == 2 || plan == 3 ||
             (plan == 1 && (region_plan == 2 || region_plan == 8))) goto L_571853;
         if (stack_check(veh_id, 2, 2, faction_id, -1)) goto L_571977;
@@ -7052,7 +7052,7 @@ L_57408e:
     }
 L_5741cf:
     if (region_plan > 2
-        && PlayersData[faction_id].unk_79[region] >= Continents[region].tile_count
+        && PlayersData[faction_id].region_visible_tiles[region] >= Continents[region].tile_count
         && plan <= PLAN_RECONNAISANCE
         && !triad
         && Vehs[veh_id].order != ORDER_MOVE_TO
@@ -7398,7 +7398,7 @@ L_574a88:
                                            || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y)) ? 1 : 2)) {
                                 continue;
                             }
-                        } else if (!Bases[base_id].unk_1
+                        } else if (!Bases[base_id].assembly_turns
                                    || (Vehs[veh_id].order == ORDER_MOVE_TO
                                        && Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
                                        && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y)
@@ -7422,13 +7422,13 @@ L_574a88:
                         }
                         if (PlayersData[faction_id].region_total_combat_vehs[faction_bit]
                                 <= PlayersData[faction_id].region_total_bases[faction_bit] * 2 + 1
-                            && !(PlayersData[faction_id].unk_77[faction_bit] & 3)
-                            && !(PlayersData[faction_id].unk_77[faction_bit] & 0x1800)) {
+                            && !(PlayersData[faction_id].region_flags[faction_bit] & 3)
+                            && !(PlayersData[faction_id].region_flags[faction_bit] & 0x1800)) {
                             continue;
                         }
                         dist = k + 4;
                         if (PlayersData[faction_id].region_base_plan[faction_bit] != 7
-                            && !(PlayersData[faction_id].unk_77[faction_bit] & 0x800)
+                            && !(PlayersData[faction_id].region_flags[faction_bit] & 0x800)
                             && !(Vehs[veh_id].waypoint_x[0] == Bases[base_id].x
                                  && Vehs[veh_id].waypoint_y[0] == Bases[base_id].y)) {
                             if ((GameDataStateStorage.fields_.turn_current_num_ + base_id + veh_id) & 7) {
@@ -7757,7 +7757,7 @@ L_575b27:
                 if (has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                     dist /= 2;
                     if (PlayersData[faction_id].flags & PFLAG_STRAT_ATK_ENEMY_HQ) dist /= 2;
-                    if (PlayersData[Bases[base_id].faction_id_current].field_207C_[PD_CORNER_MARKET_TURN]
+                    if (PlayersData[Bases[base_id].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
                         > GameDataStateStorage.fields_.turn_current_num_) {
                         dist /= 8;
                     }
@@ -7843,7 +7843,7 @@ L_5767ed:
     if (stay) goto L_577071;
     if (Vehs[veh_id].order == ORDER_MOVE_TO && Vehs[veh_id].move_to_ai_type == 'd') goto L_577071;
     if (plan == 6) {
-        if (VehPrototypes[Vehs[veh_id].proto_id].unk_1 == 21) {
+        if (VehPrototypes[Vehs[veh_id].proto_id].category == 21) {
             // 0x5766ad: meet one of our colony pods out at sea ('C').
             best_score = 9999;
             for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
@@ -8029,7 +8029,7 @@ L_57708a:
     // Unbased ocean region: flag an adjacent sea tile as a goal.
     if (plan != 8
         && !PlayersData[faction_id].region_total_bases[region]
-        && !(PlayersData[faction_id].unk_77[region] & 6)
+        && !(PlayersData[faction_id].region_flags[region] & 6)
         && PlayersData[faction_id].region_base_plan[region] > 2
         && ((y > 0 && y < MapLatitudeBounds - 1) || plan == 12)) {
         for (int d = 0; d < 8; d++) {
@@ -8160,7 +8160,7 @@ L_57717f:
                         goto L_578ae1;
                     if (!(PlayersData[faction_id].region_base_plan[region] == 7 && plan < 2)) {
                         if (PlayersData[faction_id].region_total_bases[region]
-                            || (PlayersData[faction_id].unk_77[region] & 6)
+                            || (PlayersData[faction_id].region_flags[region] & 6)
                             || PlayersData[faction_id].region_base_plan[region] <= 2)
                             goto L_578ae1;
                     }
@@ -8256,10 +8256,10 @@ L_57717f:
         if (!Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating) {
             if (plan != 8)
                 goto L_578ae1;
-            if (PlayersData[faction_id].unk_82[region])
+            if (PlayersData[faction_id].region_best_site[region])
                 goto L_578ae1;
         } else if (plan != 3) {
-            if (region_plan <= 2 || (PlayersData[faction_id].unk_77[region] & 0x20))
+            if (region_plan <= 2 || (PlayersData[faction_id].region_flags[region] & 0x20))
                 goto L_578ae1;
         }
     }
@@ -8278,9 +8278,9 @@ L_57717f:
             if (stack_check(other_id, 2, 8, -1, -1))
                 score += 8;
             if (no_moves <= 1 || no_moves == 11) {
-                if (PlayersData[faction_id].unk_77[faction_bit] & 0x20)
+                if (PlayersData[faction_id].region_flags[faction_bit] & 0x20)
                     score += 16;
-                if (PlayersData[faction_id].unk_77[faction_bit] & 0x40)
+                if (PlayersData[faction_id].region_flags[faction_bit] & 0x40)
                     score += 16;
             }
         }
@@ -8324,9 +8324,9 @@ L_57717f:
                 score -= 16;
             if (at_sea && PlayersData[faction_id].region_base_plan[faction_bit] == 8) {
                 score += Continents[faction_bit].open_terrain + 16;
-                if (!(PlayersData[faction_id].unk_77[faction_bit] & 0x20))
+                if (!(PlayersData[faction_id].region_flags[faction_bit] & 0x20))
                     score += 8;
-                if (!(PlayersData[faction_id].unk_77[faction_bit] & 0x10))
+                if (!(PlayersData[faction_id].region_flags[faction_bit] & 0x10))
                     score += 16;
             }
             break;
@@ -8891,7 +8891,7 @@ void __cdecl enemy_turn(int faction_id) {
             if (priority < 7) {
                 if (has_abil(Vehs[veh_id].proto_id, ABL_DROP_POD)
                         || VehPrototypes[Vehs[veh_id].proto_id].plan == 4
-                        || VehPrototypes[Vehs[veh_id].proto_id].unk_1 == 0x15) {
+                        || VehPrototypes[Vehs[veh_id].proto_id].category == 0x15) {
                     continue;
                 }
             }
@@ -8926,7 +8926,7 @@ void __cdecl enemy_turn(int faction_id) {
         }
     }
 
-    PlayersData[faction_id].flags &= ~PFLAG_UNK_10000;
+    PlayersData[faction_id].flags &= ~PFLAG_TERRITORY_COMPLAINT;
 }
 
 /*
