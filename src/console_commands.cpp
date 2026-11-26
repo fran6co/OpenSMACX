@@ -2311,7 +2311,9 @@ void Console::go_to(int subject, int order, int grouped) {
         faction = Vehs[subject].faction_id;
         source_x = Vehs[subject].x;
         source_y = Vehs[subject].y;
-        triad = get_proto_triad(Vehs[subject].proto_id);
+        // Written out, not get_proto_triad(): the helper call moved the block
+        // layout (fe 519 -> 477 rows, local jump-target misses 42 -> 22).
+        triad = Chassis[VehPrototypes[Vehs[subject].proto_id].chassis_id].triad;
         parse_says(0, VehPrototypes[Vehs[subject].proto_id].veh_name, -1, -1);
         if (VehPrototypes[Vehs[subject].proto_id].plan == PLAN_ALIEN_ARTIFACT) {
             artifact = 1;

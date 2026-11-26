@@ -12340,15 +12340,23 @@ says the original had one level more. StringList::sort stays open-coded.
   inlined `this` copy). When regflip asks for `this` or a member base, try
   header accessors at every raw member read of that object (accsweep.py;
   do_join 9 -> 0 exact, BasePop::exec layout_height() 276 -> 212,
-  send_files local_player_id() 95 -> 90). An inline accessor counts a
-  reference to its object; a free inline's parameter copy is propagated and
-  adds nothing. A margin many unrelated variables flip equally is a tie,
+  send_files local_player_id() 95 -> 90). CORRECTION (r46b regalloc probes,
+  acc*.cpp): neither a member accessor nor a free pointer/index helper adds a
+  reference to its object, index or `this` (raw, `gx(&GV[a])`, `GV[a].getx()`
+  and `gxi(a)` flip at the same K in straight code and loop bounds); the
+  do_join gain comes from the inline expansion itself (temporaries, block
+  shape), not a reference count. A margin many unrelated variables flip equally is a tie,
   not a one-variable margin. sdeck's call distance from `call reg` vs
   `call [import]` is register allocation, not a call decision.
 - orphanowner hits on pure forwarding inlines (say_num, say_label,
   has_fac_built, set_height, xrange) compile to the same bytes as the
   written-out form: only one-sided rows in the window are evidence (r45a
   tree-wide sweep: no new owner).
+- helpsweep.py (raw <-> helper rules for map/proto/treaty/agenda accessors,
+  veh- vs proto-level triad): one win, go_to's triad written out as
+  Chassis[VehPrototypes[..].chassis_id].triad (519 -> 477, jump misses
+  42 -> 22). A rows-only greedy pass misleads in giants (go_to map_loc raw:
+  477 -> 287 rows but EH and calls broken by 4).
 - Names (H10, 2026-11-26): original function, method and class names come
   from the Mac Alien Crossfire build's CodeWarrior traceback symbols
   (`.opensmacx/witness/mac/acx/Alien Crossfire`, read with
