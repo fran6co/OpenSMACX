@@ -12334,6 +12334,21 @@ says the original had one level more. StringList::sort stays open-coded.
   11 -> 5, enemy_move 3667 -> 3595) and make nothing exact; not landed
   (new stand-ins for rows only). capture_base's floor of 5 is a scheduling
   tie at 0x50C5AF, not a counter tie.
+- regflip names the block where one more reference would flip a register,
+  not where the source lacks it: AlphaNet::do_join wanted `this` +1 near the
+  join, and the real reference was the inlined `num()` loop bound (its
+  inlined `this` copy). When regflip asks for `this` or a member base, try
+  header accessors at every raw member read of that object (accsweep.py;
+  do_join 9 -> 0 exact, BasePop::exec layout_height() 276 -> 212,
+  send_files local_player_id() 95 -> 90). An inline accessor counts a
+  reference to its object; a free inline's parameter copy is propagated and
+  adds nothing. A margin many unrelated variables flip equally is a tie,
+  not a one-variable margin. sdeck's call distance from `call reg` vs
+  `call [import]` is register allocation, not a call decision.
+- orphanowner hits on pure forwarding inlines (say_num, say_label,
+  has_fac_built, set_height, xrange) compile to the same bytes as the
+  written-out form: only one-sided rows in the window are evidence (r45a
+  tree-wide sweep: no new owner).
 - Names (H10, 2026-11-26): original function, method and class names come
   from the Mac Alien Crossfire build's CodeWarrior traceback symbols
   (`.opensmacx/witness/mac/acx/Alien Crossfire`, read with

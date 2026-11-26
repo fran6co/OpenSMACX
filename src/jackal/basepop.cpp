@@ -836,7 +836,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
             BorderSizing sizing = {caption_height_, border_thickness_,
                                    bottom_border_thickness_};
             result = GraphicWin::init(0, 0, popup_width_,
-                                      popup_height_, owned_text_,
+                                      layout_height(), owned_text_,
                                       style | 0x800, parent,
                                       static_cast<Menu *>(0), &sizing);
             if (result != 0) {

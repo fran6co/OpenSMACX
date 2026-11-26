@@ -19,7 +19,7 @@
 // Historical seed observations (not fresh measurements or acceptance):
 // TRIED: automatic Popup dtor cascade for the SEH frame (LEVER #1); direct pushes for start()/X_pop() arg order re-derived from disasm; join_session/positioning logic transcribed twice (matches two inlined copies in the original). Diverges at instruction #15 (register alloc order for the shared cleanup path), not re-derived further.
 // TRIED: mirrors the recovered sibling ?join@AlphaNet@@QAEHXZ (src/unrecovered/004e2e50.cpp) - a stack `Popup popup;` gives the SEH frame/alloca/dtor cascade for free (LEVER #1). Reaches MISMATCH #10 (`lea` vs `push`, a register-allocation detail a few instructions into the body) with this shape. Measured: capturing join_session's result AND the *g_0093d4f0 read into two named locals and branching/returning from BOTH (`int savedResult = *g_0093d4f0; if(joined==0){...return 0;} return savedResult;`) makes the compiler drop the SEH frame entirely (regresses to MISMATCH #0, `push`->`mov` at the very first instruction) even though the ORIGINAL disassembly has this exact duplicated-cleanup shape; inlining the join_session call straight into the `if` condition and reading *g_0093d4f0 only on the return statement (no intermediate locals) keeps the frame. Not chased further - a VC6 /GX codegen threshold this pass's budget does not cover.
-// ORIGINAL: 0x004E2E50 ?join@AlphaNet@@QAEHXZ 0x004E2E50-0x004E31D6;0x0065C771-0x0065C7EC FILE
+// ORIGINAL: 0x004E2E50 ?join@AlphaNet@@QAEHXZ 0x004E2E50-0x004E31D6;0x0065C771-0x0065C7EC FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/004e2e50.cpp: retained original spans and historical seed interpretation", "Pinned original receiver/table/call sequence reviewed in the Alpha ownership binding decision.", "Current C++ class/lifetime source owns the separately observed emitted symbol; this binding is unclaimed and preserves the independent historical exact seed."], "reason": "Session enumeration/cursor/selection flow; negative popup branch bypasses seek in original and reviewed correction."}
 // symbol    ?do_join@AlphaNet@@QAEHXZ
 // Superseded seed deleted; seed paths below are historical Git provenance.
@@ -390,7 +390,7 @@ again:
     }
     popup.start(AlphaNetSessionsScript, "NETCONNECT_SESSIONS", -1, 0, 0x42);
     ledger_.seek_pos(-1);
-    for (int row = 0; row < ledger_.entry_count_; ++row) {
+    for (int row = 0; row < ledger_.num(); ++row) {
         popup.item(ledger_.next_name(), row);
     }
     selected = popup.exec();

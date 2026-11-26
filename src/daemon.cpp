@@ -996,7 +996,7 @@ int NetDaemon::send_files() {
     // ([ebp-0x34]); a block-local declaration swaps the two slots.
     unsigned long compressed_capacity;
     NetDaemonNet.field_1BDC_ = 0;
-    const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_);
+    const int local_index = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
     NetDaemonNet.file_index_records_ =
         static_cast<NetDaemonFileIndexRecord *>(mem_get(0x11C00));
 

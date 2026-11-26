@@ -1,66 +1,59 @@
-#!/usr/bin/env python3
-"""accsweep.py FEALL.json [unit-substr ...] : accessor respelling screen for every non-exact function.
-Families: T treaties->has_treaty, A agenda->has_agenda, N hand-expanded get_noun/get_title/get_name,
-H human mask->is_human, L alive mask->is_alive, X all.  Prints rows and named-call distance (image vs ours) per family
-for functions where a family changes either.  FEALL.json comes from feall.py --out; prefix FE_PFX_BASE.  Screen only."""
-import sys,os,re,json,collections
-S=os.path.dirname(os.path.abspath(__file__))
-T=os.path.dirname(S)
-R=os.path.dirname(os.path.dirname(T))
-sys.path.insert(0,T); sys.path.insert(0,S)
-import fe,cdeck,nat
-ID=r'((?:[A-Za-z_][\w.]*(?:\[[^\[\]]+\])?(?:\.\w+)*)|\d+)'
-HM=r'GameDataStateStorage\.fields_\.lock_masks_\.bytes_\.human_mask_'
-AM=r'GameDataStateStorage\.fields_\.lock_masks_\.bytes_\.alive_mask_'
-K=r'(\w+|\([^()]*\))'
-def fam_T(g): return re.sub(r'PlayersData\[([^\[\]]+)\]\.diplo_treaties\[([^\[\]]+)\] & '+K+r'(?!\s*=[^=])',r'has_treaty(\1, \2, \3)',g)
-def fam_A(g): return re.sub(r'PlayersData\[([^\[\]]+)\]\.diplo_agenda\[([^\[\]]+)\] & '+K+r'(?!\s*=[^=])',r'has_agenda(\1, \2, \3)',g)
-def fam_H(g):
-    g=re.sub(r'\(%s & \(1 << ([^()]+)\)\) != 0'%HM,r'is_human(\1)',g)
-    g=re.sub(r'\(%s & \(1 << ([^()]+)\)\) == 0'%HM,r'!is_human(\1)',g)
-    g=re.sub(r'%s & \(1 << ([^()]+)\)'%HM,r'is_human(\1)',g)
-    g=re.sub(r'\(1 << ([^()]+)\) & %s'%HM,r'is_human(\1)',g)
-    return g
-def fam_L(g):
-    g=re.sub(r'\(%s & \(1 << ([^()]+)\)\) != 0'%AM,r'is_alive(\1)',g)
-    g=re.sub(r'\(%s & \(1 << ([^()]+)\)\) == 0'%AM,r'!is_alive(\1)',g)
-    g=re.sub(r'%s & \(1 << ([^()]+)\)'%AM,r'is_alive(\1)',g)
-    g=re.sub(r'\(1 << ([^()]+)\) & %s'%AM,r'is_alive(\1)',g)
-    return g
-FAM=[('T',fam_T),('A',fam_A),('N',nat.nat),('H',fam_H),('L',fam_L)]
-def span(t,addr):
-    a=t.index('// ORIGINAL: 0x%08X'%addr); a=t.index('\n',a)
-    m=re.compile(r'\n[A-Za-z_][^\n;]*\)\s*(?:const\s*)?\{\n').search(t,a)
-    b=t.index('\n}\n',m.start()); return m.start(),b
-def dist(c,t,addr):
-    r=fe.evaluate(c,t,addr); sym,lo,hi=fe.ident(t,addr)
-    A=collections.Counter(cdeck.CRT.get(n,n) for a,n in cdeck.calls_img(lo,hi)); B=collections.Counter(n for a,n in cdeck.calls_ours(c,r['sym']))
-    return r['diff'],sum(abs(A[k]-B[k]) for k in set(A)|set(B)), r['exact']
-if __name__=='__main__':
-    pfx=os.environ.get('FE_PFX_BASE','2')
-    J=[e for e in json.load(open(sys.argv[1])) if not e['exact'] and e['diff']>0]
-    by=collections.defaultdict(list)
-    for e in J: by[e['unit']].append(int(e['addr'],16))
-    for unit in sorted(by):
-        if len(sys.argv)>2 and not any(s in unit for s in sys.argv[2:]): continue
-        t=open(R+'/'+unit,encoding='latin-1').read()
-        cb,err=fe.compile_unit(unit,R+'/'+unit,pfx)
-        if cb is None: continue
-        for addr in by[unit]:
-            try: a,b=span(t,addr); base=dist(cb,t,addr)
-            except Exception as ex: continue
-            g=t[a:b]; out=[]; allg=g
-            for k,f in FAM:
-                g2=f(g)
-                if g2==g: continue
-                allg=f(allg)
-                out.append((k,t[:a]+g2+t[b:]))
-            if len(out)>1: out.append(('X',t[:a]+allg+t[b:]))
-            res=[]
-            for k,t2 in out:
-                p='%s/build/recovery/fe/acc%s.cpp'%(R,pfx); open(p,'w',encoding='latin-1').write(t2)
-                c,err=fe.compile_unit(unit,p,pfx)
-                if c is None: res.append((k,'FAIL')); continue
-                try: res.append((k,)+dist(c,t2,addr))
-                except Exception as ex: res.append((k,'ERR'))
-            if res: print('%s %08X %s base rows=%d calls=%d | %s'%(unit,addr,fe.ident(t,addr)[0][:30],base[0],base[1],'  '.join('%s:%s'%(r[0],'/'.join(map(str,r[1:]))) for r in res)),flush=True)
+import json,re,os,subprocess,sys,threading,queue
+from concurrent.futures import ThreadPoolExecutor
+W='/home/fran6co/code/OpenSMACX/.opensmacx/worktrees/r41-b'
+S='/tmp/claude-1000/-home-fran6co-code-OpenSMACX/be235c8c-71b6-49f3-abea-875f51ac16da/scratchpad/r45b'
+os.chdir(W)
+acc={}  # field -> set(names)
+rx=re.compile(r"\b([a-z_][A-Za-z0-9_]*)\(\)\s*(const)?\s*\{\s*return\s+(this->)?([A-Za-z_][A-Za-z0-9_]*)\s*;\s*\}")
+for root,_,fs in os.walk('src'):
+    for f in fs:
+        if f.endswith('.h'):
+            for m in rx.finditer(open(os.path.join(root,f),encoding='latin-1').read()):
+                acc.setdefault(m.group(4),set()).add(m.group(1))
+d=json.load(open(S+'/base.json'))
+bad=[r for r in d if not r.get('exact') and r.get('diff') is not None]
+jobs=[]
+files={}
+for r in bad:
+    u=r['unit']
+    if u not in files: files[u]=open(u,encoding='latin-1').read().split('\n')
+    L=files[u]
+    idx=[i for i,l in enumerate(L) if re.search(r'ORIGINAL: 0x'+r['addr'],l,re.I)]
+    if not idx: continue
+    i=idx[0]; j=i+1
+    while j<len(L) and 'ORIGINAL: 0x' not in L[j]: j+=1
+    # find body start: first line with '{' after a non-comment line
+    for k in range(i,j):
+        line=L[k]
+        if line.strip().startswith('//') or line.strip().startswith('*'): continue
+        for fld,names in acc.items():
+            for m in re.finditer(r'(?<![A-Za-z0-9_])((?:[A-Za-z_][A-Za-z0-9_\[\]\.]*?(?:\.|->))?)'+re.escape(fld)+r'\b(?!\s*(=[^=]|\+=|-=|\+\+|--|\|=|&=|\())',line):
+                pre=line[:m.start()]
+                if pre.rstrip().endswith('&') and not pre.rstrip().endswith('&&'): continue
+                if 'RECOVERY' in line: continue
+                for nm in names:
+                    new=line[:m.start()]+m.group(1)+nm+'()'+line[m.end():]
+                    jobs.append((r['unit'],r['addr'],r['sym'],r['diff'],k,line,new,fld,nm))
+print(len(jobs),'jobs',file=sys.stderr)
+if len(sys.argv)>1 and sys.argv[1]=='--list':
+    for j in jobs: print(j[0],j[1],j[3],'L%d'%(j[4]+1),j[7],'->',j[8])
+    sys.exit()
+LQ=queue.Queue()
+for l in range(10): LQ.put(l)
+def run(n_job):
+    n,(u,a,sym,base,k,old,new,fld,nm)=n_job
+    t=list(files[u]); t[k]=new
+    p='%s/acc_%d%s'%(S,n,os.path.splitext(u)[1])
+    open(p,'w',encoding='latin-1').write('\n'.join(t))
+    lane=LQ.get()
+    try:
+        r=subprocess.run(['uv','run','python','recovery/tools/fe.py',u,'0x'+a,'--src',p,'--quiet'],env=dict(os.environ,FE_PFX_BASE=str(lane)),capture_output=True,text=True)
+    finally: LQ.put(lane)
+    os.remove(p)
+    m=re.search(r'diff=(\d+)',r.stdout+r.stderr)
+    return (u,a,sym,base,k+1,fld,nm,int(m.group(1)) if m else None)
+with ThreadPoolExecutor(10) as ex:
+    for res in ex.map(run,enumerate(jobs)):
+        u,a,sym,base,ln,fld,nm,v=res
+        tag='WIN' if v is not None and v<base else ('ERR' if v is None else ('same' if v==base else 'worse'))
+        print(tag,u,a,sym[:40],'L%d'%ln,fld,'->',nm,base,'->',v,flush=True)
