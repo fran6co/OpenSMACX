@@ -16,6 +16,58 @@
  * along with OpenSMACX. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "stdafx.h"
+// WORKAROUND(decl): capture_base 0x0050C510 symbol-counter tie (guide 2.5). Header H14 (43a874da9a,
+// 8 symbols in map.h) moved it 7 -> 10 rows. Whole-unit fe sweep of this block: every fe-exact marker of
+// the unit exact at every count; capture_base 5 rows at 33, 41, 46-47, 49, 54 and 57 (7 at 1, 3, 5, 20,
+// 28-29, 38-39, 45, 50-53, 61, 63; 8-12 elsewhere), so 47. Re-tune after header batches.
+// HEADER-PADS: function AggressionHeaderPad
+void AggressionHeaderPad0();
+void AggressionHeaderPad1();
+void AggressionHeaderPad2();
+void AggressionHeaderPad3();
+void AggressionHeaderPad4();
+void AggressionHeaderPad5();
+void AggressionHeaderPad6();
+void AggressionHeaderPad7();
+void AggressionHeaderPad8();
+void AggressionHeaderPad9();
+void AggressionHeaderPad10();
+void AggressionHeaderPad11();
+void AggressionHeaderPad12();
+void AggressionHeaderPad13();
+void AggressionHeaderPad14();
+void AggressionHeaderPad15();
+void AggressionHeaderPad16();
+void AggressionHeaderPad17();
+void AggressionHeaderPad18();
+void AggressionHeaderPad19();
+void AggressionHeaderPad20();
+void AggressionHeaderPad21();
+void AggressionHeaderPad22();
+void AggressionHeaderPad23();
+void AggressionHeaderPad24();
+void AggressionHeaderPad25();
+void AggressionHeaderPad26();
+void AggressionHeaderPad27();
+void AggressionHeaderPad28();
+void AggressionHeaderPad29();
+void AggressionHeaderPad30();
+void AggressionHeaderPad31();
+void AggressionHeaderPad32();
+void AggressionHeaderPad33();
+void AggressionHeaderPad34();
+void AggressionHeaderPad35();
+void AggressionHeaderPad36();
+void AggressionHeaderPad37();
+void AggressionHeaderPad38();
+void AggressionHeaderPad39();
+void AggressionHeaderPad40();
+void AggressionHeaderPad41();
+void AggressionHeaderPad42();
+void AggressionHeaderPad43();
+void AggressionHeaderPad44();
+void AggressionHeaderPad45();
+void AggressionHeaderPad46();
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -289,10 +341,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62648 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62695 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62649 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62696 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -312,7 +364,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62654 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62701 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
