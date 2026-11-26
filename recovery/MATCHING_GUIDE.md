@@ -2952,7 +2952,17 @@ Member-address temporaries that live across calls (2026-11-19 par-6, round 11)
     or sequential, local or not) removes the `and` too and moves the
     callee-saved allocation of the whole function (1701 -> 1981 rows). No
     measured source leaves the image's lone `and edx,0x80001000`; it is
-    open.
+    open. r57b (2026-11-26, `analysis/deadimg.py`): the Mac twin keeps the
+    same residue (`and r0,r4,0x80001000; cmplwi r0,0x1000` with no branch,
+    right before the nexus test), so the original has a B test there whose
+    branch both compilers removed late. In VC6 only jump threading leaves a
+    lone `and`: `if (N && (B || N))` and `if (N) .. else if (B && N) ..`
+    keep B's `and` with no `cmp`, but after N's `jne`, not before it as the
+    image does; 30 other spellings (empty arm, empty inline/static call,
+    self-assignment, comma, `?:`, `B || N` orders) vanish whole. Landed
+    instead: the nexus test reads `map_loc(x, y)->visible[0]`, not `tile`,
+    which gives the image's reload of visible[0] at 0x005B6A77 (1451 ->
+    1392); the image's `i` in [ebp-0x18] against our edi is next.
   - **Index or address CSE: which form a repeated subscript keeps** (high,
     par-1 2026-11-20, `analysis/probes/idxcse/run.py`, 70 variants). For
     repeated `t[E].f` / `t[E*k+c]` with no store to E between the uses, VC6

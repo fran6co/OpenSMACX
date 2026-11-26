@@ -1229,3 +1229,18 @@ an explicit `--pfx` is only needed to pick another lane.
   INL:text_top (image holds it in edi, not in place), draw_energy INTRO (dropped an increment; the real signal is the
   title/account_head RECT slot order tie), caviar_apply_rotation (second fcos), base_yield/battle_report (2-row
   scheduling), draw_expenses INTROALL (frame fixed but the image's extra slot is elsewhere, rows +105).
+- `analysis/deadimg.py <unit> <addr> [--src ALT] [--all] | --scan [--from FEALL.json] [unit ..] [--json F]` dead-value
+  screen (spot_all 0x005B69FC `and edx,0x80001000`, MATCHING_GUIDE 2.7): register writes no path reads, by a backward
+  liveness fixpoint over the reachable CFG of the GP registers (sub-registers fold into their full register, a partial
+  write does not kill, `xor r,r` does not read; `ret` keeps eax/edx and the callee-saved registers live, an indirect or
+  outside jump keeps all live, a call reads ecx/edx; a write whose flags a later `jcc`/`setcc`/`sbb` reads is live).
+  VC6 leaves such a write when a test dies after dead-code elimination (jump threading through a known condition:
+  `if (N && (B || N))` keeps B's `and`, drops its `cmp`/`jcc`); ordinary dead tests (`if (B) {}`, a dead counter, an
+  empty inline call, a self-assignment) vanish whole. Lists the image's dead writes ours lacks (keyed by mnemonic and
+  immediate or operand shape, frame slots and displacements abstracted) with fe's aligned row of ours. 50 s tree-wide.
+  Works around capstone dropping the register source of `test mem, reg`. 2026-11-26 scan (178 non-exact): 4 leads.
+  spot_all 0x5B69FC (above; open), Win::on_redraw_nc 0x5F367A `xor ecx,ecx` (edge 1's make_rect(&r, 0, 0, ..) top
+  zero, materialised then folded into offset_rect's `-capHeight`; the left zero is also stored dead to [esp+0x34]
+  before the offset store), enemy_strategy 0x561565 `mov eax,edi; and eax,0x3f` (region & 0x3F beside
+  region_total_bases[region]++, which the image does as load/inc/store), base_terraform 0x4EEC56 `mov eax,[ebp-0x48]`
+  (a reload overwritten before the next call's result).

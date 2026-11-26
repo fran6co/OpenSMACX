@@ -597,7 +597,12 @@ void __cdecl spot_all(int veh_id, int toggle) {
             continue;
         }
         Map *tile = map_loc(x_L513, stack_id);
-        if ((tile->visible[0] & 0x80002000) == 0x2000) {
+        // The nexus test reads the tile through its own map_loc(), not `tile`:
+        // the image reloads visible[0] at 0x005B6A77 for the `|= 0x400000`
+        // below instead of keeping this load live (through `tile` VC6 CSEs it
+        // into esi). The dead `and edx,0x80001000` at 0x005B69FC (the Mac
+        // twin also keeps a dead `cmplwi 0x1000` here) is still open.
+        if ((map_loc(x_L513, stack_id)->visible[0] & 0x80002000) == 0x2000) {
             count++;
         }
         // `i >= 9`, not `9 <= i`: the image compares i itself (0x005B6A0D
