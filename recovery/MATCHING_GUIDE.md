@@ -2405,7 +2405,7 @@ stores. Measured catalogue (round 41-c; image against ours):
 
 | function | constant's uses, image | ours | reading |
 | --- | --- | --- | --- |
-| base_hurry 0x004F3FE0 | `xor ebx` (hurry) before the `p < 0` ternary, `test edx`, arm `xor eax`, `push 0`: no merge | `xor ebx` at the ternary's join (source order P, F, V) | Z11: every order that puts `hurry = 0` before the ternary merges because the ternary's `: 0` arm stores 0 into fi's frame home (`mov [ebp-4],ebx`); with that arm non-constant (`: BaseIDCurrentSelected`, diagnostic only) hurry's `xor` sits before the ternary unmerged, the image's shape. Tried: 4 positions x 6 ternary spellings, if/else, an inline helper returning the value (still merges), `(short)` cast. The original's 0 arm is not a constant store; not found. 4 rows. |
+| base_hurry 0x004F3FE0 | `xor ebx` (hurry) before the `p < 0` ternary, `test edx`, arm `xor eax`, `push 0`: no merge | `xor ebx` at the ternary's join (source order P, F, V) | Solved (c87e3c949a, exact): not the `: 0` arm but the *name*. With `int production_id = queue_production_id[0];` declared first and the ternary over it, the load is a variable whose web meets hurry's zero (compare, arm and `push 0` through ebx). Reading the load in place in the ternary (`BaseCurrent->queue_production_id[0] < 0 ? ABS(..[0]) : 0`), with `hurry = 0` first (the Mac's `li r21,0` before the load) and production_id named *after* the ternary, gives `xor ebx,ebx; test edx,edx; mov [ebp-8],edx`. Rule (Z15 below): when a zero register merges into a load's compare, read the load in place up to the uses the image performs on the raw value and name it after them. Neither half alone moves the function (in-place read 4 -> 4, hurry first 4 -> 10); `analysis/denamesweep.py` rediscovers it from the parent revision as one two-site step (`before:production_id#2 + hoist1:hurry`, 4 -> 0). |
 | TexHeap::configure 0x00635050 | third expansion (loop failure arm) I | E | Z13; open. 9 rows. |
 | internal_receive 0x006327E0 | edi = thread_info, counters own `xor`, `push 0`/`test` | zero web in edi from the entry (`cmp`, 13 pushes, `from = 0` store) joined with the counters, thread_info in ebp | Z14 side; `from` placement and spellings move nothing (145). |
 | write_strings_height 0x005DAD70 | zero edi (rank 2), 14 `cmp ..,edi`, wrap_height_flying resets through it | zero ebp (rank 4) | rank, not formation: the image's inline wrap expansions carry more zero stores (0x5DADFE-0x5DAE20 against ours' `xor eax` piece); an inlining question first (2.8). |
@@ -2414,8 +2414,21 @@ stores. Measured catalogue (round 41-c; image against ours):
 | tut_win 0x004BDFE0 | zero piece edi from the inlined draw_arrow's `head >= 0` (0x4BE405) | piece starts at 0x4BE4CE | Z10 piece boundary under pressure; the rows before it are ebx/edi home swaps (not probed). |
 | MonuWin::init 0x00472230 | 0x1F3 in ebx from 0x4724A8 | from 0x4724CF | START row of a nonzero constant; not probed. |
 
-Rejected: none of the spellings above made a function fe-exact; no source
-change was kept.
+Rejected in round 41-c: none of the spellings above made a function fe-exact;
+base_hurry was solved later by Z15.
+
+- Z15 (high, base_hurry c87e3c949a; DDInit::init 4aaba861fd). **A named
+  copy of a load is its own web.** `T v = E; .. use(v) ..` and `.. use(E) ..;
+  T v = E;` differ in which value the allocator sees at the first compare:
+  with the name first, a zero variable initialised nearby (Z11/Z12) or another
+  live value ranks with v's web, and compares/pushes borrow its register; read
+  in place, E is a fresh load (`test edx,edx` on the loaded register) and the
+  zero keeps its own `xor`. Likewise a `WORKAROUND(decl)` local that only
+  re-names a field (DDInit::init's width) disappears once the source reads the
+  field where the image does. Screen: `analysis/denamesweep.py` (single in-place
+  reads, in-place reads before the declaration's new position, introduced
+  names for repeated pure loads, declaration moves; a two-site phase through
+  neutral parents because the in-place read alone is often neutral).
 
 What the model does not predict
 

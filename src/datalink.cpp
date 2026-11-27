@@ -2980,9 +2980,9 @@ void Datalink::draw_social() {
             rect.left += 20;
             write_l(table_text(Labels.strings_ptr[0xFD4 / 4]), &rect);
         } else {
-            const int x = rect.left + 20;
             int y = rect.top
                 + (rect.bottom - font_line_advance(body_font_) * count - rect.top) / 2;
+            const int x = rect.left + 20;
             for (i = 0; i < 11; ++i) {
                 const int value = SocialCategories[category].model_effect[model].values_[i];
                 if (value != 0) {

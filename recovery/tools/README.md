@@ -179,6 +179,34 @@ an explicit `--pfx` is only needed to pick another lane.
   function-scope), `inlineidx` (`int v = expr` over unmodified int locals -> expr at each use; a repeated subscript ->
   `const int idx_N`), `neqzero` (drop/add a `(...) != 0` value form), `perarm` (`f(.., c ? a : b)` <-> per-arm calls).
   Liveness/alias checks are syntactic and refuse unclear sites. `--list` prints the depth-1 sites without compiling.
+- `analysis/denamesweep.py <unit> <addr> [--src ALT] [--rules use,before,reuse,name,move] [--steps N] [--pairs K]
+  [--max-sites N] [--write] [--list] [--json OUT]` / `--tree FEALL.json [--only a,..] [--skip a,..] [--max-rows N]`
+  named-value sweep (MATCHING_GUIDE 2.7 Z15, base_hurry c87e3c949a): a load read in place against a named copy
+  changes which web meets a nearby zero variable or another live value. Rules over every `T v = E;` and `v = E;`
+  of an address-untaken scalar/pointer local: `use` (E at one use of v), `before` (E at the first k uses, the
+  definition moved to just before use k+1's statement; k = n drops a declaration), `reuse` (a later E read
+  through v), `name` (a repeated scalar/pointer lvalue chain -> `T named_N = E;` before its first statement or
+  at its block's top; T from a unique header declaration), `move` (a declaration sunk to its first use's
+  statement or hoisted to each of the DENAME_HOIST_NEAR=4 nearest legal statement boundaries and the earliest).
+  Safety is syntactic and refuses unclear sites: E pure (calls allowed only to header inlines that write
+  nothing, transitively: `current_flags`, `num`, `map_loc`, ...), v single-reaching (uses stop at v's next
+  write; a later loop that writes v ends them), E's identifiers neither written nor shadowed between the old
+  and new evaluation point (a loop holding the use but not the definition extends the range to its end, a label
+  refuses); a memory E (anything but one address-untaken local) also refuses any other call, new/delete or
+  store whose target is not a plain local in that range; a value-changing conversion of E to v's type refuses,
+  an unknown type is labelled `?ty` (check by hand); float/double locals are refused (the local rounds to its
+  storage type, E in place keeps x87 precision: draw_pie's `height_squared`, rejected). FILE-style markers find the body by the demangled name.
+  Ranked by the sdeck key with fnsweep.better, greedy; when a round is flat, the children of up to K (default
+  6) neutral parents (rewrites with the base's key, `before`/`name`/`use` first, same-code ones included) are
+  tried as one two-site step (DENAME_PAIR_MAX_SITES=80 caps the functions that get it). Control: from base_hurry's
+  parent revision it finds `before:production_id#2 + hoist1:hurry` (4 -> 0, fe-exact), neither half alone
+  better (4 -> 4, 4 -> 10). Tree pass 2026-11-27 (r76b, 9 priority functions + the 87 smallest non-exact up to
+  87 rows, about 7,500 sites tree-wide): no new fe-exact function; kept draw_social 52 -> 19 (`int y` hoisted
+  above `const int x`), prune_protos 84 -> 82 (branch counts 1/1 -> 0/0: the loop head reads the subscript in
+  place and `proto_id` is named after the skip; `peer_offense` named), calculate_dimensions 194 -> 191,
+  sat_attack 17 -> 15, sub_5d3980 78 -> 76 (declaration order). The zero-register priority set (write_strings,
+  write_strings_height, tut_win, draw_tech, BasePop::exec, set_ai, base_growth, wants_prototype) is flat.
+  Slow: about 1 min per function with the pair phase (stop it with the run's own PID, never pkill -f).
 - `analysis/regionreuse.py <unit> <addr> [--json OUT]` whole-loop local reuse screen (MATCHING_GUIDE 4.0r): every
   local used in a `for`/`while` is renamed throughout that loop to each same-type local the loop does not mention;
   prints the candidates below the base rows. Syntactic only: review liveness before applying.

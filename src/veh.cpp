@@ -1481,14 +1481,14 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     if (prototype_id < MaxVehProtoFactionNum
         || VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
-            const int proto_id = faction_id * MaxVehProtoFactionNum + i;
-            if (!(VehPrototypes[proto_id].flags & PROTO_ACTIVE)
-                || VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE) {
+            if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_ACTIVE)
+                || VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_TYPED_COMPLETE) {
                 continue;
             }
             int chassis_done = 0;
             int armor_done = 0;
             int weapon_done = 0;
+            const int proto_id = faction_id * MaxVehProtoFactionNum + i;
             for (k = 0; k < 2 * MaxVehProtoFactionNum; k++) {
                 const int id = k % MaxVehProtoFactionNum
                     + (k < MaxVehProtoFactionNum ? 0 : faction_id * MaxVehProtoFactionNum);
@@ -1625,11 +1625,12 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                         != Chassis[VehPrototypes[k].chassis_id].range) {
                         continue;
                     }
-                    if (Weapon[VehPrototypes[peer].weapon_id].offense_rating <= 0) {
+                    int8_t peer_offense = Weapon[VehPrototypes[peer].weapon_id].offense_rating;
+                    if (peer_offense <= 0) {
                         if (VehPrototypes[peer].weapon_id != VehPrototypes[k].weapon_id) {
                             continue;
                         }
-                    } else if (Weapon[VehPrototypes[peer].weapon_id].offense_rating
+                    } else if (peer_offense
                                > Weapon[VehPrototypes[k].weapon_id].offense_rating) {
                         continue;
                     }

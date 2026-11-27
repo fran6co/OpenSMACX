@@ -168,8 +168,8 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
         if (raw_count != 0) {
             memcpy(runtime->decoded_pixel_blocks, packet, raw_count);
         }
-        const unsigned char *const packed_data = packet + raw_count;
         const DWORD packed_bytes = packed_count * 8;
+        const unsigned char *const packed_data = packet + raw_count;
         if (packed_bytes != 0) {
             unsigned char *block =
                 reinterpret_cast<unsigned char *>(runtime->decoded_pixel_blocks) +
