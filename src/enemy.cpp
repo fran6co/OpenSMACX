@@ -4198,13 +4198,13 @@ int __cdecl enemy_move(int veh_id) {
     // One variable per original frame slot; the original reuses several of
     // them for unrelated roles, and some paths read a slot this call has not
     // written (original uninitialised reads).
-    int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j;
+    int tx, ty, faction_id, y, x, other_id, score, base_id, best_score, i, j; int score_L6561; int i_L6977;
     // k's roles outside its early loops are separate light variables: the
     // image's k slot (-0x44) also hosts loop temporaries that need its founder
     // lighter than hint (12 references), which one 37-reference k is not
     // (packrev.py, MATCHING_GUIDE 3.3).
     int moved_count, spot, bias;
-    int region, dist, triad, k, keep_count, own_ground, plan, m, n;
+    int region, dist, triad, k, keep_count, own_ground, plan, m, n; int m_L6951;
     int home_base, tile_owner, home_dist, faction_bit, hint, owner, at_sea;
     int best_id, near_dist, best_dir, near_hostile, region_plan, stay, damage;
     int zoc_owner, assault, near_base, remote_own, alt, retreat, proto_id;
@@ -4233,7 +4233,7 @@ int __cdecl enemy_move(int veh_id) {
     // makes those founders heavy, so VC6 packs the loop temporaries elsewhere
     // (MATCHING_GUIDE 3.3, last-fit by reference count). Splitting these seven
     // moved best_score, i, j's ray role and the ray x/y to the image's slots.
-    int best_on_target, goal, ray_y, land_region, ray_x;
+    int goal, ray_y, land_region, ray_x;
     int ring, sea_unit, sea_veh, fights;
     // ---- chunk 0: 0x56b5b0-0x56d265 ----
     best_dir = -1;
@@ -6558,7 +6558,7 @@ L_5725e2:
                                 ty = y + VehMoveDeltaY[i];
                                 if (on_map(tx, ty) && !is_ocean(tx, ty)
                                     && cursor_dist(tx, ty, Bases[base_id].x, Bases[base_id].y) == 1) {
-                                    score = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
+                                    score_L6561 = defense_value(faction_id, tx, ty, veh_id, -1) * 8;
                                     {
                                         int d;
                                         for (d = 0; d < 8; d++) {
@@ -6569,7 +6569,7 @@ L_5725e2:
                                                 if (other_id >= 0 && Vehs[other_id].faction_id != faction_id
                                                     && !(has_treaty(faction_id, Vehs[other_id].faction_id, 7))
                                                     && stack_check(other_id, 4, -1, -1, -1)) {
-                                                    score /= 2;
+                                                    score_L6561 /= 2;
                                                 }
                                             }
                                         }
@@ -6579,12 +6579,12 @@ L_5725e2:
                                         if (!Vehs[veh_id].moves_expended && (map_loc(x, y)->bit & BIT_ROAD)
                                             && (map_loc(tx, ty)->bit & BIT_ROAD)) {
                                             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed > 1) {
-                                                s = score + 0x100;
+                                                s = score_L6561 + 0x100;
                                             } else {
-                                                s = score + 8;
+                                                s = score_L6561 + 8;
                                             }
                                         } else {
-                                            s = score;
+                                            s = score_L6561;
                                         }
                                         if ((map_loc(tx, ty)->bit & BIT_FUNGUS) && alt_at(tx, ty) >= ALT_OCEAN_SHELF) {
                                             if (has_project(8, faction_id)
@@ -6752,7 +6752,7 @@ L_572ffa:
         }
     }
     // 0x57302d
-    own_ground = 0;
+    bias = 0;
     if (!PlayersData[faction_id].current_num_bases) {
         for (other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_; other_id++) {
             if (Vehs[other_id].faction_id == faction_id
@@ -6908,7 +6908,7 @@ L_573942:
             if (i && has_tech(Terraforming[TERRA_SENSOR].prerequisite_tech[0], faction_id)) {
                 tx = x;
                 ty = y;
-                own_ground = 1;
+                bias = 1;
                 if (!Paths.sensors(faction_id, &tx, &ty) && x == tx && y == ty) {
                     Vehs[veh_id].order = 0xD;
                     goto L_578f46;
@@ -6931,7 +6931,7 @@ L_573942:
                 alt = x;
                 n = y;
             }
-            score = 0;
+            score_L6561 = 0;
             {
                 int r;
                 for (r = 1; r < 21; r++) {
@@ -6940,31 +6940,31 @@ L_573942:
                     if (on_map(tx, ty) && region_at(tx, ty) == region) {
                         other_id = veh_at(tx, ty);
                         if (other_id >= 0 && Vehs[other_id].faction_id == faction_id) {
-                            score += stack_check(other_id, 2, 9, -1, -1);
-                            if (tx == x && ty == y) score--;
+                            score_L6561 += stack_check(other_id, 2, 9, -1, -1);
+                            if (tx == x && ty == y) score_L6561--;
                         }
                     }
                 }
             }
-            if (score) {
+            if (score_L6561) {
                 best_score = 9999;
-                for (m = 0; m < GameDataStateStorage.fields_.base_current_count_; m++) {
-                    if (Bases[m].faction_id_current == faction_id
-                        && region_at(Bases[m].x, Bases[m].y) == region) {
+                for (m_L6951 = 0; m_L6951 < GameDataStateStorage.fields_.base_current_count_; m_L6951++) {
+                    if (Bases[m_L6951].faction_id_current == faction_id
+                        && region_at(Bases[m_L6951].x, Bases[m_L6951].y) == region) {
                         int cnt = 0;
                         for (k = 0; k < 25; k++) {
-                            int bx = xrange(Bases[m].x + RadiusOffsetX[k]);
-                            int by = Bases[m].y + RadiusOffsetY[k];
+                            int bx = xrange(Bases[m_L6951].x + RadiusOffsetX[k]);
+                            int by = Bases[m_L6951].y + RadiusOffsetY[k];
                             if (on_map(bx, by) && region_at(bx, by) == region) {
                                 other_id = veh_at(bx, by);
                                 if (other_id >= 0) cnt += stack_check(other_id, 2, 9, -1, -1);
                             }
                         }
-                        if (cnt < score) {
-                            dist = vector_dist(x, y, Bases[m].x, Bases[m].y) * (cnt + 1) * (cnt + 1);
+                        if (cnt < score_L6561) {
+                            dist = vector_dist(x, y, Bases[m_L6951].x, Bases[m_L6951].y) * (cnt + 1) * (cnt + 1);
                             if (dist < best_score) {
                                 best_score = dist;
-                                base_id = m;
+                                base_id = m_L6951;
                             }
                         }
                     }
@@ -6974,9 +6974,9 @@ L_573942:
         // 0x573ca0
         if (base_id >= 0) {
             best_score = 9999;
-            for (i = 1; i < 21; i++) {
+            for (i_L6977 = 1; i_L6977 < 21; i_L6977++) {
                 {
-                    int r = (GameDataStateStorage.fields_.turn_current_num_ + i) % 21;
+                    int r = (GameDataStateStorage.fields_.turn_current_num_ + i_L6977) % 21;
                     tx = xrange(alt + RadiusOffsetX[r]);
                     ty = n + RadiusOffsetY[r];
                 }
@@ -6995,7 +6995,7 @@ L_573942:
                         if (score <= 2) {
                             // BUG(original): tests the worked-tile bit of the loop
                             // counter i, not of the rotated radius index.
-                            if (!(Bases[base_id].resource_sqr_radius & (1 << i))
+                            if (!(Bases[base_id].resource_sqr_radius & (1 << i_L6977))
                                 && (!(map_loc(tx, ty)->bit & BIT_FUNGUS)
                                     || alt_at(tx, ty) < ALT_OCEAN_SHELF)) {
                                 score *= 3;
@@ -7024,7 +7024,7 @@ L_573f3c:
             if (Vehs[veh_id].order == ORDER_MOVE_TO) goto L_57707f;
         }
         // 0x573f61
-        if (!own_ground) {
+        if (!bias) {
             if (!((faction_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)
                     && !(GameDataStateStorage.fields_.game_more_preferences_ & 0x20))) {
                 tx = x;
@@ -7098,9 +7098,9 @@ L_5741cf:
             }
             j = 0;
             hint = 0;
-            for (own_ground = 3; own_ground > -5; hint++, own_ground--) {
+            for (bias = 3; bias > -5; hint++, bias--) {
                 dir = (Vehs[veh_id].facing
-                       + ((Vehs[veh_id].state & 0x80000000) ? hint - 3 : own_ground) + 8) % 8;
+                       + ((Vehs[veh_id].state & 0x80000000) ? hint - 3 : bias) + 8) % 8;
                 tx = xrange(x + VehMoveDeltaX[dir]);
                 ty = y + VehMoveDeltaY[dir];
                 if (!j) {
@@ -7161,12 +7161,12 @@ L_5741cf:
 L_57460a:
         if (triad != TRIAD_AIR
             && (Vehs[veh_id].order != ORDER_MOVE_TO || Vehs[veh_id].move_to_ai_type != '/')) {
-            own_ground = 0;   // best tile's raw value
+            bias = 0;   // best tile's raw value
             best_score = 0;
             tile_owner = 0;   // previous ring's best score
-            for (m = 0; m < 9; m++) {
+            for (m_L6951 = 0; m_L6951 < 9; m_L6951++) {
                 k = 0;        // this ring's best score
-                for (i = m ? RadiusRange[m - 1] : 0; i < RadiusRange[m]; i++) {
+                for (i = m_L6951 ? RadiusRange[m_L6951 - 1] : 0; i < RadiusRange[m_L6951]; i++) {
                     tx = xrange(x + RadiusOffsetX[i]);
                     ty = y + RadiusOffsetY[i];
                     if (on_map(tx, ty) && region_at(tx, ty) == region) {
@@ -7225,7 +7225,7 @@ L_57460a:
                                 }
                                 if (score) {
                                     best_score = score;
-                                    own_ground = alt;
+                                    bias = alt;
                                     go_to(veh_id, '/', tx, ty);
                                 }
                             }
@@ -7233,7 +7233,7 @@ L_57460a:
                     }
                 L_574a23:;
                 }
-                if (Vehs[veh_id].order == ORDER_MOVE_TO && k < tile_owner && own_ground >= 16) {
+                if (Vehs[veh_id].order == ORDER_MOVE_TO && k < tile_owner && bias >= 16) {
                     break;
                 }
                 tile_owner = k;
@@ -7402,7 +7402,10 @@ L_574a88:
                 if (space == veh_cargo(veh_id)
                     || (!home_dist && space >= veh_cargo(veh_id) / 2 && !(i & 0x100))) {
                     best_score = 9999;
-                    best_on_target = 0;
+                    // The best port's on-target flag reuses the dead terraformer flag
+                    // (rolesplit merge, SSA-identical): as its own variable it weighs
+                    // the tile_owner home and shifts every heavier home by one slot.
+                    auto_former = 0;
                     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                         if (Bases[base_id].faction_id_current != faction_id || !is_port(base_id, 0)) {
                             continue;
@@ -7414,7 +7417,7 @@ L_574a88:
                         dist = k = cursor_dist(x, y, Bases[base_id].x, Bases[base_id].y);
                         if (PlayersData[faction_id].x_target >= 0
                             && faction_bit == region_at(PlayersData[faction_id].x_target, PlayersData[faction_id].y_target)) {
-                            own_ground = 1;
+                            bias = 1;
                             // Separate statements, as at 0x56F190 (image 0x57518D jge latch | jmp).
                             if (!(PlayersData[faction_id].flags & 0x800)
                                 || Bases[base_id].x != PlayersData[faction_id].x_target
@@ -7437,7 +7440,7 @@ L_574a88:
                                            || Vehs[veh_id].waypoint_y[0] != Bases[base_id].y)) ? 1 : 2)) {
                                 continue;
                             }
-                            own_ground = 0;
+                            bias = 0;
                         } else {
                             continue;
                         }
@@ -7473,14 +7476,14 @@ L_574a88:
                             best_id = base_id;
                             best_score = dist;
                             n = PlayersData[faction_id].region_base_plan[faction_bit];
-                            best_on_target = own_ground;
+                            auto_former = bias;
                             go_to(veh_id, 'e', Bases[base_id].x, Bases[base_id].y);
                         }
                     }
                     {
-                        int limit = (best_on_target || n == 7) ? 6 : 2;
+                        int limit = (auto_former || n == 7) ? 6 : 2;
                         limit = range(limit, 0, veh_cargo(veh_id));
-                        if (best_on_target || best_score <= veh_moves(veh_id) * limit / 2) {
+                        if (auto_former || best_score <= veh_moves(veh_id) * limit / 2) {
                             assemble_passengers(best_id, n, limit);
                         }
                     }

@@ -346,9 +346,10 @@ def check(fn, v, refs, a, b):
             nxt = [r for r in refs if r[0] > lp]
             if nxt and nxt[0][0] <= end and nxt[0][1] != 'DEF':
                 return 'goto %s from L%d enters the run before its DEF' % (lab, fn.line(gp))
+    # Every loop around the run's DEF, also one that ends inside the run: its back edge takes the run's value to
+    # the references before the DEF in that loop (enemy_move best_score@4579+5, 2026-11-27: the loop's
+    # `dist < best_score` test kept the old name and lost the running minimum).
     for s, e in fn.loops_around(pa):
-        if e < end:
-            continue
         body = [r for r in refs if s < r[0] < pa]
         lk = walk_leak(fn, body, s)
         if lk is not None:
