@@ -12884,6 +12884,50 @@ re-read bound, separate counter, stepped or derived secondary index).
   the image with item_y homed in a dead parameter slot ([ebp+0xc]); every
   chain/copy spelling is the same or 11 rows worse (allocation).
 
+### 4.0zt Stores on one side only (storechk, r79c, 2026-11-27)
+
+`analysis/storechk.py --tree` lists stores (frame slots, globals, fields)
+present on one side only and image slot reads ours lacks, after VC6 idioms
+(spills, parameter homes, EH state, register-held values) are filtered.
+Tree pass: 0 hits in the 5,383 exact functions, 132 in 31 non-exact ones,
+all read, none a behaviour bug. Read the image's paths before treating a
+kept store as a missing read:
+- **A dead store VC6 keeps.** config_game 0x589D30 stores `special_b = 0`
+  at 0x58B375, but every image path to its only read (0x58B5BE) passes a
+  re-store (0x58B4C0 via 0x58B4BB/0x58B4BD, or 0x58B5A8; the gotos at
+  0x58B43A/0x58B505 go to select_faction, which re-enters at the
+  initializer). It is dead in the image too, so no read is missing.
+  These spellings keep ours dropping it, all 70 rows or worse: special_a/b
+  at function scope, a chained or reordered initializer, and leaving out
+  the per-arm `special_b = 0` (130-180). The `1 - start` hoist next to it
+  (image [ebp-0x2c], 0x58B546) is identical under five spellings of the
+  condition; a `span` local is worse (112, 133). VC6 probably drops
+  stores only for variables it tracks, so this follows the function's
+  allocation. Open, allocation.
+- **Zero immediates against a zero register** (TexHeap::configure
+  0x635050, the fourth inlined shutdown): same stores, same values. Ours
+  sets the loop index to zero above the `blocks_ != 0` test (`xor edi,edi;
+  cmp eax,edi`) and re-zeroes edi for the three field stores. The image
+  zeroes the index inside the branch and stores immediates. This is
+  allocation; storechk sees both sides storing `#0`.
+- **One side expands the virtual-base destructor stage.** queue_click
+  0x40956B and Console::terraform 0x4D519C (image only) and
+  Net::session_picker_dialog (ours only) write StringAllocationBase's
+  vptr 0x6693AC and its owner 0x9B3374 inline. The other side calls the
+  vbase destructor. This is the call-multiset rung (/Ob2 budget), not a
+  store bug.
+- **Statement order in a cross-jumped tail.** communicate 0x552759: in
+  the FA38 arm the image clears FA38 before the shared
+  `F7E8 = 0; stack_20 = 1; FA4C = 0; stack_34 = 1` tail (0x552331, as in
+  the F7C8/F7D4 arms). Ours keeps `F7E8 = 0` in every arm (an extra store
+  before the jmp). Swapping the arm's two statements is worse (1141 ->
+  1158, the tail is no longer merged); not kept, open.
+- enemy_strategy's reach/path (0x562B44..0x562BA4): the image stores
+  `reach = contiguous(.., 0)` (0x562B7F), as the pre-de1135369a spelling
+  did. Every older form is worse overall and in the window
+  (562AE6-562BC0: 50 vs 65-69 rows), so the truth-value form stays. Same
+  behaviour.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040

@@ -1118,6 +1118,27 @@ an explicit `--pfx` is only needed to pick another lane.
   read a winner's declarations. `dbl=I/O` counts a register stored unchanged into two memory slots per side; `--dbl` lists
   them (the image-side check before trusting a site). Functions with no site are skipped. 2026-11-27 tree pass (r77c, 166
   non-exact functions, 1,117 sites + 12 J, about 30 min on 6 lanes): no structural gain, ties only; see 4.0zr.
+- `analysis/storechk.py <unit> <addr[,..]> [--src ALT] [--all]` / `--tree [unit ..] [--json F] [--all]` one-sided
+  store / read screen (MATCHING_GUIDE 4.0zt). A store the image keeps and ours drops means the variable is live in the
+  original (a read our source lacks, or a scope / address-taken difference); a store only ours has can be an invented
+  statement (communicate's `-1`, 4.0zo). Memory accesses come from argchk's forward pass (frame slots entry-relative, so
+  esp and ebp frames compare; stored value sources `#K`, `p<n>`, `G..`, `R(..)`; our globals resolved as relchk does).
+  Equal fe rows pair their accesses and vote a slot map (image slot -> our slot), as do hunk rows that differ only in
+  the frame displacement. Inside each differing region (fe hunks joined across fewer than STORECHK_JOIN=3 equal rows)
+  the rest pair by location and value, value at another slot, location only, unknown-base field displacement; then
+  function-wide (MOVED: another region, statement order or alignment). Reported: `W-IMG` (image-only store; `live@A`
+  = the image reads that slot next, the evidence of a read we lack), `W-OURS`, `R-IMG` (an image slot read whose mapped
+  slot ours never reads). Filtered (counts printed, rows with `--all`): WEAKVAL (a store of an unknown register
+  value), REGHOME (the other side computes the same value into a register in the region: the variable lives in a
+  register there), SPILL (all of a slot's accesses within STORECHK_SPILLW=12 instructions), PHOME (a parameter home
+  reused), PUSHARG, EH (fs:[0] frame and the [ebp-4] state), READ-HELD / READ-UNMAPPED. Exact functions have no
+  differing region and are the 0-hit control. 2026-11-27 tree pass (r79c, 55 s on 6 lanes): 5,549 functions, 5,383
+  exact with 0 hits; 132 hits in 31 non-exact functions (W-IMG 84, W-OURS 48, R-IMG 0), all read, none a behaviour
+  bug: register-vs-slot homes and spilled counters (call_council, goody_box, tour, draw_tech, draw_farm,
+  control_turn, synch's down-counter), cross-jumped tails written per arm (Buffer::copy, spot_all), vbase destructor
+  stages expanded on one side only (queue_click, Console::terraform, Net::session_picker_dialog: the
+  StringAllocationBase vptr 0x6693AC / owner 0x9B3374 restore), one dead store VC6 keeps (config_game) and
+  scheduling in giants. See 4.0zt.
 - `analysis/localinplace.py <unit> <addr> [--write] [--iter N] [--only NAME] [--list] [--show KEY] | --from FEALL.json [--min 100]
   [--skip A,..] [--write] [--json F]` named-copy screen (MATCHING_GUIDE 2.7 "Named copies of a field"): every
   single-assignment local initialised from a pure field/global read (`int v = Vehs[id].proto_id;`, `v = p->f;`,
