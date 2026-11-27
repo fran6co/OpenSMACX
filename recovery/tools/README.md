@@ -447,6 +447,11 @@ an explicit `--pfx` is only needed to pick another lane.
   `CTR_GREADS=1` also flags paired loops (sizes within 1/8) whose per-use global reads differ, with the
   in-loop non-frame store counts of both sides (`greads I/O stores I/O`): the aliasing-blocks-hoist screen
   (2026-11-20: 27 loops in 17 functions; on reading, pressure or strength reduction, not aliasing).
+- `analysis/vc6alloc/` (README there) callee-saved allocation model measured on the fe-exact corpus (MATCHING_GUIDE 2.7b):
+  `corpus.py --out DIR` (60 s, one /Fo+/FAsc compile per unit), `features.py`, `model.py` (simulation, train/held-out
+  split by unit), `order.py` (certain serving-order labels), `apply.py` (non-exact lead list: ORDER gaps and levers,
+  HIDDEN-OURS/IMAGE, CANDSET), `classes.py` (each differing row by decision class). 2026-11-27: 93.7% of held-out serving
+  orders, 67.6% of held-out units in the right register.
 - `analysis/cursorsim.py <unit> <addr[,..]> [--src ALT] [--show] | --validate [unit ..] [--from FEALL.json] [--max N]`
   scratch-cursor simulator (MATCHING_GUIDE 3.2 S1, "Refined model: two passes"; seconds per unit): classifies every
   scratch value of both listings (tied / excluded / pass 1 / cursor) and flags each cursor value whose register its own

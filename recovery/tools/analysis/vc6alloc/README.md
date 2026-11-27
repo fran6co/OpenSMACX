@@ -1,0 +1,158 @@
+# vc6alloc: a measured model of VC6's callee-saved register allocation (first version, 2026-11-27)
+
+The question: can VC6's register and frame-slot choices be predicted well enough that, for each remaining
+non-exact function, the model says which source change flips a tie the image's way? This package extracts the
+allocation units from compiled listings, runs a simulation of VC6's callee-saved assignment over them, scores it
+against the fe-exact corpus (train and held-out splits), and applies it to the non-exact functions as a lead list.
+It is a screen: `recover measure` decides.
+
+The rules it implements come from MATCHING_GUIDE 2.7. What is new here is the corpus-scale measurement, the
+first-use tie-break (2.7 4c'), the classification of the non-exact functions and the lead generator.
+
+## Pipeline
+
+    cd recovery/tools/analysis/vc6alloc; export FE_PFX_BASE=10 FE_JOBS=10
+    S=<scratch>
+    uv run python corpus.py --out $S/corpus                       # 60 s: one compile per unit (object + /FAsc), every marker
+    uv run python features.py $S/corpus --out $S/feat.pkl          # 2 s: units of the exact functions (image side)
+    uv run python model.py $S/feat.pkl --split test                # simulation accuracy per model
+    uv run python order.py $S/feat.pkl --split test [--fit]        # serving-order accuracy on certain labels
+    uv run python apply.py $S/corpus --json $S/leads.json > $S/leads.txt   # lead list for the non-exact functions
+    uv run python classes.py $S/corpus -v                          # which decision class each differing row is in
+    uv run python show.py $S/feat.pkl $S/corpus 0xADDR --asm       # one function: units, prediction, listing
+
+| file | role |
+| --- | --- |
+| corpus.py | compiles each unit once with `/FAsc` beside `/Fo`, evaluates every ORIGINAL marker with fe, pickles the aligned rows and our listing (offset -> source line, symbolic operand names) |
+| features.py | allocation units of one side: every callee-saved web (reaching definitions, candset.Code), role (`this`, `#K`, `init#K`, `lea:this+K`, `lea:idx`, `[slot]{name}` piece, `wb[slot]` write-back, `ret@line`, var), references per block, live-through blocks, call crossing, byte use, exclusions, string-instruction precolouring, interference; frame slots with their references |
+| model.py | the decision procedure: priority (rule 4 n_b * 2^depth, case blocks 1/2, 4b live-through penalty, constants 1/2 (4g), G1 call-crossing first, call-free pairs by raw references (cfrefs), tie 4c on the first *use*), then first-free over esi, edi, ebx (, ebp under /Oy) with exclusions and 4j |
+| order.py | serving-order labels that first-free makes certain (a unit in register k whose j-th lower register is held by exactly one interfering unit was served after it), the pairwise accuracy of each model, and a logistic screen of feature differences |
+| apply.py | non-exact functions: units of both sides matched by aligned references, the model run on each side, disputes (pairs the two sides serve in opposite order), the weight gap and the blocks where one reference closes it |
+| classes.py | each differing fe row by the first normalisation that makes it equal: scratch, callee, regs, slot, reg+slot, other, insdel, target |
+
+Units come from the listing, not the source: a unit is what VC6 actually allocated (a winner's web or a loser's
+piece). The model therefore predicts register *names and order* among the formed units; it does not predict
+which candidates form (candidate set) or which source variable loses its register entirely. Those show up in
+apply.py as CANDSET rows.
+
+## Accuracy (fe-exact corpus, 2026-11-27, worktree at 803917e245)
+
+Corpus: 5,533 markers compiled; 4,500 exact functions with at least three instructions, 2,700 of them with
+callee-saved units (2,087 train / 613 held-out, split by unit name hash, so no TU is in both).
+`__asm` functions are left out.
+
+Callee-saved simulation (every unit's predicted register = the listing's; errors cascade):
+
+| model | train units | test units | train functions all right | test functions all right |
+| --- | --- | --- | --- | --- |
+| order of first reference (baseline) | 47.9% | 51.9% | 44.1% | 51.4% |
+| rule4 (n_b * 2^depth only) | 61.5% | 61.9% | 56.6% | 62.0% |
+| rule4b (+ 4b penalty) | 64.4% | 63.0% | 59.2% | 62.8% |
+| candset (+ G1 callfirst, cfrefs, 4c, 4j) | 63.9% | 66.1% | 58.3% | 63.9% |
+| **default** (`candset+constw=0.5+tie=use`) | **64.9%** | **67.6%** | **59.8%** | **67.0%** |
+
+Serving-order labels (pairs whose order first-free makes certain; 9,031 train / 2,920 test):
+
+| model | train | test |
+| --- | --- | --- |
+| rule4 | 88.1% | 90.0% |
+| rule4b | 86.7% | 88.2% |
+| candset | 89.3% | 93.0% |
+| **default** | **89.9%** | **93.7%** |
+| logistic fit on 20 feature differences (screen) | 90.3% | 92.0% |
+
+The free fit does not beat the hand procedure, so the residue is not a missing linear term of the listing-level
+features. Accuracy falls with function size (simulation, all splits): 1 unit 100%, 2 units 88%, 3-4 70%,
+5-8 65%, 9-16 61%, 17+ 58%: in large functions one mis-ordered pair moves every later unit.
+
+Where the pairwise errors are (train labels, default model):
+
+| decided by | pairs | right |
+| --- | --- | --- |
+| G1 (one unit crosses a call, the other not) | 2,149 | 97% |
+| cfrefs (two call-free units, raw references) | 1,295 | 83% |
+| score, ratio above 2 | 3,200 | 98.7% |
+| score, within a factor 2 | 1,981 | 80% |
+| exact score tie (4c) | 406 | 67% |
+
+Kinds: `this` against anything 97-99%; var against var 85%; slot pieces against slot pieces 80%; var against
+slot piece 78%.
+
+Other decision classes (existing tools, measured on the same corpus):
+
+- Scratch registers (cursorsim.py --validate, S1/S7 two-pass cursor): 35,295 of 51,868 cursor values (68.0%) in
+  5,340 exact functions. Not changed in this round.
+- Frame slots (packsim.py last-fit, 40 random exact functions of 150-900 instructions): 287 of 360 memory units
+  (79.7%) land in the compiler's slot; 25 of 40 functions have every unit right; offset order: 218 founder /
+  272 total-count inversions of 1,096 pairs.
+
+## The non-exact functions (193 in the corpus: the 166 fe non-exact plus claimed ones measured elsewhere)
+
+How allocation-shaped they are (instruction level):
+
+| image vs ours | functions |
+| --- | --- |
+| identical mnemonic sequence (operands differ only) | 22 |
+| same mnemonic multiset (order differs) | 30 |
+| same instruction count | 9 |
+| instruction count differs | 132 |
+
+Differing rows by class (classes.py; an upper bound, since an operand that names another member CSE reads as
+`reg+slot`): insdel 9,874, target 5,324, slot 5,186, other 4,088, scratch 3,156, regs 1,655, callee 1,557,
+reg+slot 737. Only 12 functions have no `other`/`insdel` row at all; reading the two smallest showed neither is
+a register decision (tech_trade 0x00541100: two-register address operand order, 3.4; draw_ops 0x004A9050:
+`[edi+0xc]` through a CSE'd address against the image's `[esi+0x1e1d4]`).
+
+Callee-saved comparison (apply.py, default model):
+
+| class | functions | meaning |
+| --- | --- | --- |
+| OTHER | 100 | matched callee-saved units identical in set and order on both sides: the difference is scratch, frame, scheduling or shape |
+| CANDSET | 73 | a unit (3+ references) exists on one side only: a candidate-set question (2.7 "Candidate set") |
+| HIDDEN-OURS | 15 | a pair the sides order differently where the model reproduces the image's order from the image's code but not ours from ours: our source carries references that leave no instruction (tail-merged copies, gotos) |
+| HIDDEN-IMAGE | 1 | the reverse: the original had merged copies naming the image's leader (editor_edit_veh 0x004DDA50) |
+| ORDER | 4 | the model reproduces both sides; a source weight gap explains the swap (base_terraform, base_build, enemy_strategy, enemy_move) |
+
+So the premise that the remaining functions differ only in register or slot choice holds for at most about 50
+of them at the instruction level, and for about 20 at the callee-saved level; for 100 the callee-saved
+allocation already agrees.
+
+## Lead list (scratch `leads.txt` / `leads.json`; rerun apply.py)
+
+ORDER (gap in score units; one reference in block b adds n_b * 2^depth):
+
+- base_terraform 0x004ECBF0: the image serves `site_y` before `farm` (edi/ebx); ours farm 48 > site_y 42,
+  gap 6. Measured with regflip (`--var site_y`): one more `site_y` reference at L4668/L4669/L4677 (the
+  ocean-loop head, before the region test) cuts 658 -> 641 rows (callee-saved rows 304 -> 296); at the
+  model's top block (L4694, weight 12) it costs 5 rows. The weight direction is confirmed; the block choice
+  was wrong. Next: a natural second read of `site_y` in the loop head, or one fewer `farm` reference there.
+- base_build 0x004F81A0: `init#50@2307` against the call result at L2306, gap 0.5 (a tie): one more
+  reference of the L2307 value at L2319/L2321, or the L2306 value read once fewer.
+- enemy_strategy 0x00561080: the `[esi*4+..]@648` load against the `lea:[eax+edx*4]` address temporary, an exact
+  tie at score 23 (4c): the image serves the load first.
+- enemy_move 0x0056B5B0: `faction_id` against the `[-0x10]` piece (L6101/L6108), gap 11.5 (3 references).
+
+HIDDEN-OURS (look for merged copies with mergescan.py; write a statement repeated in arms once after the join):
+polygon_gouraud 0x00626A00 (buffer/vertices against lights), colortables_init_faction 0x00423000
+(faction_id against the `&weight_by_faction[faction_id]` CSE: the early returns under EH are the candidate
+merged tails), alt_get_ocean_detail 0x00462190, ListBox::on_key_down 0x0060AF90, draw_nutrients 0x00411240,
+draw_production 0x0040E360, vehdraw_scoot_start 0x004BFE00, MultiWin::draw_player 0x00478630,
+BasePop::calculate_dimensions 0x00603800, give_hints 0x00511BB0, setup_player 0x005B0E00, air_power
+0x005678C0, diplomacy_check 0x0053A980, spot_all 0x005B6260, order_veh 0x005947C0.
+
+None of these was made exact in this round.
+
+## Residual failure classes of the model
+
+1. Exact and near ties (score within 2x): 4c, 4b and n_b decide them, and the listing-level n_b and live-through
+   sets are not the compiler's (blocks after its jump threading and tail merging differ from its IL blocks).
+2. Parameters loaded late (their load is scheduled at first use): the listing web starts at the load; the
+   first-use tie-break helps (dispatch_24, clock_wait).
+3. A long web against a set of short pieces (Datalink::draw_social: `this` 83 loses esi to a 69 web with more raw
+   references): VC6 is not a pure score sort when one unit can fit several later pieces into the gaps of
+   another; the simulation then cascades.
+4. Call-free units against each other (cfrefs 83%) and call-free units in callee-saved registers whose scratch
+   competitors the model does not see (G1).
+5. Units the listing merges by reaching definitions that VC6 allocated separately and then coalesced by
+   targeting (`mov r,[r+4]`); splitting them (`VA_SPLIT=1`) without a targeting rule costs 2 points, so
+   targeting is part of the next version.

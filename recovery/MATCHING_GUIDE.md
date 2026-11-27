@@ -3179,6 +3179,41 @@ functions that no rule above explains, with what has been ruled out.
   `minimum_y`, named `y`, pointer walk: 25 rows each; any variant without
   the volatile: 68-77.
 
+### 2.7b Corpus measurement of the callee-saved model (2026-11-27, r80e, `analysis/vc6alloc/`)
+
+The 2.7 rules run as one simulation (units served in priority order, each takes the first free of esi, edi,
+ebx, ebp under /Oy) over the units of 2,700 fe-exact functions, split by unit name into 2,087 train and 613
+held-out functions. Units are read from the listing (`vc6alloc/features.py`), so this measures order among
+the formed units, not candidate formation. Read `vc6alloc/README.md` for the tables.
+
+- **How good the order rules are** (high, corpus). On the serving orders that first-free makes certain (a unit
+  in register k whose j-th lower register is held by exactly one interfering unit was served after it):
+  rule 4 alone 88.1% train / 90.0% test, candset's order (G1 callfirst, cfrefs, 4b, 4c, 4j) 89.3 / 93.0,
+  with 4g and 4c' below 89.9 / 93.7. A free logistic fit on twenty listing features gets 90.3 / 92.0, so no
+  linear term is missing. Whole-function simulation: 64.9% / 67.6% of units in the right register, 59.8% /
+  67.0% of functions all right, falling with size (2 units 88%, 3-4 70%, 17+ 58%): one swapped pair moves
+  every later unit.
+- **Where it is wrong** (train labels): G1 decides 24% of pairs and is right in 97%; cfrefs 83%; score ratio
+  above 2 98.7%; score within a factor 2 80%; exact ties 67%. So a register swap whose two units' scores are
+  within 2x is a coin the listing-level count does not settle: measure the margin (regflip.py) before
+  trusting a predicted gap.
+- **4g holds at corpus scale** (high, corpus): constants weighed 1/2 against 1 lift constant units from 64%
+  to 69% in simulation and the labels by +0.4 (train) / +0.5 (test) points.
+- **4c', tie on the first use** (medium; corpus labels +0.2 points on both splits, simulation +0.7 test and
+  -0.3 train): in an exact
+  tie the earlier first *use* wins, not the earlier definition. Parameters show why: their loads are
+  scheduled near the first use and the listing order of two parameter loads is not the allocator's
+  (Win::dispatch_24 0x005EE9F0: `y` loaded after `x` but pushed first wins edi; clock_wait 0x0050DD90).
+- **The 4b live-through penalty earns its place in the simulation, not in pairs** (corpus): dropping it moves
+  the labels +0.6 train / -0.3 test but costs the whole-function simulation 2.3 / 3.3 points. Keep it.
+- **The non-exact set is mostly not a callee-saved order question** (corpus, 193 functions): 22 have the
+  image's mnemonic sequence exactly and 30 its multiset; 100 have identical matched callee-saved units in the
+  same order on both sides; 73 differ in candidate set; 16 in order with the model reproducing only one side
+  (HIDDEN-OURS 15, HIDDEN-IMAGE 1: tail-merged references, 2.7 "Tail-merged references count"); 4 in order
+  with the model reproducing both (base_terraform, base_build, enemy_strategy, enemy_move). base_terraform's
+  predicted lever (one more `site_y` reference in the loop) moves rows toward the image at the loop head
+  (658 -> 641) but not at the block the model ranked first, so the model gives the direction, not the site.
+
 ### 2.8 /Ob2 inlining model
 
 Measured 2026-11-19 (par-4) with generated probe families in
