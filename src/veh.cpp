@@ -1998,8 +1998,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                 && VehPrototypes[slot].armor_id == armor_id
                 && !((VehPrototypes[slot].ability_flags ^ ability_flags)
                     & PrototypeAbilityCompatibilityMask)
-                && ((VehPrototypes[slot].ability_flags & ability_flags)
-                        == VehPrototypes[slot].ability_flags
+                && (VehPrototypes[slot].ability_flags == (VehPrototypes[slot].ability_flags & ability_flags)
                     || !is_human(faction_id))
                 && VehPrototypes[slot].reactor_id == reactor_id) {
                 if (design_category == -2) {

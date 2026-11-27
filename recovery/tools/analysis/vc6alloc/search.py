@@ -65,6 +65,7 @@ import condsplit as CD
 import conjswap as CJ
 import cmpflip as CF
 import regprio
+import tailcopy as TCP
 os.chdir(_cwd)
 import corpus as CO
 import features, model, apply as AP, scratchlead as SL, scratch as SC
@@ -77,7 +78,7 @@ W = dict(hunks=float(os.environ.get('SR_WH', '2')), count=float(os.environ.get('
          callee=float(os.environ.get('SR_WC', '3')), gap=float(os.environ.get('SR_WG', '3')),
          scratch=float(os.environ.get('SR_WS', '1')))
 NEAR = int(os.environ.get('SR_NEAR', '12'))
-GENS = ['rules', 'fnbeam', 'dename', 'armswap', 'latch', 'copy', 'condsplit', 'conjswap', 'cmpflip', 'tail']
+GENS = ['rules', 'fnbeam', 'dename', 'armswap', 'latch', 'copy', 'condsplit', 'conjswap', 'cmpflip', 'tail', 'tc']
 # rules.py rules that change names/calls the image decides (labelraw/expand/contract are helper-level spellings;
 # kept, the structural key refuses a wrong call multiset)
 RULE_NAMES = sorted(r for r in RL.RULES if not r.startswith('dename'))   # dename runs as its own family
@@ -353,6 +354,12 @@ def candidates(t, addr, gens=GENS, errors=None):
                     out.append((g, lab, [(s, e, rep)]))
             elif g == 'tail':
                 out += tail_sites(t, addr)
+            elif g == 'tc':
+                # tailcopy.py's armwo-tree families (sink/sinkd/hoist/swsink/swhoist/gsink/ghoist); joinout's
+                # jin/jout are leads only (time_warp), not pooled
+                for key, v, (l0, l1), code, prio in TCP.variants(t, addr):
+                    if not key.startswith('j'):
+                        out.append((g, '%s@L%d' % (key, l0), _patch(t, v)))
         except Exception as e:
             err(g, e)
     res = []
@@ -573,7 +580,7 @@ def near(t, ed, D):
 
 def fam(step):
     g, lab = step[0], step[1]
-    if g == 'tail' or (g == 'dename' and re.match(r'dename-(before|all)', lab)):
+    if g in ('tail', 'tc') or (g == 'dename' and re.match(r'dename-(before|all)', lab)):
         return 0
     if g == 'dename' and re.match(r'dename-(name|use)', lab):
         return 0.5

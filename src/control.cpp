@@ -4378,7 +4378,11 @@ void __cdecl control_turn() {
                             PendingDiplomacyFlags[ConsoleGlobal.faction_id_][other] = 0;
                             if (other != ConsoleGlobal.faction_id_) {
                                 const uint32_t flags = FactionDiplomacyFlags[other];
-                                if (is_human(other)) {
+                                if (!is_human(other)) {
+                                    if (flags != 0) {
+                                        communicate(ConsoleGlobal.faction_id_, other, 0);
+                                    }
+                                } else {
                                     if (flags != 0) {
                                         if (OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] == 3) {
                                             OfferResetCells[ConsoleGlobal.faction_id_][other].state_[0] = 0;
@@ -4393,8 +4397,6 @@ void __cdecl control_turn() {
                                             diplo(ConsoleGlobal.faction_id_, other);
                                         }
                                     }
-                                } else if (flags != 0) {
-                                    communicate(ConsoleGlobal.faction_id_, other, 0);
                                 }
                                 FactionDiplomacyFlags[other] = 0;
                             }

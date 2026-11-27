@@ -565,8 +565,8 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 focus();
                 if (picked < 0 || (GameDataStateStorage.fields_.game_state_ & 0x800)) break;
                 for (int old_index = 0; old_index <= BaseCurrent->queue_size; ++old_index) {
-                    const int entry = BaseCurrent->queue_production_id[old_index];
-                    if (entry >= 0) --PlayersData[faction].proto_id_queue[entry];
+                    if (BaseCurrent->queue_production_id[old_index] >= 0)
+                        --PlayersData[faction].proto_id_queue[BaseCurrent->queue_production_id[old_index]];
                 }
                 BaseCurrent->queue_size = PlayersData[faction].saved_queue_size[picked];
                 for (i = 0; i <= BaseCurrent->queue_size; ++i) {
@@ -683,9 +683,9 @@ void BaseWin::farm_click(int x, int y, int) {
                     fight = power ? 1 : growth ? 0 : (!tech && !wealth ? PlayersData[faction].ai_fight : -1);
                 } else {
                     growth = PlayersData[faction].ai_growth;
+                    power = PlayersData[faction].ai_power;
                     tech = PlayersData[faction].ai_tech;
                     wealth = PlayersData[faction].ai_wealth;
-                    power = PlayersData[faction].ai_power;
                     fight = PlayersData[faction].ai_fight;
                 }
                 int worst_score = 999, worst_position = 0;
@@ -805,9 +805,7 @@ void BaseWin::pop_click(int position, int, int, int) {
     pop_click_budget_probe(1);  // WORKAROUND(inline): see pop_click_budget_probe
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
-    if (!(result != 999)) {
-        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
-    } else {
+    if (result != 999) {
         if (current == 999) {
             int freed = -1;
             if (!(press_spot_type_)) {
@@ -828,6 +826,8 @@ void BaseWin::pop_click(int position, int, int, int) {
             BaseCurrent->spec[position >> 3] &= ~(15 << shift);
             BaseCurrent->spec[position >> 3] |= result << shift;
         }
+    } else {
+        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     }
     log_say("BASE: changed citizen professions", BaseIDCurrentSelected, 0, 0);
     recompute(0);
@@ -968,12 +968,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62680 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62679 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62684 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62683 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1001,12 +1001,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62695 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62694 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62699 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62698 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1017,7 +1017,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62707 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62706 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -2559,14 +2559,14 @@ void BaseWin::draw_nutrients(int update_mode) {
     // (0x411550). Mac and image compute the top inset before the left one
     // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
     // store left first.
-    int cell_width = width / columns;
+    growth_cost = width / columns;
     int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
-    cell.left = (width - cell_width * columns) / 2 + rect.left;
+    cell.left = (width - growth_cost * columns) / 2 + rect.left;
     cell.top = top;
     // Mac sequence (2000-05-03): full cell edges first, then the inset.
-    cell.right = cell.left + cell_width;
+    cell.right = cell.left + growth_cost;
     cell.bottom = cell.top + cell_height;
     if (cell_height < 8) {
         cell.right--;
@@ -2606,8 +2606,8 @@ void BaseWin::draw_nutrients(int update_mode) {
                     Buffer::box(&cell, 0x95, 0x95);
                 }
             }
-            cell.left += cell_width;
-            cell.right += cell_width;
+            cell.left += growth_cost;
+            cell.right += growth_cost;
             index++;
             // Bug-for-bug: draws total + 1 cells before stopping.
             if (index > total) break;
@@ -4880,7 +4880,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64237 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64235 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

@@ -580,7 +580,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
     int diagonal;
     unsigned char *pixel;
     if (y1 < y2) {
-        if (x1 > clip.right || y1 > clip.bottom || x2 < clip.left || y2 < clip.top) {
+        if (x2 < clip.left || x1 > clip.right || y1 > clip.bottom || y2 < clip.top) {
             goto done;
         }
         if (dx >= dy) {
@@ -9759,16 +9759,21 @@ int Buffer::write_vertical(char *text, RECT *area) {
     int advance = text_line_height();
     int room = area->bottom - area->top;
     for (;;) {
-        if (fonts_[0] == 0) fonts_[0] = FontDefault;
-        if (advance <= fonts_[0]->height_ || advance * length <= room) break;
-        --advance;
+        if (fonts_[0] == 0) {
+            fonts_[0] = FontDefault;
+            if (advance <= fonts_[0]->height_ || advance * length <= room) break;
+            --advance;
+        } else {
+            if (advance <= fonts_[0]->height_ || advance * length <= room) break;
+            --advance;
+        }
     }
     // Measured: initialising width before y keeps `area` in ESI and `room`
     // in EDI as the image does (86 -> 97/106). The image still loads y
     // first and gives it EDI, width ESI; every y-before-width order tried
     // mirrors the whole allocation instead.
-    int y = area->top;
     int width = area->right - area->left;
+    int y = area->top;
     int x = area->left;
     char one_character[2];
     one_character[1] = 0;

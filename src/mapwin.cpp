@@ -1894,9 +1894,8 @@ void MapWin::draw_map(int draw_type) {
             // [ebp-0x14]); the first wrap lays its flat arm out first
             // (je to the wrap code), the second tests the flag with jne.
             // Both wraps are statement ifs (the image stores x1 per arm).
-            const int flat = MapIsFlat & 1;
             int x1 = left;
-            if (!flat) {
+            if (!(MapIsFlat & 1)) {
                 if (left < 0) {
                     x1 = left + MapLongitudeBounds;
                 } else if (left >= (int)MapLongitudeBounds) {
@@ -1904,6 +1903,7 @@ void MapWin::draw_map(int draw_type) {
                 }
             }
             int x2 = right;
+            const int flat = MapIsFlat & 1;
             if (!flat) {
                 if (right < 0) {
                     x2 = right + MapLongitudeBounds;
