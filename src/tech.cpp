@@ -1410,14 +1410,17 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                 continue;
             }
             int known = 0;
-            for (int donor = 1; donor < MaxPlayerNum; donor++) {
-                if (has_tech(tech_id, donor) &&
+            // The donor loop reuses the function-scope j: its index then adds into
+            // the reloaded receiver row (`add edx,ecx`, 0x5BC394); a loop-local
+            // donor gives `lea eax,[ecx+edx]`.
+            for (j = 1; j < MaxPlayerNum; j++) {
+                if (has_tech(tech_id, j) &&
                     (!ExpansionEnabled || !(Players[receiver].rule_flags & RFLAG_TECHSHARE) ||
-                     (PlayersData[receiver].diplo_treaties[donor] & DTREATY_HAVE_INFILTRATOR) ||
-                     (PlayersData[receiver].diplo_treaties[donor] & DTREATY_PACT) ||
+                     (PlayersData[receiver].diplo_treaties[j] & DTREATY_HAVE_INFILTRATOR) ||
+                     (PlayersData[receiver].diplo_treaties[j] & DTREATY_PACT) ||
                      has_project(SP_EMPATH_GUILD, receiver) ||
                      (receiver == GameDataStateStorage.fields_.governor_faction_ &&
-                      !(Players[donor].rule_flags & RFLAG_ALIEN)))) {
+                      !(Players[j].rule_flags & RFLAG_ALIEN)))) {
                     known++;
                 }
             }
@@ -2172,7 +2175,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60818 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60817 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2191,8 +2194,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60847 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60833 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60846 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60832 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

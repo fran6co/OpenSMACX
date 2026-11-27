@@ -3303,6 +3303,27 @@ value at its listing register); "choice" = values with two or three free registe
   ReportWin::draw_energy), so most scratch differences are decided before the window the model sees.
   enemy_planet_buster's divergence is not a cursor step: the image targets a sum into its dying operand
   (`mov ecx,[ebp-0x48]; add ecx,eax`) where ours forms a new value (`lea edx,[eax+ecx]`).
+- **`add` into a dying operand vs `lea` is the operand order of the sum, set by the source symbol** (high for
+  the order, probe `vc6alloc/probes/s_addlea.spec`; two functions). VC6 emits `add r1,r2` when the sum's *left* operand dies in
+  r1, and `lea r3,[a+b]` (new register, a cursor step) when the left operand lives on. The left/right order of a
+  commutative index sum is not the source order: in `has_treaty(f, B[b].fc, 7)` (inline, CSE'd `f*S` in a slot)
+  the field-read argument goes left (`lea ebx,[edx+esi]`, w + fS); bound to a named local `int w = B[b].fc;`
+  it goes right (`lea ebx,[esi+edx]`, fS + w). enemy_planet_buster 0x0056A8A0: `int hit_faction =
+  Bases[base_id_hit].faction_id_current;` for the treaty test only -> byte-exact (using the local after the
+  following call too costs 174+ rows: the original rereads the field there). tech_achieved 0x005BB000: the donor
+  loop of the share-tech count written with the function-scope `j` that the earlier free-slot scan also uses
+  gives the image's `add edx,ecx` (0x5BC394); a loop-local `donor`, or `other`/`tile_id`/`base_id` reused only
+  there, gives `lea`; reusing the same variable in both loops (any of the four) works, so the order follows the
+  symbol's references across the function, not its declaration line. Lever: an `add`/`lea` swap on a sum with a
+  CSE'd row is a symbol question (named local vs expression, which variable) before a register one.
+  Not settled by it: tech_achieved's other row (`[edi+edx]` vs ours `[edx+edi]`, proto_id_active[slot_id]):
+  slot_id renamed (other/tile_id/base_id), declared outside the loop, `j + fS`, `64*f + j`, const: all 1 row.
+- **Equal-width two-memory compares fold the later load** (medium, r85d): `F == P` with both int loads becomes
+  `cmp [F],r` when P was loaded first and `cmp r,[P]` when F was; isolated probes (`vc6alloc/probes/s_cmpfold.spec`) fold neither
+  (`mov; mov; cmp r,r`), so the order is a context decision. propose_proto 0x00580860 needs P first at
+  0x580AE8; every `==`/`!=`/cast spelling there (F==P, P==F, (int)F, (uint32_t)P) loads F first and rotates the
+  rest (94-95 rows); `^`/`-` forms keep 8-9 rows; 32 second-chain spellings of `(F^P)&M` / `(F&P)==F` change
+  nothing. The stand-in stays.
 
 ### 2.8 /Ob2 inlining model
 

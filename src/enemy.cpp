@@ -3864,7 +3864,7 @@ inline int __cdecl planet_buster_xrange(int x) {
     return x;
 }
 
-// ORIGINAL: 0x0056A8A0 ?enemy_planet_buster@@YAHH@Z 0x0056A8A0-0x0056B31A
+// ORIGINAL: 0x0056A8A0 ?enemy_planet_buster@@YAHH@Z 0x0056A8A0-0x0056B31A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/unrecovered/0056a8a0.cpp", "recovery/tasks/alien-buster-owner-oct5.json", "pinned full native instruction/argument and directed-field review; compiler-observed current function symbol", "PlayerData sites[14].base_id alias: native addresses and compiler offsetof witness; original policy order checked by actual-product controls"], "reason": "Full vehicle-owner semantic recovery with actual Base, PlayerData, vehicle, map and callback relationships. Preserve original no-base adjacent-storage reads, native radius exits and uninitialized launch scratch; byte restoration and runtime fidelity remain unfinished."}
 // symbol    ?enemy_planet_buster@@YAHH@Z
 // TRIED: full-fidelity register-level transcription; direct struct fields (Vehs/Bases/VehPrototypes/Weapon layouts confirmed via src/veh.h, src/base.h) instead of raw address casts didn't close the divergence either; prologue shape differs (#0 push vs sub) from local/frame layout, not from any single wrong op.
@@ -3990,8 +3990,11 @@ int __cdecl enemy_planet_buster(int vehicle_id) {
                 }
                 int base_id_hit = base_at(x, y);
                 if (base_id_hit >= 0) {
-                    if (Bases[base_id_hit].faction_id_current == faction_id
-                        || has_treaty(faction_id, Bases[base_id_hit].faction_id_current, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
+                    // A named read: the has_treaty index then adds into the reloaded
+                    // faction row (`add ecx,eax`); the field read inline gives lea.
+                    int hit_faction = Bases[base_id_hit].faction_id_current;
+                    if (hit_faction == faction_id
+                        || has_treaty(faction_id, hit_faction, DTREATY_PACT | DTREATY_TREATY | DTREATY_TRUCE)) {
                         score = -9999;
                         break;
                     }
