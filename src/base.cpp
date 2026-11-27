@@ -30,6 +30,9 @@
 // 25-41 (2 rows elsewhere), no other marker moves, so 15.
 // After header H12 (74c245c22c), whole-unit fe sweep of this block: base_energy 0x004EB560 exact at 0-12, 16-19 and
 // 21-63 (2 rows elsewhere), no other marker moves, so 42.
+// Canary re-tune after the header batches (wip ba02b9c16a), whole-unit fe sweep of this block: base_energy
+// 0x004EB560 exact at all but 37-39 and 53; base_production 0x004F07E0 152 rows (not 154) at 1-2, 8, 10-11, 21-22,
+// 28, 31-32, 46, 48, 57, 59, 62-63; 21 checked unit-wide (every exact marker kept), so 21.
 // HEADER-PADS: function BaseTopPad
 void BaseTopPad0();
 void BaseTopPad1();
@@ -51,6 +54,7 @@ void BaseTopPad16();
 void BaseTopPad17();
 void BaseTopPad18();
 void BaseTopPad19();
+void BaseTopPad20();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -310,7 +314,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61944 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61945 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -325,7 +329,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61948 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61949 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -8496,7 +8500,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65419 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65420 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

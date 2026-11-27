@@ -4188,6 +4188,39 @@ int __cdecl coast_or_border(int x_point_a, int y_point_a, int x_point_b,
 // RECOVERY_OBJECT: v2 0x0093FC30 0x0093FC31 ?EnemyBuildBaseMessageText@@3PADA 0x0056FE51
 char EnemyBuildBaseMessageText[1] = {0};
 
+// WORKAROUND(decl): enemy_move 0x0056B5B0 symbol-counter tie (guide 2.5): the L_56e62d block placement
+// follows the numbers of the function's own literals. Sweep of 0..63 prototypes here (wip ba02b9c16a,
+// jseq + fe): 26 lays L_56e62d's block at 0x56E62D and closes the 0x56BD55 jmp hunk (jseq hunks 30 -> 25,
+// fe 3745 -> 3643); no other count reaches 25 hunks; 0..63 more before the includes or before netdaemon.h
+// with 26 here keep 25+ hunks. Every other marker of the unit is unchanged. Re-tune after header batches.
+// CANARY-PADS: function EnemyMoveDeclFnPad
+void EnemyMoveDeclFnPad0();
+void EnemyMoveDeclFnPad1();
+void EnemyMoveDeclFnPad2();
+void EnemyMoveDeclFnPad3();
+void EnemyMoveDeclFnPad4();
+void EnemyMoveDeclFnPad5();
+void EnemyMoveDeclFnPad6();
+void EnemyMoveDeclFnPad7();
+void EnemyMoveDeclFnPad8();
+void EnemyMoveDeclFnPad9();
+void EnemyMoveDeclFnPad10();
+void EnemyMoveDeclFnPad11();
+void EnemyMoveDeclFnPad12();
+void EnemyMoveDeclFnPad13();
+void EnemyMoveDeclFnPad14();
+void EnemyMoveDeclFnPad15();
+void EnemyMoveDeclFnPad16();
+void EnemyMoveDeclFnPad17();
+void EnemyMoveDeclFnPad18();
+void EnemyMoveDeclFnPad19();
+void EnemyMoveDeclFnPad20();
+void EnemyMoveDeclFnPad21();
+void EnemyMoveDeclFnPad22();
+void EnemyMoveDeclFnPad23();
+void EnemyMoveDeclFnPad24();
+void EnemyMoveDeclFnPad25();
+
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
 // ORIGINAL: 0x0056B5B0 ?enemy_move@@YAHH@Z 0x0056B5B0-0x00579208 FILE

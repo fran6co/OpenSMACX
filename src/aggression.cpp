@@ -20,6 +20,9 @@
 // 8 symbols in map.h) moved it 7 -> 10 rows. Whole-unit fe sweep of this block: every fe-exact marker of
 // the unit exact at every count; capture_base 5 rows at 33, 41, 46-47, 49, 54 and 57 (7 at 1, 3, 5, 20,
 // 28-29, 38-39, 45, 50-53, 61, 63; 8-12 elsewhere), so 47. Re-tune after header batches.
+// Canary re-tune after the header batches (wip ba02b9c16a; 47 now gave 10 rows): capture_base 5 rows at 42, 49,
+// 52-53 and 55 with every exact marker of the unit kept (49 checked unit-wide); with 0..63 more prototypes
+// before capture_base at those counts it never goes below 5, so 49.
 // HEADER-PADS: function AggressionHeaderPad
 void AggressionHeaderPad0();
 void AggressionHeaderPad1();
@@ -68,6 +71,8 @@ void AggressionHeaderPad43();
 void AggressionHeaderPad44();
 void AggressionHeaderPad45();
 void AggressionHeaderPad46();
+void AggressionHeaderPad47();
+void AggressionHeaderPad48();
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -341,10 +346,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62689 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62691 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62690 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62692 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -364,7 +369,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62695 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62697 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
