@@ -1053,9 +1053,10 @@ void NetWin::pick_map() {
             pending_map_mode_ = 0;
             NetWinSessionOptions.fields_.difficulty_ =
                 static_cast<uint8_t>(DefaultPrefs.difficulty);
-            NetWinSessionOptions.fields_.rule_bits_a_ = AlphaIniPrefs.rules;
             NetWinSessionData.fields_.scenario_text_wire_tail_[0] = 0;
             NetWinSessionOptions.fields_.status_ = 0xFF;
+            // 0x0047D4CB: the rules word is stored last, after the status byte.
+            NetWinSessionOptions.fields_.rule_bits_a_ = AlphaIniPrefs.rules;
             send_session_packet(
                 NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id_), 0);
         } else {
@@ -1072,7 +1073,8 @@ void NetWin::pick_map() {
                     const int scenario_factions = bit_count(
                         static_cast<int>(GameDataStateStorage.fields_.lock_masks_.alive_mask_ & 0xFFFE));
                     if (scenario_factions < NetDaemonNet.player_count_) {
-                        parse_num(scenario_factions, 0);
+                        // 0x0047D6B2: slot 0 gets the count (`push eax; push edi(0)`).
+                        parse_num(0, scenario_factions);
                         X_pop("TOOMANYFORSCENARIO", 0);
                         return;
                     }
