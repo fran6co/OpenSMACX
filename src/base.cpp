@@ -5445,7 +5445,7 @@ static inline int bg_budget_probe(int x) {
     return x;
 }
 
-// ORIGINAL: 0x004EF1C0 ?base_growth@@YAHXZ 0x004EF1C0-0x004EFB4E
+// ORIGINAL: 0x004EF1C0 ?base_growth@@YAHXZ 0x004EF1C0-0x004EFB4E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ef1c0.cpp", "recovery/tasks/base-colony-economy-coverage-wave.json", "Pinned original01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf; complete original function extent reviewed against native instructions and VC6 CodeView owners.", "recovery/tests/test_base_colony_production.py", "Native4EF3CE/4EF50E selects BaseIDCurrentSelected for has_fac, contradicting the retained TRIED owner-byte hypothesis. 9A6548 is SecretProject.ascetic_virtues(+34), not network_backbone; 97D046 is population_size(+6)."], "reason": "Recover starvation, population growth/limits and nutrient warnings through real Base/faction/facility/project/vehicle owners. Preserve callback reloads and native signed-byte population behavior; seeds remain, no matching or runtime claim."}
 // symbol    ?base_growth@@YAHXZ
 // TRIED: DAT_0090ea30 is Ghidra-typed `short*` throughout, so every `DAT_0090ea30[N]`/`DAT_0090ea30+N` is byte offset N*2 off the Base* (confirmed against raw disasm: index 0x1e/0x68 -> bytes 0x3c/0xd0, index 3 -> byte 6, the growth-stage counter); two has_fac() calls use the local `owner` byte, not DAT_00689370, per raw push order (Ghidra swapped these). Compiles; diverges at #3 (prologue field-read order).
@@ -5581,10 +5581,25 @@ int __cdecl base_growth() {
                     || (map_loc(x2, y2)->val3 & ~0x3F) == 0x80
                     || !rainfall) {
                     bad_farms++;
-                } else if (!(bits & BIT_FARM)
-                           && (rainfall == 1
-                               || has_tech(Rules.tech_three_nutrients_sqr, owner))) {
-                    improvable++;
+                } else {
+                    if (!(bits & BIT_FARM)
+                        && (rainfall == 1
+                            || has_tech(Rules.tech_three_nutrients_sqr, owner))) {
+                        improvable++;
+                    }
+                    // WORKAROUND(decl): an empty test keeps the never-read
+                    // bad_farms counter alive without emitting a load (likely
+                    // a compiled-out debug report in the original). The image
+                    // keeps its slot and the merged increment (inc [ebp-8] at
+                    // 0x004EF7D7) but never reads it; without a read VC6 drops
+                    // the counter and the ocean-farm test. Here the read counts
+                    // once and precedes owner's last home reference (0x004EF93D),
+                    // so bad_farms (-8) wins its slot-order tie with owner
+                    // (-0xc); after the inner improvable test it leaves that
+                    // increment free to merge into the shared inc at 0x004EF921.
+                    // At other in-loop positions VC6 drops the counter; before
+                    // the final return it loses the tie.
+                    if (bad_farms) {}
                 }
             } else if (!(bits & BIT_FARM)
                        && (rainfall == 1
@@ -5634,14 +5649,6 @@ int __cdecl base_growth() {
             return 0;
         }
         popb("LOWNUTRIENT", 0x80, 0x10, "starv_sm.pcx", 0);
-        // WORKAROUND(decl): an empty test keeps the never-read bad_farms
-        // counter alive without emitting a load (likely a compiled-out debug
-        // report in the original). The image keeps its slot and the merged
-        // increment (inc [ebp-8] at 0x004EF7D7) but never reads it; without
-        // a read VC6 drops the counter and the ocean-farm test. Placed before
-        // the final return only: earlier, VC6 drops the counter. Slot -8 vs
-        // owner's -0xc is still swapped (weight tie).
-        if (bad_farms) {}
     }
     return 0;
 }
