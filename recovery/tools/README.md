@@ -472,6 +472,30 @@ an explicit `--pfx` is only needed to pick another lane.
   rung-2 rows with Mac agreement are menu_proc's four expanded toggles (image keeps prefs_save/draw_map per case,
   ours cross-jumps three into the fourth) and propose_pact's pact_of_brotherhood (image duplicates it into both
   net_set_treaty arms; follows from myFac's register at the final site). Leads, not facts: the image decides.
+- `analysis/macorder.py [--rungs RUNGS.json] [--rung 5,6,7] [--addr A,..] [--unit U,..] [--max-rows N] [--list] [--show]
+  [--json F] [--emit DIR] [--no-combine]` Mac twin local/statement order screen (2026-11-27, r69d). Per non-exact
+  function of a rungs.py report with a Mac twin: a linear PPC data-flow pass over the twin (every register carries the
+  pc that produced its value; copies keep it, `addi rD,r1,K` is slot K, `lwz rD,K(r1)` reloads the last store, `bl`
+  records its argument origins), our calls aligned with the twin's `bl` names (difflib on last name components), then
+  anchors: a plain local argument gets the pc of its value's producer (attributed to the textually reaching definition),
+  `x = f(..)` gets the `bl` pc, `&rect` gives the slot and per-field store pcs, a literal unique in both bodies gives
+  its immediate's pc. Variants (semantics-preserving only): `S` a single-line statement moved past its Mac-later
+  partner (both in one block, or across a whole compound item of the common block; every crossed item independent:
+  no shared local, not two calls, no memory read/write crossed with a call or memory write, no jump inside), `D`/`D^`
+  a pure declaration moved or split out of its declaration list before a Mac-later local's, `DS` a scalar
+  `T a = e;` split into `T a;` hoisted plus `a = e;` in place, `DALL`/`DTOP` whole declaration runs in Mac order,
+  `C` winners combined. Ranked by sdeck's key; `--emit` writes each WIN's whole file. `--list` prints anchors,
+  inversions and variants without compiling (10 s tree-wide); a screen is about 1 minute for rungs 5-7 on 7 lanes.
+  Tree pass 2026-11-27 (rungs 5-7: 105 functions, 84 with a twin, 28 with variants, 193 variants): no WIN. Every
+  declaration-order variant (D, D^, DS, DALL, DTOP: 73) compiles to the same key as the base, i.e. VC6's slot and
+  register choices here do not depend on declaration order; statement moves were 11 neutral, 14 worse. CodeWarrior
+  schedules independent PPC instructions, so the twin's pc order of call-free computations is not source order;
+  only call anchors are ordered, and those statements cannot cross each other. Rungs 2-4 (`--rung 2,3,4`, 61
+  twins, about 8 minutes, enemy_move included): two rows-only keepers with every structural rung equal, both stores
+  of a best-so-far pair: base_terraform `bore_x = x;` before `bore_y = y;` (934 -> 926; the pair's homes
+  [ebp-0xfc]/[ebp-0x104] and the later push order now match, ssaaudit SAME) and BaseWin::draw_farm `text_top`
+  before `half_tile` (372 -> 364, slot reference mismatches 18 -> 14; two member loads, hand-checked independent,
+  ssaaudit DIFF only because the loads swap).
 - `analysis/xjcalls.py <unit> <addr[,addr]> [--src ALT] [--all-callees] | --rungs [RUNGS.json] [--only 2] [--json F]`
   cross-jump screen for rung-2 call-count gaps (MATCHING_GUIDE 3.7 "A written-out copy of a shared exit"): for each
   callee whose count differs (callees.py naming), every call site on both sides with the jumps landing up to 12

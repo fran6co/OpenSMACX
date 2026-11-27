@@ -5187,8 +5187,8 @@ void __cdecl base_terraform(int force_improve) {
             }
             if (score > bore_score) {
                 bore_score = score;
-                bore_y = y;
                 bore_x = x;
+                bore_y = y;
             }
         }
 
