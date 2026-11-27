@@ -351,7 +351,7 @@ Census CS/SLOT functions (tree at c6bb958c70; rows = gapmeter's sink-free count)
 | crash_landing 0x005AE120, `--slot-at y=-28` | y vs the int->float temp | no flip (y heavier is the wrong direction) | - | moving the per-arm y update (shared, before, reordered) costs 11 -> 22..64 |
 | draw_production 0x0040E360 | facility_id | no probe site in its live range | - | needs `--lines` |
 
-## v6: cached loads, CSE scope, address form, scratch constants (2026-11-27, r93e)
+## v7: cached loads, CSE scope, address form, scratch constants (2026-11-27, r93e)
 
 | file | role |
 | --- | --- |
