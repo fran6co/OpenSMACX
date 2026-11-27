@@ -414,30 +414,36 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
         return 0;
     }
     int detail;
-    if (!point) {
-        detail = map_loc(x, y)->contour;
-    } else if (point & 1) {
-        // An edge midpoint: this tile averaged with the one across that edge.
-        int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
-        int y_edge = y + VehMoveDeltaY[(point + corner * 2 + 3) & 7];
-        int sum = range(map_loc(x, y)->contour, 0, 79);
-        if (on_map(x_edge, y_edge)) {
-            sum += range(map_loc(x_edge, y_edge)->contour, 0, 79);
-        }
-        detail = sum >> 1;
-    } else {
-        // The corner itself: the four tiles that meet there.
-        detail = 0;
-        for (int i = 0; i < 4; i++) {
-            // Copy-out wrap (0x462313 `add ecx,eax`, 0x46231D `mov ecx,eax`):
-            // the in-place form enters this loop with a jmp the image lacks.
-            int x_meet = wrap_map_x(x + CornerOffsetX[corner][i]);
-            int y_meet = y + CornerOffsetY[corner][i];
-            if (on_map(x_meet, y_meet)) {
-                detail += range(map_loc(x_meet, y_meet)->contour, 0, 79);
+    // The centre case is the else arm: written first, VC6 copies the shore
+    // test into it (124 blocks, 16 jmps); the image's centre block jumps into
+    // the shared test at 0x462498 (125 blocks, 17 jmps). The image still lays
+    // it first (open).
+    if (point != 0) {
+        if (point & 1) {
+            // An edge midpoint: this tile averaged with the one across that edge.
+            int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
+            int y_edge = y + VehMoveDeltaY[(point + corner * 2 + 3) & 7];
+            int sum = range(map_loc(x, y)->contour, 0, 79);
+            if (on_map(x_edge, y_edge)) {
+                sum += range(map_loc(x_edge, y_edge)->contour, 0, 79);
             }
+            detail = sum >> 1;
+        } else {
+            // The corner itself: the four tiles that meet there.
+            detail = 0;
+            for (int i = 0; i < 4; i++) {
+                // Copy-out wrap (0x462313 `add ecx,eax`, 0x46231D `mov ecx,eax`):
+                // the in-place form enters this loop with a jmp the image lacks.
+                int x_meet = wrap_map_x(x + CornerOffsetX[corner][i]);
+                int y_meet = y + CornerOffsetY[corner][i];
+                if (on_map(x_meet, y_meet)) {
+                    detail += range(map_loc(x_meet, y_meet)->contour, 0, 79);
+                }
+            }
+            detail >>= 2;
         }
-        detail >>= 2;
+    } else {
+        detail = map_loc(x, y)->contour;
     }
     if (point == 2) {
         int x_above = wrap_map_x(x + CornerOffsetX[corner][1]);

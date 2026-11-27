@@ -736,7 +736,8 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       }
       break;
     case 2:
-      surface = alternate = runtime->owned_heap_638;
+      // 0x005CCD42: [ebp-0xc] stored before [ebp-4], as in the Lock tails.
+      alternate = surface = runtime->owned_heap_638;
       pitch = runtime->descriptor->output_width_64 << 1;
       break;
     case 4:
