@@ -3252,6 +3252,49 @@ probes `regalloc/c_zgate.spec`):
   G1 call-crossing questions, not formation. Only the constant and `lea:this` kinds have a measured formation
   rule; slot pieces, `wb`, cached loads, plain vars and `init#` webs (86% of the one-side units) do not yet.
 
+Scratch registers and frame slots (v3, 2026-11-27, r83e; `vc6alloc/scratch.py`, `scratchlead.py`, `sprobe.py`,
+probes `vc6alloc/probes/s_*.spec`). Corpus = 5,385 fe-exact functions (compile_context markers now compiled in
+their context unit), scratch webs over the CFG, held-out = unit crc32 % 5 == 0. Scoring is local (every earlier
+value at its listing register); "choice" = values with two or three free registers.
+
+- **The two-pass model holds at corpus scale** (high, corpus). Temporaries on the eax -> ecx -> edx cursor
+  beat lowest-free by 16 points (choice 70.6% against 54.9%), LRU by 16 and MRU by 28; lowest-free beats LRU
+  for pass-1 values by 38. Letting pass-1 or precoloured values move the cursor costs 3 and 12 points. Neither
+  source-line order inside a block nor dying-operand targeting (the result in its dying operand's register:
+  22% of temporaries) predicts anything.
+- **Pass 1 is served most-used first** (high; probe s_v3 `uses_a2_b3`, `uses_a2_b4`, primed: `int a = va;
+  int b = vb;` with b used three times gives b eax and a ecx; corpus +1.4 points on pass-1 values, xblock
+  values 70% -> 92%). Of two overlapping multi-use values the one with more uses takes the lower register
+  whatever their order.
+- **The left register operand of any compare is pass 1** (high in probes s_zt: `if (vb > 5)` and `if (vb)`
+  after a cursor value at eax both load vb into eax; `if (vb > vc)` loads vc on the cursor (ecx) and vb into the
+  lowest free, eax). So `cmp r, K` and `cmp r, r2` count like a zero test for r; r2 (loaded first) is a
+  temporary. Corpus: neutral to +0.4 points, so treat a compare's second operand as unsettled.
+- **A value live into another block is pass 1** (high in probe s_zt `xblock_primed`: `int t = vc; if (gd)
+  ...; gx = t;` after a cursor value at eax gives t eax, gd ecx).
+- **Arguments are served in push order** (medium; corpus +2.4 train / +3.0 held-out points on temporaries;
+  the probes' argument loads are not hoisted, so no probe separates it from layout order): a single-use value
+  consumed by a push in its own block takes its cursor turn at the push, not where the scheduler hoisted the
+  load. When two argument registers are the image's swapped and the loads are hoisted above earlier pushes,
+  count cursor steps in push order.
+- Accuracy (all values / choice values): documented model on CFG webs 78.1 / 72.8 train, 76.7 / 70.8
+  held-out; v3 80.4 / 75.7 train, 80.1 / 75.2 held-out (temporaries 79.5 / 74.1 and 80.0 / 74.4). Of the
+  remaining temporary errors 28% are fixed by swapping two adjacent temporaries of one block: scheduling, which
+  a listing-level model cannot undo.
+- **Frame slots** (packsim.py on 120 random exact functions of 80-700 instructions, 579 memory units): 89.5% of
+  units in the compiler's slot, 51 of 81 functions all right; the g14 tie (earlier last reference first) beats
+  first reference (518 against 514 units). Slot *offsets* follow founder count with that tie in 79% of slot
+  pairs once the EH frame (-4..-0xc) and the EH `this` spill are left out (23 of 34 functions fully ordered).
+  Slots holding a front-end `$T` sit before higher-count slots in 9 of 10 corpus pairs, but an 8-byte
+  address-taken `$T` (probe s_ft, `use(Str(a))`) is placed after a spilled 15-reference local: unconfirmed,
+  do not use as a rule.
+- Leads: `scratchlead.py` finds 72 non-exact functions whose callee-saved rows agree; 37 have a first scratch
+  divergence (order 19, class 9, a step on our side 5, on the image side 4). Only 6 are reproduced by the model on
+  both sides (propose_proto, enemy_planet_buster, Console::upgrade, Net::session_picker_dialog, sat_attack,
+  ReportWin::draw_energy), so most scratch differences are decided before the window the model sees.
+  enemy_planet_buster's divergence is not a cursor step: the image targets a sum into its dying operand
+  (`mov ecx,[ebp-0x48]; add ecx,eax`) where ours forms a new value (`lea edx,[eax+ecx]`).
+
 ### 2.8 /Ob2 inlining model
 
 Measured 2026-11-19 (par-4) with generated probe families in

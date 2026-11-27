@@ -205,3 +205,20 @@ leads: draw_farm (image homes the this+0x444 Buffer-base address in [ebp-8]: a n
 `Buffer *const buffer = this`, 364 -> 478 rows because the conversion adds a null test), PickTech::draw_tech
 (ours forms this+0x444 with 18 uses, the image never), BasePop::exec, draw_map. No lead was verified exact or
 improved in this round. Lead list: scratch `r82e/leads_v2.txt` / `.json` (rerun the commands above).
+
+## v3: scratch registers and frame slots (2026-11-27, r83e)
+
+| file | role |
+| --- | --- |
+| corpus.py | now compiles a `// compile_context <tu>` marker in its context unit (as fe and recover measure do): 5,385 exact, 164 non-exact |
+| scratch.py | scratch-register model over the corpus: CFG webs with exact implicit operands (call results and clobbers, receivers, return value by the decorated name, cdq/idiv/mul, shift counts, string instructions, entry registers), classes fixed / pass 1 (multi, phi, compare, cross-block) / cursor, models compared side by side (`--model base,v3`), per-class accuracy, `--dump CLASS` |
+| scratchlead.py | non-exact functions with agreeing callee-saved rows: both listings through the model, the first diverging cursor value, the window's one-side steps and class differences, whether the model reproduces each side |
+| sprobe.py | micro-probes under the game flags (`== name ## expectation` specs, frame symbol offsets printed); specs in probes/ |
+
+    uv run python corpus.py --out $S/corpus
+    uv run python scratch.py $S/corpus --split test --model base,v3
+    uv run python scratchlead.py $S/corpus --json $S/leads_v3.json > $S/leads_v3.txt
+    FE_PFX_BASE=10 FE_JOBS=5 uv run python sprobe.py probes/s_zt.spec
+    PACKSIM_DUMP=<dir> uv run python ../packsim.py <unit> <addr>    # per-symbol JSON for offline slot studies
+
+Results and rules: MATCHING_GUIDE 2.7b, "Scratch registers and frame slots (v3)".

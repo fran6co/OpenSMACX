@@ -96,15 +96,26 @@ def do_unit(unit, pfx, outdir, only_exact):
     if c is None:
         return unit, 0, err
     res = {}
-    for m in re.finditer(r'// ORIGINAL: 0x([0-9A-F]{8}) ', text):
+    ctx = {}
+    for m in re.finditer(r'// ORIGINAL: 0x([0-9A-F]{8}) [^\n]*\n((?://(?! ORIGINAL)[^\n]*\n)*)', text):
         addr = int(m.group(1), 16)
+        # `// compile_context <tu>`: the body is emitted (and measured by recover measure / fe) in that unit's
+        # compile, not this one's; use that compile's object and listing.
+        mc = re.search(r'// compile_context (\S+)', m.group(2))
+        cc_, cod_ = c, cod
+        if mc and mc.group(1) != unit:
+            if mc.group(1) not in ctx:
+                cx, tx, _ = compile_both(mc.group(1), fe.R + '/' + mc.group(1), pfx)
+                ctx[mc.group(1)] = (cx, tx)
+            if ctx[mc.group(1)][0] is not None:
+                cc_, cod_ = ctx[mc.group(1)]
         try:
-            r = fe.evaluate(c, text, addr)
+            r = fe.evaluate(cc_, text, addr)
         except Exception as e:
             continue
         if 'error' in r or (only_exact and not r['exact']):
             continue
-        items = cod_items(cod, r['sym'])
+        items = cod_items(cod_, r['sym'])
         F = regprio.Func(items) if items else None
         res[addr] = dict(sym=r['sym'], exact=r['exact'], diff=r['diff'], lo=r['lo'], rows=r['rows'],
                          cod=(F.ins, dict(F.labels), {k: list(v) for k, v in F.tables.items()}) if F else None)

@@ -288,6 +288,13 @@ ok = sum(1 for s in model if gslot[id(model[s])] == actual[s])
 w_ok = sum(count[s] for s in model if gslot[id(model[s])] == actual[s])
 print('symbols %d  model slot = actual for %d (%d of %d accesses); model slots %d, actual slots %d' % (
     len(model), ok, w_ok, sum(count[s] for s in model), len(groups), len({actual[s] for s in model})))
+if os.environ.get('PACKSIM_DUMP'):
+    import json
+    json.dump(dict(addr=a.addr, unit=a.unit, syms=[dict(name=s_, n=count[s_], frame=len(sym_ins[s_]), actual=actual[s_],
+                    model=gslot[id(model[s_])], first=min(addr_of[n] for n in sym_ins[s_]), last=max(addr_of[n] for n in sym_ins[s_]),
+                    lines=sorted({line_of.get(addr_of[n], 0) for n in sym_ins[s_]}), addr_taken=s_ in addr_taken,
+                    inter=[m for m in model if m != s_ and interferes(s_, m)]) for s_ in model]),
+              open(os.environ['PACKSIM_DUMP'] + '/' + a.addr + '.json', 'w'))
 if os.environ.get('PACKSIM_LIST'):
     for s in model:
         print('SYM %s n=%d frame=%d ok=%d actual=%s' % (s, count[s], len(sym_ins[s]), gslot[id(model[s])] == actual[s], hex(actual[s])))
