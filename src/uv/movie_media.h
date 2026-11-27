@@ -79,7 +79,7 @@ extern "C" int __fastcall sub_5cbc00(int ecx_arg, int edx_arg,
 extern "C" int __fastcall sub_5cc150(int ecx_arg, int edx_arg,
                                      int stack_1, int stack_2, int stack_3,
                                      int stack_4, int stack_5);
-extern "C" void __fastcall sub_5cc2b0(int selected_component);
+extern "C" void __fastcall media_build_chroma_tables(int selected_component);
 extern "C" char *__fastcall sub_5cf120(int code);
 
 typedef int (__cdecl *MediaCallback)(void);

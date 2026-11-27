@@ -216,11 +216,11 @@ extern "C" int __fastcall sub_5cc150(int ecx_arg, int edx_arg, int a1,
 #pragma warning(default : 4716)
 
 // Rebuilds the same three 128-word banks with the descriptor-selected value.
-// ORIGINAL: 0x005CC2B0 sub_5cc2b0 0x005CC2B0-0x005CC42C
-// symbol    @sub_5cc2b0@4
+// ORIGINAL: 0x005CC2B0 sub_5cc2b0 0x005CC2B0-0x005CC42C BYTE_EXACT
+// symbol    @media_build_chroma_tables@4
 // kind      game
 // TRIED: `__int64` product + `(x+0x8000)>>16` for the imul/shr-5 rounded-highword idiom, instead of the raw edx:eax add/adc sequence; #1 mismatch is in the fastcall-arg-to-local store.
-extern "C" void __fastcall sub_5cc2b0(int selected_component) {
+extern "C" void __fastcall media_build_chroma_tables(int selected_component) {
   DWORD *words = movie_media_conversion_tables.packed_component_words;
   int i;
   for (i = 0; i < 128; ++i) {
@@ -256,19 +256,20 @@ extern "C" void __fastcall sub_5cc2b0(int selected_component) {
 
   // Subscripted like the first two banks: VC6 then tests the strength-reduced
   // bank pointer at the latch (`cmp edi, end`) as the image does; the old
-  // walked `*bank++` with a `k < 128` test kept `cmp ebx, 0x80`. The named
-  // char puts the converted value in the image's esi and the pointer in edi;
-  // left: the char's scratch register (image dl, here al; the anonymous
-  // `(signed char)` temporary gives dl but swaps esi/edi).
+  // walked `*bank++` with a `k < 128` test kept `cmp ebx, 0x80`. The char is
+  // an anonymous temporary as in the second bank (the image's al, cl, dl over
+  // the three loops is the temporaries' rotation), and `adjusted` is a
+  // variable of its own as there: the seventh candidate of the first block
+  // puts the converted value (84) before the bank pointer (78), esi then edi.
   int k;
   for (k = 0; k < 128; ++k) {
-    signed char v = (signed char)(k * 2 + 1);
-    unsigned int first = (unsigned int)media_fixed_mul(0x166e9, v);
-    unsigned int second = (unsigned int)media_fixed_mul(-0xb6cf, v);
+    unsigned int first = (unsigned int)media_fixed_mul(0x166e9, (signed char)(k * 2 + 1));
+    unsigned int second = (unsigned int)media_fixed_mul(-0xb6cf, (signed char)(k * 2 + 1));
     int selected = 0;
-    if ((int)second < 0) --first;
-    if ((int)first < 0) selected = -1;
-    words[128 + k] = ((((first & 0xff) | ((unsigned int)selected << 8)) << 8 |
+    unsigned int adjusted = first;
+    if ((int)second < 0) adjusted = first - 1;
+    if ((int)adjusted < 0) selected = -1;
+    words[128 + k] = ((((adjusted & 0xff) | ((unsigned int)selected << 8)) << 8 |
                            (second & 0xff)) << 8);
   }
 }
@@ -1080,7 +1081,7 @@ void MediaRuntime::sub_5cbe30() {
                (int)descriptor->pixel_format.green_shift,
                (int)descriptor->pixel_format.blue_shift);
   } else {
-    sub_5cc2b0(0xff);
+    media_build_chroma_tables(0xff);
   }
   descriptor->pixel_format.sub_5cc450(this);
 
