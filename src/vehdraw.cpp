@@ -549,10 +549,9 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
     vox_normalise_vector(midpoint.values, midpoint.values);
     vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
     vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
-    const int half = steps >> 1;
-    vec3_scale(VehDrawScootFirstIncrement.values, 1.0f / half,
+    vec3_scale(VehDrawScootFirstIncrement.values, 1.0f / (steps >> 1),
                           VehDrawScootFirstIncrement.values);
-    vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - half),
+    vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),
                           VehDrawScootSecondIncrement.values);
     VehDrawScootNormalStart = start;
     VehDrawScootNormalMid = midpoint;
