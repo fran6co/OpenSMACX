@@ -7032,7 +7032,7 @@ production_again:
     return;
 }
 
-// ORIGINAL: 0x004F3FE0 ?base_hurry@@YAXXZ 0x004F3FE0-0x004F4826
+// ORIGINAL: 0x004F3FE0 ?base_hurry@@YAXXZ 0x004F3FE0-0x004F4826 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004f3fe0.cpp; recovery/tasks/base-colony-economy-coverage-wave.json; recovery/tests/test_base_colony_economy.py", "Pinned01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf full4F3FE0..4F4826 instruction review and measured VC6 PlayerData/SocialEffect/Base/prototype owners.", "Native4F4365 reads pending.police(+260), not morale;4F4390 biases the wrapped reserve product before SAR2; facilities4/5/33/projects use /50, not /100.", "NativeVoice45F8..464E halves hurry budget;46C4 reads current queue;46D7 preserves explicit zero-factor branch;4702/474C reread lock mask and479D/47CF reread popup faction."], "reason": "Recover complete colony hurry budgets, mineral purchases and project notification using real Base/faction/prototype/facility owners and explicit native 32-bit wrapping. Preserve seed/history and original behavior; no new byte, linked-preservation or runtime acceptance claim."}
 // symbol    ?base_hurry@@YAXXZ
 // TRIED: full register-transliteration from raw disasm (not Ghidra, whose DAT_0090ea30 offsets are all mis-scaled x2 - it typed that global short*, and its 4th arg to at_goal() is wrong too, using DAT_0090ea30[1] where raw disasm shows edi/cost). Division-by-constant idioms (magic-multiply+shift) written as plain C `/` and trusted to re-lower; verified against Ghidra's own reconstructed divisors (10, 25,50,100,250) rather than reverse-engineering each magic constant by hand. Compiles; frameless prologue vs original's framed - not chased given size.
@@ -7046,9 +7046,16 @@ void __cdecl base_hurry() {
     if (!BaseCurrent->minerals_accumulated) {
         return;
     }
-    int production_id = BaseCurrent->queue_production_id[0];
-    int facility_index = production_id < 0 ? ABS(production_id) : 0;
+    // Hurry is zeroed first, as in the Mac (`li r21,0` at base_hurry__Fv
+    // +0x80, before the queue head is read), and the facility index reads the
+    // queue head itself before production_id is named. With production_id
+    // first, VC6 used hurry's zero register for the compare and the ternary's
+    // `: 0` arm; the image keeps `xor ebx,ebx; test edx,edx` (0x4F4032).
     int hurry = 0;
+    int facility_index = BaseCurrent->queue_production_id[0] < 0
+        ? ABS(BaseCurrent->queue_production_id[0])
+        : 0;
+    int production_id = BaseCurrent->queue_production_id[0];
     int cost = facility_index
         ? Facility[facility_index].cost
         : veh_cost(production_id, BaseIDCurrentSelected, nullptr);
