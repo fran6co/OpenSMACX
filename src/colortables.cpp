@@ -270,10 +270,13 @@ create_tables:
                 10, 0xEC, 100 - weight_by_faction[faction_id], weight_by_faction[faction_id]);
             memcpy(view, TerritoryColorTables[faction_id], 0x100);
             view += 0x100;
-            tint = g_PALETTE1.entries()[body_tint_index_by_faction[faction_id]];
+            // The tint index is a named value: the image loads it into the
+            // lowest free register (eax, 0x004233E5) before the &hsv push.
+            const int tint_index = body_tint_index_by_faction[faction_id];
+            tint = g_PALETTE1.entries()[tint_index];
             RGB_to_HSV(&tint, &hsv);
             for (row = 0; row < 24; ++row) {
-                source_palette = g_VBP_CAVIARDATA.record()->palette_ + row * 256 + 0x302;
+                source_palette = g_VBP_CAVIARDATA.record_->palette_ + row * 256 + 0x302;
                 for (color = 0; color < 256; ++color) {
                     shade = g_PALETTE1.entries()[source_palette[color]];
                     shade.peRed = static_cast<unsigned char>(static_cast<int>(

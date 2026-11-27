@@ -93,3 +93,33 @@ index (0x26e36.., stored at 0x26e8e). Parameters (kind 5) keep their home.
 5. Cross-jump / tail merging and the /Ob2 inliner are not located. The inliner runs before 0x58677 (the
    candidates of inlined callees are already present); a trace diff (eiptrace.py diff --funcs) between a
    probe that inlines and one just over the budget should find the decision in one or two runs.
+
+## Round 2 additions (same day)
+
+Static addresses are in `../vc6alloc/BACKEND.md` (the sibling's map). Confirmed or added by tracing:
+
+- **Frame packing order** (BACKEND 5): confirmed. The list at 0x9F220 is kept by 0x35188 sorted by size
+  ascending, then count (symbol+0x34) descending, then first reference. The count is taken by the walk
+  0x34af8 (call sites 0x34b5d for source operands, 0x34bff for destinations): one per tuple operand naming
+  a symbol of kind 3, 4 or 5, **whether or not that reference ended up in a register**, and before the
+  second branch-optimiser run, so definitions that cross-jumping later merges each count. A symbol joins a
+  slot at 0x26ff6 (local slots scanned newest to oldest) or 0x26c05 (parameter home), or opens one at
+  0x27088. Only kind-4 members pass through the offset stores at 0x26df1 / 0x26e8e.
+- **Range analysis 0x159af**: the two sites that meet an already served neighbour inside the range are
+  0x15b4b (source operands; esi = neighbour) and 0x15eb2 (esi = neighbour, edi = its register descriptor).
+  Block-level busy sets alone over-report holders: in colortables_init_faction a constant and a parameter
+  share edi in one block.
+- **Constants are real candidates**: a constant used twice in a block gets a register from the serving loop
+  like a variable (`mov edi, 156` then two stores), in priority order with everything else.
+- **regasg** (BACKEND 4): 0x34e4b on entry has the temporary at [ecx+0x18] (id +0x1c, hint +0x2c = a
+  register descriptor), the round-robin pointer at [0x9D710] (an address inside the order list at 0xADFF4);
+  0x35143 receives the register index in ecx. Most temporaries go round robin over eax, ecx, edx.
+- **Inline test 0x2d81a**: edi = callee descriptor (size word at +0x6d), [esp+0x48] = budget left, [0x9F234]
+  = running total; observed budget = 2 x caller size and no charge for sizes <= 40, as BACKEND 6 says.
+  It runs after the function's IL is read (0x58355), so the tracer's function gate covers it.
+- **Cross-jump merge points** 0x40166 (two jumps to one label; ebp = jump whose copy goes) and 0x3d551
+  (against the fall-through copy).
+- **Scheduler**: a node enters the ready list at 0x3c14c (ecx = node; +0x1c tuple, +0x2c priority, +0x30
+  earliest cycle, word +0x34 height, word +0x36 original position); a window starts at 0x3a715.
+- **Mechanism tests** (README): raising one candidate's priority above the holder named by `--explain`
+  produced the image's registers in both colortables_init_faction and draw_social.

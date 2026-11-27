@@ -2906,7 +2906,7 @@ void Datalink::draw_project() {
     UNK7(DatalinkBlurbFile, StringTemp);
 }
 
-// ORIGINAL: 0x00430090 ?draw_social@Datalink@@QAEXXZ 0x00430090-0x00430765;0x006539F9-0x00653AD6
+// ORIGINAL: 0x00430090 ?draw_social@Datalink@@QAEXXZ 0x00430090-0x00430765;0x006539F9-0x00653AD6 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:f2ebb605:src/unrecovered/00430090.cpp"], "reason": "The Datalink owner implements this original topic renderer through typed rules, real Buffer/Caviar members and constructed Popup/StringList lifetimes; original intervals and seed provenance remain restoration inputs."}
 // Historical scaffold experiment, retained from the replaced seed:
 // TRIED: Popup popup; (RAII) for the outer object, mechanical RD()-based field reads for the tech-tier/quotient-remainder lookups, itoa/strcat scratch buffer building, and the per-faction tally loop; deliberately did NOT model the second local object built by sub_4066c0 (Dialog/Dialogs/ StringStruct/Sprite/extra FlatButtons torn down around 0x430642) - its class is unrecoverable from this brief, so popup.close() + RAII stands in for that whole cascade. NO_COMPILE C2660 (set_font arg count) fixed first; MISMATCH #0 (prologue) not chased further.
@@ -2981,15 +2981,21 @@ void Datalink::draw_social() {
         }
         if (count == 0) {
             rect.left += 20;
-            write_l(table_text(Labels.strings_ptr[0xFD4 / 4]), &rect);
+            // label_text, not table_text: the label read is the anonymous
+            // temporary that keeps the scratch rotation of the image's arms.
+            write_l(label_text(0xFD4 / 4), &rect);
         } else {
             // x before y, as the Mac twin (r28 at 0xD9A08 before the line
             // advance): the image adds 20 to rect.left while it is still in
             // edx and spills x before the font reads (0x004303BB); after y,
             // rect.left is reloaded from the frame.
             const int x = rect.left + 20;
+            // Font::line_advance on the member, not the free font_line_advance
+            // helper: the font pointer then ranks before the adjustment, as in
+            // the image's two expansions (0x004303B8, 0x004304DF), and rect.top
+            // takes edi.
             int y = rect.top
-                + (rect.bottom - font_line_advance(body_font_) * count - rect.top) / 2;
+                + (rect.bottom - body_font_.line_advance() * count - rect.top) / 2;
             for (i = 0; i < 11; ++i) {
                 const int value = SocialCategories[category].model_effect[model].values_[i];
                 if (value != 0) {
@@ -3005,7 +3011,7 @@ void Datalink::draw_social() {
                     _itoa(i + 130000, link, 10);
                     help_create_link(StringTemp, SocialEffects[i].set2, link);
                     write_l(StringTemp, x, y);
-                    y += font_line_advance(body_font_);
+                    y += body_font_.line_advance();
                 }
             }
         }

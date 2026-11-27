@@ -294,8 +294,9 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
     page_width_ = rect->right - rect->left;
     title_baseline_ = title_font_.line_advance();
-    page_pen_y_ = row_pitch_ + rect->top;
+    // Mac twin 0x1714CC and image 0x484D07: page_x_ is stored before page_pen_y_.
     page_x_ = rect->left;
+    page_pen_y_ = row_pitch_ + rect->top;
     page_bottom_ = rect->bottom - row_pitch_ / 2;
 
     StringTemp[0] = '\0';

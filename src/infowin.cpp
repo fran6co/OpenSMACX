@@ -94,8 +94,12 @@ void InfoWin::setup_text() {
 
     // Native leaves `mode` uninitialized for states 5, 7 and values outside
     // [3,8]; a positive caption scale bypasses its use.
+    // Cases 3 and 4 are separate arms (Mac twin 0x11C134/0x11C13C stores -12
+    // twice); VC6 merges them, but each copy counts for mode's frame slot.
     switch (display_state_) {
     case 3:
+        mode = -12;
+        break;
     case 4:
         mode = -12;
         break;
@@ -549,8 +553,10 @@ void InfoWin::setup_text() {
                                     ? InfoFactionTextColors[k]
                                     : InfoFactionShadowColors[k]);
                         }
-                        last_y = plot_y;
+                        // last_x before last_y: the image's slot order
+                        // (last_x [ebp-0x88] shares width's slot).
                         last_x = x;
+                        last_y = plot_y;
                         x++;
                     }
                 }

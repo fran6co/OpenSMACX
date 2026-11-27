@@ -567,9 +567,14 @@ struct CaviarData {
   uint32_t field_0_;         // +0x0, zeroed; role unresolved
   // RECOVERY_MEMBER: v1 CaviarData fileDescriptor_ 0x4 0x00616BD0
   int fileDescriptor_;       // +0x4, CRT _open result, including -1
+ public:
+  // Public data: colortables_init_faction reads the loaded record's palette
+  // through the member itself (0x00423422), not through the record()
+  // accessor, whose inline expansion rotates the row loop's scratch registers.
   // RECOVERY_MEMBER: v3 CaviarData record_ CvrRecord* 0x8 0x00616C60
   CvrRecord *record_;        // +0x8, released by close and the destructor
 
+ private:
   // add_object reads loaded definitions into separate VoxInstance storage.
   friend class Caviar;
 };

@@ -397,15 +397,18 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     row_rects_[2].right = technology_id;
     row_rects_[3].left = other_faction_id;
 
-    RECT *const next_button = &next_button_rect_;
-    RECT *const prev_button = &prev_button_rect_;
     RECT *const text_rect = &text_rect_;
     rect = main_rect_;
     expand_rect(&rect, -6, -6);
     rect.left = rect.right - 0x1c;
     rect.top = rect.bottom - 0x22;
+    // Each button pointer is bound at its copy: bound before the
+    // `rect.left = rect.right - 0x1c` line, &prev_button_rect_ is formed
+    // early and takes ecx at 0x00484288 (the image's value ecx, address edx).
+    RECT *const next_button = &next_button_rect_;
     *next_button = rect;
     offset_rect(&rect, -0x1f, 0);
+    RECT *const prev_button = &prev_button_rect_;
     *prev_button = rect;
     text_rect_ = bottom_rect_;
     text_rect_.right = prev_button_rect_.left - 4;

@@ -167,12 +167,7 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     }
 
     const int wide = WinScreenWidth != 800;
-    MainInterfaceGlobal.box_sprite(&battle_rects_[0], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[1], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[2], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.box_sprite(&battle_rects_[3], &InterfaceBoxStyles[0]);
-    MainInterfaceGlobal.redraw_complete();
-    MainInterfaceGlobal.soft_update();
+    clear();
 
     int panel_height = WinScreenWidth != 800 ? 75 : 50;
     const int font_size = WinScreenWidth != 800 ? 12 : 10;
@@ -194,15 +189,18 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     }
     const int first_faction = Vehs[first_vehicle_id].faction_id;
     const int second_faction = Vehs[second_vehicle_id].faction_id;
+    // Mac witness (0x96CA4..0x96D68): both copies first, then each inset
+    // left, right, top, bottom; the image's shared `mov eax,3` (0x421E19)
+    // needs that order.
     RECT inner_first = battle_rects_[0];
-    inner_first.left += 3;
-    inner_first.top += 3;
-    inner_first.right -= 3;
-    inner_first.bottom -= 3;
     RECT inner_second = battle_rects_[1];
+    inner_first.left += 3;
+    inner_first.right -= 3;
+    inner_first.top += 3;
+    inner_first.bottom -= 3;
     inner_second.left += 3;
-    inner_second.top += 3;
     inner_second.right -= 3;
+    inner_second.top += 3;
     inner_second.bottom -= 3;
     MainInterfaceGlobal.set_font(find_font(14, 1), 0, 0, 0);
 
@@ -224,11 +222,16 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
         + (rect_width(&battle_rects_[2]) - portrait->width()) / 2;
     int y = battle_rects_[2].top - battle_rects_[2].left + x;
     portrait->draw(&MainInterfaceGlobal, portrait->transparent_index(), x, y, 1, 1);
+    // Mac witness (0x96E64): y + height + 3 before the copy; the copy's
+    // top inset is dead under the later top store (image 0x421F45 keeps the
+    // copied top's store).
+    y = y + portrait->height() + 3;
     RECT name_rect = battle_rects_[2];
     name_rect.left += 3;
     name_rect.right -= 3;
+    name_rect.top += 3;
     name_rect.bottom -= 3;
-    name_rect.top = y + portrait->height() + 3;
+    name_rect.top = y;
     MainInterfaceGlobal.set_text_color(ChatItemIdTable[first_faction],
                                        ChatShadowColors[first_faction], 1, 1);
     MainInterfaceGlobal.wrap_cent(Players[first_faction].formal_name_faction, &name_rect);
@@ -250,11 +253,13 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
         + (rect_width(&battle_rects_[3]) - portrait->width()) / 2;
     y = battle_rects_[3].top - battle_rects_[3].left + x;
     portrait->draw(&MainInterfaceGlobal, portrait->transparent_index(), x, y, 1, 1);
+    y = y + portrait->height() + 3;
     name_rect = battle_rects_[3];
     name_rect.left += 3;
     name_rect.right -= 3;
+    name_rect.top += 3;
     name_rect.bottom -= 3;
-    name_rect.top = y + portrait->height() + 3;
+    name_rect.top = y;
     MainInterfaceGlobal.set_text_color(ChatItemIdTable[second_faction],
                                        ChatShadowColors[second_faction], 1, 1);
     MainInterfaceGlobal.wrap_cent(Players[second_faction].formal_name_faction, &name_rect);
@@ -266,7 +271,7 @@ again:
     int width;
     int text_x;
     int text_y;
-    if (!(!(first_vehicle_id != second_vehicle_id))) {
+    if (first_vehicle_id != second_vehicle_id) {
         width = rect_width(&inner_first);
         text_x = inner_first.left;
         text_y = inner_first.top;

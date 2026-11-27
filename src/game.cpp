@@ -1954,20 +1954,23 @@ SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
 // network hang-up written out, NetDaemon::reset is a depth-1 site decided
 // greedily (no division by later sites), so a charge before it can take the
 // closing teardown's surplus without refusing reset. With the Mac twin's two
-// `mode` tests below (2026-11-27), 13-15 one-line ifs give every teardown the
+// `mode` tests below (2026-11-27), 13-15 one-line ifs gave every teardown the
 // image's split (12: one ~FlatButton deep too many, 16: reset refused; before
-// the split it was 12-13). The original's real spend here is not identified.
+// the split it was 12-13). With the named leader/noun locals and get_noun
+// (2026-11-27) the window is 9-10 (8: a late teardown expands one level too
+// deep and the closing one differs; 11: the closing teardown's run of
+// destructor calls at 0x5AAA28 is refused). The original's real spend here
+// is not identified.
 static inline int save_game_spend(int x)
 {
     if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10;
     if (x == 4) x = 13; if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22;
-    if (x == 8) x = 25; if (x == 9) x = 28; if (x == 10) x = 31; if (x == 11) x = 34;
-    if (x == 12) x = 37;
+    if (x == 8) x = 25; if (x == 9) x = 28;
     return x;
 }
 
 /*
-// ORIGINAL: 0x005A9EB0 ?save_game@@YAHH@Z 0x005A9EB0-0x005AAAA9;0x00661B40-0x00661E84 FILE
+// ORIGINAL: 0x005A9EB0 ?save_game@@YAHH@Z 0x005A9EB0-0x005AAAA9;0x00661B40-0x00661E84 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:11b8fdc721ac4c20f82188e965534b73d61c8531:src/unrecovered/005a9eb0.cpp", "image:0x5a9eb0", "task:game-save-load-complete-oct5"], "reason": "Complete original orchestration uses one FileBox and one AlphaSave; the apparent stack widgets are its real embedded objects, not independent locals. Preserve original error/retry branches, first-dot filename handling, owned selected-buffer results and all body/EH spans. Source recovery is not exact constructor/unwind or linked fidelity proof."}
 // TRIED: time-boxed - the filename/faction/year string build, the FileBox/FileWin set_def_name/set_def_ext/add_filter/ add_def_ext setup, prefs_get/put, the is_visible-gated AlphaSave::save vs FileBox::save dispatch and do_all_draws are transcribed against the disassembly; the failure path (daemon-reserved-name checks, save_daemon, auto_save, NetDaemon::hang_up, a large session-struct zero-fill) is a deliberate stub. MISMATCH #0, prologue only.
 */
@@ -1986,19 +1989,26 @@ int __cdecl save_game(int mode) {
     } else {
         says("saves\\");
     }
+    // The leader's gender and name, and the noun below, are named locals:
+    // the gender value then takes the lowest free register (ecx, 0x5A9F5E),
+    // the name address is a cursor step at eax (0x5A9F64) and the label base
+    // after it rotates to ecx (0x5A9F8A); the noun's get_noun result held in
+    // a local gives lea eax before the GenderDefault store (0x5A9FDE).
     {
         int f = ConsoleGlobal.faction_id_;
         PluralityDefault = 0;
-        GenderDefault = Players[f].is_leader_female;
-        strcat(StringTemp, Players[f].name_leader);
+        const int female = Players[f].is_leader_female;
+        GenderDefault = female;
+        char *const name = Players[f].name_leader;
+        strcat(StringTemp, name);
     }
     strcat_space(StringTemp);
     strcat(StringTemp, label_get(0x2D0 / 4));
     strcat_space(StringTemp);
     {
         const int faction = ConsoleGlobal.faction_id_;
-        parse_set(Players[faction].noun_gender, Players[faction].is_noun_plural);
-        strcat(StringTemp, Players[faction].noun_faction);
+        char *const noun = get_noun(faction);
+        strcat(StringTemp, noun);
     }
     strcat_comma(StringTemp);
     say_year(StringTemp);
