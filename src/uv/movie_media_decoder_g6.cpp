@@ -73,11 +73,11 @@ static inline DWORD movie_packet_read16(const unsigned char *p) {
 
 int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     int flagOK = 1;
+    const unsigned char *p = packet;
     unsigned char *const previous_frame = runtime->owned_heap_63c;
     runtime->owned_heap_63c = runtime->owned_heap_638;
     runtime->owned_heap_638 = previous_frame;
 
-    const unsigned char *p = packet;
     const DWORD motion_count = movie_packet_read16(p);
     runtime->decoder_packet_value_620 = motion_count;
     p = packet + 2;
