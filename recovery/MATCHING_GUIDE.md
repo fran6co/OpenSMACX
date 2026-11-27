@@ -12792,7 +12792,6 @@ image shows, and the listed spellings are measured neutral or worse:
   calls change, named calls +3..6), and free_data written
   surface-first. An if/else free_data is identical.
 
-<<<<<<< recovery/MATCHING_GUIDE.md
 ### 4.0zs Loop latches and loop forms (latchsweep, r77a, 2026-11-27)
 
 `analysis/latchsweep.py` pairs both sides' loops by the block LCS and
@@ -12844,7 +12843,7 @@ re-read bound, separate counter, stepped or derived secondary index).
   `cmp ecx,0xc`): a separate river index (`RiverStepX[river_k]`, stepped
   beside local_30b) is byte-identical to `[local_30b - 1]`; VC6 merges the
   two IVs. The image tests the counter itself; open.
-=======
+
 ### 4.0zr One value, one computation or two (copysweep, r77c, 2026-11-27)
 
 - **Rule.** When the image stores one register into two destinations
@@ -12884,7 +12883,6 @@ re-read bound, separate counter, stepped or derived secondary index).
   open. draw_status 0x4B82C9: area.right and max_width share one value in
   the image with item_y homed in a dead parameter slot ([ebp+0xc]); every
   chain/copy spelling is the same or 11 rows worse (allocation).
->>>>>>> .opensmacx/worktrees/r41-c/recovery/MATCHING_GUIDE.md
 
 ### 4.0zj Header H8: declared types (2026-11-26)
 
