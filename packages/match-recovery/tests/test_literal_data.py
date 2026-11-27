@@ -175,17 +175,21 @@ REAL8_BYTES = struct.pack("<d", 1.0 / 127.0)
 REAL8_FLAGS = 0x40401040
 
 
+REAL4 = "__real@4@3fff8000000000000000"
+REAL4_BYTES = struct.pack("<f", 1.0)
+
+
 def numeric_fixture(*, contents=REAL8_BYTES, symbol_name=REAL8, target=0x402000,
-                    original_flags=0x40000040, **options):
+                    original_flags=0x40000040, original_bytes=REAL8_BYTES, **options):
     """Two explicitly placed double copies; neither names nor contents choose one."""
     original = b"\xa1" + struct.pack("<I", target) + b"\x90" * 11
     raw = bytearray(image_with_literal(original, b""))
     struct.pack_into("<IIII", raw, 0x1A8, 16, 0x2000, 16, 1024)
     struct.pack_into("<I", raw, 0x1A0 + 36, original_flags)
-    raw[1024:1040] = REAL8_BYTES * 2
+    raw[1024:1040] = original_bytes * (16 // len(original_bytes))
     pin = hashlib.sha256(raw).hexdigest()
     origin = Origin(pin, "pe:va", 0x401000)
-    literal = LiteralBinding(Origin(pin, "pe:va", 0x402000), Span(0x402000, 0x402008),
+    literal = LiteralBinding(Origin(pin, "pe:va", 0x402000), Span(0x402000, 0x402000 + len(original_bytes)),
                              symbol_name, "code/a.cc", 1, origin)
     function = FunctionBinding(origin, (Span(0x401000, 0x401010),), "_f", literal.unit)
     settings = dict(flags=REAL8_FLAGS, section_name=".rdata", symbol_name=symbol_name)
@@ -202,6 +206,31 @@ def test_vc6_double_literal_uses_complete_physical_storage_and_explicit_origin()
     assert rows[0]["definition"] == rows[0]["content"] == "pass"
     row, = check_objects([function], objects, image, literal_targets=targets)
     assert row["result"] == row["references"] == "pass"
+
+
+def test_vc6_float_literal_is_four_bytes_named_by_its_size_digit():
+    literal, function, objects, image = numeric_fixture(
+        contents=REAL4_BYTES, symbol_name=REAL4, original_bytes=REAL4_BYTES)
+    contents, storage = literal_storage(objects[literal.unit], literal.symbol)
+    assert contents == REAL4_BYTES and storage["size"] == 4
+    targets, rows = check_literals([literal], objects, image)
+    assert targets == {(literal.unit, REAL4): BoundedTarget(literal.span)}
+    assert rows[0]["definition"] == rows[0]["content"] == "pass"
+    row, = check_objects([function], objects, image, literal_targets=targets)
+    assert row["result"] == row["references"] == "pass", row
+
+
+@pytest.mark.parametrize("contents,original", [(REAL8_BYTES, REAL8_BYTES), (REAL4_BYTES * 2, REAL4_BYTES),
+                                               (REAL4_BYTES, REAL8_BYTES)])
+def test_vc6_float_and_double_sizes_do_not_substitute(contents, original):
+    literal, _, objects, image = numeric_fixture(contents=contents, symbol_name=REAL4, original_bytes=original)
+    if len(original) == 8:
+        literal = replace(literal, span=Span(0x402000, 0x402004))
+    targets, rows = check_literals([literal], objects, image)
+    assert targets == {(literal.unit, REAL4): None} and rows[0]["content"] != "pass"
+    literal, _, objects, image = numeric_fixture(contents=REAL4_BYTES, original_bytes=REAL4_BYTES)
+    targets, rows = check_literals([literal], objects, image)
+    assert targets == {(literal.unit, REAL8): None} and rows[0]["definition"] == "unknown"
 
 
 def test_numeric_zero_is_eight_initialized_bytes_not_first_nul_or_bss():

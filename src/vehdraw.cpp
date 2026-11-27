@@ -384,7 +384,7 @@ void __cdecl vehdraw_turn(Buffer *buffer, int x, int y, int frame, int zoom) {
 static inline int scoot_centre_height(const int &height) { return height; }
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004BFE00 0x004C0F24 0x004C0F44 0x004C02BA
-// ORIGINAL: 0x004BFE00 ?vehdraw_scoot_start@@YAXHHHH@Z 0x004BFE00-0x004C0F24
+// ORIGINAL: 0x004BFE00 ?vehdraw_scoot_start@@YAXHHHH@Z 0x004BFE00-0x004C0F24 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original samples four nine-element altitude arrays, including the zero-delta centre; it snapshots original facet vectors before additions. Even directions combine destination facet3 and centre facet1; odd directions use eight ordered facets. Both interpolation increments divide by their respective half-frame counts.", "Original mapped extent is preserved from the existing unclaimed seed and checked against the pinned executable; catalogue return/type names remain provenance until observed compiler-symbol facts are published."], "reason": "Recover terrain-normal interpolation setup using nine actual terrain samples and independent animation globals."}
 // symbol    ?vehdraw_scoot_start@@YAXHHHH@Z
 void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags) {
@@ -552,6 +552,11 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
         vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
         vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     }
+    // Both reciprocals divide the float 1.0 at 0x0066AA34 (`fdivr dword ptr`
+    // at 0x004C0EAF and 0x004C0ED3). The linker folded it with other units'
+    // copies (0x00412D76, 0x0055A868, 0x00634571 read the same address), so
+    // this unit declares it merged.
+// RECOVERY_LITERAL: v2 merged 0x0066AA34 0x0066AA38 __real@4@3fff8000000000000000 0x004BFE00
     vec3_scale(VehDrawScootFirstIncrement.values, 1.0f / (steps >> 1),
                           VehDrawScootFirstIncrement.values);
     vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),

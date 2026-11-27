@@ -15,7 +15,15 @@ from .model import Result
 
 
 MAX_LITERAL_BYTES = 1024 * 1024
-_VC6_REAL8 = re.compile(r"__real@8@[0-9a-f]{20}", re.ASCII)
+# VC6 names a float constant `__real@4@...` and a double `__real@8@...`;
+# the digit is the storage size in bytes.
+_VC6_REAL = re.compile(r"__real@(?P<size>[48])@[0-9a-f]{20}", re.ASCII)
+
+
+def _real_size(name):
+    """Byte size of a VC6 float/double literal name, else None."""
+    match = _VC6_REAL.fullmatch(name)
+    return int(match["size"]) if match else None
 _VC6_STATIC_STRING = re.compile(r"\$SG[0-9]+", re.ASCII)
 _MAX_STATIC_ALIGNMENT = 8  # VC6 default /Zp8 natural alignment limit
 
@@ -71,7 +79,7 @@ def _static_string_storage(obj, symbol, declared_size):
 
 
 def literal_storage(obj, name, declared_size=None):
-    """Observe a whole independent MSVC string or VC6 double literal.
+    """Observe a whole independent MSVC string or VC6 float/double literal.
 
     Names select the declared candidate; they do not establish original
     identity. A static ``$SGn`` string label in multi-entry data is bounded
@@ -89,7 +97,8 @@ def literal_storage(obj, name, declared_size=None):
                 or obj.auxiliary.get(symbol.index)):
             raise ValueError("unsupported static string literal definition")
         return _static_string_storage(obj, symbol, declared_size)
-    numeric = _VC6_REAL8.fullmatch(name) is not None
+    real_size = _real_size(name)
+    numeric = real_size is not None
     if (not (name.startswith("??_C@") or numeric)
             or symbol.section <= 0 or symbol.storage != 2
             or symbol.type or symbol.value):
@@ -106,9 +115,10 @@ def literal_storage(obj, name, declared_size=None):
     if not 0 < size <= MAX_LITERAL_BYTES:
         raise ValueError("literal exceeds bounded storage limit or is empty")
     storage = section.flags & (0x40 | 0x80)
-    if numeric and (size != 8 or storage != 0x40 or section.flags & 0x80000000
+    if numeric and (size != real_size or storage != 0x40 or section.flags & 0x80000000
                     or comdat_selection(obj, symbol.section) != 2):
-        raise ValueError("VC6 double literal requires eight initialized read-only bytes in a selection-2 COMDAT")
+        raise ValueError("VC6 float/double literal requires its named size of initialized read-only bytes"
+                         " in a selection-2 COMDAT")
     if storage == 0x80 and not section.data:
         contents = bytes(size)
     elif storage == 0x40 and len(section.data) == size:
@@ -143,7 +153,8 @@ def check_literals(bindings, objects, image, *, errors=None):
             contents, storage = literal_storage(objects[binding.unit], binding.symbol,
                                                 binding.span.end - binding.span.start)
             row.update(definition=Result.PASS, compiler_storage=storage)
-            numeric = _VC6_REAL8.fullmatch(binding.symbol) is not None
+            real_size = _real_size(binding.symbol)
+            numeric = real_size is not None
             sections = [flags for (span, _, _), flags in zip(image.sections, image.section_flags)
                         if span.start <= binding.span.start < binding.span.end <= span.end]
             if (len(sections) != 1 or not sections[0] & 0x40000000
@@ -151,10 +162,10 @@ def check_literals(bindings, objects, image, *, errors=None):
                     or not sections[0] & (0x40 | 0x80)):
                 raise ValueError("original literal requires one readable non-executable data section")
             if (numeric
-                    and (binding.span.end - binding.span.start != 8
+                    and (binding.span.end - binding.span.start != real_size
                          or sections[0] & 0x80000000
                          or sections[0] & (0x40 | 0x80) != 0x40)):
-                raise ValueError("original VC6 double literal requires eight initialized read-only bytes")
+                raise ValueError("original VC6 float/double literal requires its named size of initialized read-only bytes")
             if binding.span.end - binding.span.start > MAX_LITERAL_BYTES:
                 raise ValueError("original literal exceeds bounded storage limit")
             original = image.read(binding.span) if numeric else image.read_initial(binding.span)
