@@ -358,7 +358,7 @@ int __cdecl setup_gouraud_polygon_edge(EdgeScan *edge, int vertex) {
 // row addresses allow clipped negative rows without invalid pointer formation.
 // Shared slots, FPU control changes and release ordering are preserved, but
 // intermediate x87 status flags and stack contents are not established.
-// ORIGINAL: 0x00626A00 sub_626a00 0x00626A00-0x00626D8B FILE
+// ORIGINAL: 0x00626A00 sub_626a00 0x00626A00-0x00626D8B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["626A27 acquires Buffer pixels;626AED/626AFA/626B0A convert row/bottom/top storage;626B76..626B7C divide directly under PC24/chop;626C62 publishes WORD light step;626D07 shifts clipped unsigned-step product right8;626D41..626D48 write inclusive endpoints;626D6F release precedes626D75 FPU reset."], "reason": "This free cdecl rasterizer consumes exactly four Vert coordinates and four signed light values, sharing polygon scratch and converting its three row slots from coordinates to addresses."}
 // symbol    ?polygon_gouraud@@YAHPAVBuffer@@PAUVert@@PAH@Z
 int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
@@ -552,8 +552,10 @@ int __cdecl polygon_gouraud(Buffer *buffer, Vert *vertices, int *lights) {
                 }
             }
         }
+        buffer->free_data(1);
+    } else {
+        buffer->free_data(1);
     }
-    buffer->free_data(1);
     __asm finit
     return 0;
 }
