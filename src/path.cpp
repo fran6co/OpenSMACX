@@ -416,7 +416,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             || VehPrototypes[proto_id].plan == PLAN_COLONIZATION) {
             // colonists and terraformers keep clear of vendetta enemies: mode 1
             // is the enemy holding the tile itself, mode 2 a cardinal neighbour
-            for (i = 0; i < 9; i++) {
+            i = 0;
+            do {
                 x_threat = wrap_map_x(x_dst + RadiusOffsetX[i]);
                 y_threat = y_dst + RadiusOffsetY[i];
                 if (on_map(x_threat, y_threat) && (!i || i & 1)
@@ -424,7 +425,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                     dst_threat_mode = (i != 0) + 1;
                     break;
                 }
-            }
+                i++;
+            } while (i < 9);
         }
     }
     int x_cur;

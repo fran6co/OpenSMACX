@@ -1414,6 +1414,26 @@ an explicit `--pfx` is only needed to pick another lane.
   (7 -> 5 unmatched, rows +6), rejected: the image's `je` at 0x412AF7 falls into the wide arm's
   draw_energy_alloc, the source order already in place. The arm orders were swept before (ruleall ifswap/elifswap);
   this pass confirms they are flat on the block rung too.
+- `analysis/latchsweep.py --scan [unit ..] [--from FEALL.json] [--addr A,..] [--json F] | --sites <unit> <addr> |
+  --fn <unit> <addr> [--steps N] [--show N] [--diff-only] [--write] | --tree (--from FEALL.json | --census C.json) OUTDIR
+  [--all-fns] [--skip A,..] [--steps N]` loop-latch census and loop rewrites (r77a, MATCHING_GUIDE 4.0zs). Census: both
+  sides' natural loops (dominator back edges over rungs.blockrows, one loop per header; a single-block self loop is its
+  own body) paired through a true LCS of armswap's (terminator kind, call count) block key; each exit test is CONST:K /
+  REG / MEM (bound re-read) / SLOT (counter in memory) / PTR (against an address) / DOWN (dec+jne) / UP / TEST, with
+  the counter's stride, the basic IVs (stepped by a constant, written once in the loop, inner loops excluded) and their
+  init order in the preheader; a pair differs in class, K, stride, IV strides or init order, plus IMG-ONLY/OURS-ONLY
+  loops. Ours' test is mapped to its source loop through a /FAsc listing. 25 s over the non-exact set on 10 lanes.
+  Rewrites per source loop (textual safety checks): `fw` for -> while, `dw` for/while -> `if (C) do .. while (C)`,
+  `wf` while -> for, `ne`/`lt` (constant bounds only), `hoist`/`rebound` (bound to a local and back), `ctr`/`ctrm`/
+  `ctrs` (an x-bounded constant-step loop counted by a separate counter, derived or stepped), `bnd` (the reverse),
+  `step`/`derive` (a body-top `j = i*S + C` stepped in the clause, and back). Not generated: count up <-> down, index
+  <-> pointer walks. Key: EH, named calls, frame, unmatched blocks, latch differences, branch/call counts, rows, hunks,
+  with armswap's `dir` guard and LS_ROWCAP. 2026-11-27 (r77a): census of 164 non-exact functions with loops, 1,357
+  pairs, 34 functions / 73 pairs differ (cls 15, K 2, stride 30, IV strides 36, init order 2), 9 IMG-ONLY, 6
+  OURS-ONLY; tree over 119 functions (D-owned units and diff > 1500 skipped), two keepers: Buffer::line 0x005E15F0
+  `dw` on its last octant loop (101 -> 26) and Path::find 0x0059A530 constant-bound for -> do-while (166 -> 151,
+  blocks 6 -> 3). Beware: callees.addr2sym is lazily built and not thread-safe; evaluate the base serially before
+  fanning out (sweep_fn does).
 - `analysis/spillscan.py census [unit ..] [--from FEALL.json] [--addr A,..] [-v] [--json F] | fn <unit> <addr> [--list]
   [--show KEY] [--write KEY] | tree --from FEALL.json --out RES.json [--skip A,..] [--only A,..] [--max-rows N]`
   one-sided frame-slot screen (round 52, Console::upgrade's `uint8_t morale` stand-in and hoisted triad). Pairs

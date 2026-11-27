@@ -12792,6 +12792,58 @@ image shows, and the listed spellings are measured neutral or worse:
   calls change, named calls +3..6), and free_data written
   surface-first. An if/else free_data is identical.
 
+### 4.0zs Loop latches and loop forms (latchsweep, r77a, 2026-11-27)
+
+`analysis/latchsweep.py` pairs both sides' loops by the block LCS and
+classifies every exit test (CONST:K / REG / MEM / SLOT / PTR / DOWN / UP /
+TEST, counter stride, basic IVs and their preheader init order), then sweeps
+behaviour-preserving loop rewrites (for/while/do-while, `<`/`!=`, hoisted or
+re-read bound, separate counter, stepped or derived secondary index).
+- **Census (164 non-exact functions with loops, 1,357 loop pairs):** 34
+  functions differ in at least one latch; 73 pairs differ (cls 15, K 2,
+  stride 30, IV strides 36, init order 2), 9 image-only and 6 ours-only
+  loops. Most stride/IV rows are allocation (the counter register re-written
+  or held in a slot on one side), not loop form; class and K rows are the
+  leads.
+- **Kept: a bottom-tested loop with its own entry guard.** Buffer::line
+  0x005E15F0, last octant: `while (y1 > y2) {..}` ->
+  `if (y1 > y2) do {..} while (y1 > y2);` (101 -> 26 rows, unmatched blocks
+  2 -> 0, latch differences 2 -> 0). VC6 lays a `while` as a rotated loop
+  whose entry test it can thread; the explicit guard keeps the image's
+  block order. Only that arm: the same rewrite of any other octant loop of
+  this function or of the 9-argument Buffer::line 0x005E09D0 is worse
+  (396 -> 397..516), so this is per-site evidence, not a style of the file.
+- **Kept: a constant-bound `for` with a `break` as a do-while.**
+  Path::find 0x0059A530, the vendetta-threat scan
+  `for (i = 0; i < 9; i++) { .. break; }` -> `i = 0; do { .. i++; } while
+  (i < 9);` (unmatched blocks 6 -> 3, rows 166 -> 151; the entry guard is
+  dead, `if (i < 9) do` and `while (++i < 9)` compile the same). It raises
+  the latch rung 0 -> 1 and the jcc direction 0 -> 2: the image's latch is
+  `cmp ebx,9; jl back; jmp out` with the break arm laid after it, ours
+  `jge out; jmp back`. Open: the spelling that flips the latch branch.
+- **Measured neutral or not kept** (tree pass over 119 non-exact
+  functions with loops, the D-owned units and diff > 1500 skipped, about
+  2,000 variants): for <-> while is always byte-identical; `<` <-> `!=`
+  over constant bounds identical; separate-counter (`ctr`), stepped and
+  derived secondary indices produced no win. goody_box 0x0057A660
+  `for (int i = 1; i < MaxPlayerNum; ..)` as a guarded do-while is 128 ->
+  122 rows only with the dead `if (1 < 7)` guard (the unguarded do-while is
+  128), not kept; setup_player's `base_kill` down-loop as a do-while 540 ->
+  538, not kept; base.cpp 0x004F07E0 bound hoisted to a local 152 -> 150,
+  not kept (rows only, typed stand-in).
+- **NetDaemon::synch 0x00532E00** (the `cmp eax,0xb0` latch): the image
+  steps src model_effect through the stage pointer (`lea esi,[edx+0x20]`,
+  +0x2c) and indexes the destination as k-offset + j*0x2c, which becomes
+  the test; ours indexes both copies by one k*0xd4 + j*0x2c offset, so j
+  falls to a slot down-counter. Every source spelling of the inner loop
+  (stage->model_effect, swapped stores, an element pointer, a row pointer,
+  memcpy, while/do-while) moves the frame +4 (0x7C -> 0x80) or keeps the
+  down-counter. Open.
+- **gen_terrain_poly 0x004632D0 L4516** (`cmp eax,4` against ours
+  `cmp ecx,0xc`): a separate river index (`RiverStepX[river_k]`, stepped
+  beside local_30b) is byte-identical to `[local_30b - 1]`; VC6 merges the
+  two IVs. The image tests the counter itself; open.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040
