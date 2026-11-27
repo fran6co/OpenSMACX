@@ -156,3 +156,52 @@ None of these was made exact in this round.
 5. Units the listing merges by reaching definitions that VC6 allocated separately and then coalesced by
    targeting (`mov r,[r+4]`); splitting them (`VA_SPLIT=1`) without a targeting rule costs 2 points, so
    targeting is part of the next version.
+
+## v2: candidate formation (2026-11-27, r82e)
+
+v1 predicted order among the units VC6 formed; v2 asks which units form. New files:
+
+| file | role |
+| --- | --- |
+| unitset.py | candidate-set differences of the non-exact functions: three-pass unit matching (aligned references, canonical role, kind + definition + source line), each one-side unit with its kind and what the other side holds at the aligned places (scratch, another unit, immediate, memory, reshaped) |
+| candform.py | formation statistics on the exact corpus: `candform.py FEAT` (constants and `lea:this+K` candidates enumerated whether formed or not, count tables, fixed predictors), `candform.py form FEAT` (constants: the store gate, alone (`CF_MODE=gate`) or with the v1 simulation over pseudo-units (`gatesim`); `CF_GW`, `CF_GATE`) |
+| constlead.py | constants formed on one side only in the non-exact functions, with the gate of each side and our store lines |
+| lealead.py | `lea [this+K]` site counts and formation per displacement on both sides (`--only` an address list) |
+
+`features.py` keeps per-instruction blocks and unit live sets with `VA_LIVE=1` (needed by candform/constlead).
+Probes: `../regalloc/c_zgate.spec` (`python3 cand.py c_zgate.spec`).
+
+Pipeline (corpus at e92f329a95: 5,533 markers, 4,501 exact functions with features):
+
+    VA_LIVE=1 uv run python features.py $S/corpus --out $S/feat_live.pkl
+    uv run python candform.py $S/feat_live.pkl --split test          # lea:this and count tables
+    CF_MODE=gate uv run python candform.py form $S/feat_live.pkl      # constant gate, train fit + held-out
+    uv run python unitset.py $S/corpus --json $S/unitset.json -v
+    uv run python constlead.py $S/corpus; uv run python lealead.py $S/corpus --only <true non-exact list>
+
+Accuracy on the exact corpus (held-out = unit name crc32 % 5 == 0):
+
+| candidate kind | rule | train precision / recall | held-out precision / recall |
+| --- | --- | --- | --- |
+| zero constant (1,788 / 477 candidates) | store gate >= 4 (1 absolute, 0.8 `[reg+disp]`, x2 per loop level) | 0.76 / 0.75 | 0.81 / 0.71 |
+| zero constant | gate + simulation gives it a register | 0.84 / 0.67 | 0.87 / 0.63 |
+| zero constant | baseline: all register-capable sites (stores, pushes, compares, `test r,r`) >= 8 | 0.46 / 0.87 | 0.41 / 0.83 |
+| K != 0 constant (3,386 / 726) | store gate | 0.30 / 0.12 | 0.69 / 0.20 |
+| `lea:this+K` (2,222 / 739) | 3+ sites | 0.95 / 0.97 | 0.90 / 0.99 |
+| `lea:this+K` | 2+ sites | 0.77 / 1.00 | 0.76 / 1.00 |
+
+The gate's weights and threshold come from the probes, not a fit; a fit over (weight 0.8/1.0, threshold 3/4/5)
+gives the same F1 within 0.01. Missed zero webs (gate < 4 but formed, ~100 train): four `[reg+disp]` stores
+with no call between or with EH state stores; formed `#K` with no stores at all (base_build #7, MonuWin::init
+#5): those come from uses the gate does not see.
+
+The non-exact functions (163 by feall after removing compile_context-claimed ones; the 192-function corpus
+list includes 29 claimed functions measured in another unit): unitset leaves 73 with a one-side unit (3+
+references), 486 units. 86% are slot pieces, `wb`, cached loads, plain vars and `init#` webs, for which no
+formation rule exists yet; 209 of them sit in a scratch register on the other side (call-crossing/G1 or
+scheduling, not formation) and 220 in reshaped code. Constant leads: 16 one-side constants, 2 explained by the
+gate (on_left_click #0, gen_terrain_poly #55), the rest same gate on both sides (range/competition). lea:this
+leads: draw_farm (image homes the this+0x444 Buffer-base address in [ebp-8]: a named local; tested
+`Buffer *const buffer = this`, 364 -> 478 rows because the conversion adds a null test), PickTech::draw_tech
+(ours forms this+0x444 with 18 uses, the image never), BasePop::exec, draw_map. No lead was verified exact or
+improved in this round. Lead list: scratch `r82e/leads_v2.txt` / `.json` (rerun the commands above).

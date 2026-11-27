@@ -40,6 +40,7 @@ def reads_writes(t, r):
 
 candset.reads_writes = reads_writes
 SPLIT = os.environ.get('VA_SPLIT', '0') == '1'
+KEEP_LIVE = os.environ.get('VA_LIVE', '0') == '1'  # unitset/candform: per-instruction blocks and live sets
 
 
 def webs(self, r):
@@ -237,8 +238,10 @@ def analyse(f, side='image'):
             blines[code.bof[i]].add(lines[off])
     blocks = [dict(depth=code.depth[b], case=code.case[b], lines=sorted(blines.get(b, ()))) for b in range(nb)]
     for u in units:
-        u.pop('live')
-    return dict(regs=regs, oy=oy, blocks=blocks, units=units, inter=inter, homes=homes, ninsn=len(code.ins),
+        lv = u.pop('live')
+        if KEEP_LIVE:
+            u['livei'] = sorted(lv)
+    return dict(bof=list(code.bof) if KEEP_LIVE else None, regs=regs, oy=oy, blocks=blocks, units=units, inter=inter, homes=homes, ninsn=len(code.ins),
                 calls=len(calls), offs=[x[0] for x in code.ins], texts=[x[1] for x in code.ins])
 
 

@@ -3214,6 +3214,44 @@ the formed units, not candidate formation. Read `vc6alloc/README.md` for the tab
   predicted lever (one more `site_y` reference in the loop) moves rows toward the image at the loop head
   (658 -> 641) but not at the block the model ranked first, so the model gives the direction, not the site.
 
+Candidate formation (v2, 2026-11-27, r82e; `vc6alloc/candform.py`, `unitset.py`, `constlead.py`, `lealead.py`;
+probes `regalloc/c_zgate.spec`):
+
+- **Constant formation gate** (high; probes c_zgate, /Og /Ob2 /Gy). A constant (0, 1, -1 tried) becomes a
+  callee-saved candidate only from its *memory stores*: weigh each `mov [m], K` store 1 when the address is
+  absolute or absolute+index (`gz[i]`), about 0.8 when it is `[reg+disp]` (a pointer local, `this`, a reloaded
+  global pointer), and double it per loop level; the constant is a candidate when the sum reaches 4. Measured:
+  4 global stores form it, 3 do not, with any mix of compares and pushes (s3_c1, s3_p2, s1x3_c1); 6 pushes or
+  8 memory compares alone never do; 5 `this->a[k] = 0` / `t->a[k] = 0` stores form it and 4 do not (grid
+  p<N>_g<M>: formed iff G + P >= 5 whenever P >= 1, G alone from 4); one store in a depth-2 loop or 2 before a
+  loop plus 1 in it form it, 1 + 1-in-loop does not; word and byte stores count (byte ones take `bl`). Once
+  formed, the register serves every use in its range: memory compares become `cmp [m], R` (`if (gq[1])` and
+  `if (gq[1] != 0)` compile identically), pushes become `push R`, but a compare of a value already in a
+  register stays `test eax, eax`. A gate reached inside one call-free stretch gives a scratch `xor eax, eax`
+  instead (s4_c0). Locals initialised to 0 are variables (`init#0`), never this candidate (loc4). Corpus check
+  (exact functions, zero constants, crc split): the gate alone predicts which zero webs exist with precision
+  0.76 / recall 0.75 train, 0.81 / 0.71 held-out (count of all register-capable sites >= 8: 0.46 / 0.87 train, 0.41 / 0.83 held-out); adding the
+  priority simulation raises precision to 0.84 / 0.87 and costs recall (0.67 / 0.63). For K != 0 it is weak
+  (held-out precision 0.69, recall 0.20): those webs mostly come from uses the store gate does not see.
+  Lever: a zero (or 1) register that ours has and the image lacks, or the reverse, is a count of literal stores
+  - an initialisation written as a store vs a struct/array clear, a store repeated in arms vs once after the
+  join, a store inside vs outside a loop - before it is a register question (`constlead.py` prints the gate on
+  both sides and our store lines). EH state stores (`mov [ebp-4], 0`) count.
+- **Member-address temporaries form from three sites** (high, corpus 2,961 candidates): `lea r,[this+K]`
+  written at 3+ sites (or a formed temporary with 3+ uses) exists in 95% (train) / 90% (held-out) of cases and
+  97% / 99% of formed temporaries have 3+; with 2 sites only 19 of 225 formed. This sharpens (a) above: two
+  `&member` uses form one only when nothing else competes. When it loses, it is rematerialised, never homed:
+  an image that stores a member address in a frame slot and reloads it (`lea ebx,[edi+0x444]; mov [ebp-8],ebx`,
+  BaseWin::draw_farm) had a named pointer local there. `lealead.py` lists the per-displacement site counts of
+  both sides.
+- **The candidate-set class is smaller and noisier than apply.py said** (corpus, 163 true non-exact functions;
+  claimed compile_context functions removed with feall). A three-pass matcher (aligned references, canonical
+  role, same kind + definition + source line; `unitset.py`) leaves 73 with a unit on one side only (3+
+  references). Most of those units are short slot pieces and cached loads whose counterpart is a scratch
+  register on the other side (`other-side-scratch` 209 of 486) or a reshaped sequence (220): scheduling and
+  G1 call-crossing questions, not formation. Only the constant and `lea:this` kinds have a measured formation
+  rule; slot pieces, `wb`, cached loads, plain vars and `init#` webs (86% of the one-side units) do not yet.
+
 ### 2.8 /Ob2 inlining model
 
 Measured 2026-11-19 (par-4) with generated probe families in
