@@ -798,7 +798,10 @@ int ListBox::on_key_down(int key) {
             } else {
                 if (Dialog::selected_position_ + 1 > last_visible
                     && old_top + Dialog::row_count_ <= count - 1) {
-                    field_18_ += static_cast<uint32_t>(Dialog::row_count_);
+                    // From the saved top, not a re-read of field_18_: the
+                    // image adds row_count to old_top's register and stores
+                    // it (0x0060B0CC, and 0x0060B192/0x0060B1AE in VK_RIGHT).
+                    field_18_ = old_top + Dialog::row_count_;
                 }
                 if (Dialog::selected_position_ == count - 1
                     && field_18_ < (columns_needed - 1) * Dialog::row_count_) {
@@ -834,12 +837,12 @@ int ListBox::on_key_down(int key) {
             if (Dialog::selected_position_ >= (Dialog::column_count_ - 1) * Dialog::row_count_
                                     + old_top) {
                 if (old_top + Dialog::row_count_ <= count - 1) {
-                    field_18_ = field_18_ + Dialog::row_count_;
+                    field_18_ = old_top + Dialog::row_count_;
                 }
             } else if (Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
                                            + old_top
                        && old_top < (columns_needed - 1) * Dialog::row_count_) {
-                field_18_ = field_18_ + Dialog::row_count_;
+                field_18_ = old_top + Dialog::row_count_;
             }
         }
         if (Dialog::selected_position_ < (columns_needed - 1) * Dialog::row_count_) {
@@ -1178,14 +1181,16 @@ void ListBox::UNK1(int direction) {
     Buffer::restore_clip();
     const int inset = static_cast<int>(Dialog::margin_);
     const int item_width = static_cast<int>(Dialog::item_width_);
-    // 60C20A..60C21C keep inset - 2*inset unfolded; a shift survives VC6's
-    // algebraic folding where `2 * inset` does not. The image copies the
-    // margin (`mov ebp, ecx`) before subtracting: a second read of margin_
-    // forms that copy (143 instructions, the image's count); reading the
-    // `inset` local twice folds it away. The item width is read in place here
-    // (item_width is named for the later uses): the callee-saved assignment
-    // moves to the image's (fe 8 -> 7, vc6alloc search.py). Registers still differ.
-    int span = static_cast<int>(Dialog::item_width_) + (Dialog::margin_ - (inset << 1));
+    // 60C20A..60C21C: the image copies the margin (`mov ebp, ecx`), subtracts
+    // 2*inset from the copy and adds that to the item width. A named `inner`
+    // added to the `item_width` local keeps the tree from reassociating it
+    // (143 instructions, the image's shape); written inline, or added to a
+    // read of item_width_, VC6 folds it to width - 2*inset + margin (142).
+    // Registers still differ: ours coalesces span with inner (eax) and keeps
+    // item_width in edi; the image keeps inner in ebp and builds span on the
+    // item width's load in eax (item_width itself in memory).
+    const int inner = Dialog::margin_ - (inset << 1);
+    int span = item_width + inner;
     int height;
     int row_height;
     int columns;

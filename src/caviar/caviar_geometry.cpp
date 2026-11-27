@@ -139,14 +139,17 @@ void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
     cof[2][0] = matrix[0][1] * matrix[1][2] - matrix[0][2] * matrix[1][1];
     cof[2][1] = matrix[0][0] * matrix[1][2] - matrix[0][2] * matrix[1][0];
     cof[2][2] = matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
+    // Output stores in the image's order (0x00627F50 stores out+0, +4, +8,
+    // +0xC, +0x14, +0x10, +0x18, +0x1C, +0x20); every input read is above
+    // them, so an aliased out sees the same values.
     out[0][0] = reciprocal * cof[0][0];
-    out[1][0] = -(reciprocal * cof[0][1]);
-    out[2][0] = reciprocal * cof[0][2];
     out[0][1] = -(reciprocal * cof[1][0]);
-    out[1][1] = reciprocal * cof[1][1];
-    out[2][1] = -(reciprocal * cof[1][2]);
     out[0][2] = reciprocal * cof[2][0];
+    out[1][0] = -(reciprocal * cof[0][1]);
     out[1][2] = -(reciprocal * cof[2][1]);
+    out[1][1] = reciprocal * cof[1][1];
+    out[2][0] = reciprocal * cof[0][2];
+    out[2][1] = -(reciprocal * cof[1][2]);
     out[2][2] = reciprocal * cof[2][2];
 }
 

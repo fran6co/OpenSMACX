@@ -175,6 +175,147 @@ register given 5d133, conflict split after a grant 5d0cc (edi = set of candidate
   earlier in the image), not the x87 allocator. Not attempted beyond reading.
 - VOX_SetSceneTransform, vox_matrix_inverse: not attempted this round.
 
+## Round 3 (same day)
+
+- **Rule 4 decoded (conflict cut after a grant, 45e98a).** Granting a candidate rewrites its tuples (the
+  load/store pseudo tuples 0x11f / 0x63) and adds 1 to the x87 depth byte (+0x12) of every tuple in its
+  range, with an 8-entry stack-slot map per block ([block+0x58]); where a tuple's depth reaches 8
+  (45eea9), the other candidates live there are cut (479d1f / 479d2a). So rules 3 and 4 are one rule:
+  a candidate is kept only if the x87 depth, counting already-granted candidates as occupied slots,
+  stays below 8 over its range.
+- **The depth is measured on the scheduled tuple order.** The first list-scheduler pass (417450 ->
+  43acf4, called from the pipeline at 0x44815A) runs before the allocator (0x44817D), so how far loads
+  are hoisted decides the depth: GetSceneBoundBox's image preloads the z products' `part` values in
+  the y section (fld [esp+0x9c] at 0x63A88F), which is what keeps z out of a register there.
+- **GetSceneBoundBox declaration classes** (160 random function-scope orders, by the id order of axis,
+  y_axis_length and scale relative to part): (axis<part, y>part, scale<part) or (axis<part, y<part,
+  scale>part): 43; (axis<part, y<part, scale<part): 49 (z in memory as in the image, but y is then cut by
+  rule 4 after axis is granted); axis>part: 56..66. The image needs z in memory and y kept; no
+  declaration order gives both. Spelling z as `scale *=`, `scale = scale * z`, or into another local:
+  no change or worse.
+- **caviar_apply_rotation**: the peak stays 8 under every source shape tried: all 720 orders of the six
+  trig declarations (496 measured before stopping: depth 8, frame 0x18), 48 faithful spellings of the
+  products (operand order, grouping of `cz*sy`, `-sy` / `0 - sy`), 36 three-factor groupings of
+  out[2]/out[5]. Frame 0x14 is reached only when the `cz*sy` CSE is not formed (`cz * (sy * sx)` at one
+  use): 15 fmul against the image's 14, best 89 fe rows (against 87): the image has the CSE, so these are
+  not the original. Open: what makes the pre-allocation schedule of the image keep the depth at 7.
+- **VOX_SetSceneTransform** (75 rows): most rows are `context->state_.scale_ * view[i][j]` with the two
+  operands loaded the other way (image `fld [esi+0x44]; fmul [global]`, ours `fld [global]; fmul
+  [esi+0x44]`). The canonical sort puts `*(context+0x44)` (rank 1) before the global member (rank 0) in
+  ours; the step after the sort that picks the loaded operand is still not decoded (it agrees with
+  "sorted-first is loaded" in probes h/k and VOX_SetSceneTransform's image, and disagrees in
+  vox_cross_product and ours here). 0..32 function or variable declarations before the function: no
+  change (with and without fe's slim copy).
+  Probes with the same shapes (a struct pointer's float at +0x44 times a global matrix cell, with and
+  without a preceding call writing the matrix, two or nine cells) all give the image's `fld [reg+0x44];
+  fmul [global]` with the same sort keys as ours, so the reversal comes from something else in the unit
+  (the real types of CaviarSceneProjectionScratch / CaviarSceneContext, or the rest of the function);
+  the next step is to bisect the unit's types. The reversal survives truncating the function after the
+  nine cells (the MatMult call plus the products, everything after removed).
+- vox_matrix_inverse and fppeeps: not reached.
+
+## Round 4 (same day): unit-level symbol ids
+
+- **The leaf key is the front-end id, and this project's include prefix makes those ids large.**
+  `#include "stdafx.h"` (windows.h and the CRT) numbers every later symbol above 0x3B00. After CSE the
+  canonical pass runs again, and then a field load through a pointer is a kind-6 leaf whose low half is
+  a hash of the CSE expression (0x180..0x3A0 in VOX_SetSceneTransform), while a global is still a leaf
+  keyed by its id. With the global at id 0x3B8F the global sorts first and is loaded first. In the same
+  probe without headers the order flips once the global's id passes ~0x1A3 (121 `extern int f(int);`
+  pads, monotone, not periodic): the first divergence of the two single-step traces is the comparator
+  0x4046cc on that pair. **The fix:** declare CaviarSceneProjectionScratch before `stdafx.h`, which gives it id
+  0xA4. VOX_SetSceneTransform 0x006396A0 goes from 75 to 41 fe rows, with no change to the unit's other 15
+  functions. Applied in src/caviar/caviar_scene.cpp as a WORKAROUND(decl), since the original unit's include
+  set is unknown.
+  Left in SetSceneTransform: `camera->camera_.scaling * context->projection_scale_` (two kind-6 CSE
+  leaves whose expression hashes order them the other way), an integer register swap at 0x63976D and
+  x87 stack order in the shadow block.
+- Checked, not the cause: `#pragma pack(1)` on either struct, the nested `state_` member, the
+  VOX_MatMult call before the products, nine cells against two.
+- **caviar_geometry without stdafx.h** (`<math.h>` instead) still compiles. With small ids and its pads
+  removed, a sweep of 0..47 variable pads finds no setting that makes all six of its x87 functions
+  exact. The best is 0 pads: apply_rotation 87, MatMult exact, inverse 126, MatVect exact, VectAdd 2,
+  cross 16 (the shipped pads give MatMult/MatVect/VectAdd/cross exact and inverse 139). So the small-id
+  hypothesis alone does not solve the geometry unit. Its pads stay.
+- **First scheduler pass, apply_rotation.** The pre-allocation window is the whole block (76 tuples).
+  The issue order (dump: `vc5trace.py ... --only sched`, first window) starts with the six trig
+  computations (ops d6/d7) and hoists most loads (op 60) ahead of the products by height priority, so
+  the depth reaches 8 at the out[2]..out[5] products. No source shape tried moves this (rounds 2-3).
+
+## Round 5 (same day)
+
+- **No stdafx.h instead of the forward declaration.** caviar_scene.cpp compiles with `<math.h>`,
+  `<string.h>` and the caviar headers, without stdafx.h. CaviarSceneProjectionScratch then gets id
+  0x978 (caviar.h, jackal/color_table.h and the render headers still declare ~2,400 symbols), above the
+  CSE-leaf keys, so SetSceneTransform is 72 rows against 41 with the forward declaration. The other 15
+  functions are unchanged in both. The forward declaration stays.
+- **CSE-leaf keys.** After CSE a field load is a kind-6 leaf whose node+0x14 is an expression record
+  (kind 0x10). Its key's low half is that record's number XOR 0x123 (0x283 -> 0x3A0, 0x2DB -> 0x3F8,
+  0x32B -> 0x208, ...; one record gives XOR 0x127). Records are numbered as the optimizer creates them,
+  so the operand created later sorts first and is loaded. The camera/context product needs
+  `camera->camera_.scaling`'s record to be created after `context->projection_scale_`'s. Spellings tried, all
+  no change (41): operand order, grouping, `(&camera->camera_)->`, `(*context).`. Swapping the
+  projected_scale and viewport_aspect statements: 60. Open.
+- **vox_matrix_inverse 139 -> 138.** The output stores are now in the image's order (out+0, +4, +8, +0xC,
+  +0x14, +0x10, +0x18, +0x1C, +0x20). All input reads come first, so this is the same program. The image
+  also never stores cof[0][1] and cof[0][2]: both stay on the x87 stack from the reciprocal to out[1][0]
+  and out[2][0]. Writing them inline gives exactly that stored-slot set (151 rows; VC5 then reorders
+  two stores). With the reciprocal moved among the cofactor statements and other output orders the best
+  is 145. Making them scalars keeps them stored (151). Kept: the store-order change only.
+- The 0x63976D ecx/edx swap (instance_vector_ address temporaries) was not attempted.
+
+## Round 6 (same day)
+
+- **SetSceneTransform 41 -> 38.** Mechanism test: one earlier read of `camera->camera_.scaling` at the top
+  of the function (into an extern sink) flips the camera/context product to the image's `fld
+  [edi+0x30]; fmul [esi+0x78]`; an earlier read of `context->projection_scale_` does not. So the order
+  follows which load's CSE record exists first. The image has no earlier read of either field.
+  Pad declarations move the two parameters' ids and with them that order: 28..39 `extern int f(int);`
+  before the function give 38 (0..27 and 0..39 `extern int v;` give 41). The other 15 functions are
+  unchanged at 28, 32 and 39 pads. Applied: 28 pads as a WORKAROUND(decl). Field-path spellings do not
+  matter (they are canonicalised).
+- **0x63976D ecx/edx swap** (the `instances_[0].instance_vector_[step]` address for VOX_MatVect): four
+  spellings (`->`, `+ step`, `+ 0`, `*(... + step)`) are canonicalised to the same code (38). The swap
+  is a round-robin shift in regasg (temporary pick 0x42F35F; the pointer is [0x499898], register chosen
+  at 0x42F416 in edi). Not decoded further.
+- **vox_matrix_inverse**: in the inline variant (cof[0][1] / cof[0][2] not stored, as in the image) VC5's
+  scheduler moves the two consumers out[1][0] / out[2][0] behind the next stores. In the image they
+  stay in place, so the source shape that keeps both the stored-slot set and the store order is still
+  open.
+- caviar_apply_rotation: no new lever. The first-scheduler dump (round 4) issues the six trig ops first.
+
+## Round 7 (same day)
+
+- **regasg round robin (VC5).** Hooks: temporary pick 0x42F35F (ecx+0x18 = temporary: id +0x1C, hint
+  +0x2C; edx = tuple: opcode +4, line +0x10), round-robin register at 0x42F416 (edi: 1 eax, 2 ecx,
+  3 edx), the pointer at [0x499898], and the register descriptor returned in eax (0x493020 eax,
+  0x493070 ecx, 0x4930C0 edx). In VOX_SetSceneTransform the order is ecx, edx, eax round robin, with a
+  hint taking precedence (picks 13 and 29).
+  0x63976D: at the `instances_[0].instance_vector_[step]` address the round robin is at ecx, but ecx is
+  busy (the `step*3` value already holds it), so the instances load gets edx. In the image `step*3`
+  gets edx and the instances load ecx. So the difference is which of the two values is assigned first,
+  not a temporary count. Eight spellings (`->`, `+ step`, `+ 0`, a `VOX_Vect *` local, a reference, a
+  `VoxInstance *` local, `[step + 0]`) compile identically. 28..98 function pads with 0 or 1 variable
+  pads: never fixed. Open.
+- **VOX_RenderScene scheduler.** In the post-allocation window with the part x part products and the
+  callback test, the priority is (height + bonus) x 8192 (a load carries +8). The callback load (op 1)
+  has height 11, so it becomes ready at cycle 9 and is issued after the second product. The image issues
+  it one x87 load earlier. Which source shape gives that height is open.
+
+## Round 8 (same day)
+
+- 0x63976D: `step` has one use in VOX_SetSceneTransform, so there is no earlier CSE site. Eight more
+  spellings of the address (byte offset `step * sizeof(VOX_Vect)` and `step * 12` through `char *`,
+  `step + ptr`, `step[ptr]`, `(float *)ptr + step * 3` and `3 * step`, `&ptr->values[0] + step * 3`)
+  all compile to the same code (38 rows). The order of the two address values is not reachable from
+  the expression's spelling.
+- vox_matrix_inverse: a local copy of `out` (`float (*o)[3]`, `float *o` with flat indices) changes
+  nothing (138 named, 151 inline). With named cofactors the stores keep source order, and putting
+  out[1][0] / out[2][0] first still stores all ten values (137..142). So the forwarding rule from
+  MATCHING_GUIDE (r47b) does not drop cof[0][1] / cof[0][2] here. The image's eight-slot set comes only
+  from the inline form, where the scheduler then reorders the two consumer stores.
+- VOX_RenderScene: not advanced (see round 7 for the priority formula).
+
 ## Not covered
 
 The x87 split rule (which candidate's range is cut and why) and the code generator's choice of load
@@ -192,3 +333,5 @@ not tied to instruction text.
 | run5.py | one compile through it (unit recipe or probe), hook script in, log out |
 | vc5trace.py | hook table and report (canon, int, fp, slots, sched) |
 | eip5.py | aligns two single-step traces and prints each divergence with its call stack |
+| whatif5.py | compiles with a `poke=` script (one decision changed inside the compiler) and scores one function with fe |
+| BACKEND5.md | the VC5 back-end rules read with these tools |

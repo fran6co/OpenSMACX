@@ -10,6 +10,16 @@
 // The VOX library's scene setup and draw, 0x006396A0..0x0063B2CB in the
 // image, grouped by address. This grouping does not assert the original
 // translation-unit boundary.
+// WORKAROUND(decl): VC5 orders a commutative x87 operand list, after CSE, by
+// a key whose low half is a leaf's front-end symbol id; this unit's
+// stdafx.h/windows.h prefix numbers CaviarSceneProjectionScratch near 0x3B8F,
+// above the field loads' keys, so `context->state_.scale_ * view[i][j]` loaded
+// the global first. Declaring the global before the headers gives it a low id
+// and the image's `fld [esi+0x44]; fmul [global]` (VOX_SetSceneTransform
+// 0x006396A0, 75 -> 41 fe rows; probe without headers flips at ~0x1A3). The
+// original unit's own include set is unknown (vc5trace README, round 4).
+struct CaviarSceneProjectionScratchCandidate;
+extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 #include "stdafx.h"
 #include "caviar.h"
 #include "caviar_io.h"
@@ -105,6 +115,41 @@ extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
 // symbol    ?VOX_SetSceneTransform@@YAMPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@HPAM3@Z
 // TRIED: dense FPU tile/sprite-projection math, esp-relative (frameless) args - tracked esp displacement by hand across every sub/add esp to resolve which [esp+N] occurrences are the same real argument vs reused scratch slots (found Ghidra's own decompile conflated two different pointers under one "param_1", corrected to p1+4 vs p1+0xc). Signature changed to float(int,int,int,int,float*,float*) - FPU return, matches trailing fld+ret with no output slot. Compiles, sim 0.61 framed/frameless (tied). fxch-heavy FPU scheduling makes byte-exact implausible by hand; not retried given size (1972 bytes).
+// WORKAROUND(decl): 28 unused function declarations (two front-end ids each)
+// before VOX_SetSceneTransform. After CSE the two loads of
+// `camera->camera_.scaling * context->projection_scale_` are ordered by their
+// CSE records' creation order, which moves with the parameters' ids (an earlier
+// read of camera->camera_.scaling also flips it; vc5trace README, round 6). At 28..39 pads the image's `fld [edi+0x30];
+// fmul [esi+0x78]` (0x6397F0) results: 41 -> 38 fe rows, no other function of
+// the unit changes. The original's declaration set before this body is unknown.
+extern int vox_transform_pad_0(int);
+extern int vox_transform_pad_1(int);
+extern int vox_transform_pad_2(int);
+extern int vox_transform_pad_3(int);
+extern int vox_transform_pad_4(int);
+extern int vox_transform_pad_5(int);
+extern int vox_transform_pad_6(int);
+extern int vox_transform_pad_7(int);
+extern int vox_transform_pad_8(int);
+extern int vox_transform_pad_9(int);
+extern int vox_transform_pad_10(int);
+extern int vox_transform_pad_11(int);
+extern int vox_transform_pad_12(int);
+extern int vox_transform_pad_13(int);
+extern int vox_transform_pad_14(int);
+extern int vox_transform_pad_15(int);
+extern int vox_transform_pad_16(int);
+extern int vox_transform_pad_17(int);
+extern int vox_transform_pad_18(int);
+extern int vox_transform_pad_19(int);
+extern int vox_transform_pad_20(int);
+extern int vox_transform_pad_21(int);
+extern int vox_transform_pad_22(int);
+extern int vox_transform_pad_23(int);
+extern int vox_transform_pad_24(int);
+extern int vox_transform_pad_25(int);
+extern int vox_transform_pad_26(int);
+extern int vox_transform_pad_27(int);
 float __cdecl VOX_SetSceneTransform(
     VoxRenderRecord *record, CaviarSceneContext *context,
     VoxCameraBlock *camera, int step, float *output_a, float *output_b) {

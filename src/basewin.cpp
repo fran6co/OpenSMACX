@@ -2994,8 +2994,7 @@ void BaseWin::draw_expenses(int update_mode) {
     RECT title;
     RECT tile;
     RECT line;
-    int count;
-    int energy_count;
+    int count;  // the nutrient cost, then the energy bar count (one image slot)
     int unit;
     int v;
     int eq_x;
@@ -3438,27 +3437,27 @@ void BaseWin::draw_expenses(int update_mode) {
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
-    energy_count = 0;
+    count = 0;
     if (energy >= 0) {
         for (i = 0; i < energy_ineff; i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            energy_count++;
+            count++;
         }
         for (i = 0; i < span - energy - energy_ineff; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
-            energy_count++;
+            count++;
         }
         for (i = 0; i < energy; i++) {
             Buffer::tile(&sprites1_[1], tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            energy_count++;
+            count++;
         }
     } else {
         deficit = 1;
@@ -3467,17 +3466,17 @@ void BaseWin::draw_expenses(int update_mode) {
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            energy_count++;
+            count++;
         }
         for (i = 0; i < ABS(energy); i++) {
             Buffer::tile(&sprite5_, tile.left, tile.top, tile.left, tile.top,
                          tile.right - tile.left, tile.bottom - tile.top);
             tile.left += unit;
             tile.right += unit;
-            energy_count++;
+            count++;
         }
     }
-    for (i = energy_count; i < span; i++) {
+    for (i = count; i < span; i++) {
         fill(&tile, 0xF0);
         tile.left += unit;
         tile.right += unit;
@@ -3621,15 +3620,17 @@ void BaseWin::draw_pop(int update_mode) {
                         - BaseCurrent->specialist_total) mood = 2;
                 if (i >= BaseCurrent->population_size - BaseCurrent->super_drone_total
                         - BaseCurrent->specialist_total) mood = 3;
+                Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_AL_CITIZEN_LG_CURSOR_SPRITES[mood].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
+                g_AL_CITIZEN_LG_CURSOR_SPRITES[mood].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
                 const int type = get_specialist(specialist);
                 specialist_counts[type]++;
+                Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_AL_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
+                g_AL_SPECIALIST_LG_CURSOR_SPRITES[type].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
             }
             cell.left += spacing;
@@ -3646,16 +3647,18 @@ void BaseWin::draw_pop(int update_mode) {
                         - BaseCurrent->specialist_total) mood = 3;
                 // The image computes y before Random::get and spills it across
                 // the call: a named local, not an argument expression.
+                Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_CITIZEN_LG_CURSOR_SPRITES[random.get(0, 2) * 4 + mood].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
+                g_CITIZEN_LG_CURSOR_SPRITES[random.get(0, 2) * 4 + mood].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
                 cell.left += spacing;
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
                 const int type = get_specialist(specialist);
                 specialist_counts[type]++;
+                Buffer *const dest = &MainInterfaceGlobal;
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
-                g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
+                g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(dest, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
                 cell.left += spacing;
             }
@@ -4878,7 +4881,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64233 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64236 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

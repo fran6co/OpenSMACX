@@ -6,7 +6,8 @@
  * registers and memory at each hit through a vectored exception handler;
  * single-step and watchpoint support are as in c2proxy. The log is flushed
  * when the process detaches the DLL. It contains no compiler code.
- * Script language: see ../vc6trace/c2proxy.c (identical). */
+ * Script language: see ../vc6trace/c2proxy.c, plus poke=<addr>,<value>[,<key>,<match>]
+ * (a dword write, for what-if experiments; only when key == match). */
 #include <windows.h>
 
 #define MAXH 4096
@@ -88,6 +89,18 @@ static void log_exprs(const char *s, CONTEXT *c) {
         if (!*s) break;
         b = s;
         if (s[0] == 'f' && s[1] == 'i' && s[2] == 'n' && s[3] == 'd' && s[4] == '=') { ls(" find:"); scan(s + 5); while (*s && *s != ' ' && *s != '\t') s++; continue; }
+        if (s[0] == 'p' && s[1] == 'o' && s[2] == 'k' && s[3] == 'e' && s[4] == '=') {
+            /* poke=<addr>,<value>[,<key>,<match>]: write a dword at addr (what-if experiments on the
+               compiler's data); with key and match the write happens only when key == match */
+            DWORD ad, va, key = 0, mt = 0;
+            ep = s + 5; ec = c; ebad = 0; ad = eexpr(); if (*ep == ',') ep++; va = eexpr();
+            if (*ep == ',') { ep++; key = eexpr(); if (*ep == ',') ep++; mt = eexpr(); }
+            s = ep;
+            if (!ebad && key == mt) { ls(" poke "); lx(ad); lc('='); lx(va);
+                if (!IsBadWritePtr((void *)ad, 4)) *(DWORD *)ad = va; else ls("?"); }
+            while (*s && *s != ' ' && *s != '\t') s++;
+            continue;
+        }
         if (s[0] == 'm' && s[1] == 'a' && s[2] == 'p' && s[3] == 's') { MEMORY_BASIC_INFORMATION mi; BYTE *p = (BYTE *)0x10000; s += 4; ls(" maps:");
             while (p < (BYTE *)0x7ffe0000 && VirtualQuery(p, &mi, sizeof mi)) { if (mi.State == MEM_COMMIT && mi.Type == MEM_PRIVATE && (mi.Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE))) { lc(' '); lx((DWORD)mi.BaseAddress); lc('+'); lx(mi.RegionSize); } p = (BYTE *)mi.BaseAddress + mi.RegionSize; }
             continue; }

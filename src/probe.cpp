@@ -1846,9 +1846,10 @@ L_5a2dcd:
         goto L_5a4b28;
     }
     {
-        // The covert-ops defense lives in the dead veh_id_tgt parameter and the
-        // relocation base in tech_id (round 53 rolesplit: slot rows 228 -> 214,
-        // rows 694 -> 680).
+        int reloc_base;
+        // The covert-ops defense lives in the dead veh_id_tgt parameter. The
+        // relocation base is its own short-lived local: the image keeps it in
+        // base_id's parameter home ([ebp+0xC]; slot membership 79 -> 62, r109d).
         // 5a36ee..5a370d (C's address range) and 5a42ca/5a42cc are this ternary.
         veh_id_tgt = ((action + 1) != 0)
             ? (has_fac(FAC_COVERT_OPS_CENTER, base_id, 0) ? 2 : 0) : 0;
@@ -1856,62 +1857,62 @@ L_5a2dcd:
                 - range(PlayersData[faction_tgt].soc_effect_active.values_[SocialEffect::PROBE]
                     + veh_id_tgt, -2, 0),
                 "PROBESURVIVE") > diff_modifier) {
-            tech_id = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
+            reloc_base = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
-                && tech_id >= 0 && !is_port(tech_id, 0)) {
-                for (tech_id = 0;
-                     tech_id < GameDataStateStorage.fields_.base_current_count_;
-                     tech_id++) {
-                    if (Bases[tech_id].faction_id_current == faction
-                        && is_port(tech_id, 0)
+                && reloc_base >= 0 && !is_port(reloc_base, 0)) {
+                for (reloc_base = 0;
+                     reloc_base < GameDataStateStorage.fields_.base_current_count_;
+                     reloc_base++) {
+                    if (Bases[reloc_base].faction_id_current == faction
+                        && is_port(reloc_base, 0)
                         && (!is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
-                            || base_on_sea(tech_id,
+                            || base_on_sea(reloc_base,
                                    region_at(Vehs[veh_id].x, Vehs[veh_id].y)))) {
                         break;
                     }
                 }
-                if (tech_id >= GameDataStateStorage.fields_.base_current_count_) {
-                    tech_id = -1;
+                if (reloc_base >= GameDataStateStorage.fields_.base_current_count_) {
+                    reloc_base = -1;
                 }
                 if (ProbeTargetHasHSA && (probe_time() & 1)) {
-                    tech_id = -1;
+                    reloc_base = -1;
                     mode = -mode;
                 }
             }
         } else if (!ProbeTargetHasHSA && ProbeHasAlgoEnhancement
                    && (probe_time() & 1)) {
-            tech_id = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
+            reloc_base = base_find(Vehs[veh_id].x, Vehs[veh_id].y, faction);
             if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_SEA
-                && tech_id >= 0 && !is_port(tech_id, 0)) {
-                for (tech_id = 0;
-                     tech_id < GameDataStateStorage.fields_.base_current_count_;
-                     tech_id++) {
-                    if (Bases[tech_id].faction_id_current == faction
-                        && is_port(tech_id, 0)
+                && reloc_base >= 0 && !is_port(reloc_base, 0)) {
+                for (reloc_base = 0;
+                     reloc_base < GameDataStateStorage.fields_.base_current_count_;
+                     reloc_base++) {
+                    if (Bases[reloc_base].faction_id_current == faction
+                        && is_port(reloc_base, 0)
                         && (!is_ocean(Vehs[veh_id].x, Vehs[veh_id].y)
-                            || base_on_sea(tech_id,
+                            || base_on_sea(reloc_base,
                                    region_at(Vehs[veh_id].x, Vehs[veh_id].y)))) {
                         break;
                     }
                 }
-                if (tech_id >= GameDataStateStorage.fields_.base_current_count_) {
-                    tech_id = -1;
+                if (reloc_base >= GameDataStateStorage.fields_.base_current_count_) {
+                    reloc_base = -1;
                 }
             }
         } else {
-            tech_id = -1;
+            reloc_base = -1;
             mode = -mode;
         }
-        if (tech_id < 0 && action == 8
+        if (reloc_base < 0 && action == 8
             && VehPrototypes[Vehs[veh_id].proto_id].weapon_id != WPN_PROBE_TEAM) {
-            tech_id = home_base_id;
+            reloc_base = home_base_id;
         }
-        if (tech_id >= 0) {
-            veh_put(veh_id, Bases[tech_id].x, Bases[tech_id].y);
+        if (reloc_base >= 0) {
+            veh_put(veh_id, Bases[reloc_base].x, Bases[reloc_base].y);
             Vehs[veh_id].terraforming_turns = 0;
             draw_tiles(Bases[base_id].x, Bases[base_id].y, 2);
-            draw_tile(Bases[tech_id].x, Bases[tech_id].y, 2);
-            parse_says(1, Bases[tech_id].name_string, -1, -1);
+            draw_tile(Bases[reloc_base].x, Bases[reloc_base].y, 2);
+            parse_says(1, Bases[reloc_base].name_string, -1, -1);
             int morale_before = morale_veh(veh_id, 1, 0);
             Vehs[veh_id].morale = (uint8_t)range(Vehs[veh_id].morale + 1, 0, 6);
             veh_skip(veh_id);
@@ -2005,7 +2006,7 @@ L_5a2dcd:
             }
             capture_base(base_id, faction, 1);
         }
-        if (faction == ConsoleGlobal.faction_id_ && tech_id < 0) {
+        if (faction == ConsoleGlobal.faction_id_ && reloc_base < 0) {
             if (Players[faction].rule_flags & RFLAG_ALIEN) {
                 NetMsgPrimary.pop(action == 6 ? "PROBESUCCUMB" : "PROBECAUGHT",
                     "al_cap_sm.pcx");

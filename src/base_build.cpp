@@ -139,11 +139,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int fac_id;     // facility loop index (was l_20)
     int mod_id;     // weapon/armor scan 0..127 (was l_b4)
     int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
-    // One image home (rolesplit 2026-11-26): the base y of the radius scan
-    // (L918, was an l_48 web), the facility need score before range(.., 1, 4)
-    // (was l_18) and the project rival-faction loop.
+    // One image home (rolesplit 2026-11-26; slot membership, r109d): the base y
+    // of the radius scan (L918, was an l_48 web), the facilities' governor
+    // priority mask (was l_24) and the project rival-faction loop.
     int need;
-    int surplus_count;  // one image home (rolesplit 2026-11-26): the mineral surplus (was the reused base_id parameter slot), then the command-center count (was an l_9c web)
+    int surplus_count;  // the command-center count (was an l_9c web); the mineral surplus is its own local (mineral_surplus) in base_id's parameter home
     int a_1f6c[512];
     int a_176c[512];
     int a_f6c[512];
@@ -192,7 +192,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_cc;
     int l_c8;
     int l_c4;
-    int score;  // one image home (rolesplit 2026-11-26): the home-base support count from L511 (was an l_c4 web) and the production score (was l_18)
+    int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the home-base support count from L511 (was an l_c4 web), the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
     int l_c0;
     int l_bc;
     int l_b8;
@@ -232,7 +232,6 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_30;
     int l_2c;
     int l_28;
-    int l_24;
     int l_20;
     int l_1c;
     int l_14;
@@ -242,7 +241,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int i, j; int scan;  // region/faction scan index (was an i web), then the weapon strategy value (was weap)
     uint32_t gov;
     uint8_t b_50;
-    int w, expanding, weight, value, bonus;
+    int w, expanding, weight, value, bonus;  // w: the unit weight, then the facility weight scale (was l_34)
     // ---- chunk 0: 0x4F81A0-0x4F9C43 ----
     // Negative base ids select the base without the governor's priorities.
     if (base_id < 0) {
@@ -463,8 +462,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             }
         }
     }
-    surplus_count = BaseCurrent->surplus[RSC_MINERALS];
-    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + surplus_count * 2;
+    // A short-lived local: the image keeps it in base_id's dead parameter home
+    // ([ebp+8], stored 0x4F88C0, reloaded 0x4F899F for the specialist test).
+    int mineral_surplus = BaseCurrent->surplus[RSC_MINERALS];
+    l_e0 = BaseCurrent->intake_2[RSC_MINERALS] + mineral_surplus * 2;
     if (out_score) {
         if (BaseCurrent->production_id_last <= -70
             && BaseCurrent->minerals_accumulated > Rules.retool_exemption) {
@@ -495,7 +496,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             a_3e4[tally / 8]++;
         }
     }
-    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && surplus_count > 0
+    if (l_b0 && BaseCurrent->surplus[RSC_NUTRIENTS] > 0 && mineral_surplus > 0
         && BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count
                <= BaseCurrent->population_size / 4 + 1) {
         l_74 = 1;
@@ -1792,7 +1793,8 @@ L_4fbd3d:
             goto L_4fd8f6;
         }
         target = -1;
-        l_24 = 0;
+        // The stolen-data sum shares l_44's slot in the image (slot membership).
+        l_44 = 0;
         l_a0 = 0;
         l_b4 = 0;
         for (i = 1; i < 8; i++) {
@@ -1800,7 +1802,7 @@ L_4fbd3d:
                 continue;
             }
             l_a0 += PlayersData[l_8].diplo_mind_control[i];
-            l_24 += PlayersData[l_8].stolen_data_count[i];
+            l_44 += PlayersData[l_8].stolen_data_count[i];
             if (!PlayersData[i].region_total_bases[l_10]) {
                 continue;
             }
@@ -1901,7 +1903,7 @@ L_4fbd3d:
             if (!has_tech(Chassis[3].preq_tech, l_8)) {
                 goto L_4fd8f6;
             }
-            if (a_4bc[l_20 + l_2c * 3] && l_a0 + l_24 < 3) {
+            if (a_4bc[l_20 + l_2c * 3] && l_44 + l_a0 < 3) {
                 goto L_4fd8f6;
             }
             if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -1964,7 +1966,7 @@ L_4fc68f:
         a_1ec[1] = 0;
         a_1ec[0] = 0;
         l_48 = 0;
-        l_24 = 0;
+        l_44 = 0;
         l_a0 = 0;
         for (mod_id = 0; mod_id < 128; mod_id++) {
             int id = (mod_id < 64) ? mod_id : l_8 * 64 + mod_id - 64;
@@ -1981,8 +1983,8 @@ L_4fc68f:
                 l_a0 = weap_val(id, l_8);
             }
             // BUG(original): arm_val takes an armor id but is passed the prototype id.
-            if (l_24 <= arm_val(id, l_8)) {
-                l_24 = arm_val(id, l_8);
+            if (l_44 <= arm_val(id, l_8)) {
+                l_44 = arm_val(id, l_8);
             }
             l_48 |= VehPrototypes[id].ability_flags;
             l_b8 = a_1ec[Chassis[VehPrototypes[id].chassis_id].triad];
@@ -1993,8 +1995,8 @@ L_4fc68f:
         int av = arm_val(l_14, l_8);  // BUG(original): prototype id as armor id
         int sp = speed_proto(l_14);
         if (l_2c == 2) {
-            if (Armor[VehPrototypes[l_14].armor_id].defense_rating != 1 && av > l_24
-                && (av > l_24 + 1 || l_c == 7)) {
+            if (Armor[VehPrototypes[l_14].armor_id].defense_rating != 1 && av > l_44
+                && (av > l_44 + 1 || l_c == 7)) {
                 w = w * 2 / 3;
                 l_80 = 1;
             }
@@ -2459,8 +2461,8 @@ L_4fd912:
     l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
     bonus = l_40;
     value = 999;
-    l_24 = 0x10000;
-    l_34 = 0x100;
+    need = 0x10000;
+    w = 0x100;
     // Jump table 0x500048 through the byte index table 0x5000d8. Bodies past 0x4fe99d are
     // chunk 4's. Cases end in `break` (the end of the switch is L_4fef49, chunk 4); the
     // image's shared tails are VC6 tail merges of identical `break` arms, which keep the
@@ -2509,32 +2511,32 @@ L_4fd912:
     case FAC_AQUAFARM:
     case FAC_SUBSEA_TRUNKLINE:
     case FAC_THERMOCLINE_TRANSDUCER: {
-        need = l_60 - l_98 - l_58 + 4;
+        score = l_60 - l_98 - l_58 + 4;
         if (fac_id != FAC_RECYCLING_TANKS) {
-            need -= (Players[l_8].rule_flags >> 7) & 2;
+            score -= (Players[l_8].rule_flags >> 7) & 2;
         }
         if (l_c == 7) {
-            need--;
+            score--;
         } else if (l_c <= 2) {
-            need++;
+            score++;
         }
         l_50 = BaseCurrent->state & 0x1000;
         if (l_50) {
-            need -= ResourceInfo[4].energy;
+            score -= ResourceInfo[4].energy;
         }
         int tidal = BaseCurrent->state & 0x2000;
         if (tidal) {
-            need -= ResourceInfo[4].minerals;
+            score -= ResourceInfo[4].minerals;
         }
         if (l_38) {
             if ((BaseCurrent->state & 0x4000) && fac_id == FAC_AQUAFARM) {
-                need /= 2;
+                score /= 2;
             }
             if (tidal && fac_id == FAC_SUBSEA_TRUNKLINE) {
-                need /= 2;
+                score /= 2;
             }
             if (l_50 && fac_id == FAC_THERMOCLINE_TRANSDUCER) {
-                need /= 2;
+                score /= 2;
             }
         }
         tally = 0;
@@ -2557,12 +2559,12 @@ L_4fd912:
                 value = 999;
                 break;
             }
-            need -= tally;
+            score -= tally;
         }
         if (BaseCurrent->population_size < 5) {
-            need--;
+            score--;
         }
-        value = range(need, 1, 4);
+        value = range(score, 1, 4);
         if (!(BaseCurrent->state & 0x1000000)
             && (l_c == 8
                 || PlayersData[l_8].proto_id_active[0] + PlayersData[l_8].current_num_bases < 4)) {
@@ -2597,7 +2599,7 @@ L_4fd912:
             b -= range(BaseCurrent->eco_damage / 10, 1, 4);
         }
         if (b < 1 && !l_28) {
-            l_34 = 0x80;
+            w = 0x80;
         }
         value = range(b, 1, 10);
         bonus = (l_30 && l_c == 2 && !l_28) | l_40;  // 0-arm merges with chunk 4's 0x4fec33
@@ -2623,7 +2625,7 @@ L_4fd912:
             b -= range(BaseCurrent->eco_damage / 10, 1, 4);
         }
         if (b < 1 && !l_28) {
-            l_34 = 0x80;
+            w = 0x80;
         }
         value = range(b, 1, 10);
         bonus = (l_30 && l_c == 2 && !l_28) | l_40;  // 0-arm merges with chunk 4's 0x4fec33
@@ -2685,7 +2687,7 @@ L_4fd912:
                 value /= 2;
             }
         } else {
-            l_24 = 0;
+            need = 0;
             value = -10;
         }
         break;
@@ -2697,7 +2699,7 @@ L_4fd912:
                 value /= 2;
             }
         } else {
-            l_24 = 0;
+            need = 0;
             value = -8;
         }
         break;
@@ -2709,7 +2711,7 @@ L_4fd912:
                               1, 10);
             bonus = l_3c;
         } else {
-            l_24 = 0;
+            need = 0;
             value = -4;
         }
         break;
@@ -2721,7 +2723,7 @@ L_4fd912:
                               1, 10);
             bonus = l_3c;
         } else {
-            l_24 = 0;
+            need = 0;
             value = -2;
         }
         break;
@@ -2730,7 +2732,7 @@ L_4fd912:
         if (l_74 < 2) {
             value = 8 - l_6c;
         } else {
-            l_24 = 0;
+            need = 0;
             value = -6;
         }
         break;
@@ -2746,7 +2748,7 @@ L_4fd912:
                     value = v;
                 }
             } else {
-                l_24 = 0;
+                need = 0;
                 value = -10;
             }
         }
@@ -2780,7 +2782,7 @@ L_4fd912:
         value = (l_ec - l_60) * 2 + 6
                     - ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 0 : l_7c)
                     + l_120;
-        l_24 = 0x90000;
+        need = 0x90000;
         if (has_fac_built(FAC_COMMAND_CENTER)) {
             value--;
         }
@@ -2846,7 +2848,7 @@ L_4fd912:
     case FAC_COMMAND_CENTER:
     case FAC_BIOENHANCEMENT_CENTER:
     case FAC_BROOD_PIT: {
-        l_24 = 0x10200;
+        need = 0x10200;
         l_90 = 1;
         l_14 = 1;
         if (fac_id == FAC_COMMAND_CENTER) {
@@ -2886,7 +2888,7 @@ L_4fd912:
 
     case FAC_NAVAL_YARD:
         if (naval_base(BaseIDCurrentSelected)) {
-            l_24 = 0x10400;
+            need = 0x10400;
             l_90 = 1;
             // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
             int c = (l_58 - l_7c - l_60 + l_a4) * 2 + 24 - Bases[base_id].population_size / 3
@@ -2902,7 +2904,7 @@ L_4fd912:
         goto L_4feef7;  // chunk 4's identical tail at 0x4feef7
 
     case FAC_AEROSPACE_COMPLEX: {
-        l_24 = 0x10800;
+        need = 0x10800;
         l_90 = 1;
         l_14 = 1;
         // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
@@ -3064,7 +3066,7 @@ L_4fe99d:
     case FAC_ORBITAL_DEFENSE_POD:
         {
             int best = 1;  // ebx: largest enemy planet-buster / ODP threat
-            l_24 = 0x12000;
+            need = 0x12000;
             l_90 = 1;
             for (l_5c = 1; l_5c < 8; l_5c++) {
                 if (l_5c != l_8) {
@@ -3126,11 +3128,11 @@ L_4fef49:
                 || ((BaseCurrent->governor & 0x80000000) && !out_score))) {
             int cost = cost_factor(l_8, 1, -1) * Facility[fac_id].cost;
             if (cost) {
-                l_34 = (lost + cost) * l_34 / cost;
+                w = (lost + cost) * w / cost;
             }
         }
     }
-    score = value * l_34 * 32 / ((l_98 - l_60 + 3) * (bonus + 1));
+    score = value * w * 32 / ((l_98 - l_60 + 3) * (bonus + 1));
     if ((l_14 != 0) != (l_70 != 0) || (l_70 && l_28)) {
         score *= 2;
     }
@@ -3154,7 +3156,7 @@ L_4fef49:
                 if (!(BaseCurrent->governor & 0x10000)) {
                     continue;
                 }
-                if ((BaseCurrent->governor & l_24) != l_24) {
+                if ((BaseCurrent->governor & need) != need) {
                     s += 100000;
                 }
                 if (out_score && base_claimed(-fac_id, s, l_64, l_3c, l_40, l_30)) {
@@ -3220,9 +3222,10 @@ L_4ff11f:
         }
         l_14 = 0;
         l_84 = a_694[base_id] & l_1c;
-        // The a_3e4 project group bits reuse l_5c (its faction scans above are
-        // dead here): fe slot-map difference 727 -> 682, rows 2610 -> 2561.
-        l_5c = a_3e4[base_id / 8];
+        // The a_3e4 project group bits reuse l_48 (its unit-section roles are
+        // dead here; slot membership, r109d); the project weight divisor below is
+        // l_108 (the negative-id flag, dead after L3180).
+        l_48 = a_3e4[base_id / 8];
         l_50 = l_d4 * 2 + 8
                - Facility[base_id + FacilitySPStart].sp_ai_fight * l_7c
                - Facility[base_id + FacilitySPStart].sp_ai_power * l_60
@@ -3231,11 +3234,11 @@ L_4ff11f:
                - Facility[base_id + FacilitySPStart].sp_ai_growth * l_a4
                - (PlayersData[l_8].ranking >= 5)
                - BaseCurrent->population_size;
-        score = l_148 / 2 + l_5c + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
+        score = l_148 / 2 + l_48 + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
         weight = 0x100;
-        l_48 = l_40;
+        l_108 = l_40;
         if (l_3c) {
-            l_48 = 2;
+            l_108 = 2;
         }
         if (base_id == SP_PLANETARY_TRANS_SYS || base_id == SP_HUMAN_GENOME_PROJ) {
             if (l_c == 8) {
@@ -3362,7 +3365,7 @@ L_4ff11f:
                 }
             }
         }
-        if (!l_5c && !l_d4) {
+        if (!l_48 && !l_d4) {
             weight /= 4;
         }
         if (base_id == SP_ASCENT_TO_TRANSCENDENCE && !l_dc
@@ -3398,8 +3401,8 @@ L_4ff11f:
         weight = weight * 8
                  / (range(BaseCurrent->surplus[RSC_MINERALS]
                           / (GameDataStateStorage.fields_.turn_current_num_ / 100 + 3), 0, 8) + 8);
-        if (l_48) {
-            weight /= l_48 + 1;
+        if (l_108) {
+            weight /= l_108 + 1;
         }
         if (has_fac_built(FAC_HEADQUARTERS) && !l_84) {
             weight = weight * 3 / 4;
