@@ -899,20 +899,17 @@ void __cdecl enemy_strategy(int faction_id) {
                 && ((Continents[region].tile_count < 1000)
                     ? (GameDataStateStorage.fields_.turn_current_num_ + faction_id) & 7
                     : (GameDataStateStorage.fields_.turn_current_num_ + faction_id * 2) & 0xF)) {
-                if (their_bases && PlayersData[faction_id].region_base_plan[region] > 2) {
-                    path = 0;
-                    reach = 0;
-                } else {
-                    path = 1;
-                    reach = 1;
-                }
-            } else if (!their_bases || (reach = contiguous(faction_id, other, region, 0)) != 0) {
-                reach = 1;
-                path = 1;
-            } else if (contiguous(faction_id, other, region, 1)) {
-                path = 1;
+                // Mac twin (enemy_strategy 0x1a664..0x1a6ec): path and reach are
+                // computed as truth values, not assigned per arm; the if/else
+                // chain let VC6 set path with neg/sbb (frame and slots equal).
+                path = !their_bases || PlayersData[faction_id].region_base_plan[region] <= 2;
+                reach = path;
             } else {
-                path = 0;
+                reach = 1;
+                if (their_bases && !contiguous(faction_id, other, region, 0)) {
+                    reach = 0;
+                }
+                path = reach || contiguous(faction_id, other, region, 1);
             }
             if (has_treaty(faction_id, other, 0xC10)) {
                 if (path) {

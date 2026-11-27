@@ -10604,10 +10604,9 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
                 has_tech(candidate.preq_tech_2, faction_id) == 0) {
                 continue;
             }
+            // No 9999 cut-off here: the image (0x5582AC) compares tech_val's
+            // result with the best value only, as the Mac twin does (0x220220).
             const int candidate_value = tech_val(tech_id, faction_id_with, 0);
-            if (candidate_value >= 0x270F) {
-                break;
-            }
             if (candidate_value > communicate_stack_c) {
                 communicate_stack_c = candidate_value;
                 communicate_late_contact_best_tech = tech_id;
