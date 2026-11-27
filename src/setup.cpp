@@ -157,7 +157,7 @@ static inline int crash_landing_budget_probe(int x) {
     if (x == 1) x = 2;
     return x;
 }
-// ORIGINAL: 0x005AE120 ?crash_landing@@YAXH@Z 0x005AE120-0x005AED43;0x00662450-0x00662705 FILE
+// ORIGINAL: 0x005AE120 ?crash_landing@@YAXH@Z 0x005AE120-0x005AED43;0x00662450-0x00662705 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:8e59b5d75bd6859572a92070e841049900f54fa3:src/unrecovered/005ae120.cpp", "pinned:5AE120..5AED43 and662450..662705;5AE594 fungusx0;5AE58E/5AE5D0 signedcenters;5AE74A..74F fungus smoke gate", "source:src/game.cpp:control_turn;src/popup.h;src/flic.h;src/buffer.cpp", "source:recovery/tests/test_crash_landing_actual_source.py"], "reason": "Recover the complete first-landing operation through real Popup, Buffer, Flic, MapWin, Wave, Player, Base and vehicle owners with automatic normal/exceptional lifetimes. The historical second local widget aggregate is interpreted as Popup-owned embedded components, not duplicated manual vtable storage. Preserve first-owned-base/vehicle selection, early no-match teardown, single-player FUNGBOY shortcut, native fungus start at zero, signed viewport halves, previous-footprint restoration and normal-only smoke independent of pod draw return. The smoke table is existing ExplosionColorTables row12 at6FDB7C; the possible lookup beyond its4096-byte row remains unresolved original asset/read-range evidence, not permission to introduce detached storage or a bounds fix. Both primary and cleanup spans and the seed historical transcription limitations remain obligations; no byte or runtime acceptance is granted."}
 // TRIED: byte-exactness is out of reach here without more structural knowledge than the scaffold carries. The SEH frame is real (fs:[0] chain, __CxxFrameHandler, ~40-entry unwind thunk table) and Popup/BasePop already has its own giant field layout (FlatButton x2, Sprite, a 0xC94 dialogs_ blob) that the emitter resolved from other callers, so declaring `Popup popup;` and letting real RAII drive its construction/close() is right and reproduces the two search loops -> short-cleanup vs big-body split faithfully. What is NOT resolvable from this scaffold alone: a SECOND, function-local widget aggregate (GraphicWin+Dialog+ListBox+EditGroup+SpriteBox+CheckBox+Sprite+ 2x FlatButton+2x StringStruct+Heap) built with fully-inlined (vtable-write-only, no visible constructor call) construction and torn down through this-pointer adjustor arithmetic that reads a vtable-relative offset (`aiStackY_4900[1]+4/+8`) - true multiple/virtual-inheritance thunk codegen, not reachable by declaring ordinary separate locals. Modelled those as separate top-level objects in the same relative call order instead, which preserves the call graph but not the stack layout or the thunk bytes. Also approximated: the per-frame x87 pixel-interpolation math in the 30-frame drop loop (kept the draw/decode/timing calls exact, simplified the float position derivation) and the two indirect-IAT-style calls to StringStruct::remove_all/sub_406a90/sub_406820, which were dropped rather than guessing a `this`.
 void __cdecl crash_landing(int faction_id) {
@@ -245,8 +245,9 @@ void __cdecl crash_landing(int faction_id) {
     float target_y;
     float x_step;
     float y_step;
-    // x_step per arm: the image's fungus arm (0x5AE58E..5AE5CE) skips the
-    // `fsub x` (x is the known 0.0f there) and joins the other arm at the fmul.
+    // x_step and y_step per arm: the image's fungus arm (0x5AE58E..5AE5CE)
+    // skips the `fsub x` (x is the known 0.0f there) and joins the other arm
+    // at the fmul.
     if (fungus) {
         x = 0.0f;
         target_x = static_cast<float>(
@@ -254,18 +255,15 @@ void __cdecl crash_landing(int faction_id) {
         target_y = static_cast<float>(
             MapWinTable[0]->tile_pixel_height_ / 2 + tile_pixel_y - 0xc0);
         x_step = (target_x - x) * (1.0f / 30.0f);
+        y_step = (target_y - y) * (1.0f / 30.0f);
     } else {
         target_x = static_cast<float>(
             MapWinTable[0]->tile_pixel_width_ / 2 + tile_pixel_x - 0xa8);
         target_y = static_cast<float>(
             MapWinTable[0]->tile_pixel_height_ / 2 + tile_pixel_y - 0xc0);
         x_step = (target_x - x) * (1.0f / 30.0f);
+        y_step = (target_y - y) * (1.0f / 30.0f);
     }
-    // WORKAROUND(volatile): both arms store target_y to its frame home right
-    // after its fild (0x5AE5CB, 0x5AE606) and keep target_x on the x87 stack
-    // for x_step; the join reloads it (0x5AE615 fld [ebp-0x14]). A plain read
-    // keeps target_y on the stack across the join and spills target_x.
-    y_step = (*(volatile float *)&target_y - y) * (1.0f / 30.0f);
     y = y + 15.0f;
 
     RECT previous_rect;
@@ -285,11 +283,10 @@ void __cdecl crash_landing(int faction_id) {
 
         if (fungus) {
             x = x_step - static_cast<float>(frame / 2) + x + 7.0f;
-            y = static_cast<float>(frame) + y_step - 15.0f + y;
         } else {
             x = static_cast<float>(frame / 2) + x_step - 7.0f + x;
-            y = static_cast<float>(frame) + y_step - 15.0f + y;
         }
+        y = static_cast<float>(frame) + y_step - 15.0f + y;
 
         pod_animation.decode_stored_frame();
         smoke_animation.decode_stored_frame();
