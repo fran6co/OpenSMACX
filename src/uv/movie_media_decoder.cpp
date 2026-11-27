@@ -6045,10 +6045,11 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
 
     const MediaDecoderCodebookRecord *const records =
         movie_media_decoder_static_storage.codebook_records;
-    for (i = 0; i < 94; ++i) {
-      const int length = static_cast<int>(records[i].word_before_cursor);
-      const int code = static_cast<int>(records[i].word_at_cursor);
-      const int selector = static_cast<int>(records[i].selector_word_at_plus8);
+    const uint32_t *cur;
+    for (cur = &records[0].word_at_cursor; cur < &records[94].word_at_cursor; cur += 4) {
+      const int length = static_cast<int>(cur[-1]);
+      const int code = static_cast<int>(cur[0]);
+      const int selector = static_cast<int>(cur[2]);
       if ((selector & 0xfc00) != 0) {
         const int index = selector >> 7;
         const int count = 1 << (9 - length);
@@ -6062,10 +6063,10 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
-    for (i = 94; i < 222; ++i) {
-      const int length = static_cast<int>(records[i].word_before_cursor) + 8;
-      const int code = static_cast<int>(records[i].word_at_cursor);
-      const int selector = static_cast<int>(records[i].selector_word_at_plus8);
+    for (cur = &records[94].word_at_cursor; cur < &records[222].word_at_cursor; cur += 4) {
+      const int length = static_cast<int>(cur[-1]) + 8;
+      const int code = static_cast<int>(cur[0]);
+      const int selector = static_cast<int>(cur[2]);
       if ((selector & 0x8000) == 0) {
         const int index = selector >> 7;
         const int count = 1 << (0x11 - length);

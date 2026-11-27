@@ -12584,6 +12584,38 @@ says the original had one level more. StringList::sort stays open-coded.
   written raw is 159 -> 93 (reinline --rev, one site; the remaining rows are
   scratch-register rotations of a count canary).
 
+### 4.0zn Wrong references under equal masked rows (relchk, r68a, 2026-11-27)
+
+fe and `recover measure` mask relocated operands, so a load of the wrong
+field or global, or the right values in the wrong order, reads as an equal
+row (a claimed function can hide one). `analysis/relchk.py --tree` compares
+the image's DIR32 operand with our relocation target in every equal row,
+exact functions included (0 hits there after this round). Measured rules:
+- A chained assignment `a = b = v` stores `b` first; the image's store order
+  picks the chain direction (setup_player proto_id_active/queue 0x5B14E2,
+  draw_farm MapWinCaption{Scale,Divisor} 0x40F4A3/0x40FC6D).
+- In `x - a - b` and `x + a + b` with memory leaves VC6 loads the later
+  term first: write the terms in the order that reproduces the image's loads
+  (upgrade `+ current_num_bases + ai_wealth` 0x4D11AC, setup_text
+  `10 - se_alloc_psych - se_alloc_labs` 0x456685). Two stores of one value:
+  swap the statements (process_message turn duration 0x5366C4).
+- A pair of memory leaves directly added (`ai_power + ai_fight`,
+  `MapRandSeed + turn`) is not ordered by the source: every spelling and
+  parenthesization gives the same loads, and a second identical expression
+  follows the first (consider_designs 0x5827EF/0x582866, probe 0x5A05D0).
+  Open tie; behaviour is identical.
+- An induction pointer biased to another field reads as FIELD on the loop
+  start and end constants: the image walks a `uint32_t *` at word 1 of each
+  record (`cur[-1]`, `cur[0]`, `cur[2]`, sub_5d35b0 0x5D3714; rows 108 ->
+  115, kept for the operands).
+- Producer semantics: VOX_SetSceneTransform stored the size in right_/bottom_
+  and the computed corner in width_/height_ (consumers read +0x10 as width).
+- Caviar::init_class (claimed) loaded the depth buffer and colour stride in
+  swapped registers with identical masked bytes; colour_buffer_ first fixes it.
+- Rows next to a `!!` hunk and runs of equal-shaped switch cases pair one
+  block off (synch 0x5334BD, the SYNCH_BASE arms): relchk drops near rows
+  unless `--near` and reports one-off pairings as SHIFT.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040

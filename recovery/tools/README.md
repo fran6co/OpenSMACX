@@ -18,6 +18,18 @@ an explicit `--pfx` is only needed to pick another lane.
   can be tested tree-wide in under 20 s. `--root` measures another checkout with that checkout's own fe.py (its
   sources and headers; before 2026-11-19 it was parsed and ignored). About 46 claimed functions read inexact (measured in
   another unit, self-calls); the set is stable, so compare against a base.
+- `analysis/relchk.py <unit> <addr[,..]> [--src ALT] [--near] [--shift]` / `--tree [unit ..] [--json F] [--lits] [--unknown]`
+  wrong-reference screen (MATCHING_GUIDE 4.0zn). fe and `recover measure` mask relocated operands, so a load of the wrong
+  field or global, or the right values in swapped registers, reads as an equal row. In every equal fe row it compares
+  the image's DIR32 operand with our target: source bindings through the package parsers (all RECOVERY_OBJECT versions,
+  v3/v5 parents from the owner unit's fresh CodeView), unit-local ORIGINAL markers (`_$E` initializers), imports,
+  literals by content, and unbound symbols through bases inferred from the fe-exact functions (cached in
+  `build/recovery/fe/relchk_inferred.json` by a tree run for single-unit runs). Classes FIELD / PERM / GLOBAL / LIT /
+  INFER; SHIFT (alignment one block off, swapped literal arms) and rows within 3 of a `!!` hunk are hidden unless
+  `--shift` / `--near`. 25 s tree-wide on 10 lanes. 2026-11-27 (r68a): 5,548 functions, 84,913 operands, 0 hits in
+  exact functions after fixing Caviar::init_class (claimed; colour stride and depth buffer in swapped registers);
+  6 hits left in 2 functions, both the open commutative-pair tie (consider_designs, probe, MATCHING_GUIDE 4.0zn);
+  `--near` 108 rows in 38 functions, the ones read were alignment.
 - `perm.py <unit> <addr> --lines A-B [--max N] [--win ...] [--apply K]` every order of the source
   lines A..B (36 candidates/s). `perm.run_deck(unit, addr, [(key, source_text), ...])` evaluates
   any hand-built deck of whole-file variants.

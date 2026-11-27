@@ -1180,7 +1180,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].loan_payment[other] = PlayersData[faction].loan_balance[other] = PlayersData[faction].unk_12[other] = 0;
     }
     for (int proto = 0; proto < 512; ++proto) {
-        PlayersData[faction].proto_id_active[proto] = PlayersData[faction].proto_id_queue[proto] = 0;
+        PlayersData[faction].proto_id_queue[proto] = PlayersData[faction].proto_id_active[proto] = 0;
         if (GameDataStateStorage.fields_.turn_current_num_ == 0) PlayersData[faction].proto_id_lost[proto] = 0;
     }
     if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {

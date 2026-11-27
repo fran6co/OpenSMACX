@@ -1986,7 +1986,7 @@ draw_map:
 
         FarmMapWindow.clear_terrain();
         FarmMapWindow.altitude_scale_ <<= 2;
-        MapWinCaptionScale = MapWinCaptionDivisor = 1;
+        MapWinCaptionDivisor = MapWinCaptionScale = 1;
         Sprite::set_global_scale(1, 1);
         Base *base = BaseCurrent;
         int longitude = MapLongitudeBounds;
@@ -2113,7 +2113,7 @@ draw_map:
         Buffer::write_right_l(StringTemp, half_tile, text_top);
     }
     Sprite::set_global_scale(1, 1);
-    MapWinCaptionScale = MapWinCaptionDivisor = -1;
+    MapWinCaptionDivisor = MapWinCaptionScale = -1;
     if (update_mode) update(&rect1_, 0);
     else soft_update(&rect1_);
     Buffer::set_clip(&saved_clip);

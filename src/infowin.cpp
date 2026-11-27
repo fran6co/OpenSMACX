@@ -161,8 +161,8 @@ void InfoWin::setup_text() {
             strcat(text, table_text(Energy[0].abbrev));
             strcat_colon(text);
             strcat(text, "{");
-            infowin_append_number(text, (10 - PlayersData[faction].se_alloc_labs
-                                         - PlayersData[faction].se_alloc_psych) * 10);
+            infowin_append_number(text, (10 - PlayersData[faction].se_alloc_psych
+                                         - PlayersData[faction].se_alloc_labs) * 10);
             strcat_percent(text);
             strcat_space(text);
             strcat_space(text);

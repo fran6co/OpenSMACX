@@ -2341,10 +2341,12 @@ int Caviar::init_class() {
     // through Buffer::stride(): as named values they take the lowest free
     // register (eax, twice) and leave the scratch cursor where the image
     // has it for the record stores below; the pixel pointers are read
-    // directly and take the cursor (edx, ecx).
+    // directly and take the cursor (edx, ecx). colour_buffer_ first: with
+    // depth_buffer_ first the masked bytes are identical but eax/edx carry
+    // the stride and the depth buffer (relchk, 0x618BB9..0x618BF3).
+    CaviarScene.setup_.colour_buffer_ = CaviarSceneBufferA.buffer().dib_bits_;
     CaviarScene.setup_.depth_buffer_ = CaviarSceneMemory;
     CaviarScene.setup_.colour_row_step_ = CaviarSceneBufferA.buffer().stride();
-    CaviarScene.setup_.colour_buffer_ = CaviarSceneBufferA.buffer().dib_bits_;
     CaviarScene.setup_.colour_width_ = 0x100;
     CaviarScene.setup_.height_ = 0x100;
     CaviarScene.setup_.pixel_size_ = 1;

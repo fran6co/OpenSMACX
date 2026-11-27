@@ -900,8 +900,8 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
                 if (choice < PlayersData[faction_id].energy_reserves
                         / ((VehPrototypes[proto_id].plan != 2)
                            - PlayersData[faction_id].ai_power
-                           + PlayersData[faction_id].ai_wealth
-                           + PlayersData[faction_id].current_num_bases + 1)) {
+                           + PlayersData[faction_id].current_num_bases
+                           + PlayersData[faction_id].ai_wealth + 1)) {
                     PlayersData[faction_id].energy_reserves -= choice;
                     --PlayersData[faction_id].proto_id_active[Vehs[veh_id].proto_id];
                     Vehs[veh_id].proto_id = static_cast<int16_t>(proto_id);

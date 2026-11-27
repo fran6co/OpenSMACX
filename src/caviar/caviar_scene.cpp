@@ -235,16 +235,16 @@ float __cdecl VOX_SetSceneTransform(
         (int)floor(camera->bounds_.values_[0] * context->projection_scale_);
     CaviarSceneProjectionScratch.part_clip_.top_ =
         (int)floor(camera->bounds_.values_[1] * context->projection_scale_);
-    CaviarSceneProjectionScratch.part_clip_.right_ =
-        (int)floor((camera->bounds_.values_[4] + 1) * context->projection_scale_) + 1;
-    CaviarSceneProjectionScratch.part_clip_.bottom_ =
-        (int)floor((camera->bounds_.values_[5] + 1) * context->projection_scale_) + 1;
     CaviarSceneProjectionScratch.part_clip_.width_ =
-        CaviarSceneProjectionScratch.part_clip_.left_ +
-        CaviarSceneProjectionScratch.part_clip_.right_ - 1;
+        (int)floor((camera->bounds_.values_[4] + 1) * context->projection_scale_) + 1;
     CaviarSceneProjectionScratch.part_clip_.height_ =
+        (int)floor((camera->bounds_.values_[5] + 1) * context->projection_scale_) + 1;
+    CaviarSceneProjectionScratch.part_clip_.right_ =
+        CaviarSceneProjectionScratch.part_clip_.left_ +
+        CaviarSceneProjectionScratch.part_clip_.width_ - 1;
+    CaviarSceneProjectionScratch.part_clip_.bottom_ =
         CaviarSceneProjectionScratch.part_clip_.top_ +
-        CaviarSceneProjectionScratch.part_clip_.bottom_ - 1;
+        CaviarSceneProjectionScratch.part_clip_.height_ - 1;
 
     if (context->shadow_enabled_ != 0 && record->setup_block_->shadow_buffer_ != 0) {
         if (-0.000001f < context->shadow_vector_.values[2] &&
@@ -333,16 +333,16 @@ float __cdecl VOX_SetSceneTransform(
             (int)floor(camera->bounds_.values_[0] * context->shadow_scale_x_);
         CaviarSceneProjectionScratch.shadow_clip_.top_ =
             (int)floor(camera->bounds_.values_[1] * context->shadow_scale_y_);
-        CaviarSceneProjectionScratch.shadow_clip_.right_ =
-            (int)floor((camera->bounds_.values_[4] + 1) * context->shadow_scale_x_) + 1;
-        CaviarSceneProjectionScratch.shadow_clip_.bottom_ =
-            (int)floor((camera->bounds_.values_[5] + 1) * context->shadow_scale_y_) + 1;
         CaviarSceneProjectionScratch.shadow_clip_.width_ =
-            CaviarSceneProjectionScratch.shadow_clip_.left_ +
-            CaviarSceneProjectionScratch.shadow_clip_.right_ - 1;
+            (int)floor((camera->bounds_.values_[4] + 1) * context->shadow_scale_x_) + 1;
         CaviarSceneProjectionScratch.shadow_clip_.height_ =
+            (int)floor((camera->bounds_.values_[5] + 1) * context->shadow_scale_y_) + 1;
+        CaviarSceneProjectionScratch.shadow_clip_.right_ =
+            CaviarSceneProjectionScratch.shadow_clip_.left_ +
+            CaviarSceneProjectionScratch.shadow_clip_.width_ - 1;
+        CaviarSceneProjectionScratch.shadow_clip_.bottom_ =
             CaviarSceneProjectionScratch.shadow_clip_.top_ +
-            CaviarSceneProjectionScratch.shadow_clip_.bottom_ - 1;
+            CaviarSceneProjectionScratch.shadow_clip_.height_ - 1;
     }
     return CaviarSceneProjectionScratch.projected_scale_;
 }
