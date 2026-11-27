@@ -56,6 +56,27 @@ an explicit `--pfx` is only needed to pick another lane.
   difference (communicate 0x5583A6: a `-1` store before `territory(.., &id, ..)` the image does not have).
   Mutation control (daemon process_message: a swapped field pair and a changed immediate) reports PERM and CONST.
   35 s tree-wide on 7 lanes.
+- `analysis/constchk.py <unit> <addr[,..]> [--src ALT] [--counts] [--v]` / `--tree [unit ..] [--exact] [--counts] [--json F]
+  [--classes ONLY,CMP,RET,CALL]` constant screen (2026-11-27, r78d). relchk and argchk do not see an invented or
+  missing test or a wrong immediate outside a paired call (communicate's `if (v >= 0x270F) break;`, 0x5582AC,
+  de1135369a). Per function it compares the image's and our multisets of constants by class: `cmp` (an immediate
+  compare as the predicate its flags reader takes: eq K, signed/unsigned boundary, so `cmp K-1/jle` == `cmp K/jl`;
+  switch chains `sub r,A; je; dec r; je` at their cumulative case values), `test` (also `and r,K; je|neg`; width
+  and trailing zero bytes normalised), `add` (add/sub/inc/dec and non-frame lea displacements; ebp is the frame
+  only behind `mov ebp,esp`), `bit` (and as cleared bits, or/xor), `mul` (imul, shl, lea scales, as prime
+  factors), `div` (sar/shr, magic-number and cdq/sar division as divisors), `val` (mov/push immediates; EH state
+  stores and image-address immediates skipped), `ret` (an eax immediate that reaches `ret`) and `call` (targets by
+  count; CRT helpers named through aligned fe call rows). Idioms are paired off across the sides and counted:
+  `reg` (fe pairs the row with the same instruction using a register the other side loads with that immediate),
+  `cat`, `width`, `neg`, `cpl`, `off1`, `mul`, `zero`, `eh`, pointer-select address masks. Reported: ONLY (the
+  value appears nowhere on the other side), CMP, RET, CALL; COUNT with `--counts`. Rows print the image address
+  or our offset with its /FAsc source line and fe hunk. 50 s tree-wide on 7 lanes. First pass (de1135369a): 5,547
+  functions, 0 hits in the 5,381 fe-exact ones (with `--counts` too); 17 non-exact functions with hits (CMP 14,
+  ONLY 3, RET 5, CALL 12), all read as codegen (strength-reduced loop exits, tail-merged returns and calls, the
+  image's inline range() clamps in battle_fight, constants held in registers or CSE'd, the claimed Caviar
+  init_class / filefind_init compile-context rows). Mutation controls: the parent of de1135369a reports
+  communicate's `cmp eax, 270Fh` (CMP, L10608); facility_avail with `<= DLVL_SPECIALIST + 1` and an invented
+  `if (queue_count >= 777)` reports both.
 - `perm.py <unit> <addr> --lines A-B [--max N] [--win ...] [--apply K]` every order of the source
   lines A..B (36 candidates/s). `perm.run_deck(unit, addr, [(key, source_text), ...])` evaluates
   any hand-built deck of whole-file variants.
