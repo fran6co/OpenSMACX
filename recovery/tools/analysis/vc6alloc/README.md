@@ -315,3 +315,38 @@ Beam fixes (each found while revalidating find_line_break_l):
 | --- | --- | --- |
 | Buffer::find_line_break_l 0x005DC410 (d83a232632^) | per-case switch + while (1) + operand order + font test order | rediscovered at depth 4: swcase:raw + fw + cmpflip x@ + ifswap, 1500 evals, 451 s (16 rows after two steps) |
 | Net::session_picker_dialog 0x00631050 (2c70224739^) | `&& 1` latch | rediscovered at depth 1 (latch1, both `&& 1` and `\|\| 0`), 90 evals |
+
+## v6: measured gaps on our side (2026-11-27, r93a)
+
+`gapmeter.py UNIT 0xADDR [--src ALT] [--dispute N | --slots A,B | --slot-at NAME=OFF | --reg NAME=REG] [--expr E]
+[--k 1,2,4,8] [--depth 0,1] [--all-blocks | --lines A-B] [--no-probe] [--json OUT]` measures the margin of a disputed pair in
+OUR compile instead of predicting it: it lists the disputes (apply.py's pairs: image serves LEAD first, ours LAG), then
+compiles scratch copies with K extra sink-store references of LEAD's expression (regflip's mechanism, `__gm_sinkJ`) at one
+statement per listing block of LEAD's live range (or every block, or a line range), and reports per block the smallest K
+that flips the pair (LEAD's matched unit takes the image's register; slot modes: frame offset order / offset), with fe
+rows and callee-saved rows with the sinks removed. `gap0`/`gap1` = smallest K over depth-0/1 blocks. It also prints, per
+name, the statements whose source names it more often than the listing attributes references to them (`nocode`: no
+instruction, with `tail copy merged into L<n>` when an identical statement has code; `fewer`: CSE/reuse), and our frame map.
+A flip whose rows rise is a moved allocation, not the image's: read the rows, not only `kmin`.
+
+Validation (each function at its pre-fix spelling in the current tree):
+
+| function | base rows | meter | eventual fix |
+| --- | --- | --- | --- |
+| polygon_gouraud 0x00626A00 (107838d76a^) | 14 | `buffer` gap0 = 1, rows 0 with the sink removed (L385/L389) | a second free_data copy: one more buffer reference that tail-merges |
+| base_growth 0x004EF1C0 (ced1499958^), `--slots bad_farms,owner` | 8 | gap 1 almost everywhere (rows 1 at the loop head); hidden: L5583 `bad_farms++` tail copy merged into L5558, L5644 empty test | the read moved into the radius arm |
+| vehdraw_scoot_start 0x004BFE00 (1f90a4dfad^, `half` local) | 6 | steps/veh_id tie (model gap 0.0); `--lines 540-570`: one more `steps` after L560 gives rows 0 | `steps >> 1` written in place of `half` |
+
+Census CS/SLOT functions (tree at c6bb958c70; rows = gapmeter's sink-free count):
+
+| function | pair | measured gap | rows with the sink | verdict |
+| --- | --- | --- | --- | --- |
+| colortables_init_faction 0x00423000 | faction_id over `&weight_by_faction[f]` | gap1 = 1 (L236/L242/L255/L263), gap0 = 2 | 37 -> 16 | real one-reference gap in the retry loop; `Players[f].filename` per use is CSE'd (no change) |
+| MultiWin::draw_player 0x00478630 | faction_id over icon_rect | gap0 = 1 (L396, L427, L431, L444, L450) | 104 -> 58 | gap confirmed; `1 << faction_id` respellings of faction_bit CSE away (123) or cost (177-202) |
+| setup_player 0x005B0E00 | best over init#0 | gap1 = 1 at L1374 only | 219 -> 203 | partial |
+| world_rainfall 0x005C4470 | climate | gap2 = 1 everywhere, rows 82 -> 150+ | worse | not a weight gap: one reference overshoots |
+| ListBox::on_key_down 0x0060AF90 | count | no flip up to K = 8 | - | not a weight gap (candidate/shape) |
+| BaseWin::draw_nutrients 0x00411240 | rect piece over top | gap0 = 4 | 89 -> 127 | not a weight gap |
+| BaseWin::init 0x0041E8D0, `--slots window_height,sprite` | slot order | gap0 = 3 frame reads | 11 -> 129 | not a natural weight gap |
+| crash_landing 0x005AE120, `--slot-at y=-28` | y vs the int->float temp | no flip (y heavier is the wrong direction) | - | moving the per-arm y update (shared, before, reordered) costs 11 -> 22..64 |
+| draw_production 0x0040E360 | facility_id | no probe site in its live range | - | needs `--lines` |
