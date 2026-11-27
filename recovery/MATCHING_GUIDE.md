@@ -12792,6 +12792,7 @@ image shows, and the listed spellings are measured neutral or worse:
   calls change, named calls +3..6), and free_data written
   surface-first. An if/else free_data is identical.
 
+<<<<<<< recovery/MATCHING_GUIDE.md
 ### 4.0zs Loop latches and loop forms (latchsweep, r77a, 2026-11-27)
 
 `analysis/latchsweep.py` pairs both sides' loops by the block LCS and
@@ -12843,6 +12844,47 @@ re-read bound, separate counter, stepped or derived secondary index).
   `cmp ecx,0xc`): a separate river index (`RiverStepX[river_k]`, stepped
   beside local_30b) is byte-identical to `[local_30b - 1]`; VC6 merges the
   two IVs. The image tests the counter itself; open.
+=======
+### 4.0zr One value, one computation or two (copysweep, r77c, 2026-11-27)
+
+- **Rule.** When the image stores one register into two destinations
+  (`mov [a], r; mov [b], r` with r unchanged), the source computed the
+  value once: the second destination reads the first (`b = a;`, or a RECT
+  element `{.., a.f}`) or the two are a chain. When the image reloads or
+  recomputes, the source wrote the expression twice. VC6 CSEs a repeated
+  pure expression inside one block anyway, so the spelling only shows when
+  the copy decides a home: aggregate initialisers and frame-slot rectangles
+  (draw_energy 0e973c274f: `list_head.bottom = account_head.bottom` swaps
+  the title / account_head homes, 279 -> 198). Read the image first: a
+  reload of a's slot (`mov r,[a]; mov [b],r`) is `b = a` read from memory,
+  not one computation (draw_energy's `list_body.left = list_head.left`
+  reloads [ebp-0x2c] at 0x49BD73, so the 1-row X rewrite there is a tie).
+- **Chain direction.** `a = b = E` stores b first (4.0zn). In a function
+  whose two frame homes are swapped against the image the store order of
+  the chain follows the wrong homes: fix the homes, not the chain
+  (sub_5cc940: `alternate = surface = ..` at the second Lock tail reads 2
+  rows better but contradicts the case-2 spelling under the known
+  surface/alternate home swap; not kept).
+- **Tree pass, measured neutral.** `analysis/copysweep.py --from` over the
+  166 non-exact functions: 1,117 single rewrites (F 354, B/C 630, X 61,
+  N 8, S 64; J 12 in a second pass). 289 of the 354 F rewrites and 177 of
+  the 210 C2 chains compile to the same bytes (CSE). None moved a
+  structural rung. The 11 better rows were 1-2 row ties: zero-store chains
+  in the giants (base_build, communicate), the movie_media chain above,
+  draw_energy's reload, and a `rect.top - rect.top` fold in MapWin::draw_map
+  that no source would write. Do not re-sweep these spellings without new
+  evidence.
+- **Double-store leads (`--dbl`) that are not copies:** TexHeap::configure
+  0x635050 (9 rows): the last inline shutdown() stores immediate zeros in
+  the image, ours CSEs one `xor edi,edi` from the `blocks_ != 0` test into
+  the index and the stores (a zero register, 4.0zq). init 0x589D30: the
+  image keeps `special_b = 0` (0x58B375, [ebp-0x20]) that ours drops as a
+  dead store, and hoists `1 - start` out of the do-while into [ebp-0x2c]
+  (0x58B546): a liveness/scope difference around `goto select_faction`,
+  open. draw_status 0x4B82C9: area.right and max_width share one value in
+  the image with item_y homed in a dead parameter slot ([ebp+0xc]); every
+  chain/copy spelling is the same or 11 rows worse (allocation).
+>>>>>>> .opensmacx/worktrees/r41-c/recovery/MATCHING_GUIDE.md
 
 ### 4.0zj Header H8: declared types (2026-11-26)
 

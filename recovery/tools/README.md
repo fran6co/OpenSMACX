@@ -1084,6 +1084,19 @@ an explicit `--pfx` is only needed to pick another lane.
   `tumap.py --merge A.cpp [B.cpp] --into C.cpp [--top] [--dry]` and `--move 0xADDR,.. --into C.cpp [--include '"x.h"']`
   do the mechanical regroup (whole annotation blocks, build lists, project.json flag sets, compile_context); see
   `analysis/tumerge.py`. Judge the result with `feall.py --all <units>` against a base and `recover check-claims`.
+- `analysis/copysweep.py <unit> <addr> [--list] [--dbl] [--write KEY] [--kinds F,N,B,C,X,S,J] | --from FEALL.json [--min-rows N]
+  [--only-addr A,..] [--skip A,..] [--list] [--json F]` one value, one computation or two (MATCHING_GUIDE 4.0zr,
+  draw_energy 0e973c274f). Sites are assignments, `T v = E;` declarations and RECT aggregate elements (destination
+  `r.left/top/right/bottom`) with a pure E (no call, ++/--, assignment). Each rewrite alone, ranked by sdeck's key
+  (fnsweep.better): `F` a later site (or a later whole RHS / argument / parenthesised use) of the same E reads the first
+  destination; `N` both read a new `copy_N` local (type from the declaration or RECT, else refused); `B` adjacent
+  `d1 = E; d2 = E;` -> `d2 = E; d1 = d2;`; `C1/C2` the two chain orders; `X` the converse (`d2 = d1` -> `d2 = E`); `J1..J3` adjacent `d1 = E; d2 = d1;` as either chain or reversed copy;
+  `S1..S4` an existing `a = b = E;` split in each order and copy/recompute form. Behaviour checks are syntactic: the
+  first site dominates (block still open; no label/case/goto/return/break/continue/loop keyword between), nothing
+  between writes a root of E or of d1, memory operands refuse calls and pointer stores between. Types are not checked:
+  read a winner's declarations. `dbl=I/O` counts a register stored unchanged into two memory slots per side; `--dbl` lists
+  them (the image-side check before trusting a site). Functions with no site are skipped. 2026-11-27 tree pass (r77c, 166
+  non-exact functions, 1,117 sites + 12 J, about 30 min on 6 lanes): no structural gain, ties only; see 4.0zr.
 - `analysis/localinplace.py <unit> <addr> [--write] [--iter N] [--only NAME] [--list] [--show KEY] | --from FEALL.json [--min 100]
   [--skip A,..] [--write] [--json F]` named-copy screen (MATCHING_GUIDE 2.7 "Named copies of a field"): every
   single-assignment local initialised from a pure field/global read (`int v = Vehs[id].proto_id;`, `v = p->f;`,
