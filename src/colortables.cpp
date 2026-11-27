@@ -306,7 +306,7 @@ create_tables:
 }
 
 
-// ORIGINAL: 0x00423570 ?colortables_init@@YAXXZ 0x00423570-0x0042439F;0x00652C0A-0x00652C32
+// ORIGINAL: 0x00423570 ?colortables_init@@YAXXZ 0x00423570-0x0042439F;0x00652C0A-0x00652C32 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original primary and EH spans establish operations, local destruction order, standing receiver and mapped cache branches.", "Original bounded row loops and cache sizes establish array extents; model record palette pointer is independently owned storage, not a record-relative address.", "Original paths and dependency-doubled behavioral tests cover cache reuse and invalidation, tint results, parser sequencing and exceptional cleanup."], "reason": "Recover the palette cache and table producer with real Filemap, Buffer and Palette lifetimes, standing palette and model owners, and typed independently owned remap arrays. Historical seeds remain evidence and restoration obligations, not borrowed product claims."}
 // TRIED: full instruction-level transcription of the palette-cache load/rebuild state machine (6 Filemap opens, text_open/ text_get resource loads, memcmp cache validation, the create_table_from_color regenerate loops, two RGB_to_HSV tint passes) using goto-labelled control flow matching the original's jump targets and a raw ebp-relative scratch buffer (FRM macro) for the untyped stack locals; no SEH frame reconstruction attempted (MISMATCH #0, prologue only).
 void __cdecl colortables_init() {
@@ -531,7 +531,7 @@ make_territory:
             tint = g_PALETTE1.entries()[body];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
-                const unsigned char *source = g_VBP_CAVIARDATA.record()->palette_ + 0x302 + row * 256;
+                const unsigned char *source = g_VBP_CAVIARDATA.record_->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
                     entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));
@@ -557,7 +557,7 @@ make_armor:
             tint = g_PALETTE1.entries()[armor];
             RGB_to_HSV(&tint, &hsv);
             for (int row = 0; row < 24; ++row) {
-                const unsigned char *source = g_VBP_CAVIARDATA.record()->palette_ + 0x302 + row * 256;
+                const unsigned char *source = g_VBP_CAVIARDATA.record_->palette_ + 0x302 + row * 256;
                 for (int color = 0; color < 256; ++color) {
                     entry = g_PALETTE1.entries()[source[color]];
                     entry.peRed = (unsigned char)(int)((float)entry.peRed * tint.peRed * (1.0f / 255.0f));

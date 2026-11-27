@@ -568,9 +568,12 @@ struct CaviarData {
   // RECOVERY_MEMBER: v1 CaviarData fileDescriptor_ 0x4 0x00616BD0
   int fileDescriptor_;       // +0x4, CRT _open result, including -1
  public:
-  // Public data: colortables_init_faction reads the loaded record's palette
-  // through the member itself (0x00423422), not through the record()
-  // accessor, whose inline expansion rotates the row loop's scratch registers.
+  // Public data: colortables_init_faction (0x00423422) and colortables_init
+  // (0x00423F8F, 0x00424153) read the loaded record's palette through the
+  // member itself, not the inline record(). In the image that load is an
+  // expression temporary (it takes the round-robin slot before palette_);
+  // through record() it is an inlined-callee local the global allocator
+  // serves, one temporary short.
   // RECOVERY_MEMBER: v3 CaviarData record_ CvrRecord* 0x8 0x00616C60
   CvrRecord *record_;        // +0x8, released by close and the destructor
 
