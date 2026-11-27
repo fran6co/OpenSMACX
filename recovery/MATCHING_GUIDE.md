@@ -3261,6 +3261,67 @@ probes `regalloc/c_zgate.spec`):
   G1 call-crossing questions, not formation. Only the constant and `lea:this` kinds have a measured formation
   rule; slot pieces, `wb`, cached loads, plain vars and `init#` webs (86% of the one-side units) do not yet.
 
+Candidate formation v6: cached loads, CSE scope, address form, scratch constants (2026-11-27, r93e;
+probes `vc6alloc/probes/s_cache*.spec`, `s_addr.spec`, `s_zscr.spec`; corpus `vc6alloc/reloadscan.py`,
+`zscratch.py`):
+
+- **Memory-load kill rule** (high: probes s_cache, s_cache2, s_cache8; corpus below). VC6 CSEs every repeated
+  read of the same address until a kill, and the kill depends on the address class. *Symbol-based* (`G`,
+  `G+K`, `G[r*k]`, `gT[i].f`): killed by a call, by a store through a pointer (`*p = `, `p->f = `, `*gp = `),
+  and by a store to the same symbol at an unknown or overlapping offset (`gT[j].b = ` kills `gT[i].a`);
+  stores to other symbols of any width (`gx = `, `gc = 3`, `garr[i] = `) and disjoint constant offsets of
+  the same symbol (`gS.b = ` against `gS.a`) do not kill. *Pointer-based* (`[reg+K]`: `this->f`, `p->f`,
+  `gp->f`, `gS.n->f`): killed by a call and by **every** memory store, a store to an unrelated named global
+  included (`gx = p->a + 1; gy = p->a + 2;` reads `[eax]` twice; `if (p->a > 3) { gy = 1; gx = p->a; }`
+  compares memory, then reloads). A global pointer used as a base is itself reloaded after each store through
+  it (`gS.n->a = 1; gS.n->b = 2;` loads `gS.n` twice). Frame stores (locals, an address-taken local RECT
+  included) and pushes kill nothing; an address-taken local is not killed by `*p = ` either. Corpus (exact
+  functions, straight-line blocks, x87 and `__asm` left out): this rule explains 96.8% of the listings'
+  reloads train (2,338 / 2,416) and 94.8% held-out (607 / 640); "only calls kill" explains 63% / 60%.
+  The rest: 2% are a value whose register was overwritten (no register, not CSE), 1-2% the inline case below.
+  Lever: an image reload of `[reg+K]` after nothing but a global store means the source read the field
+  again (ours has a cached local or reads before the store); an image register reused across such a store
+  means a named local or a read placed before the store. A symbol-based reload with only other-symbol
+  stores between is not a CSE failure: look for a pointer store, a same-array store or a call.
+- **Inline `&member` expansions are not CSE'd** (high, probes s_cache3, s_cache5, s_cache7, s_cache9).
+  `rect_width(&r)` twice, or `rect_width(&r)` with the written-out `r.right - r.left`, where `r` is a member
+  struct at a nonzero offset of `this`, reloads both fields at each copy (two statements, two arguments,
+  any order). The same two expressions CSE when written out twice, through a pointer local (`R *q = &r;
+  rect_width(q)`), through a parameter or global (`rect_width(p)`, `rect_width(&gr)`), as a member inline
+  of the owner (`mw()`), or with the member at offset 0. A one-load inline (`rl(&r)`) CSEs with a direct
+  read, and `f2(r.left, rect_width(&r))` CSEs the left edge but adds a `mov ecx,edx` copy. These are the
+  "unexplained" corpus reloads (Console::on_nc_hittest's track-height chain, Datalink::draw_facility,
+  DiploPop::init). Lever: an image that reloads a member RECT's edges at a second width/height has an inline
+  `&member` helper there; one that CSEs them wrote the expression out or used a pointer local.
+- **CSE scope** (high, probes s_cache, s_cache2, s_cache9). Pure expressions of registers and unaliased
+  locals (`a*b`, `a+b`, `a<<3`) CSE in a block, into a single-predecessor then-arm, across a join (a store in
+  one arm to another symbol does not kill), across calls (the CSE takes a callee-saved register from two
+  uses up: `f1(a*b); f1(a*b);` is `imul esi; push esi; call; push esi`), and out of loops (`for (..)
+  f1(a*b)` hoists the product into esi before the loop; a loop-invariant global read in a call-free loop is
+  hoisted and even strength-reduced, `gx += g` n times -> `imul`). Never between sibling arms (`if (c) gx =
+  a*b; else gy = a*b;` computes twice; no hoisting into the common dominator). Reassigning an operand kills
+  it. Memory operands keep their own kill class (`f1(g*3); f1(g*3);` reloads g and recomputes). Across an if
+  whose one arm calls (medium, three probes): a symbol-based value is kept on the other path and re-read at
+  the end of the calling arm (or the join statement is duplicated into both arms, `join_dup_else`); a
+  pointer-based value is re-read once after the join.
+- **Address form follows the spelling, not a use count** (high, probe s_addr; confirms "Index or address
+  CSE" above). `gT[i].f` written 2..5 times, with or without calls between, always gives the scaled byte
+  offset (`lea r,[i+i*2]; shl r,3` then `[r+gT+K]`, in esi across calls); `p[i].f` on a pointer always gives
+  the address (`lea r,[p+r*8]` then `[r+K]`); `S *q = &gT[i]` gives `lea r,[r*8+gT]` then `[r+K]`. Two uses
+  already form it, so the image's form names the source form (subscript on a global array, subscript on a
+  pointer, or a pointer local) and there is no count to tune. naval_base 0x0050E3C0 has the same scaled
+  form on both sides (`lea r,[esi+ecx*4]; shl r,2`); only the register differs (image eax, ours esi), so it
+  is a register question, not formation.
+- **Scratch constants: the store gate at 2** (medium: probes s_zscr clean; corpus block-level only). Within
+  a call-free stretch a constant takes a scratch register (`xor eax,eax` / `mov eax,5`) when its memory
+  stores weigh 2 or more with the v2 weights (absolute 1, `[reg+disp]` 0.8, x2 in a loop), and a compare
+  against it counts with the stores: 2 global stores form it, `p->a = 0; p->b = 0;` (1.6) does not, three
+  do; one `[reg]` store in a loop (1.6) does not, two (3.2) do and the loop keeps the register (`k_loop`:
+  the twice-stored 7 gets edx, the once-stored 5 stays immediate); `if (c) gx = 0; gy = 0;` forms `xor
+  eax,eax; cmp ecx,eax`. Corpus with blocks as the stretch (`zscratch.py`): precision 0.84 / 0.75,
+  recall 0.41 / 0.41 (train / held-out); the formed webs it misses span several blocks, so the stretch is
+  not the block. Use it as a direction only.
+
 Scratch registers and frame slots (v3, 2026-11-27, r83e; `vc6alloc/scratch.py`, `scratchlead.py`, `sprobe.py`,
 probes `vc6alloc/probes/s_*.spec`). Corpus = 5,385 fe-exact functions (compile_context markers now compiled in
 their context unit), scratch webs over the CFG, held-out = unit crc32 % 5 == 0. Scoring is local (every earlier

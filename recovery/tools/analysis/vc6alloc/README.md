@@ -350,3 +350,28 @@ Census CS/SLOT functions (tree at c6bb958c70; rows = gapmeter's sink-free count)
 | BaseWin::init 0x0041E8D0, `--slots window_height,sprite` | slot order | gap0 = 3 frame reads | 11 -> 129 | not a natural weight gap |
 | crash_landing 0x005AE120, `--slot-at y=-28` | y vs the int->float temp | no flip (y heavier is the wrong direction) | - | moving the per-arm y update (shared, before, reordered) costs 11 -> 22..64 |
 | draw_production 0x0040E360 | facility_id | no probe site in its live range | - | needs `--lines` |
+
+## v6: cached loads, CSE scope, address form, scratch constants (2026-11-27, r93e)
+
+| file | role |
+| --- | --- |
+| reloadscan.py | `CORPUS [--split train\|test] [--rules FULL,CALLS,ANY] [--dump unexplained\|lost\|explained:call]`: every reload of a non-frame address inside a straight-line block of the exact listings, explained or not by a kill rule (FULL = the probe-confirmed symbol/pointer alias classes) |
+| zscratch.py | `CORPUS [--split ..] [--gate G] [--dump fp\|fn]`: the scratch constant gate per call-free block |
+| probes/s_cache*.spec | kill rule (s_cache, s_cache2, s_cache8), inline `&member` expansions (s_cache3, s_cache5, s_cache7), pushes (s_cache4), joins with a call in one arm (s_cache9) |
+| probes/s_addr.spec, probes/s_zscr.spec | address form against use count; scratch constant gate |
+
+    uv run python reloadscan.py $S/corpus --split test
+    uv run python zscratch.py $S/corpus --split test --gate 2
+    FE_PFX_BASE=10 FE_JOBS=10 uv run python sprobe.py probes/s_cache.spec
+
+| kind | rule | train | held-out |
+| --- | --- | --- | --- |
+| cached memory load (reloads explained by a kill) | FULL alias classes | 96.8% of 2,416 | 94.8% of 640 |
+| same | calls only | 63.4% | 59.5% |
+| scratch constant (block = stretch) | store weight >= 2 | P 0.84 / R 0.41 | P 0.75 / R 0.41 |
+| address form vs use count | spelling decides, count 2..5 neutral | probes only | - |
+| CSE scope | block, then-arm, join, across calls, loop-invariant; not sibling arms | probes only | - |
+
+Only the reload direction is measurable on a listing: a value the rule says is killed but the listing
+keeps in a register is a named local in the source, which the listing cannot separate from a CSE. Rules and
+levers: MATCHING_GUIDE 2.7b "Candidate formation v6".
