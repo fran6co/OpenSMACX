@@ -1445,3 +1445,303 @@ residues that are id-ordered. The screen for one function is: trace it,
 at the differing rows?), `idsim.py pads` (more than one class means the
 unit's pad or one single-use constant can move the order), then one
 compile per class.
+
+# Round 6
+
+## 31. SP3: the map as data, and what SP3 actually changed
+
+`vc6trace/sp3_map.json` (written by `c2match.py <RTM> <SP3> --hooks --json
+FILE`) holds, as hex RVA strings: `hooks` (every address in the tracer's and
+idsim's hook tables, 59 of 60; one interpolated between matched
+neighbours), `functions` (1,940 of 2,091 RTM function entries with a unique
+SP3 counterpart) and `unmatched`. The tracer can translate its table with
+`hooks.get(rva)`; the one address the matcher leaves out is the scheduler
+window hook 3a715, which is **3825e** in SP3 (found through the scheduler
+driver's call list).
+
+Correction to section 27: the three functions "not matched" there are not
+changed. Compared instruction by instruction (addresses and check line
+numbers masked) they are identical: pipeline 0x10758287 = SP3 0x1076819b,
+block placement 0x10738b9f = 0x10739f2d, scheduler window 0x1073a715 =
+0x1073825e. The n-gram matcher only failed on their entry addresses.
+
+A whole-image comparison (functions paired through the map and through the
+call order of identical functions; 2,062 of 2,091 paired) gives 1,897
+identical bodies and **86 functions with real code differences** (plus
+pairs that differ only in check line numbers: color.c lost 23 lines, so the
+allocator proper is textually the same code). The changed functions that
+touch rules of this file:
+
+| RTM | SP3 | What it is | Difference seen |
+|---|---|---|---|
+| 0x1071732f | 0x1072cac2 | pre-allocation pass (ids, constants, liveness driver) | 31 instructions longer; an extra walk over a list at function+0x14 |
+| 0x1071adbf, 0x10717b24 | 0x1072b0d8, 0x1072b89b | liveness / definition sets | extra tests (flag byte at +0x20 bits 0 and 1; symbol field +0x30) |
+| 0x10714c90 | 0x10722dd6 | reference-cost classifier of the weight pass (3.2) | one opcode case removed (the "operand is the first source" shortcut) |
+| 0x1075a833 | 0x1075fc62 | temporary register reuse (regasg, step 4 of section 4) | restructured, 16 instructions longer |
+| 0x1073fef5 | 0x1073e30b | cross-jump pair matcher (9.3b) | the test "tail instruction is a jump or switch" moved and rewritten; the two saved-pointer stores are gone |
+| 0x1073dbda, 0x1073d96d | 0x1073dea7, 0x10736fd7 | cross-jump label fix-up, tuple range delete | small |
+| 0x1073908a, 0x10739da7 | 0x1073a418, 0x1073bac5 | peephole before the scheduler | an extra operand-size test; an extra constant-operand case |
+| 0x1073ba00 | 0x10738fca | scheduler dependence edges | two calls removed |
+| 0x107352c4 | 0x10737099 | instruction length (code.c; feeds the 20-byte thresholds of section 9) | new cases for operand kinds 7 and 8 and opcodes 0x14a, 0x150, 0x151 |
+| 0x1075be0c, 0x1075f1cd | 0x10760bde, 0x10763f9d | lowerflt.c, fppeeps.c | 34 instructions longer / 14 shorter |
+| 0x1072c387 | 0x10714d1f | 1,041 against 888 instructions, unidentified early pass | large |
+| 0x1070f247, 0x1070fc02, 0x107624e2 | | global optimiser (globdf / globlopt) | small |
+
+Identical in SP3 (bodies equal): the weight pass, drop pass, worklist
+build and insert, pressure walk, register pick, commit, split rebuild, load
+and store pseudo tuples, the sweep and record create/delete, the regasg
+temporary pick and payoff test, stack packing, the branch optimiser sweep
+and both cross-jump drivers, block placement, the scheduler driver and
+priority, loop rotation, the inline expander. So the id rule, the reload
+order and idsim apply to Jackal units unchanged; the differences are in what
+feeds them (liveness, one reference-cost case) and around them (peephole,
+cross-jump matcher, instruction lengths). None of the differences was read
+to its meaning.
+
+## 32. Commutative operand order: the key **[A for the key, probe for the direction]**
+
+The tree simplifier (optimize.c, 0x10707ca8) calls 0x1070919c on every
+tuple. It gives each operand a 32-bit key (stored at operand+0x0c) and, when
+the opcode is commutative (0x10705a0f), **sorts the source operand list by
+that key** (merge sort 0x1070ae06, comparator 0x1070af30). The key
+(0x10709459, hash part 0x10709518):
+
+| Bits | Leaf operand | Sub-expression operand |
+|---|---|---|
+| 24-31 | 0 | evaluation label: the larger of its operands' labels, plus one when the two largest are equal (Sethi-Ullman numbering) |
+| 16-23 | 1 (0 for a constant, operand kinds 7-9) | number of leaves below it |
+| 0-15 | hash of the operand | hash of the tuple |
+
+Leaf hash: for a variable or memory symbol with number n (dword at
+symbol+0x1c): h = (n >> 16) ^ (n & 0xffff), then
+`((h & 0x7ff) << 5) ^ (h >> 11)`; for a compiler temporary `n << 6`; for a
+constant a fold of its value; an address operand folds its displacement,
+opcode and base.
+
+So among operands of equal shape the order is decided by the **symbol
+number modulo 2048, times 32**: two symbols keep their relative order
+until the numbering between them crosses a multiple of 2048, which is the
+"key that shifts in bands with earlier declarations" measured on VC5 and the
+reason `p[i]` and `*(i+p)` compile identically (section 17).
+
+The sort is **descending** (the merge step 0x1070aede takes the operand
+with the larger key first; equal keys keep their order). So in the operand
+list: the sub-expression with the higher evaluation label first, then the
+one with more leaves, then, among plain operands, the **later-numbered
+symbol first**, constants last. The list order is the load order. In the
+probes of sections 17 and 25 that reads: `p[i]` with `p` the first
+parameter loads `i` first and `p` second, and the second (earlier-numbered)
+one becomes the base of the address and the register the sum is formed in
+(`mov eax,y; mov ecx,x; add ecx,eax` for `x+y`). The spelling of a
+commutative expression does not matter; the numbering of the symbols and
+the complexity of each side do.
+
+VC5 has the same simplifier (0x10707ca8 -> VC5 0x00408796, optimize.c
+checks at 0x00407b98); its key function was not matched by neighbourhood and
+was not read, so the constants 2048 and 32 are VC6's.
+
+## 33. VC5 x87: what was read **[B, the frame question C]**
+
+- **Operand order of a product or sum** is not an x87 decision. It is the
+  commutative sort of section 32, done in the tree simplifier before any
+  code selection (VC5 0x00408796 calls it; VC5's key function was not read,
+  the VC6 one is in 32): the deeper sub-expression first, then the one with
+  more leaves, then by the symbol-number hash, constants last; list order is
+  load order. That matches the VC5 measurements in
+  `probes/vc5x87/README.md` (spelling and association ignored; a key that
+  moves in bands with earlier declarations).
+- **Stack against memory.** Floating-point values are in register class 1,
+  whose register list is empty (section 3.4), so no named float variable is
+  ever a register candidate: every named float local lives in its frame slot
+  and is stored when defined. Only single-definition single-use expression
+  temporaries live on the x87 stack. A temporary with two uses (a common
+  sub-expression) is not single-use, so it gets a slot: it is stored and
+  reloaded.
+- **fxch** (fppeeps.c, VC5 0x0045efdf with helpers 0x0045f14a and
+  0x0045f16c; VC6 0x1075f1cd). The pass keeps a model of the x87 stack (an
+  array of virtual FP registers at 0x00497020, top index at 0x00496fd0) and
+  walks the tuples. For an instruction whose operand has to be on top,
+  0x0045f14a gives the operand's depth d; if d is not 0, 0x0045f16c swaps
+  the two model entries and inserts `fxch ST(d)`. The insertion point is
+  **not** directly in front of the consumer: it walks back to the nearest
+  earlier floating-point instruction (or call / jump / label) and puts the
+  `fxch` right after it, so integer instructions that lie between stay
+  behind the `fxch`. For a two-register operation it first decides which of
+  the two has to be on top (destination at depth 0 with the source deeper,
+  or the reverse) and exchanges only when neither form fits.
+- **The 0x14 / 0x18 frame of caviar_apply_rotation**: not read in the
+  binary. From the above, four more bytes of frame are one more float slot,
+  i.e. one more float value that is not single-use (a product or sum the
+  original computed once and used twice, where ours recomputes it, or the
+  reverse), or one pair of slots that the packer (section 5; VC5
+  0x00436aae) could share in one build and not in the other because their
+  live ranges overlap. `x87sym.py` on both sides shows which slot is extra.
+
+Not done: reading VC5's lowerflt.c (0x0045ae8f) and applying any of this to
+VOX_RenderScene, VOX_SetSceneTransform or vox_matrix_inverse.
+
+## 34. Non-canary leads screened for id-ordered residues: none found
+
+Input: the 26 functions of `leads_v8b.txt` whose served registers all match
+the image (class NONE), the natural place for a residue that is only an
+order of loads. 22 of them (every one with at most 15 differing rows) were
+traced with idsim's hooks and screened: one fe compile per predicted
+signature class, or a full 64-pad sweep where the classes were too many.
+
+| Result | Functions |
+|---|---|
+| no id-ordered group at all (no dropped-web load group, no edge-reload group; one class) | BaseWin::draw_commerce 0x00410870, ReportIF::draw_ops 0x004A9050, setup_sound_device 0x005CE340, vehdraw_draw 0x004C12A0, sub_5cbe30 0x005CBE30, NetWin::pick_pass 0x0047C970, ReportWin::draw_sat 0x0049F350, sub_5cb220 0x005CB220, MonuWin::on_redraw 0x004736E0, base_connect 0x004EC3F0, sub_5cb6c0 0x005CB6C0, sub_5cae80 0x005CAE80, encrypt_read 0x005A67B0, 0x005BA0E0 (tech.cpp) |
+| several classes, every class measured, residue unchanged | StatusWin::on_right_click 0x004B9010 (8 classes, 7 rows in each), 0x0058C2A0 (init.cpp; 7 classes, 11 rows), ReportIF::draw_sat 0x004AA970 (2 classes, 15 rows) |
+| dropped-web load groups present, full 64-pad sweep flat | tech_achieved 0x005BB000 (1 row at every pad), tech_trade 0x00541100 (2 rows), proposal_menu 0x0054DCF0 (3 rows), battle_compute 0x00501DA0 (15 rows) |
+| already exact at every class | 0x005AE120 (setup.cpp) |
+
+So none of these residues is an id-ordered decision: where the functions
+have id-ordered groups at all, moving them does not touch the differing
+rows. The four larger NONE functions (36 to 90 rows) and the other lead
+classes were not screened.
+
+On the lever itself: "one more or one fewer single-use constant" is not a
+free source change in a faithful recovery, because a constant only becomes
+a candidate if it survives into the function's code. What changes the set
+without changing the code is the spelling that decides whether one constant
+is seen once or twice (a value written twice against a named constant that
+is merged, `x * 4` against a shift the simplifier folds) and the order of
+first appearance. The practical levers remain the unit's pad block
+(addresses) and web creation order (which symbol appears first).
+
+battle_plans 0x0054B1C0: the "64 rows at every pad" of section 30 is just
+its size of residue, not a pad effect: it is a PICK lead (first differing
+decision: a temporary that takes eax in ours and ecx in the image with
+equal scores, so ours follows the register order and the image must have
+had a preference for ecx or no eax available). It should come off the
+canary list until that is fixed.
+
+## 35. idsim: register filter fixed, and the "too fine" canaries
+
+The `asg` hook of section 28 never fired: it sat on the same address as the
+tracer's own `assign` hook, and the proxy keeps one hook per address. It is
+now one instruction later (RVA 168b8), so reload groups really are limited
+to pieces that get a register. The validations of section 28 were made
+without that filter; they stand, and the filter only removes orders that
+cannot reach the code.
+
+Retraced with the working filter, against full 64-pad sweeps:
+
+| Function | Measured | idsim |
+|---|---|---|
+| vehdraw_construct_chassis 0x004C2470 | exact at all 64 pads | one class, 64 of 64 (it was 15 classes without the filter) |
+| DesignWin::draw_vehicle 0x00436090 | exact at 0, 6, 8, 16-20, 40-42, 46, 53, 54, 59, 60; 2, 3 or 5 rows off elsewhere | **not reproduced**: 37 of 64, and the measured classes cut across the predicted ones; `fit` finds no pair. Its pad sensitivity is not a dropped-web load order or an edge-reload order |
+| sat_attack 0x004A0260 | exact at 0-3, 7-21, 23, 28, 30-38, 40, 44-51, 59, 61-63; 2 rows off elsewhere | **not reproduced**: 46 of 64. One edge-reload group (`_target`, `_kind`); its predicted flips are at 4-6, 15-16, 19, 21-22, 26, 28-39, 42-43, 52-58, 60, which overlaps the measured set but is not it |
+| end_of_game 0x00524870, enemy_move 0x0056B5B0 | sweeps not finished in this round | |
+
+So there is at least one more pad-sensitive mechanism than the two idsim
+tracks, or the replay goes wrong at other pads for these two functions (it
+is exact at pad 0; it was checked against real traces at other pads only
+for corner_the_market and action_give). Candidates, in the order I would check them on draw_vehicle with
+two traces at a matching and a non-matching pad: (1) exact serving ties,
+which the worklist breaks by insertion order, i.e. by id (3.3); (2) the
+commit step visiting conflicting ranges in id order when two of them lose
+their last register together; (3) the commutative operand key of section
+32, if the pad moves one of two symbols across a multiple of 2048.
+
+# Round 7
+
+## 36. Symbol numbers, and the operand order they decide **[traced + probes]**
+
+Hooks: `key 9518 - [ecx+8] [ecx+14] [[ecx+14]+1c] [[ecx+14]+4] [[[ecx+14]]+18]:s`
+(every operand whose ordering key is computed: operand kind, symbol,
+number, symbol kind, name) and the address builder hook of
+`vc6trace/opord.py`.
+
+**Numbering.** The number at symbol+0x1c is a per-function running count,
+restarted for every function (a pad in front of the function does not move
+it):
+
+- parameters first, **from the last to the first**: `f(int p1, int p2)`
+  gives p2 = 1, p1 = 2 (with `this` = 1 in a member function);
+- then named locals **in order of first mention in the body**, not of
+  declaration: `int l2; int l1; l1 = ..; l2 = ..;` gives l1 = 2, l2 = 3;
+- globals and statics are numbered **when the function first mentions
+  them**, starting at 0x20, in the same running sequence as everything else
+  that gets created later: in a small function the first three globals are
+  0x20, 0x21, 0x22 in order of mention whatever their order in the file; in
+  InfoWin::setup_text `Labels` (first read early) is 0x39 and
+  `MapCloudCover` (first read 500 lines later) is 0x514;
+- the parameters and locals of an inline expansion are new symbols, numbered
+  when the call is expanded (after the caller's own named locals);
+- compiler temporaries take the following numbers as they are created
+  (0x96b .. 0x14b8 in tech_achieved).
+
+**Key from the number** (section 32): a variable, parameter or global has
+key `((n & 0x7ff) << 5) ^ (n >> 11)`, i.e. n * 32 until n reaches 2048; a
+temporary has `(n << 6) & 0xffff`, i.e. **(n mod 1024) * 64**.
+
+**What the order does** (corrects the last paragraph of section 32): the
+operand list is sorted by descending key; the operand with the larger key
+is the **base** of a two-register address and the register a sum is formed
+in, and it is loaded **second**. So of two plain variables the
+later-numbered one is the base: the later-mentioned global or local, the
+earlier-declared parameter.
+
+### 36.1 InfoWin::setup_text 0x00456300: exact on the fe screen
+
+`label_get(0x14 + MapCloudCover)` at 0x458274: the roles are the same on
+both sides (`Labels.strings_ptr` base, `MapCloudCover * 4` index); the image
+loads `MapCloudCover` first, ours `Labels` first. In ours `MapCloudCover` is
+n = 0x514 and `Labels` n = 0x39, so `MapCloudCover` has the larger key and
+is loaded second. The image needs the reverse: `MapCloudCover` numbered
+below `Labels`, i.e. **first mentioned in the function before the first
+label read** (line 144 of worker D's file).
+
+Verified on worker D's source (`r41-d/src/infowin.cpp`) with fe, lane 19:
+a first mention at the top of the function that emits no code makes the
+function exact (2388 rows, 0 differing) in three spellings:
+`(void)MapCloudCover;`, `MapCloudCover;`, and an unused
+`int cloud_cover = MapCloudCover;`. Using that local at the site instead
+(`label_get(0x14 + cloud_cover)`) is 53 rows worse, and six spellings of the
+site itself change nothing or make it worse. The unused local is a
+`WORKAROUND(decl)` stand-in for whatever the original mentioned
+`MapCloudCover` in before its first label (an early read whose value the
+optimiser dropped). Not confirmed with `recover measure` (the file is worker
+D's; the one-line patch is in the report).
+
+### 36.2 The other four: temporaries, so a count, not a declaration
+
+`opord.py` lists every two-register address of a function with both
+operands' numbers and keys, and for pairs with a temporary the shift d of
+the temporaries' numbers that would reverse the order.
+
+| Function | Site | Operands (ours) | Reverses for d in |
+|---|---|---|---|
+| tech_achieved 0x005BB000 | `PlayersData[faction_id].proto_id_active[slot_id]`, 0x5bb57d | base: temporary n = 0x970 (the `faction_id * sizeof` product, common to the whole function); index: temporary n = 0x1016 (the strength-reduced `slot_id`) | -368..-23, +656..+1001 |
+| tech_trade 0x00541100 | two `mov [esi+eax-4], edx` | temporaries n = 0xd5e..0xdb9 against an unnamed inline local n = 0x923 | -441..-205 (per form), +583..+819 |
+| proposal_menu 0x0054DCF0 | two `[r+r+sym]` byte loads, one `[eax+esi-4]` | `_offset` (the has_fac local of two expansions, n = 0x393 and 0x463) against temporaries n = 0xc57, 0xcd8; an unnamed local n = 0x46d against temporaries | -653..-88 and -678..-217; -601..-145 |
+| base_connect 0x004EC3F0 | `mov cl, [esi+eax+sym]` (has_fac) | `_offset` n = 0x201 against temporary 0x4c5, or temporaries 0x4f5/0x4f6 against 0x4c5/0x4c9 | -964..-198 or -246..-198 |
+
+So in these the order is decided by **(temporary number) mod 1024**: by
+how many symbols and temporaries the compiler has created in the function
+before the pair. Confirmed on tech_achieved: deleting four source lines
+ahead of the site (a test, not a proposal) turns the row into the image's
+`[edi+edx]`. Measured sensitivities: one dead local statement at the top of
+tech_achieved moves the induction temporary by +8 and leaves the product
+temporary where it is; `if (0) {..}` moves nothing. No neutral edit of the
+right size was found for any of the four, and nothing in them went exact.
+What the numbers say is that the image's function had a different count of
+symbols ahead of these sites: tens to hundreds fewer (or several hundred
+more), which points at structure (an inline helper that was or was not
+expanded, a helper's locals, a block the original wrote differently), not
+at the site.
+
+The has_fac header was not edited: in base_connect and proposal_menu its
+`offset` local is one side of the pair, but the other side is a temporary,
+so no reordering inside has_fac fixes it.
+
+### 36.3 Is this the third pad-sensitive mechanism? No
+
+The numbers restart per function and nothing declared in front of a
+function enters them (a second function in the same probe file numbers its
+first global 0x20 again). A pad cannot move a commutative order. The idsim
+misses on draw_vehicle and sat_attack are still unexplained.
+
+VC5: not checked whether its key is the same; VOX_SetSceneTransform was not
+traced (the tracer does not run on C2.EXE).

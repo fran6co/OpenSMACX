@@ -59,27 +59,86 @@ HOOKS = [
     ('snew',   0x27088, '-', 'ebx [M+9f224]'),                  # ... or opens slot number [count]
     ('sconf',  0x15b4b, '-', 'esi [[esi+10]+1c]'),              # range analysis: an already served neighbour overlaps at a statement
     ('sconf',  0x15eb2, '-', 'esi [edi+1c]'),
-    ('inl',    0x2d81a, '-', '[[edi]+18]:s [edi+6d] [esp+48] [M+9f234]'),   # /Ob budget test: callee, size word, budget left, running total
+    ('inl',    0x2d7cb, '-', '[edi+18]:s [edi+6d] [esp+48] [M+9f234] [esp+34]'),   # /Ob call site considered: callee (edi = its symbol entry), size word, budget left, running total, depth
     ('inlbig', 0x2d318, '-', ''),                               # callee larger than the budget left (expanded only when size <= 40)
     ('inlno',  0x2d322, '-', ''),                               # not expanded at this test
-    ('tneed',  0x34e4b, '-', '[ecx+18] [[ecx+18]+1c] [[ecx+18]+2c] [M+9d710]-M-adff4 M+9d6ec:24 [edx+4]'),   # regasg: a temporary needs a register
+    ('tneed',  0x34e4b, '-', '[ecx+18] [[ecx+18]+1c] [[ecx+18]+2c] [M+9d710]-M-adff4 M+9d6ec:24 [edx+4] edx [edx+10]'),   # regasg: a temporary needs a register
     ('tgot',   0x35143, '-', 'ecx edx [M+9d710]-M-adff4'),      # regasg: register given
     ('xjb',    0x40166, '-', 'ebp [ebp+4] edi [edi+4] [ebp+12]'),   # cross-jump, two jumps to one label: ebp's copy deleted
     ('xja',    0x3d551, '-', 'ebp [ebp+4] edi [edi+4]'),        # cross-jump against the fall-through copy
     ('swin',   0x3a715, '-', 'ecx'),                            # scheduler: a new window starts
     ('srdy',   0x3c14c, '-', 'ecx [ecx+2c] [ecx+34] [ecx+30] [[ecx+1c]+4]'),   # scheduler: node enters the ready list
     ('resplit',0x207e6, '-',  'esi'),
+    # candidate ids (BACKEND 21): constant/address operands turned into candidates, record creation, deletion, the sweep, drops, reloads
+    ('kc',     0x1c38e, '-', '[edx+8] [edx+18] [[edx+14]+28] [[[edx+14]]+18]:s [[[[edx+14]+8]]+28]'),
+    ('new',    0x1193f, '-', '[esi+1c] edi [[edi]+18]:s [edi+4] [[edi+28]+18] [[edi+28]+8] [edi+1c] esi'),
+    ('del',    0x11e52, '-', '[ecx+1c] [ecx] [[[ecx]]+18]:s [[ecx]+4] [[[ecx]+28]+18] [[[ecx]+28]+8] [[ecx]+1c] ecx'),
+    ('sweep',  0x188b6, '-', 'ecx'),
+    ('drop',   0x15583, '-', '[esp]-M [edx+1c] [edx+24] [edx+3c] [[edx]+1c] [[edx]+4] [[[edx]]+18]:s edx'),
+    ('reload', 0x11d85, '-', '[esp]-M ecx [[ecx]+18]:s [ecx+4] edx [edx+1c] [edx+40] [esp+4] [[esp+4]+4] [[esp+4]+10] [ecx+1c]'),
+    # cross-jumping (BACKEND 9.3): two jumps to one label (pair tried, run end, size test, swap, result) and against the fall-through copy
+    ('xjp',    0x3d140, '-', 'ecx edx edi [[[ecx+18]+14]+28] [ecx+10] [edx+10]'),
+    ('xjm',    0x3ffd1, '-', '[esp+1c] esi edi [esi+8] [edi+8] [esi+10] [edi+10] [esi+4] [edi+4]'),
+    ('xjs',    0x4011e, '-', 'ebx eax [esp+28]'),
+    ('xjw',    0x401c0, '-', 'esi edi'),
+    ('xjr',    0x3d145, '-', 'eax'),
+    ('xfa',    0x3d4a0, '-', 'ecx [[[ecx+18]+14]+28] [ecx+10]'),
+    ('xfe',    0x3d4fa, '-', '[esp+10] esi edi [esi+8] [edi+8] [esi+4] [edi+4]'),
+    # block placement (BACKEND 9.4): first sub-pass move, per jmp: no-move reason, size test, copy (first clone), move
+    ('pl1',    0x38d2e, '-', 'esi [[ecx+18]+28] [esi+10] [ecx]'),
+    ('plj',    0x38d83, '-', 'esi [[[esi+18]+14]+28] [esi+10]'),
+    ('plnm',   0x38e79, '-', '[esp+14] ebp eax [eax+8] [eax+4]'),
+    ('plsz',   0x38ea8, '-', '[esp+14] ebp eax'),
+    ('plcl',   0x38ec7, '-', 'eax ebp'),
+    ('plmv',   0x38f16, '-', '[esp+14] [[ebx+18]+28] [ebx] edi'),
+    # label-side tail merge 0x1073d175 (a label nobody falls into: two `jmp L` compared by 0x1074f6ac) and the jcc hoist 0x1073cdb9
+    ('xlt',    0x3d1d2, '-', 'edi edx [[[edi+18]+14]+28] [edi+10] [edx+10]'),
+    ('xltr',   0x3d1d7, '-', 'eax'),
+    ('xho',    0x3cdb9, 'r', 'ecx [ecx+10] [[[ecx+18]+14]+28]'),
+    # scheduler issue (BACKEND 10): node issued in cycle edi
+    ('siss',   0x3c255, '-', 'esi edi [esi+2c] [esi+34] [esi+30] [esi+1c] [[esi+1c]+4] [esi+3a]'),
+    # emission walk (final tuple order; flag +9 bit 0 = a real instruction), with each instruction's encoded size
+    ('em',     0x3f36a, '-', 'esi [esi+4] [esi+8] [esi+10] [[esi+18]+28]'),
+    ('emz',    0x3f35d, '-', 'esi eax'),
+    ('emz',    0x3f31c, '-', 'esi eax'),
+    ('emz',    0x3f336, '-', 'esi eax'),
+    ('emz',    0x3f34d, '-', 'esi eax'),
 ]
 REGS = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi',
         9: 'ax', 10: 'cx', 11: 'dx', 12: 'bx', 13: 'sp', 14: 'bp', 15: 'si', 16: 'di', 17: 'al', 18: 'cl', 19: 'dl', 20: 'bl'}
 ORDER = [1, 2, 3, 7, 8, 4, 6]
-def write_cfg(path, name, extra=()):
+# SP3 back end (Jackal units, --compiler=vc6sp3): the same code at other addresses (BACKEND 27). The map is
+# sp3_map.json beside this file (c2match.py --json; or VC6TRACE_SP3_MAP); SP3_EXTRA covers the round-3 hooks
+# (c2match.py, unique six-instruction matches) and SP3_EXPR the sites whose stack layout differs.
+SP3_EXTRA = {0x3d1d2: 0x3683c, 0x3d1d7: 0x36841, 0x3d140: 0x367aa, 0x3d145: 0x367af, 0x3ffd1: 0x3e3dc, 0x4011e: 0x3e532, 0x401c0: 0x3e5e7,
+             0x3d4a0: 0x36aa0, 0x3d4fa: 0x36afa, 0x38d2e: 0x3a0bc, 0x38d83: 0x3a111, 0x38e79: 0x3a207,
+             0x38ea8: 0x3a236, 0x38ec7: 0x3a255, 0x38f16: 0x3a2a4, 0x3c255: 0x3981f, 0x3f36a: 0x3cd75,
+             0x3f35d: 0x3cd68, 0x3f31c: 0x3cd27, 0x3f336: 0x3cd41, 0x3f34d: 0x3cd58, 0x2d7cb: 0x19f3d,
+             0x1419a: 0x21c9e, 0x1421a: 0x21d1e, 0x141dd: 0x21ce1, 0x3d175: 0x367df, 0x3cdb9: 0x36423}
+SP3_EXPR = {0x3ffd1: '[esp+18] esi edi [esi+8] [edi+8] [esi+10] [edi+10] [esi+4] [edi+4]'}   # matched count at [esp+0x18] in SP3
+def sp3_table():
+    path = os.environ.get('VC6TRACE_SP3_MAP') or HERE + '/sp3_map.json'
+    m = {}
+    if os.path.exists(path):
+        d = json.load(open(path))
+        for k, v in list(d.get('functions', {}).items()) + list(d.get('hooks', {}).items()): m[int(k, 16)] = int(v, 16)
+    m.update(SP3_EXTRA)
+    return m
+def write_cfg(path, name, extra=(), build='rtm'):
+    tab = sp3_table() if build == 'sp3' else None; dropped = []
     with open(path, 'w') as f:
         f.write('fn %s\n' % name)
-        for n, rva, fl, ex in list(HOOKS) + list(extra): f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
+        for n, rva, fl, ex in list(HOOKS) + list(extra):
+            if tab is not None:
+                if rva not in tab: dropped.append(n); continue
+                ex = SP3_EXPR.get(rva, ex); rva = tab[rva]
+            f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
+    if dropped: sys.stderr.write('SP3: no mapped address for hooks %s (left out)\n' % ' '.join(sorted(set(dropped))))
 def parse(logpath):
     ev = []
     for l in open(logpath, errors='replace'):
+        if l.startswith('R '):   # return of a hook with the r flag: eax at the caller's return address
+            p = l.split(); ev.append((p[1] + '.ret', [int(p[2].split('=')[1], 16)] if len(p) > 2 and '=' in p[2] else [None])); continue
         if not l.startswith('B '): continue
         p = l.split(' ', 11); name = p[1]; rest = l.split(' esp=', 1)[1].split(' ', 1)
         vals = []
@@ -173,7 +232,7 @@ def report(ev, show_refs):
             occ = v[4] if isinstance(v[4], str) else ''
             import struct as _s
             b = bytes.fromhex(occ.replace(' ', '')); o = _s.unpack('<%dI' % (len(b) // 4), b) if b else ()
-            temps.append(dict(ent=v[0], id=v[1], hint=v[2], ptr=s32(v[3]) // 4 if v[3] is not None else None, busy=' '.join(REGS[r] for r in ORDER if r < len(o) and o[r]), op=v[5], reg=None, ptr2=None))
+            temps.append(dict(ent=v[0], id=v[1], hint=v[2], ptr=s32(v[3]) // 4 if v[3] is not None else None, busy=' '.join(REGS[r] for r in ORDER if r < len(o) and o[r]), op=v[5], reg=None, ptr2=None, tup=v[6] if len(v) > 6 else None, blk=(v[7] or 0) & 0xffff if len(v) > 7 else None))
         elif name == 'tgot':
             for t in reversed(temps):
                 if t['ent'] == v[1] and t['reg'] is None: t['reg'] = v[0]; t['ptr2'] = s32(v[2]) // 4 if v[2] is not None else None; break
@@ -191,6 +250,16 @@ def report(ev, show_refs):
                 if w[3] == v[0]: w[4] = True; break
         elif name == 'slotb': slots.append([(-s32(v[0])) & 0xffffffff] + v[1:6])
     marks = {'weights': len(out)}
+    lst = getattr(report, 'lst', None) or {}
+    tmap, labs = emission(ev, lst); report.tmap = tmap; report.labs = labs
+    RR = ['eax', 'ecx', 'edx', 'esi', 'edi', 'ebx', 'ebp']
+    for t in temps:
+        hint = t['hint']; t['regn'] = REGS.get(t['reg'], t['reg'])
+        t['hr'] = REGS.get((hint - 0x107ac730) // 0x54) if hint and 0x107ac730 <= hint < 0x107ac730 + 0x54 * 21 else None
+        t['p1'] = RR[t['ptr']] if t['ptr'] is not None and 0 <= t['ptr'] < 7 else t['ptr']; t['p2'] = RR[t['ptr2']] if t['ptr2'] is not None and 0 <= t['ptr2'] < 7 else t['ptr2']
+        t['path'] = ('hint' if t['hr'] and t['hr'] == t['regn'] and t['ptr'] == t['ptr2'] else ('round robin' if t['ptr'] != t['ptr2'] else 'first fit / other')) if t['reg'] is not None else 'no direct assignment'
+        w = tmap.get(t['tup']); t['off'] = w['off'] if w and w['op'] == t['op'] else None
+    report.temps = temps
     if walk:
         out.append('\n== frame packing walk (order = size ascending, then reference count descending, then first reference; each symbol joins the newest slot it fits, else opens one) ==')
         out.append('  ' + ' '.join('%s[size %s, refs %s]' % (w[0] + ('(param)' if w[2] == 5 else ''), w[1], w[5]) for w in walk))
@@ -204,14 +273,10 @@ def report(ev, show_refs):
     marks['temps'] = len(out)
     if temps:
         RR = ['eax', 'ecx', 'edx', 'esi', 'edi', 'ebx', 'ebp']
-        out.append('\n== temporaries (regasg), in order: id, defining opcode, hint, round-robin pointer before -> after, register (path) ==')
+        out.append('\n== temporaries (regasg), in order: id, defining opcode, hint, round-robin pointer before -> after, register (path), the defining instruction ==')
         for t in temps:
-            hint = t['hint']
-            p1 = RR[t['ptr']] if t['ptr'] is not None and 0 <= t['ptr'] < 7 else t['ptr']; p2 = RR[t['ptr2']] if t['ptr2'] is not None and 0 <= t['ptr2'] < 7 else t['ptr2']
-            reg = REGS.get(t['reg'], t['reg'])
-            hr = REGS.get((hint - 0x107ac730) // 0x54) if hint and 0x107ac730 <= hint < 0x107ac730 + 0x54 * 21 else None
-            path = 'hint' if hr and hr == reg and t['ptr'] == t['ptr2'] else ('round robin' if t['ptr'] != t['ptr2'] else 'first fit / other')
-            out.append('  t%-5x op %-4x hint %-4s rr %s -> %s  -> %s (%s)' % (t['id'] or 0, t['op'] or 0, hr or ('?' if hint else '-'), p1, p2, reg, path if t['reg'] is not None else 'no direct assignment'))
+            out.append('  t%-5x op %-4x hint %-4s rr %s -> %s  -> %-4s (%s)  %s' % (t['id'] or 0, t['op'] or 0, t['hr'] or ('?' if t['hint'] else '-'), t['p1'], t['p2'], t['regn'], t['path'],
+                       where(t['tup'], tmap, lst, t['op']) if t['tup'] else ''))
     marks['xj'] = len(out)
     if xj:
         out.append('\n== cross-jump merges, in order (tuple addresses; the copy ending at the first jump is deleted) ==')
@@ -231,12 +296,29 @@ def report(ev, show_refs):
             out.append('  %-24s %3d  %s' % (nm, len(l), ' '.join('b%d%s' % (b, 'x%d' % n if n > 1 else '') for b, n in c.items())))
     marks['slots'] = len(out)
     if members:
-        wn = {w[3]: '%s(%s)' % (w[0], w[5]) for w in walk}; offs = {}
-        for off, grp, sym, nm, size, symno in slots: offs[grp] = s32(off)
-        out.append('\n== slot membership in packing order (name(refs); * opens the slot) ==')
-        g = collections.OrderedDict()
-        for grp, sym, new in members: g.setdefault(grp, []).append(('*' if new else '') + wn.get(sym, '%x' % sym))
-        for grp, l in sorted(g.items()): out.append('  slot %-3d offset %-5s %s' % (grp, offs.get(grp, '?'), ' '.join(l)))
+        # offsets are handed out after 0x10750f58 has re-sorted the slot records (frames over 0x80 bytes: by
+        # (sum of member counts)*1000/size, descending, unstable), so the index the offset loop reports is the
+        # post-sort one: take each slot's offset from its members' symbols instead of the slot number
+        wn = {w[3]: '%s(%s)' % (w[0], w[5]) for w in walk}; symoff = {}; idxoff = {}
+        for off, grp, sym, nm, size, symno in slots: symoff[sym] = s32(off); idxoff[grp] = s32(off)
+        out.append('\n== slot membership in packing order (name(refs); * opens the slot; offset = final, from the members) ==')
+        g = collections.OrderedDict(); go = {}
+        for grp, sym, new in members:
+            g.setdefault(grp, []).append(('*' if new else '') + wn.get(sym, '%x' % sym))
+            if sym in symoff: go.setdefault(grp, symoff[sym])
+        # a slot without a local member gets no offset event: place it in the gap that fits its size (offsets are
+        # handed out slot by slot, each slot's size below the previous one)
+        wsz = {w[3]: w[1] or 0 for w in walk}; gsz = {}
+        for grp, sym, new in members: gsz[grp] = max(gsz.get(grp, 0), wsz.get(sym, 0))
+        known = sorted((o, grp) for grp, o in go.items())
+        for grp in g:
+            if grp in go or not gsz.get(grp): continue
+            for (a, ga), (b, gb) in zip(known, known[1:]):
+                if b - gsz.get(gb, 0) - a == gsz[grp] and not any(a < o < b for o, x in known):
+                    go[grp] = '%d?' % (a + gsz[grp]); known.append((a + gsz[grp], grp)); known.sort(); break
+        moved = sum(1 for grp in g if grp in go and grp in idxoff and idxoff[grp] != go[grp])
+        for grp, l in sorted(g.items()): out.append('  slot %-3d offset %-5s %s' % (grp, go.get(grp, '?'), ' '.join(l)))
+        if moved: out.append('  (%d slots were re-sorted before the offsets were given: frame over 0x80 bytes, 0x10750f58; an offset with ? is placed by size in the gap it fits)' % moved)
     if slots and not members:
         out.append('\n== frame slots, in assignment order (offset = distance below ebp for an ebp frame; members of a group share the slot) ==')
         for off, grp, sym, nm, size, symno in slots:
@@ -256,6 +338,11 @@ def report(ev, show_refs):
         out.append('  %-4s %-30s %8d %8d %5d %6x  %-8s %s | %s | %s | %s%s' % (s['npass'], s['name'], c.prio, c.benefit, c.refs, c.key or 0, s['out'], s.get('avail', ''), s.get('own', ''), sc, '; '.join(s.get('nb', [])), '  [re-split pass follows]' if s.get('split') else ''))
         if s.get('blocked'): out.append('         held by (block level): ' + s['blocked'])
         if s.get('sconf'): out.append('         overlaps at a statement: ' + '; '.join('%s: %s' % (r, ', '.join(n)) for r, n in s['sconf'].items()))
+    marks['ids'] = len(out); out += idsec(ev)
+    marks['xjd'] = len(out); out += xjsec(ev, tmap, labs, lst)
+    marks['place'] = len(out); out += plsec(ev, tmap, labs, lst)
+    marks['issue'] = len(out); out += schedsec(ev, tmap, lst)
+    if tmap: out.append('\n(final offsets mapped %s)' % emission.how)
     # the same decisions in pipeline order, for diff: inline, per pass (weights, then the candidates served), temporaries, stack, cross-jumps
     order = sorted(marks.items(), key=lambda kv: kv[1]); sec = {}
     for i, (k, st) in enumerate(order): sec[k] = out[st:order[i + 1][1] if i + 1 < len(order) else len(out)]
@@ -267,9 +354,280 @@ def report(ev, show_refs):
             if sv['npass'] == k + 1:
                 end = min([x['line0'] for x in served if x['line0'] > sv['line0']] + [len(out)])
                 stream += out[sv['line0']:end]
-    stream += sec.get('temps', []) + sec.get('stk', []) + sec.get('weights', []) + sec.get('slots', []) + sec.get('xj', [])
+    stream += sec.get('temps', []) + sec.get('stk', []) + sec.get('weights', []) + sec.get('slots', []) + sec.get('xj', []) + sec.get('ids', []) + sec.get('xjd', []) + sec.get('place', []) + sec.get('issue', [])
     report.stream = stream; report.served = served; report.slots = sec.get('slots', []); report.names = names
     return '\n'.join(out)
+KINDS = {0x0c: 'insn', 0x0f: 'ret', 0x11: 'jump', 0x13: 'switch', 0x16: 'mark', 0x17: 'entry', 0x18: 'end', 0x19: 'begin', 0x1a: 'label'}
+def emission(ev, lst):
+    """final tuple order from the emission walk -> {tuple: dict(off, blk, op, text)}, {label number: offset}"""
+    walk = []; walks = [walk]
+    for name, v in ev:
+        if name == 'em':
+            k = (v[2] or 0) & 0xff
+            if k == 0x19: walk = []; walks.append(walk)
+            walk.append(dict(t=v[0], op=v[1] or 0, kind=k, real=((v[2] or 0) >> 8) & 1, blk=(v[3] or 0) & 0xffff, lab=v[4] if k == 0x1a else None, size=None))
+        elif name == 'emz' and walk and walk[-1]['t'] == v[0]: walk[-1]['size'] = (v[1] or 0) & 0xff
+    walk = max(walks, key=lambda w: sum(x['real'] for x in w))   # the walk of the function (not the trailing marker)
+    offs = sorted(lst.get('lines', {})) if lst else []
+    reals = [w for w in walk if w['real']]
+    if offs and len(offs) == len(reals):
+        for w, o in zip(reals, offs): w['off'] = o
+        how = 'by instruction index'
+    elif offs:
+        # a tuple can expand to several listed instructions: walk both, matching encoded sizes
+        sz = [b - a for a, b in zip(offs, offs[1:])] + [None]; j = 0; extra = 0
+        for w in reals:
+            if j >= len(offs): w['off'] = None; continue
+            w['off'] = offs[j]; tot = sz[j] or 0; j += 1
+            while w['size'] and tot < w['size'] and j < len(offs) and sz[j] is not None:
+                tot += sz[j]; j += 1; extra += 1
+        how = 'by encoded size against the listing (%d listed instructions belong to multi-instruction tuples)' % extra
+    else:
+        o = 0
+        for w in reals: w['off'] = o; o += w['size'] or 0
+        how = 'by encoded size (listing has %d instructions, walk %d)' % (len(offs), len(reals))
+    tmap = {}; labs = {}; pend = []
+    for w in walk:
+        if w['real'] and w.get('off') is None: continue   # past the listed instructions (switch table entries)
+        if w['real']:
+            w['text'] = (lst or {}).get('text', {}).get(w['off'], 'op%x' % w['op'])
+            tmap[w['t']] = w
+            for l in pend: labs[l] = w['off']
+            pend = []
+        elif w['lab'] is not None: pend.append(w['lab'])
+    emission.how = how
+    return tmap, labs
+def where(t, tmap, lst=None, op=None):
+    w = tmap.get(t)
+    if not w or (op is not None and w['op'] != op): return 'deleted %x' % (t or 0)
+    ln = (lst or {}).get('lines', {}).get(w['off'], ('?', ''))[0]
+    return '@%x (line %s) %s' % (w['off'], ln, w['text'])
+def idsec(ev):
+    """candidate ids: creation, the sweep, webs, drops, reloads (BACKEND 21, 22)"""
+    out = []; created = []; swept = []; webs = []; later = []; drops = []; reloads = []; insweep = None; last_kc = None
+    for name, v in ev:
+        if name == 'kc': last_kc = v
+        elif name == 'new':
+            k = (v[3] or 0) & 0xff; nm = v[2] if isinstance(v[2], str) and v[2] else None
+            ent = dict(id=v[0], sym=v[1], name=nm, kind=k, val=v[4], symno=v[6], rec=v[7], kc=last_kc); last_kc = None
+            if insweep is None: created.append(ent)
+            elif insweep: webs.append(ent)
+            else: later.append(('new', ent))
+        elif name == 'sweep': insweep = True
+        elif name == 'del':
+            ent = dict(id=v[0], sym=v[1], name=v[2] if isinstance(v[2], str) and v[2] else None, kind=(v[3] or 0) & 0xff, val=v[4], symno=v[6], rec=v[7])
+            if insweep and not webs: swept.append(ent)
+            else:
+                if insweep: insweep = False
+                later.append(('del', ent))
+        elif name == 'drop': drops.append(dict(ret=v[0], id=v[1], refs=v[2], w=s32(v[3]), symno=v[4], kind=(v[5] or 0) & 0xff, name=v[6] if isinstance(v[6], str) and v[6] else None))
+        elif name == 'reload': reloads.append(dict(ret=v[0], sym=v[1], name=v[2] if isinstance(v[2], str) and v[2] else None, cid=v[5] if v[0] == 0x11d57 else None, rec=v[4], at=v[7], op=v[8], blk=(v[9] or 0) & 0xffff, symno=v[10]))
+        elif name == 'pick' and insweep: insweep = False
+    def nm(e):
+        if e['name']: return e['name']
+        if e['kind'] == 0xd:
+            kc = e.get('kc') or []
+            if kc and (kc[0] or 0) & 0xff == 3: return '&sym%x' % (kc[4] or 0)   # an address operand: symbol number
+            return 'const %s' % ('?' if e['val'] is None else '%d' % s32(e['val']) if abs(s32(e['val'])) < 4096 else '0x%x' % e['val'])
+        return 'sym%x(kind %x)' % (e['symno'] or 0, e['kind'])
+    def bucket(e):
+        kc = e.get('kc') or []
+        if kc and (kc[0] or 0) & 0xff == 3 and kc[4] is not None: return kc[4] % 64, 'symbol %x' % kc[4]
+        if e['val'] is not None: return e['val'] % 64, 'value'
+        return None, '?'
+    if created:
+        out.append('\n== candidate ids (BACKEND 21): constants and addresses in creation order (id, bucket = value or symbol number mod 64) ==')
+        out.append('  ' + '  '.join('#%x %s [b%s]' % (e['id'], nm(e), bucket(e)[0]) for e in created))
+    if swept:
+        byrec = {e['rec']: e for e in created}
+        out.append('  sweep (single-use ones deleted in bucket order, most recent first inside a bucket; ids pushed): ' + ' '.join('#%x[b%s]' % (e['id'], bucket(byrec.get(e['rec'], e))[0]) for e in swept))
+        out.append('  stack after the sweep (top first): ' + ' '.join('#%x' % e['id'] for e in reversed(swept)))
+    if webs:
+        out.append('  webs in creation order (each pops the stack, else takes the next new id): ' + '  '.join('%s#%x' % (nm(e), e['id']) for e in webs))
+    if later:
+        out.append('  later deletions (push) and creations (pop), in order: ' + ' '.join(('-' if k == 'del' else '+') + '%s#%x' % (nm(e), e['id']) for k, e in later))
+    if drops:
+        out.append('  drops (walk in ascending id; each turns the candidate\'s load into an ordinary load at its use): ' + ' '.join('%s#%x' % (e['name'] or 'sym%x' % (e['symno'] or 0), e['id'] or 0) for e in drops))
+    joins = collections.OrderedDict()
+    for r in reloads:
+        if r['ret'] == 0x11d57: joins.setdefault(r['at'], []).append(r)
+    if joins:
+        out.append('  edge reloads at joins (created in ascending piece id, in front of the arm\'s end marker): ')
+        for at, l in joins.items():
+            byrec = {}
+            for e in created + webs + [e for k, e in later if k == 'new']: byrec[e['rec']] = e
+            out.append('    block %d: %s' % (l[0]['blk'], ' '.join('%s#%x' % (nm(byrec[r['rec']]) if r['rec'] in byrec else r['name'] or '?', r['cid'] or 0) for r in l)))
+    idsec.data = dict(created=created, swept=swept, webs=webs, later=later, drops=drops, joins=joins, nm=nm, bucket=bucket)
+    return out
+def replay(d, add=None, remove=None):
+    """ids of every record under a hypothesis: add = (position, bucket) of one more single-use constant,
+    remove = the record of a single-use constant/address to take away. Returns {rec: id} for webs and later records."""
+    created = [dict(e) for e in d['created'] if e['rec'] != remove]
+    swept_recs = set(e['rec'] for e in d['swept'])
+    if add is not None:
+        pos, b = add; created.insert(pos, dict(rec='new', id=None, val=b, kc=None, kind=0xd, name=None, symno=None))
+        swept_recs.add('new')
+    for i, e in enumerate(created): e['nid'] = i + 1
+    order = {e['rec']: i for i, e in enumerate(created)}
+    sw = [e for e in created if e['rec'] in swept_recs]
+    sw.sort(key=lambda e: (d['bucket'](e)[0] if e['rec'] != 'new' else e['val'], -order[e['rec']]))
+    stack = [e['nid'] for e in sw]; counter = len(created); ids = {}
+    def pop():
+        nonlocal counter
+        if stack: return stack.pop()
+        counter += 1; return counter
+    for e in d['webs']: ids[e['rec']] = pop()
+    for k, e in d['later']:
+        if k == 'del': stack.append(ids.get(e['rec'], e['id']))
+        else: ids[e['rec']] = pop()
+    return ids
+def xjsec(ev, tmap, labs, lst):
+    out = []; pairs = []; cur = None; falls = []; fcur = None; fref = 0
+    for name, v in ev:
+        if name == 'xjp': cur = dict(a=v[0], b=v[1], seq=v[2], lab=v[3], ba=(v[4] or 0) & 0xffff, bb=(v[5] or 0) & 0xffff, n=None, res=None, why=''); pairs.append(cur)
+        elif name == 'xjm' and cur:
+            cur['n'] = v[0]; cur['pa'] = v[1]; cur['pb'] = v[2]; cur['ka'] = (v[3] or 0) & 0xff; cur['kb'] = (v[4] or 0) & 0xff; cur['opa'] = v[7]; cur['opb'] = v[8]
+        elif name == 'xjs' and cur: cur['s'] = v[0]; cur['thr'] = v[1]; cur['inner'] = v[2]
+        elif name == 'xjw' and cur: cur['swap'] = True
+        elif name == 'xjb' and cur: cur['del'] = v[0]; cur['run'] = v[2]
+        elif name == 'xjr' and cur: cur['res'] = v[0]; cur = None
+        elif name == 'xfa': fcur = dict(j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff)
+        elif name == 'xfe' and fcur: fcur['n'] = v[0]; fcur['ops'] = (v[5], v[6])
+        elif name == 'xja' and fcur: fcur['merged'] = True; falls.append(fcur); fcur = None
+        elif name == 'xfa' and fcur is None: pass
+    def pk(k, op): return ('jmp' if op == 0x10 else 'jcc') if k == 0x11 else KINDS.get(k, 'k%x' % (k or 0))
+    if pairs:
+        out.append('\n== cross-jump, two jumps to one label (BACKEND 9.3b), every pair tried, in order: A = earlier reference, B = most recent; A\'s copy is the one deleted unless swapped ==')
+        for p in pairs:
+            hdr = '  L%s: A jmp blk %d %s | B jmp blk %d %s' % (p['lab'], p['ba'], where(p['a'], tmap, lst), p['bb'], where(p['b'], tmap, lst))
+            n = p['n']
+            if n is None: why = 'not compared (opcode outside the range)'
+            elif n == 0: why = 'refused: no instruction matched (A ends with %s, B with %s)' % (pk(p.get('ka'), p.get('opa')), pk(p.get('kb'), p.get('opb')))
+            else:
+                pre = 'run of %d; before it A has %s, B has %s' % (n, pk(p['ka'], p['opa']), pk(p['kb'], p['opb']))
+                if p.get('swap'): why = 'MERGED, swapped: B\'s run is a whole block (nobody falls into it), so B\'s copy is deleted and A\'s survives; ' + pre
+                elif 's' in p:
+                    if p['res']: why = 'MERGED: both runs are fallen into; s = %d > %d, A\'s copy deleted, B\'s survives; %s' % (p['s'], p['thr'], pre) + (' (only up to the inner jump)' if p['s'] <= p['thr'] else '')
+                    else: why = 'refused: both runs are fallen into and s = %d <= %d (run bytes + merged-size counter); %s' % (p['s'], p['thr'], pre)
+                elif p['res']: why = 'MERGED: A\'s run is a whole block (preceded by %s), A\'s copy deleted, B\'s survives; %s' % (pk(p['ka'], p['opa']), pre)
+                else: why = 'refused (%s)' % pre
+            out.append(hdr); out.append('      ' + why + ('; surviving run starts %s; A side before the run: %s' % (where(p.get('run'), tmap, lst), where(p.get('pa'), tmap, lst)) if p['res'] else ''))
+    if falls:
+        out.append('\n== cross-jump against the fall-through copy (BACKEND 9.3a; the fall-through copy always survives), merges ==')
+        for f in falls: out.append('  jmp blk %d -> L%s: %d instruction(s) merged into the code that falls into L%s (now %s)' % (f['blk'], f['lab'], f.get('n') or 0, f['lab'], '@%x' % labs[f['lab']] if f['lab'] in labs else '?'))
+    xjsec.pairs = pairs
+    out += xjchain(pairs, tmap, lst)
+    lt = []; hoist = []; cur = None
+    for name, v in ev:
+        if name == 'xlt': cur = dict(a=v[0], b=v[1], lab=v[2], ba=(v[3] or 0) & 0xffff, bb=(v[4] or 0) & 0xffff, res=None); lt.append(cur)
+        elif name == 'xltr' and cur: cur['res'] = v[0]; cur = None
+        elif name == 'xho': hoist.append(dict(j=v[0], blk=(v[1] or 0) & 0xffff, lab=v[2], res=None))
+        elif name == 'xho.ret' and hoist and hoist[-1]['res'] is None: hoist[-1]['res'] = v[0]
+    if lt:
+        out.append('\n== label-side tail merge (0x1073d175: label not fallen into; first jmp tried against each later one by 0x1074f6ac) ==')
+        for x in lt: out.append('  L%s: jmp blk %d %s vs jmp blk %d %s: %s' % (x['lab'], x['ba'], where(x['a'], tmap, lst), x['bb'], where(x['b'], tmap, lst), 'MERGED' if x['res'] else 'no'))
+    hs = [h for h in hoist if h['res']]
+    if hs:
+        out.append('\n== jcc hoists that fired (0x1073cdb9: instructions identical after the jcc and after its label kept once above it) ==')
+        for h in hs: out.append('  jcc blk %d -> L%s %s' % (h['blk'], h['lab'], where(h['j'], tmap, lst)))
+    return out
+def xjchain(pairs, tmap, lst):
+    """the merged-size counters (word at jump+0x12, 16 bits) behind the s > 20 test of 9.3b: a merge of two fallen-into runs
+    sets B's counter to s + B's counter, so a chain of merges into one B doubles it and wraps at 65536. Reconstructs the
+    run bytes r = s - max(counters), checks the replay, and lists the refusals and merges whose outcome depends on it."""
+    cnt = collections.defaultdict(int); out = []; rows = []; bad = 0
+    for i, p in enumerate(pairs):
+        if 's' not in p: 
+            continue
+        ca, cb = cnt[p['a']], cnt[p['b']]; r = p['s'] - max(ca, cb)
+        if r < 0: bad += 1
+        merged = bool(p['res']) and not p.get('swap')
+        rows.append(dict(i=i, a=p['a'], b=p['b'], ca=ca, cb=cb, r=r, s=p['s'], merged=merged, lab=p['lab'], ba=p['ba'], bb=p['bb']))
+        if merged:
+            t = p['s'] + cb; cnt[p['b']] = (t if t > p['thr'] else p['thr']) & 0xffff
+    if not rows: return out
+    out.append('\n== cross-jump size counters (s = run bytes r + max(counter A, counter B); merge if s > 20; a merge sets B\'s counter to (s + counter B) mod 65536) ==')
+    for x in rows:
+        out.append('  L%s A blk %-4d B blk %-4d r %-3d cA %-5d cB %-5d s %-6d %s' % (x['lab'], x['ba'], x['bb'], x['r'], x['ca'], x['cb'], x['s'], 'merged' if x['merged'] else 'refused'))
+    if bad: out.append('  (%d rows give a negative r: a counter was set outside the replay)' % bad)
+    xjchain.rows = rows
+    return out
+def xjflip(rows, target):
+    """hypotheses that flip row `target` (index into rows): one fewer / one more doubling merge into the same B before it,
+    or one merge's run longer/shorter by d bytes. Returns readable lines. Other rows keep their outcome only if listed so."""
+    t = rows[target]; res = []
+    def run(mod):
+        cnt = collections.defaultdict(int); outc = []
+        for k, x in enumerate(rows):
+            r, skip = mod(k, x)
+            if skip: outc.append(None); continue
+            s = r + max(cnt[x['a']], cnt[x['b']]); m = s > 20 if x['merged'] or not x['merged'] else False
+            outc.append(m)
+            if m: cnt[x['b']] = (s + cnt[x['b']]) & 0xffff
+        return outc
+    base = [x['merged'] for x in rows]
+    def chg(o, skip=()): return ', '.join('A blk %d %s' % (rows[j]['ba'], 'merged' if o[j] else 'refused') for j in range(len(rows)) if j != target and j not in skip and o[j] is not None and o[j] != base[j]) or 'none'
+    def run_order(order):
+        cnt = collections.defaultdict(int); outc = [None] * len(rows)
+        for j in order:
+            x = rows[j]; s_ = x['r'] + max(cnt[x['a']], cnt[x['b']]); m = s_ > 20; outc[j] = m
+            if m: cnt[x['b']] = (s_ + cnt[x['b']]) & 0xffff
+        return outc
+    for k in range(target):
+        if rows[k]['b'] != t['b'] or not rows[k]['merged']: continue
+        first = [j for j in range(len(rows)) if rows[j]['b'] == t['b']][0]
+        if k == first: continue
+        order = list(range(len(rows))); order.remove(k); order.insert(order.index(first), k)
+        o = run_order(order)
+        if o[target] != base[target]: res.append('A blk %d tried first against B (its reference re-added, e.g. retargeted earlier): target %s; others changed: %s' % (rows[k]['ba'], 'merged' if o[target] else 'refused', chg(o)))
+    for k in range(target):
+        if rows[k]['b'] != t['b'] or not rows[k]['merged']: continue
+        o = run(lambda j, x: (x['r'], j == k))
+        if o[target] != base[target]: res.append('without the merge of A blk %d (r %d) into this B (merged some other way, or no such exit): target %s; others changed: %s' % (rows[k]['ba'], rows[k]['r'], 'merged' if o[target] else 'refused', chg(o, (k,))))
+        for d in (-4, -3, -2, -1, 1, 2, 3, 4):
+            if rows[k]['r'] + d <= 0: continue
+            o = run(lambda j, x: (x['r'] + (d if j == k else 0), False))
+            if o[target] != base[target]:
+                res.append('run of A blk %d %+d bytes (r %d -> %d): target %s; others changed: %s' % (rows[k]['ba'], d, rows[k]['r'], rows[k]['r'] + d, 'merged' if o[target] else 'refused', chg(o)))
+    return res
+def plsec(ev, tmap, labs, lst):
+    out = []; cur = None; recs = []
+    for name, v in ev:
+        if name == 'pl1': recs.append(dict(kind='move (jmp followed by a label)', j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff, first=v[3]))
+        elif name == 'plj': cur = dict(kind=None, j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff); recs.append(cur)
+        elif name == 'plnm' and cur: cur['inner'] = v[1]; cur['prevk'] = (v[3] or 0) & 0xff; cur['prevop'] = v[4]
+        elif name == 'plsz' and cur: cur['size'] = v[1]; cur['thr'] = v[2]; cur['kind'] = 'copy' if s32(v[1]) <= v[2] else 'kept (block %d bytes > %d)' % (v[1], v[2])
+        elif name == 'plcl' and cur and 'first' not in cur: cur['first'] = v[0]
+        elif name == 'plmv' and cur: cur['kind'] = 'move'; cur['first'] = v[2]
+    recs = [r for r in recs if r['kind']]
+    if recs:
+        out.append('\n== block placement (BACKEND 9.4), per unconditional jmp whose target block qualifies ==')
+        for r in recs:
+            why = ''
+            if r['kind'].startswith('copy') or r['kind'].startswith('kept'):
+                why = ' (not moved: %s)' % ('the block has an inner label' if r.get('inner') else 'the tuple before L%s is %s, so code falls into it' % (r['lab'], KINDS.get(r.get('prevk'), 'k%x' % (r.get('prevk') or 0))))
+            out.append('  jmp blk %d -> L%s: %s%s%s' % (r['blk'], r['lab'], r['kind'] + (' (%d bytes <= %d)' % (r['size'], r['thr']) if r['kind'] == 'copy' else ''), why, '; block now starts %s' % where(r.get('first'), tmap, lst) if r.get('first') else ''))
+    return out
+def schedsec(ev, tmap, lst):
+    out = []; wins = []; cur = None; noswin = not any(n == 'swin' for n, v in ev)
+    for name, v in ev:
+        if name == 'swin': cur = []; wins.append(cur)
+        elif name == 'siss' and noswin:
+            # no window hook (SP3: 0x3a715 has no counterpart): a window restarts its cycles and positions
+            hp = v[3] or 0
+            if cur is None or (cur and ((v[1] or 0) < (cur[-1]['cyc'] or 0) or (hp >> 16) in set(x['pos'] for x in cur))): cur = []; wins.append(cur)
+        if name == 'siss' and cur is not None:
+            hp = v[3] or 0; h = hp & 0xffff; pos = hp >> 16; pr = s32(v[2]) or 0
+            cur.append(dict(node=v[0], cyc=v[1], prio=pr, h=h, pos=pos, early=v[4], t=v[5], op=v[6], load=(pr - (h << 13)) >> 16))
+    wins = [w for w in wins if len(w) > 1]
+    if wins:
+        out.append('\n== scheduler issue order (BACKEND 10/19): per window, cycle, final position, priority = load*65536 + height*8192, original position ==')
+        for w in wins:
+            f = min(w, key=lambda x: x['pos']); out.append('  window at %s' % where(f['t'], tmap, lst, f['op']))
+            for x in w:
+                out.append('    c%-3d pos %-3d load %d h %-2d prio %-6x %s' % (x['cyc'] or 0, x['pos'], x['load'], x['h'], x['prio'], where(x['t'], tmap, lst, x['op'])))
+    schedsec.wins = wins
+    return out
 def norm(l):
     l = re.sub(r'\(blocks [^)]*\)', '', l); l = re.sub(r'\([0-9a-f]{5,8}\)', '', l); l = re.sub(r'#[0-9a-f]+', '', l)
     l = re.sub(r'\b(tmp|local|sym|t)[0-9a-f]+\b', r'\1', l); l = re.sub(r'\b(jump|tuple) [0-9a-f]+', r'\1', l); l = re.sub(r'^  \d+ ', '  p ', l)
@@ -291,8 +649,13 @@ def unit_command(unit, src, obj, lst):
     for e in cc:
         if e['file'] == MAIN + '/' + unit: cmd = e['command'].split()
     if not cmd: sys.exit('unit not in compile_commands.json')
+    comp = [t for t in cmd if t.startswith('--compiler=')]
+    if comp and comp[0] != '--compiler=vc6sp3':
+        sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL only' % (unit, comp[0]))
+    unit_command.build = 'sp3' if comp else 'rtm'
     out = []
     for t in cmd[1:]:
+        if t.startswith('--compiler='): continue   # the traced copy (VC6_ROOT) is selected by run.sh
         if t.startswith('/Fo'): t = '/Fo' + obj
         elif t.startswith('/Fd') or t.startswith('--repro-root') or t == '/W4': continue
         elif t == MAIN + '/' + unit: t = src
@@ -306,18 +669,187 @@ def decorated(unit_text, addr):
     return r[0]
 REGRE = re.compile(r'\b(e?[abcd]x|[abcd][lh]|e?[sd]i|e?bp)\b')
 FULL = {'ax': 'eax', 'al': 'eax', 'ah': 'eax', 'bx': 'ebx', 'bl': 'ebx', 'bh': 'ebx', 'cx': 'ecx', 'cl': 'ecx', 'ch': 'ecx', 'dx': 'edx', 'dl': 'edx', 'dh': 'edx', 'si': 'esi', 'di': 'edi', 'bp': 'ebp'}
-def listing_lines(asm, sym):
-    """offset -> (source line number, source text) for one function of a /FAsc listing"""
-    m = {}; on = False; cur = (0, '')
+def listing_lines(asm, sym, text=None):
+    """offset -> (source line number, source text) for one function of a /FAsc listing; with text={}, also
+    offset -> instruction text (mnemonic and operands as the listing prints them, with symbol names)"""
+    m = {}; on = False; cur = (0, ''); last = None
     for l in open(asm, errors='replace'):
-        if l.startswith(sym + ' PROC'): on = True; continue
-        if on and l.startswith(sym + ' ENDP'): break
+        if not on and ' PROC' in l and sym in l.split(' PROC')[0] and not l.startswith(';'): on = True; continue
+        if on and ' ENDP' in l: break
         if not on: continue
         k = re.match(r'; (\d+)\s+: (.*)', l)
         if k: cur = (int(k.group(1)), k.group(2).strip()); continue
-        k = re.match(r'  ([0-9a-f]{5})\t', l)
-        if k: m[int(k.group(1), 16)] = cur
+        k = re.match(r'  ([0-9a-f]{5})\t[^\t]*(?:\t(.*))?', l)
+        if k and k.group(2) and re.match(r'\s*D[DBW]\s', k.group(2)): continue   # switch table data, not an instruction
+        if k:
+            last = int(k.group(1), 16); m[last] = cur
+            if text is not None and k.group(2): text[last] = re.sub(r'\s+', ' ', k.group(2)).strip()
+            continue
+        k = re.match(r'\t[0-9a-f ]+\t(.*)', l)
+        if k and text is not None and last is not None and last not in text: text[last] = re.sub(r'\s+', ' ', k.group(1)).strip()
     return m
+def near_off(rows, other):
+    """our offset at (or just before) the first structural row"""
+    if other[1]: return other[1][0]
+    idx = [i for i, r in enumerate(rows) if r[1] is other[0]]
+    for k, o, c in reversed(rows[:idx[0]] if idx else rows):
+        if c: return c[0]
+    return 0
+def structure(rows, other, lines):
+    """readings of the first structural row: cross-jump / placement decisions near it, the scheduler window around it
+    (which two instructions swap and the priority difference), and id-ordered loads"""
+    out = []; tmap = getattr(report, 'tmap', {}) or {}; off = near_off(rows, other)
+    def offof(t, op=None):
+        w = tmap.get(t)
+        return w['off'] if w and (op is None or w['op'] == op) else None   # a tuple freed after the pass can be reused
+    lo, hi = off - 0x18, off + 0x18
+    # 1. cross-jump pairs and placements touching this region
+    hits = []
+    for p in getattr(xjsec, 'pairs', []):
+        o = [offof(p.get(k)) for k in ('a', 'b', 'pa', 'run')]
+        if any(x is not None and lo <= x <= hi for x in o): hits.append(p)
+    if hits:
+        out.append('cross-jump decisions touching ours %x..%x (A = earlier reference, deleted on a merge unless swapped):' % (max(lo, 0), hi))
+        rowsc = getattr(xjchain, 'rows', [])
+        for p in hits[-6:]:
+            res_ = 'merged' if p['res'] else 'refused'
+            out.append('  L%s A blk %d / B blk %d: %s, run %s, s %s' % (p['lab'], p['ba'], p['bb'], res_ + (' (swapped: A survives)' if p.get('swap') else ''), p.get('n'), p.get('s', '-')))
+            tgt = [i for i, x in enumerate(rowsc) if x['a'] == p['a'] and x['b'] == p['b']]
+            if tgt and 's' in p:
+                x = rowsc[tgt[-1]]
+                out.append('    counter chain: s = r %d + max(cA %d, cB %d); %s needs s %s 20' % (x['r'], x['ca'], x['cb'], 'refusal' if p['res'] else 'a merge', '<=' if p['res'] else '>'))
+                for l in xjflip(rowsc, tgt[-1])[:8]: out.append('    flips it: ' + l)
+    # 2. the scheduler window holding our offset: compare our issue order with the image's order of the same instructions
+    for w in getattr(schedsec, 'wins', []):
+        w = [x for x in w if offof(x['t'], x['op']) is not None]
+        offs = [offof(x['t']) for x in w]
+        if len(w) < 2 or not (min(offs) <= off <= max(offs)): continue
+        txt = {c[0]: c[1] for k, o, c in rows if c}
+        oursq = [(offof(x['t']), x) for x in w]; oursq.sort(key=lambda z: z[0])
+        crow = [i for i, r in enumerate(rows) if r[2] and min(offs) <= r[2][0] <= max(offs)]
+        img = [r[1][1] for r in rows[crow[0]:crow[-1] + 1] if r[1]] if crow else []
+        mine = [txt.get(o_, '?') for o_, x in oursq]
+        out.append('scheduler window %x..%x: ours (issue order) | image' % (min(offs), max(offs)))
+        for i in range(max(len(mine), len(img))):
+            x = oursq[i][1] if i < len(oursq) else None
+            out.append('  %-34s %-40s | %s' % (mine[i] if i < len(mine) else '', ('pos %d load %d h %d prio %x c%d' % (x['pos'], x['load'], x['h'], x['prio'], x['cyc'])) if x else '', img[i] if i < len(img) else ''))
+        for i in range(min(len(mine), len(img))):
+            if mine[i] == img[i]: continue
+            want = [j for j in range(i + 1, len(mine)) if mine[j] == img[i]]
+            if not want: out.append('  first difference at %d: the image instruction "%s" is not in our window (a shape difference, not order)' % (i, img[i])); break
+            X = oursq[i][1]; Y = oursq[want[0]][1]
+            out.append('  first order difference: ours issues "%s" (pos %d) before "%s" (pos %d); the image the other way' % (mine[i], X['pos'], mine[want[0]], Y['pos']))
+            if X['cyc'] < Y['cyc'] and Y['early'] and Y['early'] > X['cyc']: out.append('    "%s" was not ready yet (earliest cycle %d): a dependence, not the priority' % (mine[want[0]], Y['early']))
+            d = X['prio'] - Y['prio']
+            if d > 0:
+                out.append('    priority %x > %x by %d: load flag %d vs %d, height %d vs %d. Y needs %s' % (X['prio'], Y['prio'], d, X['load'], Y['load'], X['h'], Y['h'],
+                    'a longer dependent chain: height +%d (one more instruction that depends on it in this window), or X a shorter one' % ((d + 8191) // 8192) if X['load'] == Y['load'] else 'to be a load as well (or X not one)' if X['load'] > Y['load'] else 'height +%d' % ((d + 8191) // 8192)))
+            elif d == 0: out.append('    equal priority %x: the tie keeps original order (pos %d < %d), so the image\'s order means Y came first in the window: reorder the statements, or give Y one more dependent instruction (+8192)' % (X['prio'], X['pos'], Y['pos']))
+            else: out.append('    Y has the higher priority (%x > %x) but was issued later: readiness or pairing decided (earliest cycle %s, issued c%d vs c%d)' % (Y['prio'], X['prio'], Y['early'], X['cyc'], Y['cyc']))
+            break
+        break
+    # 3. id-ordered loads: two differing rows that are loads of different memory operands in swapped order
+    d = getattr(idsec, 'data', None)
+    i0 = [i for i, r in enumerate(rows) if r[0] == '!!']
+    if d and len(i0) >= 2:
+        a_, b_ = rows[i0[0]], rows[i0[1]]
+        nz = lambda t: REGRE.sub('R', t)
+        if a_[1] and b_[1] and a_[2] and b_[2] and nz(a_[1][1]) == nz(b_[2][1]) and nz(b_[1][1]) == nz(a_[2][1]) and nz(a_[1][1]) != nz(b_[1][1]):
+            ltxt = getattr(report, 'lst', {}).get('text', {})
+            n1, n2 = ltxt.get(a_[2][0], ''), ltxt.get(b_[2][0], '')
+            webs = d['webs'] + [e for k, e in d['later'] if k == 'new']
+            def find(t):
+                m = re.search(r'(\?\w+@@[^\s,\]+]*|_\w+\$)', t or '')
+                if not m: return None
+                key = m.group(1).split('@@')[0].lstrip('?_').rstrip('$')
+                c = [e for e in webs if e['name'] and e['name'].lstrip('_') == key]
+                return c[-1] if c else None
+            e1, e2 = find(n1), find(n2)
+            if e1 and e2 and e1 is not e2:
+                out.append('id-ordered decision: ours loads %s (#%x) before %s (#%x) (dropped-web loads and edge reloads are created in ascending id); the image has the other order' % (e1['name'], e1['id'], e2['name'], e2['id']))
+                hyp = []
+                for pos in range(len(d['created']) + 1):
+                    for bkt in range(64):
+                        ids = replay(d, add=(pos, bkt))
+                        if ids.get(e1['rec'], 0) > ids.get(e2['rec'], 0): hyp.append((pos, bkt))
+                if hyp:
+                    ps = sorted(set(p_ for p_, b in hyp))
+                    out.append('  one more single-use constant flips it: e.g. value %% 64 = %s created before constant #%s (%d of %d positions x buckets work)' % (hyp[0][1], (d['created'][hyp[0][0]]['id'] if hyp[0][0] < len(d['created']) else 'end'), len(hyp), 64 * (len(d['created']) + 1)))
+                for e in d['created']:
+                    if e['rec'] in set(x['rec'] for x in d['swept']):
+                        ids = replay(d, remove=e['rec'])
+                        if ids.get(e1['rec'], 0) > ids.get(e2['rec'], 0): out.append('  one fewer single-use constant/address flips it: remove %s (#%x)' % (d['nm'](e), e['id']))
+    return out
+def idflips(d, limit=6):
+    """for neighbouring dropped webs (their loads come out in ascending id), the single-use constant / address changes
+    that swap their ids (BACKEND 21 replay)"""
+    out = []; webrecs = {e['rec']: e for e in d['webs']}
+    drops = []
+    for x in d['drops']:
+        c = [e for e in d['webs'] if e['id'] == x['id'] and (x['symno'] is None or e['symno'] == x['symno'])]
+        if c and c[0] not in drops: drops.append(c[0])
+    sw = set(e['rec'] for e in d['swept'])
+    def bucketset(bs):
+        bs = sorted(bs); r = []; i = 0
+        while i < len(bs):
+            j = i
+            while j + 1 < len(bs) and bs[j + 1] == bs[j] + 1: j += 1
+            r.append('%d' % bs[i] if i == j else '%d-%d' % (bs[i], bs[j])); i = j + 1
+        return ','.join(r)
+    for x, y in list(zip(drops, drops[1:]))[:limit]:
+        if x['id'] > y['id']: x, y = y, x
+        hy = []
+        for pos, where_ in ((0, 'first in the function'), (len(d['created']), 'after all others')):
+            bs = [b for b in range(64) if (lambda ids: ids.get(x['rec'], 0) > ids.get(y['rec'], 0))(replay(d, add=(pos, b)))]
+            if bs: hy.append('one more single-use constant %s with value mod 64 in {%s}' % (where_, bucketset(bs)))
+        for e in d['created']:
+            if e['rec'] in sw:
+                ids = replay(d, remove=e['rec'])
+                if ids.get(x['rec'], 0) > ids.get(y['rec'], 0): hy.append('without %s (#%x)' % (d['nm'](e), e['id']))
+        out.append('  %s#%x is loaded before %s#%x; swapped by: %s' % (d['nm'](x), x['id'], d['nm'](y), y['id'], '; '.join(hy) or 'no single change'))
+    return out
+RRS = ['eax', 'ecx', 'edx']
+def rotation(rows, lines, at=None):
+    """round-robin reading: our temporaries (trace) beside the registers the image uses at the same instructions,
+    the image's pointer inferred from them, and the first temporary where the sequences diverge"""
+    temps = list(getattr(report, 'temps', []))   # deleted ones too: they moved the pointer all the same
+    if not any(t.get('off') is not None for t in temps): return []
+    byc = {r[2][0]: r for r in rows if r[2]}
+    def dreg(txt):
+        m = REGRE.findall(txt or ''); return FULL.get(m[0], m[0]) if m else None
+    seq = []
+    for t in temps:
+        r = byc.get(t['off']) if t.get('off') is not None else None; o = r[1] if r else None
+        seq.append(dict(t=t, ours=dreg(r[2][1]) if r else t['regn'], img=dreg(o[1]) if o else None, otext=o[1] if o else None, ctext=r[2][1] if r else '', eq=r[0] == '  ' if r else False))
+    first = None
+    for i, x in enumerate(seq):
+        if x['t']['path'] == 'round robin' and x['img'] in RRS and x['ours'] in RRS and x['img'] != x['ours'] and (at is None or (x['t']['off'] or 0) >= at - 0x40):
+            first = i; break
+    if first is None: return []
+    lo = max(0, first - 8); out = ['round-robin temporaries around the first divergence (ours from the trace, the image\'s register at the aligned instruction; ip = image pointer inferred):']
+    ip = None
+    for i, x in enumerate(seq):
+        t = x['t']
+        if t['path'] == 'round robin' and x['img'] in RRS:
+            here = ip; ip = RRS[(RRS.index(x['img']) + 1) % 3]
+        else: here = ip
+        if lo <= i <= first + 4:
+            ln = lines.get(t['off'], ('?', ''))[0] if t['off'] is not None else '-'
+            out.append('  %s t%-4x @%-4s line %-5s op %-3x %-12s ours rr %s -> %-4s | image %-4s ip %-4s %s' % ('>>' if i == first else '  ', t['id'] or 0, '%x' % t['off'] if t['off'] is not None else '-', ln, t['op'] or 0, t['path'], t['p1'], x['ours'], x['img'] or '-', here or '?', x['ctext'] or '(not in the final code: deleted later, it still moved the pointer)'))
+    x = seq[first]; d = (RRS.index(x['img']) - RRS.index(x['ours'])) % 3
+    last = max([i for i in range(first) if seq[i]['t']['path'] == 'round robin' and seq[i]['img'] == seq[i]['ours'] and seq[i]['img'] in RRS] or [-1])
+    between = seq[last + 1:first]
+    rr_b = [y for y in between if y['t']['path'] == 'round robin']; other_b = [y for y in between if y['t']['path'] != 'round robin']
+    def nm(y): return ('line %s @%x opcode %x (%s)' % (lines.get(y['t']['off'], ('?',))[0], y['t']['off'], y['t']['op'] or 0, y['ctext'])) if y['t']['off'] is not None else 't%x opcode %x, deleted after regasg' % (y['t']['id'] or 0, y['t']['op'] or 0)
+    out.append('  (ours = %s, image = %s; the pointer runs eax -> ecx -> edx -> eax; deleted temporaries count: they moved the pointer)' % (x['ours'], x['img']))
+    if d == 2:
+        cand = [y for y in rr_b if y['img'] is None or y['img'] not in RRS] or rr_b
+        out.append('  first divergence at t%x: the image\'s pointer is one step behind ours, so ours has an extra round-robin temporary since the last agreement%s' % (x['t']['id'] or 0, (': ' + nm(cand[0])) if cand else ' (none between: the extra one is before an earlier hint/first-fit temporary)'))
+    elif d == 1:
+        cand = other_b
+        out.append('  first divergence at t%x: the image\'s pointer is one step ahead, so the image has one more round-robin temporary since the last agreement%s' % (x['t']['id'] or 0, ('; or the image took round robin where ours was given its register by hint/first fit: ' + '; '.join(nm(y) for y in cand[:3])) if cand else ''))
+    if x['t']['hr']: out.append('  (this temporary has hint %s)' % x['t']['hr'])
+    return out
 def explain(a, S, work, tag, text):
     sys.path.insert(0, ROOT + '/recovery/tools'); import fe
     from match_recovery.pe_coff import Coff
@@ -340,9 +872,14 @@ def explain(a, S, work, tag, text):
         else: other = other or (o, c)
     def at(c): return '%x  line %s: %s' % ((c[0],) + lines.get(c[0], ('?', '')))
     if other: out.append('first row that is neither a register nor a slot difference (shape, order or scratch scheduling):\n    image %s | ours %s\n    ours at %s' % (other[0] and other[0][1], other[1] and other[1][1], at(other[1]) if other[1] else '-'))
+    if other: out += structure(res['rows'], other, lines)
     if slot:
         out.append('first frame-slot difference: image %s | ours %s (ours at %s)' % (slot[0][1], slot[1][1], at(slot[1])))
         out.append('  slots are decided by the packing walk: compare the slot membership below with the image offsets'); out += ['  ' + l for l in report.slots[:40]]
+    d = getattr(idsec, 'data', None)
+    if d and d['drops']:
+        out.append('id-ordered loads (dropped single-use webs are loaded in ascending id; a rotation or load swap there is decided by ids):')
+        out += idflips(d)
     if not first: return '\n'.join(out + ['no pure register disagreement found'])
     o, c, pairs = first; img_r, our_r = pairs[0]
     ln, stext = lines.get(c[0], ('?', ''))
@@ -353,6 +890,9 @@ def explain(a, S, work, tag, text):
     holders = [s_ for s_ in served if s_['out'] == our_r]
     named = [s_ for s_ in holders if re.search(r'\b%s\b' % re.escape(base(s_['name'])), stext)] if stext else []
     cand = named or holders
+    if not cand or our_r in RRS:
+        rot = rotation(res['rows'], lines, c[0])
+        if rot: out += rot
     if not cand: return '\n'.join(out + ['  no served candidate has %s: it is a regasg temporary (see the temporaries section; the round-robin pointer decides)' % our_r])
     if len(cand) > 1 and not named: out.append('  %d candidates were given %s; none is named on that source line, so all are listed' % (len(cand), our_r))
     def row(s_): c_ = s_['c']; return '%s: pass %d, priority %d, benefit %d, key %x, got %s; available [%s]' % (s_['name'], s_['npass'], c_.prio, c_.benefit, c_.key or 0, s_['out'], s_.get('avail', ''))
@@ -378,26 +918,43 @@ def explain(a, S, work, tag, text):
                         out.append('    holder: ' + row(h))
                         d = h['c'].prio - s_['c'].prio
                         out.append('      margin: this candidate is served after it by %d priority units (%s); served first it would have had %s free' % (d, 'tie: the larger key goes first' if d == 0 else 'it needs +%d' % (d + (1 if (s_['c'].key or 0) < (h['c'].key or 0) else 0)), img_r))
+    if not any(l.startswith('round-robin temporaries') for l in out):
+        rot = rotation(res['rows'], lines)
+        if rot: out += ['(first scratch-register rotation anywhere in the function)'] + rot
     return '\n'.join(out)
 def run_trace(a, S, work, srcpath, tag, extra):
     if a.file:
         src = os.path.abspath(srcpath or a.file); name = a.func
         cmd = ['/nologo', '/c', '/TP'] + a.flags.split() + ['/Fo%s/%s.obj' % (work, tag), '/FAsc', '/Fa%s/%s.asm' % (work, tag), src]
+        build = 'sp3' if a.sp3 else 'rtm'
     else:
         src = os.path.abspath(srcpath) if srcpath else ROOT + '/' + a.unit
         name = decorated(open(src, errors='replace').read(), int(a.func, 16)) if a.func.lower().startswith('0x') else a.func
-        cmd = unit_command(a.unit, src, '%s/%s.obj' % (work, tag), '%s/%s.asm' % (work, tag))
-    cfg = '%s/%s.cfg' % (work, tag); write_cfg(cfg, name, extra); log = '%s/%s.log' % (work, tag)
+        cmd = unit_command(a.unit, src, '%s/%s.obj' % (work, tag), '%s/%s.asm' % (work, tag)); build = unit_command.build
+    TS = S
+    if build == 'sp3':
+        TS = S + '/sp3'
+        if not os.path.exists(TS + '/vc6t/BIN/C2REAL.DLL'):
+            sys.exit('SP3 unit: build the traced SP3 copy first: VC6_ROOT=~/opt/vc6sp3 ./build.sh %s/sp3 <lane> '
+                     '(or copy %s/vc6t/BIN/C2.DLL, the proxy, over %s/sp3/vc6t/BIN/C2.DLL)' % (S, S, S))
+    run_trace.build = build
+    cfg = '%s/%s.cfg' % (work, tag); write_cfg(cfg, name, extra, build); log = '%s/%s.log' % (work, tag)
     if os.path.exists(log): os.remove(log)
-    p = subprocess.run([HERE + '/run.sh', S, cfg] + cmd, cwd=work, capture_output=True, text=True)
-    if not os.path.exists(log): sys.exit('no log: ' + p.stdout[-800:] + p.stderr[-800:])
-    if 'error' in p.stdout: sys.stderr.write(p.stdout[-600:])
-    ev = parse(log); text = report(ev, a.refs)
+    p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)
+    msgs = p.stdout + p.stderr
+    # compiler warnings (C4715, D4025 ...) are not failures: only a missing log or a real error is
+    errs = [l for l in msgs.splitlines() if re.search(r'\b(error|fatal error) [CDL]\d{4}', l)]
+    if not os.path.exists(log): sys.exit('no log (exit %d): the compile did not reach the back end%s\n%s' % (p.returncode, '' if errs else ' (no compiler error was printed: check the traced copy in %s/vc6t)' % TS, msgs[-1200:]))
+    if errs: sys.stderr.write('\n'.join(errs[:10]) + '\n')
+    ev = parse(log); lt = {}
+    try: report.lst = dict(lines=listing_lines('%s/%s.asm' % (work, tag), name, lt), text=lt)
+    except OSError: report.lst = {}
+    text = report(ev, a.refs)
     run_trace.src = src; run_trace.name = name
     return text, list(report.stream), log
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('scratch'); ap.add_argument('unit', nargs='?'); ap.add_argument('func')
-    ap.add_argument('--file'); ap.add_argument('--flags', default='/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7'); ap.add_argument('--src'); ap.add_argument('--raw', action='store_true')
+    ap.add_argument('--file'); ap.add_argument('--sp3', action='store_true', help='with --file: trace the SP3 back end'); ap.add_argument('--flags', default='/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7'); ap.add_argument('--src'); ap.add_argument('--raw', action='store_true')
     ap.add_argument('--refs', action='store_true'); ap.add_argument('--tag'); ap.add_argument('--hook', action='append', default=[], help='extra hook "name rva flags exprs"')
     ap.add_argument('--diff', metavar='ALT', help='trace ALT too and print the first decisions that differ (A = --src or the unit, B = ALT)'); ap.add_argument('--ndiff', type=int, default=3); ap.add_argument('--decisions', action='store_true', help='with --diff: compare outcomes only (served candidates, temporaries, slots, merges, inlines), not the weight arithmetic')
     ap.add_argument('--explain', action='store_true', help='compare with the image through fe and explain the first register disagreement')

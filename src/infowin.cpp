@@ -70,6 +70,13 @@ static void infowin_append_number(char *out, int value) {
 // Every _itoa site has its own 80-byte frame buffer (14 of them), which is the
 // helper's local array expanded once per site.
 void InfoWin::setup_text() {
+    // WORKAROUND(decl): MapCloudCover must be numbered before Labels (a
+    // function's symbols are numbered by first mention; of two loads into a
+    // commutative address the later-numbered symbol is the base and loads
+    // second, BACKEND.md 32/36): the image loads MapCloudCover first at
+    // 0x00458274. This unused read emits no code; it stands in for whatever
+    // mentioned the global before the first label read in the original.
+    int cloud_cover = MapCloudCover;
     char text[80];
     RECT rect;
     int faction = ConsoleGlobal.faction_id_;
@@ -402,8 +409,10 @@ void InfoWin::setup_text() {
 
             value = 0;
             best = ConsoleGlobal.faction_id_;
+            // faction = 1 before i: the image stores i after it (0x00457698).
+            faction = 1;
             i = GameDataStateStorage.fields_.lock_masks_.alive_mask_;
-            for (faction = 1; faction < MaxPlayerNum; faction++) {
+            for (; faction < MaxPlayerNum; faction++) {
                 if (i & (1 << faction)) {
                     int sum = 0;
                     for (j = 1; j < 64; j++) {
@@ -465,8 +474,11 @@ void InfoWin::setup_text() {
                     }
                 }
                 width = (rect.right - rect.left) / 7;
-                rect.left += (rect.right - rect.left - width * 7) / 2;
-                rect.right = rect.left + width;
+                // The sum is a value of its own: the image forms it in the
+                // quotient's register and adds the width there (0x00457A1D).
+                int left = rect.left + (rect.right - rect.left - width * 7) / 2;
+                rect.left = left;
+                rect.right = left + width;
                 for (i = 1; i < MaxPlayerNum; i++) {
                     int height = FactionRankingScores[i] * plot_height / value;
                     if (height < 1) {

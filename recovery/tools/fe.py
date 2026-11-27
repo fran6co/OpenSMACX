@@ -4,6 +4,8 @@ Fast evaluator: raw-compile one unit (optionally from ALT source text), disassem
 COMDAT and the image span, and diff them with relocations masked.
 Summary line: 'FE <addr> <sym> exact=<bool> diff=<n> img=<n> ours=<n> ratio=<r>' (and 'WIN n n' with --win).
 --batch: read ALT source paths from stdin, one per line; print one 'B <win...> <diff> <exact>' line each.
+By default (FE_SLIM=0 turns it off) --batch, and every caller that passes compile_unit the function it evaluates, compiles a reduced
+copy of the unit when slim.py has shown it gives that function identical code; see slim.py.
 This is a screen only: confirm with `recover measure` and bank with `recover record`."""
 import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib, bisect
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -83,7 +85,102 @@ def dis(data,org,relocs=(),lo=None,hi=None,selfsec=None,syms=None):
     if not (res and res[-1][1].startswith('call')):
         while res and not res[-1][1].startswith(('ret','jmp')): res.pop()
     return res
+# align(A,B): the opcodes of the instruction-text alignment. Two routes, chosen by size as they always were:
+# up to 1.5M cells an LCS table with a forward greedy traceback (match when equal, else delete when the cell
+# below is at least the cell to the right), above that difflib.SequenceMatcher(autojunk=False). Both are the
+# same results as the original quadratic Python (kept as _align_ref for checks), computed faster
+# (2026-11-27): the table bit-parallel on Python ints, and difflib's find_longest_match on large ranges by
+# binary search over exactly named k-grams. Validated identical on every non-exact function over 200 rows and 300
+# others (recovery/tools/README.md).
+def _lcs_ops(A,B):
+    # L[i][j] = LCS(A[i:],B[j:]) = prefix LCS of the reversed sequences, P[n-i][m-j]. Row k of P is the Hyyro
+    # bit vector V_k over reversed B: P[k][t] = t - popcount(V_k & (2^t-1)). Only path cells are read.
+    n,m=len(A),len(B); M={}
+    for t,c in enumerate(reversed(B)): M[c]=M.get(c,0)|(1<<t)
+    full=(1<<m)-1; V=full; Vs=[V]; Mg=M.get
+    for k in range(n):
+        U=V&Mg(A[n-1-k],0); V=((V+U)|(V-U))&full; Vs.append(V)
+    def L(i,j):
+        t=m-j; return t-(Vs[n-i]&((1<<t)-1)).bit_count()
+    ops=[]; i=j=0
+    while i<n and j<m:
+        if A[i]==B[j]: ops.append(('equal',i,i+1,j,j+1)); i+=1; j+=1
+        elif L(i+1,j)>=L(i,j+1): ops.append(('delete',i,i+1,j,j)); i+=1
+        else: ops.append(('insert',i,i,j,j+1)); j+=1
+    if i<n: ops.append(('delete',i,n,j,j))
+    if j<m: ops.append(('insert',i,i,j,m))
+    return ops
+def _names(xs):   # equal items -> equal small ints
+    ids={x:i for i,x in enumerate(dict.fromkeys(xs))}; return list(map(ids.__getitem__,xs))
+class _SM(difflib.SequenceMatcher):
+    # SequenceMatcher(None,a,b,autojunk=False). With no junk and no popular elements find_longest_match is the
+    # longest common block, earliest in a, then earliest in b. On large ranges that is found by binary search on
+    # the size k, bounded by the enclosing range's block, over exact k-gram names: two overlapping 2^p-grams
+    # named by prefix doubling (no hashing), compared as sets in C. Small ranges use difflib's scan.
+    MIN=20000
+    def __init__(self,a,b):
+        super().__init__(None,a,b,autojunk=False)
+        self._n=len(a); self._R=[_names(a+b)]
+    def _keys(self,lo,hi,k,it=False):   # names of the k-grams starting in [lo,hi-k], positions in a+b
+        p=k.bit_length()-1; R=self._R
+        while len(R)<=p:
+            r=R[-1]; h=1<<(len(R)-1); R.append(_names(list(zip(r,r[h:]))))
+        r=R[p]; e=hi-k+1; o=k-(1<<p)
+        if o==0: return r[lo:e]
+        z=zip(r[lo:e],r[lo+o:e+o]); return z if it else list(z)
+    def _flm(self,alo,ahi,blo,bhi,kmax):
+        if (ahi-alo)*(bhi-blo)<self.MIN: return super().find_longest_match(alo,ahi,blo,bhi)
+        n=self._n; lo,hi=0,min(ahi-alo,bhi-blo,kmax)      # a common block of size lo exists
+        def common(k): return not set(self._keys(n+blo,n+bhi,k,True)).isdisjoint(self._keys(alo,ahi,k,True))
+        if kmax>hi:                                      # no bound from an enclosing block: gallop up first
+            k=1
+            while k<=hi and common(k): lo=k; k*=2
+            hi=min(hi,k-1)
+        while lo<hi:
+            k=(lo+hi+1)//2
+            if common(k): lo=k
+            else: hi=k-1
+        if lo==0: return difflib.Match(alo,blo,0)
+        kb=self._keys(n+blo,n+bhi,lo); kb.reverse(); first=dict(zip(kb,range(bhi-lo,blo-1,-1)))
+        ka=self._keys(alo,ahi,lo); s=list(map(first.__contains__,ka)).index(True)
+        return difflib.Match(alo+s,first[ka[s]],lo)
+    def find_longest_match(self,alo=0,ahi=None,blo=0,bhi=None):
+        return self._flm(alo,len(self.a) if ahi is None else ahi,blo,len(self.b) if bhi is None else bhi,1<<62)
+    def get_matching_blocks(self):
+        # difflib's own loop, with each range carrying the size of the block it was cut from (an upper bound)
+        if self.matching_blocks is not None: return self.matching_blocks
+        la,lb=len(self.a),len(self.b); queue=[(0,la,0,lb,1<<62)]; matching_blocks=[]
+        while queue:
+            alo,ahi,blo,bhi,kmax=queue.pop()
+            i,j,k=x=self._flm(alo,ahi,blo,bhi,kmax)
+            if k:
+                matching_blocks.append(x)
+                if alo<i and blo<j: queue.append((alo,i,blo,j,k))
+                if i+k<ahi and j+k<bhi: queue.append((i+k,ahi,j+k,bhi,k))
+        matching_blocks.sort()
+        i1=j1=k1=0; non_adjacent=[]
+        for i2,j2,k2 in matching_blocks:
+            if i1+k1==i2 and j1+k1==j2: k1+=k2
+            else:
+                if k1: non_adjacent.append((i1,j1,k1))
+                i1,j1,k1=i2,j2,k2
+        if k1: non_adjacent.append((i1,j1,k1))
+        non_adjacent.append((la,lb,0))
+        self.matching_blocks=list(map(difflib.Match._make,non_adjacent))
+        return self.matching_blocks
+def _merge(ops):
+    out=[]
+    for t,i1,i2,j1,j2 in ops:
+        if out and (out[-1][0]!='equal') and t!='equal':
+            o=out[-1]; out[-1]=('replace',o[1],i2,o[3],j2)
+        elif out and out[-1][0]=='equal' and t=='equal':
+            o=out[-1]; out[-1]=('equal',o[1],i2,o[3],j2)
+        else: out.append((t,i1,i2,j1,j2))
+    return out
 def align(A,B):
+    if len(A)*len(B)>1500000: return _SM(A,B).get_opcodes()
+    return _merge(_lcs_ops(A,B))
+def _align_ref(A,B):   # the original implementation (reference for checks)
     n,m=len(A),len(B)
     if n*m>1500000:
         return difflib.SequenceMatcher(None,A,B,autojunk=False).get_opcodes()
@@ -126,9 +223,16 @@ def imgdis(lo,hi):
         O=dis(imgbytes(lo,hi),lo,(),lo,hi)
         _IMGC[(lo,hi)]=O
     return _IMGC[(lo,hi)]
-def compile_unit(unit,srcpath,pfx):
+def compile_unit(unit,srcpath,pfx,addr=None):
+    # addr: the one function the caller will evaluate. Unless FE_SLIM=0 the compile may then use a reduced copy
+    # of the source that is shown to give that function the same code (slim.py); other functions of the
+    # returned object are not meaningful. With FE_SLIM=0, or without addr, this is the plain unit compile.
     cmd=compile_cmd(unit)
     if not cmd: return None,'unit not in compile_commands'
+    if addr is not None and os.environ.get('FE_SLIM','1')!='0':
+        import slim
+        srcpath=slim.resolve(unit,srcpath,pfx,addr)
+    xtra=sys.modules['slim'].extra(srcpath) if 'slim' in sys.modules else []   # /Yu against slim's precompiled prefix
     tag=hashlib.md5((srcpath+str(pfx)).encode()).hexdigest()[:8]
     obj=f'{SCR}/{tag}.obj'; out=[]
     drop=set(os.environ.get('FE_DROP_FLAGS','').split()) if '/Og' in cmd and '/uv/' not in unit else set()  # hypothesis runs, e.g. FE_DROP_FLAGS=/Oi
@@ -138,6 +242,7 @@ def compile_unit(unit,srcpath,pfx):
         elif t.startswith('/Fd') or t.startswith('--repro-root') or t=='/W4': continue
         elif t==R+'/'+unit: t=srcpath
         out.append(t)
+    out[1:1]=xtra
     env=dict(os.environ, VC6_PREFIX=f'{MAIN}/.opensmacx/wine/worker-{pfx}')
     if os.path.exists(obj): os.remove(obj)
     p=subprocess.run(out,cwd=SCR,env=env,capture_output=True,text=True)
@@ -217,7 +322,7 @@ def main():
         for line in sys.stdin:
             path=line.strip()
             if not path: continue
-            c,err=compile_unit(unit,path,a.pfx)
+            c,err=compile_unit(unit,path,a.pfx,addrs[0])
             if c is None: print('B FAIL',flush=True); continue
             r=evaluate(c,open(path,encoding='latin-1').read(),addrs[0],wins)
             if 'error' in r: print('B FAIL',flush=True); continue

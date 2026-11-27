@@ -18,9 +18,13 @@ import regprio
 from match_recovery.pe_coff import Coff
 
 
-def compile_both(unit, src, pfx):
-    """-> (Coff, cod text) from one compiler run"""
+def compile_both(unit, src, pfx, addr=None):
+    """-> (Coff, cod text) from one compiler run. addr: the one function the caller reads; unless FE_SLIM=0 the
+    compile may use slim.py's reduced copy of the source (same code and listing lines for that function)."""
     cmd = fe.compile_cmd(unit)
+    if addr is not None and os.environ.get('FE_SLIM', '1') != '0':
+        import slim
+        src = slim.resolve(unit, os.path.abspath(src), pfx, addr)
     tag = hashlib.md5((src + str(pfx) + 'vc6alloc').encode()).hexdigest()[:8]
     obj = '%s/va_%s.obj' % (fe.SCR, tag)
     asm = '%s/va_%s.cod' % (fe.SCR, tag)
@@ -33,6 +37,8 @@ def compile_both(unit, src, pfx):
         elif t == fe.R + '/' + unit:
             t = os.path.abspath(src)
         out.append(t)
+    if 'slim' in sys.modules:
+        out[1:1] = sys.modules['slim'].extra(src)   # /Yu against slim's precompiled prefix
     out.insert(-1, '/FAsc')
     out.insert(-1, '/Fa' + asm)
     for f in (obj, asm):

@@ -36,7 +36,7 @@ HOOKS = [
     'sweep 188b6 - ecx',
     'drop 15583 - [edx+1c] [esp]-M [edx+38] [[edx+38]] [[edx+38]+c] [[edx+38]+4]',
     'reload 11d85 - [esp]-M [edx+1c] [esp+4] [[esp+4]+4]',
-    'asg 168b3 - [ebx+1c] [edx+1c]',
+    'asg 168b8 - [ebx+1c] [[ebx+10]+1c]',
 ]
 def take(a):
     cmd = ['uv', 'run', 'python', os.environ.get('VC6TRACE_HOME', HERE) + '/vc6trace.py', a.scratch]   # VC6TRACE_HOME: another checkout's tracer

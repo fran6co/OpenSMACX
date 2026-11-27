@@ -1,4 +1,4 @@
-# vc6trace: the VC6 back end's own decisions, dumped per function (r101i, 2026-11-27; round 2 same day)
+# vc6trace: the VC6 back end's own decisions, dumped per function (r101i, 2026-11-27; rounds 2 and 3 same day)
 
 `vc6alloc/` fits a model from listings. This directory instead instruments the compiler: a stand-in `C2.DLL`
 loads the real back end and logs, through breakpoints inside it, the candidate table, the weights, the serving
@@ -36,6 +36,48 @@ there (matched by name against the source line of that offset), whether the imag
 to it, who held it (statement level and block level) and the priority margin to that holder. It explains one
 step; a swap that needs a different serving order of three candidates still has to be reasoned from the rows.
 
+Round 3 adds three readings to `--explain`, all keyed on our offset of the first structural row:
+- **cross-jump / layout**: every two-jumps-to-one-label pair whose jumps or runs lie within 0x18 bytes, with
+  its outcome; for a pair decided by the size test, the counter chain (`s = r + max(cA, cB)`) and the
+  single changes that flip it (one merge into the same B less, a run d bytes longer or shorter, one
+  reference tried first), from a replay of the 16-bit counters;
+- **scheduler**: the issue window holding that offset, ours in issue order beside the image's instructions
+  of the same span, and at the first order difference the two instructions, their priority terms (load
+  flag, height), the tie rule, or that the later one was not ready (a dependence or pairing, not priority);
+- **id-ordered loads**: when the function drops single-use webs (their loads come out in ascending id),
+  each neighbouring pair with the single-use constant or address changes that swap their ids (replay of
+  BACKEND 21: one more constant first or last in the function, by value mod 64, or one fewer).
+
+**SP3 (round 4).** Jackal units (`--compiler=vc6sp3`) trace through a second traced copy at
+`<scratch>/sp3/vc6t` (`VC6_ROOT=~/opt/vc6sp3 ./build.sh <scratch>/sp3 <lane>`; if the proxy build fails for
+want of headers, link `INCLUDE LIB CRT ATL MFC` to `~/opt/vc6` and copy the RTM-built proxy `C2.DLL`, which
+is build independent). Every hook is translated through `sp3_map.json` beside this file (BACKEND 27,
+`c2match.py --json`; `VC6TRACE_SP3_MAP` overrides the path) plus `SP3_EXTRA` for the round-3/4 hooks and
+`SP3_EXPR` for sites whose stack layout differs (the pair matcher's run count is at [esp+0x18] in SP3).
+The scheduler window hook has no SP3 counterpart; windows are then split where the issue cycle or the
+original position restarts. `--file ... --sp3` traces a probe with the SP3 back end. VC5 (Caviar) units are
+refused. Compiler warnings (C4715, D4025) are tolerated: only `error`/`fatal error` lines are reported, and
+"no log" now says whether the compile failed or the traced copy is missing (the round-3 "no log" reports were
+the SP3/VC5 units, which compiled through an untraced back end).
+
+**Rotation reading (round 4).** The temporaries section gives each temporary's defining instruction (final
+offset, line, listing text) from the tuple regasg allocated it for; temporaries whose tuple is gone by
+emission are listed as deleted (they still moved the pointer). `--explain` prints, at the first scratch
+divergence (and otherwise at the first one anywhere), every temporary around it: ours (path, pointer, register)
+beside the image's register at the aligned instruction, the image's pointer inferred from those registers,
+and the verdict: image one step ahead (it has one more round-robin temporary since the last agreement, or one
+of ours was given its register by hint/first fit; the candidates are named) or one step behind (ours has an
+extra one: named, deleted ones first). Checked on a mechanism variant of corner_the_market.
+
+**Frame slots (round 4).** For frames over 0x80 bytes 0x10750f58 re-sorts the slot records before the offsets
+are handed out, so the offset loop's slot index is the post-sort one. The membership table now takes each
+slot's offset from its members' offset events; a slot without a local member (temporaries only) is placed in
+the gap of its size and marked `?` (BaseWin::init: slot 2 at 44, the listing's -44; round 3 printed 36).
+
+**Tail merges (round 4).** Hooks for the label-side tail merge 0x1073d175 (pairs compared at 0x3d1d2, result
+0x3d1d7) and the jcc hoist 0x1073cdb9 (fired = nonzero return); sections are printed when they fire. Neither
+fires in ReportWin::on_key_click.
+
 ## Reading a dump
 
 Names are the compiler's: `_name#N` a named local or parameter (N = candidate number, the bit it has in the
@@ -50,17 +92,38 @@ temporary (S = its symbol number), `localS#N` an unnamed local (struct pieces, i
    destination operand; with `--refs` the tuple opcode follows the `@`), then the block-end update of each
    candidate's priority: `+ priority p + n*sum` when referenced, `- priority p - n` when live through the
    block without a reference (`n` = n_b times the depth factor).
-2. **Inline budget tests**: size word of the callee, budget left, running total (budget = 2 x caller size, at
-   least 1000; a callee of 40 or less does not use it). The callee name is read through an unverified path
-   and is wrong for some rows; the numbers are the compiler's.
+2. **Inline budget tests**: every call site the expander considers (0x2d7cb), callee name (read from the
+   callee's symbol entry, edi+0x18; round 3 fix), size word, budget left, running total (budget = 2 x caller
+   size, at least 1000; a callee of 40 or less does not use it).
 3. **Temporaries (regasg)**: every expression temporary that asks for a scratch register, in order: defining
    opcode, hint, the round-robin pointer before and after, the register and the path (hint / round robin /
    first fit). A "rotation" residue (eax/ecx/edx shifted by one from some point on) is one temporary more or
    fewer before that point: compare the pointer column with the image's registers.
 4. **Cross-jump merges**: each merge with its kind (against the fall-through copy, or two jumps to one
-   label) and the tuples involved (addresses only; refusals are not logged).
+   label) and the tuples involved (addresses only; kept for `--diff`). Round 3 sections below replace it.
 5. **Scheduler windows** (`--refs`): per window the instructions with original position, opcode, height,
    priority and earliest cycle, in the order they became ready.
+
+Round 3 sections (after the slot membership). Every tuple is shown at its final offset, line and listing
+text (`@1e (line 546) jg SHORT $L60196`) through the emission walk (0x3f2b7: final tuple order with each
+instruction's encoded size, matched against the listing); `deleted <addr>` = the tuple is not in the final
+code (a deleted copy, or a tuple freed and reused, which the opcode check catches).
+- **candidate ids**: constants and addresses in creation order with id and bucket (value mod 64, or the
+  symbol number mod 64 for an address), the sweep's deletion order, the stack, each web's id, the later
+  deletions (push) and creations (pop), the drop order, and the edge reloads per join block with ids.
+  `replay()` rebuilds every id from these rows (checked: all webs and later records of 10 of 12 traced
+  functions; menu_proc and ReportWin::on_key_click partly, where sweep and later deletions interleave).
+- **cross-jump, two jumps to one label** (9.3b): every pair tried, in order, A (earlier reference) and B
+  (most recent) with block number and final place, and the outcome with its reason: no instruction matched;
+  merged because A's run is a whole block; merged swapped because B's is (A survives); merged or refused by
+  the size test `s > 20`. **Size counters**: the replay of the word at jump+0x12 (`s = r + max(cA, cB)`,
+  r = run bytes with the jump; a merge sets cB to `(s + cB) mod 65536`). Merging into one B doubles cB at
+  every step and the word wraps, so whether a late, short run (a `return K` copy) merges depends on the
+  number of merges before it, not on its own size.
+- **cross-jump against the fall-through copy** (9.3a): the merges.
+- **block placement** (9.4): per qualifying `jmp`, move or copy (with the size test) and the reason it was
+  not moved (inner label, or the tuple before L falls into it), and where the block now starts.
+- **scheduler issue order**: per window, cycle, original position, load flag, height, priority, final place.
 6. **Stack references / packing walk / slot membership**: the per-symbol reference counts stack.c uses (every
    tuple reference of a symbol that has a frame home, register references included, counted before
    cross-jumping, by block), the walk order (size ascending, count descending, first reference), and each
@@ -118,11 +181,82 @@ predicted weight, so the function cannot be exact with it: it only shows whether
   `xrange` and `wrap_x_in_place` at that call change the shape (fe 136 and 65 against 66) and do not give
   the image's slots.
 
+## Round 3 readings (worktree r41-i at bdef4d033f + batch patch)
+
+- **facility_avail 0x005BA0E0** (8 rows: the image keeps `if (!facility_id) return false;` as a private copy,
+  ours `je` into the shared one). Mechanism, read end to end: all `return false` copies are `xor eax,eax;
+  jmp L60192` and merge into B = the last one (line 670/671, block 131); the first merges (line 667, 662:
+  run of 5, 23 bytes) start B's counter, and every later merge doubles it (23, 46, 76, ... 19464, 38920,
+  then 12304 after the 16-bit wrap, ... 8216). Site 1 (block 4, r = 7) is the last pair: s = 7 + 8209 > 20,
+  merged; its `jne; jmp` is then inverted to `je` (0x1071419a) and no copy is left. For the image's copy,
+  s must be <= 20, i.e. B's counter <= 13 at that pair; site 2 (block 7) then also stays private, which is
+  harmless (its `jg` is threaded past the next tests, so it is never inverted and 9.4 copies the epilogue
+  either way). Without the Tachyon statement the counter wraps to 10 there and site 1 keeps its copy (this
+  is the guide's "folded only while the Tachyon Field statement is present"). The replay names the single
+  changes that give s <= 20: the Tachyon exit's merge (block 77, `sete al; jmp` into B's `add esp,0xc; test
+  eax,eax` tail, r = 15) not taking part (merged some other way, or its reference tried first, where it is
+  refused at s = 15), or one of the line 630/626/622 runs 1, 2 or 4 bytes shorter. Five spellings of the
+  Tachyon statement (nested if, split `&&`, `!(a || b)`, `== false`, `return 0`) measured 26, 26, 8, 8, 8:
+  none changes the chain. Round 4: a full replay over the chain into B (removing any one or two merges,
+  adding one merge of r 7/13/15/21/23 anywhere) finds only one family that refuses site 1 and keeps every
+  other merge: the Tachyon exit's merge (block 77) taking no part in the doubling (alone or with any one other
+  removal); one more or one fewer `return false` exit never works. So in the original that exit joined B's
+  tail without updating the counter: as a whole-block merge (its `test eax,eax; jne; xor` run entered only
+  by a jump), as the fall-through copy, or into another B. Five more spellings (nested if/else, `== 0`,
+  three nested ifs, `FALSE`, `!(a || b)`) measured 8, 8, 26, 8, 26. Still open.
+- **sub_5cae80 0x005CAE80** (6 rows): no two-jumps pairs at all; four fall-through merges into the epilogue
+  label and one 9.4 copy (the free path's `jmp` to the final `xor eax,eax; pops` block, 7 bytes, not moved
+  because the block has an inner label). The copy lands in line after `call; add esp,4`, in the same
+  scheduler window, where the pops wait for esp (earliest cycle 4) and `xor` issues first. The image's
+  interleaved `pop edi; pop esi; pop ebp; xor; pop ebx` is a window that starts at a label: there the free
+  path's return block is a jump target (the host), not a clone. This confirms the guide's orientation
+  reading; the flip is the final path jumping into the free path's block.
+- **ReportWin::on_key_click 0x00498280** (20 rows): the inlined `report_X` copies (`mov edx,[ActiveIfaceId];
+  mov [ReportIf+8],k; cmp [slot+edx*4],5; jne <set_modal path>; report(0,x,k); return 1`) merge their
+  set_modal jumps forward into B = the code-0x76 copy (L66054, block 22, counters 22 .. 352, all by the size
+  test). The residue is the k = 7 pair: ours keeps the report-7 tail in the code-0x76 copy (`jne` over it)
+  and the switch's case 7 enters it with `je $L66133`; the image the other way (`je` out of the code-0x76
+  copy into the case-7 copy). That tail ends in `ret 8`, so it is not a 9.3b `jmp` pair (none of the L66192
+  pairs matched anything) and not a 9.4 placement: it is one of the transformations still unhooked (the
+  label-side tail merge 0x1073d175, or the jcc hoist 0x1073cdb9). Next step: hook those two.
+  Round 4: the label-side tail merge and the jcc hoist never fire here, so the report-7 tail is not
+  theirs either. The function has two groups of inlined report helpers, each merged into its own B (L66054:
+  the if-chain copies into the code-0x76 copy, block 22; L66148: the switch cases into case 7, block 55), and
+  the remaining report-7 sharing between the groups is not made by any hooked transformation; 9.4 then
+  places case 7's tail behind the code-0x76 test. Open.
+- **Win::update_screen 0x005F7320** (SP3, 2 rows): an exact tie in one window: the stores
+  `[esp+0x14] = esi` (top, original position 3) and `[esp+0x10] = edx` (left, position 6) both have priority
+  0x4000 (height 2), so source order decides; the image stores left first. The source writes top first
+  because that gives the image's register plan (the comment in window.cpp). So the image needs top-first
+  allocation with left-first stores: the left store must come first in the tuple order or have height 3
+  (one more dependent instruction in the window). Four spellings of right/bottom from the stored fields
+  (rectangle.left/top read back) measured 67, 67, 49, 62: worse.
+- **Buffer::copy 0x005DFF00** (SP3, 53 rows): the extra row is an in-line `free_data(1)` tail at 0x1e4; the
+  pairs near it are L42814 (blocks 100 and 53 into block 250, s 281 and 1113) and L46948 (blocks 100 and 145
+  into block 53, s 23 and 46). Not followed further.
+- **alt_get_ocean_detail 0x00462190**, **draw_status 0x004B6570**, **time_warp 0x005AEDE0**, **menu_proc
+  0x0051BC70**: the first structural row is not a cross-jump decision: `je`/`jne` sense at line 421 with no
+  pair or placement within 0x18 bytes (a test-sense difference), a `volatile` local's store order
+  (draw_status, a marked stand-in), a load order inside one window that is a shape difference (time_warp:
+  the image computes `lea esi,[edi+edi*4]` where ours loads the talent byte), and the known byte-readback
+  idiom (menu_proc: image `mov cl, byte; movsx` per bit, ours four dword loads).
+- **Scheduler, sub_5cb220 0x005CB220 and sub_5cb6c0 0x005CB6C0** (4 and 6 rows): same residue in both:
+  ours issues `push 3` (or `push 0`) into the load-use slot after `mov eax,[esi]`, the image issues the
+  dependent `add eax,0x98` first. Priorities favour the add (h 10 against 9, and in 5cb6c0 25 against 18);
+  ours puts the push first only because the add is not ready (earliest cycle 3, load latency) while the
+  push is. So the image's push was not ready in that cycle, or did not pair: a dependence the image has and
+  ours lacks (esp after the preceding `call ebx`, or memory), not a priority or source order. No source
+  change found. Win::update_screen 0x005F7320 is a Jackal (SP3) unit: not traceable here.
+- **Buffer::copy 0x005DFF00**: Jackal (SP3 back end): refused by the tool.
+
 ## Not covered
 
-Block placement (0x38B9F) and cross-jump refusals are not hooked; the scheduler's issue order is not hooked
-(only readiness); the inline callee name is unreliable. The tie key's meaning is taken from BACKEND.md
-(ordinal of the defining tuple in the liveness walk), not re-verified here.
+The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not
+re-verified here. The id replay does not re-sort later drop deletions under a hypothesis (drops walk in
+ascending id, so a hypothesis that changes ids can also change their push order). Edge reloads are listed
+per join in creation order; in time_warp one join lists `const 5#82 const 0#1c`, so the walk is not
+always ascending (the sparse set's node chain is walked in chain order; not read). The pairing test
+(0x1073c3e5) and the earliest-cycle values are logged but not explained.
 
 ## Files
 

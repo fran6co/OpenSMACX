@@ -462,7 +462,7 @@ def evaluate(job):
     path = '%s/sr_%s.cpp' % (fe.SCR, pfx)
     open(path, 'w', encoding='latin-1').write(text)
     try:
-        c, cod, err = CO.compile_both(unit, path, pfx)
+        c, cod, err = CO.compile_both(unit, path, pfx, addr)   # reduced unit (slim.py) unless FE_SLIM=0
     except Exception as e:
         return dict(tag=tag, error='compile %r' % e)
     if c is None:

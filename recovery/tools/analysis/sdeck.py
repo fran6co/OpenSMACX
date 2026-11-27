@@ -27,7 +27,7 @@ os.makedirs(SCR,exist_ok=True)
 def toks(ins): return [('jcc' if m[0]=='j' and m!='jmp' else m) for m in ins]
 def evaluate(unit,addr,lo,hi,text,pfx,callnames=False):
     path='%s/v%s.cpp'%(SCR,pfx); open(path,'w',encoding='latin-1').write(text)
-    c,err=fe.compile_unit('src/'+unit,path,str(pfx))
+    c,err=fe.compile_unit('src/'+unit,path,str(pfx),addr)   # reduced unit (slim.py) unless FE_SLIM=0
     if c is None: return None
     r=fe.evaluate(c,text,addr)
     if 'error' in r: return None

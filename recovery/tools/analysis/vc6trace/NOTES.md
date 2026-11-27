@@ -123,3 +123,36 @@ Static addresses are in `../vc6alloc/BACKEND.md` (the sibling's map). Confirmed 
   earliest cycle, word +0x34 height, word +0x36 original position); a window starts at 0x3a715.
 - **Mechanism tests** (README): raising one candidate's priority above the holder named by `--explain`
   produced the image's registers in both colortables_init_faction and draw_social.
+
+## Round 3 additions (same day)
+
+- **Tuple** (machine code list): +0 next, +4 opcode, +8 kind byte (0x0c instruction, 0x0f return-like, 0x11
+  jump: opcode 0x10 `jmp`, 0x0f `jcc`, 0x16 marker, 0x17 entry, 0x18 end, 0x19 begin, 0x1a label), +9 flags
+  (bit 0 = a real instruction that is encoded), +0xc previous, +0x10 word = the block number it came from
+  (copies keep it), +0x12 byte = encoded size after 0x3f2b7, word = the cross-jump merged-size counter on a
+  jump, +0x18 operand (a label tuple: its label symbol, number at +0x28 = the listing's `$L<n>`; a jump: an
+  operand whose +0x14 is the label symbol, whose +0x32 is the label tuple).
+- **Emission walk** 0x3f2b7 (called from 0x3df84 in emission 0x3de1d): walks the final list from
+  [[ctx+8]]+0x1c; 0x3f36a sees every tuple, 0x3f31c/0x3f336/0x3f34d/0x3f35d store each instruction's size.
+  The walk order is the listing order; switch tables are tuples (opcode 0xbb, 4 bytes) after the code.
+- **Two jumps to one label** 0x3d0c1: the call at 0x3d140 compares A (ecx) with B (edx, the reference held
+  as B) with edi = B's sequence number; result at 0x3d145. Inside 0x3fef5: 0x3ffd1 run end ([esp+0x1c]
+  matched count, esi/edi the first tuples that differ); 0x4011e size test (ebx = s, eax = 20 under /Ot);
+  0x401c0 swap; 0x40166 merge. The size sum stops counting once it reaches the threshold; the counter
+  update at 0x40132-0x40140 is `cB = s + cB` stored as a word, so it wraps. Whole-block merges (case 1 and
+  the swap) skip the update.
+- **Fall-through cross-jump** 0x3d4a0 (ecx = the jump): 0x3d4fa holds the matched count; > 0 merges.
+- **Branch sense** 0x1071419a (`jcc L1; jmp L2; L1:` -> `jncc L2`): needs the next real tuple to be a plain
+  `jmp` without flag +9 bit 3, and the jcc's label among the non-real tuples between that `jmp` and the next
+  real one (0x141eb loop). A jcc threaded past the next label is never inverted.
+- **Block placement** 0x38b9f: first sub-pass move at 0x38d2e; per jmp 0x38d83 (esi), the move/copy choice
+  after 0x38e79 (ebp = inner-label flag, eax = tuple before the label), size test at 0x38ea8 (ebp = bytes,
+  eax = 20), clones at 0x38ec7 (eax = the new tuple), move at 0x38f16; [esp+0x14] = the current jmp.
+- **Scheduler issue** 0x3c255 inside 0x3c17b: esi = node issued, edi = cycle; node +0x2c priority, +0x30
+  earliest cycle, +0x34 height (word) and original position (word at +0x36), +0x1c tuple. Some windows
+  include `call reg` / `call [mem]` (not only straight-line code), and a node's tuple can be freed after
+  the pass (a load sunk below the jcc in ReportWin::on_key_click), so offsets are matched with the opcode.
+- **Candidate ids**: in 0x1c38e the operand kind byte [edx+8] is 7 for a constant (value [edx+0x18]) and 3
+  for an address (symbol number at [[[[edx+0x14]+8]]+0x28]); the `new` hook's esi is the candidate record.
+- **Inline name**: at 0x2d7cb edi is the callee's symbol entry, so the name is [edi+0x18] (round 2 read
+  [[edi]+0x18]).
