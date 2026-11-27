@@ -3432,10 +3432,20 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
         size = 4;
         break;
+    // The Mac twin writes size = 4 in each of these arms (cb8a8, cb8b0, ...);
+    // VC6 cross-jumps the copies into case 0x15's.
     case 0x0A:
+        size = 4;
+        break;
     case 0x0B:
+        size = 4;
+        break;
     case 0x17:
+        size = 4;
+        break;
     case 0x25:
+        size = 4;
+        break;
     case 0x26:
         size = 4;
         break;

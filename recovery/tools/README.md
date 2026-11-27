@@ -397,6 +397,23 @@ an explicit `--pfx` is only needed to pick another lane.
   function end) out at subsets of its goto sites and fes every variant (`OUT=` keeps the best). Tree-wide over the
   85 goto functions on 2026-11-19 it found stack_veh 0x005B8EE0 (67 -> 52); farm_click 0x0040A1D0 (269 -> 54) was
   the same lever by hand. Long or mid-loop targets are skipped.
+- `analysis/joinout.py <unit> <addr> [--list] [--show KEY] [--write KEY] [--pairs] [--out F]` / `--tree --from FEALL.json
+  [--units u ..] [--pairs] [--json F] [--outdir D]` shared-join screen (Menu::on_key_click 247c2d3851, the Mac form):
+  `out` writes a label block reached by 2+ predecessors (gotos, plus the fallthrough) out at subsets of its goto
+  sites, each copy its own `{ }` block; unlike gotowo/armwo the block may end in break / continue / goto or the end
+  of a loop or switch body (written as continue / break), so case joins like on_key_click's `move_to_menu` qualify;
+  `in` is the reverse (identical 2+ statement runs ending in a terminator: the last, or first, copy keeps the code
+  under `jo_N:`, the others `goto jo_N;`). Guards: a copied break/continue binds the same loop/switch at every site,
+  every local the block names resolves to the same declaration, no labels/case labels/string literals in the block,
+  at most 15 statements; a block running into the next label is copied with `goto NEXT;` (`JO_NEXT=0` turns it
+  off). Ranked by sdeck's structural key; `--pairs` combines the winning singles. Tree pass 2026-11-27 (r66b, 199
+  non-exact, 51 with candidates, about 590 variants, 40 min on 6 lanes): 5 key wins, all checked against the image
+  and the Mac twin. Kept: synch 0x00532E00 case 0x0A..0x26 `size = 4` written per case (Mac cb8a8/cb8b0 copies;
+  390 -> 384, slot fixes only). Rejected: gen_terrain_poly `in` (Mac keeps 5 copies of TextureLightCeiling),
+  base_build case 20/21 `in` (image keeps both copies, ecx/edx), enemy_move `out` at L_578ae1 / L_57137d (the jmp
+  count matches only because the bistable block at 0x56BD55 flips; L_57137d's extra best_dir copy cross-jumps back
+  but moves best_dir's slot toward the image's [ebp-0x80], 4541 -> 4474: a lead, not a structural fix).
+  Key wins are leads: read the site rows (the jmp count can match by a distant flip).
 - `analysis/armwo.py <unit> <addr> [--write] [--show KEY] [--only d,t,c]` arm-structure screen, the successor of gotowo.py:
   parses the body into statements and fes four spellings: (d) `if (c) goto L; S; L:` as a negated block or an empty first
   arm per site (adjacent sites joined with `&&`), (t) a shared tail (after a label, or a list suffix ending in a return or the
