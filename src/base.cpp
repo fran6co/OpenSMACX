@@ -8255,9 +8255,10 @@ void __cdecl base_ecology() {
         return;
     }
     // Volcano at a random ocean tile with nobody around.
+    // The image stores x (0x4F773F) before the second roll.
     int rand_x = rnd(MapLongitudeBounds, "VOLCa");
-    int volcano_y = rnd(MapLatitudeBounds, "VOLCb");
     x = rand_x;
+    int volcano_y = rnd(MapLatitudeBounds, "VOLCb");
     if (rand_x & 1) {
         x = rand_x - 1;
     }

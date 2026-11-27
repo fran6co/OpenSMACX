@@ -2516,8 +2516,11 @@ void __cdecl consider_designs(int faction_id) {
             if (next == weapon) {
                 break;
             }
-            new_armor = proto_cost(chassis, weapon, armor, ability, reactor);
-            if (proto_cost(chassis, next, armor, ability, reactor) > new_armor) {
+            // Both costs compared directly (0x581BB3/0x581BCB): the image keeps
+            // the first in ebx and weapon in its home [ebp-0xC], with a reload
+            // block on the exit edge (0x581BE5); no named local holds it.
+            if (proto_cost(chassis, next, armor, ability, reactor)
+                > proto_cost(chassis, weapon, armor, ability, reactor)) {
                 break;
             }
             weapon = next;
