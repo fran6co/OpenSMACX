@@ -707,3 +707,267 @@ listing (section 4); break at 0x10740166 and 0x1073d551, the two merge
 points of the cross-jumper, and read which jump is retargeted (section 9.3;
 at 0x10740166 ebp = the jump whose copy is deleted, edi = the instruction
 before the surviving run; at 0x1073d551 ebp = the jump, edi likewise).
+
+# Round 3
+
+Probe sources for this round are small functions compiled on lane 19 with
+`/O2 /FAs`; each result is quoted where it decides something.
+
+## 15. Where the candidates come from (color.c front half, 0x1071732f)
+
+0x1071732f runs once per function before the allocator proper. In order:
+
+1. Reset: candidate id counter 0x1079d74c = 1, free list 0x107ae038 = 0,
+   and a **64-entry hash table at 0x1079d750** zeroed.
+2. **Constant and address candidates**, 0x1071a8a6 **[A]**. A forward walk
+   over every tuple. A source operand that is a constant (operand kind 7) or
+   a symbol address (kinds 3, 4) is replaced by a reference to a pseudo
+   symbol of kind 0x0d, one per distinct constant / address, created on
+   first sight by 0x1071c38e with its own candidate record. The pseudo
+   symbols live in the 64-bucket table: bucket = **value mod 64** for a
+   constant, **symbol number mod 64** (dword at symbol+0x28) for an address;
+   new entries are prepended to their chain.
+   Which tuples take part is decided by 0x1071c2c0: everything, except
+   - a copy of constant 0 into a register operand that is not itself a
+     candidate (it becomes `xor`);
+   - a compare (opcode 0x2f) of a non-candidate register operand with 0
+     (`test r, r`);
+   - opcode 0x32 whose destination is esp or ebp, and a few fixed opcodes
+     (0xa3, 0xc1, 0xca, 0xcb and four more above 0x11a);
+   - for addresses only: argument tuples (kind 0x0e) and jumps.
+3. Liveness and definition sets: 0x1071adbf, 0x10717912, 0x10717b24,
+   0x10718066.
+4. 0x107188b6 **[A]**: (a) walks the 64 buckets in index order, chains from
+   the newest entry, and **deletes** the candidate of every pseudo symbol
+   whose use count is below 1; (b) then walks the function's symbol table
+   (blocks of 0x54-byte records at 0x1079bc50) in table order and creates
+   one candidate per definition set of every local symbol (kinds other than
+   0x10).
+5. The backward walk that sets tie keys (round 2, section 13) and the
+   pseudo tuples 0x163 / 0x164 at function entry / exit.
+
+So candidates are: every web of every local, parameter and compiler
+temporary symbol (CSE temporaries are ordinary temporary symbols by then),
+plus one per distinct constant and per distinct symbol address used at an
+eligible tuple. Never candidates: globals as values (only their address
+can be one), constants used only in the excluded forms, float values
+(class 1 has no registers).
+
+### 15.1 The constant gate **[A for the code, probe for the numbers]**
+
+A constant candidate's weight (+0x3c) gets, under `/Ot` (0x10714eeb):
+
+- **1** for a use in a tuple whose other operand is memory (a store
+  `mov [m], K`, but equally `cmp [m], K`, `add [m], K` ...);
+- **0** for a use against a register operand, for a pushed argument, and
+  for any compare with constant 0;
+- minus 1 for its own load (the 0x163 pseudo tuple, cost 0x10714c76 = 1),
+  all scaled by 1 << loop depth.
+
+It must end > 0. Probes:
+
+| Source (between two calls unless noted) | Result |
+|---|---|
+| `g0=0; g1=0;` in one call-free stretch | `xor eax,eax` + two register stores: formed with **2** |
+| `g=7` three times, a call after each | immediates |
+| `g=7` four times, a call after each | `mov esi,7`, four register stores: formed with **4** |
+| `g=0` three / four times, a call after each | immediates / `xor esi,esi` |
+| `if (g==7) h();` three times | `cmp [g],7` three times |
+| `if (g==7) h();` four times | `mov esi,7`, `cmp [g],esi` |
+
+So the fitted "store weight 4" is right for a constant that has to live
+across calls and wrong in two ways: in a call-free stretch the threshold is
+2 (the register is a scratch one), and **compares of memory with a non-zero
+constant count exactly like stores** (the fitted "compares never count" holds
+only for 0, which 0x10714eeb excludes explicitly). The extra 2 for the
+across-call case is not in the weight arithmetic read so far; it behaves
+like a save/restore charge for the first use of a callee-saved register and
+was not located.
+
+### 15.2 Why register ties move with the unit's symbol counter mod 64 **[B]**
+
+The mechanism exists and is in step 4 above:
+
+- 0x10711e52 deletes a candidate by clearing its record **but keeping its
+  id**, and pushes the record on the free list 0x107ae038 (last in, first
+  out).
+- 0x10711907 takes records from that free list before it draws a fresh id
+  from the counter.
+- Step 4a deletes the unused constant / address candidates **in bucket
+  order**, and bucket = symbol number mod 64 for addresses (string literals
+  `$SG<n>`, globals, functions whose address is taken).
+- Step 4b then creates the real webs, which therefore receive the recycled
+  ids **in the reverse of that order**.
+
+So the ids of a function's webs are a permutation that depends on the
+numbers, mod 64, of the symbols whose addresses the function mentions but
+does not keep as candidates. Ids are not cosmetic: every candidate set is
+iterated in ascending id (bit) order, the worklist is filled in id-hash
+order and breaks exact ties in favour of the later insert (3.3), the
+commit step visits conflicting ranges in id order, and split markers hold
+id sets. One more string literal earlier in the unit shifts every later
+`$SG` number by one and so can reorder the ids of a function that pushes
+string addresses. Which id-ordered step flips a given canary was not
+traced; the tracer can read it directly by logging candidate ids at
+0x10716fdc for two pads.
+
+## 16. Pressure walk, split markers, reloads **[B, partly C]**
+
+0x107159af is not itself a splitter. For the candidate about to be
+coloured it walks its blocks first to last and, inside each, every tuple,
+keeping running counts of the registers in use at that point (already
+coloured neighbours, fixed registers, uncoloured competitors, and
+separately those among the byte registers eax, ecx, edx, ebx). Then:
+
+- **Saturation.** At a tuple where the count reaches the number of
+  registers of the class (7 with frame-pointer omission, else 6) it picks
+  victims among the *uncoloured* candidates referenced at that tuple,
+  lowest priority (+0x0c) first, as many as are over the limit, and calls
+  0x10724e7c, which inserts a **split marker**: a tuple of kind 0x1b
+  carrying the set of candidate ids that may not be in a register there.
+  The block gets flag 0x40000 and the tuple gets bit 0 of its byte +0x12
+  ("done").
+- **Byte-register pressure.** At a tuple where exactly three byte
+  registers are needed, the candidate is restricted to ebp, esi, edi if it
+  can live there (otherwise 0x1074cf61 makes a marker), and the tuple gets
+  **bit 1 of byte +0x12**. This is the flag left open in section 12: on the
+  next weight pass (0x10714b1f) every candidate live across such a tuple
+  gets flag6 & 2 and is confined to {ebp, esi, edi}, so that the byte
+  operand still finds a byte register.
+- It returns the set of displaced candidates. When that set is not empty
+  the driver calls 0x10723b3e -> 0x10724868, which rebuilds the ranges of
+  the affected blocks around the markers, then recomputes weights
+  (0x1071431d) and re-sorts.
+
+A candidate that ends with no register (0x1072561a, and 0x107251e5 for a
+group) is walked block by block along successor edges while it is live-in;
+at each such boundary its id is added to an existing marker at the block
+end or a new marker is made (0x10724c87).
+
+**How a split range is rebuilt** (0x10724868): at a marker, every candidate
+named in it stops. Its later references in the region start a **new child
+candidate** (0x10711907; the child inherits the parent's tie key +0x40).
+For each child:
+
+- a load pseudo tuple, opcode **0x163**, is created by 0x10711d85 and
+  inserted **immediately before the first tuple that uses the value**
+  (insert-before, 0x10702120). For a constant candidate the "load" is the
+  constant itself;
+- a store pseudo tuple, opcode **0x164**, is created by 0x1071350b and
+  inserted **immediately after each defining tuple** (insert-after,
+  0x107023ea) unless the home is already up to date.
+
+These are the "cached piece" (a child range that begins with a 0x163 load
+and holds the value in a register for a stretch) and the "written-back
+piece" (a range whose definitions are followed by 0x164 stores). Both
+pseudo tuples cost weight (3.2), which is how a piece with too few uses
+ends with weight <= 0 and stays in memory. At the very end 0x10733e7e
+replaces candidate operands by their registers and deletes markers and
+unused pseudo tuples; under `/Ot` a 0x164 store whose value is not live out
+is dropped there (0x10768b11).
+
+**Reload order inside a join block.** Not established. What the code fixes:
+a reload is born in front of its first use, children are created while
+walking the block's tuples forward, and the candidates named by one marker
+are handled in the order of the marker's list. Where two reloads end up
+adjacent their order is then also subject to the scheduler (section 10):
+both are loads with the same flag, so the one with the longer dependent
+chain goes first and equal chains keep creation order. That is a
+dependence on the *uses after the join*, which would fit the corpus blocks
+that no listing key orders, but it is an inference, not a reading. The
+decisive log is a breakpoint at 0x10711d85 (ecx = symbol, edx = candidate,
+first stack argument = the tuple it is inserted before): it gives the
+creation order of every reload with candidate ids.
+
+**Reload-skip jump.** Not read. It has to come from the branch optimiser
+(section 9) acting on a block that starts with reloads and is entered both
+by fall-through from a path holding the value and by a jump; no pass read
+so far creates it on purpose.
+
+## 17. Address operands **[probe; code located]**
+
+addr.c 0x1071ca71 (called from 0x10719d26, with `/Og`, before register
+allocation) flattens a chain of adds into one address operand (operand
+kind 6: base at +0x28, index at +0x2c, built by 0x10701676). It fills the
+base slot and the index slot alternately while walking the chain; the walk
+order is the operand order of the add tuples. The state machine was not
+read to the end. Probes decide the visible rule:
+
+| Source | Listing |
+|---|---|
+| `char a1(char*p,int i){return p[i];}` | `mov eax,i; mov ecx,p; mov al,[ecx+eax]` |
+| same with `*(i+p)` | identical |
+| `char a3(int i,char*p){return p[i];}` | `mov eax,p; mov ecx,i; mov al,[ecx+eax]` |
+| same with `*(i+p)` | identical |
+| `p[i] + p[j]`, p first parameter | `[ecx+esi]`, `[ecx+edx]` with ecx = p |
+
+So the spelling (`p[i]` or `*(i+p)`) does not matter and neither does which
+operand is the pointer: the **base is the operand whose symbol comes first**
+(here the first parameter), the index the other. The add's operands have
+been put in a canonical symbol order before addr.c sees them. That is the
+"source symbol sets operand order" measurement; the lever is the order in
+which the two symbols are created (declaration / parameter order), not the
+expression.
+
+Add-in-place versus `lea` was not read.
+
+## 18. Loops **[A]**
+
+- **Loop depth** (the block weight of 3.2). Natural loops are found from
+  back edges with dominators (0x107049b5, 0x10704c7f) into a loop tree at
+  function+0x0c. 0x10743ea3 walks the tree, children first, with depth 1
+  for an outermost loop, and 0x10743eda stores the depth in every block
+  whose innermost loop (block+0x68) is that loop. Blocks outside any loop
+  keep 0. So weight = 2^(nesting depth of the innermost natural loop that
+  contains the block), nothing else: no special case for `switch` arms or
+  `for(;;)` was found. Those fitted factors must come from which blocks end
+  up inside the natural loop: after rotation (below) the guard copy of a
+  `while` test is outside the loop while the first block of a `for(;;)`
+  body is the loop header, inside it.
+- 0x10743e37 gives a loop a preheader block when its header has none.
+- **Rotation**, 0x1074901b, per loop, inner loops first (0x1072acdb), in the
+  second run of the flow-graph pass (0x107055f4 with its flag set). A loop
+  is rotated when
+  1. its header block ends in a conditional jump that leaves the loop,
+  2. its last block ends in an unconditional jump back to the header,
+  3. the header block holds no tuple of kind 0x15 and no intrinsic 0xde.
+  The whole header block is then duplicated: one copy stays in front of the
+  loop as the guard, the other replaces the back jump at the bottom with the
+  condition inverted so that it jumps to the top of the body.
+  Probes: `while (i<n) {..}`, `for (i=0;i<n;i++)` and
+  `for(;;){ if(i>=n) break; ..}` all give `test edi,edi; jle out; L: ..;
+  cmp esi,edi; jl L`. `do {..} while (i<n)` has no guard. And
+  `for(;;){ h(i); i++; if(i>=n) break; }` compiles as one call of `h(0)`
+  followed by a guarded bottom-test loop starting at 1: its header is the
+  whole body, so the body is what gets duplicated.
+- The latch form therefore is: rotated loops end in `jcc top` (taken to
+  continue). A loop that fails the conditions keeps `jmp header` at the
+  bottom with the exit test wherever the source put it; the `jcc out; jmp
+  back` pair is then turned into `jncc back` only if `out` directly follows
+  (9.2).
+
+## 19. Scheduler flag and the peephole before it
+
+- **Flag A** (bit 0 of node+0x3a) is "the instruction reads memory": some
+  source operand is of kind 2 or 6 (0x1073ac0c) **[A]**. Bit 1 is "writes
+  memory" (0x1073ac2f) and enters the priority only for floating point. So
+  for `/G5` priority = (is a load) * 65536 + height * 8192: **every load
+  outranks every non-load unless the non-load's dependent chain is more
+  than 8 longer**. That is the load hoisting, stated exactly. Among loads,
+  the longer chain first; ties in source order.
+- The peephole 0x1073908a was only skimmed: it tracks, over a window of
+  100 tuples, which register currently holds which memory value and removes
+  or forwards reloads and dead stores. Instruction-selection choices (inc
+  against add 1, test against cmp 0, xor zeroing) are not made there; they
+  were not located.
+
+## 20. Corrections to earlier sections
+
+- Section 12, tuple flag: identified, see section 16.
+- Section 13, "Zero-web store gate of 4": see 15.1 (2 without a call, 4
+  across calls, and non-zero compares count).
+- Section 13, "Canaries that flip with the symbol counter": see 15.2.
+- Section 13, "switch half / for(;;) double": see section 18.
+- Section 3.2: the opcodes 0x163 and 0x164 are the load and store pseudo
+  tuples of a range (entry load of a parameter, reload of a piece,
+  materialisation of a constant; write-back), not only entry/exit markers.
