@@ -346,7 +346,7 @@ void MultiWin::on_right_click(int x, int y) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // Historical seed observations (not fresh measurements or acceptance):
 // TRIED: MISMATCH #5, register-allocation-level divergence early in the function. Ghidra's param_2/param_3 initially looked swapped against a1/a2 (param_2 is actually a1, the player-slot index; param_3 is a2, the itoa'd number) - fixed via cross-check against the raw disassembly's ebp+8/ebp+0xc reads.
-// ORIGINAL: 0x00478630 ?draw_player@MultiWin@@QAEXHHPAURECT@@@Z 0x00478630-0x00478BDB
+// ORIGINAL: 0x00478630 ?draw_player@MultiWin@@QAEXHHPAURECT@@@Z 0x00478630-0x00478BDB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/unrecovered/00478630.cpp", "src/multiwin.h", "src/faction.h", "src/maininterface.h", "historical/superseded rationale: The original row painter uses MultiWin's owned Spot, sprite array and first font, typed faction names and treaties, and shared chat colors. Network turn-state suffixes remain pending their global owners.", "pinned 0x478630..0x478BDB: icon variant 0/1/2 selection from MultiWindowContactStatusMask and channels_[1].trailing_words_[6], with vertical centering always using sprites2_[0].height()", "pinned 0x478851..0x478919 preserves the separate offline treaty route and tests target Players[faction_id].rule_flags RFLAG_AQUATIC for the 0x10 treaty", "pinned 0x478919..0x478B17 uses typed GameDataStateWindow, NetDaemonNet primary/channel/lock state, NetUpkeepPhase, and a captured channel-0 selection word; lock state is reread after PlayerLock::active()", "pinned literals 0x686788/78C/790/794/798/79C/7A0 decode as *, (*), (+), (-), (*), (?), (@)"], "reason": "Recover the complete original MultiWin row painter through its owned sprite/hotspot, player, game, network and string-table state. Keep the offline treaty branch distinct from the multiplayer status suffix and its later control-turn treaty gate; preserve original callback and repeated-read ordering."}
 // symbol    ?draw_player@MultiWin@@QAEXHHPAUtagRECT@@@Z
 void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
@@ -360,19 +360,21 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   if (IsMultiplayerNet) {
     icon_rect = text_rect;
     // The Mac twin computes the height from text_rect twice; the image CSEs
-    // it in edi and reloads icon_rect.left from its slot (0x47867A).
+    // it in edi and reloads icon_rect.left from its slot (0x47867A). Both
+    // reads through rect_height also give the join's bottom-then-top reload
+    // after the icon spot (0x4786E3); written-out bottom - top reloads top first.
     text_rect.left += rect_height(&text_rect);
-    icon_rect.right = icon_rect.left + text_rect.bottom - text_rect.top;
+    icon_rect.right = icon_rect.left + rect_height(&text_rect);
   }
   text_rect.left += 3;
   text_rect.right -= 3;
   if (IsMultiplayerNet &&
       (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id))) {
     spot_.add(faction_id, 0, icon_rect.left, icon_rect.top,
-              icon_rect.right - icon_rect.left, icon_rect.bottom - icon_rect.top);
+              rect_width(&icon_rect), rect_height(&icon_rect));
   }
   spot_.add(faction_id, 1, text_rect.left, text_rect.top,
-            text_rect.right - text_rect.left, text_rect.bottom - text_rect.top);
+            rect_width(&text_rect), rect_height(&text_rect));
 
   uint32_t selected_turn_word;
   if (ConsoleControlTurnActive) {
