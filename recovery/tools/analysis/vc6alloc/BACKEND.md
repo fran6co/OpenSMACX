@@ -971,3 +971,477 @@ Add-in-place versus `lea` was not read.
 - Section 3.2: the opcodes 0x163 and 0x164 are the load and store pseudo
   tuples of a range (entry load of a parameter, reload of a piece,
   materialisation of a constant; write-back), not only entry/exit markers.
+
+# Round 4 (with the tracer, `../vc6trace/`, traced copy on lane 19)
+
+Extra hooks used below (pass with `vc6trace.py --hook`):
+
+    reload 11d85 - [esp]-M ecx [[ecx]+18]:s [ecx+4] edx [edx+1c] [edx+40] [esp+4] [[esp+4]+4] [[esp+4]+10]
+    new    1193f - [esi+1c] edi [[edi]+18]:s [edi+4] [[edi+28]+18] [[edi+28]+8]
+    del    11e52 - [ecx+1c] [ecx] [[[ecx]]+18]:s [[ecx]+4] [[[ecx]+28]+18] [[[ecx]+28]+8]
+    sweep  188b6 - ecx
+    kc     1c38e - [edx+8] [edx+18] [[edx+14]+28] [[[edx+14]]+18]:s [[[[edx+14]+8]]+28]
+    drop   15583 - [esp]-M [edx+1c] [edx+24] [edx+3c] [[edx]+1c] [[edx]+4]
+
+`new` fires when a candidate record has its id (first value); `del` when one
+is deleted; `kc` when a constant (second value) or address (third or fifth
+value = symbol number) operand is turned into a candidate; `sweep` marks
+step 4 of section 15; `drop` is a candidate removed before serving.
+
+## 21. Candidate ids: the exact rule **[traced]**
+
+Section 15.2 is confirmed, with one correction (a constant or address
+candidate survives the sweep when it is used at **two or more** eligible
+tuples; the ones used once are deleted). For one function:
+
+1. Walk the tuples in order. Each *new* distinct constant (at an eligible
+   tuple, 15) and each new distinct symbol address gets the next id: 1, 2,
+   3, ...
+2. Sweep: take the ones used only once, in this order: bucket 0 to 63,
+   where bucket = value mod 64 for a constant and symbol number mod 64 for an
+   address; inside a bucket the most recently created first. Delete them in
+   that order. Their ids go on a stack.
+3. Create the webs in symbol-table order (the order in which the symbols
+   first appear in the function: parameters, then locals and temporaries in
+   order of first assignment, then the memory-cache symbols of kind 7, then
+   compiler temporaries of kind 3). Each web pops the stack (so the last id
+   deleted is used first); when the stack is empty the counter continues.
+4. Later deletions (dropped candidates, split parents) push their ids too,
+   and later creations (split children, 16) pop them the same way.
+
+Traced example (probe `ro1`, section 22): constants 0, 6, 2, 1, 5, 4, 7 get
+ids 1..7; used once are 1, 5, 6, 7, deleted in that (bucket) order as ids 4,
+5, 2, 7; the webs x1, x2, x3, a, b, r then get 7, 2, 5, 4, 8, 9. Adding one
+statement `g = 103;` in front shifts the constant ids by one and adds bucket
+39 at the end of the sweep: the webs get 1, 8, 3, 6, 5, 9, so **a and b
+swap ids** although nothing about them changed.
+
+What ids decide (each seen in a trace):
+
+- the order in which candidates with fewer than two references or with
+  weight <= 0 are **dropped** (0x10715308 walks the class set in ascending
+  id; each drop, 0x10715583, turns the candidate's load into an ordinary
+  load in front of its use). Two such loads that feed one tuple therefore
+  appear in ascending id order;
+- the order of **edge reloads** (section 22);
+- exact ties in the serving order (3.3).
+
+### 21.1 The canary corner_the_market 0x004E2000, end to end
+
+Pad sweep on the current tree (`padany.py`, lane 19): pads 0, 4-18, 21, 30,
+33-41, 48-63 give the image; 1-3, 19, 20, 22, 26-28, 31, 32, 42-47 differ in
+two rows; 23-25, 29 in four. The two rows are
+
+    pad 0: mov ecx, RulesStorage+168 ; mov edx, GameDataStateStorage+68 ; add ecx, edx
+    pad 1: mov ecx, GameDataStateStorage+68 ; mov edx, RulesStorage+168 ; add edx, ecx
+
+Traces of pads 0 and 1 are identical in every weight, priority, key and
+register. They differ in ids only. Both globals are memory-cache symbols
+(kind 7, symbol numbers 0x31 and 0x33) whose webs have one use each and are
+dropped:
+
+    pad 0  drop order (ids): 8 9 = sym33, a b = sym31     -> sym33 loaded first
+    pad 1  drop order (ids): 7 = sym31, 8 9 = sym33, a    -> sym31 loaded first
+
+and sym31's web has id 0xb in one and 7 in the other because the address
+candidate with id 7 (an address used once, symbol number 0xfe1b + pad) is
+deleted at a different place in the sweep: its bucket moves with the pad.
+That is the whole chain: **a pad shifts the numbers of the symbols created
+after it; an address used once in the function is deleted at a position
+given by its number mod 64; that permutes the ids of the webs created next;
+ids order the loads of dropped single-use memory-cache webs.**
+
+In source terms, a count canary is a function that (a) takes the address of
+at least one symbol exactly once outside a call argument (a global array or
+struct base in an address computation, a function address stored or
+compared), together with single-use constants, and (b) has two dropped webs
+or two edge reloads whose relative order shows in the code. To solve one
+without sweeping: trace once with the `kc`, `del`, `new` hooks; the sweep
+order for any pad p is obtained by adding p to the numbers of the address
+candidates and re-sorting by (number mod 64); replay steps 2-3 to get the
+ids; choose p, or better change the set of single-use constants or addresses
+in the function (one more or one fewer is enough to shift the stack), so
+that the two webs come out in the image's order. The same replay says which
+pads are equivalent, which is why the good pads come in runs.
+
+## 22. Reload order in a join block **[traced on 8 probes]**
+
+Probe `ro1` is the first case of `vc6alloc/probes/s_reloadorder.spec`
+(a, b homed, call in the else arm, both used after the join). Trace:
+
+- the pressure walk displaces a (id 4) and b (id 8); the rebuild
+  (0x10724868) gives each a child candidate: a#f, b#10. Children are created
+  in ascending **parent id**, and take ids as in 21 step 4;
+- in the arm that uses them, a load is created in front of the first use
+  (return address 0x249e1 inside 0x10724868), in operand order of that
+  tuple;
+- for the arm with the call, 0x10711a56 creates the loads at the **end of
+  that arm's block**, in front of its end marker (tuple opcode 0x1af), by
+  iterating the set of pieces live into the join **in ascending id** (return
+  address 0x11d57). These are the join's reloads.
+
+So: **edge reloads are in ascending id of the pieces, which is ascending id
+of their parents.** Checks:
+
+| Variant | parent ids | reloads |
+|---|---|---|
+| `ro1` | a#4 b#8 | a, b |
+| b assigned before a | b#4 a#8 | b, a |
+| `if (b < a)` instead of `if (a > b)` in the arm | a#4 b#8 | a, b (unchanged) |
+| `ro1` plus one to five single-use constants in front (`g = 103;` ...) | a#6 b#5 | **b, a** |
+
+The last row is the answer to the 59 corpus blocks that fit no listing key:
+the order follows the ids, and the ids follow the stack of 21. "Assignment
+order" was right only because, with nothing else changing, the web created
+first got the lower id. The lever is therefore not in the reloaded variables
+at all: it is the function's set of single-use constants and addresses (and
+the unit's symbol numbering for the latter). The measured can_terraform
+lever (a second definition splitting a web) works because it adds a web and
+so shifts which id each web pops.
+
+Not run on pulldown_update 0x005F9F60 and can_terraform 0x00565320. The
+recipe is the `reload`, `new`, `del`, `kc` hooks on the unit: read the three
+parents' ids, compare with the image's order (ascending id must equal the
+image's reload order), then change the count of single-use constants or
+addresses ahead of them until the pops line up.
+
+**The reload-skip jump** is not created by anything: the reloads are the
+tail of the arm that lost the registers (they sit at the end of that block),
+and the other arm's ordinary jumps go to the join label behind them. It
+exists whenever the losing arm falls through into the join.
+
+can_terraform 0x00565320 (current source, trace of `src/enemy.cpp`): 76
+blocks end in edge reloads, 34 of them with two to five; **all 34 are in
+ascending id** (for example `_order#21 _rainfall#23 _bonus#2c _crop#2e`,
+then a temporary `#3f`). pulldown_update 0x005F9F60 is in a Jackal unit
+(SP3 back end); the tracer's addresses are for the RTM C2.DLL, so it was not
+traced.
+
+## 23. The across-call "+2" for constants: a per-register payoff test **[A + traced]**
+
+Traces of the probes of 15.1: with three stores of 7 separated by calls the
+allocator **does** give the constant esi (benefit 2); the listing has
+immediates because a later pass takes the register back.
+
+That pass is 0x1073492e, at the end of the regasg driver (`/Og`; skipped
+for functions with flag +0x34 bit 0x10000). For every register in class
+order it reads a total kept in the register descriptor (+0x34, at
+0x107ac764 + 0x54 * index) and, **if the total is <= 2**, calls 0x1073fd48,
+which rewrites every use of the register back to the constant and marks the
+register unused (no save/restore then).
+
+The total is built by 0x10733fd5 while it walks the tuples:
+
+- any occupant that is not a constant/address pseudo symbol (a variable, a
+  temporary, a call result) sets the total to 0x1000000: such a register is
+  never given back;
+- an occupant that is a constant adds its use weights and subtracts its
+  load, each shifted by the loop depth: the same benefit as in 15.1.
+
+So the rule is per register, not per candidate: **a register that holds
+nothing but constants and addresses must earn more than 2 in total**. With
+one constant that means benefit >= 3, i.e. four memory uses at depth 0 (the
+measured 4). Two constants sharing a register across disjoint ranges add
+up. In a call-free stretch the scratch register usually also carries a
+temporary or a call result, so it is never tested and two uses are enough.
+
+It does **not** apply to variables: a variable in a callee-saved register
+makes the register permanent. The benefit <= 0 rule for variables stands
+as it is.
+
+## 24. Inline sizes, read instead of computed **[traced]**
+
+Hook (fires at every call site the expander considers, also inactive):
+
+    inl 2d7cb a [edi+18]:s [edi+6c]:4 [edi+73] esi [esp+48] M+9f234:4 [esp+34]
+    top 2e821 a eax [[esi]+18]:s
+
+`inl`: callee name; the size is the second byte of the dump at +0x6c (the
+word at +0x6d); then flags, the argument count, the caller's remaining
+budget, the running total (little-endian dump) and the depth. `top`: the
+caller's starting budget in eax.
+
+Traced on a probe with thirteen small inline functions called from one
+caller of size 107 (budget max(2 * 107, 1000) = 1000):
+
+| Callee body | size |
+|---|---|
+| `return 0;` | 14 |
+| `return a;` | 16 |
+| `return a+b;` | 20 |
+| `return a*b+g0;` | 23 |
+| `g0=a;` | 18 |
+| `g0=a; g1=a;` | 23 |
+| `return h(a);` | 20 |
+| `return h(a)+h(a+1);` | 29 |
+| `if(a) return g0; return g1;` | 28 |
+| `return arr[a];` | 21 |
+| `int t=a*3; t+=g1; t^=g2; return t-g3;` | 36 |
+| `return i2(a,1)+i3(a,2);` (two inline calls) | 31 |
+| `int s=0; for(int i=0;i<n;i++) s+=arr[i]; return s;` | 54 |
+
+The trace follows section 6 exactly: the total grows by each callee's size
+(107, +18, +23, +14, ...), and the budget drops only for the callee above 40
+(1000 -> 946 at the loop function of size 54; the function of size 36 costs
+nothing). The nested calls inside the last-but-one callee were offered the
+same remaining budget (946) at depth 2, so the "divisor" of section 6 was 1
+here.
+
+The unit is the front end's count of intermediate-language items for the
+body: about 14 for an empty function returning a constant, about 2 per
+parameter, 2 to 3 per operator or operand, about 5 per extra statement, 4
+for a call, and a loop costs about 35 on top of its body. It was not traced
+into C1XX; for matching work the hook gives the real numbers for the real
+callees, which is what the budget arithmetic needs.
+
+## 25. Instruction selection: probes only
+
+Not located in the binary. One compile, `/O2`:
+
+| Source | Code | Reading |
+|---|---|---|
+| `return x-3;`, `x-=3; h(x)`, `x+(-3)`, `g0=g1-3`, unsigned, `int y=x-3` | `add eax,-3` | subtracting a constant from a plain variable or memory value becomes add of the negative |
+| `p-3` (int pointer) | `add eax,-12` | same |
+| `h(x)-3` | `sub eax,3` | left operand is a call result |
+| `x-3-y` | `sub eax,edx; sub eax,3` | left operand is itself a subtraction; the constant is moved last |
+| `g0 -= 3;` | `sub g0,3` | read-modify-write on memory |
+| `(x-3)*2` | `lea eax,[eax+eax-6]` | folded into the address form |
+| `x+1`, `++x`, `g1+1`, `h(x)+1`, `x-1`, `g0++` | `inc` / `dec` | always, also after a call |
+| `-x*y`, `x*-y`, `-(x*y)`, `-x*g1`, `g1*-x` | `imul` then `neg` | the negation is always moved behind the multiply |
+| `t=x+y` with x, y, or both stored to globals around it | `add <x>,<y>` | the sum is formed in the left operand's register; stores of x are scheduled before the add |
+
+So for Console::terraform 0x4D48AA (`add eax,-3` in the image, `sub eax,3`
+in ours): the image subtracts from a plain variable, ours from a computed
+value (a call result or a longer expression). Give the left side its own
+variable, or reorder so that the constant is subtracted from the variable
+first. For StatusWin::on_right_click 0x004B9010 (a `neg` kept in front of a
+multiply): none of the five spellings keeps it there, so the negated value
+must be a value in its own right in the image (a variable holding `-x` that
+is used again, or negated before a conversion); not reproduced.
+
+Not done: where these are chosen in the binary, the addr.c state machine to
+the end, lea against add-in-place with both operands live.
+
+## 26. Not done in round 4
+
+- Item 5, VC5 back end (C2.EXE) x87 ordering for the Caviar/VOX units and
+  the 0x14 / 0x18 frame of caviar_apply_rotation: not started. The VC5
+  compiler is an EXE with the same kind of file anchors; `c2db.py files`
+  works on it, but the tracer's proxy is a DLL stand-in and does not apply.
+- Item 6, the size estimate inside C1XX: replaced by the hook of section 24.
+- The id-replay of 21.1 as a tool: the rule is written out and checked by
+  hand on two traces; no script yet.
+
+# Round 5
+
+## 27. SP3 back end (Jackal units): same code, other addresses
+
+`~/opt/vc6sp3/BIN/C2.DLL` (build 8447, used by the 67 `src/jackal/*.cpp`
+units whose recipe carries `--compiler=vc6sp3`) has the same size as the
+RTM C2.DLL but a different function layout. `vc6trace/c2match.py` finds an
+instruction of one build in the other by its neighbourhood (n-grams of
+instructions with addresses and branch targets masked):
+
+    uv run python recovery/tools/analysis/vc6trace/c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc6sp3/BIN/C2.DLL --hooks
+    uv run python recovery/tools/analysis/vc6trace/c2match.py <from> <to> 20610 335c3 ...
+
+Every allocator hook maps with a unique six-instruction match, and the
+distances between hooks inside one function are the same in both builds
+(for example `refd` to `refs` is 0x267 in both), so the allocator, the
+candidate-id code, regasg, stack packing and the cross-jumper are the same
+code. RVAs (add the image base 0x10700000):
+
+| What | RTM | SP3 |
+|---|---|---|
+| per-function pipeline 0x10758287 | 58287 | not matched (changed) |
+| function name hook (`fn`) | 58355 | 68269 |
+| pre-allocation pass (ids, constants) | 1732f | 2cac2 |
+| constant/address candidates | 1a8a6 | 2abbf |
+| `kc` (constant/address operand) | 1c38e | 2c6ce |
+| `new` (record has its id) | 1193f | 211fb |
+| `del` | 11e52 | 213c6 |
+| `sweep` | 188b6 | 2cdf4 |
+| allocator driver | 20610 | 2d3ef |
+| weight pass (`class`) | 1431d | 22463 |
+| `blk`, `refd`, `refs` | 14465, 1486c, 14ad3 | 225ab, 229b2, 22c19 |
+| `pen164`, `pen163` | 14586, 14715 | 226cc, 2285b |
+| `upd`, `updl`, `thru` | 14c06, 14c25, 14c53 | 22d4c, 22d6b, 22d99 |
+| drop pass / `drop` | 15308, 15583 | 23207, 24dc5 |
+| worklist build / sorted insert (`ins`) | 16f55, 15922 | 2450d, 2371a |
+| `pick`, `skip`, `resplit` | 208a2, 2087f, 207e6 | 2d681, 2d65e, 2d5c5 |
+| pressure walk (`choose`) / `chosen` | 159af, 2090a | 237a7, 2d6e9 |
+| register pick, `score`, `assign` | 16715, 16771, 168b3 | 245c3, 2461f, 24761 |
+| `nbpref`, `nbone`, `mark` x3 | 167b7, 16823, 168d5, 168f4, 1690c | 24665, 246d1, 24783, 247a2, 247ba |
+| commit | 169c9, 20930 | 24877, 2d70f |
+| `pref` | 14f83 | 230c9 |
+| split marker / rebuild / edge reloads | 24e7c, 24868, 11a56 | 3ffc4, 3f5d8, 20e94 |
+| `reload` (load pseudo tuple) | 11d85 | 212f9 |
+| return addresses inside it: edge reload, rebuild | 11d57, 249e1 | 21195, 3f751 |
+| regasg driver, counters, payoff test | 335c3, 33fd5, 3492e | 319ef, 325be, 32f17 |
+| temporary pick / assigned | 34e4b, 35143 | 33273, 3356b |
+| stack.c driver, packing, first fit, symbol list | 33a4a, 26a52, 26f9c, 35188 | 31e76, 49846, 49d15, 1fc89 |
+| `slot`, `slotb`, `slotsym` | 26e8e, 26df1, 26adc | 49c82, 49be5, 498d0 |
+| branch optimiser sweep, label cross-jump, pair matcher, fall-through cross-jump | 375e4, 3d0c1, 3fef5, 3d4a0 | 34681, 3672b, 3e30b, 36aa0 |
+| cross-jump merge points | 40166, 3d551 | 3e58d, 36b51 |
+| block placement 0x10738b9f | 38b9f | not matched |
+| scheduler driver, priority, ready insert | 39fad, 3b689, 3c14c | 3ad9b, 38c53, 39716 |
+| loop rotation, addr.c | 4901b, 1ca71 | 4815b, 29327 |
+| inline expander, budget test, per-function entry | 2d288, 2d82d, 2e7fb | 199fa, 19f9f, 1994f |
+
+Not matched by neighbourhood: the pipeline function, block placement
+0x10738b9f and the scheduler window function 0x1073a715. Those are where
+the SP3 code differs or is laid out differently; they were not compared by
+hand. (The measured "SP3 loses 27 to 30 application functions" has to come
+from such places, not from the allocator.)
+
+To trace an SP3 unit: build a second traced copy from `~/opt/vc6sp3`
+(`VC6_ROOT=~/opt/vc6sp3 ./build.sh <scratch-sp3> <lane>`) and pass the SP3
+RVAs. `vc6trace.py` has the RTM table built in; it needs a switch that
+translates its hook table through the list above (not done: the file belongs
+to the tracer's owner).
+
+Tool note: `c2db.py` cached its analysis under the file's name and size,
+which RTM and SP3 share; the cache key is now a content hash.
+
+## 28. idsim.py: the id sweep replayed from one trace
+
+`vc6trace/idsim.py` takes one trace of a function (hooks `kc`, `new`,
+`del`, `sweep`, `drop`, `reload`, `asg`; about as long as one traced
+compile) and replays section 21 for any pad without compiling:
+
+    uv run python idsim.py trace <scratch> src/console_commands.cpp 0x004E2000 --tag ctm
+    uv run python idsim.py show  <scratch>/trace/ctm.log       constants, addresses, sweep, webs, id-ordered groups
+    uv run python idsim.py pads  <scratch>/trace/ctm.log [--observed "0,4-18,..."]
+    uv run python idsim.py fit   <scratch>/trace/ctm.log --observed "0,4-18,..."
+    uv run python idsim.py what  <scratch>/trace/ctm.log       effect of one more / one fewer single-use constant
+
+What the model replays, beyond 21:
+
+- a pad of p declarations adds p to the number of every address candidate
+  whose symbol has no name in the trace (string literals); `--from N` shifts
+  the numbers >= N instead;
+- a run of deletions made by one loop in ascending id is re-sorted by the
+  simulated ids (their ids go back on the stack in that order);
+- **split children are created in ascending parent id** and pop the stack
+  in that order (found on action_give: with a non-empty stack the first
+  child gets the highest recycled id, so the edge reloads, which are in
+  ascending child id, come out in *descending* parent order; with an empty
+  stack, as in the probes of 22, in ascending parent order);
+- the signature of a pad is the order of (d) dropped webs whose load
+  tuples are neighbours and (r) the edge reloads of one block end, pieces
+  without a register left out.
+
+`show` checks the replay against the trace itself ("exact" = every id of
+the trace reproduced).
+
+Validation against full 64-pad sweeps (`padany.py`, current tree):
+
+| Function | replay | pads predicted like pad 0 | measured | agreement |
+|---|---|---|---|---|
+| Console::corner_the_market 0x004E2000 | exact; ids also exact against real traces at pads 1, 5, 23 | 0, 4-18, 21, 30, 33-41, 48-63 | same | 64 of 64, and the three measured classes (2 rows, 2 rows, 4 rows) are the model's three other classes |
+| faction_upkeep 0x00527290 | exact | 0-31, 36, 38-43, 48, 50-63 | same | 64 of 64 |
+| action_give 0x004CEDE0 | exact | 0, 18-63 | 0, 17-63 | 63 of 64 (pad 17: an order changes that does not reach the code) |
+| buy_council_vote 0x0053EB50 | exact | every pad its own class | 45 pads match, 19 differ in 2 rows | not usable: the signature is far too fine here, and `fit` finds no one or two id-order pairs that reproduce the table |
+
+`fit` names the decision behind a measured table:
+
+- faction_upkeep: one pair of dropped-web loads (two memory-cache symbols,
+  ids 5 and 8), flips exactly at 32-35, 37, 44-47, 49;
+- corner_the_market: the two pairs of 21.1;
+- action_give: edge-reload pairs among `_faction_id`, `_proto_id`, `_x`
+  (the listing rows are the `_y`/`_x` and `_original_owner`/`_vehicle_id`
+  reload pairs).
+
+Limits: the signature can be finer than the code (some orders it tracks
+never show), so "predicted like pad 0" is a lower bound on the matching
+pads; buy_council_vote's residue involves more than two decisions or a
+consumer of ids not modelled (its listing difference is a tail merge, which
+would follow from a reload order making two tails identical). Exact
+serving ties are not in the signature.
+
+## 29. VC5 back end (C2.EXE 11.00, Caviar/VOX units): static start only
+
+`c2db.py` now reads an executable without relocations (data references are
+taken from operand constants, code pointers from aligned data words), so
+
+    uv run python recovery/tools/analysis/vc6trace/c2db.py ~/opt/vc5/BIN/C2.EXE files
+
+lists the VC5 functions per source file (image base 0x00400000, source
+paths `E:\utc\src\P2\...`). It is an earlier revision of the same back end:
+color.c's checks are at lines 5454, 5469, 3571..3779, 789..972 against
+5624, 5639, 3675..3886, 840..1034 in VC6. Anchors:
+
+| File | VC5 functions (VA) |
+|---|---|
+| color.c | 0x0042fc37 (pressure walk, 960 instr.), 0x00431613 (per-block build), 0x0042f69f, 0x0042fb7d (lookup by id) |
+| regasg.c | 0x0042f35f, 0x00457f01, 0x00464bcc |
+| stack.c | 0x00436aae |
+| sdsu.c | 0x0040dc13, 0x00440e84 (single-def single-use temporaries: a tree flattener, not an evaluation-order pass) |
+| main.c (pipeline) | 0x00447e83 |
+| lowerflt.c, fppeeps.c | 0x0045ae8f; 0x0045efdf, 0x0045f14a, 0x0045f16c |
+| schedmd.c | 0x0044956e, 0x0045c651, 0x0045cc5b |
+
+`c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE <rva>...` carries
+these VC6 routines over unchanged (RVA from 0x400000): pre-allocation pass
+1732f -> 1fc21, record creation 1193f -> 1d544, the sweep 188b6 -> 2a59f,
+worklist build 16f55 -> 321e1, sorted insert 15922 -> 32156, commit 169c9
+-> 30b97, load pseudo tuple 11d85 -> 1c9c4, regasg driver 335c3 -> 2a0fb,
+temporary pick 34e4b -> 2f35f, block placement 38b9f -> 3d16c, loop
+rotation 4901b -> 414e7. So the candidate ids, the sweep, the round-robin
+temporaries and block placement exist in VC5 in the same form; the weight
+pass, the register pick, stack packing and the branch optimiser do not
+match instruction for instruction and have to be re-read.
+
+Not done: the x87 questions (which operand of a product is loaded first,
+when a result stays on the x87 stack, the 0x14 / 0x18 frame of
+caviar_apply_rotation). The places to read are lowerflt.c 0x0045ae8f and
+its callers, fppeeps.c 0x0045efdf (the x87 stack peephole, eight checks at
+lines 1048..1085), and stack.c 0x00436aae for the frame. The tracer does
+not apply as it is: VC5's back end is an EXE started by CL, so the proxy
+would have to be a debugger-style loader rather than a stand-in DLL.
+
+## 30. The listed count canaries, screened with idsim (current tree, 2026-11-27)
+
+One trace per function, then one measured pad per predicted class (fe
+screen through `perm.run_deck`, lane 19). "Classes" = number of distinct
+id-order signatures over pads 0..63. Where there is one class, or all
+classes measure 0, the function is exact at every pad that was measured
+and the model predicts no visible change at the others.
+
+| Function | classes | result |
+|---|---|---|
+| ReportIf::on_iface_button_clicked 0x004A6330 | 1 | exact; no id-ordered order visible at any pad |
+| wants_to_attack 0x0055BC80 | 1 | same |
+| world_volcano 0x005C6DB0 | 1 | same |
+| load_box_sprites 0x00453A70 | 1 | same |
+| planet_busting 0x00500B60 | 1 | same |
+| territory 0x0055EB80 | 1 | same |
+| load_vehicles 0x00454270 | 1 | same |
+| veh_pick 0x0048D0D0 | 1 | same |
+| interceptor 0x00506650 | 1 | same |
+| Datalink::set_cat_social 0x0042B630 | 2 | both classes exact (the order that moves does not reach the code) |
+| DesignWin::draw_armor 0x00435400 | 2 | both exact |
+| base_energy 0x004EB560 | 3 | all exact |
+| vehdraw_construct_armor 0x004C3090 | 9 | all nine exact |
+| action_give 0x004CEDE0 | 12 | exact at 0, 17-63; 1-2, 14-15 differ in 3 rows; 3-9, 11, 16 in 2; 10, 12-13 in 5 (full sweep, section 28) |
+| PrefWin::init 0x0048D840 | 2 | exact at 0-3, 6-7, 10, 12, 14-15, 17-18, 21, 24-27, 30-31, 34, 37-41, 44-48, 50-61; one row off at the others |
+| action_airdrop 0x004CC360 | 5 | exact at 0-2, 6, 10-13, 15-35, 44, 53-58, 60, 62-63; 3 or 7 rows off at the others |
+| faction_upkeep 0x00527290 | 2 | exact at 0-31, 36, 38-43, 48, 50-63 (full sweep) |
+| Console::corner_the_market 0x004E2000 | 4 | exact at 0, 4-18, 21, 30, 33-41, 48-63 (full sweep) |
+| buy_council_vote 0x0053EB50 | 63 | full sweep: exact at 0-5, 7-12, 15, 17, 18, 21-27, 29, 31-33, 35, 38-40, 43-46, 50-55, 57-59, 62, 63; not predicted |
+| end_of_game 0x00524870, sat_attack 0x004A0260, DesignWin::draw_vehicle 0x00436090, vehdraw_construct_chassis 0x004C2470 | 15 to 35 | signature too fine to screen with a few compiles; use `padany.py` and then `idsim.py fit` |
+| enemy_move 0x0056B5B0 | 61 | too fine to screen (traced with the earlier child-order rule, whose replay was not exact for it; retrace with the final idsim.py) |
+| battle_plans 0x0054B1C0 | 5 | not exact at any pad (the screen reports 64 differing rows everywhere): another residue first |
+
+The single-class rows were measured at pad 0 only; that the other pads
+also match rests on the model. Two rows were confirmed with a full 64-pad
+sweep: world_volcano 0x005C6DB0 (one class) and Datalink::set_cat_social
+0x0042B630 (two classes) are exact at all 64 pads, as predicted. In the
+current tree these functions are no longer count-sensitive.
+
+Not done: part (b), the search among non-canary non-exact functions for
+residues that are id-ordered. The screen for one function is: trace it,
+`idsim.py show` (does it have dropped-web load groups or edge-reload groups
+at the differing rows?), `idsim.py pads` (more than one class means the
+unit's pad or one single-use constant can move the order), then one
+compile per class.

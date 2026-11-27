@@ -375,3 +375,189 @@ Census CS/SLOT functions (tree at c6bb958c70; rows = gapmeter's sink-free count)
 Only the reload direction is measurable on a listing: a value the rule says is killed but the listing
 keeps in a register is a named local in the source, which the listing cannot separate from a CSE. Rules and
 levers: MATCHING_GUIDE 2.7b "Candidate formation v6".
+
+## v8: the binary-read rules, checked against the back end itself (2026-11-27, r102e)
+
+v1-v7 were fitted from listings. v8 runs the rules read from C2.DLL (BACKEND.md sections 3, 4, 5, 11) and checks
+them against ground truth from the tracer (`../vc6trace`): every function of every RTM-compiled game unit was
+compiled once through the instrumented back end (111 units, 7,635 functions with candidates, about 6 minutes on 8
+lanes). The jackal and Caviar units use other compiler builds (`--compiler=vc6sp3`, VC5) and are not traced: the
+hook addresses are those of 12.00.8168.
+
+| file | role |
+| --- | --- |
+| tracecorpus.py | `SCRATCH [unit ..] --out DIR`: one traced compile per unit, hooks active for every function; per function the weight-pass blocks (n_b, depth, per-candidate weights), the serving order (priority, benefit, refs, key, available set, own preferences, scores, neighbour notes, register, blocks marked), the frame walk and slot groups, and regasg.c's temporaries (round-robin pointer before, register given; two hooks added: 0x34e4b, 0x35143) |
+| truth.py | `rules DIR` replays the binary-read rules on the traced inputs; `inputs DIR CORPUS` measures how far listing webs are from the traced candidates; `walk DIR SLOTS.pkl` checks the frame-walk sort; `leads DIR CORPUS` (truthleads.py) the non-exact functions |
+| binmodel.py | the same rules over listing webs of all seven registers (`eval`, `slots`, `show`): what a listing alone can predict |
+
+    S=<scratch>; (cd ../vc6trace && ./build.sh $S 17)
+    FE_PFX_BASE=10 FE_JOBS=8 uv run python tracecorpus.py $S --out $S/tr     # 6 min
+    uv run python truth.py rules $S/tr
+    uv run python truth.py inputs $S/tr $S/corpus --split test
+    uv run python truth.py walk $S/tr $S/slots.pkl
+    uv run python truth.py leads $S/tr $S/corpus --json $S/leads_v8.json > $S/leads_v8.txt
+    uv run python binmodel.py eval $S/corpus --variants v8,v8-Nfull,fitted
+    uv run python binmodel.py slots $S/slots_exact.pkl
+    uv run python binmodel.py show $S/corpus 0xADDR [--side ours]
+
+### The rules on the compiler's own inputs (truth.py rules; all traced functions)
+
+| rule | reproduced |
+| --- | --- |
+| serving order = priority descending, then key descending (pairs where both get a register) | 47,837 / 47,837; equal priority 21,693 / 21,693 (839 with equal keys too) |
+| pick = lowest score among the available registers, ties in the order eax ecx edx esi edi ebx ebp | 65,267 / 65,267 (41,603 with a non-zero score, 6,841 of them not the first available register) |
+| score = neighbours' preference counts + 100 x benefit of a neighbour with one register left - own preference counts | 65,196 / 65,196 |
+| not served when benefit <= 0 | 42,793 / 42,793 |
+| temporaries: pointer at eax for the first one of a function | 6,125 / 6,125 |
+| temporaries: after an unhinted, non-copy definition the pointer is the register after the pick | 4,532 / 4,533 |
+| temporaries, all: next pointer is the register after the pick, or unchanged (hint, first fit) | 84,432 / 84,592 |
+| frame walk: size ascending | 4,865 / 4,865 adjacent entries |
+| frame walk, same size: larger static count first (count from the listing) | 96.2% of 3,377 pairs |
+| frame walk, same size and count: the sorted insertion replayed (the symbol that REACHED the count first) | 91.0% of 1,058; whole rule 94.9% of 4,435 |
+
+So the decision procedure is exact; nothing in order, pick or score is left to fit. With the deferred candidates
+included the adjacent-pair order is 98.1%: candidates with benefit <= 0 are re-inserted in a tail ordered by
+benefit (BACKEND 3.3), which never matters for a register. N is the tracer's n_b: the number of candidates
+referenced in the block (BACKEND 3.2's "busy registers + live + referenced" reading is not what the dumps
+show; on listings it also pairs worse, 84.6% against 86.7%).
+
+Who is a candidate (65,267 registers given): compiler temporaries 28,034 (CSE values, address temporaries, values
+live across a statement), named locals 19,790, unnamed locals 8,462 (struct pieces, inlined-callee locals),
+parameters 4,331, constants 3,133. 71% of the registers given are eax, ecx or edx: scratch registers for
+anything that lives longer than one expression come from this same loop. 35,415 candidates are constants;
+32,282 of them never get a register but every one counts in n_b of each block that uses it.
+
+### What a listing cannot supply (truth.py inputs, exact functions, held-out / train)
+
+| input | listing against the back end |
+| --- | --- |
+| candidate set, callee-saved registers | 1,826 listing webs for 1,535 traced candidates (test); counts agree in 89.6% / 86.7% of (function, register) groups. The listing splits what the compiler holds as one candidate at calls and redefinitions |
+| candidate set, scratch registers | 3,172 listing "variable" webs + 5,303 fixed + 6,860 "temporary" webs for 3,247 candidates and 7,246 regasg assignments: the variable / temporary line is a guess (68% of groups agree) |
+| reference count of a matched candidate | equal in 38.8% / 30.7% (callee-saved), 18.4% / 26.0% (scratch); the listing has fewer in 31-41% (CSE'd, tail-merged and copy-elided references) and more in the rest (one tuple, several instructions) |
+| benefit (sum cost x 2^depth) | equal in 25.2% / 20.9% |
+| n_b | sum over blocks 19,956 traced against 13,857 from the listing (test); 7,058 of the traced sum are constants (immediates used twice or more are candidates), the rest unseen memory-resident candidates |
+| priority | equal in 4.9% / 3.1% of matched callee-saved candidates; within 10% in 13%; within 50% in 69% |
+| order of interfering callee-saved pairs, listing priority against the TRUE serving order | v8 rule 81.9% / 80.2%; fitted rule 77.7% / 76.2% |
+
+The listing-level model is therefore input-limited, not rule-limited. To remove the error a dump has to give, per
+function: the candidate list with symbol, kind and block range; per block n_b and each candidate's reference
+weights (cost 2 / 1 / 0, the -1 / -2 load penalties); the tie key; the available set and the preference list at
+the moment of the pick; for temporaries the pointer and the hint. tracecorpus.py records all of these for our
+compile. The image side has no dump; only its listing.
+
+### Listing-level accuracy, side by side (binmodel.py eval; held-out split, train in parentheses)
+
+| decision | fitted (v1-v7) | v8 rules on listing webs |
+| --- | --- | --- |
+| callee-saved order, certain pairs | 93.7% order.py; 93.6% (90.0%) re-implemented on v8's webs | 86.7% (84.9%); with N = busy + live + referenced 84.6% (79.6%) |
+| callee-saved webs, whole simulation | model.py (4 registers, callee-saved units only): 67.7% units, 67.3% functions | 7 registers, all candidates: 51.1% (52.5%) units, 52.4% (47.3%) functions; fitted order in the same 7-register simulation 53.1% / 51.3% |
+| callee-saved webs, every earlier decision the listing's | 66.0% (69.9%) | 65.3% (69.2%); without the one-register guard 63.3% |
+| scratch register of a variable (earlier decisions the listing's) | scratch.py v3 pass 1: multi 76.5%, phi 79.5%, cmp1 87.2%, cmp2 86.6%, xblock 94.6% | 81.1% (82.6%) all; 80.4% where two or more registers are free |
+| scratch variables, whole simulation | 67.2% (66.0%) with the fitted order | 66.0% (69.0%) |
+| temporaries, pointer resynchronised | scratch.py v3 cursor 80.0% (74.4% of free choices) | same rule: 80.0% (79.5%) |
+| temporaries, pointer chained from the function start | not measured before | 63.9% (61.9%); with variables simulated too 53.3% |
+| whole function, variables and temporaries | - | 29.9% (30.1%) |
+| slot order, scalar slots, pairs / functions all right | rmw founder + last-reference tie 81.5% (84.5%) / 74% (60%) | sorted insertion 81.5% (84.5%) / 82.6% (71.8%) |
+| slot grouping (symbol pairs sharing a slot) | packsim 79.7% of units in their slot (40 functions) | precision 66% (61%), recall 64% (83%); exact grouping in 75% (73%) of functions; symbol at the simulated offset 47% (43%) |
+
+The fitted callee-saved order beats the true rule on listing inputs by 7 points because its extra terms repair
+missing inputs, not because the rule differs:
+
+- **G1 "call-crossing first"** stands in for the availability rule. A range that crosses no call has eax, ecx
+  and edx available and takes one of them whatever its priority; in a listing it only shows up in esi when
+  the scratch registers were held, which the fitted model could not see, so it learned "served after".
+- **cfrefs (two call-free units by raw references)** is the same repair for the scratch competition.
+- **4b penalty at half a reference, only where something is referenced** is exact: priority -= n_b x 2^depth
+  for a spanned block, a reference is worth 2 x n_b x 2^depth, and n_b is 0 in a block that references nothing.
+- **4g constants at half weight** is the cost 1 against 2; the -1 load penalty of a constant was not in the
+  fitted rule.
+- **4c tie on the later block, earlier reference** is the tie key; exact ties are far rarer in truth (the
+  listing has 3-4% of priorities right, so most listing "ties" are not ties): 52% of listing ties are decided
+  right by the key rule against 72% for the fitted variant with first use.
+- **4j (leave ebx to a byte unit under /Oy)** is the one-register guard, 100 x benefit on the last register of
+  an unserved neighbour; it is not specific to ebx, bytes or /Oy (41,603 picks carry a non-zero score).
+- **"lowest free" against "cursor" for scratch registers** are two mechanisms: variables are coloured by the
+  pick rule (first available in eax, ecx, edx unless a copy preference or a guard says otherwise), temporaries by
+  the round robin. scratch.py's pass 1 classes are an estimate of "is a candidate".
+- **slot tie "earlier last reference first"** is the insertion rule seen from its end: on equal counts both
+  give 91.0% against the traced walk; the first-reference tie BACKEND.md section 5 inferred gives 55.5%.
+
+On listing inputs the copy-preference term does not help (scratch webs with a visible copy 76.8% with it, 81.5%
+without): a preference that was honoured leaves no copy in the listing, so the visible ones are mostly those
+that lost.
+
+### The non-exact functions (truth.py leads; 152 in the corpus)
+
+Our side is the tracer's serving order; the image side is its listing. Our listing webs are tied to traced
+candidates per register by position where the counts agree, and to image webs through the aligned rows; coverage
+is low: 690 of the 19,873 served candidates of these functions are matched (median 4% per function), so `none`
+and `temp` rows only say that no MATCHED variable decision differs, and the temporary class is read from the two
+listings, not from the trace. Tying candidates to listing webs by symbol (the tracer has the names, the /FAsc
+listing has them only for memory operands) is the missing piece.
+
+| first differing decision | functions |
+| --- | --- |
+| temporary (listing level) | 62, of which 14 a pure rotation |
+| none among the matched decisions | 41 |
+| not traced (jackal, Caviar) | 29 |
+| pick (image register was available) | 10 |
+| order (an earlier-served candidate holds the image register) | 7 |
+| availability | 3 |
+
+Lead list: scratch `leads_v8.txt` / `leads_v8.json`. Tried by hand: set_time_controls 0x00523C60 (3 rows; the
+clamp's `accumulated` value takes edx, image ecx). The dump says why: ecx scores +1 because the unserved
+`faction_id` holds a copy preference for ecx (the count of `1u << faction_id`) and ecx is still available to it.
+Seven spellings of the clamp (named local, `min` both ways, compare reversed, update in place) leave the score
+unchanged (3, 3, 4, 79, 7, 3, 4 rows). The image's pick needs ecx gone from `faction_id`'s available set before
+this decision (in ours the first candidate to take ecx inside its range is served at priority -24, after this
+one at 40) or +1 on edx. Not solved.
+
+### v8 round 2: candidates tied to source lines, trace diff (2026-11-27, r102e)
+
+The machine tuple carries its source line at +0x10 (line - 1, relative to the function; found with a `#line`
+probe). tracecorpus.py now records it for every candidate reference (`lines`: (line, is-definition)) and for every
+temporary that asks regasg.c for a register (`line`). With it:
+
+- `truth.match_side` ties a listing web to the traced candidate of the same register whose reference lines
+  overlap its own (per-function line offset calibrated): 15,604 of the 19,873 served candidates of the non-exact
+  functions are matched (median 80% per function; 690 by position before).
+- `truth.py diff A.pkl B.pkl SYM [--at L --shift N]` aligns the candidates of two traces of one function (base
+  and an alternative source: `tracecorpus.py S unit --out DIR --src unit=ALT.cpp`) by name and reference lines and
+  prints those whose register, priority or pass differ.
+
+    FE_PFX_BASE=10 FE_JOBS=7 uv run python tracecorpus.py $S $(cat units) --out $S/tr2      # 4.5 min
+    uv run python truth.py leads $S/tr2 $S/corpus --json $S/leads_v8b.json > $S/leads_v8b.txt
+
+First differing decision, name-matched (152 non-exact functions): pick 62, order 25, availability 4, temporary 6
+(4 pure rotations), none 26, not traced 29. A `pick` with equal scores is an order question in disguise (the
+image's register is later in the table, so the earlier ones were held there), and a candidate on our side that the
+image handles as a temporary reads as a pick too (can_terraform's `soil_tech`).
+
+Made exact with the dump's reading: **set_time_controls 0x00523C60**. The clamp value was a CSE temporary inside the
+conditional (priority 40, served while the unserved `faction_id` still had ecx available and preferred it: ecx +1,
+so edx). The image's ecx needs the value served after a candidate that takes ecx inside `faction_id`'s range (the
+first one, at priority -24). `refresh`, a named local at the loop top, is exactly that kind of candidate: its load
+is hoisted to the entry block, it spans the loop, loses priority and is served in pass 2. Writing `accumulated` as
+a named local beside `refresh` gives it the same life: exact (fe and `recover measure`), no other function of the
+unit moves.
+
+Read but not solved:
+
+- draw_flash 0x0040D250: the image keeps `scale * 75 / 100` in edx (in place on the imul result) and copies it to
+  eax for the `/ 2`: a candidate, not a temporary. A named local for it makes the first region identical and
+  leaves all 255 other candidates in their registers (`truth.py diff`), but the following statements' temporaries
+  then rotate differently (19 -> 72 rows): the last of four address temporaries takes ecx where the image reuses
+  eax, and `area.top += 65` falls to first fit (ebx). Not kept.
+- can_terraform 0x00565320: the image has the soil tech id as a temporary (faction ecx, tech edx, then eax, ecx,
+  edx continue the rotation through the next two statements); ours has a named candidate in eax, which leaves the
+  pointer one step behind. Unnaming it gives the right class but changes the splits of `faction_id` and `crop`
+  (crop's piece takes edi; 14 -> 73 rows).
+- wants_prototype 0x005BE100 is not a rotation: the image calls armor_val for the candidate first and keeps
+  `proto_id` in memory; ours calls `proto_id` first and so keeps it in edx across the loop. The call order is the
+  lead (known, see the comment in the function).
+- sub_5cdd10 0x005CDD10: `lo` loses eax because the `input[-1]` byte value (served earlier, eax) overlaps it;
+  moving `lo_a` above `shift_hi` removes the overlap but costs 15 -> 58 rows, so the statement order stands.
+- pact_ends 0x0053C650: a pure rotation in the inlined destructor tail. The pointer is always the register after
+  the last round-robin pick, so two sides that agree on that pick and differ on the next differ in what is BUSY
+  for the temporary (the per-register conflict sets at 0x1079d6c8, not hooked yet), not in a count of earlier
+  temporaries.

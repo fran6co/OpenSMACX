@@ -3186,6 +3186,58 @@ ebx, ebp under /Oy) over the units of 2,700 fe-exact functions, split by unit na
 held-out functions. Units are read from the listing (`vc6alloc/features.py`), so this measures order among
 the formed units, not candidate formation. Read `vc6alloc/README.md` for the tables.
 
+**Binary-read corrections (2026-11-27, r102e; `vc6alloc/BACKEND.md`, tracer replay in `vc6alloc/README.md` v8).**
+The back end's own decisions were dumped for 7,635 functions and the rules below reproduce every one of them
+(order 47,837 / 47,837 pairs, pick 65,267 / 65,267). Where 2.7 / 2.7b word a rule differently, these win:
+
+- *binary-read* **One loop colours all seven registers.** Candidates (named locals, parameters, CSE and address
+  temporaries, struct pieces, constants used twice) are served by priority and each takes the available
+  register with the lowest score, ties in the order eax, ecx, edx, esi, edi, ebx, ebp. "esi, edi, ebx first
+  free" is that order for a range live across a call (the call removes eax, ecx, edx from its available set).
+  **G1 "call-crossing units first" is not an order rule**: a call-free range simply takes a scratch register at
+  whatever priority it has.
+- *binary-read* **Rule 4 / 4b are exact, on the compiler's blocks.** priority += n_b x 2^depth x (sum of the
+  candidate's reference costs in the block); a block the range only spans costs n_b x 2^depth; n_b = candidates
+  referenced in the block. A reference costs 2, a constant's 1, some destinations 0; a parameter or constant
+  pays -2 / -1 once for its load (in the benefit, which must stay above 0 to get a register at all).
+  **n_b counts candidates the listing does not show**: every constant used twice (35% of the true n_b) and
+  every memory-resident variable. A listing gets the priority right for 3-5% of candidates, so read gaps from a
+  tracer dump (`vc6trace.py`), not from listing counts.
+- *binary-read* **4c is the tie key**, set when the range is created (later block first; inside a block the
+  earlier reference). Equal keys (4% of ties) fall to hash order.
+- *binary-read* **4j is general**: an unserved neighbour with exactly one register left adds 100 x its benefit
+  to that register's score. Any register, with or without /Oy, byte use or not.
+- *binary-read* **Copy preferences** (new): each copy between a candidate and a fixed register or an already
+  coloured candidate (`x = call()`, `x` passed as `this`, `x` as a shift count, `y = x`) lowers that register's
+  score by one for the candidate and raises it by one for every unserved interfering candidate, as long as
+  the register is still available to the one that wants it. One such copy outweighs the table order
+  (6,841 traced picks are not the first available register).
+- *binary-read* **Scratch registers: "lowest free" and "cursor" are two mechanisms.** A value that is a
+  candidate (anything reused, tested, or live past its expression) is coloured by the loop above. An expression
+  temporary takes its hint (a copy from a register) or else the next register of a round robin over eax, ecx,
+  edx whose pointer starts at eax in every function and is left after each pick. One unhinted temporary more or
+  fewer earlier in the function rotates every later one (S1/S7 "two passes" is this split).
+- *binary-read* **Frame slots**: symbols are sorted by size ascending first, then by static reference count
+  (read-modify-write = 2, no loop weight). The list is kept sorted while references are met in order and a
+  symbol passes a predecessor only when its count becomes strictly greater, so on equal counts the one that
+  reached the count first leads. "Founder count, tie: earlier last reference" is this rule; "tie: first
+  reference" is wrong (55% against 91% on the traced walk).
+- Not changed by the binary: 4g (constants at half weight = cost 1), 4d (no front-end counter in the
+  allocator), the slot count taken before tail merging (cross-jumping runs after allocation).
+- *binary-read* **Lever: a loop-top named local is served late.** A loop-invariant load written as a named
+  local at the top of a loop body is hoisted to the entry block, spans the whole loop, loses priority to the
+  live-through penalty and is served in a later pass, after the split. The same value written in place inside a
+  conditional is a short CSE temporary with a high priority, served early, while the preferences of unserved
+  neighbours still weigh on the scratch registers. set_time_controls 0x00523C60: the clamp limit in place took
+  edx (ecx carried +1 from `faction_id`'s shift-count preference); as `int accumulated = ...;` beside
+  `int refresh = ...;` it is served after the candidate that takes ecx inside `faction_id`'s range and gets ecx:
+  exact. When a dump shows a pick lost to a neighbour's preference, look for a sibling value in the same
+  statement group that the source names at the loop top and give this one the same life.
+- *binary-read* **A rotation that starts after an agreeing temporary is not a count difference.** The round-robin
+  pointer is the register after the last pick, so it cannot differ after a pick both sides share; the next
+  temporary then differs because a register is busy or in conflict on one side (a candidate coloured there), or
+  because one side's value is a candidate and the other's a temporary.
+
 - **How good the order rules are** (high, corpus). On the serving orders that first-free makes certain (a unit
   in register k whose j-th lower register is held by exactly one interfering unit was served after it):
   rule 4 alone 88.1% train / 90.0% test, candset's order (G1 callfirst, cfrefs, 4b, 4c, 4j) 89.3 / 93.0,

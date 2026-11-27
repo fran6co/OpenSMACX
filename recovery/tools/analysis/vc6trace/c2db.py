@@ -44,9 +44,13 @@ class PE:
     def sec(s,name):
         for x in s.secs:
             if x[0]==name: return x
+def _key(path):
+    import hashlib
+    return hashlib.sha1(open(path,'rb').read()).hexdigest()[:12]   # two builds can share name and size
 def relocs(pe):
     d=pe.d; p=struct.unpack_from('<I',d,0x3c)[0]; opt=p+24
     rva,size=struct.unpack_from('<II',d,opt+96+5*8); out=[]
+    if not rva or pe.off(pe.base+rva) is None: return []          # an EXE linked without relocations
     o=pe.off(pe.base+rva); end=o+size
     while o<end:
         page,bs=struct.unpack_from('<II',d,o)
@@ -66,7 +70,7 @@ def exports(pe):
         res[nm]=pe.base+struct.unpack_from('<I',d,pe.off(pe.base+af)+4*od)[0]
     return res
 def analyze(path):
-    cache=os.path.join(CACHE,os.path.basename(path)+'.'+str(os.path.getsize(path))+'.rd.pkl')
+    cache=os.path.join(CACHE,os.path.basename(path)+'.'+_key(path)+'.rd.pkl')
     pe=PE(path)
     if os.path.exists(cache): return pe,pickle.load(open(cache,'rb'))
     _,tva,tvs,tro,trs=pe.sec('.text'); code=pe.d[tro:tro+tvs]; tend=tva+tvs
@@ -77,6 +81,12 @@ def analyze(path):
     for a in rl:
         v=pe.u32(a)
         if v and tva<=v<tend: codeptr.add(v)
+    if not rl:                                                    # no relocations: take aligned data words that point into .text
+        for name,va,vs,ro,rs in pe.secs:
+            if name=='.text': continue
+            for o in range(0,max(rs-3,0),4):
+                v=struct.unpack_from('<I',pe.d,ro+o)[0]
+                if tva<=v<tend: codeptr.add(v)
     seeds|=codeptr
     ins={}; calls=collections.defaultdict(list); jumps=collections.defaultdict(list); drefs=collections.defaultdict(list)
     work=list(seeds); hexre=re.compile(r'0x[0-9a-f]+')
@@ -100,6 +110,14 @@ def analyze(path):
         if tva<=r_<tend:
             k=bisect.bisect_right(ia,r_)-1
             if k>=0 and ia[k]+ins[ia[k]][0]>r_: drefs[pe.u32(r_)].append(ia[k])
+    if not rl:                                                    # no relocations: any operand constant inside the image
+        lo=min(x[1] for x in pe.secs); hi=max(x[1]+max(x[2],x[4]) for x in pe.secs)
+        for a_ in ia:
+            m_,o_=ins[a_][1:]
+            if m_=='call' or m_.startswith('j'): continue
+            for mm in hexre.finditer(o_):
+                v=int(mm.group(0),16)
+                if lo<=v<hi and not (tva<=v<tend): drefs[v].append(a_)
     res=dict(ins=ins,calls=dict(calls),jumps=dict(jumps),drefs=dict(drefs),codeptr=sorted(codeptr),exports=exports(pe))
     pickle.dump(res,open(cache,'wb')); return pe,res
 class DB:
@@ -133,7 +151,7 @@ class DB:
     def func_of(s,a):
         k=bisect.bisect_right(s.starts,a)-1; return s.starts[k]
 def load(path):
-    db=DB(path); c=os.path.join(CACHE,os.path.basename(path)+'.'+str(os.path.getsize(path))+'.own.pkl')
+    db=DB(path); c=os.path.join(CACHE,os.path.basename(path)+'.'+_key(path)+'.own.pkl')
     if os.path.exists(c): db.owner,db.bodies,db.files,db.fline=pickle.load(open(c,'rb')); return db
     owner={}; bodies={}
     # pointer-called functions: codeptrs not reached as jump/fallthrough inside a call-target body
@@ -144,8 +162,10 @@ def load(path):
         if p not in owner:
             b=db.body(p); bodies[p]=b
             for a in b: owner.setdefault(a,[]).append(p)
-    pe=db.pe; _,ra,rvs,rro,rrs=pe.sec('.rdata'); files={}
-    for m in re.finditer(rb'[A-Za-z]:\\[^\0]+\.(c|cpp|h|cxx)\0',pe.d[rro:rro+rrs]): files[ra+m.start()]=m.group(0)[:-1].decode().split('\\src\\')[-1]
+    pe=db.pe; files={}
+    for _n,ra,rvs,rro,rrs in pe.secs:
+        if _n=='.text': continue
+        for m in re.finditer(rb'[A-Za-z]:\\[^\0]+\.(c|cpp|h|cxx)\0',pe.d[rro:rro+rrs]): files[ra+m.start()]=m.group(0)[:-1].decode().replace('\\\\','\\').split('\\src\\')[-1]
     fline=collections.defaultdict(lambda: collections.defaultdict(set))
     ia=db.ia
     for v,name in files.items():
