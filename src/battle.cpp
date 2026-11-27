@@ -1907,11 +1907,7 @@ int __cdecl boom(int x, int y, int flags) {
                         pixel_x[slot], pixel_y[slot], 0, 0,
                         original_screen_snapshots[slot].pixel_width(),
                         original_screen_snapshots[slot].pixel_height());
-                    if (flags & 8) {
-                        VehDrawSuppressedVehicle = BattleDrawDefender;
-                    } else {
-                        VehDrawSuppressedVehicle = BattleDrawAttacker;
-                    }
+                    VehDrawSuppressedVehicle = (flags & 8) ? BattleDrawDefender : BattleDrawAttacker;
                     MapWinTable[slot]->draw_tile(x, y, 0);
                     VehDrawSuppressedVehicle = -1;
                 }

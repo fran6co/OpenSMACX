@@ -43,7 +43,18 @@ def better(a, b):
 def span(t, addr):
     m = next(m for m in MARK.finditer(t) if int(m.group(1), 16) == addr)
     nx = MARK.search(t, m.end())
-    return m.start(), (nx.start() if nx else len(t)), int(m.group(2), 16), int(m.group(3), 16)
+    hi = nx.start() if nx else len(t)
+    # A function whose body holds other ORIGINAL markers (static objects,
+    # e.g. boom 0x00504AA0) would otherwise be cut at the first one: extend
+    # to the body's closing brace when it lies past that marker.
+    try:
+        import armwo
+        bs, be, _ = armwo.locate(t, '0x%08X' % addr)
+        if bs < hi < be:
+            hi = be
+    except Exception:
+        pass
+    return m.start(), hi, int(m.group(2), 16), int(m.group(3), 16)
 
 
 def candidates(t, addr, names, arm=None):
