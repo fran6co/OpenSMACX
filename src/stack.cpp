@@ -785,9 +785,15 @@ void __cdecl spot_all(int veh_id, int toggle) {
         if (stack_faction == faction_id) {
             continue;
         }
-        // 0x5B7471
+        // 0x5B7471. The pact test here and at 0x5B77xx indexes the treaties with
+        // Vehs[stack_id].faction_id read again (xor ecx, ecx / mov cl at 0x5B7498),
+        // not with stack_faction: the image then shares only the
+        // `faction_id * sizeof` product ([ebp-0x50]) and tests
+        // `[index*4 + table]` at each site; with stack_faction VC6 shares the
+        // whole address and keeps it in a slot. The other treaty tests use the
+        // local (edi / [ebp-0x10]).
         if (!leave || has_abil(Vehs[stack_id].proto_id, ABL_DEEP_RADAR)
-            || !(PlayersData[faction_id].diplo_treaties[stack_faction] & 8)) {
+            || !(PlayersData[faction_id].diplo_treaties[Vehs[stack_id].faction_id] & 8)) {
             // 0x5B74B9: spot_stack inlined (veh_id >= 0 / on_map inline, spot_tile inlined
             // with on_map call 0x5B750A, veh_top CALL 0x5B75B4)
             if (v_30 < 0) {
@@ -813,7 +819,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         //   0x5B77A7 is that function's exact spelling)
         if (veh_can_leave_stack(stack_id) && !sensor
             && stack_check(stack_id, 1, -1, -1, -1) == 1
-            && (PlayersData[faction_id].diplo_treaties[stack_faction] & 8)) {
+            && (PlayersData[faction_id].diplo_treaties[Vehs[stack_id].faction_id] & 8)) {
             continue;
         }
         // 0x5B7838

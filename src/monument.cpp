@@ -50,7 +50,7 @@ char MonuWinFullscreenTitle[4];
 // Main initialization pass.  The coordinate tables and sprite source
 // rectangles below are the observed constructor-owned UI data; all storage
 // is addressed through its recovered members rather than through self+offset.
-// ORIGINAL: 0x00472230 ?init@MonuWin@@QAEHXZ 0x00472230-0x004736DA;0x00656160-0x006561EE
+// ORIGINAL: 0x00472230 ?init@MonuWin@@QAEHXZ 0x00472230-0x004736DA;0x00656160-0x006561EE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00472230; retired seed provenance git:d8200f17:src/unrecovered/00472230.cpp; original spans and historical lessons retained.", "image:477C80/477B10 member order and36DC extent; primary66C880 slots12/17/19/25/44.", "image:476A50 binds singleton7F9F58 and independent count7FD634; Player59C and MonumentFaction4F4 strides.", "image:4737EE..475E58 localized owner/grammar cases; 472230/4736E0 resource, clipping, sprite and Spot accesses."], "reason": "Genuine GraphicWin-derived MonuWin owner with actual FlatButton/Spot/Buffer/Sprite members, real callback slots and automatic lifetimes; localized parser owner and grammar inputs follow the original branches rather than current-faction stand-ins."}
 // symbol    ?init@MonuWin@@QAEHXZ
 // TRIED: loops over static RECT tables (superseded 2026-11-12 by the image's
@@ -79,15 +79,12 @@ int MonuWin::init() {
     origin_x_ = x;
     origin_y_ = y;
     set_rectangle_dimensions(&client_rect_, x, y, width, height);
-    // The window origin is named, y first (the order the arguments are evaluated
-    // in): the image's run 0x472365-0x472381 (height formed before the width's
-    // cdq, sar after the push of 0x300) comes out only this way; written in
-    // the call the push of 0x300 comes first (90 -> 86 rows).
+    // Named, y first: the image's run 0x472365-0x472381.
     {
-        int y = WinScreenHeight - 0x300;
-        int x = (WinScreenWidth - 0x400) / 2;
-        GraphicWin::init(x, y, 0x400, 0x300,
-                         MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
+      int y = WinScreenHeight - 0x300;
+      int x = (WinScreenWidth - 0x400) / 2;
+      GraphicWin::init(x, y, 0x400, 0x300,
+                       MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
     }
   }
   frame_or_page_ = ReportIfGlobal.font12_->line_advance();
@@ -108,106 +105,39 @@ int MonuWin::init() {
                               0, 0xA, 0xEC)) {
     return 1;
   }
-  rects_3134_[3].left = 0x12D;
-  rects_3134_[0].left = 0x13F;
-  rects_3134_[0].top = 0xCA;
-  rects_3134_[0].right = 0x1DF;
-  rects_3134_[0].bottom = 0x12B;
-  rects_3134_[3].top = 0x1A9;
-  rects_3134_[3].right = 0x159;
-  rects_3134_[3].bottom = 0x1D3;
-  rects_3134_[4].left = 0x1C7;
-  rects_3134_[4].top = 0x1A9;
-  rects_3134_[4].right = 0x1F3;
-  rects_3134_[4].bottom = 0x1D3;
-  rects_3134_[5].left = 0x12D;
-  rects_3134_[5].right = 0x159;
-  rects_3134_[5].top = 0x175;
-  rects_3134_[5].bottom = 0x19F;
-  rects_3134_[6].left = 0x1C7;
-  rects_3134_[6].top = 0x175;
-  rects_3134_[6].right = 0x1F3;
-  rects_3134_[6].bottom = 0x19F;
-  rects_3134_[7].left = 0xA3;
-  rects_3134_[7].top = 0x1A9;
-  rects_3134_[7].right = 0xCF;
-  rects_3134_[7].bottom = 0x1D3;
-  rects_3134_[8].left = 0x24E;
-  rects_3134_[8].top = 0x1A9;
-  rects_3134_[8].right = 0x27A;
-  rects_3134_[8].bottom = 0x1D3;
-  rects_3134_[9].left = 0xB7;
-  rects_3134_[9].top = 0x175;
-  rects_3134_[9].right = 0xE3;
-  rects_3134_[9].bottom = 0x19F;
-  rects_3134_[10].left = 0x23A;
-  rects_3134_[10].top = 0x175;
-  rects_3134_[10].right = 0x266;
-  rects_3134_[10].bottom = 0x19F;
-  rects_3134_[11].left = 0;
-  rects_3134_[11].top = 0x1A9;
-  rects_3134_[11].right = 0x2C;
-  rects_3134_[11].bottom = 0x1D3;
-  rects_3134_[12].left = 0x2EE;
-  rects_3134_[12].top = 0x1A9;
-  rects_3134_[12].right = 0x31A;
-  rects_3134_[12].bottom = 0x1D3;
-  rects_3134_[13].left = 0x25;
-  rects_3134_[13].top = 0x175;
-  rects_3134_[13].right = 0x51;
-  rects_3134_[13].bottom = 0x19F;
-  rects_3134_[14].left = 0x2CC;
-  rects_3134_[14].top = 0x175;
-  rects_3134_[14].right = 0x2F8;
-  rects_3134_[14].bottom = 0x19F;
+  // The rectangle tables are filled through set_rect (rectangle_operations.h).
+  // Written as direct member stores they are more than 32 distinct stores
+  // through `this`, past which the scheduler orders every pair of such
+  // stores (the first window's `window_width_` store then rises above
+  // `push 0x40`, 0x47227E); stores through the inline's pointer do not count.
+  set_rect(&rects_3134_[0], 0x13F, 0xCA, 0x1DF, 0x12B);
+  set_rect(&rects_3134_[3], 0x12D, 0x1A9, 0x159, 0x1D3);
+  set_rect(&rects_3134_[4], 0x1C7, 0x1A9, 0x1F3, 0x1D3);
+  set_rect(&rects_3134_[5], 0x12D, 0x175, 0x159, 0x19F);
+  set_rect(&rects_3134_[6], 0x1C7, 0x175, 0x1F3, 0x19F);
+  set_rect(&rects_3134_[7], 0xA3, 0x1A9, 0xCF, 0x1D3);
+  set_rect(&rects_3134_[8], 0x24E, 0x1A9, 0x27A, 0x1D3);
+  set_rect(&rects_3134_[9], 0xB7, 0x175, 0xE3, 0x19F);
+  set_rect(&rects_3134_[10], 0x23A, 0x175, 0x266, 0x19F);
+  set_rect(&rects_3134_[11], 0, 0x1A9, 0x2C, 0x1D3);
+  set_rect(&rects_3134_[12], 0x2EE, 0x1A9, 0x31A, 0x1D3);
+  set_rect(&rects_3134_[13], 0x25, 0x175, 0x51, 0x19F);
+  set_rect(&rects_3134_[14], 0x2CC, 0x175, 0x2F8, 0x19F);
   set_rect(&rects_3134_[15], 0x45, 0x141, 0x71, 0x16B);
-  rects_3134_[16].left = 0x2AA;
-  rects_3134_[16].top = 0x141;
-  rects_3134_[16].right = 0x2D6;
-  rects_3134_[16].bottom = 0x16B;
-  rects_3134_[1].left = 0x90;
-  rects_3134_[1].top = 0x2F;
-  rects_3134_[1].right = 0x293;
-  rects_3134_[1].bottom = 0x5B;
-  rects_3134_[2].left = 0x65;
-  rects_3134_[2].top = 0x76;
-  rects_3134_[2].right = 0x2BD;
-  rects_3134_[2].bottom = 0x1DE;
+  set_rect(&rects_3134_[16], 0x2AA, 0x141, 0x2D6, 0x16B);
+  set_rect(&rects_3134_[1], 0x90, 0x2F, 0x293, 0x5B);
+  set_rect(&rects_3134_[2], 0x65, 0x76, 0x2BD, 0x1DE);
   if (MonumentWindowCount == 0xE) {
-    rects_366C_[6].left = 0x148;
-    rects_366C_[6].top = 6;
-    rects_366C_[6].right = 0x1D6;
-    rects_366C_[6].bottom = 0x6B;
+    set_rect(&rects_366C_[6], 0x148, 6, 0x1D6, 0x6B);
   } else {
-    rects_366C_[6].left = 0x16C;
-    rects_366C_[6].top = 0x6F;
-    rects_366C_[6].right = 0x1B3;
-    rects_366C_[6].bottom = 0xAF;
+    set_rect(&rects_366C_[6], 0x16C, 0x6F, 0x1B3, 0xAF);
   }
-  rects_366C_[0].left = 0xFE;
-  rects_366C_[0].top = 0x1FF;
-  rects_366C_[0].right = 0x138;
-  rects_366C_[0].bottom = 0x231;
-  rects_366C_[1].left = 0x1E0;
-  rects_366C_[1].top = 0x1FF;
-  rects_366C_[1].right = 0x21A;
-  rects_366C_[1].bottom = 0x231;
-  rects_366C_[2].left = 0xC0;
-  rects_366C_[2].top = 0x1FF;
-  rects_366C_[2].right = 0xFA;
-  rects_366C_[2].bottom = 0x231;
-  rects_366C_[3].left = 0x21E;
-  rects_366C_[3].top = 0x1FF;
-  rects_366C_[3].right = 0x258;
-  rects_366C_[3].bottom = 0x231;
-  rects_366C_[4].left = 0x81;
-  rects_366C_[4].top = 0x1FF;
-  rects_366C_[4].right = 0xBB;
-  rects_366C_[4].bottom = 0x231;
-  rects_366C_[5].left = 0x25D;
-  rects_366C_[5].top = 0x1FF;
-  rects_366C_[5].right = 0x297;
-  rects_366C_[5].bottom = 0x231;
+  set_rect(&rects_366C_[0], 0xFE, 0x1FF, 0x138, 0x231);
+  set_rect(&rects_366C_[1], 0x1E0, 0x1FF, 0x21A, 0x231);
+  set_rect(&rects_366C_[2], 0xC0, 0x1FF, 0xFA, 0x231);
+  set_rect(&rects_366C_[3], 0x21E, 0x1FF, 0x258, 0x231);
+  set_rect(&rects_366C_[4], 0x81, 0x1FF, 0xBB, 0x231);
+  set_rect(&rects_366C_[5], 0x25D, 0x1FF, 0x297, 0x231);
   offset_rect(&rects_3134_[0], client_rect_.left, client_rect_.top);
   offset_rect(&rects_3134_[3], client_rect_.left, client_rect_.top);
   offset_rect(&rects_3134_[4], client_rect_.left, client_rect_.top);
@@ -256,7 +186,14 @@ int MonuWin::init() {
   origin_x_ = 2;
   origin_y_ = 0x226;
   for (i = 0; i < 15; i++) {
-    sprites_2C0C_[i].extract(&temporary, WinFillColour, origin_x_, origin_y_, 0x2C, 0x2A, 0);
+    // The source corner is named, y first (argument evaluation order): both
+    // are register candidates (eax, ecx at 0x473024) and the colour byte is the
+    // next cursor step; read in the call they are two cursor steps.
+    {
+      int y = origin_y_;
+      int x = origin_x_;
+      sprites_2C0C_[i].extract(&temporary, WinFillColour, x, y, 0x2C, 0x2A, 0);
+    }
     if (i == 7) {
       origin_x_ = 2;
       origin_y_ += 0x2B;
@@ -267,7 +204,11 @@ int MonuWin::init() {
   origin_x_ = 1;
   origin_y_ = 0x89;
   for (i = 0; i < 15; i++) {
-    sprites_2EA0_[i].extract(&temporary, WinFillColour, origin_x_, origin_y_, 0xA0, 0x61, 0);
+    {
+      int y = origin_y_;
+      int x = origin_x_;
+      sprites_2EA0_[i].extract(&temporary, WinFillColour, x, y, 0xA0, 0x61, 0);
+    }
     if ((i + 1) % 5) {
       origin_x_ += 0xA1;
     } else {

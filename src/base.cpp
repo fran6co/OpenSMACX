@@ -2761,6 +2761,8 @@ static inline int base_yield_budget_probe(int x) {
     if (x == 13) x = 40;
     if (x == 14) x = 43;
     if (x == 15) x = 46;
+    if (x == 16) x = 49;
+    if (x == 17) x = 52;
     return x;
 }
 
@@ -2900,16 +2902,21 @@ void __cdecl base_yield() {
             if (!on_map(x, y)) {
                 continue;
             }
-            // The faction (and the second call's base id) as named values: the image
-            // colours them as candidates, so the yield calls' temporaries keep its
-            // round-robin turn (inverse.py temps); food_bonus is cleared after the
-            // max_nutrients update as at 0x004E88EF. 40 -> 9 rows.
+            // The faction and the base id of all three yield calls as named values,
+            // base id first (argument evaluation order): the image colours them as
+            // candidates (eax, ecx at 0x004E887C) and loads them before the pushes
+            // of each call (0x004E88BA-0x004E88C1); food_bonus is cleared after the
+            // max_nutrients update as at 0x004E88EF. 40 -> 2 rows with the budget
+            // probe at 18 lines; the last two are an address operand order.
+            const int nutrients_base = BaseIDCurrentSelected;
             const int nutrients_faction = BaseCurrent->faction_id_current;
-            int nutrients = crop_yield(nutrients_faction, BaseIDCurrentSelected, x, y, 0);
+            int nutrients = crop_yield(nutrients_faction, nutrients_base, x, y, 0);
             const int minerals_base = BaseIDCurrentSelected;
             const int minerals_faction = BaseCurrent->faction_id_current;
             int minerals = mine_yield(minerals_faction, minerals_base, x, y, 0);
-            int energy = energy_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
+            const int energy_base = BaseIDCurrentSelected;
+            const int energy_faction = BaseCurrent->faction_id_current;
+            int energy = energy_yield(energy_faction, energy_base, x, y, 0);
             if (nutrients > max_nutrients) {
                 max_nutrients = nutrients;
             }
@@ -8520,7 +8527,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65423 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65428 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -4748,7 +4748,7 @@ static inline int battle_base_seen(int base_id, int faction_id) {
         || (Bases[base_id].visibility & (1 << faction_id));
 }
 
-// ORIGINAL: 0x0054B1C0 ?battle_plans@@YAXHH@Z 0x0054B1C0-0x0054BEBE;0x0065F662-0x0065F8FC
+// ORIGINAL: 0x0054B1C0 ?battle_plans@@YAXHH@Z 0x0054B1C0-0x0054BEBE;0x0065F662-0x0065F8FC BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf:0x0054B1C0:0054B1C0-0054BEBE,0065F662-0065F8FC", "source:src/planwin.h:PlanWin and genuine MapWin/GraphicWin interfaces", "source:src/faction.h:PlayerData, battle faction state and label declarations", "recovery/tasks/planwin-battle-owner-coverage.json"], "reason": "Use the pinned native body with the real typed owner and preserve the seed's original identity and history."}
 // TRIED: same Popup-teardown-cascade shape as PickWin (mechanical EBP(x) buffer transcription, reused from that pattern). The post-BasePop::exec block (0x54B978-0x54BA25, writing g_0096cdd0/cdd4/da54/da58) is OMITTED - falls straight to the close@PlanWin cascade instead of computing those derived fields, since the base_find/tile-ownership arithmetic there wasn't independently re-verified in the time available. sim 0.18-0.61 across flag sets.
 void __cdecl battle_plans(int faction_a, int faction_b) {
@@ -4791,21 +4791,38 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
                          Bases[attack_a].x, Bases[attack_a].y,
                          Bases[attack_b].x, Bases[attack_b].y);
     PlanWindow.back_redraw();
-    PlanWindow.add_line(attack_a, plan_a, InfoFactionTextColors[faction_a]);
-    PlanWindow.add_line(attack_b, plan_b, InfoFactionTextColors[faction_b]);
+    // WORKAROUND(decl): the two colours are named. In the image neither makes
+    // a round-robin register pick (colour eax, plan ecx, attack edx; colour
+    // eax, attack eax again after the push), so each was a candidate of the
+    // global allocator; how the original named them is unknown.
+    int color_a = InfoFactionTextColors[faction_a];
+    PlanWindow.add_line(attack_a, plan_a, color_a);
+    int color_b = InfoFactionTextColors[faction_b];
+    PlanWindow.add_line(attack_b, plan_b, color_b);
     PlanWindow.show(0);
 
     PlayersData[faction_b].base_id_atk_target = plan_b;
     parse_says(0, Bases[plan_b].name_string, -1, -1);
     parse_says(1, Bases[plan_a].name_string, -1, -1);
 
-    if (X_pops(BattlePlansLabel, 0x100000,
-               FactionDiplomacyPortraits[faction_b], pop_wait)) {
-        GenderDefault = Players[faction_a].is_leader_female;
-        PluralityDefault = 0;
+    // WORKAROUND(decl): one more named value in the function. The image
+    // recomputes &FactionDiplomacyPortraits[faction_b] at every call site;
+    // VC6 forwards that common sub-expression only when its candidate id is
+    // below the id of the `faction_b * 4` temporary it is built from
+    // (0x10720d63 walks in id order), and the ids are popped from the free
+    // list one per web, so the number of webs made before them decides it.
+    // Naming this result or the map-sharing answer above both give the
+    // image's code; which value the original named is unknown.
+    int accepted = X_pops(BattlePlansLabel, 0x100000,
+                          FactionDiplomacyPortraits[faction_b], pop_wait);
+    if (accepted) {
+        // parse_set, not the two assignments written out: the gender value
+        // is the inline's parameter in the image (no register pick).
+        // get_title / get_name give the same registers but leave ~Dialogs 8
+        // short of the inline budget.
+        parse_set(Players[faction_a].is_leader_female, 0);
         parse_says(0, Players[faction_a].title_leader, -1, -1);
-        GenderDefault = Players[faction_a].is_leader_female;
-        PluralityDefault = 0;
+        parse_set(Players[faction_a].is_leader_female, 0);
         parse_says(1, Players[faction_a].name_leader, -1, -1);
 
         popup.start(PopupStartCaption, BattlePlanLabel, -1, 0, 0x100042, 0);
@@ -4828,14 +4845,17 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
 
         if (count) {
             popup.dialogs().ListBox::set_selection_callback(battle_routine);
-            int selected = popup.exec(0, pop_wait);
-            if (selected >= 0) {
-                parse_says(0, Bases[selected].name_string, -1, -1);
-                if (Bases[selected].faction_id_current != faction_b
-                    && !(Bases[selected].visibility & (1 << faction_b))) {
-                    spot_loc(Bases[selected].x, Bases[selected].y, faction_b);
+            // The selection reuses attack_a (as the loop reuses plan_a): the
+            // image keeps attack_a in the parameter home [ebp+8] that the
+            // counter and the selection also use.
+            attack_a = popup.exec(0, pop_wait);
+            if (attack_a >= 0) {
+                parse_says(0, Bases[attack_a].name_string, -1, -1);
+                if (Bases[attack_a].faction_id_current != faction_b
+                    && !(Bases[attack_a].visibility & (1 << faction_b))) {
+                    spot_loc(Bases[attack_a].x, Bases[attack_a].y, faction_b);
                 }
-                int region = region_at(Bases[selected].x, Bases[selected].y);
+                int region = region_at(Bases[attack_a].x, Bases[attack_a].y);
                 if ((region >= MaxRegionLandNum || !PlayersData[faction_b].region_total_bases[region])
                     && PlayersData[faction_b].region_total_bases[
                         region_at(Bases[plan_b].x, Bases[plan_b].y)]) {
@@ -4855,19 +4875,19 @@ void __cdecl battle_plans(int faction_a, int faction_b) {
                     // Its own block-local: the image homes it at [ebp+0xC]
                     // (plan_a's), not in attack_a's [ebp+8].
                     int dist = BaseFindDist;
-                    base_find(Bases[selected].x, Bases[selected].y, faction_b);
+                    base_find(Bases[attack_a].x, Bases[attack_a].y, faction_b);
                     if (BaseFindDist >= dist * 2) {
                         X_pops(BattlePlansDistanceRejectedLabel, 0x100000,
                                FactionDiplomacyPortraits[faction_b], pop_wait);
                         goto done;
                     }
                 }
-                PlayersData[faction_b].base_id_atk_target = selected;
+                PlayersData[faction_b].base_id_atk_target = attack_a;
                 X_pops(BattlePlansSelectionLabel, 0x100000,
                        FactionDiplomacyPortraits[faction_b], pop_wait);
                 if (PlayersData[faction_b].x_target >= 0
                     && region_at(PlayersData[faction_b].x_target, PlayersData[faction_b].y_target)
-                       != region_at(Bases[selected].x, Bases[selected].y)) {
+                       != region_at(Bases[attack_a].x, Bases[attack_a].y)) {
                     for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
                         if (Vehs[veh_id].faction_id == faction_b
                             && (Vehs[veh_id].state & VSTATE_TARGET_ASSIGNED)) {
@@ -4896,13 +4916,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64170 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64172 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64171 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64173 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -4937,17 +4957,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64185 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64187 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64187 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64189 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64189 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64191 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -6169,10 +6189,12 @@ void __cdecl battle_routine(int base_id) {
     const int second_attack = attack_from(base_id, PlanBattleFactionB);
 
     PlanWindow.clear_lines();
-    PlanWindow.add_line(first_attack, base_id,
-                        InfoFactionTextColors[PlanBattleFactionA]);
-    PlanWindow.add_line(second_attack, base_id,
-                        InfoFactionTextColors[PlanBattleFactionB]);
+    // WORKAROUND(decl): named colours, as in battle_plans, for the copy of
+    // this function expanded there; this function is exact either way.
+    int first_color = InfoFactionTextColors[PlanBattleFactionA];
+    PlanWindow.add_line(first_attack, base_id, first_color);
+    int second_color = InfoFactionTextColors[PlanBattleFactionB];
+    PlanWindow.add_line(second_attack, base_id, second_color);
     PlanWindow.on_redraw();
 }
 
@@ -7668,11 +7690,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65339 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65341 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65370 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65375 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65379 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65343 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65345 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65374 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65379 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65383 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

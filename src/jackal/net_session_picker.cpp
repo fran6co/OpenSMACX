@@ -235,14 +235,22 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // 0x0063C064/0x0063C06A); the left is set after dx/dy and the shift is
   // one offset_rect (with the four adds written out and left set first the
   // RECT dissolved into registers and dead parameter slots: frame 8).
+  // The image reads client_height_ twice (0x0063C034 for the bottom,
+  // 0x0063C056 for the top and dy) and applies dx (left, right, right homed
+  // at 0x0063C064) before it computes dy: the horizontal and vertical shifts
+  // are separate, and the bottom's read does not share the later load.
+  // WORKAROUND(decl): the `tail` pointer is a stand-in for whatever second
+  // access path kept the two reads apart in the original.
   RECT rect;
-  rect.top = tail_.client_height_;
   rect.right = scale_client_width(200) + tail_.client_width_;
-  rect.bottom = font->pixel_height() * 7 / 4 + tail_.client_height_;
+  NetSessionPickerTail *tail = &tail_;
+  rect.bottom = font->pixel_height() * 7 / 4 + tail->client_height_;
   const int dx = tail_.client_width_ - scale_client_width(10) - rect.right;
-  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
   rect.left = tail_.client_width_;
-  offset_rect(&rect, dx, dy);
+  offset_rect(&rect, dx, 0);
+  rect.top = tail_.client_height_;
+  const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
+  offset_rect(&rect, 0, dy);
   int button_width = rect.right - rect.left;
   int button_height = rect.bottom - rect.top;
   result = action_button_.init(BasePopDefaultOkText, -1, rect.left, rect.top,
@@ -680,7 +688,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49712 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49713 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

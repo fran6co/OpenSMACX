@@ -122,7 +122,7 @@ static void infowin_append_number(char *out, int value) {
 // RECOVERY_LITERAL: v1 0x0068524C 0x0068524E $SG55184 0x00456300
 // RECOVERY_LITERAL: v1 0x00685250 0x00685252 $SG55187 0x00456300
 // RECOVERY_LITERAL: v1 0x00685254 0x00685256 $SG55188 0x00456300
-// ORIGINAL: 0x00456300 ?setup_text@InfoWin@@QAEXXZ 0x00456300-0x0045838D
+// ORIGINAL: 0x00456300 ?setup_text@InfoWin@@QAEXXZ 0x00456300-0x0045838D BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00456300.cpp; pinned body00456300..0045838D", "Native eight-way jump table004583A8; pane-state normalization is signed remainder modulo8. Font+0C is natural line height, separately from adjusted row pitch.", "Native ranking scores use indices1..7; history reads signed16 samples with incrementing turn stride/divisor. Best-stat ties select later living factions, region sums use indices5..66.", "Rules string fields are real heap pointers produced by text_item_string/Strings::put; Strings::get retains a historical32-bit integer address ABI. Explicit call-boundary conversions do not make these fields ordinal indices.", "recovery/tasks/infowin-ownership.json; complete-owner scope expansion retained; actual-source host damage controls and fresh native compilation required"], "reason": "Recover the complete information-pane text and chart builder through genuine InfoWin rows, Font metrics, faction/rules storage and Buffer graphics. Preserve the existing original identity, seed and historical obligations; this binding is not a matching, runtime or acceptance claim."}
 // Transcribed from the image in its block order: the case bodies are laid out
 // 0,1,2,3,6,5,4,7 (jump table 0x004583A8), so they are written in that order.

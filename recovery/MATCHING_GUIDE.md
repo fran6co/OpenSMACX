@@ -3272,6 +3272,14 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   0x005594F0: naming `draw_mono`'s arguments changes a sum formed in another statement (0x559F1E) and nothing at the call;
   that is a symbol-number shift (BACKEND 36), not a class change, and is not kept. A function where every
   naming helps (social_ai) is the same.
+
+  **Scheduling residue in a function that stores many members: count the distinct direct store targets**
+  (round 9, `vc6trace.py --refs` edges). Up to 32 distinct `this->member = ..` targets the scheduler keeps
+  such stores independent; from the 33rd it chains each to the next and store / push order changes in every
+  window, including ones far from the extra stores. Stores through a pointer or an inline's pointer parameter
+  do not count. MonuWin::init 0x00472230: 96 `rects_[k].left/top/right/bottom = K` statements written as
+  `set_rect(&rects_[k], l, t, r, b)` (the header inline) remove 21 rows of scheduling residue at once; with the
+  two `extract` calls' corner named y first the function is exact (90 -> 0).
   `vc6alloc/rotsearch.py` runs the two class-changing rewrites (name a call argument; write a single-use
   local in place) as an fe search around a rotation lead or over a whole function; it rediscovers pact_ends in
   one step. Two cautions from its first full pass (no new exact function): a function where almost any added
