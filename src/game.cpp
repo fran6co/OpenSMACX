@@ -1953,14 +1953,16 @@ SaveNameDefaultStorage SaveNameDefaultStorageGlobal;
 // (2026-11-25 r44-a; replaces load_map_budget_probe(0) there). With the
 // network hang-up written out, NetDaemon::reset is a depth-1 site decided
 // greedily (no division by later sites), so a charge before it can take the
-// closing teardown's surplus without refusing reset: 12-13 one-line ifs give
-// every teardown the image's split (11: one ~FlatButton deep too many, 14:
-// reset refused). The original's real spend here is not identified.
+// closing teardown's surplus without refusing reset. With the Mac twin's two
+// `mode` tests below (2026-11-27), 13-15 one-line ifs give every teardown the
+// image's split (12: one ~FlatButton deep too many, 16: reset refused; before
+// the split it was 12-13). The original's real spend here is not identified.
 static inline int save_game_spend(int x)
 {
     if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10;
     if (x == 4) x = 13; if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22;
     if (x == 8) x = 25; if (x == 9) x = 28; if (x == 10) x = 31; if (x == 11) x = 34;
+    if (x == 12) x = 37;
     return x;
 }
 
@@ -2081,15 +2083,15 @@ int __cdecl save_game(int mode) {
 
     // Both scenario branches mark the game state and clear every faction's
     // PD_PASSWORD_HASH (native 0x5AA456); the saved names are the whole stem.
+    // Two `mode` tests as in the Mac twin (.save_game__Fi 0x1b4394 and
+    // 0x1b43f8): the name copies, then the state/prefs block. One merged test
+    // lays the second strcpy arm before the first; the image's first arm falls
+    // into the shared strcpy call and the second jumps back (0x5AA47A).
     if (mode != 0) {
         if (_stricmp(selected_basename, default_basename) != 0) {
             strcpy(ScenarioSaveNameBuffer, filename_stem);
         } else {
             strcpy(ScenarioSaveNameBuffer, SaveNameDefaultStorageGlobal.scenario_equal_default_);
-        }
-        GameDataStateStorage.fields_.game_state_ |= 0x10;
-        for (int faction = 0; faction < MaxPlayerNum; ++faction) {
-            PlayersData[faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED] = 0;
         }
     } else {
         if (_stricmp(selected_basename, default_basename) != 0) {
@@ -2098,6 +2100,13 @@ int __cdecl save_game(int mode) {
             strcpy(GameDataStateStorage.fields_.legacy_game_save_name_,
                    SaveNameDefaultStorageGlobal.save_equal_default_);
         }
+    }
+    if (mode != 0) {
+        GameDataStateStorage.fields_.game_state_ |= 0x10;
+        for (int faction = 0; faction < MaxPlayerNum; ++faction) {
+            PlayersData[faction].extension_words_[PD_OBJECTIVE_UNITS_KILLED] = 0;
+        }
+    } else {
         prefs_put("Latest Save", filename_stem);
     }
 

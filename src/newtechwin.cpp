@@ -379,15 +379,14 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     bottom_rect_ = rect;
     bottom_rect_.bottom = main_rect_.bottom - 3;
 
-    // 0x00484134..0x00484169: the halves are split through pointers to the
-    // two label rects (the edge reads go through the copied source pointer).
-    RECT *const label0 = &label_rects_[0];
-    RECT *const label1 = &label_rects_[1];
-    *label1 = *label0;
-    technology_id = label0->left + (label0->right - label0->left + 3) / 2 - 3;
-    label0->right = technology_id;
+    // 0x00484134..0x0048417B: the halves are split on the members, the width
+    // through rect_width (right before left, 0x484166) as in the Mac twin's
+    // helpers; the stores go to this+0xA9C, not through a RECT pointer.
+    label_rects_[1] = label_rects_[0];
+    technology_id = label_rects_[0].left + (rect_width(&label_rects_[0]) + 3) / 2 - 3;
+    label_rects_[0].right = technology_id;
     other_faction_id = technology_id + 3;
-    label1->left = other_faction_id;
+    label_rects_[1].left = other_faction_id;
     row_rects_[1] = row_rects_[0];
     row_rects_[0].right = technology_id;
     row_rects_[1].left = other_faction_id;
@@ -425,10 +424,12 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
         // through the pointer local VC6 spills one edge to a frame slot the
         // image does not have (frame 0x78 against 0x74).
         expand_rect(&boxes[box_index], -4, -4);
+        // Extents through rect_width/rect_height: the image reads bottom
+        // before top (0x4843A7), the Mac twin computes the height first.
         stringBoxes_[box_index].init(
             boxes[box_index].left, boxes[box_index].top,
-            boxes[box_index].right - boxes[box_index].left,
-            boxes[box_index].bottom - boxes[box_index].top, this, 0, -1);
+            rect_width(&boxes[box_index]), rect_height(&boxes[box_index]),
+            this, 0, -1);
         StringBox &box = stringBoxes_[box_index];
         box.Buffer::set_font(find_font(0xe, 0), find_font(0xe, 1),
                              find_font(0xe, 2),
