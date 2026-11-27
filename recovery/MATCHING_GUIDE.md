@@ -3244,6 +3244,15 @@ probes `regalloc/c_zgate.spec`):
   an image that stores a member address in a frame slot and reloads it (`lea ebx,[edi+0x444]; mov [ebp-8],ebx`,
   BaseWin::draw_farm) had a named pointer local there. `lealead.py` lists the per-displacement site counts of
   both sides.
+  **Correction for draw_farm (2026-11-27, r83d):** its homed `this+0x444` is not a named local. Every reload
+  feeds a `mov eax,edi; neg eax; sbb eax,eax; and eax,[ebp-8]` select, i.e. the null-checked `this` -> `Buffer *`
+  argument conversion written as `f(this, ..)` at each site (the Mac twin tests `cmplwi r30,0` before every
+  such argument too); the CSE'd base address is the select's operand and was spilled. Every named spelling
+  (`Buffer *const b = this`, `Buffer &b = *this`, static_cast, a BaseWin member `return this`, a free inline
+  identity) adds an up-front `test edi,edi; je` (VC6 null-tests a `this` conversion everywhere, the call
+  argument included; only a Buffer member returning its own `this` avoids it, 364 -> 399). So a slot-homed
+  base address that only feeds `neg/sbb/and` selects is a spilled temporary: an allocation question.
+  PickTech::draw_tech's lead was wrong too: both sides form `lea edi,[esi+0x444]`.
 - **The candidate-set class is smaller and noisier than apply.py said** (corpus, 163 true non-exact functions;
   claimed compile_context functions removed with feall). A three-pass matcher (aligned references, canonical
   role, same kind + definition + source line; `unitset.py`) leaves 73 with a unit on one side only (3+
