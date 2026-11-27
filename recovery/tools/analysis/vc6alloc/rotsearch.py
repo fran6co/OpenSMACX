@@ -96,6 +96,42 @@ def gen_name(L, i, nm='rs_value'):
             yield 'name L%d `%s`' % (a + 1, ' '.join(arg.split())[:60]), out
 
 
+def complex_arg(arg):
+    return not (len(arg) < 4 or '"' in arg or arg.startswith('&') or re.fullmatch(r'[\w:]+|-?\d+|0x[0-9A-Fa-f]+|nullptr|NULL', arg)
+                or not re.search(r'[-+*/|&<>?\[.]', arg))
+
+
+def gen_nameall(L, i, nm='rs_value'):
+    """a pure call statement with two or more expression arguments: every one in a named local, declared in
+    evaluation order (rightmost first) inside a block (Console::upgrade's draw_tile coordinates)"""
+    sp = stmt_span(L, i)
+    if not sp:
+        return
+    a, b = sp
+    text = '\n'.join(L[a:b + 1])
+    m = re.match(r'(\s*)((?:::)?[\w.>\[\]:-]+)\(', text)
+    if not m or re.match(r'\s*(if|while|for|switch|return|else|case|sizeof)\b', text) or not code_of(L[b]).strip().endswith(';'):
+        return
+    indent = m.group(1)
+    args, end = split_args(text, m.end() - 1)
+    cx = [(s, e) for (s, e) in args if complex_arg(text[s:e].strip())]
+    if len(cx) < 2:
+        return
+    for order in ('rl', 'lr'):
+        decls = []
+        new = text
+        seq = list(enumerate(cx))
+        for k, (s, e) in sorted(seq, key=lambda t: -t[1][0]):
+            arg = text[s:e].strip()
+            ty = 'char *' if re.search(r'name|label|text|str|caption|title', arg, re.I) and not re.search(r'[-+*/]', arg) else 'int '
+            new = new[:s] + (' ' if new[s] == ' ' else '') + '%s_%d' % (nm, k) + new[e:]
+            decls.append((k, '%s    %s%s_%d = %s;' % (indent, ty, nm, k, ' '.join(arg.split()))))
+        decls.sort(key=lambda t: -t[0] if order == 'rl' else t[0])
+        body = ['    ' + x for x in new.split('\n')]
+        out = L[:a] + [indent + '{'] + [d for k, d in decls] + body + [indent + '}'] + L[b + 1:]
+        yield 'nameall-%s L%d `%s`' % (order, a + 1, ' '.join(text.split())[:60]), out
+
+
 DECL = re.compile(r'^(\s*)(?:const\s+)?(?:unsigned\s+int|int|uint32_t|int32_t|BOOL|char\s*\*|LPSTR|unsigned)\s*(?:const\s+)?\*?\s*(\w+)\s*=\s*(.+);\s*$')
 
 
@@ -122,11 +158,29 @@ def gen_dename(L, i, radius):
         yield 'dename L%d `%s`' % (k + 1, name), out
 
 
+PADS = 1
+
+
 def fe_rows(unit, addr, path, lane):
-    r = subprocess.run(['uv', 'run', 'python', FE, unit, '0x%08X' % addr, '--src', path, '--quiet'], capture_output=True, text=True,
-                       env=dict(os.environ, FE_PFX_BASE=str(lane)), cwd=R)
-    m = re.search(r'exact=(\w+) diff=(\d+) img=(\d+) ours=(\d+)', r.stdout)
-    return (m.group(1) == 'True', int(m.group(2))) if m else None
+    """fe rows of a variant; with PADS > 1 the best over that many positions of the unit's front-end symbol counter
+    (dummy declarations before the function: candidate numbers decide equal-priority, equal-key ties, so one
+    structural change can read worse at the current counter; MATCHING_GUIDE 2.7b)"""
+    best = None
+    text = open(path, encoding='latin-1').read() if PADS > 1 else None
+    for k in range(PADS):
+        q = path
+        if k:
+            mark = '// ORIGINAL: 0x%08X ' % addr
+            q = path[:-4] + '.pad%d.cpp' % k
+            open(q, 'w', encoding='latin-1').write(text.replace(mark, ''.join('void rs_pad%d();\n' % j for j in range(k)) + mark, 1))
+        r = subprocess.run(['uv', 'run', 'python', FE, unit, '0x%08X' % addr, '--src', q, '--quiet'], capture_output=True, text=True,
+                           env=dict(os.environ, FE_PFX_BASE=str(lane)), cwd=R)
+        m = re.search(r'exact=(\w+) diff=(\d+) img=(\d+) ours=(\d+)', r.stdout)
+        if k:
+            os.remove(q)
+        if m and (best is None or int(m.group(2)) < best[1]):
+            best = (m.group(1) == 'True', int(m.group(2)), k)
+    return best
 
 
 def main():
@@ -138,9 +192,12 @@ def main():
     ap.add_argument('--max-rows', type=int, default=200)
     ap.add_argument('--radius', type=int, default=2)
     ap.add_argument('--depth', type=int, default=3)
+    ap.add_argument('--pads', type=int, default=1, help='score each variant at this many symbol-counter positions, keep the best')
     ap.add_argument('--whole', action='store_true', help='every statement of the function, not only around the lead')
     ap.add_argument('--src', action='append', default=[], help='UNIT=PATH: search this text of the unit (validation)')
     a = ap.parse_args()
+    global PADS
+    PADS = a.pads
     os.makedirs(a.out, exist_ok=True)
     only = {int(x, 16) for x in a.only.split(',') if x}
     skip = {int(x, 16) for x in a.skip.split(',') if x}
@@ -178,7 +235,7 @@ def main():
                 targets = sorted({x + d for x in r['prev'][-3:] + [r['line']] for d in range(-a.radius, a.radius + 1) if 0 < x < len(L)})
             n = 0
             for ln in targets:
-                for label, out in list(gen_name(L, ln - 1, 'rs_value%d' % depth)) + list(gen_dename(L, ln - 1, 0)):
+                for label, out in list(gen_name(L, ln - 1, 'rs_value%d' % depth)) + list(gen_nameall(L, ln - 1, 'rs_all%d' % depth)) + list(gen_dename(L, ln - 1, 0)):
                     text = '\n'.join(out)
                     if text in seen:
                         continue
@@ -198,9 +255,9 @@ def main():
             ok = [x for x in vs if x[0]]
             better = sorted([x for x in ok if x[0][1] < st['diff']], key=lambda x: x[0][1])
             print('d%d %08X %-36s rows %d: %d variants, %d compiled, %d better%s' % (depth, addr, st['r']['sym'][:36], st['diff'], len(vs), len(ok), len(better),
-                                                                                     ''.join('  [%d %s]' % (x[0][1], x[1][:50]) for x in better[:3])), flush=True)
+                                                                                     ''.join('  [%d%s %s]' % (x[0][1], ('@pad%d' % x[0][2]) if len(x[0]) > 2 and x[0][2] else '', x[1][:50]) for x in better[:3])), flush=True)
             if better:
-                (ex_, d), label, p = better[0]
+                (ex_, d), label, p = better[0][0][:2], better[0][1], better[0][2]
                 st['chain'].append((d, label))
                 st['diff'] = d
                 st['L'] = open(p, encoding='latin-1').read().split('\n')

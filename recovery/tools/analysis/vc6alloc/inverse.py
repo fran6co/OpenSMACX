@@ -10,6 +10,7 @@ changes that make the binary-read rules (BACKEND.md 3.2-3.4; README v8) produce 
                                                      per non-exact function: targets, the first decisions that
                                                      disagree, the pairwise priority inequalities they imply, and
                                                      the ranked smallest edit sets (simulator-checked)
+  inverse.py temps replay|solve|check ...              the same for regasg's round-robin temporaries (invtemps.py)
   inverse.py check BEFORE_DIR AFTER_DIR SYM           a source change seen both ways: the traced input deltas
                                                      between two traces of one function, and whether the
                                                      simulator fed with them predicts AFTER's registers
@@ -840,6 +841,9 @@ def cmd_check(a):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == 'temps':
+        import invtemps
+        return invtemps.main(sys.argv[2:])
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd')
     r = sub.add_parser('replay')

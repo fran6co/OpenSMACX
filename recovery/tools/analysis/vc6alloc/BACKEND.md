@@ -1836,3 +1836,81 @@ The commutative key is not involved: address-of-symbol operands (kind 3)
 use the per-function number, which a pad does not move. Only operand kind 4
 keys on the global index (0x10709631); no site was seen where that decides
 an order.
+
+## 39. Split order, serving ties, and the pad tables remeasured **[traced; tables by full compiles]**
+
+**What section 38 called a third mechanism is two id-ordered steps, both
+now in idsim.** With hooks on the sorted insert (0x10715922), the pick
+(0x107208a2) and the creator of split pieces, the events of end_of_game at
+pads 0, 1, 2, 3 and 10 are the same per served candidate; only orders move.
+
+1. *Split pieces are created parent by parent in ascending parent id.* The
+   creator loop at 0x107243e1 holds the candidate being split in `ebx`
+   (`[esp+0x14]`); the piece inherits its tie key (+0x40) and is linked to
+   it. The parent is that candidate, not "the last piece of the same
+   symbol" idsim assumed (wrong for a piece made earlier in the same
+   rebuild and for the chains made at 0x10718963). idsim hook `ipar`
+   (0x107243f6) records it. All 11 creation runs of end_of_game are
+   ascending in the real parent id at every pad traced.
+2. *Equal entries of the worklist are served in descending id.* A batch
+   (the build at 0x10716ff8, a re-split at 0x10724c70) is inserted in
+   ascending id and an entry equal in priority and tie key goes in front
+   (3.3). Candidates inserted in different batches keep their batch order.
+   In end_of_game these ties are constants with priority 0 that are skipped
+   or dropped, so the code is not touched directly, but the order of their
+   deletions changes the free-id stack.
+
+With both, one trace of end_of_game replays to every id of the real traces
+at pads 1, 2, 3 and 10 (574 of 574 create/delete events each).
+
+**Which orders reach the code.** An edge reload is created before serving;
+it is an instruction only if the piece keeps a register. idsim now counts a
+reload group member when the piece ends with a register, or was split
+again and a piece split from it does (`IDSIM_LIVE_DEPTH`, default 1; 0 is
+the sharp screen, wrong for buy_council_vote where the deciding piece is
+re-split once). Matching the 0x163 tuples against the emission walk does
+not work: tuple addresses are reused. In end_of_game the miss is a pair of
+edge reloads at the head of a block: when the stack reload comes first, both
+successors of a conditional jump start with the same load and the hoist
+(0x1073cdb9) moves it above the compare, which then needs a register for
+its memory operand (the 6 rows).
+
+**Pad tables must be measured with full compiles (`FE_SLIM=0`).** The
+reduced-unit evaluator keeps the front end's numbering only as far as the
+target's code at pad 0 proves it. Measured against full compiles: sat_attack
+and corner_the_market equal; end_of_game is the full table shifted by 3
+pads; buy_council_vote is the same shift of 3 for 16 of its 20 misses
+and different for the other four, so no single offset corrects it. The tables in
+sections 30 and 38 for end_of_game and buy_council_vote were reduced-unit
+tables, which is why they did not fit. `padany.py` uses the deck runner and
+so the reduced unit unless told otherwise.
+
+Full-compile tables, working tree of 2026-11-27 evening, pad = declarations
+inserted in front of the function:
+
+| Function | exact at pads | idsim (depth 1 / depth 0) | decision named by `fit` |
+|---|---|---|---|
+| end_of_game 0x00524870 | 0, 3, 4, 7-15, 17, 19, 23-34, 36-53, 57-63 | consistent, finer / consistent, finer | ONE pair of edge reloads, flips exactly at 1-2, 5-6, 16, 18, 20-22, 35, 54-56 (64 of 64) |
+| buy_council_vote 0x0053EB50 | 0-5, 7-12, 15, 17-18, 21-27, 29, 31-33, 35, 38-40, 43-46, 50-55, 57-59, 62-63 | consistent, finer / wrong (pair filtered out) | ONE pair, `_proposal` / `_votes`, 64 of 64 |
+| Console::corner_the_market 0x004E2000 | 0, 4-18, 21, 30, 33-41, 48-63 | 64 / 64 | two pairs of dropped-web loads |
+| action_give 0x004CEDE0 | 0, 17-63 | 63 (pad 17) / 64 | `_faction_id`/`_proto_id`, `_proto_id`/`_x` |
+| sat_attack 0x004A0260 | 0-3, 7-21, 23, 28, 30-38, 40, 44-51, 59, 61-63 | 52, consistent / 64 | `_target` / `_kind` |
+| DesignWin::draw_vehicle 0x00436090 | 0, 6, 8, 16-20, 40-42, 46, 53-54, 59-60 | 64 / 64 | two pairs of dropped-web loads |
+| faction_upkeep 0x00527290 | 0-30, 35, 37-42, 47, 49-63 | 64 / 64 | one pair of dropped-web loads |
+
+"Consistent, finer" means no class holds both exact and non-exact pads, so
+one compile per class decides; `idsim.py fit` names the pair.
+
+**State of the count-sensitive list (same tree).** 23 of the 27 are exact.
+The four that are not are not counter cases:
+
+| Function | full sweep of 64 pads |
+|---|---|
+| battle_plans 0x0054B1C0 | diff 64 at every pad |
+| custom_planet 0x0058C2A0 | diff 11 at every pad |
+| Console::upgrade 0x004D06C0 | 93 at 39 pads (pad 0 among them), 115 at the other 25; never exact |
+| enemy_move 0x0056B5B0 | 3643 (pad 5) to 3772; 3754 now; never exact |
+
+So no unit needs a shift now, and no dummy literal is proposed. The margin
+of the exact ones is the table above: draw_vehicle is the narrow one (16
+pads of 64), then corner_the_market (43), sat_attack (43), action_give (48).

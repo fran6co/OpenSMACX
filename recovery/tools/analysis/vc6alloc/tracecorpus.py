@@ -10,7 +10,8 @@ first), ONE compile per unit with the hooks active for all functions, parsed int
           own (register -> count), score (register -> value), nb (neighbour notes), split, pass, mblocks (block
           numbers the register was marked busy in)
   walk    frame packing walk (name, size, kind); slots (offset, group, name, size)
-  temps   regasg.c: per temporary needing a register (pointer register before, hint, temp id) and the register
+  temps   regasg.c: per temporary needing a register (pointer register before, hint, temp id, busy = registers
+          another temporary occupies at that moment) and the register
           each received, in the compiler's order
 
 Lanes FE_PFX_BASE .. +FE_JOBS-1.  The raw logs are deleted unless --keep."""
@@ -22,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(H)))
 import vc6trace as VT
 
 EXTRA = [
-    ('tneed', 0x34e4b, '-', '[M+9d710] [[M+9d710]] [ecx+18] [[ecx+18]+1c] [[ecx+18]+2c] [edx+4] [edx+10]'),
+    ('tneed', 0x34e4b, '-', '[M+9d710] [[M+9d710]] [ecx+18] [[ecx+18]+1c] [[ecx+18]+2c] [edx+4] [edx+10] M+9d6ec:24'),
     ('tasg', 0x35143, '-', 'ecx edx [edx+1c]'),
     # why a register was passed over: occupant (another temporary holds it) / conflict (the temporary's id is in the
     # register's conflict set at 0x1079d6c8, built from what the global allocator coloured there)
@@ -32,7 +33,10 @@ EXTRA = [
 ]
 KIND = {3: 'tmp', 4: 'local', 5: 'param', 0xd: 'const'}
 # refd/refs with the tuple's source line (tuple+0x10 = line - 1; found with a #line probe)
-HOOKS = [(n, rva, fl, ex + ' [[esp+14]+10]' if n in ('refd', 'refs') else ex) for n, rva, fl, ex in VT.HOOKS]
+# vc6trace's own regasg hooks (tneed / tgot, another operand layout) sit at the same addresses as EXTRA's: leave them
+# out, or the second record of each event replaces the first
+HOOKS = [(n, rva, fl, ex + ' [[esp+14]+10]' if n in ('refd', 'refs') else ex) for n, rva, fl, ex in VT.HOOKS
+         if n not in ('tneed', 'tgot')]
 
 
 def structured(ev):
@@ -120,7 +124,13 @@ def structured(ev):
         elif name == 'slotb':
             slots.append((-VT.s32(v[0]), v[1], v[3] if isinstance(v[3], str) and v[3] else 'sym%x' % (v[5] or 0), v[4]))
         elif name == 'tneed':
-            pend = dict(ptr=VT.REGS.get(v[1], v[1]), temp=v[3], hint=v[4], op=v[5], reg=None, tries=[], line=(v[6] + 1) if len(v) > 6 and v[6] is not None else None)
+            busy = []
+            if len(v) > 7 and isinstance(v[7], str):
+                b = bytes.fromhex(v[7].replace(' ', ''))
+                occ = struct.unpack('<%dI' % (len(b) // 4), b) if b else ()
+                busy = [VT.REGS[r] for r in VT.ORDER if r < len(occ) and occ[r]]
+            pend = dict(ptr=VT.REGS.get(v[1], v[1]), temp=v[3], hint=v[4], op=v[5], reg=None, tries=[], busy=busy,
+                        line=(v[6] + 1) if len(v) > 6 and v[6] is not None else None)
             temps.append(pend)
         elif name.startswith('tocc_') or name.startswith('tconf_'):
             if pend is not None:
@@ -149,20 +159,12 @@ def trace_unit(S, unit, lane, outdir, src=None, keep=False):
     obj, lst, cfg, log = ['%s/%s.%s' % (work, tag, e) for e in ('obj', 'asm', 'cfg', 'log')]
     for f in (log, obj):
         os.path.exists(f) and os.remove(f)
-    cmd = VT.unit_command(unit, os.path.abspath(src) if src else VT.ROOT + '/' + unit, obj, lst)
-    # Jackal units (--compiler=vc6sp3): the traced SP3 copy at S/sp3 and the hook table translated (vc6trace README, SP3)
-    sp3 = VT.unit_command.build == 'sp3'
-    tab = VT.sp3_table() if sp3 else None
     with open(cfg, 'w') as f:
         for n, rva, fl, ex in list(HOOKS) + EXTRA:
-            if tab is not None:
-                if rva not in tab:
-                    continue
-                ex = VT.SP3_EXPR.get(rva, ex)
-                rva = tab[rva]
             f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
+    cmd = VT.unit_command(unit, os.path.abspath(src) if src else VT.ROOT + '/' + unit, obj, lst)
     env = dict(os.environ, VC6TRACE_LANE=str(lane))
-    p = subprocess.run([VT.HERE + '/run.sh', S + '/sp3' if sp3 else S, cfg] + cmd, cwd=work, capture_output=True, text=True, env=env)
+    p = subprocess.run([VT.HERE + '/run.sh', S, cfg] + cmd, cwd=work, capture_output=True, text=True, env=env)
     if not os.path.exists(log):
         return unit, 'no log: ' + (p.stdout + p.stderr)[-300:]
     fns = {}

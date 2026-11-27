@@ -2900,13 +2900,20 @@ void __cdecl base_yield() {
             if (!on_map(x, y)) {
                 continue;
             }
-            int nutrients = crop_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
-            int minerals = mine_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
+            // The faction (and the second call's base id) as named values: the image
+            // colours them as candidates, so the yield calls' temporaries keep its
+            // round-robin turn (inverse.py temps); food_bonus is cleared after the
+            // max_nutrients update as at 0x004E88EF. 40 -> 9 rows.
+            const int nutrients_faction = BaseCurrent->faction_id_current;
+            int nutrients = crop_yield(nutrients_faction, BaseIDCurrentSelected, x, y, 0);
+            const int minerals_base = BaseIDCurrentSelected;
+            const int minerals_faction = BaseCurrent->faction_id_current;
+            int minerals = mine_yield(minerals_faction, minerals_base, x, y, 0);
             int energy = energy_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
-            int food_bonus = 0;
             if (nutrients > max_nutrients) {
                 max_nutrients = nutrients;
             }
+            int food_bonus = 0;
             int needed = BaseCurrent->population_size * Rules.nutrient_req_citizen;
             if (BasePopulationUnassigned / Rules.nutrient_req_citizen + BaseCurrent->intake_2[0] < needed) {
                 food_bonus = (BaseCurrent->intake_2[0] + BasePopulationUnassigned < needed) ? 8 : 2;
@@ -4368,19 +4375,14 @@ int __cdecl base_connect(int priority) {
             // A far same-faction base is only a target when it is the largest
             // (and HQ-less) base of the faction in this region. Note: j == i is
             // not excluded.
-            int largest = 1;
             for (int j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == BaseCurrent->faction_id_current
                     && region_at(Bases[j].x, Bases[j].y) == region) {
                     if (Bases[j].population_size > Bases[i].population_size
                         || has_fac(FAC_HEADQUARTERS, j, 0)) {
-                        largest = 0;
-                        break;
+                        goto next_base;
                     }
                 }
-            }
-            if (!largest) {
-                continue;
             }
         }
         if (dist >= best_dist) {
@@ -4406,27 +4408,26 @@ int __cdecl base_connect(int priority) {
                     found = 1;
                     break;
                 }
-                int veh_owner;
-                int territory;
+                int owner;
                 if (base_who(x, y) < 0
                     && (!(map_loc(x, y)->bit & BIT_FUNGUS)
                         || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_OCEAN_SHELF
                         || has_tech(Rules.tech_build_roads_fungus, BaseCurrent->faction_id_current)
                         || has_tech(Terraforming[TERRA_REMOVE_FUNGUS].prerequisite_tech[0],
                                     BaseCurrent->faction_id_current))
-                    && ((veh_owner = veh_who(x, y)) < 0
-                        || veh_owner == BaseCurrent->faction_id_current
-                        || (PlayersData[BaseCurrent->faction_id_current].diplo_treaties[veh_owner]
+                    && ((owner = veh_who(x, y)) < 0
+                        || owner == BaseCurrent->faction_id_current
+                        || (PlayersData[BaseCurrent->faction_id_current].diplo_treaties[owner]
                             & DTREATY_PACT))
                     // The image tests the zone of control with `dec eax; jns`.
                     && zoc_sea(x, y, BaseCurrent->faction_id_current) - 1 < 0
-                    && ((territory = whose_territory(BaseCurrent->faction_id_current, x, y,
+                    && ((owner = whose_territory(BaseCurrent->faction_id_current, x, y,
                                                      NULL, FALSE)) < 0
-                        || territory == BaseCurrent->faction_id_current
+                        || owner == BaseCurrent->faction_id_current
                         // BUG(original): the treaty is read from the territory
                         // owner's row (PlayersData[territory].diplo_treaties[faction]),
                         // the transpose of the vehicle-owner test above.
-                        || (PlayersData[territory].diplo_treaties[BaseCurrent->faction_id_current]
+                        || (PlayersData[owner].diplo_treaties[BaseCurrent->faction_id_current]
                             & DTREATY_PACT))
                     && (!(map_loc(x, y)->bit & BIT_ROAD)
                         || ((map_loc(x, y)->bit & BIT_MAGTUBE)
@@ -4439,6 +4440,7 @@ int __cdecl base_connect(int priority) {
                 }
             } while (++path_length < MapLongitudeBounds);
         }
+next_base:;
     }
     x = BaseCurrent->x;
     y = BaseCurrent->y;
@@ -8518,7 +8520,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65421 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65423 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

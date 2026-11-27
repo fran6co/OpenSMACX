@@ -709,14 +709,26 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
     for (int index = 0; index < state->instance_count_; ++index) {
         VoxInstance &instance = state->instances_[index];
         CvrShape &shape = *state->instance_steps_[index].shape_;
+        // C-style declarations at the top of the body, `axis` first: VC5
+        // sorts a commutative x87 operand list by a key whose low half is the
+        // symbol's front-end id, so `axis` (and the function-scope
+        // y_axis_length) numbered before `part` is the operand kept on the
+        // stack (`fld part; fmul st(i)`, image 0x63A81E..) and both lengths
+        // keep an x87 register (vc5trace fp: 56 -> 43 fe rows).
+        float axis;
+        VOX_Vect centre;
+        VOX_Vect corner;
+        VOX_Matrix part;
+        VOX_Vect offset;
+        VOX_Vect pivot;
+        VOX_Vect axis_y;
+        VOX_Vect axis_z;
         float scale = shape.scale_ * state->scale_;
 
         // The image keeps four three-float buffers and reuses them: the
         // rotated vector becomes the centre and then the first box axis, the
         // scaled vector becomes the corner, and the offset and pivot buffers
         // receive the box's low and high corners.
-        VOX_Vect centre;
-        VOX_Vect corner;
         VOX_MatVect(state->scene_rotation_.values,
                               instance.instance_vector_[step].values,
                               centre.values);
@@ -724,31 +736,26 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
         VOX_VectAdd(corner.values, state->scene_offset_.values, centre.values);
 
         // The part's rotation is the scene rotation times the instance's own.
-        VOX_Matrix part;
         VOX_MatMult(state->scene_rotation_.values,
                               instance.instance_matrix_[step].values,
                               part.values);
 
-        VOX_Vect offset;
         offset.values[0] = static_cast<float>(shape.offset_x_) * scale;
         offset.values[1] = static_cast<float>(shape.offset_y_) * scale;
         offset.values[2] = static_cast<float>(shape.offset_z_) * scale;
-        VOX_Vect pivot;
         VOX_MatVect(part.values, offset.values, pivot.values);
         VOX_VectAdd(pivot.values, centre.values, corner.values);
 
         // The three axes the box is built from are the part rotation's
         // columns, each scaled by its own shape axis.
-        float axis = static_cast<float>(shape.axis_x_) * scale;
+        axis = static_cast<float>(shape.axis_x_) * scale;
         centre.values[0] = part.values[0][0] * axis;
         centre.values[1] = part.values[1][0] * axis;
         centre.values[2] = part.values[2][0] * axis;
-        VOX_Vect axis_y;
         y_axis_length = static_cast<float>(shape.axis_y_) * scale;
         axis_y.values[0] = part.values[0][1] * y_axis_length;
         axis_y.values[1] = part.values[1][1] * y_axis_length;
         axis_y.values[2] = part.values[2][1] * y_axis_length;
-        VOX_Vect axis_z;
         // The image stores the z axis length over scale's own slot
         // (0x0063A8C1) and multiplies from memory.
         scale = static_cast<float>(shape.axis_z_) * scale;

@@ -3256,6 +3256,17 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   offset) and leaves the next temporary at the image's register. A named local with one definition and one use
   is a candidate (benefit 4) unless the optimizer folds the copy away (a global loaded and stored straight to
   another global does fold: pick_map's difficulty byte).
+  **Call arguments as named locals, declared in evaluation order** (round 6). Console::upgrade 0x004D06C0,
+  `::draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 1)` twice: with `{ int y = Vehs[veh_id].y; int x =
+  Vehs[veh_id].x; ::draw_tile(x, y, 1); }` both coordinates are candidates, y takes ecx and x takes eax from
+  the row offset that dies at its definition, no temporary is allocated, and the two extra candidates raise n_b
+  of that block, which also settles a priority tie two statements earlier: 93 -> 2 rows. The order matters:
+  declared x first (or passed to an inline wrapper, whose parameters are bound left to right) x is defined
+  while the row offset is still live and takes edx (21-25 rows). Declare such locals rightmost argument
+  first, the order VC6 evaluates the arguments in. **Judge a class change over a few symbol-counter
+  positions**: candidates of equal priority and key (every constant has key 0) are served by candidate number,
+  so the zero register of a large function can go to another constant when a change adds symbols; upgrade
+  reads 2 rows at 46 of the 64 pad counts and 24 at the other 18 (`rotsearch.py --pads 3`).
   `vc6alloc/rotsearch.py` runs the two class-changing rewrites (name a call argument; write a single-use
   local in place) as an fe search around a rotation lead or over a whole function; it rediscovers pact_ends in
   one step. Two cautions from its first full pass (no new exact function): a function where almost any added

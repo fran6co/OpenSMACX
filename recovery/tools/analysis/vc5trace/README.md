@@ -121,6 +121,60 @@ To compare against the image, read the image's code with the dump beside it: a v
 statements (no reload, a final `fstp st(0)`) is a served x87 candidate; a store/reload pair is a dropped
 one; frame size = groups opened in the slots section.
 
+## Round 2 (same day): the x87 allocator's rules, read by tracing
+
+Hooks used (RVA): weights 5d4e3 / 5d516 / 5d6e2 / 5d747 / 5d8c0 (eax = weight, [esp+10] = loop factor, ebx or
+the tuple's +4 = opcode, ebp/esi = candidate); pressure walk 5d1a4 (depth stored at 5d347, eax; overflow flag
+78a46; call or kill split 78a26 / 78a19; region split 788ed); serve loop: pick 5d164, fit test result 5d12a,
+register given 5d133, conflict split after a grant 5d0cc (edi = set of candidates cut).
+
+- **Weights.** An x87 candidate gains 2 x loop factor at its definition (opcode 0x63, the store it saves) and
+  nothing at a use that can be a memory operand (0x46 / 0x60: `fmul m32` costs nothing more than `fmul st`).
+  After a split, each spill store (0x13a) costs 2 and each reload (0x139) 1, so a split piece of a
+  once-defined value ends at benefit 0 or -1 and is dropped. In straight-line code an x87 candidate is
+  therefore all or nothing: it survives only if no split touches it.
+- **Splits** (pressure walk, backwards over each block; the depth counts live candidates plus expression
+  values on the x87 stack):
+  1. at a call that is not an intrinsic (kind 0xd tuple; opcode 0xe), every candidate live across it is cut;
+  2. at a tuple of kind 0x14 / opcode 0x15c the same;
+  3. when the depth reaches 8 anywhere, a flag is set, and at the next point where the depth is back to 0
+     every candidate referenced by the tuples in between is cut. In a single-block function such as
+     caviar_apply_rotation the depth never returns to 0 before the function entry, so one overflow cuts
+     all eight candidates.
+  4. after a candidate gets a register, the candidates that conflict with its stack position are cut
+     (5d0cc; the rule inside 45e98a is not decoded; in VOX_GetSceneBoundBox it depends on declaration order).
+- **Loaded operand vs memory operand.** For `a * b` the canonical sort puts the operand with the larger key
+  first, and that operand is loaded (`fld`), the other becomes the memory operand. Keys of two plain
+  leaves differ only by the symbol's front-end id, so **the later-declared symbol is loaded**. With an x87
+  register candidate `x` and a frame array `m`: `m` declared after `x` gives `fld m; fmul st(i)` (x stays
+  put); `x` declared after `m` gives `fld st(i); fmul m` (probe ax.cpp/ax2.cpp: f2 against f4). Through a
+  pointer the element is an indirection of rank 1 and is always loaded. In a reassociated sum (VOX_MatMult,
+  vox_cross_product) the first product evaluated is the sorted-first one, but inside it the memory
+  operand is the sorted-first operand; that case is not decoded.
+- **Second validation**: vox_cross_product 0x00628290 (byte-exact): the dump's operand keys, the integer
+  registers (right ecx, left eax, out edx) and the listing agree.
+
+### Results
+
+- **VOX_GetSceneBoundBox 0x0063A6F0: 56 -> 43 fe rows** (kept in src/caviar/caviar_scene.cpp): the loop's
+  locals are declared at the top of the body with `axis` first (C style). `axis` and y_axis_length then
+  keep their x87 registers and the axis/y products take the image's `fld part; fmul st(i)` form (the x
+  block 0x63A81A..0x63A85C is now exact). No other function in the unit changes (fe over all 16 markers).
+  160 random orders of the scalars and buffers at function scope: floor 43 (29 of them). Left: the z
+  length (`scale = axis_z * scale`) gets an x87 register in ours but is stored and used from memory in
+  the image, while the image keeps y_axis_length on the stack until the `fstp st(0)` before the call;
+  and the buffer slot offsets (centre/corner group +0x0C). Writing z into y_axis_length, `axis` or a new
+  local: 59 to 62.
+- **caviar_apply_rotation**: peak depth 8 (sz, sx, cy, cx, sy, cz, the cz*sy temporary and one expression
+  value, in the out[2]..out[5] statements) triggers rule 3, so everything is cut. The image keeps sy and
+  cz*sy on the stack, so its peak stayed at 7 or below. Tried, all at depth 8 with nothing enregistered:
+  0..39 function or variable declarations before it, `cz_sy` named, no `sz_sy`, trig values defined
+  just before first use, `matrix->values[i][j]` stores, double trig values, `cy * sz` operand order. Not
+  solved.
+- VOX_RenderScene (10 rows): a scheduler interleave (the callback load and `add esp,0xc` one x87 load
+  earlier in the image), not the x87 allocator. Not attempted beyond reading.
+- VOX_SetSceneTransform, vox_matrix_inverse: not attempted this round.
+
 ## Not covered
 
 The x87 split rule (which candidate's range is cut and why) and the code generator's choice of load

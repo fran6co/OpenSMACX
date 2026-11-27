@@ -825,3 +825,99 @@ later: five placements 187-244 against 174), send_files, sub_5cdd10 (round 1): w
 problems: call_council (frame-slot offsets), draw_pop (scheduling of the base-pointer conversion), production
 (temporary rotation in an argument list), facility_avail (an early-return block), veh_draw (`veh_id` piece: the
 edit is one push fewer, not a spelling).
+
+### v8 round 6: Console::upgrade 93 -> 2; counter-robust search (2026-11-27, r102e)
+
+**Console::upgrade 0x004D06C0.** No game inline with an (x, y) signature around `draw_tile` exists (headers, other
+callers, the Mac twin's call list: `w1.py` shows the same draw_tile count on both sides), and none is needed: the
+two `::draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 1)` calls written with the coordinates in named locals, **in
+evaluation order (y, then x)** inside a block, give the image's registers at both sites: 93 -> 2 rows, 1661
+instructions on both sides. Both locals are candidates (round 5 rule); y first is what lets x take eax from the
+dying row offset, and the two extra candidates in the veh_skip / draw_tile block are the +n_b that lets `veh_id`
+outrank range()'s `input` at the first site (round 5's tie). The inline-wrapper stand-in of round 5 is the same
+structure with the parameters evaluated x first, which is why it stopped at 25.
+
+The result depends on the unit's symbol-counter position (upgrade is a listed canary): with the locals, 46 of the
+64 pad counts give 2 rows and 18 give 24 (the zero register goes to the -1 constant instead). The unit's pad was at
+one of the 18 (23); 25 is the nearest count that loses nothing (unit-wide fe: upgrade 93 -> 2, terraform 23 -> 19,
+corner_the_market still exact, go_to unchanged), so `ConsoleCommandsDeclFnPad` is 25 now. The last 2 rows are
+the operand order of one `human_mask & (1 << faction_id)` test (`test dl, al` with the two loads swapped); operand
+spelling, is_human against the direct form and a named bit do not move it.
+
+**rotsearch.py** gained what this case needed:
+
+- `nameall`: a pure call statement with two or more expression arguments gets every one in a named local, declared
+  rightmost first (and, as a second variant, leftmost first) inside a block;
+- `--pads K`: every variant is scored at K positions of the unit's symbol counter (K-1 extra dummy declarations
+  before the function) and keeps its best. Without it the greedy search prefers a variant that happens to sit well
+  at the current counter (upgrade: `name x` at 21 rows over the right structure at 24). With `--pads 3` the
+  pre-fix upgrade is solved to 2 rows in two steps.
+
+**Where the symbol counter reaches the allocator (traced).** BACKEND.md section 13 lists the count-sensitive canaries
+as "not found in the back end". Console::upgrade traced at pad 23 and pad 25 (same function text, two more
+declarations at the top of the unit) shows it: the candidates of the function get **different numbers** (the zero
+constant's pieces are #ca / #bd / #77 at pad 23 and #78 / #5b / #4 at pad 25), so candidate numbers are not a
+per-function count but follow the unit's symbol numbering. Numbers decide the order among candidates of equal
+priority and equal key (BACKEND 3.3: bucket order `id & 0x3ff`, later insertion first), every constant has key 0,
+and many constant pieces sit at priority 0 or at the deferred -167: at pad 25 a 12-reference piece of const 0 is
+served in pass 20 (priority 1, benefit 1) and takes edi, the -1 constant esi; at pad 23 the pass-19 conflict splits
+const 0 differently (pieces of 4, 3, 2 references, benefit -1, never served) and -1 takes edi. That is the 2 / 24
+row difference. What maps a symbol number to a candidate number (0x10711907 and the walk that calls it) is not
+read; the `& 0x3ff` bucket walk would give a period of 1024 symbols, the measured canary period of 64 is not
+explained by it.
+
+Bottom half of the non-exact list by name (45 of its 61 functions searched: under 400 rows and not in flight; `rotsearch.py --whole --pads 3 --depth 3`, 26 min under
+load): no new exact function. veh_draw 0x005594F0 37 -> 30 (three steps: `nameall` on `stack_flag->draw_mono(..)`
+L343, `zoom + 16` L238, `Chassis[category].sprite_flag_y_off[variation]` L289), social_ai 0x005B4790 210 -> 192,
+MonuWin::init 90 -> 86, goody_box 122 -> 118; variants in scratch `rsb/`. (save_game, InfoWin::setup_text and
+media_build_chroma_tables read "exact" in that run only because they are already exact upstream and the input list
+was older.)
+
+NetWin::pick_map 0x0047D300: unchanged from round 5. The statements after the first memcpy want the difficulty
+byte in al, the rules word in edx and the player id in eax; named locals for the two globals are forwarded by the
+optimizer (same code, 55 rows with the size in place), so they are not the way to make them candidates.
+
+### v9 round 3: the round-robin temporaries (invtemps.py, `inverse.py temps`, 2026-11-27, r106a)
+
+    uv run python inverse.py temps replay $S/tr
+    uv run python inverse.py temps solve $S/tr $S/corpus [--only 0xA] [-v N] [--src UNIT=ALT.cpp] --json J --out T
+    uv run python inverse.py temps check BEFORE.pkl AFTER.pkl SYM
+
+tracecorpus.py fix: vc6trace.py now has its own `tneed` / `tgot` hooks at regasg's addresses with another operand
+layout; both were installed, the second record replaced the first and every temporary traced with that vc6trace.py had
+a wrong pointer and no register (truth.py rot was reading that). Those two are left out; EXTRA's `tneed` also
+dumps the occupant array (`busy`: registers another temporary holds at that moment).
+
+Model: our temporaries in regasg's order (pointer, hint, tries with occupied / conflict / ok, busy, register,
+line), tied to listing webs by (register, definition line) as `truth.py rot` (fixed-register webs such as a
+thiscall's `lea ecx, [obj]` excluded; a web in equal fe rows keeps our register) and to the image's register. The
+pointer is carried as a shift against the traced pointer, so unchanged inputs replay exactly (73,653 / 73,653
+round-robin temporaries, 6,290 / 6,290 functions); an unhinted temporary takes the first register from the
+shifted pointer that is not blocked (tries' occupied / conflict and busy; a register the trace never tried is
+taken as free and counted `untried`). Edits: `cand T` (a temporary becomes a candidate: no pick), `temp @T` (one
+more pick before T: a candidate of ours there is a temporary in the image; the window's candidates are listed),
+`free T R` (a colouring lead). Singles over the window of the last 12 picks before the first divergence, then a
+beam; ranked by the number of tied temporaries from the divergence on in the image register, then cost.
+
+Validation (pre-fix sources rebuilt from the fix commits):
+
+| function | known fix | invtemps |
+| --- | --- | --- |
+| pact_ends 0x0053C650 | the flags argument of the second popup.start (line 3474) a named local | the cost-1 `cand` at line 3474 gives 2 of 3 from the divergence; the full 3/3 sets add one more pick at line 3487. `temps check` against the fixed trace: the fix deletes exactly that one temporary (line 33 of the function) and every later one shifts |
+| draw_flash 0x0040D250 | `model` named (a round-robin copy) and the vehicle name a candidate | the fix's two edits (`cand` at the strcat line 1434, one more pick before it) are among the cost-2 sets, at 143 of 145, the same score as unchanged inputs: no improving set |
+| save_game 0x005A9EB0 | `female` and `name` named (both candidates) | the two `cand` edits at lines 2000 / 2001 give 28 of 41 from the divergence against 12 unchanged; a cost-1 `temp @2001` scores 29 and ranks first |
+
+So the right class changes are found near the top, but the score does not single them out: the tie between a
+temporary and the occupancy of the new candidate's register (the dying-operand rule) is not modelled, and the
+temporaries' image registers come from a (register, line) tie that is ambiguous when one line holds several.
+
+Leads at d457d507f4 (94 traced non-exact functions): agree 40, full 9, partial 32, none 13. Tried as source:
+
+- **base_yield 0x004E80B0: 40 -> 9**, kept. The lead was a candidate on the crop / mine / energy yield lines
+  (2904-2905). A sweep over naming the faction and/or base id per call (64 variants): the faction named for
+  crop_yield, both for mine_yield, energy_yield as written; `food_bonus = 0` after the max_nutrients update (the
+  image's store at 0x004E88EF follows it). Left: the first call's base id and faction are eax / ecx round-robin
+  temporaries in the image (ours edx / eax: one pick fewer before the call), and two pushes scheduled before the
+  second call's loads.
+- draw_production (`2 * factor` named): 115 -> 141 / 142; MessageWin::on_selected: 27 label_get / label_text /
+  table_text combinations of its three labels all 17; help_tech_info (round 2, 22) not moved further.
