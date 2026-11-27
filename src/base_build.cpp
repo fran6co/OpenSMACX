@@ -388,8 +388,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         base_id = PlayersData[l_8].diplo_treaties[scan];  // param slot reused: treaty flags
-        l_d8 = base_id & 0x10;
-        if (l_d8 || (is_human(scan) && (base_id & 8) && !(base_id & 1))) {
+        l_150 = base_id & 0x10;
+        if (l_150 || (is_human(scan) && (base_id & 8) && !(base_id & 1))) {
             for (j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
                 if (Bases[j].faction_id_current == l_8
                     && (Bases[j].faction_id_current == scan || (Bases[j].visibility & (1 << scan)))) {
@@ -398,7 +398,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 }
             }
         }
-        if (!l_d8) {
+        if (!l_150) {
             continue;
         }
         if (l_c == 7) {
@@ -740,13 +740,13 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         l_68++;
-        l_20 = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
+        l_c4 = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
         int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         if (plan == 7
             && (veh_cargo(l_4c) < 2 || veh_cargo(l_4c) < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
-        if (!l_20 && has_abil(Vehs[l_4c].proto_id, 0x8000)) {
+        if (!l_c4 && has_abil(Vehs[l_4c].proto_id, 0x8000)) {
             plan = 16;
         }
         if (VehPrototypes[Vehs[l_4c].proto_id].category == 0x15) {
@@ -755,9 +755,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (Vehs[l_4c].state & 0x10000000) {
             plan = 2;
         }
-        a_2ec[l_20 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
+        a_2ec[l_c4 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
         if (Vehs[l_4c].home_base_id == BaseIDCurrentSelected) {
-            a_76c[l_20 + plan * 3]++;
+            a_76c[l_c4 + plan * 3]++;
             if (VehPrototypes[Vehs[l_4c].proto_id].plan == 3
                 && has_abil(Vehs[l_4c].proto_id, 0x40000)
                 && l_10 == region_at(Vehs[l_4c].x, Vehs[l_4c].y)) {
@@ -766,7 +766,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (l_10 == region_at(Vehs[l_4c].x, Vehs[l_4c].y)) {
             a_176c[Vehs[l_4c].proto_id]++;
-            a_4bc[l_20 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
+            a_4bc[l_c4 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
             if (base_who(Vehs[l_4c].x, Vehs[l_4c].y) < 0 && plan <= 3) {
                 l_e8++;
             }

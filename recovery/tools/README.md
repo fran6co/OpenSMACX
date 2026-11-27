@@ -1139,6 +1139,27 @@ an explicit `--pfx` is only needed to pick another lane.
   is reverted (the image keeps the count in its own [ebp-0x150]). Audit of landed merges: compile parent and child body
   with clang (O0 + mem2reg) and compare canonical SSA; two more were unsafe (base_build's best-ETA `l_9c` store left
   on the old name, enemy_move's `if (tile_owner || ..)` left out of the `best_on_target` split).
+- `analysis/ssaaudit.py range REV.. | A..B | REV.. [--only SUBSTR,..] [--json OUT] [--opt] [--stub]` /
+  `ssaaudit.py fn FILE ADDR [--old REV] [--new REV | --new-file PATH] [--pairs [--cum] [--show x>y]] [--opt] [--stub]`
+  behaviour safety net for rewrites that must keep data flow (renames, rolesplit/slotsub/imgmerge merges and splits,
+  neutral respellings): each body is compiled in its unit twice with clang-cl (i686 MSVC mode, /Od, then `opt
+  -passes=mem2reg`), once with the old body and once with the new one, and every function's SSA is compared in a
+  canonical form (WL hashes; phi order and numbering ignored). A rename that keeps every def-use web is SAME; a merge
+  whose target is still live, or a split that leaves one read or write on the old name, is DIFF. Kinds: RENAME (only
+  local names differ), SWAP (another identifier differs: a callee, a global), EDIT. `range` audits every changed marked
+  body of every first-parent commit (child unit with the parent's body put back; diffs of the canonical SSA in
+  build/recovery/ssaaudit/diffs; exit 1 on any RENAME/DIFF). `fn` compares one function between two revisions, or a
+  candidate file (`--new-file`, e.g. a rolesplit `--apply` variant) against HEAD; `--pairs` bisects a rename into its
+  identifier pairs (each alone on the old body, new names declared at its top; `--cum` cumulative), `--show x>y` prints
+  the differing SSA instructions with source lines. `--opt` inlines and simplifies first (instcombine, gvn,
+  simplifycfg), so some EDITs (a helper written out, a folded guard) can prove SAME too; weaker evidence than the
+  default. NOCOMPILE: clang rejects a VC6-only spelling (implicit int, an unqualified member in a
+  template) or the old body needs a declaration the commit removed; `--stub` empties the unit's other marked bodies
+  (HEAD~15..HEAD~4: 51 SAME, 9 EDIT/DIFF, 10 NOCOMPILE of 70 bodies). About 4 s a body (base_build). Folded from the
+  2026-11-26 audit's scratch audit.py/webcheck.py, which found the three unsafe merges fixed in 92b80bb6b6 (rerun:
+  `range 92b80bb6b6` shows the two RENAME/DIFF rows of the fix itself). SAME is a statement about clang's front end
+  and data flow, not about VC6 code: run it on every landed rename before committing, and on a merged range before
+  integrating.
 - `analysis/slotsub.py <unit> <addr> MEMBER.. | --image | --same [--max-members K] [--keep DIR]` /
   `--from FEALL.json --image|--same [--skip-addrs ..] [--max-rows N] [--json F] [--keep DIR]` exhaustive subset merge
   screen (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"): every subset of two or more members
