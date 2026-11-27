@@ -723,7 +723,7 @@ Purpose: Score one council proposal for a faction: proposal 0 (propose
          falls back to the seated vote row, a against/for verdict, or a
          deterministic turn-based abstention.
 
-// ORIGINAL: 0x0052BE60 ?council_get_vote@@YAHHHH@Z 0x0052BE60-0x0052BF58
+// ORIGINAL: 0x0052BE60 ?council_get_vote@@YAHHHH@Z 0x0052BE60-0x0052BF58 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned 0x52BE60..0x52BF58 and callers from call_council/CouncWin/faction vote paths", "source:src/council.h already declares council_get_vote", "source:PlayerData exposes the three original vote/treaty rows; typed lookup already preserves the 0x833 index relation"], "reason": "council vote query in the existing council owner"}
 // TRIED: `result < votes` for the loop-max compare (jle/jge polarity flip at #18) - flipped to `votes > result` to match, fixed. The surviving gap is a shared-epilogue layout choice, not semantics: the original falls through to `return a3` and jumps away to the shared tail for `return TableC[idx]`; every source order tried (plain if, inverted if, goto to a shared label) makes VC6 pick the opposite layout. Best reached is 96.3% mnemonic similarity (#32 je vs jne). 0x0096C9F8/0x0096CDE0/0x0096CE0C are indexed by `faction*2099+idx` (0x833 = 2099, matching spying_recovery.h's SpyingStatusTable stride at the same 0x0096C9F8 base) so they are `extern T name[]`, not the scaffold's folded `static T *const`, per the indexed-table-base lever.
 // size      248 bytes
@@ -758,10 +758,14 @@ int __cdecl council_get_vote(int faction, int proposal, int target_faction) {
             ++i;
         } while (i < 8);
 
-        if (PlayersData[faction].council_bought_vote[proposal] == 0 ||
-            (PlayersData[faction].diplo_treaties[result = PlayersData[faction].council_vote_buyer[proposal]] & 0x40c30) != 0) {
-            return target_faction;
+        // The seated buyer is returned from its own arm (the buyer row read twice):
+        // that arm's extra scratch step is what starts the else arm's 2099
+        // chain in edx, as the image does.
+        if (PlayersData[faction].council_bought_vote[proposal] != 0 &&
+            !(PlayersData[faction].diplo_treaties[PlayersData[faction].council_vote_buyer[proposal]] & 0x40c30)) {
+            return PlayersData[faction].council_vote_buyer[proposal];
         }
+        return target_faction;
     } else {
         result = wants_prop(faction, proposal, target_faction);
         unsigned int status = PlayersData[faction].diplo_treaties[target_faction];
@@ -813,22 +817,22 @@ proposal values themselves match CouncilProposals.
 // ORIGINAL: 0x0052BF60 ?council_action@@YAXHH@Z 0x0052BF60-0x0052C650 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0052bf60.cpp", "src/council.h", "src/game.cpp", "recovery/tests/test_council_action_behavior.py"], "reason": "Recovered complete proposal dispatch in its Council owner with genuine shared resolution arrays, Player and PlayerData members, Console lifetime references and shared climate state; preserves callback-sensitive faction reloads. Existing seed retains original extent/provenance."}
 // TRIED: literal Ghidra transcription of the switch(a1){1,2,5,6,7} body, using the already-declared g_ADDR globals with pointer arithmetic scaled to match each DAT_ symbol's Ghidra-inferred width (uint*/byte* casts per site) compiles and preserves the case order and every call, but several popp() call sites show 4 explicit pushes in the raw disassembly against a 5-arg cdecl cleanup (`add esp,0x14`) - trusted Ghidra's resolved 5-arg call form over the raw push count, which is an unreconciled discrepancy. Diverges from the framed-prologue build around #2.
-// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57717 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57718 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57719 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57720 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57724 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57725 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57726 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57727 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57739 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57740 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57760 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57761 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57751 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57752 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57756 0x0052BF60
-// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57757 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF44 0x0068BF52 $SG57716 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF54 0x0068BF62 $SG57717 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF64 0x0068BF72 $SG57718 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF74 0x0068BF7D $SG57719 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF80 0x0068BF8E $SG57723 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BF90 0x0068BF9E $SG57724 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFA0 0x0068BFAE $SG57725 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFB0 0x0068BFB9 $SG57726 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFBC 0x0068BFCA $SG57738 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFCC 0x0068BFD3 $SG57739 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C008 0x0068C017 $SG57759 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C018 0x0068C01D $SG57760 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFD4 0x0068BFE2 $SG57750 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFE4 0x0068BFEF $SG57751 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068BFF0 0x0068BFFE $SG57755 0x0052BF60
+// RECOVERY_LITERAL: v1 0x0068C000 0x0068C007 $SG57756 0x0052BF60
 void __cdecl council_action(int proposal, int faction_id) {
     // Preserve the native proposal index before dispatch. Unsupported proposal
     // values still update their in-range resolution records, then fall through.

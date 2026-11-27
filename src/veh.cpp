@@ -3066,7 +3066,8 @@ extern uint32_t UpgradePromptAnswered;
 // EH map has 56 states, teardown sites (1,2,5,6,6,7+9,7+13), and its call
 // sequence expands ~Scroll at the action-0 return but not at the mode return,
 // and ~Dialogs/~StringList/~Heap one level further at the DESIGNNO and final
-// returns. Nine probes after the action-0 return and one after the
+// returns. Eleven probes (10..13 work; nine before the stepped prototype_id
+// below) after the action-0 return and one after the
 // DESIGNNO return reproduce both exactly (a 2-D probe grid; no other placement
 // does) once DESIGNNO goes through the veh_battle_msg wrapper (natural spend:
 // thirteen were needed with the raw NetMsgPrimary.pop(..., 5000, ...) call);
@@ -3075,7 +3076,7 @@ extern uint32_t UpgradePromptAnswered;
 // `lea reg,[ebp+reg-0x320c]` after each store) and reading the action at each
 // test leave the required probe count unchanged.
 static inline void dw_probe(int x) { if (x == 1) x = 8; if (x == 2) x = 9; if (x == 3) x = 10; }
-// ORIGINAL: 0x00583E30 ?design_workshop@@YAHHH@Z 0x00583E30-0x00584B4B;0x0065FFD0-0x00660239
+// ORIGINAL: 0x00583E30 ?design_workshop@@YAHHH@Z 0x00583E30-0x00584B4B;0x0065FFD0-0x00660239 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned583E30..584B4B and65FFD0..660239; preserved git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00583e30.cpp; mode-zero list bypass, nonzero64-prototype scan,128 sorted list rows, ordered0/2/3/4/default action chain and native Popup cleanup funclets.", "Native5842DB tests priorflags8 before setting200; upgrade scan skips selected/inactive rows, passes faction/replacement/selected/zero, reports only scan exhaustion and rebuilds the entire list. Rename5845AE copies shared prompt result into the prototype name. Callback60BCDF return is discarded; real hq_list_draw owns preview behavior.", "Existing DesignWin/Popup/Dialog owners, WorkshopFaction/PreviewZoom and source-owned prototype/player storage; recovery/tasks/designwin-owner-coverage.json. Existing NetMsgPrimary fixed-address facade and unfinished callee behavior remain separate dependencies; no byte, runtime or game acceptance claim."], "reason": "Recover the complete production workshop dependency through real lexical Popup lifetime, typed dialog and prototype ownership, native list/action flow and source-owned preview callback. Preserve its original identity, seed and historical obligations instead of a link-only placeholder."}
 // TRIED: the two "layout" division computations (0x583F94-0x584054) simplified the signed-rounding cdq/and/sar idiom to a plain shift for the likely-positive case; the upgrade-candidate scan (0x5843D5-0x5843EB) approximated the per-slot style comparison rather than tracing every register precisely.
 int __cdecl design_workshop(int faction_id, int mode) {
@@ -3087,11 +3088,14 @@ int __cdecl design_workshop(int faction_id, int mode) {
     if (mode != 0) {
         int best_score = 0;
         int best_prototype = -1;
-        for (slot = 0; slot < MaxVehProtoFactionNum; ++slot) {
-            const int prototype_id = faction_id * MaxVehProtoFactionNum + slot;
+        // The image addresses PlayersData[f].proto_id_*[pid] as [row+pid]: pid is a
+        // source variable stepped beside slot (MATCHING_GUIDE 2.7 rule 3), as the
+        // Mac twin's r3 (f << 6, stepped, copied into best) is.
+        int prototype_id = faction_id * MaxVehProtoFactionNum;
+        for (slot = 0; slot < MaxVehProtoFactionNum; ++slot, ++prototype_id) {
             int score;
-            if (VehPrototypes[prototype_id].flags & PROTO_ACTIVE) {
-                if (!(VehPrototypes[prototype_id].obsolete_factions & (1 << faction_id)))
+            if (VehPrototypes[faction_id * MaxVehProtoFactionNum + slot].flags & PROTO_ACTIVE) {
+                if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + slot].obsolete_factions & (1 << faction_id)))
                     continue;
                 if (PlayersData[faction_id].proto_id_active[prototype_id])
                     continue;
@@ -3168,7 +3172,7 @@ again:
     const uint32_t action = popup.input_poll_state();
     if (action == 0)
         return -1;
-    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);
+    dw_probe(0);dw_probe(1);dw_probe(2);dw_probe(3);dw_probe(4);dw_probe(5);dw_probe(6);dw_probe(7);dw_probe(8);dw_probe(9);dw_probe(10);
     if (action == 2) {
         if (X_pop_ask("DESIGNNAME", 31, VehPrototypes[selected].veh_name, 0, 0) != 0)
             return -1;
