@@ -552,7 +552,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                             break;
                         }
                         int base_id = base_find(x0, y0);
-                        if (base_id != -1) {
+                        // The image tests base_id + 1 (lea edx, [eax + 1]; test; je), 0x5B664D.
+                        if (base_id + 1 != 0) {
                             if ((x_dist(x0, Bases[base_id].x) == 0 || x_dist(x0, Bases[base_id].x) == 2)
                                 && (y0 - Bases[base_id].y == 0
                                     || ABS(y0 - Bases[base_id].y) == 2)

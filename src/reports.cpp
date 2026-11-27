@@ -2577,7 +2577,7 @@ void ReportWin::draw_labs() {
         button->get_mouse_pos(&x, &y);
         button->on_mouse_move(x, y);
     }
-    host->Buffer::set_clip(host->buffer_working_rect());
+    host->Buffer::restore_clip();
     // Genuine original: the last button's mouse position is published into
     // rect1_'s left/top (the ordinary host loaded them as x/y at entry).
     rect1_.left = x;

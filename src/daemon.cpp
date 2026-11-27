@@ -3650,10 +3650,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     for (i = 0; i < total; i++) {
         if (!outgoing) {
             if (header->index == total - 1 && remainder) {
-                if (!(total == 1)) {
-                    src = reinterpret_cast<char *>(total * 0x800 - 0x800);
-                } else {
+                if (total == 1) {
                     src = 0;
+                } else {
+                    src = reinterpret_cast<char *>(total * 0x800 - 0x800);
                 }
                 length = remainder;
             } else {

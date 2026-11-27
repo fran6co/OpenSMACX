@@ -1347,7 +1347,7 @@ search:
                 attempts = y + RadiusOffsetY[nearest];
                 if (!on_map(rx, attempts)) continue;
                 Map &candidate = *map_loc(rx, attempts);
-                int altitude = candidate.climate & 0xe0;
+                int altitude = candidate.climate & ~0x1F;
                 if ((altitude < 0x60) != ((Players[faction].rule_flags >> 8) & 1)
                     || candidate.region != region || altitude >= 0xa0
                     || ((candidate.bit & 0x20) && altitude >= 0x40)
