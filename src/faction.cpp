@@ -1108,10 +1108,12 @@ int __cdecl energy_value(int loan_principal) {
     int goodwill = 0;
     int divisor = 2;
     for (int weight = 10, energy = loan_principal / 5; energy > 0;
-         energy -= weight, weight = 20) {
+         energy -= weight, weight = 20, divisor++) {
         // range(): propose_pact's expansion keeps the `energy < 0` test on
         // loop entry (0x544A94); this standalone copy threads it away.
-        goodwill += range(energy, 0, weight) / divisor++;
+        // divisor++ in the increment (not `/ divisor++`): propose_pact's copy
+        // reloads the homed divisor right after the idiv (0x544AAE).
+        goodwill += range(energy, 0, weight) / divisor;
     }
     return (goodwill + 4) / 5;
 }
@@ -4150,7 +4152,7 @@ int __cdecl base_swap(int faction_id_res, int faction_id_req) {
 // RECOVERY_OBJECT: v1 0x0093F7D0 ?DiplomacyProposalGateCount@@3HA
 int DiplomacyProposalGateCount = 0;
 
-// ORIGINAL: 0x00543BC0 ?propose_pact@@YAHHH@Z 0x00543BC0-0x00544E36
+// ORIGINAL: 0x00543BC0 ?propose_pact@@YAHHH@Z 0x00543BC0-0x00544E36 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:propose-pact-owner", "Pinned543BC0..544E36: initial eligibility normalization, signed ranking/current base counts, ordinary array columns, cap staging and repeated adjustment, live callbacks, native popup labels and ordered network/help paths.", "Native93F7D0 is a signed four-byte workflow gate; source uses a provisional role name and pinned initial zero, with no claim of semantic completeness for its other producers."], "reason": "Recover the complete faction-owned pact proposal using genuine faction records, parser state, typed services and source-owned gate storage. Retained TRIED text describes the superseded seed approximation, not this implementation. No byte or game acceptance claim."}
 // TRIED: no Popup/SEH here (free AI-heuristic function, not a UI handler) - the difficulty is a long chain of inc/dec on a score accumulator plus several reciprocal-multiplication constant-divide idioms, transcribed with plain `/` and `%` (semantically equivalent, not byte-identical). Two known simplifications, both commented in place: (1) the original unconditionally zeroes its score accumulator midway through (0x544408 `mov [ebp+0xc],ecx`) before re-deriving a fresh propose/decline decision from separate flags - this body keeps accumulating instead of discarding, to keep the later score-gated branches meaningful; (2) the "generosity cap" energy-gift arithmetic in the L54436D block approximates the original's fixed-point chain rather than reproducing it exactly. sim 0.28-0.58 across flag sets.
 int __cdecl propose_pact(int myFac, int otherFac) {
@@ -4328,15 +4330,14 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         X_pops("REJPACT", 0x100000, FactionDiplomacyPortraits[otherFac], pop_wait);
         return 1;
     }
-    int other_commerce = PlayersData[otherFac].tech_commerce_bonus;
-    // The accumulator slot is reused for myFac's energy (image 0x544392 stores
-    // it to [ebp+0xc], and the cap loop compares against that slot).
-    score = PlayersData[myFac].energy_reserves;
-    int cap = (score + (PlayersData[myFac].tech_commerce_bonus - other_commerce + DiploScratchFA78) * 50)
+    // myFac's energy is read in place (no named copy): the image's [ebp+0xc]
+    // home at 0x544392 is VC6's CSE temporary of the reserve, which the cap
+    // loop compares against; the other commerce read is CSE'd into -0x20.
+    int cap = (PlayersData[myFac].energy_reserves + (PlayersData[myFac].tech_commerce_bonus - PlayersData[otherFac].tech_commerce_bonus + DiploScratchFA78) * 50)
         * PlayersData[otherFac].mil_strength_1
         / (PlayersData[myFac].mil_strength_1 + PlayersData[otherFac].mil_strength_1 + 1) / 50 * 50;
     if (DiplomacyProposalMode != 5) {
-        while (cap && cap > score) {
+        while (cap && cap > PlayersData[myFac].energy_reserves) {
             cap = range(cap - 50, 0, 99999);
         }
     }
@@ -4345,9 +4346,9 @@ int __cdecl propose_pact(int myFac, int otherFac) {
     int accepted_offer = 0;
     int offer_made = 0;
     if ((!strength_gap
-        && ((DiploFriction > 4 && PlayersData[myFac].tech_commerce_bonus >= other_commerce)
+        && ((DiploFriction > 4 && PlayersData[myFac].tech_commerce_bonus >= PlayersData[otherFac].tech_commerce_bonus)
             || DiploFriction > 10
-            || (DiploScratchFA78 && DiploScratchFA78 > other_commerce - PlayersData[myFac].tech_commerce_bonus))) != 0) {
+            || (DiploScratchFA78 && DiploScratchFA78 > PlayersData[otherFac].tech_commerce_bonus - PlayersData[myFac].tech_commerce_bonus))) != 0) {
         score = 1;
     }
     if (DiplomacyProposalMode == 4 || DiplomacyProposalMode == 5) {
@@ -4406,11 +4407,9 @@ int __cdecl propose_pact(int myFac, int otherFac) {
         }
         if (response) {
             accepted_offer = 1;
-            other_commerce = DiploScratchFAA8;
-            net_tech(otherFac, other_commerce, myFac, 1);
+            net_tech(otherFac, DiploScratchFAA8, myFac, 1);
             if (DiploScratchFA18 >= 0) {
-                other_commerce = DiploScratchFA18;
-                net_tech(otherFac, other_commerce, myFac, 1);
+                net_tech(otherFac, DiploScratchFA18, myFac, 1);
             }
             cause_friction(otherFac, myFac, -(tech_val(DiploScratchFAA8, otherFac, 1) / 2));
             diplomacy_caption(myFac, otherFac);
@@ -4843,13 +4842,13 @@ void __cdecl propose_trade_maps(int faction_id, int faction_id_with) {
         parse_says(0, Players[faction_id_with].adj_name_faction, -1, -1);
 // Map-trade refusal and proposal use separate script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64120 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA60 0x0068DA68 $SG64119 0x00545D60
         X_pops("REJMAPS", 0x100000,
                      FactionDiplomacyPortraits[faction_id_with], pop_wait);
         return;
     }
 
-// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64121 0x00545D60
+// RECOVERY_LITERAL: v1 0x0068DA68 0x0068DA72 $SG64120 0x00545D60
     X_pops("TRADEMAPS", 0x100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait);
 
@@ -4884,17 +4883,17 @@ void __cdecl demands_withdrawal(int faction_id, int faction_id_with) {
 
     switch (response) {
     case 0:
-// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64135 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D68C 0x0068D697 $SG64134 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNYES", 5000, 0, 0);
         break;
     case 1:
-// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64137 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D680 0x0068D68A $SG64136 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNNO", 5000, 0, 0);
         break;
     case 2:
 // The withdrawal response selects the war, refusal or acceptance script topic.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64139 0x0053E4C0
+// RECOVERY_LITERAL: v1 0x0068D674 0x0068D67F $SG64138 0x0053E4C0
         NetMsgPrimary.pop("WITHSUNWAR", 5000, 0, 0);
         break;
     default:
@@ -7615,11 +7614,11 @@ static int communicate_budget_probe4(int x) {
 }
 // make_a_proposal's string operands, each read from the image's push operand
 // and checked against the literal text in the body (unpooled, one copy each).
-// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65289 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65291 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65320 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65325 0x0054F420
-// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65329 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF20 0x0068DF2B $SG65288 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF2C 0x0068DF3A $SG65290 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF3C 0x0068DF3E $SG65319 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF40 0x0068DF4C $SG65324 0x0054F420
+// RECOVERY_LITERAL: v1 0x0068DF4C 0x0068DF5B $SG65328 0x0054F420
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0054F420 0x0054FFAC 0x0054FFD0 0x0054FA67
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0054F420
 // ORIGINAL: 0x0054F420 ?make_a_proposal@@YAXHHH@Z 0x0054F420-0x0054FFAB;0x0065FD5F-0x0065FF4F BYTE_EXACT

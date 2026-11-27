@@ -731,12 +731,12 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         // police: the original clamps POLICE + 2, not POLICE (5B5010).
         int police_weight = range(soc_eff.values_[SocialEffect::POLICE] + 2, -2, 2)
             * PlayersData[faction_id].current_num_bases * (offense_regions * 2 + 1);
-        // Image 0x5B505E: the overall ranking is compared before the tech
-        // ranking (with the tech test first VC6 builds one more jcc).
-        if (PlayersData[faction_id].ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking
-            && PlayersData[faction_id].tech_ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking) {
+        // Image 0x5B5055/0x5B5066 (and the Mac twin 0x21F73C/0x21F750): the
+        // tech ranking (+0x35C) is compared before the overall ranking (+4).
+        if (PlayersData[faction_id].tech_ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking
+            && PlayersData[faction_id].ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking) {
             police_weight *= 2;
         }
         if (PlayersData[faction_id].tech_ranking
