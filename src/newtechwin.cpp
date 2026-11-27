@@ -458,12 +458,15 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     stringBox2_.add_fixup();
     stringBox2_.show(0);
 
+    // init on the member, as flatButtons_[1] and [2] below: the image forms
+    // the button address after the label read (lea edi at 0x0048457D), a
+    // reference bound before the call is formed ahead of it.
+    flatButtons_[0].init(label_text(0x194 / 4), -1, ok_button_rect_.left,
+                         ok_button_rect_.top,
+                         ok_button_rect_.right - ok_button_rect_.left,
+                         ok_button_rect_.bottom - ok_button_rect_.top,
+                         this, 0);
     FlatButton &ok_button = flatButtons_[0];
-    ok_button.init(label_text(0x194 / 4), -1, ok_button_rect_.left,
-                   ok_button_rect_.top,
-                   ok_button_rect_.right - ok_button_rect_.left,
-                   ok_button_rect_.bottom - ok_button_rect_.top,
-                   this, 0);
     ok_button.set_border_styles(&InterfaceBoxStyles[27], &InterfaceBoxStyles[28],
                                 &InterfaceBoxStyles[29]);
     ok_button.Buffer::set_font(MainInterfaceGlobal.primary_font(), 0, 0, 0);

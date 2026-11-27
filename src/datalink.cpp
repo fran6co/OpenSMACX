@@ -2983,9 +2983,13 @@ void Datalink::draw_social() {
             rect.left += 20;
             write_l(table_text(Labels.strings_ptr[0xFD4 / 4]), &rect);
         } else {
+            // x before y, as the Mac twin (r28 at 0xD9A08 before the line
+            // advance): the image adds 20 to rect.left while it is still in
+            // edx and spills x before the font reads (0x004303BB); after y,
+            // rect.left is reloaded from the frame.
+            const int x = rect.left + 20;
             int y = rect.top
                 + (rect.bottom - font_line_advance(body_font_) * count - rect.top) / 2;
-            const int x = rect.left + 20;
             for (i = 0; i < 11; ++i) {
                 const int value = SocialCategories[category].model_effect[model].values_[i];
                 if (value != 0) {
