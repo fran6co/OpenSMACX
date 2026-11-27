@@ -1,0 +1,140 @@
+# vc5trace: the VC5 back end's own decisions for the Caviar/VOX units (r110g, 2026-11-27)
+
+The Caviar/VOX units compile with VC5 (CL 11.00, `--compiler=vc5`), whose back end is a separate process,
+`C2.EXE`, not a DLL in CL's process, so vc6trace's stand-in `C2.DLL` does not apply. Here a stand-in
+`C2.EXE` (c5launch) starts the real back end (renamed `C2REAL.EXE`) suspended, with the same command line
+and inherited handles, and makes it load `C5TRACE.DLL` before its entry point runs (the first six bytes of
+the entry point jump to a stub that calls `LoadLibraryA`, restores them and returns there). C5TRACE.DLL is
+vc6trace's breakpoint logger (`../vc6trace/c2proxy.c`, same script language: `b <rva> <name> <flags>
+<exprs>`, `fn`, `g`/`t`/`r` flags, watchpoints) with the EXE's image base (0x00400000, no relocations) as
+module base. It works under Wine as is (no debugger, no winedbg). A traced compile takes about a second and
+the object is identical to the untraced one (control: `VC5TRACE_PLAIN=1`; all sections equal, only the COFF
+timestamp differs). It is a diagnostic: it changes no output and banks nothing.
+
+## Use
+
+    cd recovery/tools/analysis/vc5trace
+    S=<scratch dir>
+    ./build.sh $S 9          # once: copies ~/opt/vc5/BIN to $S/vc5t/BIN, renames C2.EXE to C2REAL.EXE and puts
+                             # c5launch (as C2.EXE) and C5TRACE.DLL beside it, both built by VC6 on lane 9.
+                             # ~/opt/vc5 is only read.
+    uv run python vc5trace.py $S src/caviar/caviar_geometry.cpp 0x00627D00 [--only canon,int,fp,slots,sched] [--src ALT.cpp]
+    uv run python vc5trace.py $S --file probe.cpp <name-substring>
+    uv run python run5.py $S script.cfg --unit src/caviar/X.cpp     # one compile with any hook script
+    uv run python eip5.py first A.log.eip B.log.eip [--n K]          # where two single-step traces diverge
+
+`VC5TRACE_LANE` (default 9) selects the Wine prefix `.opensmacx/wine/worker-<lane>` (used for VC5 too; the
+VC5 prefix under ~/opt is not touched). An address is resolved through the unit's `// ORIGINAL:` marker,
+and a `// symbol` line in the marker block wins when the compiled name differs (VOX_MatMult). A single-step
+trace of one function (`b 47f4d fn gt [[eax]+18]:s`) is 0.6 to 4 M instructions and takes 3 to 5 s;
+`eip5.py first` aligns two such traces and prints the call stack at each divergence, which is how the
+operand-sort and the x87 pass below were found (one declaration added before the function, one run each).
+
+## Addresses (RVA from 0x00400000, VC5 RTM C2.EXE)
+
+Carried over from VC6 by `../vc6trace/c2match.py ~/opt/vc6/BIN/C2.DLL ~/opt/vc5/BIN/C2.EXE --hooks`
+(22 of 64 hook addresses have a unique counterpart; the rest of the colourer, the weight pass, the register
+pick, stack packing and cross-jumping are different code and were re-read by tracing):
+
+| what | VC6 RVA | VC5 RVA | registers at the hook |
+|---|---|---|---|
+| function IL read (gate) | 58355 | 47f4d | eax = function context, [[eax]+18] name |
+| sorted insert / worklist | 15922 / 16f55 | 32156 / 321e1 | as VC6 |
+| commit / mark busy | 169c9 / 168d5.. | 30b97 / 30a9f, 30ac2, 30ada | as VC6 |
+| regasg temporary pick | 34e4b | 2f35f | as VC6 |
+| scheduler ready insert | 3c14c | 3ca68 | ecx = node (+2c prio, +30 earliest, +34 height, +36 orig) |
+| id record creation / sweep / reload | 1193f / 188b6 / 11d85 | 1d544 / 2a59f / 1c9c4 | as VC6 |
+| block placement / loop rotation | 38b9f / 4901b | 3d16c / 414e7 | (not hooked) |
+
+Found by tracing (no VC6 n-gram counterpart):
+
+| what | VC5 RVA | notes |
+|---|---|---|
+| optimize.c tree canonicaliser | 9e11 | per node: key at node+0xc; commutative operand list merge-sorted (ad4b) with comparator 46cc |
+| operand key stored / node key stored | 9e5a (esi node, eax key) / 9ea4 (ebp node, esi key) | |
+| leaf/node key computation | 7f5c, hash 801a | key = rank<<24 \| size<<16 \| hash16 |
+| expression use counts (16-bucket hash) | 49de1 | bucket = (k & 0xf) ^ ((k >> 8) & 0xf) |
+| new compiler temporary (CSE) | 1a2c5 | kind 3 symbol |
+| pre-allocation (id records) | 1fc21; per symbol 20071, record 200b4 | floats (type 0x4004) get records too |
+| integer colourer, serving loop | in 2ad28: pick 2b0bd (esi), range 2fc37, choose 308f1, commit 30b97, chosen 2b092 ([esi+10] descriptor, +1c number) | candidate layout as VC6 (+c priority, +3c benefit, +24 refs, +40 key, +14 next) |
+| **x87 register allocator** | 5d037 (called from the colourer at 2ae33): pressure 5d44c, sort 5d9e4, drop benefit <= 0 5dac9, split 4345f3, fit test 5e538, register given 5d133 ([ebp+10] = x87 descriptor 0x493980) | serves x87 candidates in key order (+40, descending) |
+| stack.c frame groups | 36aae; member offset 36c03 (esi symbol, ebp offset), local store 36c12 | groups at [0x49b314] (0x14 each), count [0x49b310]; symbol list [0x49b30c] via +2c |
+| scheduler window driver / issue | 3c94d / 3cbcc (esi node, edi cycle; removal 3cefb) | |
+| lowerflt.c | 5ae8f, called per statement tree from 20c4f inside the 24194 phase | |
+
+`fppeeps.c` (5efdf, 5f14a, 5f16c) did not execute for caviar_apply_rotation; it is not hooked.
+
+## What the dump shows
+
+- **canon**: every operand key and each comparison of the commutative operand sort. A key is
+  `rank<<24 | size<<16 | hash16`. rank is a Sethi-Ullman-like register need (the maximum of the operands'
+  ranks, plus one on a tie), size is the summed node count, and hash16 is, for a symbol leaf, **the
+  symbol's front-end IL id** (entry+0x28; `_left` 0xa3 and `_right` 0xa4 in a probe; each earlier `extern
+  int f(int);` adds 2), for a constant its value, and for an interior node a fold of its operands' keys and
+  its opcode. The list is sorted by descending key. So "the x87 operand key that moves in bands of earlier
+  declarations" (MATCHING_GUIDE 3.8) is this hash: products of the same shape (equal rank and size) are
+  ordered by a hash of their operands' IL ids, and an earlier declaration shifts every later id by 1 or 2,
+  which permutes those hashes. A deeper or larger product sorts before a smaller one whatever the ids are.
+  The sort fixes the operand list; which operand is then loaded and which becomes the memory operand of
+  `fmul` is decided by later code generation, not hooked yet (in VOX_MatMult the sorted-first product is
+  evaluated first, but its sorted-first operand is the `fmul` memory operand).
+- **int**: the integer colourer's serving order (priority, benefit, references, tie key) and the register.
+- **fp**: the x87 register allocator. Candidates (named float locals, float CSE temporaries, float
+  parameters) are listed in serving order (tie key descending); a pressure pass splits the ranges of
+  candidates where the x87 stack would overflow and recomputes their weights; pieces with benefit <= 0 are
+  dropped (they live in memory: every use is a load or the value is forwarded from the stack inside one
+  statement); a served one gets an x87 register and stays on the stack across statements (the closing
+  `fstp st(0)` of a function pops such a value).
+- **slots**: frame offsets per group member (kind 3 = compiler temporary, 4 = local, 5 = parameter home).
+- **sched**: scheduler windows, nodes as they become ready and as they are issued (prio, height, cycle).
+
+## Readings for the five non-exact VOX functions (worktree at 2ac5999c13)
+
+fe rows at the start: VOX_RenderScene 10, VOX_SetSceneTransform 75, VOX_GetSceneBoundBox 56,
+vox_matrix_inverse 139, caviar_apply_rotation 87. None became exact in this round; no `src/` change.
+
+- **caviar_apply_rotation 0x00627D00** (frame 0x18 against 0x14). All eight x87 candidates (sy, sz, cz,
+  sz_sy, sx, cx, cy and the `cz*sy` CSE temporary tmpde, every one priority 2, benefit 2) are cut by the
+  pressure split and every piece has benefit 0 or -1, so **nothing gets an x87 register**; tmpde then needs
+  a frame home and opens its own group at -4 (count 3), which is the fourth word: frame 0x18. The image keeps
+  `cz*sy` on the stack from 0x627D8A to the closing `fstp st(0)` and `-sy` uses `sy` from the stack: in the
+  original the allocator served (at least) the CSE temporary and `sy`. The deciding decision is the x87
+  pressure split; what flips it is fewer simultaneously live x87 candidates or higher benefit for those two
+  (benefit counts references weighted by loop depth). Still open: the split rule itself (4345f3 with the set
+  from 5d44c); the candidates' keys (+40) give the serving order sy, sz, cz, sz_sy, sx, cx, cy, tmp.
+  Tried this round, no gain: `sz_sy` defined after the first store (93 rows), `sz*sy` unnamed (101), the
+  products with swapped factors (101). Probe /tmp/claude-1000/-home-fran6co-code-OpenSMACX/be235c8c-71b6-49f3-abea-875f51ac16da/scratchpad/r110g/p/rot.cpp (the function alone, scratch) reproduces ours (0x18).
+- **vox_matrix_inverse 0x00627F50**: ten x87 candidates (`reciprocal` and nine unnamed pieces, sym4..symd,
+  the cofactor values forwarded from the stack) are all cut by the split and dropped; the integer side is
+  `matrix` eax, `out` eax; `cof[9]` is one 36-byte group at -36, `reciprocal` shares `matrix`'s home. The
+  residual is x87 (operand order by the canon keys, and which cofactors stay on the stack), consistent with
+  the four-state cycle under earlier declarations (MATCHING_GUIDE 3.8).
+- **VOX_SetSceneTransform 0x006396A0**: x87 registers go to inverse_z, shadow_scale, scale_x, scale_y and one
+  unnamed value; shadow_x and shadow_y lose theirs in the split. Integer: context esi, camera edi, then
+  temporaries in eax/ebx/ebp.
+- **VOX_GetSceneBoundBox 0x0063A6F0**: x87: only `axis` keeps a register (scale#9 is split away first, the
+  second split drops y_axis_length and scale#a). Integer: shape esi, state edi, index ebx, instance ebp.
+- **VOX_RenderScene 0x00639E60** (10 rows): x87: cut, span_y, span_x all served. Integer: node esi, record
+  edi, a temporary ebx, step ebp; `context` (benefit -4) and `index` (-16) are not enregistered.
+
+To compare against the image, read the image's code with the dump beside it: a value kept on the stack across
+statements (no reload, a final `fstp st(0)`) is a served x87 candidate; a store/reload pair is a dropped
+one; frame size = groups opened in the slots section.
+
+## Not covered
+
+The x87 split rule (which candidate's range is cut and why) and the code generator's choice of load
+versus memory operand are not decoded; fppeeps.c is not hooked; the weight pass of both allocators is not
+hooked (benefit and priority are read at serving time only); scheduler readiness and issue are logged but
+not tied to instruction text.
+
+## Files
+
+| file | role |
+| --- | --- |
+| c5launch.c | stand-in C2.EXE: starts C2REAL.EXE suspended and injects C5TRACE.DLL before its entry point |
+| c5trace.c | the breakpoint logger (c2proxy's engine) as a DLL loaded into the back end process |
+| build.sh | builds the traced VC5 toolchain copy in a scratch directory |
+| run5.py | one compile through it (unit recipe or probe), hook script in, log out |
+| vc5trace.py | hook table and report (canon, int, fp, slots, sched) |
+| eip5.py | aligns two single-step traces and prints each divergence with its call stack |
