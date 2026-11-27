@@ -997,11 +997,15 @@ void MediaRuntime::sub_5cbe30() {
     }
 
     MediaDescriptor *d = descriptor;
-    if (d->surface_14 != 0) {
+    // A named surface: the image loads its vtable before the dwSize store
+    // and stores dwSize after the pushes (0x5CBF7B); `d->surface_14->` keeps
+    // the store first.
+    IDirectDrawSurface2 *surface = d->surface_14;
+    if (surface != 0) {
       DDPIXELFORMAT pixel_format;
       memset(&pixel_format, 0, sizeof(pixel_format));
       pixel_format.dwSize = sizeof(pixel_format);
-      d->surface_14->GetPixelFormat(&pixel_format);
+      surface->GetPixelFormat(&pixel_format);
 
       if (pixel_format.dwRGBBitCount == 8) {
         d->pixel_format.total_component_bits = 8;
