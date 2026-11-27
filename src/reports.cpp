@@ -4771,7 +4771,7 @@ void ReportWin::draw_intel() {
     rect1_.top += report_line_height_;
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
-    strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x5B0 / 4]));
+    strcat(StringTemp, table_text(Labels.strings_ptr[0x5B0 / 4]));
     CharUpperA(StringTemp);
     say_colon();
     space();
@@ -4808,9 +4808,9 @@ void ReportWin::draw_intel() {
         if (category >= 0) {
             const int model = Players[subject].soc_ideology_model[ideology];
             if (model != 0) {
-                strcat(StringTemp, StringTable.get(SocialCategories[category].type));
+                strcat(StringTemp, table_text(SocialCategories[category].type));
                 say_colon();
-                strcat(StringTemp, StringTable.get(SocialCategories[category].name[model]));
+                strcat(StringTemp, table_text(SocialCategories[category].name[model]));
                 shown = 1;
             }
         }
@@ -4894,7 +4894,7 @@ void ReportWin::draw_intel() {
                 space();
             }
             else {
-                if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x5D0 / 4])); space(); }
+                if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { strcat(StringTemp, label_text(0x5D0 / 4)); space(); }
                 strcat(StringTemp, label_get(0x354 / 4));
                 space();
             }

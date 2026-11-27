@@ -9399,8 +9399,8 @@ static int buffer_gouraud_difference(int a, int b) {
 }
 
 static void buffer_gouraud_edge_step(EdgeScan &edge) {
-    edge.accumD += edge.deltaD;
     edge.accumC += edge.deltaC;
+    edge.accumD += edge.deltaD;
     edge.fracAccum += edge.fracDelta;
     if (edge.fracAccum > 0) {
         edge.accumC += edge.extraDeltaC;
@@ -9462,7 +9462,13 @@ int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
 // Out-of-domain uninitialized/stale indices are NOT replaced with vertex0.
 // FINIT, the control-word and FILD/FDIVP/FISTP blocks and the clipped span
 // loop (shrd, EBP as the pixel counter) are original hand-written assembly.
-// Remaining gap: register choice for `this`/vertices and the slot of `top`.
+// Remaining gap (25 fe rows): the scan's `done` lives in max_y's home (+0xc)
+// and `control` in span's (+0x12) in the image; ours packs them into max_x's
+// (+0x18/+0x1a). A separate `done` variable groups like the image but takes
+// other homes (54 rows); `done` as max_y 37. The loop-top loads schedule
+// right.accumC into edx in the image.
+// Stores: Pitch written before Mode schedules the stride load as the image
+// (relchk clean; 30 -> 25). Edge step: accumC before accumD (47 -> 30).
 int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                      unsigned char alpha) {
     int min_y;
@@ -9483,8 +9489,8 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
         __asm finit
         BufferGouraudVertices = vertices;
         BufferGouraudLights = lights;
-        BufferGouraudMode = mode;
         BufferGouraudPitch = stride_;
+        BufferGouraudMode = mode;
         BufferGouraudCount = count;
         BufferGouraudAlpha = alpha;
         RECT *clip = &rect1_;
