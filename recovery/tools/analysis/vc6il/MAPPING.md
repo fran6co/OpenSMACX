@@ -119,3 +119,250 @@ So: the **named-web change** is a usable screen (9/11 on pairs nobody fitted); t
 is right about half the time on unfitted code and is not a substitute for the trace. The trace itself
 takes 2 to 7 s per side (`vc6trace.py --diff ... --decisions`), against about 1 s for the IL screen, so
 the screen only saves time when many spellings are tried; check every promising one with the trace.
+# Round 3: where temporary numbers come from (r107b, 2026-11-27)
+
+## 6. C2 numbers symbols by pool position **[A: allocator read; traced on tech_achieved, tech_trade, proposal_menu, base_connect]**
+
+- **Pools.** Per function, 0x10731dcb resets the counter at 0x1079bc4c to 0 and opens four pools, one
+  chunk each: locals/parameters (kinds 4/5) take 0x00-0x1f, globals/statics (7/8) 0x20-0x3f, tree
+  temporaries (3/6) 0x40-0x5f, kinds 9-11 0x60-0x7f. The value-number pool (kind 15 records that become
+  kind 3 temporaries, 0x1070d61b) has no chunk until its first record.
+- **Chunks.** A pool that runs out calls 0x107072c6: a chunk of 32 records of 0x54 bytes whose numbers
+  (symbol+0x1c) are set at once from the shared counter, which advances by 32. A record keeps its number
+  for its life; freed tree temporaries go to a free list (0x1079bc60) and are reused with their number.
+  So **a symbol's number is its pool's chunk base plus its position in the chunk**, and every chunk any
+  pool takes moves the numbers of everything that gets a chunk later by 32.
+- **This explains the earlier observations.** Locals stop at 0x1f because the first local chunk is
+  full; the next local chunk comes from the counter when it is needed (0x5a0 in tech_achieved, 0x84 in
+  colortables_init_faction). New globals do not move temporaries (different pool) unless they open a
+  chunk. **"+1 per computed value"**: the kind 3 temporaries in the address keys are value-number
+  records, one per distinct expression the hash table (hash.c, 0x1070d581 via 0x1070d6dc/d752/d901) enters.
+- **When value numbers are made.** First the pass over the whole function before loop optimisation
+  (0x107291e4 and its callees; in tech_achieved 0x961..0xf9c, 1516 records, in statement order), then the
+  loop optimiser (globlopt.c, 0x10744846): a post-order walk of the loop tree, **inner loops first, sibling
+  loops in list order**, each loop entering its own new values (strength reduction 0x10763432 and others),
+  then a last pass after the loops. A temporary's number therefore counts every distinct value in the whole
+  function's first pass, plus those of the loops visited before its own loop.
+
+`tempnum.py <scratch> <unit> <0xADDR> --pairs` prints the chunk timeline, the ranges of each phase and of
+each loop (blocks, depth), and for every two-register address pair with a temporary the phase or loop
+that created each operand.
+
+## 7. The four operand-order functions
+
+**tech_achieved 0x005BB000** (fe: 1 differing row). The pair at 0x5bb57d is base 0x970 (made in the first
+pass) and index 0x1016 (third value of loop 2, blocks 0x34-0x37, the `j` loop at depth 3; loops 0 and 1, the
+tile and base loops of the `tech_id >= 9999` block, made 84 values before it). Solving the key order of all
+seven temporary pairs of the function at once (numbers 0x970, 0xbf0, 0xbf8 in the first pass, 0x1016 in loop 2,
+0x13fd/0x13ff/0x1401 in loop 17 against the late local 0x5b4) for removals or additions before each point:
+- the first pass may lose at most 277 values before 0xbf0 and nothing before 0x970 that breaks the
+  `tech_id` pair;
+- before 0x1016, 23 to 677 fewer values (or 347 to 1001 more);
+- before 0x13fd (loop 17), **the same count as ours** (0 or 1 fewer, nothing else works).
+So the image made the same values, in another order: at least 23 of the values we make before the `j`
+loop's induction temporary were made after it, and before loop 17. The 84 values of loops 0 and 1 fit
+exactly (loops 0 and 1 visited after the reactor nest: 0x1016 - 84 = 0xfc2, key 0xf080 > 0x5c00, every
+other pair unchanged). The candidates are therefore a different loop visit order (the loop tree's list
+order) or a first-pass/loop split that moves values from the top of the function into a later loop.
+Moving the block into an inline helper (`tech_share_maps`, test only) flips this pair but changes the
+code (108 rows), and the loops are visited in the same order; not a fix. How the loop list is ordered
+(0x10744846 walks [loop+4] then [child]) was not read yet; that is the next step.
+
+**tech_trade 0x00541100**, **proposal_menu 0x0054DCF0**, **base_connect 0x004EC3F0**: `tempnum.py --pairs`
+timelines (scratch `tn_tt.txt`, `tn_pm.txt`, `tn_bc.txt`):
+- tech_trade: the five first-pass temporaries 0xd5e..0xdb9 against the late local 0x923 (a local chunk
+  opened at 0x920 during reading). A local's late number moves with every chunk taken before its chunk,
+  the temporaries with every value of the first pass before them; the flip needs 0x923's chunk to open
+  205..441 numbers later, or 205..441 fewer values in the first pass before 0xd5e (BACKEND 36.2), i.e.
+  about 7 to 13 chunks: a structural difference during reading (more symbols, e.g. inline expansions'
+  locals or globals opened before the local chunk), not a site spelling.
+- proposal_menu: `_offset` (has_fac locals 0x393 and 0x463, in late local chunks) against loop temporaries
+  0xc57 (loop 4) and 0xcd8 (loop 5); the unnamed local 0x46d against first-pass 0x888/0x890 and loop-3
+  0xbf1..0xbf5. Two of the needed shifts are loop-local (loops 4 and 5 visited earlier or later).
+- base_connect: `_offset` 0x201 against 0x4c5 (first value of loop 0, the inner loop at blocks 0x16-0x1a)
+  and loop-0 pairs 0x4f5/0x4f6 against 0x4c5/0x4c9 (same loop, so only the count of values inside loop 0
+  between them matters: the order of first mention within that loop).
+
+None of the four was made exact in this round; no `recover measure` was run.
+
+## 8. Round 4: loop order, and the local chunk as the lever **[A + probes + fe]**
+
+**Sibling-loop order.** The loop finder 0x10704c7f walks the function's block list (`[func+8]`, next at
+`[block]`) in order and creates a loop record (0x40 bytes, 0x10704fc0) when it meets a header (a block
+with a predecessor it dominates); records are linked into their parent's child list (`[loop+4]` first
+child, `[loop]` next sibling, `[loop+8]` parent) in creation order, and 0x107291e4 walks the top-level
+list calling 0x10744846, which recurses into the children first. So the visit order is **header block
+order of the flow graph at that point**. Probe (`if (t >= 9999) { two loops; return; } nest;` against
+the same with the nest first as an `if` arm, as an `else`, or the first part as `goto share;` at the end):
+every spelling whose code was identical to the original visited the two loops first; every spelling that
+visited the nest first also laid it out first (different code). The block list order at loop finding is
+the final layout order for these shapes, so for tech_achieved no layout-preserving spelling of the
+`tech_id >= 9999` block reorders loops 0/1 after the reactor nest. The required reorder of section 7 (at
+least 23 values from before the `j` loop's induction temporary to between it and loop 17, total unchanged)
+must therefore come from the first pass (values that we enter in the first pass and the image entered
+during the loop phase), not from loop order. Not found.
+
+**Late locals decide three of the four.** In base_connect, proposal_menu and tech_trade the variable side
+of the wrong pairs is an inline callee's local numbered in a late local chunk (has_fac's `offset` at
+0x201, 0x393, 0x463; an unnamed inline local at 0x923). Its key is (n & 0x7ff)*32, so the chunk the
+local lands in decides the order. In base_connect the image's order needs `offset` in the first local
+chunk (n <= 0x1f): ours misses by two. Two fewer caller locals, both plausible original spellings,
+fix the row:
+- the `largest` flag of the j loop replaced by `goto next_base;` with `next_base:;` at the end of the i
+  loop body (same control flow as `continue`);
+- one `owner` local for both `veh_who` and `whose_territory` results (never live together).
+fe: diff 6 -> 5; the row at 0x4ec60c (`[esi+eax+sym]`) now matches and nothing new differs. Patch in
+the round's scratch: `base_connect_locals.patch`. The remaining 5 rows are the operand order of
+`y*W + (x >> 1)` in the j loop's region_at (0x4ec5b3..0x4ec5c8), a value-number pair; in ours two
+value numbers 0x3f3 and 0x402 straddle the 0x400 key wrap (unconfirmed that these are the two).
+- proposal_menu: the two has_fac `offset` locals would need n < 0xae (or a chunk opened near 0x800) to
+  lose to their loop temporaries; with five local chunks that means far fewer locals, or has_fac expanded
+  before the other helpers. Not tried.
+- tech_trade: the inline local 0x923 (4th record of the local chunk 0x920) wins as base once it lands
+  in the chunk before (0x7e0..0x7ff): at least 4 fewer locals numbered before it. Not tried.
+- A header test (has_fac without the bitmask call) changes the inline budget: base_connect 314 rows,
+  proposal_menu 293; reverted.
+
+## 9. Round 5 notes **[traced + fe]**
+
+- **base_connect's remaining rows are not a key order.** The 5 rows at 0x4ec5b3..0x4ec5c8 (region_at's
+  `y*W + (x >> 1)` in the j loop) keep their shape when first-pass values are added or removed upstream
+  (`dist += MapLongitudeBounds` removed, or made longer; dead block-local chains of 1..20 operators, which
+  C2 drops before value numbering and which do not move 0x3f3/0x402 at all). Both sides evaluate `y*W`
+  first; the image puts it in edx and `x >> 1` in eax, ours the reverse. In the trace's regasg list the `x`
+  load (t342, line of the j-loop test) takes edx from the **round-robin cursor** (BACKEND 4), which stands at
+  edx there; the image needs it at eax, i.e. one more (or two fewer) round-robin temporaries assigned
+  before it in emission order. Deleted temporaries (`op 11a ... deleted`: address forms folded into an
+  operand) advance the cursor without emitting code, so the original's difference is one such folded
+  temporary more or two fewer before line 4373 (mod 3). Not found; every respelling tried changed code.
+- **Tuple lines.** The tuple at the first pass's loop (0x10727bb0, esi) has opcode at +4 and no line
+  field; the per-tuple source line was not located, so tempnum.py still has no value-to-line map.
+- **tech_trade:** removing `techcost_sign` (forwarded into its use) changes nothing (2 rows); the inline
+  local needs at least 4 fewer locals before it.
+- `recover permute` in this worktree refuses ("unchanged source does not compile through the configured
+  compiler"): the worktree has no prepared recipes.
+
+## 10. Round 6 **[permute + traced + fe]**
+
+- **Tuple source lines.** The /FAsc emitter (0x1073ea9f, cold part 0x1078c216) prints a source line for a
+  tuple whose byte +9 has bit 0 set: line = function base + the word at tuple+0x10. tempnum.py `--lines`
+  hooks the first pass's tuple loop (0x10727bb0) and the pass entry (0x1072796e) and attributes each
+  first-pass value number to the line of the last statement-start tuple; the base it reads (`[func+0x24]`)
+  is not the source file's numbering, so the lines are calibrated against the function's listing (first
+  statement line). `--pairs` then prints the line of every first-pass operand.
+- **base_connect (patched): the value numbers are not the issue.** With the map, the j loop's region_at
+  (line 4373) makes 0x3af..0x3c5; 0x3f3/0x402 belong to the do-loop test (line 4428). No value near the
+  rows straddles a 1024 wrap, which confirms section 9: the 5 rows are the round-robin cursor.
+  `recover permute 0x004EC3F0 --jobs 6` (189 compiles, all twelve operators: break_goto, commute,
+  continue_guard, flip_comparison, int_cast, loop_form, reorder_declarations, split_declaration,
+  swap_if_branches, swap_statements, temporary, toggle_compound) found nothing better than the start
+  (MNEMONIC_ONLY, 6 instruction distance).
+- **tech_achieved pointer locals.** Measured effects (fe rows; first-pass count; loop 2 count):
+  `VehPrototype *slot = &VehPrototypes[slot_id]` in the j loop: 1 row, first pass +2, loop 2 -9 (the
+  site's induction temporary moves +2, loop 17's three move -6: wrong direction); the same for `proto` in
+  the i loop: 1 row, first pass +4; a slot pointer without `slot_id`: 93 rows; a `PlayerData *` for
+  `proto_id_active`: 32 rows; writing `slot_id` out three times: 125 rows; a `Player *player` for the two
+  faction-bonus loops: 1037 / 978 rows. A pointer local adds first-pass values (the address and the
+  loads through it) and removes loop-phase values, the opposite of what the pair needs (section 7).
+
+## 11. Round 7 **[invtemps + traced + fe]**
+
+- **base_connect (patched): `inverse.py temps solve` says `agree`.** Every round-robin temporary that
+  invtemps ties to an image register already takes it; the 5 rows are not a missing or extra pick. The
+  trace shows why: `y*W` at line 4373 is not a regasg temporary but a global-allocator candidate,
+  `tmp5bb#59` (a loop-2 value number), whose web runs from the `movsx` through the `imul` and **the `add`
+  (as its destination)** into the two `lea`s; it is served eax. `x >> 1` is the round-robin temporary
+  t342 (edx). In the image the sum is formed in the `x >> 1` register (eax) and `y*W` sits in edx, so the
+  image's commutative `add` took the other operand as its destination: the candidate web there ends at
+  the imul. The open question is the operand-order rule for this `add` (candidate against tree
+  temporary); the address-operand key of BACKEND 32/36 does not see it (no key event names 0x5bb).
+  Writing the index three ways (`MapTiles[y * W + (x >> 1)]`, `MapTiles[(x >> 1) + y * W]`,
+  `map_loc(..)->region`) gives the same 5 rows: the order is not a source operand order.
+- **tempnum `--lines` calibration** now chooses the offset that puts the most statement lines on listing
+  lines with code (the old rule took the third listing line, wrong under an EH preamble). tech_achieved:
+  0x970 is line 1029 (`PlayersData[faction_id].traded_maps |= ...`), 0xbf0/0xbf8 line 1440.
+- **tech_achieved:** a pointer walk for the reactor i loop (`proto++` instead of `VehPrototypes[proto_id]`)
+  changes the code (727 rows). Not found.
+
+## 12. Round 9 **[fe + traced]**
+
+Console::upgrade 0x4D0D11: ten spellings of the line-93 test (`human_mask_ & (1 << f)` written out, operands
+swapped, `1u`, `== 0`, `(int)` on the mask, `(uint8_t)`/`(unsigned char)` on the bit, `>> f & 1`, an explicit
+`(uint32_t)` argument to is_human) give 2, 24, 63 or 508 rows; none moves the load order without moving
+other code. The image's other two mask sites in the loop read the same hoisted bit slot (`mov cl, [ebp-0x14]`
+then `test byte ptr [mask], cl`; `mov ecx, [ebp-0x14]` for the `human` local), so the image hoists the bit
+there as ours does; only the line-93 test loads it first.
+Round 10: Console::upgrade's line-93 test tuple, read: the mask side is opcode 0x15f over the global field
+symbol 0x3f (first global chunk), key 0x207fa (label 0, two leaves); the bit side is the leaf temporary 0xadc
+(0x1b700). A conversion node over the bit (0x15f over the leaf: hash about 0xb71a, two leaves) would sort first,
+as the image loads; ten more spellings (`!= 0`, `== 0`, casts to int / unsigned / BOOL, `& 0xff`, `? 1 : 0`)
+either canonicalise to the same tuple (2 rows) or create a separate unsigned value (24 rows).
+Round 11 (header scope: map_loc / region_at / on_map bodies; base_connect screened with fe, nothing kept):
+map_loc in 7 spellings (pointer arithmetic, `&MapTiles[y*W] + (x>>1)`, operand order, a named index), region_at
+in 3 (open-coded index, a `Map *tile`, `(*p).f`), on_map in 10 (no casts, `0 <=`, early return, `!(.. || ..)`,
+`? :`, a named BOOL, `-1` bounds) all leave the first-pass count, so the 5 rows, unchanged (or change code:
+the named index 128 rows, the `-1` bounds 21, `> -1` 13; a `Map *tile` local adds a local and re-breaks 0x4ec60c).
+C2 canonicalises every spelling that keeps the code, so the ±2 values are not in these bodies. Splitting the
+tail's add_goal arms (6 arrangements) changes code (73-213 rows). Console::upgrade: an is_human-like inline
+returning `char`/`uint8_t`/`short` computes the bit in place as a byte (`mov dl, 1; shl dl, cl`, 63 rows);
+returning `bool` canonicalises (2 rows); mixing int/unsigned bit spellings across the loop's three mask sites
+(6 combinations) keeps 2 rows.
+Round 12: has_fac body (11 spellings: no is_built, no queued, `== 0`, `? 1 : 0`, `!!`, operand swaps, split
+returns) keeps base_connect's first-pass count (5 rows; the split returns change code, 27). Every pool-15 record
+before base_connect's loop 0 is a value number (344, all from 0x1070d625): no other kind-15 allocation moves
+the count. Console::upgrade: `tempnum --lines` puts value 0xadc (the bit) at line 735, the first
+`is_human(faction_id)` before the loop, so the loop's line-805 test sees a CSE leaf; the image's operand there
+was not a leaf, i.e. the original's line-805 test was the bit's first occurrence or used another value. Twelve
+spellings of the line-735 test (int / unsigned / casts / operand order / `Vehs[veh_id].faction_id` / the
+faction local assigned after the test) keep the value shared (2 rows).
+Round 13: cursor_dist (12 spellings), base_who (4), is_ocean (17): only forms that change is_ocean's code move
+base_connect's first-pass count; `climate & 0xE0` (byte compare, `and cl, 0xe0; cmp cl, 0x60; jb`) gives 340
+values and removes the 5 j-loop rows but costs is_ocean's 4 (the image keeps the int form `xor ecx, ecx;
+mov cl, ..; and ecx, -32; cmp ecx, 0x60; jl`). Counts that fix the j-loop add: 340 and 343 (from 341);
+342 and 345 do not. Console::upgrade line 735 (6 more: a named `bit`, a `veh_is_human(veh_id)` inline,
+`Vehs[veh_id].faction_id`, `& 0x1F` on the shift, an unsigned-bit helper): 2, 2, 2, 2, 24, 474 rows.
+
+# Handoff (r107b, end of session 2026-11-27)
+
+What a fresh worker needs, in order of use. Tools: `ildump.py` (IL), `tempnum.py` (C2's numbering),
+`predict.py` (screen), the tracer `../vc6trace` (lanes via VC6TRACE_LANE), `../vc6alloc/inverse.py temps`.
+
+**Symbol numbers (C2, per function).** Pools of 32 records: locals 0x00-0x1f, globals 0x20-0x3f, tree temps
+0x40-0x5f, kinds 9-11 0x60-0x7f, then each pool's next chunk takes the next 32 numbers when it runs out
+(0x107072c6). Value numbers (pool 15, kind 3) come from the expression hash: whole-function first pass
+(statement order, inline bodies included, dead stores and FE-dropped code excluded) -> loops (post-order of
+the loop tree, siblings in header-block order) -> after the loops. Locals past 0x1f are late (their chunk
+opens when needed). The IL number (`ildump --ids`) is the unit-wide FE counter = `$SG`, used by the mod-64
+candidate buckets, not by the keys.
+
+**Keys (operand sort, 0x1070af30, descending).** key = label << 24 | leaves << 16 | hash16. Leaf variable /
+temporary 0x0001xxxx (temp: n << 6; variable: ((n & 0x7ff) << 5) ^ (n >> 11)); global memory operand
+0x0002xxxx; sub-expression 0x01llxxxx. Hash (0x10709518): memory = fold(disp) + opcode - 0x145 + hash(base)
+<< 8 (a temporary base adds (n mod 4) << 14); sub-expression = sum (key_i & 0xffff) << (i mod 8) +
+opcode - 0x145. The **first** operand of a sorted commutative list becomes the two-address destination
+(written when the tuple is built, 0x10701cba); load order is the scheduler's, not the list's. Only
+repeated occurrences of a value become leaf temporaries (CSE); the first occurrence stays an expression.
+
+**Open functions.**
+- base_connect 0x004EC3F0 (5 rows, patched: two fewer caller locals put has_fac's `offset` in the first
+  local chunk, fixing 0x4ec60c). The rest is the j-loop `y*W + (x>>1)` destination: a hash tie decided by the
+  j loop's induction pointer number (n mod 4). Fixes when the first pass has 340 or 343 values (ours 341):
+  proven with test edits (`dist += ...` +2; `climate & 0xE0` in is_ocean -1; dropping the zoc `- 1`), none
+  code-neutral. Not in the bodies of map_loc, region_at, on_map, has_fac, cursor_dist, base_who, is_ocean
+  (all screened). Next: the remaining inlines (wrap_map_x, x_dist, is_human), or a respelling in the body
+  whose IL differs in one value (look for `~const`, byte/int narrowing, a value used once that C2 folds).
+- Console::upgrade 0x004D06C0 (2 rows at 0x4D0D11): the bit is value 0xadc, created at line 735 (first
+  `is_human`), so the loop test at line 805 gets a leaf and sorts after the mask (a 2-leaf memory operand).
+  The image's 805 operand was an expression: in the original, line 805 was the bit's first occurrence, or
+  735 used another value with the same code. 21 spellings of 735/805 tried; copy propagation precedes value
+  numbering, so other faction expressions collapse.
+- tech_achieved 0x005BB000 (1 row at 0x5bb57d): base 0x970 (first pass, line 1029) against the j loop's
+  induction 0x1016; every pair together needs >= 23 fewer values before 0x1016 and exactly the same count
+  before loop 17 (0x13fd..0x1401 straddle a 1024 wrap): values moved from the first pass into loops 2-16.
+  Loop order follows layout; pointer locals move the wrong way.
+- tech_trade 0x00541100 (2 rows): the unnamed inline local 0x923 (4th of local chunk 0x920) against
+  first-pass temporaries 0xd5e..0xdb9; needs at least 4 fewer locals before it (it would land at 0x7fc-0x7ff,
+  key 0xff80); `techcost_sign` alone is not enough. Inline expansion order (which call sites expand first)
+  not mapped.
+- proposal_menu 0x0054DCF0 (3 rows): has_fac's `offset` (0x393, 0x463, late local chunks) against loop-4/5
+  temporaries; needs n < 0xae (far fewer locals, or has_fac expanded before the other helpers).

@@ -2014,3 +2014,479 @@ for another web, so the edge needs a copy and the block is no longer a plain
 fall-through. So the first layout difference of enemy_move is a consequence
 of the allocation of ebx, not a statement order; the frame (0x2C4) and the
 entry stores agree in number, not in slots.
+
+## 42. The forwarding pass 0x10720d63: a CSE temporary is un-shared in id order **[A for the code, traced]**
+
+Called from the allocator driver (0x10720675) per register class, before
+the first weight pass. It decides which candidates of kind 2 (the
+optimizer's common sub-expression temporaries) are put back into their
+uses, and it is the reason a CSE address is sometimes recomputed at every
+site and sometimes kept in a register or a frame slot.
+
+*Phase 1* walks every instruction tuple. A kind-2 candidate is marked "keep"
+(byte +5 bit 4) when it is defined by anything but a plain assignment of one
+operand, or when two tuples that contain it are not the same operation
+(0x1070a27a). The first tuple containing it is recorded at +0x38.
+
+*Phase 2* walks the id hash (0x1079d88c, 1024 buckets, so ascending id) and
+for every unmarked candidate calls 0x1072208d: scan the tuples between its
+definition and its last tuple; while the candidate is live (a use switches
+the state off, a definition on, a block marker sets it from the block's
+live-in set) any operand on the same symbol with an overlapping extent is a
+conflict. No conflict: 0x10722dc2 substitutes the expression into the uses
+and the candidate is deleted (caller 0x10721007 in the id trace).
+
+*The coupling.* Substituting into a tuple that is itself the address
+computation (opcode 0x12) of another kind-2 candidate rebuilds that address
+node (0x1072301d; forms 0x14c base, 0x14d base + index, 0x14e, 0x14f
+displacement). If the form changes, **that other candidate is marked "keep"**
+(0x10723241). So for a pair "t1 = index * 4; t2 = &table + t1", both
+forwardable on their own:
+
+- id(t2) < id(t1): t2 is forwarded first, then t1: both gone, every site
+  reads `[reg*4 + table]`;
+- id(t1) < id(t2): forwarding t1 changes t2's address form, t2 is marked
+  and stays: one `lea`, and if it gets no register over its whole range, a
+  frame slot and a load per use.
+
+Ids are popped from the free list in web-creation order (21), so which of
+the two is lower depends on **how many webs are created before the pair**
+and on the list left by the sweep. One more or one fewer named value
+anywhere in the function can flip it; a pad in front of the function does
+not, unless the sweep order of the function's own literals reaches those
+list positions.
+
+Hooks used (not in the tracer): phase-2 visit 0x10720f7d (`[esi+1c]` id,
+`[[esi]+1c]` temporary number, `[esi+5]` flags), mark by coupling 0x10723241
+(`eax` candidate), scan entry 0x1072208d, scan result 0x10720fc3.
+
+**battle_plans 0x0054B1C0, solved (fe exact; every other function of
+faction.cpp unchanged).** The pair is 0x4d4 = `faction_b * 4` and 0x4d5 =
+`&FactionDiplomacyPortraits[faction_b]`. The free list around their
+position reads ... 0x33 0x3b 0x30 0x34 0x3a 0x2f ...: the pair pops (3b,
+30) in the current source (forwarded), (34, 3a) with the two colours named
+(kept), (3a, 2f) with one more web (forwarded). The source that gives the
+image:
+
+1. the two colour arguments named in battle_plans and in battle_routine
+   (candidates, no round-robin pick; 40);
+2. `parse_set(...)` at the two leader lines (40);
+3. the popup selection stored in `attack_a`, as the base loop already
+   reuses `plan_a`: `attack_a` then has the references that put it first in
+   the packing list and takes the parameter home `[ebp+8]` with the counter;
+4. one more named value: the result of the `BattlePlansLabel` X_pops (the
+   map-sharing answer works as well). This one is a count, not a shape:
+   marked `WORKAROUND(decl)`.
+
+**enemy_move 0x0056B5B0, the ebx question (read from the aligned rows, no
+variant found).** At the drop-pod test (source 5257-5272) the image serves a
+piece of `veh_id` in ebx: `mov ebx, [ebp+8]` at 0x56E564, used by
+`stack_check(veh_id, 2, 2, -1, -1)` and by `go_to(veh_id, 0x49, ...)`. Ours
+loads it twice into scratch registers (edx at +0x2FEB, eax at +0x30B5): the
+piece is not served. What has ebx in ours is the `veh_id * sizeof(Veh)`
+temporary (home `[ebp-0x10]`): it sits in edi through the drop-pod block and
+in ebx in the `L_56e62d` block (`mov ebx, edi` on the edge, `mov ebx,
+[ebp-0x10]` at the block's other entry, +0x37BB). In the image that block
+does not hold the temporary at all: it loads `region_plan` into esi and
+`plan` into edi (`cmp esi, edi`), where ours has `region_plan` in edi and
+`plan` unserved in eax. So three pieces compete in those two blocks and are
+served in another order: image `veh_id` (ebx, first block) and `plan` (edi,
+second block); ours the address temporary (ebx, second block) ahead of both.
+The trace of this function is 81 MB (1.15 M lines, over 200 serving passes)
+and its text carries no source lines, so the three pieces were not tied to
+their serving entries; `--explain` stops at the first slot difference.
+Next step: tracecorpus with lines for enemy.cpp and `truth.py leads` /
+`inverse.py solve --only 0x0056B5B0` restricted to those blocks.
+
+Also seen in the same block: the image tests `map_loc(x, y)->bit & 0x40000`
+as a byte (`test byte ptr [..+0xa], 4`), ours as a dword
+(`test dword ptr [..+8], 0x40000`).
+
+## 43. When an address temporary can be forwarded at all; the scan **[A for the test, compiled variants]**
+
+Phase 1 of the forwarding pass (42) keeps a kind-2 candidate whose first
+tuple is an address computation unless 0x1072105d accepts that tuple: the
+address node must be
+
+- form 0x14c (base only) with a **kind-2 base**, or
+- form 0x14f (index/displacement) with a **kind-2 index**, or
+- form 0x14d (base + index) with **both** kind 2.
+
+So `&table[i]` shared between several sites is put back into its uses
+(`[reg*4 + table]` at every site, the index kept) only when the index is
+itself a common sub-expression temporary. When the index is a plain
+variable, the address temporary is kept: one `lea`, and a frame slot if it
+finds no register. This, not the id order, is the common case; the id
+coupling of 42 needs two forwardable temporaries.
+
+Source reading: "image recomputes `[index*4 + table]` and keeps the index;
+ours keeps a `lea`'d pointer" means the image's index expression is shared
+between **different** expressions (another table, another field, or the
+same table through a value that is read again), while ours repeats one
+whole expression.
+
+**spot_all 0x005B6260.** The image's two pact tests (0x5B74AB and the one
+after `stack_check(...) == 1`) index `diplo_treaties` with
+`Vehs[stack_id].faction_id` read again (`xor ecx, ecx; mov cl, [Vehs +
+...]`); the other seven treaty tests use the local `stack_faction`. With the
+local everywhere VC6 shares the whole address and keeps it in `[ebp-0x40]`;
+with the re-read at those two sites only the `faction_id * sizeof` product
+is shared (`[ebp-0x50]`, as in the image) and every test is `test byte ptr
+[index*4 + table], imm`. fe rows 1373 -> 1122, register-blind shape distance
+100 -> 69; the function is still far from exact for other reasons. Re-reading
+at all nine sites is worse (shape 144).
+
+**Scan** (144 non-exact functions; counts of scaled-table operands and of
+`lea reg, [.. + symbol]`, image / ours): spot_all 62/57 and 0/2 (above);
+SocialWin::init 0x004B2740 1/3 and 0/1 (image keeps `index*4` in a register
+and addresses `[reg + field]`; ours keeps `lea [index*4 + table]`; no
+coupling event in its trace, 103 single rewrites give at most -2 rows);
+ReportWin::labs_line 0x0049B450 12/9 (476 rows, 176 rewrites at most -9);
+boom 0x00504AA0 29/31 (199 rewrites, none better); enemy_strategy
+0x00561080 lea 7/8 with twelve coupling events in its trace (the one
+function besides battle_plans where the id order of 42 is in play; 1,429
+rows, not worked); give_hints, battle_report, NetDaemon::synch,
+process_message, communicate, gen_terrain_poly, draw_farm, draw_labs,
+enemy_move with a difference of one or two.
+
+**enemy_move 0x0056B5B0, two notes.** `inverse.py solve` on a lined corpus
+matches 1,336 of 1,391 candidates and puts the first disagreement in the
+expanded helper at source lines 3780-3784 (`_ar`, a temporary and `_by`),
+not at the drop-pod block; the `veh_id` piece of 42 is unserved in ours and
+so is not among its matched candidates. The two `map_loc(x, y)->bit` tests
+are swapped in width: the image has `test byte ptr [..+0xa], 4` for 0x40000
+at 0x56E5D5 and `test dword ptr [..+8], 0x800000` at 0x570CC3; ours the
+dword form at the first and the byte form at the second. `!= 0`, an `int`
+cast, a shift spelling and a split `if` change neither; an explicit byte
+access gives the first. VC6 leaves every other single-byte mask of these
+fields as a dword test on both sides, so the width is not a function of the
+mask; what selects it was not found.
+
+## 44. Shared index against shared address: SocialWin::init, labs_line; the test width in enemy_move **[compiled variants; readings]**
+
+**SocialWin::init 0x004B2740** (two sites of the pattern of 43, both source
+shapes):
+
+1. 0x4B331A: the image shares `faction * sizeof(PlayerData)` (`shl ecx, 2`)
+   and reads `[ecx + field]` four times (two fields, each twice, across the
+   member stores). A named `PlayerData *` makes VC6 keep the pointer
+   (`lea ecx, [edx*4 + PlayersData]`, `[ecx + 0x324]`). Source: `int faction
+   = factionID_;` and `PlayersData[faction].field` written out. With
+   `factionID_` written out the member is re-read after each store. That
+   region is then identical.
+2. The button loop: the image forms `a1 + faction_id * 4` twice (`lea eax,
+   [edi + ebx*4 + 0x1f15]` for the rectangle, `lea ecx, [edi + ebx*4]` for
+   the button and the id) and reads `models_[faction_id]` with a scaled
+   index at the loop end; with the index in a local VC6 strength-reduces
+   `models_` to a pointer kept in an extra frame slot (3 more instructions).
+   Source: the index written out at each use.
+
+After both: instruction count equal to the image (1444), no extra slot,
+register-blind shape distance 26 -> 14; fe rows 83 -> 153, because the two
+loop counters `a1` / `faction_id` now sit in each other's register (edi /
+ebx) through the loop, and a pair of constant candidates (0x143 / 0x145) is
+served the other way round. `inverse.py` puts the first disagreement at the
+three `button` pieces of the earlier loops (ours ebx, image edi) and finds
+no single edit.
+
+**ReportWin::labs_line 0x0049B450** (not solved). The eight arrow draws are
+not one form in the image: sites 1 and 2 are the inline three-argument
+`Sprite::draw` (`lea ecx, sprite`, key through `[ecx + 8]`), as all eight
+are in ours; at sites 3 to 8 the sprite address goes to eax, the key is read
+as `mov cl, [index*4 + table + 8]` in one arm only, and the two arms join in
+one call (`jmp` to a shared tail). Passing the key explicitly at all eight
+sites is worse (shape 57 -> 92): the arms are a selection of arguments in
+front of one call, not eight separate calls. Ours is 15 instructions short.
+
+**The other scan entries** (battle_report, give_hints, synch, ...) are not
+this pattern: their differing `lea` rows are argument-order and alignment
+differences.
+
+**enemy_move's two map-bit tests: the selector is the loop rule of
+MATCHING_GUIDE 4.0zk** (byte form inside a loop the optimiser processed,
+dword form outside, when no scratch register is free). So the swap says the
+two blocks' loop membership is swapped: in the image the drop-pod test
+(source 5268, 0x56E5D5) is at loop depth >= 1 and the road test (6147,
+0x570CC3) at depth 0; in ours the other way round. Ours, from the trace's
+depths: the blocks of the `plan == 11` scans in front of the drop-pod block
+are at depth 1 to 3, the drop-pod block and the whole `L_56e62d` region
+behind it at depth 0, although three backward `goto L_56e62d` close it: the
+region has a second entry (`goto L_56e6a9` from the drop-pod test, into the
+airdrop code that jumps back to `L_56e62d`), so it is not a loop for VC6.
+The image has the same four back jumps to 0x56E62D and the same two side
+entries at 0x56E5AF / 0x56E5DA, yet counts the drop-pod test inside a loop.
+Not resolved; an explicit byte access would hide it and was not applied.
+
+## 45. labs_line's arrow sites are not a source shape; where a test counts as "in a loop" **[compiled probes]**
+
+**ReportWin::labs_line 0x0049B450.** Sites 3 to 8 of the arrow draw are the
+same inline three-argument `Sprite::draw` in both arms as in ours; only the
+last three instructions are merged (`push dest; mov ecx, eax; call`). What
+differs is registers: the image's key byte is in ecx, so the sprite address
+cannot take ecx and goes to eax (hence `mov ecx, eax` in the shared tail,
+and 16 register copies ours does not have), and in the first arm the key is
+read as `[index*4 + table + 8]` before the `lea`. An explicit key argument
+at sites 3-8, at alternating sites or at all eight is worse (shape 69 to 92
+against 57). `inverse.py`: `this` (priority 1433) takes esi in ours; the
+image gives esi to the `&report_work_rect_` temporary (three pieces) and edi
+to `this`, a gap of 166. `truth.py rot`: first shifted temporary at source
+line 2718, k = 2. One real shape was found at the end of the function: the
+image writes the last rectangle through the pointer in both arms
+(`set_rect`, left/top hoisted above the test), ours had four member stores:
+476 -> 471 rows, shape 57 -> 47; applied.
+
+**The loop rule for `test [m], K` (MATCHING_GUIDE 4.0zk), measured on
+enemy_move's road test (source 6147, ours byte form, image dword form).**
+The block of `L_570c89` is not inside any loop of the source, yet VC6
+treats it as inside one. Probes on our text (each changes only the named
+thing; the form of that one test is the read-out):
+
+| probe | road test |
+|---|---|
+| unchanged | byte |
+| the two scan loops written as `for` loops instead of label + `if .. goto` | byte |
+| outer back edge (`goto L_570456`) replaced by a return | byte |
+| inner back edge (`goto L_570466`) replaced by a return | **dword** |
+| one of the two `goto L_570c89` in front of the loops replaced by a return | byte |
+| both replaced | **dword** |
+
+So the test counts as "in the loop" when its block is a join reached both
+from the loop's exit path and from a `goto` that jumps over the loop, with
+goto-built and `for` loops alike. The image has the same four jumps over the
+scan to 0x570C89 and the dword form, and at the drop-pod test (5268) the
+byte form where ours has the dword form; moving the airdrop block in front
+of the drop-pod test (so that `goto L_56e6a9` is a backward goto) does not
+change either test (rows 3754 -> 3714, 15 instructions closer, not kept: it
+is a probe). Section 44's "second entry makes it irreducible" is withdrawn:
+none of the four back jumps to 0x56E62D closes a cycle (the airdrop code is
+entered only from the drop-pod test), and no backward jump of the image
+spans either test. What remains unexplained is why the image's join at
+0x570C89 is outside and its drop-pod block inside; the natural candidates
+are the nesting of the two regions (the scan inside an `if` whose false
+edge is the "jump over", against explicit gotos) and were not tried: they
+need the 250 lines between 5894 and 6143 restructured.
+
+## Handoff (rounds 1-16 of the compiler-analysis lane, 2026-11-27)
+
+What a fresh worker needs from this file, in the order it is most likely to
+be used. Section numbers refer to this file; tools live in
+`recovery/tools/analysis/vc6trace/` unless a path says otherwise.
+
+### 1. Mechanisms, each with the test that shows it
+
+| Mechanism | Section | How to recognise it | How to test it |
+|---|---|---|---|
+| Candidate ids decide id-ordered steps (the count-sensitive canaries) | 21, 22, 38, 39 | a function flips with declarations added in front of it | `padany.py <unit> <addr>` (forces full compiles), `idsim.py trace` + `pads --observed` + `fit` |
+| Forwarding pass 0x10720d63: a CSE temporary is put back into its uses | 42 | image recomputes `[reg*4 + table]` at each use, ours keeps a `lea`'d pointer in a register or frame slot, or the reverse | hooks in `cpl.sh` / `mk.sh` (scratch, listed below): phase-2 visits, coupling marks |
+| An address temporary is forwardable only if its base/index is itself a CSE temporary | 43 | as above, and the image keeps the *index* | read which value the image's scaled operands use; make the index shared between different expressions |
+| Id coupling of an index temp and the address built from it | 42 | the kept/forwarded state flips with any added or removed named value | count webs before the pair: one more or one fewer named value |
+| Frame slot order: count list with strict-greater insertion, parameter homes first, quicksort over 0x80 bytes | 5, 11, 40, SLOTS.md | slots permuted, code otherwise equal | tracer `slot membership` / `stack references`; a count hidden by tail merging means a statement written in both arms |
+| regasg round-robin pointer: a value that is a candidate makes no pick | 40, vc6alloc README "rot" | registers rotated from one call on | `truth.py rot`, `rotsearch.py`; name the value or pass it through an inline parameter |
+| Inline budget | 6 | a destructor or helper called where the image expands it, or the reverse | tracer `inline budget tests` section: size, budget left |
+| `test [m], K` width for masks above the low byte | MATCHING_GUIDE 4.0zk, 45 | byte form against dword form of one test | the form is the read-out; see the open question below |
+
+### 2. Functions
+
+- **battle_plans 0x0054B1C0**: fe exact (42). Named colours in
+  battle_plans and battle_routine, `parse_set` at the leader lines, the
+  popup selection stored in `attack_a`, one more named value (web count,
+  `WORKAROUND(decl)`). Needs literal bindings and `recover record`.
+- **custom_planet 0x0058C2A0**: masked BYTE_EXACT (40). Menu result stored
+  in both arms; the budget probe has 12 tests. Needs literal bindings.
+- **spot_all 0x005B6260**: 1373 -> 1122 rows (43). The two pact tests index
+  with `Vehs[stack_id].faction_id` read again. Far from exact otherwise.
+- **SocialWin::init 0x004B2740**: instruction count and frame equal to the
+  image, 153 rows (44). Left: the loop counters `a1` / `faction_id` in each
+  other's register, a constant pair served the other way round, the three
+  `button` pieces of the earlier loops (ours ebx, image edi).
+- **ReportWin::labs_line 0x0049B450**: 471 rows (45). The arrow sites are the
+  inline `Sprite::draw` on both sides; the difference is allocation: `this`
+  takes esi in ours, the image gives esi to the `&report_work_rect_`
+  temporary (gap 166) and edi to `this`. First shifted temporary at source
+  line 2718, k = 2.
+- **enemy_move 0x0056B5B0**: 3,754 rows. Calls agree except one
+  `stack_check` that moves with its block (41). At the drop-pod block the
+  image serves `veh_id` in ebx, ours gives ebx to the `veh_id * sizeof`
+  temporary in the next block (42, end). The two map-bit tests are swapped in
+  width (43-45, and the nesting probe at the end of this note).
+- **Console::upgrade, enemy_strategy, communicate, give_hints,
+  battle_report**: not worked here. enemy_strategy is the one other function
+  whose trace shows id couplings (twelve).
+
+### 3. Count-sensitive canaries (39)
+
+23 of the 27 listed functions were exact on 2026-11-27; the four that were
+not (battle_plans, custom_planet, Console::upgrade, enemy_move) are not
+counter cases. Narrowest margins: draw_vehicle 16 exact pads of 64,
+corner_the_market 43, sat_attack 43, buy_council_vote 45. Pad tables must
+come from full compiles: the reduced-unit evaluator shifts end_of_game's
+table by 3 and distorts buy_council_vote's. `idsim.py` replays every id of
+end_of_game at pads 1, 2, 3 and 10 from one trace; its class signature is
+safe (no class mixes exact and non-exact pads) but finer than the truth for
+end_of_game and buy_council_vote, where `fit` names the one deciding reload
+pair.
+
+### 4. Tools written in this lane
+
+- `c2db.py`: static map of C2.DLL (dis / calls / callers / grep).
+- `c2match.py`, `sp3_map.json`: address map RTM -> SP3.
+- `idsim.py`: id replay; hooks `ikc inew idel iswp idrp irld iasg ipass iins
+  ipk irs ipar`; `IDSIM_LIVE_DEPTH` (default 1; 0 is sharper and wrong for
+  buy_council_vote).
+- `opord.py`: commutative operand keys.
+- Scratch only (`<session scratchpad>/r101h/`): `r11/mk.sh`, `r11/mk2.sh`,
+  `r11/fw.sh`, `r13/cpl.sh` (forwarding-pass hook sets for one function),
+  `r13/scan.py` (tree scan for scaled-table against kept-pointer),
+  `r13/shape.py` (register-blind instruction-shape distance of a variant),
+  `r11/ev.py`, `r11/gen.py` (variant builder for battle_plans). They are
+  thirty lines each; rewrite rather than look for them if the scratchpad is
+  gone. The hook lines are quoted in 42.
+
+### 5. Working method that paid off
+
+1. Read the image's operands first: which value sits in the scaled operand,
+   which slot a value is stored to, whether a byte is read again. Three of
+   the fixes (spot_all, SocialWin::init twice) came from that alone.
+2. Judge a variant by instruction count, frame and the register-blind shape
+   distance before rows; rows went up on two accepted fixes.
+3. When a kept/forwarded state flips with unrelated edits, stop searching
+   shapes and count webs (42).
+4. A blind rewrite search (`rotsearch.py --whole`) found none of the fixes
+   of this lane except the web-count step of battle_plans.
+5. `recover measure` in a worktree needs `recover prepare --root <wt>
+   --resources <main>/recovery/resources.json` with
+   `OPENSMACX_COMPILER_POOL=<main>/.opensmacx/wine`.
+
+### 6. Open question: what selects the width of `test [m], K` in enemy_move
+
+State after round 16 (all probes on our text, the two tests as read-out;
+image: drop-pod test 0x56E5D5 byte, road test 0x570CC3 dword; ours the
+reverse):
+
+| probe | drop-pod test | road test | instructions (image 17440) | rows |
+|---|---|---|---|---|
+| unchanged | dword | byte | 17488 | 3754 |
+| scan loops as `for` | dword | byte | 17488 | 3744 |
+| inner scan back edge removed (behaviour changes) | dword | dword | | |
+| both `goto L_570c89` in front of the scan removed (behaviour changes) | dword | dword | | |
+| airdrop block moved in front of the drop-pod test | dword | byte | 17473 | 3714 |
+| scan nested, entered by `goto` into the block (`if (plan == RECON) { L_scan: if (!B) {..} }`) | dword | byte | 17474 | 3711 |
+| scan nested, plan tested again (`if (plan == COL \|\| plan == RECON) { if (!B) {..} }`) | dword | **dword** | 17477 | 3833 |
+| scan in `do { } while (0)` / `for (;;) { .. break; }` / `switch (0) { default: }` with `break` for the two gotos | dword | byte | 17480-17486 | 3764-3898 |
+
+- Only the fully nested form gives the image's road test, and it costs a
+  second `cmp plan, 8; je` the image does not have (the image has one test
+  of each plan value and a `jmp` at the end of the colonization body, which
+  is what `if / else if` gives). Not kept: one test flips, not both, and the
+  instruction set is not the image's.
+- **The loop tree is not the selector.** VC6's loop list (hook at
+  0x10743eda: first block, end block, depth; 682 loops) is the same for the
+  unchanged text and for the nested form up to block renumbering, yet the
+  road test differs. So "inside a loop the optimiser processed" is not the
+  natural-loop depth of 18; many loops there have no recorded end block (end
+  = 0xffff), which a pass that walks a loop as a block range would read as
+  "to the end of the function", but that was not followed up.
+- Nothing tried moved the drop-pod test to the byte form.
+- Next steps, in order: (a) find the pass that narrows the test (search
+  C2.DLL for the place that rewrites a tuple's operand size from 4 to 1 with
+  an offset adjustment, starting from the `test` instruction selection) and
+  hook it to see the condition directly, instead of probing source; (b) with
+  that condition, read which of our structures in front of the drop-pod
+  block (the `plan == 11` scans, labels `L_56e434`, `L_56e4a4`) differs.
+  The smaller-row probes above (airdrop block moved, scan nested by goto)
+  are not explained and may be layout coincidences; do not land them on
+  rows alone.
+
+### 7. Things that were wrong on the way (so they are not repeated)
+
+- "The portrait slot of battle_plans flips with the parity of the rewrites":
+  coincidence of id order (42).
+- "A side entry makes the L_56e62d region irreducible" (44): none of the
+  back jumps to 0x56E62D closes a cycle (45).
+- "labs_line's sites 3-8 select arguments in front of one call": two inline
+  calls, tail-merged (45).
+- Pad tables measured through the deck runner before round 9 were
+  reduced-unit tables (39).
+- The scan heuristic of 43 (count of scaled operands and symbol `lea`s)
+  flags alignment differences too; only spot_all, SocialWin::init and
+  battle_plans were the pattern.
+
+
+## 40. Symbol pools, value numbers, and the commutative destination **[A + traced, r107b]**
+
+**Numbering (C2 per function).** 0x10731dcb resets the counter 0x1079bc4c and opens one 32-record chunk
+per pool: locals/parameters 0x00-0x1f, globals/statics 0x20-0x3f, tree temporaries 0x40-0x5f, kinds 9-11
+0x60-0x7f. A pool that runs out takes the next 32 numbers (0x107072c6); a record keeps its number for
+life; freed tree temporaries are reused from a free list with their number (0x1079bc60). Value-number
+records (pool 15, 0x1070d61b, kind 3) are created by the expression hash table (hash.c): first in a pass
+over the whole function before loop optimisation (0x107291e4 -> 0x1072796e, statement order), then per
+loop by the loop optimiser (0x10744846: post-order of the loop tree, inner loops first, siblings in the
+order the loop finder 0x10704c7f met their headers in the block list), then after the loops. So a
+temporary's number counts every distinct value of the first pass plus the values of the loops visited
+before its own; locals past 0x1f and globals past 0x3f are numbered when their pool's next chunk opens.
+Tools: `vc6il/tempnum.py` (chunk timeline, phase and loop ranges, `--lines` value -> source line,
+`--pairs`); details in `vc6il/MAPPING.md` 6-11.
+
+**Statement lines.** A tuple with byte +9 bit 0 set starts a statement; its line is the function base
+plus the word at +0x10 (the /FAsc emitter 0x1073ea9f / 0x1078c216).
+
+**Commutative operand keys in practice (section 32 measured).** The comparator 0x1070af30 compares the
+32-bit keys at operand+0x0c. Measured keys: a variable or a temporary leaf `0x0001xxxx` (one leaf; a
+temporary `n << 6`, a local `n * 32`); a global memory operand `0x0002xxxx` (two leaves) whether it is a
+field of a nested global struct, a flat field, a separate struct global or a separate byte global; a
+sub-expression `0x01llxxxx` (label 1, ll leaves, the tuple hash). So a global memory operand always sorts
+before a variable or temporary leaf, whatever the numbers; only a sub-expression (label >= 1) sorts before
+it.
+
+**Destination of a two-address commutative operation.** The operand list sorted by descending key is the
+load order, and the **second** operand is the destination (the register the result is formed in, the one
+whose live range continues): `x + y` -> `mov eax,y; mov ecx,x; add ecx,eax`. With two sub-expressions of
+equal label and leaf count the tuple hashes decide, and those hash the operands' symbol numbers, so the
+destination of `(x >> 1) + y * W` flips with numbering upstream: in a probe (an i loop and a j loop over a
+base array, each testing `region_at(Bases[k].x, Bases[k].y) == region`), the j loop forms the sum in the
+`x >> 1` register (image-like for base_connect) until an inline `has_fac(.., i, ..)` is expanded before
+the j loop, which makes it form the sum in `y * W` (ours). In base_connect the sum's live range is the
+candidate `tmp5bb` (y*W -> add -> two leas); the image's continues `x >> 1`. Not yet fixed: the hash
+formula of a sub-expression tuple (0x10709518 for tuples) was not read, so which upstream number change
+flips it is not computable.
+
+**Console::upgrade 0x004D06C0, 0x4D0D11 `test dl, al`.** Read with the comparator hook: the hoisted bit
+is temporary 0xadc (key 0x1b700, a leaf); `human_mask_` is a global memory operand (key 0x207fa, two
+leaves). By the keys above a leaf can never sort before a global memory operand, so no renumbering of the
+bit (the "~292-323 higher / ~10 more chunks" reading) can put it first. In the image the bit side must
+be a sub-expression at that tuple (label >= 1), i.e. the image does not test the hoisted leaf directly
+(for example the bit is computed or converted in place at that test); the mask side is not the variable.
+Tried: the mask through a separate extern struct (136 rows: other sites move) and through a flattened
+union field (still 2 rows).
+
+**The hash part of the key (0x10709518, read).** Dispatch on the operand kind (byte +8, table 0x1070a1c0 /
+0x1070a1a0); all results are taken mod 0x10000, and `fold(v) = (v >> 16) ^ (v & 0xffff)`:
+- kinds 1-3, 22-31 (a symbol): `fold(n)` with n = symbol+0x1c, then `((h & 0x7ff) << 5) ^ (h >> 11)`
+  (section 32); a kind-3 temporary `n << 6`; kind 2/3 operands whose symbol has a defining expression
+  (+0x14 -> +0x14 set) hash that expression instead (0x10792e3b);
+- kinds 5, 6 (memory through an address): `fold(disp at +0x24) + opcode word (+4) - 0x145`, plus
+  `hash(base operand at +0x28) << 8` when there is a base;
+- kind 4: `fold(symbol+0x28)` (the unit-wide IL number); kind 9: `fold([+0x14])`; kind 7 (constant):
+  a fold of the value with 0x10701c7a;
+- kinds 12-21 (a sub-expression): `sum over its sorted operand list of (key_i & 0xffff) << (i mod 8)`
+  plus `opcode word - 0x145`.
+So a sub-expression's hash depends on its operands' hashes, a memory operand's on its displacement and
+on its base register's temporary number (n << 14 mod 0x10000, i.e. n mod 4 for a temporary base), and a
+variable's on its number mod 2048. Bits 16-31 (leaves, label) are computed by 0x10709459 as section 32.
+In base_connect's j-loop add, no comparison involving `tmp5bb` (leaf key 0x16ec0) reaches the comparator,
+so its destination is not decided by this sort; which pass picks it remains open.
+
+**base_connect's j-loop add, settled (round 10).** A write watchpoint on the add tuple's destination
+operand (tuple 0xdb09e4 in the trace) shows the destination set when the tuple is built (0x10701cba, from
+the builder around 0x1070b3a1): the result takes the **first** operand of the sorted source list (later
+renamed to the web tmp5bb at 0x107238f3, the range splitter). The comparator log of that sort holds the
+pair: `y*W` (opcode 0x16f, key 0x01044e4b: label 1, 4 leaves, hash 0x4e4b) against `x >> 1` (0x177,
+0x010432bb). Equal label and leaves, so the hash decides; `y*W`'s hash contains its `Bases[j].y` memory
+operand, whose base is the j loop's induction pointer (a loop-0 value number n), contributing
+(n mod 4) << 14. In the probe pair the image-like and ours-like j loops differ exactly there (0x20021
+against 0x2c021). Confirmed on the game function: two more first-pass values before loop 0 (loop 0 then
+starts at 0x4c3 instead of 0x4c1) remove the 5 rows (a test spelling of `dist += ...`), and so does
+dropping the `- 1` of `zoc_sea(..) - 1 < 0` (which costs the image's `dec eax; jns`). So the original's
+first pass had 2 (mod 4) more, or 2 fewer, distinct values than ours anywhere in base_connect, with
+identical code; the 25 equivalent respellings tried (operand swaps, `== 0`, compound assignments,
+loop forms, the zoc test in 15 forms) all keep the count.

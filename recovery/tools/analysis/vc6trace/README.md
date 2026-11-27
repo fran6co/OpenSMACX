@@ -344,3 +344,117 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | vc6trace.py | hook table for the allocator, unit recipe, report |
 | eiptrace.py | single-step trace reader: call tree, per-callee counts, trace diff, disassembly screen |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
+
+## Scheduler dependence edges and heights (r102e round 9, r121e)
+
+`--refs` prints, under each window of the "scheduler issue order" section, the window's **dependence graph as the
+height pass saw it**: per tuple (original position order) its height and latency byte, then every edge to a tuple
+that waits on it with the edge's final latency, kind bits and the rule (or rules) that asked for it, with the
+resource when the rule has one (register, local symbol, or the two memory operands). `*` marks the edges that
+give the height (h = 1 + h(waits) + latency). `entry` / `exit` are the window's dummy nodes. So the instruction
+that issues too early shows the edge that lifts it, and the rule names the source cause.
+
+Hooks (RTM; SP3 through `SP3_EXTRA` / the map, return addresses through `SP3_RETS`):
+
+| hook | rva (SP3) | what |
+| --- | --- | --- |
+| `sedge` | 0x3b21f (0x389c3) | edge requested: ecx first node, edx waiting node, [esp+4] kind bits, [esp] the asking rule; an existing edge only gets the bits or'ed in. Resource registers per rule (below) |
+| `sedgn` | 0x3b123 (0x388c7) | every new edge record (edge+8 from, +0xc to, +0x10 kind bits, word +0x14 latency); calls from 0x3b21f (return 0x3b23c) are skipped, the rest are the ordering edges made directly |
+| `slat` | 0x3b6c8 (0x38c92) | height pass 0x3b689 (nodes walked last to first): one out-edge of node edx: successor, latency, kind |
+| `shgt` | 0x3b6eb (0x38cb5) | the node's height (esi), position (+0x36), tuple (+0x1c), latency byte (+0x38) |
+
+Nodes (0x3ab4f): +0x1c tuple, word +0x36 original position (a counter; the entry node is 0), byte +0x38 the
+producer latency (per-opcode table plus extras, 0x3ac7a), +0x3a bit 0 reads memory, bit 1 writes memory, +8 / +0xc
+in- and out-edge lists, words +0x20 / +0x22 in / out counts, word +0x34 height. Graph builder 0x3a818, per tuple:
+source operands (0x3ada2) and destinations (0x3ae24) against the lists of earlier writers (0x1079f154, via 0x3afaf),
+earlier readers (0x1079f17c, via 0x3b061) and earlier memory references (0x1079f144 / 0x1079f170, via 0x3b476
+with the overlap test 0x25f1, and 0x3c9ed). A plain local / parameter / temporary whose address is not taken is a
+resource like a register (exact per symbol); other memory goes through the aliasing test. A tuple with no
+predecessor gets an ordering edge from the entry node (0x3ab05); barrier tuples (0x3b59f: jumps, labels, kind
+0xf..0x1a, opcode 0x1bc) get one from every tuple that has no successor yet.
+
+Kind bits (read from the code, checked on probes `r121e/p/e1.cpp`, `e2.cpp`):
+
+| bit | name | meaning | latency |
+| --- | --- | --- | --- |
+| 1 | `reg true` | B reads a register or plain local A writes | A's latency byte, +1 when B uses the register in an address (0x3b368), +1 for some flag pairs (0x3b433) |
+| 2 | `reg anti` | B writes a register or local A reads | 0 |
+| 4 | `reg output` | both write it | 0x3b4d9 (0 / 1) |
+| 0x20 | `mem true` | B reads memory A may have written (a call counts as reading and writing all memory) | 0 through the alias test, 1 for a plain local |
+| 0x40 | `mem anti` | B writes memory A read | 0 |
+| 0x80 | `mem output` | both write memory that may alias | 0 |
+| 0x80000 | `order` | window entry, barrier, the marked tuple (0x44692, 0x4de1e), after-height ordering (0x3ba00) | 0 |
+
+The round-9 reading of 0x20/0x40/0x80 as "against a call" is the common case (a call reads and writes all
+memory), not the rule: `mov [eax], 800` before `mov g1, ecx` gets `mem output`, and the load `[eax+8]` after the
+global store `mem true` (e1); `[eax]` and `[eax+12]` through the same base get no edge (e2). In e1 the first store
+has height 9 through store -> store -> load -> add -> store -> call and issues before the `lea` chain's store; in
+e2 it has height 3 and sinks: as predicted from the rules above. 0x3ba00 runs after the heights (it adds or
+copies edges for the earliest-cycle computation) and does not change them. Heights agree with the `srdy`/`siss`
+values on every node of the probes and of MonuWin::init.
+
+SP3: the window hook 0x3a715 is mapped to 0x3825e (BACKEND 31; same body), so SP3 windows are now real windows
+and carry their graphs. The SP3 tuple -> listing text mapping is less reliable than RTM's (some rows show
+another instruction's text; positions and heights are right).
+
+Readings with the graph (r121e):
+- **NetWin::pick_map 0x0047D300** (24 -> 0, exact): the size formed in the memcpy call (a named size or source
+  pointer is one more scratch temporary, so the destination load does not reuse ecx after `push ecx`) at both
+  memcpy sites; `local_player_id()` (the accessor's value is hinted, not a round-robin temporary); session
+  stores in the order tail, status, rules, difficulty (rules load takes edx before the difficulty byte's eax; the
+  difficulty store's anti edge to the player-id load (`reg anti`, eax) gives it height 15 so it issues first,
+  the rules store ties at 11 and goes by position, last); the label rows indexed directly
+  (`NetWinLobbyRows.rows_[slot]`: through a row reference the 0xff store is `mem true` against the Labels load
+  and holds it behind) with `label_text`; and the live-row cursor as an index (`rows_[row_index]`) instead of a
+  pointer: the rebased induction's init is then created with the others, after edi's.
+- **draw_commerce 0x00410870** (2 rows): the `row_y` store ties (h 2) with the strength-reduction inits and
+  goes first by position (3); the image has it after the PlayersData/Players inits and before the zero init
+  (position between 6 and 7). Any `row_y` assignment before `partner = 1` costs 151 rows; separate
+  declarations or either for-init order keep 2. Open: what puts the row_y init among the loop's own inits.
+- **encrypt_read 0x005A67B0** (7 rows): not a scheduling residue: the image keeps two `inc esi` with the
+  `[esi-1]` load between, ours merges them (`add esi, 2`, one instruction fewer). Eight spellings of the two
+  increments (pre/post, `src[-1]`, `+= 2`, the second increment later in the body or at the loop end) 7 or worse.
+- **Caviar::init 0x00616DE0** (SP3, 7 rows): ours issues `add esp, 0x28` late after `vox_normalise_vector`
+  and the light-vector loads `[ebp+4]`, `[ebp+8]` wait behind the shadow stores. **Not the 32-store rule**
+  (round 2): a mechanism copy with 34 of its 58 direct member stores removed (24 left) keeps the same residue.
+  Routing the identity matrices through a local pointer or a pointer-taking inline gives 42-48 rows (a store
+  through another base may alias every `this` store); element-wise, copy-through-pointer and named-local
+  spellings of the shadow copy give 12, 12, 18. Open.
+
+**Store-target limit, measured on RTM probes (`r121e/p/s32..s40c.cpp`, `r34`, `l`, `g34`, `pq`).** Stores of
+constants to n distinct members through one base (`this`): up to 32 no edges; from n = 33 the **first n - 31
+targets in source order** lose their identity and are chained to each other (`mem output`), the later 31 stay
+exact (33: f0 -> f1; 34: f0, f1, f2; 40, even with a call between f19 and f20: f0..f8; written in reverse
+order, the highest offsets, written first, are the merged ones). Loads of other members do not count (4 loads + 32
+stores: no edges). Stores to distinct elements of a global array never chain (34: none). Stores through two
+different pointer parameters may alias each other in every pair. So a store is in the merged set when at least 31
+other counted targets are first stored after it, which can be far away in the function.
+
+- **BaseWin::init 0x0041E8D0** (12 rows: 11 slot rows and one scheduling row). `camera_angles_.values[1] = 0`
+  (`[esi+0x1e644]`, height 55, position 41) ties with `push eax` (55, 45) and goes first by position. It is
+  `mem output`-chained to `values[2]` and the `set_field_A4` byte store, i.e. in the merged set. In the image it is
+  not (height 54, behind the push). Mechanism copies that drop 21 later `field_ABC_` stores, or 2, 4 or 8 later
+  `set_rect` rows, leave it merged. So the merged prefix is not simply "everything but the last 31 targets in
+  source order" there: the counting in a 2,000-instruction function with embedded objects is not understood yet.
+- **draw_commerce, round 2:** no edge decides it. The `row_y` store, the PlayersData/Players inductions and the
+  slot-offset induction are all height 2 and only the barrier waits on them, so the order is the tuple position.
+  The image puts `row_y` between the Players init and the slot-offset init. In ours it comes before all the
+  inductions. A separate `slot` induction (three for-init/increment orders) and a row counter
+  (`report.top + rows * row_pitch`) do not reproduce it (2, 2, 2; 151, 236).
+- **Listing texts in x87 functions:** a scheduled node's tuple can be freed and reused by the floating-point
+  lowering after the scheduler, so in Caviar::init the issue and graph rows show other instructions' texts (the
+  positions, heights and edges are right). `VC6TRACE_BUILD=rtm|sp3` traces a unit through the other back end
+  (diagnostic). A census of distinct `[reg+n]` store targets over the 145 census functions (`r121e/cen/count2.py`)
+  puts only BaseWin::init (148), MonuWin::init (136), SocialWin::init (110), game_data (80) and Caviar::init
+  (58) over 32. The listing count includes stores through inlined pointer parameters, so it is an upper bound.
+
+
+**The 32-store limit (found with this, MonuWin::init 0x00472230).** Two stores to different members of `this`
+(`mov [esi+0xa1c], imm` / `mov [esi+0xa20], imm`) get no edge between them while the function has at most 32
+distinct direct member store targets. With a 33rd (measured by truncating the function statement by statement:
+32 distinct targets give the probe's and the image's order, 33 give the edge; a repeated target, a load, or a
+store through a pointer or reference does not count) the scheduler stops telling such stores apart and chains
+each to the next (`mem output`), which raises the first one's height. Every window of the function changes, far from
+the stores that tipped the count. A function that fills tables with constants and shows store / push
+scheduling residue is the place to look: write the table rows through the inline that takes the row's address
+(`set_rect(&rects[k], l, t, r, b)`), as the image's function must have, and the count drops back.

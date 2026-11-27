@@ -97,6 +97,18 @@ HOOKS = [
     ('xho',    0x3cdb9, 'r', 'ecx [ecx+10] [[[ecx+18]+14]+28]'),
     # scheduler issue (BACKEND 10): node issued in cycle edi
     ('siss',   0x3c255, '-', 'esi edi [esi+2c] [esi+34] [esi+30] [esi+1c] [[esi+1c]+4] [esi+3a]'),
+    # scheduler dependence edge requested (0x3b21f: ecx = node that must come first, edx = node that waits,
+    # [esp+4] = kind bits, [esp] = return address = which rule asked); an existing edge only gets the bits or'ed in
+    # Resources: from 0x3afaf (register or plain-local resource lists) ebx = the waiting tuple's resource, [edi] = the
+    # earlier one's; from 0x3b061 (reader list) ebp; from 0x3b476 (aliasing memory) edi = the waiting tuple's
+    # operand, [esi] = the earlier operand.
+    ('sedge',  0x3b21f, '-', 'ecx edx [esp+4] [esp]-M ebx-M ebp-M [[ebx]+18]:s [[ebp]+18]:s [[[edi+14]]+18]:s [[[[esi]+14]]+18]:s'),
+    # every new edge record (0x3b123: ecx first, edx waits, [esp+4] kind, [esp] caller; 0x3b23c = through 0x3b21f)
+    ('sedgn',  0x3b123, '-', 'ecx edx [esp+4] [esp]-M'),
+    # heights (0x3b689, nodes walked last to first): per out-edge of node edx, edge eax, successor, latency word,
+    # kind bits; then the node's height (1 + the largest successor height + latency) in esi
+    ('slat',   0x3b6c8, '-', 'edx eax [eax+c] [eax+14] [eax+10]'),
+    ('shgt',   0x3b6eb, '-', 'edx esi [edx+36] [edx+1c] [edx+38]'),
     # emission walk (final tuple order; flag +9 bit 0 = a real instruction), with each instruction's encoded size
     ('em',     0x3f36a, '-', 'esi [esi+4] [esi+8] [esi+10] [[esi+18]+28]'),
     ('emz',    0x3f35d, '-', 'esi eax'),
@@ -115,7 +127,7 @@ SP3_EXTRA = {0x34ed4: 0x332fc, 0x34eec: 0x33314, 0x34fa2: 0x333ca, 0x34fb6: 0x33
              0x3d4a0: 0x36aa0, 0x3d4fa: 0x36afa, 0x38d2e: 0x3a0bc, 0x38d83: 0x3a111, 0x38e79: 0x3a207,
              0x38ea8: 0x3a236, 0x38ec7: 0x3a255, 0x38f16: 0x3a2a4, 0x3c255: 0x3981f, 0x3f36a: 0x3cd75,
              0x3f35d: 0x3cd68, 0x3f31c: 0x3cd27, 0x3f336: 0x3cd41, 0x3f34d: 0x3cd58, 0x2d7cb: 0x19f3d,
-             0x1419a: 0x21c9e, 0x1421a: 0x21d1e, 0x141dd: 0x21ce1, 0x3d175: 0x367df, 0x3cdb9: 0x36423}
+             0x3b21f: 0x389c3, 0x3b6c8: 0x38c92, 0x3b6eb: 0x38cb5, 0x3a715: 0x3825e, 0x1419a: 0x21c9e, 0x1421a: 0x21d1e, 0x141dd: 0x21ce1, 0x3d175: 0x367df, 0x3cdb9: 0x36423}
 SP3_EXPR = {0x3ffd1: '[esp+18] esi edi [esi+8] [edi+8] [esi+10] [edi+10] [esi+4] [edi+4]'}   # matched count at [esp+0x18] in SP3
 def sp3_table():
     path = os.environ.get('VC6TRACE_SP3_MAP') or HERE + '/sp3_map.json'
@@ -609,10 +621,51 @@ def plsec(ev, tmap, labs, lst):
                 why = ' (not moved: %s)' % ('the block has an inner label' if r.get('inner') else 'the tuple before L%s is %s, so code falls into it' % (r['lab'], KINDS.get(r.get('prevk'), 'k%x' % (r.get('prevk') or 0))))
             out.append('  jmp blk %d -> L%s: %s%s%s' % (r['blk'], r['lab'], r['kind'] + (' (%d bytes <= %d)' % (r['size'], r['thr']) if r['kind'] == 'copy' else ''), why, '; block now starts %s' % where(r.get('first'), tmap, lst) if r.get('first') else ''))
     return out
+EDGE_BITS = [(1, 'reg true'), (2, 'reg anti'), (4, 'reg output'), (0x20, 'mem true'), (0x40, 'mem anti'), (0x80, 'mem output'),
+             (0x80000, 'order')]
+def edge_kind(k):
+    """kind bits of a scheduler dependence edge (README "Scheduler dependence edges"): 1 the waiting tuple reads a
+    register (or flag) the first writes, 2 it writes one the first reads, 4 both write it; 0x20 a read of memory
+    the first may have written, 0x40 a write of memory the first read, 0x80 both write it; 0x80000 an ordering
+    edge (window entry, barrier tuples, the marked tuple)"""
+    out = [nm for bit, nm in EDGE_BITS if k & bit]; rest = k & ~0x800e7
+    return '+'.join(out + (['%x' % rest] if rest else []))
+# which rule asked for an edge: the return address of 0x3b21f (or of 0x3b123 for edges made directly), RTM
+EDGE_RULE = {0x3aff0: 'reads a register/local the first writes', 0x3b022: 'writes a register/local the first writes',
+             0x3b048: 'reads a local symbol the first writes', 0x3b05d: 'writes a local symbol the first writes',
+             0x3b09d: 'writes what the first reads', 0x3b4b1: 'memory that may alias', 0x3b4d7: 'memory that may alias',
+             0x3b99a: 'partial register', 0x3ca17: 'writes memory the first read (may alias)',
+             0x3bda8: 'ordering (after heights)', 0x44692: 'ordering from the marked tuple', 0x4de1e: 'ordering from the marked tuple',
+             0x5e677: 'copied edge', 0x3ab17: 'window entry (no predecessor)', 0x3b620: 'barrier: every open tuple first',
+             0x3bd25: 'after heights', 0x3bd8c: 'after heights'}
+# SP3 return addresses of the same rules (c2match.py; 0x4de1e has no unique match), SP3 -> RTM; used for SP3 units
+SP3_RETS = {0x38794: 0x3aff0, 0x387c6: 0x3b022, 0x387ec: 0x3b048, 0x38801: 0x3b05d, 0x38841: 0x3b09d, 0x3b822: 0x3b4b1,
+            0x38b0a: 0x3b4d7, 0x38f64: 0x3b99a, 0x3ba16: 0x3ca17, 0x39372: 0x3bda8, 0x430db: 0x44692, 0x63447: 0x5e677,
+            0x3b6a1: 0x3ab17, 0x38bea: 0x3b620, 0x392ef: 0x3bd25, 0x39356: 0x3bd8c, 0x389e0: 0x3b23c}
+SP3_RET = {}   # SP3_RETS while an SP3 unit is reported (set in run_trace)
+def edge_rule(ret):
+    r = SP3_RET.get(ret, ret)
+    return EDGE_RULE.get(r, 'rule at %x' % (r or 0))
+def edge_res(v):
+    """resource of a requested edge (sedge values 4..9), per rule"""
+    ret = SP3_RET.get(v[3], v[3]); ebx, ebp = v[4], v[5]
+    def reg(x):
+        if x is None: return None
+        o = x - 0xac730
+        return REGS.get(o // 0x54, 'reg%d' % (o // 0x54)) if 0 <= o < 0x54 * 32 and o % 0x54 == 0 else None
+    def nm(i): return v[i] if len(v) > i and isinstance(v[i], str) and v[i] else None
+    if ret in (0x3aff0, 0x3b022, 0x3b048, 0x3b05d): return reg(ebx) or nm(6) or 'symbol'
+    if ret == 0x3b09d: return reg(ebp) or nm(7) or 'symbol'
+    if ret in (0x3b4b1, 0x3b4d7, 0x3ca17): return '%s / %s' % (nm(9) or 'mem', nm(8) or 'mem')
+    return ''
 def schedsec(ev, tmap, lst):
-    out = []; wins = []; cur = None; noswin = not any(n == 'swin' for n, v in ev)
+    out = []; wins = []; cur = None; noswin = not any(n == 'swin' for n, v in ev); edges = []; ecur = None; hcur = None; hts = []
     for name, v in ev:
-        if name == 'swin': cur = []; wins.append(cur)
+        if name == 'swin': cur = []; wins.append(cur); ecur = []; edges.append(ecur); hcur = dict(n={}, e=[]); hts.append(hcur)
+        elif name == 'sedge' and ecur is not None: ecur.append((v[0], v[1], v[2] or 0, v[3], edge_res(v)))
+        elif name == 'sedgn' and ecur is not None and SP3_RET.get(v[3], v[3]) != 0x3b23c: ecur.append((v[0], v[1], v[2] or 0, v[3], ''))
+        elif name == 'slat' and hcur is not None: hcur['e'].append((v[0], v[2], (v[3] or 0) & 0xffff, v[4] or 0))
+        elif name == 'shgt' and hcur is not None: hcur['n'][v[0]] = dict(h=(v[1] or 0) & 0xffff, pos=(v[2] or 0) & 0xffff, t=v[3], lat=(v[4] or 0) & 0xff)
         elif name == 'siss' and noswin:
             # no window hook (SP3: 0x3a715 has no counterpart): a window restarts its cycles and positions
             hp = v[3] or 0
@@ -620,6 +673,9 @@ def schedsec(ev, tmap, lst):
         if name == 'siss' and cur is not None:
             hp = v[3] or 0; h = hp & 0xffff; pos = hp >> 16; pr = s32(v[2]) or 0
             cur.append(dict(node=v[0], cyc=v[1], prio=pr, h=h, pos=pos, early=v[4], t=v[5], op=v[6], load=(pr - (h << 13)) >> 16))
+    if edges and len(edges) == len(wins):
+        for w, e, hg in zip(wins, edges, hts):
+            for x in w: x['edges'] = e; x['graph'] = hg
     wins = [w for w in wins if len(w) > 1]
     if wins:
         out.append('\n== scheduler issue order (BACKEND 10/19): per window, cycle, final position, priority = load*65536 + height*8192, original position ==')
@@ -627,7 +683,41 @@ def schedsec(ev, tmap, lst):
             f = min(w, key=lambda x: x['pos']); out.append('  window at %s' % where(f['t'], tmap, lst, f['op']))
             for x in w:
                 out.append('    c%-3d pos %-3d load %d h %-2d prio %-6x %s' % (x['cyc'] or 0, x['pos'], x['load'], x['h'], x['prio'], where(x['t'], tmap, lst, x['op'])))
+            out += graphsec(w, tmap, lst)
     schedsec.wins = wins
+    return out
+def graphsec(w, tmap, lst):
+    """the window's dependence graph as the height pass saw it: per tuple (original position order) its height and
+    every edge to a tuple that waits on it, with latency, kind bits and the rule that asked; '*' marks the edges
+    that give the height (height = 1 + successor height + latency)"""
+    out = []; e = w[0].get('edges') or []; g = w[0].get('graph') or dict(n={}, e=[])
+    byn = {x['node']: x for x in w}; nodes = g['n']
+    def pos(n): return byn[n]['pos'] if n in byn else nodes[n]['pos'] if n in nodes else -1
+    def name(n):
+        if n in byn: return 'pos %d' % byn[n]['pos']
+        if n in nodes: return ('entry' if nodes[n]['pos'] == 0 else 'exit') if not nodes[n]['t'] else 'pos %d' % nodes[n]['pos']
+        return 'exit'   # the window's exit node: its height (0) is set before the walk
+    why = collections.defaultdict(list)
+    for a, b, kind, ret, res in e:
+        r = '%s%s' % (edge_rule(ret), ' (%s)' % res if res else '')
+        if r not in why[(a, b)]: why[(a, b)].append(r)
+    if g['e']:
+        out.append('    dependence graph (first -> waits: latency, kind; why); h = 1 + max(h(waits) + latency), * = gives the height:')
+        outs = collections.defaultdict(list)
+        for a, b, lat, kind in g['e']: outs[a].append((b, lat, kind))
+        for n in sorted(set(list(nodes) + list(outs)), key=pos):
+            h = nodes.get(n, {}).get('h'); x = byn.get(n)
+            out.append('      %-8s h %-3s lat %-2s %s' % (name(n), h, nodes.get(n, {}).get('lat', ''), where(x['t'], tmap, lst, x['op']) if x else ''))
+            for b, lat, kind in sorted(outs[n], key=lambda t: pos(t[0])):
+                hb = nodes.get(b, {}).get('h'); crit = h is not None and hb is not None and hb + lat + 1 == h
+                out.append('        %s-> %-8s +%d  %-22s %s' % ('*' if crit else ' ', name(b), lat, edge_kind(kind), '; '.join(why.get((n, b), [])) or '-'))
+    elif e:
+        merged = collections.OrderedDict()
+        for a, b, kind, ret, res in e:
+            if a in byn and b in byn: merged[(a, b)] = merged.get((a, b), 0) | kind
+        out.append('    edges (first -> waits: kind):')
+        for (a, b), k in sorted(merged.items(), key=lambda t: (byn[t[0][0]]['pos'], byn[t[0][1]]['pos'])):
+            out.append('      pos %-3d -> pos %-3d  %s' % (byn[a]['pos'], byn[b]['pos'], edge_kind(k)))
     return out
 def norm(l):
     l = re.sub(r'\(blocks [^)]*\)', '', l); l = re.sub(r'\([0-9a-f]{5,8}\)', '', l); l = re.sub(r'#[0-9a-f]+', '', l)
@@ -654,6 +744,7 @@ def unit_command(unit, src, obj, lst):
     if comp and comp[0] != '--compiler=vc6sp3':
         sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL only' % (unit, comp[0]))
     unit_command.build = 'sp3' if comp else 'rtm'
+    if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): unit_command.build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
     out = []
     for t in cmd[1:]:
         if t.startswith('--compiler='): continue   # the traced copy (VC6_ROOT) is selected by run.sh
@@ -940,6 +1031,7 @@ def run_trace(a, S, work, srcpath, tag, extra):
             sys.exit('SP3 unit: build the traced SP3 copy first: VC6_ROOT=~/opt/vc6sp3 ./build.sh %s/sp3 <lane> '
                      '(or copy %s/vc6t/BIN/C2.DLL, the proxy, over %s/sp3/vc6t/BIN/C2.DLL)' % (S, S, S))
     run_trace.build = build
+    SP3_RET.clear(); SP3_RET.update(SP3_RETS if build == 'sp3' else {})
     cfg = '%s/%s.cfg' % (work, tag); write_cfg(cfg, name, extra, build); log = '%s/%s.log' % (work, tag)
     if os.path.exists(log): os.remove(log)
     p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)

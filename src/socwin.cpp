@@ -2421,17 +2421,21 @@ void SocialWin::init(int faction_id) {
     Buffer::box_sprite(&rect, &InterfaceBoxStyles[9]);
     {
         // 0x4B331A..0x4B3384: factionID_ is read once; the two fields are
-        // re-read through the same scaled index after the member stores.
-        PlayerData *player = &PlayersData[factionID_];
-        int net_min = 10 - player->se_alloc_labs - player->se_alloc_psych;
+        // re-read through the same scaled index after the member stores. The
+        // image shares `faction * sizeof(PlayerData)` (shl ecx, 2) and reads
+        // [ecx + field] four times: PlayersData[faction].field written out,
+        // not a PlayerData pointer (VC6 keeps a named pointer and reads
+        // [ecx + 0x324]).
+        int faction = factionID_;
+        int net_min = 10 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych;
         savedAlloc_[0] = net_min;
         pendingAlloc_[0] = net_min;
         currentAlloc_[0] = net_min;
-        int lo = player->se_alloc_psych;
+        int lo = PlayersData[faction].se_alloc_psych;
         savedAlloc_[1] = lo;
         pendingAlloc_[1] = lo;
         currentAlloc_[1] = lo;
-        int hi = player->se_alloc_labs;
+        int hi = PlayersData[faction].se_alloc_labs;
         savedAlloc_[2] = hi;
         pendingAlloc_[2] = hi;
         currentAlloc_[2] = hi;
@@ -2448,10 +2452,15 @@ void SocialWin::init(int faction_id) {
             LPSTR name = SocialCategories[faction_id].name[a1];
             strcat(StringTemp, StringTable.get(name));
             CharUpperA(StringTemp);
-            int idx = a1 + faction_id * 4;
-            FlatButton *button = &flatButtons_[idx];
-            RECT *cell = &modelRects_[idx];
-            static_cast<BaseButton *>(button)->init(StringTemp, idx,
+            // The button index is written out at each use, not held in a
+            // local: the image forms it twice (lea eax, [edi + ebx*4 + 0x1f15]
+            // for the rectangle, lea ecx, [edi + ebx*4] for the button and
+            // the id) and indexes models_[faction_id] at the loop end
+            // (0x4B34AF); with a local VC6 walks models_ by a pointer kept in
+            // an extra frame slot.
+            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
+            RECT *cell = &modelRects_[a1 + faction_id * 4];
+            static_cast<BaseButton *>(button)->init(StringTemp, a1 + faction_id * 4,
                 cell->left, cell->top, cell->right - cell->left,
                 cell->bottom - cell->top, this, 0);
             button->hide();
@@ -2656,7 +2665,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59481 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59480 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }

@@ -2855,12 +2855,13 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
     }
     host->Buffer::restore_clip();
-    // 0x49BBCF
-    report_work_rect_.left = lab_text_width_ + static_cast<int>(lab_x_[1]) - 4;
-    report_work_rect_.top = line_height;
+    // 0x49BBCF: set_rect in each arm, not four member stores: the image
+    // writes all four fields through the rectangle pointer ([esi], [esi+4]
+    // hoisted above the test, [esi+8], [esi+0xc] in each arm).
     if (style_select) {
-        report_work_rect_.right = first_id + 7;
-        report_work_rect_.bottom = line_height + 20;
+        set_rect(&report_work_rect_,
+            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, line_height,
+            first_id + 7, line_height + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2869,8 +2870,9 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
         host->Buffer::restore_clip();
     } else {
-        report_work_rect_.right = first_id + 7;
-        report_work_rect_.bottom = line_height + 20;
+        set_rect(&report_work_rect_,
+            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, line_height,
+            first_id + 7, line_height + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -6033,9 +6035,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63332 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63347 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63358 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63333 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63348 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63359 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6287,27 +6289,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63473 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63474 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63475 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63484 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63485 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63488 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63497 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63498 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63501 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63529 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63530 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63531 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63534 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63535 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63536 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63539 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63541 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63544 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63545 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63546 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63474 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63475 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63476 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63485 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63486 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63489 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63498 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63499 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63502 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63531 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63532 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63535 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63536 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63537 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63540 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63546 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63547 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
