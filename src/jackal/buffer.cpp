@@ -6828,7 +6828,7 @@ int Buffer::wrap(char * a1, RECT * a2) {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005DC410 0x005DC70C 0x005DC728 0x005DC50F
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC410 0x005DC728 0x005DC782 0x005DC509
-// ORIGINAL: 0x005DC410 ?find_line_break_l@Buffer@@QAEHPADPAHH@Z 0x005DC410-0x005DC70A FILE
+// ORIGINAL: 0x005DC410 ?find_line_break_l@Buffer@@QAEHPADPAHH@Z 0x005DC410-0x005DC70A FILE BYTE_EXACT
 // symbol    ?find_line_break_l@Buffer@@QAEPADPADPAHH@Z
 // TRIED: same bracket-skip/jump-table markup dispatch as Buffer::text_width (0x005DC7C0), verified against the raw jump/byte tables at 0x5dc70c/0x5dc728 (identical shape, different literal token address 0x696c90). The four find-break-then-adjust call sites collapse to one resolve_break() helper (space-before or segment-start keeps the position, else memrchr back to the last space). Reaches MISMATCH, 147/265 mnemonics shared, first divergence at #2 (frame setup, not the parser).
 // working copy - scaffold materialised by --work
@@ -6849,9 +6849,12 @@ int Buffer::wrap(char * a1, RECT * a2) {
 // LEVER (2026-11-13): the image tests the font slot once per call site and
 //        keeps a separate "found" tail in each arm (0x005DC624/0x005DC642,
 //        0x005DC682/0x005DC6C7), and the null-a2 exit shares the final
-//        `return 0`. Left: the image keeps `this` in edi and segment at
-//        [ebp-4]; this spelling swaps them (a `volatile` segment reproduces
-//        the image's allocation but adds reloads).
+//        `return 0`.
+// 2026-11-27: the Mac twin's per-case `next_slot = field_514_` switch (as
+//        text_width) gives the image's `this` in edi and segment at [ebp-4];
+//        the in-loop test is `if (fonts_[slot])` first (Mac order), and
+//        `while (1)`, not `for (;;)`, lays the in-loop found tails after the
+//        latch so they cross-jump into the post-loop ones.
 char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
     if (a2 != 0) {
         if (!fonts_[0]) {
@@ -6864,7 +6867,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
 
         char *cursor;
         char *found;
-        for (;;) {
+        while (1) {
             // Inside a link - font slot 3 - `=` closes the run as well.
             if (field_514_ == 3) {
                 cursor = get_special_link(segment, &a3);
@@ -6879,52 +6882,59 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
             switch (*cursor) {
             case '=':
                 markup_pending_ = 2;
+                next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG? 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44993 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
-                    goto chosen;
+                } else {
+                    next_slot = field_514_;
                 }
                 break;
             case '{':
-                if (cursor[1] != '{') {
+                if (cursor[1] == '{') {
+                    ++cursor;
+                    --a3;
+                    next_slot = field_514_;
+                } else {
                     next_slot = 1;
-                    goto chosen;
                 }
-                ++cursor;
-                --a3;
                 break;
             case '}':
                 if (cursor[1] == '}') {
                     ++cursor;
                     --a3;
-                    break;
+                    next_slot = field_514_;
+                } else {
+                    next_slot = 0;
                 }
-                goto zero;
+                break;
             case '[':
-                if (cursor[1] != '[') {
+                if (cursor[1] == '[') {
+                    ++cursor;
+                    --a3;
+                    next_slot = field_514_;
+                } else {
                     next_slot = 2;
-                    goto chosen;
                 }
-                ++cursor;
-                --a3;
                 break;
             case ']':
-                if (cursor[1] != ']') {
-                zero:
+                if (cursor[1] == ']') {
+                    ++cursor;
+                    --a3;
+                    next_slot = field_514_;
+                } else {
                     next_slot = 0;
-                    goto chosen;
                 }
-                ++cursor;
-                --a3;
+                break;
+            default:
+                next_slot = field_514_;
                 break;
             }
-            next_slot = field_514_;
-        chosen:
-            if (!(fonts_[field_514_])) {
-                found = fonts_[0]->find_line_break_l(
+            if (fonts_[field_514_]) {
+                found = fonts_[field_514_]->find_line_break_l(
                     segment, a2, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
@@ -6934,11 +6944,11 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                     return const_cast<char *>(memrchr(a1, found, ' '));
                 }
             } else {
-                found = fonts_[field_514_]->find_line_break_l(
+                found = fonts_[0]->find_line_break_l(
                     segment, a2, static_cast<int>(cursor - segment));
                 if (found != 0) {
                     markup_pending_ = 0;
-                    if (found[-1] == ' ' || segment == found) {
+                    if (found[-1] == ' ' || found == segment) {
                         return found;
                     }
                     return const_cast<char *>(memrchr(a1, found, ' '));
@@ -7443,11 +7453,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45193 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45192 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45195 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45194 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45197 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45196 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -7637,7 +7647,7 @@ int Buffer::change_color(RECT *area, int find_color, int replace_color) {
                         area->bottom - area->top, find_color, replace_color);
 }
 
-// ORIGINAL: 0x005DF590 ?write_pcx@Buffer@@QAEHPAD@Z 0x005DF590-0x005DF907;0x00662BFC-0x00662C11
+// ORIGINAL: 0x005DF590 ?write_pcx@Buffer@@QAEHPAD@Z 0x005DF590-0x005DF907;0x00662BFC-0x00662C11 BYTE_EXACT
 // size      908 bytes
 // prototype int (__thiscall ?write_pcx@Buffer@@QAEHPAD@Z)(Buffer* this, char*)
 // callers   2   call targets   8
@@ -7659,7 +7669,8 @@ int Buffer::write_pcx(char *filename) {
     char name[80];
     name[0] = '\0';
     strcat(name, filename);
-    if (memrchr(name, name + strlen(name), '.') == 0) {
+    const char *dot = memrchr(name, name + strlen(name), '.');
+    if (dot == 0) {
         strcat(name, ".pcx");
     }
 
@@ -7714,10 +7725,17 @@ int Buffer::write_pcx(char *filename) {
                        count < 0x3f) {
                     count++;
                 }
-                if (count > 1 || value >= 0x40) {
+                // Mac witness (write_pcx__6BufferFPc +0x284): three arms, the
+                // escaped pair written out in both the run and the high-value arm.
+                if (count > 1) {
                     *view++ = static_cast<uint8_t>(count | 0xc0);
+                    *view++ = value;
+                } else if (value >= 0x40) {
+                    *view++ = static_cast<uint8_t>(count | 0xc0);
+                    *view++ = value;
+                } else {
+                    *view++ = value;
                 }
-                *view++ = value;
                 col += count;
             }
             bits += stride_;

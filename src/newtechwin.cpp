@@ -343,42 +343,40 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     uint32_t category_id;
     RECT *const bounds = &field_A14_rect_;
     set_rect(&field_A14_rect_, 0, 0, 0x226, 0x258);
-    inset_rect(&rect, bounds, 12, 12);
+    // Mac witness (exec__10NewTechWinFii): one working rect shrunk in place
+    // by expand_rect (left, right, top, bottom), the strip a copy shrunk by 3
+    // and copied whole into the OK button; the image reads the A14 rect's
+    // edges in that order (0x00483FD0..0x00483FEA).
+    rect = *bounds;
+    expand_rect(&rect, -12, -12);
     strip = rect;
-    strip.right -= 3;
-    strip.bottom -= 3;
+    expand_rect(&strip, -3, -3);
     strip.top = strip.bottom - 0x14;
     RECT *const button = &ok_button_rect_;
-    button->left = strip.left + 3;
-    button->top = strip.top;
-    button->right = strip.right;
-    button->bottom = strip.bottom;
-    // 0x0048401E..0x0048403B: main_rect_.bottom is strip.top - 7 (EBP-0x20
-    // reloaded, add -7, stored at +0xA30); the copy follows the update.
+    *button = strip;
     rect.bottom = strip.top - 7;
     main_rect_ = rect;
 
-    RECT inner;
-    inset_rect(&inner, &rect, 3, 3);
-    title_rect_ = inner;
+    expand_rect(&rect, -3, -3);
+    title_rect_ = rect;
     title_rect_.bottom = title_rect_.top + 0x17;
-    category_rect_ = inner;
+    category_rect_ = rect;
     category_rect_.top = title_rect_.bottom + 3;
     category_rect_.bottom = category_rect_.top + 0xd9;
-    inner.top = category_rect_.bottom + 3;
-    label_rects_[0] = inner;
+    rect.top = category_rect_.bottom + 3;
+    label_rects_[0] = rect;
     label_rects_[0].bottom = label_rects_[0].top + 0x14;
-    inner.top = label_rects_[0].bottom + 3;
-    row_rects_[0] = inner;
+    rect.top = label_rects_[0].bottom + 3;
+    row_rects_[0] = rect;
     row_rects_[0].bottom = row_rects_[0].top + 0x4c;
-    inner.top = row_rects_[0].bottom + 3;
-    label_rects_[2] = inner;
+    rect.top = row_rects_[0].bottom + 3;
+    label_rects_[2] = rect;
     label_rects_[2].bottom = label_rects_[2].top + 0x14;
-    inner.top = label_rects_[2].bottom + 3;
-    row_rects_[2] = inner;
+    rect.top = label_rects_[2].bottom + 3;
+    row_rects_[2] = rect;
     row_rects_[2].bottom = row_rects_[2].top + 0x4c;
-    inner.top = row_rects_[2].bottom + 3;
-    bottom_rect_ = inner;
+    rect.top = row_rects_[2].bottom + 3;
+    bottom_rect_ = rect;
     bottom_rect_.bottom = main_rect_.bottom - 3;
 
     label_rects_[1] = label_rects_[0];
@@ -401,15 +399,14 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     RECT *const prev_button = &prev_button_rect_;
     RECT *const text_rect = &text_rect_;
     rect = main_rect_;
-    rect.right -= 6;
-    rect.bottom -= 6;
-    rect.top = rect.bottom - 0x22;
+    expand_rect(&rect, -6, -6);
     rect.left = rect.right - 0x1c;
+    rect.top = rect.bottom - 0x22;
     *next_button = rect;
     offset_rect(&rect, -0x1f, 0);
     *prev_button = rect;
-    *text_rect = bottom_rect_;
-    text_rect->right = prev_button->left - 4;
+    text_rect_ = bottom_rect_;
+    text_rect_.right = prev_button_rect_.left - 4;
 
     init(bounds, 0, 0x05000000, 0, 0, 0);
     fill(9);
