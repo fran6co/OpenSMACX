@@ -3521,7 +3521,7 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int *const tile_bit2_ptr = &MapTiles[MapLongitude * a8 + local_14].visible[0];
     local_34c = *tile_bit2_ptr;
     if (window != 0 && window == &WorldClimateWorldWin.mapWin_ &&
-        (a6 & 0x80000000) == 0 && (local_34c & 0x400000) == 0) {
+        (a6 & 0x80000000) == 0 && (*tile_bit2_ptr & 0x400000) == 0) {
         return 1;
     }
     local_rand.reseed(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&MapTiles[MapLongitude * a8 + local_14])));

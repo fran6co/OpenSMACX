@@ -384,15 +384,15 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
     int self_bit;
     int dst_threat_mode;
     int cur_threat_mode;
-    if (threat && faction_id > 0) {
+    if ((unk1 & 0x80) && faction_id > 0) {
+        int region_dst = map_loc(x_dst, y_dst)->region;
         mask_treaty = 0;
         mask_truce = 0;
         mask_vendetta = 0;
-        int region_dst = map_loc(x_dst, y_dst)->region;
         src_territory_bit = 1 << map_loc(x_src, y_src)->territory;
         dst_territory_bit = 1 << map_loc(x_dst, y_dst)->territory;
         for (int f = 1; f < 8; f++) {
-            if (f == faction_id) {
+            if (faction_id == f) {
                 continue;
             }
             uint32_t treaty = PlayersData[faction_id].diplo_treaties[f];
@@ -442,8 +442,8 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
         }
     } else {
         memset(map_table_, 0, MapArea * sizeof(*map_table_));
-        unk_ = unk1;
         x_dst_ = x_dst;
+        unk_ = unk1;
         y_dst_ = y_dst;
         proto_id_ = proto_id;
         faction_id_2_ = faction_id;

@@ -1270,13 +1270,13 @@ void BaseWin::draw_supported(int update_mode) {
     }
     int y = content.top + (content.bottom - rows * vehicle_height - content.top) / 2;
     const int start_x = horizontal_offset + content.left;
-    int x = start_x;
     int ordinal = -1, drawn_rows = 0;
     count = 0;
     // Native EBP-50 first reads40CF5B/40D023 precede the sole write40D05C.
     // Retain that uninitialized first use and previous-row pitch thereafter;
     // initialization would be a separately reviewed behavior change.
     int icon_pitch;
+    int x = start_x;
     for (int vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
         if (Vehs[vehicle_id].faction_id != BaseCurrent->faction_id_current
             || Vehs[vehicle_id].home_base_id != BaseIDCurrentSelected) continue;
@@ -2551,13 +2551,13 @@ void BaseWin::draw_nutrients(int update_mode) {
     }
     int rows = total / columns;
     if (rows * columns < total) rows++;
-    int cell_width = width / columns;
     int cell_height = (rect.bottom - rect.top) / rows;
     RECT cell;
     // Mac and image compute the top inset before the left one (Mac r5
     // before r0, image esi at 0x411572 before eax at 0x411582) and store
     // left first.
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
+    int cell_width = width / columns;
     cell.left = (width - cell_width * columns) / 2 + rect.left;
     cell.top = top;
     // Mac sequence (2000-05-03): full cell edges first, then the inset.

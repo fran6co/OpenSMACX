@@ -6028,8 +6028,8 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
                       runtime->descriptor->output_height_60 * 4));
   }
 
-  const int record_mode = record_kind != 5;
   const int bias = static_cast<signed char>(compressed[0x0d]);
+  const int record_mode = record_kind != 5;
   if (movie_media_decoder_process_storage.decoder_table_init_gate_336c == 0) {
     uint32_t *const primary = movie_media_decoder_tables.primary_symbol_words;
     uint32_t *const secondary_a =

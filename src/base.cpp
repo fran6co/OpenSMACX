@@ -2883,13 +2883,13 @@ void __cdecl base_yield() {
     }
 
     for (;;) {
-        BOOL replacing = BasePopulationUnassigned
-            <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
         i_c = 0;
         int best_score = 0;
         int max_nutrients = 0;
         int worst_score = 9999;
         int worst_position = -1;
+        BOOL replacing = BasePopulationUnassigned
+            <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
         uint32_t excluded = replacing ? 0 : worked;
         for (i = 1; i < 21; i++) {
             uint32_t bit = 1 << i;
@@ -2904,10 +2904,10 @@ void __cdecl base_yield() {
             int nutrients = crop_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
             int minerals = mine_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
             int energy = energy_yield(BaseCurrent->faction_id_current, BaseIDCurrentSelected, x, y, 0);
+            int food_bonus = 0;
             if (nutrients > max_nutrients) {
                 max_nutrients = nutrients;
             }
-            int food_bonus = 0;
             int needed = BaseCurrent->population_size * Rules.nutrient_req_citizen;
             if (BasePopulationUnassigned / Rules.nutrient_req_citizen + BaseCurrent->intake_2[0] < needed) {
                 food_bonus = (BaseCurrent->intake_2[0] + BasePopulationUnassigned < needed) ? 8 : 2;
@@ -4724,7 +4724,7 @@ void __cdecl base_terraform(int force_improve) {
         Map *sq = map_loc(x, y);
         uint32_t climate = sq->climate;
         tile = climate & ~0x1F;
-        if (tile < ALT_BIT_SHORE_LINE
+        if ((climate & ~0x1F) < ALT_BIT_SHORE_LINE
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
         }
@@ -5076,7 +5076,7 @@ void __cdecl base_terraform(int force_improve) {
             Map *sq2 = map_loc(x, y);
             uint32_t items2 = sq2->bit;
             uint32_t road = items2 & BIT_ROAD;
-            if (road) {
+            if (items2 & BIT_ROAD) {
                 score++;
             }
             if (items2 & BIT_FOREST) {

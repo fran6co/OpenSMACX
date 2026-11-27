@@ -537,7 +537,7 @@ void __cdecl time_warp() {
                     int cy = RadiusOffsetY[offset + 25] + y;
                     if (!(cy >= 0 && cy < (int)MapLatitudeBounds && cx >= 0 && cx < (int)MapLongitudeBounds)) continue;
                     Map *tile = map_loc(cx, cy);
-                    if ((tile->bit & BIT_FUNGUS)
+                    if ((map_loc(cx, cy)->bit & BIT_FUNGUS)
                         && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) continue;
                     if (((tile->climate & ~0x1F) < ALT_BIT_SHORE_LINE
                          && !(Players[faction_id].rule_flags & RFLAG_AQUATIC))
@@ -682,7 +682,7 @@ void __cdecl time_warp() {
                 int rx = wrap_map_x(RadiusOffsetX[i] + Bases[base_id].x);
                 int ry = RadiusOffsetY[i] + Bases[base_id].y;
                 if (!on_map(rx, ry)) continue;
-                map_loc(rx, ry)->visibility |= 1 << faction_id;
+                map_loc(rx, RadiusOffsetY[i] + Bases[base_id].y)->visibility |= 1 << faction_id;
                 if (goody_at(rx, ry) && i < 21)
                     map_loc(rx, ry)->bit |= BIT_SUPPLY_REMOVE | BIT_RSC_BONUS;
             }
@@ -1300,10 +1300,9 @@ search:
                 || (map_loc(x, y)->climate & ~0x1F) >= 0xa0 || anything_at(x, y) >= 0
                 || y < 2 || y >= MapLatitudeBounds - 2
                 || score < 12 - attempts / 80) goto search;
-            score = attempts / 64;
-            if (BaseFindDist < (16 - score) * MapAreaSqRoot / 56
+            if (BaseFindDist < (16 - (attempts / 64)) * MapAreaSqRoot / 56
                 || ((!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) && attempts < 900
-                    && Continents[region].tile_count < 36 - score)) goto search;
+                    && Continents[region].tile_count < 36 - (attempts / 64))) goto search;
             if (!(Players[faction].rule_flags & 0x100)) {
                 int handicap = is_human(faction) ? (6 - GameDataStateStorage.fields_.diff_level_current_) * 8 : 8;
                 if (Continents[region].open_terrain * (MapOceanCoverage + 1) / 2
@@ -1311,6 +1310,7 @@ search:
             }
             int difficulty = is_human(faction) ? GameDataStateStorage.fields_.diff_level_current_ : 3;
             // 5B1D7F/5B1DB2: tile counts on the left.
+            score = attempts / 64;
             if (Continents[region].tile_count < (5 - difficulty) * 48 - GameDataStateStorage.fields_.turn_current_num_ / 16 - attempts / 4
                 || (occupied && conqueror != -282
                     && Continents[region].tile_count / (bit_count(occupied) + 1) < 64 - score)) goto search;
@@ -1394,8 +1394,11 @@ search:
         for (int survivor = 1; survivor < 8; ++survivor) {
             if (!is_alive(survivor)) continue;
             ++survivors;
-            uint32_t treaty = PlayersData[survivor].diplo_treaties[ConsoleGlobal.faction_id_];
-            if (!IsMultiplayerNet && (treaty & 1) && (treaty & 0x2000000)) { --survivors; continue; }
+            if (!IsMultiplayerNet && (PlayersData[survivor].diplo_treaties[ConsoleGlobal.faction_id_] & 1)
+                && (PlayersData[survivor].diplo_treaties[ConsoleGlobal.faction_id_] & 0x2000000)) {
+                --survivors;
+                continue;
+            }
             if (survivor != duplicate && (PlayersData[survivor].diplo_treaties[duplicate] & 1)
                 && (GameDataStateStorage.fields_.game_rules_ & 0x1000) && partners < 2) ++partners;
         }

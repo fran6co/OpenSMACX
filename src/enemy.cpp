@@ -3272,7 +3272,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     int owner = Bases[i].faction_id_current;
                     if (owner == faction_id
                         || !(has_treaty(faction_id, owner, DTREATY_VENDETTA))
-                        || PlayersData[owner].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
+                        || PlayersData[Bases[i].faction_id_current].soc_effect_pending.values_[SocialEffect::PLANET] > 0) {
                         continue;
                     }
                     if (PlayersData[faction_id].region_total_bases[region_at(Bases[i].x, Bases[i].y)]) {
@@ -3341,7 +3341,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                 best = VehPrototypes[Vehs[veh_id].proto_id].cost << 4;
                 for (i = 0; i < GameDataStateStorage.fields_.vehicle_current_count_; i++) {
                     here_region = Vehs[i].faction_id;
-                    if (here_region == faction_id
+                    if (Vehs[i].faction_id == faction_id
                         || !(has_treaty(faction_id, here_region, DTREATY_VENDETTA))) {
                         continue;
                     }
@@ -3667,7 +3667,7 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
         }
     }
     automated = Vehs[veh_id].state & 0x200;
-    if (automated && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
+    if ((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_ON_ALERT) {
         // Patrol: strike the best enemy unit around the patrol point.
         if ((!VehPrototypes[Vehs[veh_id].proto_id].plan || VehPrototypes[Vehs[veh_id].proto_id].plan == 6)
             && Vehs[veh_id].order != ORDER_MOVE_TO) {
@@ -3800,13 +3800,13 @@ base_attack:
             if (Bases[i].state & 8) {
                 val *= 3;
             }
+            int base_region = region_at(Bases[i].x, Bases[i].y);
             if (Bases[i].state & 0x100000) {
                 val *= 2;
             }
             if (i == PlayersData[faction_id].base_id_atk_target) {
                 val *= 2;
             }
-            int base_region = region_at(Bases[i].x, Bases[i].y);
             if (base_region == here_region) {
                 val *= 2;
             }

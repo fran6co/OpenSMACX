@@ -2190,8 +2190,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         if (has_treaty(faction, other, 1)) {
             continue;
         }
-        int x = Bases[base_id].x;
         int y = Bases[base_id].y;
+        int x = Bases[base_id].x;
         Map *tile = map_loc(x, y);
         // The image tests the vehicle bit, 2, at 0x0053AEFC, 0x0053B0A4 and
         // 0x0053B0BF: these three are veh_who, not base_who.
@@ -2267,7 +2267,8 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         int other_weapon = PlayersData[other].best_weapon_value + 1;
         int faction_weapon = PlayersData[faction].best_weapon_value + 1;
         int faction_force = PlayersData[faction].region_force_rating[region]
-            * faction_morale / other_morale * faction_weapon / other_weapon;
+            * faction_morale / other_morale * faction_weapon
+            / (PlayersData[other].best_weapon_value + 1);
         int other_force = PlayersData[other].region_force_rating[region]
             * other_morale / faction_morale * other_weapon / faction_weapon;
         uint32_t regions = DiplomacyRegionMask[region];

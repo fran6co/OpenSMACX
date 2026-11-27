@@ -577,8 +577,8 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
   // Native callers 5CABE8/5CAC11/5CB460/5CB489 do not consume EAX.
   BYTE *packet = record->payload;
   const DWORD record_kind = record->field_0c;
-  BYTE *alternate = 0;
   BYTE *surface = 0;
+  BYTE *alternate = 0;
   DWORD pitch; // the image leaves it unset for other queue kinds
   RECT fill_rectangle;
   DWORD fourcc_codes[64]; // not cleared by the original

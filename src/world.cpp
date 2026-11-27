@@ -2875,11 +2875,11 @@ void __cdecl world_rivers() {
             int band = map_loc(x, y)->climate >> 5;
             int contour = map_loc(x, y)->contour;
             map_loc(x, y)->visible[0] |= 0x800000;
-            int steps = 0;
             int joined = 0;      // stepped into an existing river
             int to_sea = 1;      // the walk has not been abandoned
             int step_parity = 1;
             int hill_run = 1;    // tiles walked at this altitude
+            int steps = 0;
             while (!(map_loc(cur_x, cur_y)->bit & BIT_THERMAL_BORE)) {
                 int cand_weight[3];
                 int cand_dir[3];
@@ -3503,7 +3503,7 @@ void __cdecl world_rainfall() {
                 altitude_20 = (uint32_t)climate >> 5;
                 int cloud_cover = MapCloudCover;
                 if (scratch & 0x80) {
-                    rain_carry = temperature > 1;
+                    rain_carry = (climate & 7) > 1;
                     pass2_count = 0;
                     cloud_count = 0;
                     if (cloud_cover >= 1) {

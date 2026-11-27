@@ -1774,9 +1774,9 @@ void ReportWin::draw_labs() {
         energy_compute(faction, 0);
         v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
+        int accumulated = PlayersData[faction].tech_accumulated;
         x = header.left + 3;
         y = header.top + 5;
-        int accumulated = PlayersData[faction].tech_accumulated;
         Buffer::set_text_color3(0xE1, -1, 1, 1);
         StringTemp[0] = 0;
         strcat(StringTemp, "[");
@@ -2897,8 +2897,8 @@ Facility mode scans owned bases for one selected facility; base mode scans
 facilities 0..64 in one selected base. Those indices are not faction IDs.
 */
 void ReportWin::draw_energy() {
-    const int faction = ReportIfGlobal.report_faction_id_;
     int total = 0;
+    const int faction = ReportIfGlobal.report_faction_id_;
     int base_id;
     int facility;
     RECT title = {energy_panel_rect_.left + 3, energy_panel_rect_.top + 3,

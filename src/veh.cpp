@@ -2551,9 +2551,9 @@ void __cdecl consider_designs(int faction_id) {
     }
     chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     if (chassis >= 0) {
-        int divisor = reactor_power * 2;
         int budget = 1;
         ability = 0;
+        int divisor = reactor_power * 2;
         for (int k = 2; (k + 1) / 2 * k / divisor <= PlayersData[faction_id].ai_power + 5; k++) {
             budget++;
         }

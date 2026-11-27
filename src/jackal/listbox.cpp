@@ -765,8 +765,8 @@ int ListBox::on_key_down(int key) {
     if (Dialog::selected_position_ == -1) {
         Dialog::selected_position_ = 0;
     }
-    const int old_top = field_18_;
     const int old_selected = Dialog::selected_position_;
+    const int old_top = field_18_;
 
     switch (key) {
     case VK_UP:
