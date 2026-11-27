@@ -406,7 +406,7 @@ The size unit is the front end's estimate; it was not traced back to C1XX.
 
 ## 7. Not done
 
-- **Cross-jump / tail merge, block layout and branch sense.** optimize.c is
+- **Cross-jump / tail merge, block layout and branch sense: superseded by section 9** (optimize.c turned out to be the tree simplifier). Original note: optimize.c is
   0x1070791f (lines 457..494) and 0x1070c8d8 (line 1208), reached from the
   pipeline through 0x1070bb6b -> 0x1070754b -> 0x1070760c (called twice per
   function, before and after the early passes) and again from the global
@@ -450,3 +450,260 @@ With the tracer logging the breakpoints of section 0 for our compile:
 
 This has not been run yet for colortables_init_faction 0x00423000,
 Datalink::draw_social 0x00430090 or base_ecology 0x004F67F0.
+
+# Round 2
+
+## 9. Branch optimiser, cross-jumping and block placement
+
+optimize.c (0x1070791f, 0x1070c8d8, reached through 0x1070bb6b) is **not**
+the cross-jumper: it is the per-tuple tree simplifier (0x1070754b ->
+0x1070760c, recursive over operands). Section 7's guess was wrong.
+
+All jump work is done on the linear list of machine tuples (tuple kind byte
+at +8: 0x11 jump, 0x1a label, 0x0f return-like terminator, 0x13 switch jump,
+0x18 end; a jump's condition is the dword at +0x20, 0 = unconditional;
+opcode 0x18b is a jump that must not be touched; a label's symbol holds the
+label tuple at +0x32 and a reference count at +0x3a; a label tuple's
+reference list is at +0x1c, nodes {next, .., jump tuple at +0x0c, mark at
++0x10}; 0x107025c8 **prepends** a new reference, so the list is in reverse
+order of creation).
+
+### 9.1 Where it runs **[A]**
+
+    0x107375bf   driver: repeats 0x107375e4 until it changes nothing, at most 17 times
+    0x107375e4   one forward sweep over every tuple; per label and per jump it tries
+                 the transformations below in a fixed order; the first that fires
+                 ends the work on that tuple for this sweep
+
+It is called twice per function: before final lowering (0x1075872b, with the
+global 0x107ac348 = 1) and after it (0x1075876e, `/Og` only, 0x107ac348 =
+0). **Both cross-jumpers and the label-side tail merge are skipped while
+0x107ac348 is set**, so cross-jumping sees only final instructions with
+their final registers, after register allocation, regasg and frame layout.
+Two tails merge only if they are instruction-for-instruction identical
+(0x1073d20d: same opcode, same size bits, both operands equal by
+0x1073d320). After it come 0x10738b9f (9.4) and the peephole 0x1073908a.
+
+### 9.2 Per jump, in this order **[A unless noted]**
+
+1. 0x107140ec: jump to the label that follows it: removed.
+2. 0x1073cb69: jump to a label whose next tuple is opcode 0x18c: folded.
+3. `/Og`, conditional jump:
+   - 0x1073cbd8: redundant jump before a jump to the same label, or implied
+     by the previous conditional jump (implication table 0x107a1e30);
+   - 0x1071419a **(branch sense)**: `jcc L1; jmp L2; L1:` with nothing real
+     between the `jmp` and `L1` becomes `jncc L2`, the `jmp` disappears. This
+     is the only place a condition is inverted in this pass, and it needs
+     the label to follow the `jmp` directly;
+   - 0x1073cca8: a conditional jump to a label that starts with a
+     conditional jump whose outcome is implied is retargeted, up to 4 hops;
+   - second run only: 0x1073cdb9 **(hoisting)**: when the label is reached
+     only from this jump, instructions that are identical after the jump and
+     after the label are kept once, above the jump; 0x1073ced4 (`/Os`
+     only); 0x1073cefc for opcodes 0x2f, 0x30, 0x33 **[C]**.
+4. `/Og`, unconditional jump, second run only:
+   - 0x1073d4a0 **fall-through cross-jump** (9.3a);
+   - 0x1073d59d: `x = a; jmp L` against `x = b` just before `L` (store
+     sinking around a two-way diamond) **[C]**.
+
+Per label: 0x107042e0 / 0x1070433f / 0x1070446e remove unreferenced labels;
+with `/Og` and second run only, 0x1073d0c1 **jump-pair cross-jump** (9.3b)
+and 0x1073d175.
+
+### 9.3 Cross-jumping: which copy survives
+
+**(a) A `jmp L` against the code that falls into `L`** (0x1073d4a0). Walk
+backwards from the `jmp` and from `L` together, skipping labels, while the
+instructions are identical. With `/Ot` the walk stops at any jump on the
+`jmp` side; with `/Os` it continues through them. If at least one
+instruction matched: a label is put (or reused, 0x1073d9d2) at the start of
+the matching run on the fall-through side, the `jmp` is retargeted to it and
+its own copy is deleted. **No size threshold; the fall-through copy always
+survives.**
+
+**(b) Two `jmp L` to the same label** (0x1073d0c1 with 0x1073fef5).
+
+- Only unconditional jumps on `L`'s reference list take part.
+- The list is scanned from its head. The first eligible entry is B; every
+  later entry A is compared with it. When the list is exhausted B is retired
+  and the next eligible entry becomes B. Since references are prepended, B
+  is the **most recently created** reference: normally the last `jmp L` in
+  the function, but a jump that was retargeted by an earlier transformation
+  was re-added and so comes first.
+- Matching is the same backward walk. Then, with `/Ot`:
+  1. if A's matching run is preceded by an unconditional jump or a
+     return-like terminator (the run is a whole block nobody falls into):
+     merge, **A's copy deleted** and A re-pointed
+     into B's copy;
+  2. else if B's run is such a whole block: the roles are **swapped**, B's
+     copy is deleted and A's survives;
+  3. else (both are fallen into, so merging costs a new `jmp`): let
+     s = bytes of the matching run (encoded length, 0x107352ae) plus the
+     larger of the two jumps' accumulated counters (word at jump+0x12). Merge
+     only if s > 20; A's copy is deleted, B's survives. If s <= 20 the pair
+     is left alone unless the run contains an unconditional jump, in which
+     case only the part up to that jump is merged.
+  With `/Os` every match merges, B surviving.
+- A refused pair is marked with the current B's sequence number and not
+  tried again against this B; a merge restarts the scan. The counter at
+  jump+0x12 carries the size already merged into a jump so that a run
+  shortened by an earlier merge still counts at its original length.
+
+So the "host" is: the fall-through copy if there is one (a); otherwise the
+copy that is fallen into rather than jumped to; otherwise the copy of the
+most recently created `jmp L`. A tail of 20 bytes or less that would cost a
+jump is not merged under `/Ot`.
+
+### 9.4 Block placement and tail duplication, 0x10738b9f **[A/B]**
+
+Runs once, after the second branch-optimiser run, `/Og` only, forward over
+the function. For each unconditional `jmp L` (not 0x18b, not flagged +9 bit
+8), let the target block be the tuples from `L` to the first terminator
+(return-like or unconditional jump; a conditional jump or a switch as
+terminator, or a block that jumps to itself, disqualifies):
+
+- **Move.** If the block has no inner label and the tuple before `L` is an
+  unconditional jump (nothing falls into `L`), the block is unlinked and
+  spliced in right after the `jmp`, and the `jmp` is deleted. The first
+  `jmp L` in layout order claims the block. A first sub-pass does the same
+  for a `jmp` that is directly followed by a label.
+- **Copy.** Otherwise, if the block's encoded length is at most 20 bytes
+  (`/Ot`; 2 bytes with `/Os`), its tuples are cloned in place of the `jmp`.
+  If the clone ends in an unconditional jump, that jump is processed next,
+  so short chains are duplicated in turn. This is where `jmp epilogue`
+  becomes a copied `pop/ret` sequence.
+
+The same threshold, 20 encoded bytes, governs both directions: 9.3b merges
+only above it, 9.4 duplicates only at or below it.
+
+Not found: where a loop's test is moved to the bottom (`while` against
+`for(;;)` shapes). It is decided before these passes, on the tuple form;
+the candidates are the flow-graph passes 0x1070501b / 0x107055f4 (dominators
+0x107049b5, loop discovery 0x107050d0) and the reader. The latch forms then
+follow from 9.2 item 3 (inversion only when the label follows the `jmp`) and
+9.4 (a block that is only jumped to is pulled up behind its first jump).
+
+## 10. Instruction scheduler (schedmd.c), driver 0x10739fad **[A for the structure, B for the weights' meaning]**
+
+Runs with `/Og`, after the branch passes of section 9 and the peephole
+0x1073908a, so it reorders final instructions. It is a list scheduler for a
+two-wide in-order processor; the machine model is picked from `/G3../G6`
+(0x1073a121). For `/G5` (the default the driver passes, and the game's):
+issue width 2, four pipe classes, pairing test 0x1073c3e5, latency table
+copied to 0x107991d8.
+
+- **Window** (0x1073a715): a straight-line run starting at the current
+  tuple and ending at the first jump, label, call-like or other block-ending
+  tuple (kinds 0x11..0x1a), or after **81 tuples**, whichever comes first.
+  Runs with fewer than two real instructions are left alone (0x1073a769).
+  Nothing ever moves across a label, a jump or a call.
+- **Dependence graph** (0x1073a818): register, flag, memory and stack
+  dependences between the instructions of the window; each edge carries a
+  latency.
+- **Priority** (0x1073b689). First the height of every node: 1 + the largest
+  (successor height + edge latency), i.e. the length of the longest chain
+  that hangs below the instruction. Then
+
+      priority = (flag A << 16) + (height << 13) + (float flag << 16)
+                 + small terms that are shifted to zero for /G5
+
+  (weights are shift counts in the table at 0x107a1f10 + 16 * model; for
+  `/G5` they are -1, 13, -5, -1, -2, 16, 16). Flag A is bit 0 of node+0x3a;
+  what sets it was not read.
+- **Ready list** (0x1073c14c): sorted by priority descending; **equal
+  priority keeps original order** (word at node+0x36, lower first).
+- **Cycle loop** (0x1073bf95 / 0x1073c17b): each cycle takes from the head
+  of the ready list up to two instructions that the pairing test accepts and
+  whose earliest start time (node+0x30) has come; an instruction issued in
+  the cycle updates its successors' earliest times. Under `/Ot` an extra
+  test (0x1073c505) applies to opcode 0x5f only (special case, not read).
+
+What this means for two independent instructions: the one with the longer
+dependent chain below it goes first; with equal chains the source order is
+kept. A load whose value feeds a later computation therefore rises above a
+store or a push that nothing in the window depends on (height 1), which is
+the "load hoisted above the store/push" effect; a push of an immediate has
+no producers and the lowest possible height, so it sinks until the stack
+dependence on the neighbouring pushes pins it ("form B"). Because priority
+is a function of the whole window, one extra instruction at the **end** of a
+straight-line run can reorder its beginning.
+
+## 11. Frame offsets after packing **[A]**
+
+0x1070171d(size, alignment) is the only allocator: it moves the frame
+cursor at 0x107ac104 **down** by the aligned size and returns the new
+(negative) cursor. Every call therefore yields the next lower address.
+
+0x10726a52 hands out offsets slot by slot in slot-creation order (section
+5: size ascending, then reference count descending):
+
+- function flag +0x34 bit 0x10 clear (the function keeps `ebp` as frame
+  pointer): first slot to last. The first slot (smallest, most referenced)
+  gets the **highest** address, nearest `ebp`.
+- bit 0x10 set (frame-pointer omission; the same bit that makes `ebp`
+  allocatable, 0x10721575) or bits 0x600000: last slot to first. The first
+  slot gets the **lowest** address, nearest `esp`.
+
+Either way the small, most-used slots get the shortest displacements.
+Symbols sharing a slot share its offset (a smaller one is placed at the low
+end of the slot). When the packed frame exceeds 0x80 bytes, 0x10750f58
+reorders the slots first (not read); when it exceeds 0x70 bytes and
+parameter-slot sharing happened, sharing with parameter home slots is undone
+and packing is redone among locals only.
+
+## 12. Not read in round 2
+
+- The range splitter 0x107159af and the spill/reload path 0x107251e5 /
+  0x1074c92b: nothing new. Reload placement and reload order at joins are
+  still unread.
+- The tuple flag behind candidate flag6 & 2 (restriction to ebp, esi, edi):
+  it is the byte at tuple+0x12 having bit 1 set. That byte is written with
+  the value 2 by the tree simplifier (0x10707721, for an assignment whose
+  destination is not a single-use temporary) and reused later as a counter
+  by the cross-jumper, so its meaning at the time 0x1071431d reads it is not
+  established.
+- Two-register address operand order and add-versus-lea: address-mode
+  formation is addr.c, 0x1071ca71 (about 550 instructions, checks at lines
+  1026 and 1179) with entries 0x1071cbb7, 0x1071cc21, 0x1071d190, 0x1071d27a,
+  0x1071d3dc. Located only.
+- Loop rotation (section 9, end).
+
+## 13. Reconciliation with the fitted model (MATCHING_GUIDE 2.7 / 2.7b)
+
+| Fitted rule | Binary | Where |
+|---|---|---|
+| 1. Candidates are live ranges, not variables | **Confirmed.** One record per range, created by the backward liveness walk; splitting makes more | 0x10711907, 0x1071732f |
+| 2. Registers go out esi, edi, ebx, ebp (under /Oy) | **Confirmed and refined.** The class order is eax, ecx, edx, esi, edi, ebx, ebp; a range live across a call has lost the first three. "First free" is "lowest score, ties to the first": preference scores from copies can override the order | 0x10716715, table 0x107a09f0 |
+| 3. Priority is a weighted reference count, defs and reads alike | **Refined.** Uses cost 2; a definition costs 2, but 1 or 0 when it is a plain copy from another candidate or a constant | 0x10714c76, 0x10714eeb |
+| 3. A parameter gets no credit for its entry value and no penalty | **Confirmed for the order, refined for formation.** The entry pseudo-tuple adds nothing to priority; it does subtract one load from the weight (+0x3c), and weight must stay > 0 to get a register at all | 0x10714709, 0x107208b7 |
+| 4. A reference weighs n_b * 2^depth, n_b = distinct candidates referenced in the block | **Confirmed.** N = candidates referenced in the block (countable + already coloured + non-countable), times 1 << loop depth; priority += N * (sum of the candidate's reference costs in that block). Loop depth is the byte at block+0x6e | 0x1071442a..0x10714465, 0x10714c06 |
+| 4. switch case block counts half; first block of `for(;;)` counts double | Not checked; both would have to come from the loop-depth byte or the block set | |
+| 4b. Live-through penalty, half a reference's weight, only if something is referenced in the block | **Confirmed exactly.** priority -= N for a block the range spans without a reference; a reference is worth 2N; N is 0 when nothing is referenced | 0x10714c53 |
+| 4c. Exact tie: later block first; same block: earlier first reference | **Confirmed.** Tie key = ordinal of the range's creating tuple in a walk that takes blocks forward and tuples backward; larger key first | 0x10715922, 0x1072011f |
+| 4c'. Tie on the first use for parameters | **Consistent.** A parameter's range is created at the reference the backward walk meets last in the block, i.e. its first use | 0x1072011f |
+| 4d. The symbol counter does not touch callee-saved ranking | **Confirmed.** Nothing in the weight, order or pick reads a front-end counter; candidate ids only decide the order of equal keys | 0x10716f55 |
+| 4g. Constants at half weight | **Confirmed.** Node kind 0x0d costs 1 per use against 2 | 0x10714c76 |
+| 5/6. Same priority order with or without contention | **Confirmed.** Order and pick are independent of how many registers are left | 0x10720610 |
+| Zero-web store gate of 4 | **Not confirmed, mechanism differs.** The only gate in the allocator is weight > 0 with 1 per use of the constant; the number 4 and the store/compare/push distinction are not in color.c and must come from which uses reach it as operands of the constant candidate (decided before, in the passes that build the candidates: 0x107209aa, 0x10720d63) | 0x107208b7 |
+| Scratch register: "lowest free" versus a cursor | **Both, for different things.** A user variable that does not cross a call takes the lowest-scored of eax, ecx, edx in the global allocator (first free unless a copy preference says otherwise). An expression temporary takes its hint, else the next register of a per-function round-robin cursor over eax, ecx, edx | 0x10716715; 0x10734e4b, cursor 0x1079d710 |
+| Slot order by count, read-modify-write = 2 | **Confirmed and completed.** Each operand occurrence counts 1 and a read-modify-write tuple names the symbol as source and as destination. But the first key is size ascending; the count only orders symbols of equal size, and no loop weighting applies | 0x10735188, 0x10734af8 |
+| Reload order = assignment order | Not read (splitter) | 0x107251e5 |
+| Tail-merged references count (hidden references) | **Explained.** Cross-jumping runs after allocation (9.1), so the allocator saw every copy of a tail that the listing shows once | 0x107375e4 |
+| Canaries that flip with the symbol counter | Not found in the back end: no pass read so far takes a counter modulo 64. If it is real it enters through hash-chain or list order built from front-end symbol numbers | |
+
+## 14. One probe (lane 19, `/O2`)
+
+`ga = gb + 3; gc = gd + 3; ge = gf + 3; gg = gh + 3; gi = gj + 3;` on ten
+globals compiles to loads into **eax, ecx, edx, eax, ecx** in statement
+order. Each temporary is dead before the next statement starts, so a
+"lowest free register" rule would give eax five times; the rotation is the
+cursor of section 4. The same listing shows section 10: the three first
+loads are issued before the first `add`, and each store sinks below the
+next load. This is one data point, not a validation of the section.
+
+Everything else in this file is still a static reading. The cheapest checks
+for the tracer: break at 0x10735143 and compare the register sequence with a
+listing (section 4); break at 0x10740166 and 0x1073d551, the two merge
+points of the cross-jumper, and read which jump is retargeted (section 9.3;
+at 0x10740166 ebp = the jump whose copy is deleted, edi = the instruction
+before the surviving run; at 0x1073d551 ebp = the jump, edi likewise).
