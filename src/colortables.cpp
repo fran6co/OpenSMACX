@@ -150,7 +150,7 @@ int __cdecl compare_palettes() {
 }
 
 
-// ORIGINAL: 0x00423000 ?colortables_init_faction@@YAXH@Z 0x00423000-0x00423566;0x00652BE2-0x00652C0A
+// ORIGINAL: 0x00423000 ?colortables_init_faction@@YAXH@Z 0x00423000-0x00423566;0x00652BE2-0x00652C0A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["historical retired seed src/recovered/units/00423000.cpp", "recovery/tasks/ambience-faction-art-owner-oct5.json", "pinned complete original spans; fresh native owner compilation and actual-source behavior controls"], "reason": "Complete semantic recovery through genuine source-owned members, globals and lifetime operations; retain original defects and historical obligations. Current byte restoration remains unfinished."}
 // symbol    ?colortables_init_faction@@YAXH@Z
 // The original calls the CRT memcpy here.
@@ -211,9 +211,12 @@ void __cdecl colortables_init_faction(int faction_id) {
     refresh_tables = 0;
     view = static_cast<unsigned char *>(cache_file.open(StringTemp, 1));
     start_time = timeGetTime();
-    // The values-file create retry is a loop back edge; mismatches and the
-    // table-create retry below jump to check_values. The table-create retry
-    // arrives with StringTemp still naming the output .tmp file.
+    // Every back edge (mismatches, the values-file create retry and the
+    // table-create retry below) jumps to check_values, so there is one
+    // natural loop at depth 1; a `continue` to the for head would nest a
+    // second one and halve faction_id's register priority (edi in the
+    // image). The table-create retry arrives with StringTemp still naming
+    // the output .tmp file.
     for (;;) {
 check_values:
         if (view != nullptr && !palettes_differ) {
@@ -236,7 +239,7 @@ check_values:
         view = static_cast<unsigned char *>(cache_file.create(StringTemp, 0x80, 1));
         if (view == nullptr) {
             if (timeGetTime() - start_time < 0xBB8) {
-                continue;
+                goto check_values;
             }
         } else {
             memcpy(view, &weight_by_faction[faction_id], 4);
