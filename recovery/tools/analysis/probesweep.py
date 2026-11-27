@@ -43,7 +43,20 @@ def measure(unit, text, pfx, tag):
 
 def spans(text):
     ms = list(MARK.finditer(text))
-    return [(int(m.group(1), 16), m.start(), ms[i + 1].start() if i + 1 < len(ms) else len(text)) for i, m in enumerate(ms)]
+    out = []
+    for i, m in enumerate(ms):
+        hi = ms[i + 1].start() if i + 1 < len(ms) else len(text)
+        # a body holding other ORIGINAL markers (static objects, e.g. boom
+        # 0x00504AA0) extends to its closing brace, as in fnsweep.span
+        try:
+            import armwo
+            bs, be, _ = armwo.locate(text, '0x' + m.group(1))
+            if bs < hi < be:
+                hi = be
+        except BaseException:
+            pass
+        out.append((int(m.group(1), 16), m.start(), hi))
+    return out
 
 
 def unit_job(arg):

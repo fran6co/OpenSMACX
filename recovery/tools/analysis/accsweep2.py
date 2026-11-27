@@ -168,6 +168,16 @@ def main():
         if not idx:
             continue
         i = idx[0]; j = next((m for m in marks if m > i), len(L))
+        # a body holding other ORIGINAL markers (static objects, e.g. boom
+        # 0x00504AA0) extends to its closing brace, as in fnsweep.span
+        try:
+            import armwo
+            t = texts[u]; lo = sum(len(x) + 1 for x in L[:j])
+            bs, be, _ = armwo.locate(t, '0x' + r['addr'][2:] if r['addr'].lower().startswith('0x') else '0x' + r['addr'])
+            if bs < lo < be:
+                j = t.count('\n', 0, be) + 1
+        except BaseException:
+            pass
         lst = []
         for k in range(i, j):
             s = L[k].strip()

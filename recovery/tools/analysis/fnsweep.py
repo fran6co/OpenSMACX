@@ -54,7 +54,51 @@ def span(t, addr):
             hi = be
     except Exception:
         pass
-    return m.start(), hi, int(m.group(2), 16), int(m.group(3), 16)
+    lo = m.start()
+    # a FILE-style marker kept apart from its body (calculate_dimensions 0x00603800, write_strings 0x005DB040,
+    # write_strings_height 0x005DAD70): when the span holds no definition naming the function, use the definition
+    # found by name, from the line before its signature (callers look for the body's `{` after lo's line)
+    try:
+        d = _apart(t, addr, lo, hi)
+        if d:
+            lo, hi = d
+    except Exception:
+        pass
+    return lo, hi, int(m.group(2), 16), int(m.group(3), 16)
+
+
+def _apart(t, addr, lo, hi):
+    if not re.match(r'// ORIGINAL: [^\n]* FILE\b', t[lo:t.find('\n', lo)]):
+        return None
+    sym = fe.ident(t, addr)[0]
+    if '$' in sym:
+        return None                      # vtordisp/adjustor thunks have no source body of their own
+    m = re.match(r'\?(\w+)@(\w+)?@', sym) if sym.startswith('?') else re.match(r'[_@]?(\w+?)(?:@\d+)?$', sym)
+    if not m:
+        return None
+    name = m.group(1); cls = m.group(2) if sym.startswith('?') else None
+    q = (re.escape(cls) + r'\s*::\s*' if cls else r'(?<![:\w])') + re.escape(name) + r'\s*\('
+    if re.search(r'(?m)^[^\n;{}()/]*?' + q, t[lo:hi]):
+        return None                      # cheap screen: the span names its own definition
+    mt = RL.mask(t)
+    defs = []
+    for d in re.finditer(r'(?m)^[^\n;{}()]*?' + q, mt):
+        p0 = d.end() - 1; p1 = RL.match(mt, p0, '(', ')')
+        if p1 < 0: continue
+        b0 = RL.skipws(mt, p1 + 1)
+        if mt[b0:b0 + 5] == 'const': b0 = RL.skipws(mt, b0 + 5)
+        if mt[b0:b0 + 1] != '{': continue
+        b1 = RL.match(mt, b0, '{', '}')
+        if b1 > 0: defs.append((d.start(), b1 + 1))
+    if len(defs) != 1 or any(lo <= a < hi for a, _ in defs):
+        return None                      # the span holds its own definition (or none is found)
+    # only a definition that no other marker introduces: the line before it holds no ORIGINAL marker block
+    for a, b in defs:
+        prev = t.rfind('// ORIGINAL: ', 0, a)
+        if prev >= 0 and not re.search(r'\n[^\s/]', t[prev:a]):
+            continue                     # introduced by its own (other) marker
+        return t.rfind('\n', 0, max(0, a - 1)) + 1, b
+    return None
 
 
 def candidates(t, addr, names, arm=None):

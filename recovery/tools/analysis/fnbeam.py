@@ -186,13 +186,50 @@ def fn_of(t, mt, lo, hi):
 _FN = {}
 
 
-def fn_cached(t, mt, pos):
-    """the Fn whose span (marker .. next marker) holds pos"""
-    k = (hashlib.md5(t.encode('latin-1')).hexdigest(), pos)
+_BODY = {}
+
+
+def _body_end(t, p):
+    """end of the body that the marker at p introduces (armwo.locate), or -1"""
+    k = (len(t), hash(t), p)
+    if k not in _BODY:
+        if len(_BODY) > 4096: _BODY.clear()
+        m = re.match(r'// ORIGINAL: (0x[0-9A-Fa-f]{8})', t[p:p + 24])
+        try:
+            import armwo
+            bs, be, _ = armwo.locate(t, m.group(1))
+            _BODY[k] = (bs, be)
+        except BaseException:
+            _BODY[k] = (-1, -1)
+    return _BODY[k]
+
+
+def marker_span(t, pos):
+    """(lo, hi) of the function holding pos: its marker .. the next marker, extended to the body's closing brace
+    when the body holds other ORIGINAL markers (static objects, e.g. boom 0x00504AA0, as in fnsweep.span); a pos
+    past such an inner marker belongs to the enclosing function"""
     lo = t.rfind('// ORIGINAL: ', 0, pos + 13)
     if lo < 0: return None
-    nx = t.find('// ORIGINAL: ', lo + 1)
+    q, near = lo, lo
+    for _ in range(12):                    # the outermost earlier marker whose body encloses pos
+        p = t.rfind('// ORIGINAL: ', 0, q)
+        if p < 0: break
+        bs, be = _body_end(t, p)
+        if bs < near and be > pos: lo = p
+        q = p
+    nx = t.find('// ORIGINAL: ', lo + 13)
     hi = nx if nx >= 0 else len(t)
+    bs, be = _body_end(t, lo)
+    if bs < hi < be: hi = be
+    return lo, hi
+
+
+def fn_cached(t, mt, pos):
+    """the Fn whose span (marker_span) holds pos"""
+    k = (hashlib.md5(t.encode('latin-1')).hexdigest(), pos)
+    sp = marker_span(t, pos)
+    if sp is None: return None
+    lo, hi = sp
     k = (k[0], lo)
     if k not in _FN:
         if len(_FN) > 64: _FN.clear()
@@ -202,6 +239,8 @@ def fn_cached(t, mt, pos):
 
 def fn_end(t, pos):
     """end of the marker span holding pos (the rules scan one function, not the rest of the file)"""
+    sp = marker_span(t, pos)
+    if sp is not None and sp[1] > pos + 13: return sp[1]
     nx = t.find('// ORIGINAL: ', pos + 13)
     return nx if nx >= 0 else len(t)
 

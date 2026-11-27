@@ -9,10 +9,20 @@ S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); import fe
 R=fe.R
 MARK=re.compile(r'// ORIGINAL: (0x[0-9A-F]{8}) \S+ 0x[0-9A-Fa-f]+-0x[0-9A-Fa-f]+([^\n]*)')
 def spans_nonexact(t):
-    ms=[(m.start(),'BYTE_EXACT' in m.group(2)) for m in MARK.finditer(t)]
+    ms=[(m.start(),'BYTE_EXACT' in m.group(2),m.group(1)) for m in MARK.finditer(t)]
     out=[]
-    for i,(p,ex) in enumerate(ms):
-        if not ex: out.append((p, ms[i+1][0] if i+1<len(ms) else len(t)))
+    for i,(p,ex,ad) in enumerate(ms):
+        if ex: continue
+        hi=ms[i+1][0] if i+1<len(ms) else len(t)
+        # a body holding other ORIGINAL markers (static objects, e.g. boom
+        # 0x00504AA0) extends to its closing brace, as in analysis/fnsweep.span
+        try:
+            if os.path.join(S,'analysis') not in sys.path: sys.path.append(os.path.join(S,'analysis'))
+            import armwo
+            bs,be,_=armwo.locate(t,ad)
+            if bs<hi<be: hi=be
+        except BaseException: pass
+        out.append((p,hi))
     return out
 def mask(t):
     """same-length copy with comments/strings/chars blanked (keeps newlines)"""
