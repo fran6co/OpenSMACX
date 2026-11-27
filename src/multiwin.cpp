@@ -359,9 +359,10 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
   RECT icon_rect;
   if (IsMultiplayerNet) {
     icon_rect = text_rect;
-    int height = icon_rect.bottom - icon_rect.top;
-    text_rect.left += height;
-    icon_rect.right = icon_rect.left + height;
+    // The Mac twin computes the height from text_rect twice; the image CSEs
+    // it in edi and reloads icon_rect.left from its slot (0x47867A).
+    text_rect.left += rect_height(&text_rect);
+    icon_rect.right = icon_rect.left + text_rect.bottom - text_rect.top;
   }
   text_rect.left += 3;
   text_rect.right -= 3;
@@ -427,20 +428,15 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
       strcat(StringTemp, label_get(0x444 / 4));
     } else {
       uint32_t faction_bit = 1 << faction_id;
-      int local_faction = ConsoleGlobal.faction_id_;
       uint32_t in_turn = faction_bit & selected_turn_word;
-      // The image tests ConsoleControlTurnActive once on the in-turn path
-      // (`jne` to the 0x42C arm laid out after the answered tests, which end
-      // `je waiting | jmp past`) and enters the waiting arm from both paths,
-      // one entry reloading turn_flags: a nested test and a goto, not the
-      // else-if chain that re-tests the flag (0x478997).
-      if (in_turn) {
-        if (!ConsoleControlTurnActive) {
-          if (!(GameDataStateStorage.fields_.game_state_ & 0x80)
-              && !(selected_turn_word & (1 << local_faction))) {
-            goto waiting;
-          }
-        } else {
+      // The Mac twin's else-if chain: the flag is re-tested by the else-if,
+      // which VC6 threads on the in-turn path (0x478991 straight into the
+      // waiting tests), and every no-call path jumps past the treaty block's
+      // flag test with ConsoleGlobal.faction_id_ still in ecx (0x478B26).
+      if (in_turn && (ConsoleControlTurnActive ||
+                      (GameDataStateStorage.fields_.game_state_ & 0x80) ||
+                      (selected_turn_word & (1 << ConsoleGlobal.faction_id_)))) {
+        if (ConsoleControlTurnActive) {
           strcat(StringTemp, label_get(0x42C / 4));
           space();
           _itoa(NetUpkeepPhase, number, 10);
@@ -452,31 +448,28 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
         space();
         _itoa(NetUpkeepPhase, number, 10);
         strcat(StringTemp, number);
-      } else {
-      waiting:
-        if (turn_flags) {
-          int net_turn_faction = GameDataStateStorage.fields_.net_turn_faction_;
-          if (net_turn_faction == faction_id) {
-            strcat(StringTemp, "(*)");
-          } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
-            if (faction_id > net_turn_faction) {
-              strcat(StringTemp, "(+)");
-            } else {
-              strcat(StringTemp, "(-)");
-            }
-          }
+      } else if (turn_flags) {
+        int net_turn_faction = GameDataStateStorage.fields_.net_turn_faction_;
+        if (net_turn_faction == faction_id) {
+          strcat(StringTemp, "(*)");
         } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
-          if ((selected_turn_word & (1 << local_faction)) ||
-              (GameDataStateStorage.fields_.game_state_ & 0x80)) {
-            if (!in_turn) {
-              strcat(StringTemp, "(*)");
-            } else if (NetDaemonNet.primary_state_.leading_words_[0]) {
-              if (NetDaemonNet.locks_.records_[faction_id].active()) {
-                strcat(StringTemp, "(?)");
-              } else if (NetDaemonNet.primary_state_.leading_words_[0] &&
-                         NetDaemonNet.field_1B7C_ && faction_bit) {
-                strcat(StringTemp, "(@)");
-              }
+          if (faction_id > net_turn_faction) {
+            strcat(StringTemp, "(+)");
+          } else {
+            strcat(StringTemp, "(-)");
+          }
+        }
+      } else if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit) {
+        if ((selected_turn_word & (1 << ConsoleGlobal.faction_id_)) ||
+            (GameDataStateStorage.fields_.game_state_ & 0x80)) {
+          if (!in_turn) {
+            strcat(StringTemp, "(*)");
+          } else if (NetDaemonNet.primary_state_.leading_words_[0]) {
+            if (NetDaemonNet.locks_.records_[faction_id].active()) {
+              strcat(StringTemp, "(?)");
+            } else if (NetDaemonNet.primary_state_.leading_words_[0] &&
+                       NetDaemonNet.field_1B7C_ && faction_bit) {
+              strcat(StringTemp, "(@)");
             }
           }
         }
@@ -485,7 +478,7 @@ void MultiWin::draw_player(int faction_id, int row, RECT *bounds) {
     if (!ConsoleControlTurnActive) {
       uint32_t treaties = PlayersData[ConsoleGlobal.faction_id_].diplo_treaties[faction_id];
       if (treaties & 1) {
-        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0xA14 / 4]));
+        strcat(StringTemp, label_get(0xA14 / 4));
       } else if (treaties & 2) {
         strcat(StringTemp, label_get(0xA10 / 4));
       } else if (treaties & 4) {
