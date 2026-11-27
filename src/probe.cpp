@@ -27,6 +27,9 @@
 // WORKAROUND(decl): unit symbol-counter position (guide 2.5) for probe 0x0059F120 (not yet exact). After header
 // H11 (fe9d322807), whole-unit fe sweep of this block: probe 691 rows at 24 and 47 (737 at 0, 691-750 elsewhere),
 // no other marker of the unit moves at any count, so 24. Re-tune after header batches.
+// 2026-11-27 (r69b): 62, the best rows (606; 35 had 603) among the counts where the two
+// `MapRandSeed + turn` sums load in the image's order (0x5A001C, 0x5A05D0: the bucket order of
+// MapStorage and GameDataStateStorage decides it, probes/leafpair/padseq.py).
 // HEADER-PADS: function ProbeTopPad
 
 void ProbeTopPad0();
@@ -64,6 +67,33 @@ void ProbeTopPad31();
 void ProbeTopPad32();
 void ProbeTopPad33();
 void ProbeTopPad34();
+void ProbeTopPad35();
+void ProbeTopPad36();
+void ProbeTopPad37();
+void ProbeTopPad38();
+void ProbeTopPad39();
+void ProbeTopPad40();
+void ProbeTopPad41();
+void ProbeTopPad42();
+void ProbeTopPad43();
+void ProbeTopPad44();
+void ProbeTopPad45();
+void ProbeTopPad46();
+void ProbeTopPad47();
+void ProbeTopPad48();
+void ProbeTopPad49();
+void ProbeTopPad50();
+void ProbeTopPad51();
+void ProbeTopPad52();
+void ProbeTopPad53();
+void ProbeTopPad54();
+void ProbeTopPad55();
+void ProbeTopPad56();
+void ProbeTopPad57();
+void ProbeTopPad58();
+void ProbeTopPad59();
+void ProbeTopPad60();
+void ProbeTopPad61();
 
 BOOL ProbeHasAlgoEnhancement;  // 0x00945B30
 uint32_t ProbeTargetFactionID;  // 0x00945B34

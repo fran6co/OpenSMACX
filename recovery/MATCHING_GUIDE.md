@@ -12603,7 +12603,23 @@ exact functions included (0 hits there after this round). Measured rules:
   `MapRandSeed + turn`) is not ordered by the source: every spelling and
   parenthesization gives the same loads, and a second identical expression
   follows the first (consider_designs 0x5827EF/0x582866, probe 0x5A05D0).
-  Open tie; behaviour is identical.
+  r69b model (`analysis/probes/leafpair/`): the pair is ordered by the
+  leaves' CSE numbering, not by the site's spelling. Fields of one global at
+  a CSE row: both leaves used once, the right operand is loaded first (the
+  `add` destination); one leaf with another use anywhere in the function,
+  the other leaf; both with other uses, the one met first in the function,
+  and every later site follows it. A `while`/`for(;;)`/goto loop bound is
+  met in source order, a `do { } while` bound in reverse. Two plain globals
+  follow the unit's symbol counter (the 2.5 bucket order): probe's
+  `MapRandSeed + turn` flips with ProbeTopPad on no pattern; set to 62 (606
+  rows, references right; 35 had 603 with them swapped). consider_designs
+  stays open: its 0x5826B5 row web (the 2691 bound, 2708, 2720) is
+  fight-first in ours at every spelling, loop form (`for(;;)`/goto: 274 ->
+  294 rows, order unchanged) and after-include pad; dropping the power read
+  at 2430 or in the 2691 bound (behaviour change, probe only) flips 2708/2720,
+  so the numbering that decides it is function-wide and not in source order.
+  The image's `round = 0` store before that do-while (0x5826A6) is now in
+  source (rows unchanged).
 - An induction pointer biased to another field reads as FIELD on the loop
   start and end constants: the image walks a `uint32_t *` at word 1 of each
   record (`cur[-1]`, `cur[0]`, `cur[2]`, sub_5d35b0 0x5D3714; rows 108 ->

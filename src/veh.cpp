@@ -2684,6 +2684,10 @@ void __cdecl consider_designs(int faction_id) {
         ability = 0;
         armor = armor_budget(faction_id, 1);
         int budget = 0;
+        // The image stores the armor-search counter's 0 here (0x005826A6,
+        // `mov [ebp-0x24], esi` with budget's zero) and enters that loop
+        // without an init.
+        round = 0;
         int k = 2;
         do {
             k += 2;
@@ -2694,7 +2698,7 @@ void __cdecl consider_designs(int faction_id) {
             budget = 99;
         }
         weapon = weapon_budget(faction_id, budget, 0);
-        for (round = 0; round < 100; round++) {
+        for (; round < 100; round++) {
             if (Armor[armor].defense_rating >= Weapon[weapon].offense_rating - 1) {
                 break;
             }
