@@ -12704,6 +12704,73 @@ Measured neutral (do not retry without new evidence):
   (strings::get, set_font), map_loc not CSE'd, destructors per scope exit,
   and 2003 port code (draw_energy's loan lines).
 
+### 4.0zq Arm order and zero registers; layout-rung leads (r76d, 2026-11-27)
+
+- **Write the arm VC6 would thread into as the trailing else.** When a
+  short arm written first gets the following shared test copied into it
+  (one block and one `jmp` fewer than the image), invert the condition so
+  that arm is the `else`: it then ends in a `jmp` into the shared test, as
+  the image does (alt_get_ocean_detail 0x00462190, 79b916fb0d: the
+  `point == 0` contour case, blocks 124 -> 125 of 125, 133 -> 79 rows).
+- **A ternary that reads the field avoids a zero-register merge**
+  (base_hurry 0x004F3FE0, c87e3c949a, exact): with a local named from
+  the field before the ternary, VC6 reused an already-zero variable's
+  register for the compare and the `: 0` arm. Read the field in the ternary
+  and name the local after it.
+Leads read this round. None became exact; the causes below are what the
+image shows, and the listed spellings are measured neutral or worse:
+- air_power 0x005678C0: the image's explore test loads the vehicle offset
+  into esi and its false edge jumps past the missile head's reload
+  (`mov esi,[ebp-4]` at 0x567EAA is a reload-skip block, 2.7 rule 8a).
+  So the explore `return -3` cannot fall through into the missile head.
+  VC6 inverts the test, lays that return inline, and the seven late `-3`
+  exits cross-jump into it. Ours reloads into ecx/edx with no held piece,
+  so explore jumps to the missile copy. The layout follows the piece, not
+  the return spelling: these were all byte-identical or worse: the test
+  moved after the explore if (inside and outside the else), a nested
+  human/net test, `!= 0`, `state & 0x4000` (670), an inverted empty then
+  (592), gotos from any subset of the late sites to the explore copy (and
+  the missile site too, 592), `self_bit` assigned in the condition, and
+  four declaration orders. The frame homes of here_region and
+  return_range are swapped against the image ([ebp-0x3c]/[ebp-0x38]) with
+  the same name-to-home mapping elsewhere: a reference-weight tie, open.
+- time_warp 0x005AEDE0: at the naval get_plan expansion the image keeps
+  the inline result in eax (`or eax,-1` falling into one
+  `mov [ebp-0x70],eax`). Ours propagates the copy into each arm (an
+  immediate -1 store, and a `store; jmp` block for the found path). These
+  were identical in rows: split declaration, function-scope declaration
+  (top or bottom), `= -1` first, `+ 0`, and get_plan spelled with an outer
+  proto_id, an outer i, a found label, or a dead result local (each keeps
+  get_plan exact). A result variable with `break` keeps get_plan exact but
+  takes time_warp from 670 to 770. The Mac twin calls get_plan directly
+  here (no wrapper).
+- base_yield 0x004E80B0: the image holds nutrients in ecx from the
+  range() arms into `nutrients *= 2`. The arms jump past the 0x4E8956
+  reload and the `+=` store is dead. Ours joins range's returns, stores,
+  and reloads. Writing `*2` into the arm (`if (fb) n = (n + range()) * 2;
+  else n *= 2;`) gives the image's per-arm jumps (jcc/jmp/hunks 1 -> 0,
+  141 -> 135), but it doubles the `*2` that the image shares, so it was not
+  kept. `n = n + r`, `n = r + n`, a temp, `n += n`, `<<= 1`, `!= 0`,
+  `> 0`, the goto form and the three `*= 2` orders were neutral or worse.
+- battle_report 0x00421B50 (the extra jmp): ours holds first_vehicle_id
+  in ebx through `if (!both_artifacts)`. That gives the reload-skip block
+  at the say_morale join (`jmp` over `mov ebx,[ebp+8]`). The image holds
+  psi_label in ebx there instead, and its home ranks lower
+  ([ebp-0x4c] vs ours [ebp-0x38]). This is the allocation, not the
+  layout.
+- give_hints 0x00511BB0 (tgt): ours keeps the Console `this` in esi
+  through the empty-base loop. The image spills it to [ebp-0xc] and holds
+  MapWinTable[0] in esi across the expanded tile_in_view. Ours reloads
+  that pointer in two entry blocks (one block and one jmp more).
+- Buffer::copy 0x005DFF00: the image's surface-release tail (0x5E06ED) is
+  one block for all five arms. It uses `test` and not the arm's zero
+  register, so it was shared before register allocation; arm 5 of ours
+  CSEs edx = 0 into its own copy, which then cross-jumps only partly. These
+  were worse: `goto fail` to one `free_data(1); return 3;`, for any subset
+  of the arms (it frees /Ob2 budget: get_data and the closing free_data
+  calls change, named calls +3..6), and free_data written
+  surface-first. An if/else free_data is identical.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040
