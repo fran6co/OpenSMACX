@@ -229,6 +229,7 @@ Results and rules: MATCHING_GUIDE 2.7b, "Scratch registers and frame slots (v3)"
 | --- | --- |
 | slotorder.py | `extract CORPUS --out SLOTS.pkl [--all]`: per function every frame slot (offset from the normalised rows, unit names from our /FAsc listing: named locals, block-locals, `$T`, anonymous temporaries split into reaching-definition webs), per unit its frame accesses (kind r/w/rw/lea, loop depth, block), the callee-saved webs loaded from or stored to it and their other references, first/last reference; `eval SLOTS.pkl [--keys] [--agg founder,total] [--tie last,none]` pairwise offset-order accuracy of a count key, train / held-out (unit crc32 % 5 == 0), `SO_SEL=nolea` leaves out address-taken and multi-offset (struct) slots; `show SLOTS.pkl 0xADDR`; `leads SLOTS.pkl CORPUS 0xADDR ..` the founder pairs of a non-exact function that the image orders the other way, with the count key of each |
 | probes/s_slotcount.spec | `sprobe.py probes/s_slotcount.spec --grep '^; _(owner\|bad)'`: which references count |
+| probes/s_reloadorder.spec | reload order in a join's reload block (MATCHING_GUIDE 2.7b "Reload order"): read the two loads after the call; light regions follow assignment order, heavy_* probes partly reversed |
 
     uv run python slotorder.py extract $S/corpus --out $S/slots.pkl --all     # 16 s
     SO_SEL=nolea uv run python slotorder.py eval $S/slots_exact.pkl --keys frame,rmw,src,noncs   # exact functions only

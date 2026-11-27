@@ -2165,6 +2165,12 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     // ---- land --------------------------------------------------------------
     // Mac twin order: order, alt, rockiness, rainfall, crop.
+    // WORKAROUND(decl): a second definition of has_farm on the land path (VC6
+    // CSEs it with the one above: no code). It gives the land uses their own web,
+    // which orders the crop/has_farm reloads at 0x565A9C and 0x565B0E as the image
+    // does (has_farm first, 20 -> 14 rows). Placed after the SOIL_ENR has_farm test
+    // it does nothing; a separate land-only variable works the same.
+    has_farm = bit & BIT_FARM;
     int order = ORDER_NONE;
     int alt = alt_at(x, y);
     int rockiness = rocky_at(x, y);                      // ROCKINESS_FLAT / ROLLING / ROCKY

@@ -3343,6 +3343,26 @@ value at its listing register); "choice" = values with two or three free registe
   improvable) and the outer `else if (!(bits & BIT_FARM) && (rainfall == 1 || has_tech(..)))` arm into nested
   `if`s (a third improvable `++` site) gives the image's slot order (12 -> 6 rows); the third bad_farms `inc` is then laid out inline instead of merged (`jne; inc; jmp` for the image's
   `je` to the shared inc). No spelling of an extra trailing read changes the order (ten tried).
+- **Reload order inside a join's reload block follows the pieces' webs, not the listing** (r91d; probes
+  `vc6alloc/probes/s_reloadorder.spec`, 66 variants). When several frame-homed values are reloaded on the edges
+  into a join (2.7 rule 8a) and every reload has the same predecessor set (no skip entry between them), no
+  listing key orders them: over the 59 held reload-skip blocks of the exact corpus, descending frame address gets
+  33, register order 37, earliest reference 35, slot count 19, spill order 25, next use 29 (the three blocks with
+  three scratch reloads, pulldown_update's image included, are in descending cyclic register order, too few to
+  use). Probes (two values a, b homed, cached in scratch registers in one arm and in the region after the join,
+  reloaded after the other arm's call): with a light region the reload order is the *assignment* order (`int a,
+  b; b = ..; a = ..;` reloads b first; the declaration line, the slot addresses, the registers and the order of
+  uses in the region or the arm change nothing: 48 of 48). With three region statements that use both, some arms
+  reverse it (heavy_* probes); the trigger is not identified. Lever (high on can_terraform 0x00565320): a second
+  definition of one of the values on the path that holds the region splits its web and flips the reload order.
+  `has_farm = bit & BIT_FARM;` at the start of the land path (CSE'd with the function-top definition, no code)
+  gives the image's has_farm-then-crop reloads at 0x565A9C and 0x565B0E (20 -> 14 rows, MNEMONIC_ONLY); it works
+  before the land path's first has_farm use and does nothing after it; a separate land-only variable is
+  equivalent. So a reload pair in the reverse order with identical code is a web-identity question (where the
+  original defined or re-derived the value), before a slot or register one. Not found for pulldown_update
+  0x005F9F60 (base.left/top/bottom held across the first row's arm; image bottom, left, top; ours top, bottom,
+  left): field-wise initialisation in four orders, field-wise `row = base` copies in four orders in either half,
+  manual offset/expand arithmetic and a redundant `base.bottom` store all keep or worsen its 3 rows.
 
 ### 2.8 /Ob2 inlining model
 
