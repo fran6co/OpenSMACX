@@ -3913,8 +3913,8 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             message->faction = ConsoleGlobal.faction_id_;
             message->sequence = deletion_list_.sequence_bits();
             message->argument_4 = a4;
-            header = message;
             message->argument_2 = a2;
+            header = message;
             message->argument_3 = a3;
             message->index = static_cast<int16_t>(i);
             if (length) memcpy(message + 1, src, length);

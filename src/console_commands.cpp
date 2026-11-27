@@ -1870,7 +1870,9 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         synch_veh(vehicle_id);
         log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + 4, 0);
         if (IsMultiplayerNet) {
-            if (veh_moves(vehicle_id)) {
+            // WORKAROUND(inline): veh_moves(vehicle_id) written out; the image expands it here (no call), ours
+            // keeps the call out of line (inline budget); search.py r88c, named calls 2 -> 0.
+            if (range(speed(vehicle_id, false) - Vehs[vehicle_id].moves_expended, 0, 999)) {
                 NetDaemonNet.action(vehicle_id, 1);
             } else {
                 NetDaemonNet.unlock_veh();

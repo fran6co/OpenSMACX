@@ -2917,7 +2917,7 @@ void ReportWin::draw_energy() {
                       energy_panel_rect_.right - 3, account_head.bottom};
     RECT account_body = {account_head.left, account_head.bottom + 2,
                          account_head.right, energy_panel_rect_.bottom - 3};
-    RECT list_body = {list_head.left, list_head.bottom + 2,
+    RECT list_body = {account_head.right + 3, list_head.bottom + 2,
                       list_head.right, energy_panel_rect_.bottom - 3};
     Buffer::box_sprite(&energy_panel_rect_, &InterfaceBoxStyles[3]);
     Buffer::box_sprite(&title, &InterfaceBoxStyles[1]);
