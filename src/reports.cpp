@@ -2908,10 +2908,13 @@ void ReportWin::draw_energy() {
                          (energy_panel_rect_.left + energy_panel_rect_.right) / 2 - 1,
                          title.bottom + report_line_height_ + 9};
     // Mac witness (draw_energy__9ReportWinFv +0x88..0x138): list_head is
-    // built before account_body, its bottom recomputed from title, and
-    // list_body takes list_head's right edge.
+    // built before account_body and list_body takes list_head's right edge.
+    // Its bottom is account_head.bottom: the image stores that one value to
+    // both rects (0x0049BD55/58), and reading it from account_head puts
+    // title at [ebp-0x50] and account_head at [ebp-0x60] as in the image
+    // (rows 279 -> 198).
     RECT list_head = {account_head.right + 3, title.bottom + 2,
-                      energy_panel_rect_.right - 3, title.bottom + report_line_height_ + 9};
+                      energy_panel_rect_.right - 3, account_head.bottom};
     RECT account_body = {account_head.left, account_head.bottom + 2,
                          account_head.right, energy_panel_rect_.bottom - 3};
     RECT list_body = {list_head.left, list_head.bottom + 2,
@@ -2952,8 +2955,8 @@ void ReportWin::draw_energy() {
     ++account_head.top;
     ++account_head.bottom;
 
-    rect1_.top = account_body.top + 6;
     rect1_.left = account_body.left + 6;
+    rect1_.top = account_body.top + 6;
     rect1_.right = account_body.right - account_body.left - 12;
 
     // Reserves.

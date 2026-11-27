@@ -1605,13 +1605,21 @@ void TutWin::tour() {
             int temperature = tile->climate & 7;
             int rainfall = (tile->climate >> 3) & 3;
             // 0x4BD180: the ridge flag reuses fungus's home [ebp-0x28] (read
-            // as fungus at 0x4BD10B): preset 1, cleared on either miss
-            // (`mov [ebp-0x28],1; test; je; mov [ebp-0x28],0`), unlike the
-            // `higher && !lower` value at the first score (0x4BD047). The sum
-            // fungus + step survives in [ebp-0x14] (0x4BD060, 0x4BD154).
+            // as fungus at 0x4BD10B), unlike the `higher && !lower` value at
+            // the first score (0x4BD047). The image tests higher first and
+            // stores 1 only on its true edge (`test; je Z; mov [ebp-0x28],1;
+            // test lower; je; Z: mov [ebp-0x28],0`): nested ifs whose two
+            // zero stores VC6 cross-jumps; the preset-1 form hoisted the 1
+            // above the higher test (control-flow order now equal, 212 ->
+            // 211). The sum fungus + step survives in [ebp-0x14] (0x4BD060,
+            // 0x4BD154).
             int rough = fungus + step;
-            fungus = 1;
-            if (!higher || lower) {
+            if (higher) {
+                fungus = 1;
+                if (lower) {
+                    fungus = 0;
+                }
+            } else {
                 fungus = 0;
             }
             score = fungus - rough * 3 - (tile->val3 >> 6) - elevated
