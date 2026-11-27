@@ -921,3 +921,83 @@ Leads at d457d507f4 (94 traced non-exact functions): agree 40, full 9, partial 3
   second call's loads.
 - draw_production (`2 * factor` named): 115 -> 141 / 142; MessageWin::on_selected: 27 label_get / label_text /
   table_text combinations of its three labels all 17; help_tech_info (round 2, 22) not moved further.
+
+### v8 round 7 (2026-11-27, r102e)
+
+**Console::upgrade's last pair (0x4D0D11, `test dl, al`).** The two byte loads are the hoisted `1 << faction_id`
+(home [ebp-0x14]) and `human_mask_`; the image loads the bit first, ours the mask. BACKEND 36: the operand with
+the larger key is loaded second, so the image has key(mask) > key(bit) and ours the reverse. Measured:
+
+- no pad flips it: all 46 pad counts that give 2 rows give the same pair (consistent with 36.3, numbers restart per
+  function);
+- no site spelling flips it: operand order, the direct form against is_human, and a named bit (const or not, int
+  or unsigned, used at one, two or three of the mask sites) all compile to the same pair: a single-definition
+  local is forwarded to the same temporary;
+- numbering of the function (worker B's `vc6il/tempnum.py`): chunks during the IL read up to 0xac0 (globals at
+  0x20, 0x4c0, 0x9a0), value numbers 0xac1..0xf44 in the first pass, five loops 0xf45..0x1128, after-loop values
+  0x1129..0x118f. The bit is the temporary numbered **0xadc** (allocator trace: `tmpadc`, never enregistered,
+  referenced on the is_human lines from the top of the function on): the 27th value of the first pass, key
+  (0xadc mod 1024) x 64 = 0xb700. `human_mask_`'s struct is first mentioned at the top of the function, so its
+  number is in the first global chunk (0x20..0x3f, key 0x400..0x7e0; which one was not read). For key(mask) >
+  key(bit) the bit's number mod 1024 has to be below about 0x1f: 0xadc + 292..323 (or - 701..732). The bit is
+  27 values into the first pass, so the count that differs is not of values but of what the IL read creates
+  before value numbering starts: about ten more chunks of 32 (tree temporaries, locals of inline expansions) in
+  the image's function. That is structure, not this site; it belongs with the operand-order functions of
+  MAPPING.md section 7. (The Mac twin calls popp and await_synch 4 times against our 3 and synch_proto 2
+  against 1: a hint that the original function body had more in it, not followed up.)
+  Unconfirmed: a test with 256, 288, 304, 320 or 336 dummy locals at the top of the function (whole local
+  chunks) did not flip the pair at any of the five and disturbs everything else (500+ rows), so either the
+  mask's number is not where assumed or the chunk arithmetic is; the key trace by name is the missing check.
+
+**Reading the search's namings: region or remote.** A naming is evaluation-order-justified when it fixes the
+rows of its own statement; when the rows it fixes are elsewhere it has only moved symbol numbers.
+
+| function | variant | rows it changes | verdict |
+| --- | --- | --- | --- |
+| MonuWin::init 0x00472230 | y, x of `GraphicWin::init((WinScreenWidth - 0x400) / 2, WinScreenHeight - 0x300, ..)` named, y first | the call's own run 0x472365-0x472381 becomes identical | kept: 90 -> 86 (the other rows are store / push scheduling) |
+| veh_draw 0x005594F0 | the two arguments of `stack_flag->draw_mono(..)` named | 0x559f1e, a sum formed far away | rejected: numbering side effect |
+| veh_draw | `zoom + 16`, `sprite_flag_y_off[variation]` named | single arguments, rows elsewhere | rejected |
+| social_ai 0x005B4790 | any of 16 namings: 210 -> 192 | - | rejected: every variant helps |
+
+veh_draw's own rows are two-register address order and the register a sum is formed in (`add eax, edi` against
+`add edi, eax`): symbol-number order, the operand-order class.
+
+**pick_map 0x0047D300, traced.** With the first memcpy's size in place the candidates of the block are
+`record_count` (eax), the `faction_records_copy_` value (ecx) and one more eax value; `record_bytes` is gone as
+intended. The temporaries could not be read for this function: the line field of the regasg hook
+(tuple + 0x10) holds addresses, not lines, for its temporaries, so `truth.py rot` and the dump by line do not work
+here (round 4's rotation reading of pick_map was by listing only). Unchanged at 24 rows.
+
+rotsearch.py: `nameall` also takes `lhs = call(..);` and `return call(..);`; `--gens name,nameall,dename` selects
+generators.
+
+A second pass over the bottom half of the current non-exact list (70 functions by name, minus those in flight) with `nameall` extended to
+assignments and returns was stopped after its first depth under machine load (50 minutes; the `--gens` filter matched
+`name` inside `nameall`, fixed since): no function reached zero; the only new entries are large functions moved by
+single namings (ReportWin::labs_line 476 -> 467, probe 606 -> 580), not read.
+
+
+### v9 round 4: same-line ties, occupancy (2026-11-27, r106a, ff0d5e1227)
+
+- Same-line ties: when one source line has several webs of the same register, a traced temporary takes the first
+  unused web whose instruction fits its defining opcode (`OPCLS`, read from single-candidate lines of 60 traced
+  units: 1 copy / load -> mov, 18 -> lea, 196 / 197 -> movsx, 194 -> movzx, 282 / 414 -> byte load), each web used
+  once. pact_ends (pre-fix): the known fix alone (`cand` at the flags argument, line 3474) now reproduces every
+  tied temporary from the divergence on (3/3; it was 2/3), and the top-ranked set starts with it.
+- Occupancy: the traced `busy` set (registers another temporary holds at that moment) is part of every
+  temporary's blocked set; a conflict estimate from scratch candidates whose reference lines enclose the
+  temporary (`held_at`, kept as the `held` field for reading) made save_game's known fix score worse (34 -> 18 of
+  41) and is NOT applied to the simulation. save_game's two `cand` edits score 34 against 35 for a cost-1
+  `temp @2001`; draw_flash's fix still ties with unchanged inputs. A new candidate's own register choice (lowest
+  free / dying operand) is not modelled.
+
+Round 4 source attempts (fe): production 0x00417040 35 -> 29 (the tile height named; a named width or init /
+copy argument instead takes a frame slot and repacks the frame, 475-773 rows); base_yield stays at 9 (naming the
+first call's base id and / or faction, or unnaming it: 9-113 rows; the image's extra round-robin pick before
+crop_yield is not in any listed window); rotsearch `--whole --depth 2 --pads 3` over production, base_yield and
+seven "agree" functions (draw_commerce 2, capture_base 5, base_connect 5, encrypt_read 7, farm_click 9, set_ai
+13, battle_compute 15): only farm_click 9 -> 8 (not kept). The "agree" residues read by hand are not register
+classes: an induction store's position (draw_commerce), a CSE row base in its dying operand (capture_base),
+operand order of a vbtable address (tech_trade), statement scheduling (base_connect, encrypt_read).
+Fresh leads at ff0d5e1227 + base.cpp/basewin.cpp edits: 94 functions, agree 41, full 9, partial 32, none 12
+(scratch r4/temps.txt).

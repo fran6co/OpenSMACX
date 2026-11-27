@@ -79,8 +79,16 @@ int MonuWin::init() {
     origin_x_ = x;
     origin_y_ = y;
     set_rectangle_dimensions(&client_rect_, x, y, width, height);
-    GraphicWin::init((WinScreenWidth - 0x400) / 2, WinScreenHeight - 0x300, 0x400, 0x300,
-                     MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
+    // The window origin is named, y first (the order the arguments are evaluated
+    // in): the image's run 0x472365-0x472381 (height formed before the width's
+    // cdq, sar after the push of 0x300) comes out only this way; written in
+    // the call the push of 0x300 comes first (90 -> 86 rows).
+    {
+        int y = WinScreenHeight - 0x300;
+        int x = (WinScreenWidth - 0x400) / 2;
+        GraphicWin::init(x, y, 0x400, 0x300,
+                         MonuWinFullscreenTitle, 0x1000000, 0, 0, 0);
+    }
   }
   frame_or_page_ = ReportIfGlobal.font12_->line_advance();
   buffer_first_.init(0x400, 0x300, 0, 0);

@@ -1914,3 +1914,103 @@ The four that are not are not counter cases:
 So no unit needs a shift now, and no dummy literal is proposed. The margin
 of the exact ones is the table above: draw_vehicle is the narrow one (16
 pads of 64), then corner_the_market (43), sat_attack (43), action_give (48).
+
+## 40. Two non-counter canaries read structurally **[traced + compiled variants]**
+
+**custom_planet 0x0058C2A0 (11 rows at every pad): a slot count hidden by
+tail merging.** Three 4-byte slots were permuted (frame over 0x80 bytes, so
+the order is the quicksort of SLOTS.md on references per byte). Ours counted
+loop index 3, `&custom_world[slot]` 2, `&planet_rules_[slot]` 2; the image's
+order needs the `planet_rules_` pointer at 3. The visible code has two
+references; the third is a load that existed once per arm and was merged
+after stack.c counted (5, 11: counts are taken before tail merging). Source:
+the menu result is stored to `planet_rules_[slot]` in both arms of the
+`show_preview` test instead of once after a `?:`. The function's size
+estimate changes with it, so the `WORKAROUND(inline)` probe needs 12 tests
+instead of 8 for the same teardown decisions. Result: fe exact, `recover
+measure` masked verdict BYTE_EXACT (strict refuses only for 20 unbound
+literals).
+
+Reading rule that came out of it: a slot whose image rank needs one more
+reference than its instructions show, next to a `jmp` into a shared tail
+that loads it, is a statement the original wrote in both arms.
+
+**battle_plans 0x0054B1C0 (64 rows at every pad): three separate things.**
+
+1. *Rotation of the temporaries from the first `add_line` on.* The image's
+   registers fit only if both `InfoFactionTextColors[faction]` arguments make
+   no round-robin pick (they sit in eax while the pointer stays): colour eax,
+   plan ecx, attack edx; colour eax, attack eax again after the push; then
+   ecx, edx as the pointer says. Naming the two colours (and the two in
+   battle_routine, whose inline copy is inside) reproduces every register of
+   that region; battle_routine itself stays exact. `truth.py rot` reports the
+   lead at the second call (k = 1) because the first call's rows are not tied.
+2. *The same at the two leader lines.* `GenderDefault = Players[a].
+   is_leader_female; PluralityDefault = 0;` written out makes a pick for the
+   gender value; the image makes none: it went through `parse_set`'s
+   parameter. `get_title(faction_a)` / `get_name(faction_a)` (faction.h, the
+   same text as the hand-written lines) give the image's registers there.
+   With them the function's own size shrinks and `~Dialogs` (size 256) misses
+   the budget by 8 (left 248); calling `parse_set(...)` directly expands it
+   again (so does a larger own size: eight dead self-assignments as a diagnostic, four do not).
+3. *Not solved.* (a) `attack_a` shares parameter home `[ebp+8]` in the image;
+   ours gives that slot to the `attack_a * sizeof(Base)` temporary. In the
+   packing list a symbol passes its predecessors only when its count becomes
+   strictly greater, so `attack_a` needs its third reference before the
+   product's third, or a fourth one. (b) With the colours named, ours keeps
+   `&FactionDiplomacyPortraits[faction_b]` in a frame slot (stored once,
+   loaded at five call sites); the image recomputes `[esi*4 + table]` each
+   time. Both are one more / one fewer memory candidate in the same frame and
+   may be one cause.
+
+Best variant so far: colours named in battle_plans and battle_routine plus
+`parse_set` at the two leader lines: 56 rows, no register row left, but 6
+more instructions (the pointer slot). Not applied.
+
+## 41. battle_plans: what the portrait address is; enemy_move's first layout difference **[traced; not solved]**
+
+**battle_plans 0x0054B1C0.** The pointer kept in a frame slot in some
+variants (section 40, 3b) is the optimizer's common sub-expression
+`&FactionDiplomacyPortraits[faction_b]` (temporary 0x4d5, defined in block
+15, used in blocks 16, 46, 48, 49). It is an IL temporary in every variant,
+so the source shape does not create or remove it; what varies is the
+allocator's treatment:
+
+- current source, and "colours named in both functions, leader lines
+  written out", and "`parse_set` + colours named in battle_routine only":
+  the web is deleted in the first run of drops (with 0x4d4, 0x4fc, 0x500,
+  0x519, 0x51f), every use becomes an ordinary `mov reg, [esi*4 + table]`:
+  the image's code;
+- "`parse_set` only", "colours named in battle_plans only", "all three":
+  the web survives pass 1 (priority -7 after the live-through charges; block
+  15 gives it 21 * 4 with n_b = 21 instead of 18), is split, and the block-15
+  piece is served at benefit 2 (pass 7, eax): `lea`, a store to a new slot,
+  and a load at each later use.
+
+Over the six variants measured, the web survives exactly when an odd number
+of the three rewrites is applied; a 64-pad sweep of the full variant does
+not move it (56 rows at every pad), nor do dead locals. The first drop run
+was not read far enough to say which test the web passes; that is the open
+point, and it is in the allocator, not in a missing source statement.
+
+`attack_a` and `[ebp+8]`: the packing list of our build is reproduced by
+the insertion rule (a symbol passes its predecessors only on a strictly
+greater count): product(attack_b) 3, product(attack_a) 3, attack_a 3,
+attack_b 3, in that order, and the first product takes the parameter home.
+The image needs attack_a ahead of both products: a fourth counted reference
+of attack_a only, or its third before the products' uses. Tried without
+effect on the slot: inline wrappers with the base ids or the faction as
+parameters (also with the budget restored by a size pad), pointer and
+coordinate locals for the `find_view` arguments.
+
+**enemy_move 0x0056B5B0 (3,754 rows).** The call sequences agree except for
+one `stack_check(veh_id, 2, 7, -1, -1)`: the block of `L_56e62d` (source
+line 5275) is the fall-through of the `go_to(veh_id, 0x49, ...)` call in the
+image; ours ends that arm with `mov ebx, edi; jmp` and lays the block after
+the `ret` at 0x56ED86. The source order there is already the image's. The
+difference in front of it is a register: the image has `veh_id` in ebx at
+the `go_to` call (`push ebx`), ours reloads it from `[ebp+8]` and uses ebx
+for another web, so the edge needs a copy and the block is no longer a plain
+fall-through. So the first layout difference of enemy_move is a consequence
+of the allocation of ebx, not a statement order; the frame (0x2C4) and the
+entry stores agree in number, not in slots.

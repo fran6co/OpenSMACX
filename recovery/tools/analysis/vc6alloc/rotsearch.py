@@ -109,8 +109,11 @@ def gen_nameall(L, i, nm='rs_value'):
         return
     a, b = sp
     text = '\n'.join(L[a:b + 1])
-    m = re.match(r'(\s*)((?:::)?[\w.>\[\]:-]+)\(', text)
-    if not m or re.match(r'\s*(if|while|for|switch|return|else|case|sizeof)\b', text) or not code_of(L[b]).strip().endswith(';'):
+    # a pure call statement, or `lhs = call(..);` / `return call(..);` (the block does not hide a declaration)
+    m = re.match(r'(\s*)(?:return\s+|[\w.>\[\]:-]+\s*[-+|&]?=\s*)?((?:::)?[\w.>\[\]:-]+)\(', text)
+    if not m or re.match(r'\s*(if|while|for|switch|else|case|sizeof)\b', text) or not code_of(L[b]).strip().endswith(';'):
+        return
+    if re.match(r'\s*(const\s+)?(unsigned|int|char|BOOL|uint\w+|int\w+|LPSTR|Sprite|RECT|bool)\b', text):
         return
     indent = m.group(1)
     args, end = split_args(text, m.end() - 1)
@@ -192,10 +195,12 @@ def main():
     ap.add_argument('--max-rows', type=int, default=200)
     ap.add_argument('--radius', type=int, default=2)
     ap.add_argument('--depth', type=int, default=3)
+    ap.add_argument('--gens', default='name,nameall,dename')
     ap.add_argument('--pads', type=int, default=1, help='score each variant at this many symbol-counter positions, keep the best')
     ap.add_argument('--whole', action='store_true', help='every statement of the function, not only around the lead')
     ap.add_argument('--src', action='append', default=[], help='UNIT=PATH: search this text of the unit (validation)')
     a = ap.parse_args()
+    a.gens = set(a.gens.split(','))
     global PADS
     PADS = a.pads
     os.makedirs(a.out, exist_ok=True)
@@ -235,7 +240,14 @@ def main():
                 targets = sorted({x + d for x in r['prev'][-3:] + [r['line']] for d in range(-a.radius, a.radius + 1) if 0 < x < len(L)})
             n = 0
             for ln in targets:
-                for label, out in list(gen_name(L, ln - 1, 'rs_value%d' % depth)) + list(gen_nameall(L, ln - 1, 'rs_all%d' % depth)) + list(gen_dename(L, ln - 1, 0)):
+                gens = []
+                if 'name' in a.gens:
+                    gens += list(gen_name(L, ln - 1, 'rs_value%d' % depth))
+                if 'nameall' in a.gens:
+                    gens += list(gen_nameall(L, ln - 1, 'rs_all%d' % depth))
+                if 'dename' in a.gens:
+                    gens += list(gen_dename(L, ln - 1, 0))
+                for label, out in gens:
                     text = '\n'.join(out)
                     if text in seen:
                         continue

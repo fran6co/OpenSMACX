@@ -475,8 +475,11 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     const PALETTEENTRY &second = PaletteActive->entries()[second_color];
     HBRUSH second_brush = CreateSolidBrush(RGB(second.peRed, second.peGreen, second.peBlue));
     HGDIOBJ old_brush = SelectObject(dc, first_brush);
-    HGDIOBJ null_pen = GetStockObject(NULL_PEN);
-    HGDIOBJ old_pen = SelectObject(dc, null_pen);
+    // The stock pen is passed straight through: a named `null_pen` local is
+    // one more candidate in this block, which keeps thickness (served after
+    // second_color, 110 < 111) out of ebx once the strip below is written as
+    // an offset_rect.
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
     offset_rect(area, 0, thickness);
     if (amount * 4 < total) {
         SelectObject(dc, second_brush);
@@ -485,12 +488,9 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     }
     Pie(dc, area->left, area->top, area->right, area->bottom,
         area->right, area->top, area->right, area->top);
-    // Two `-=` (34 -> 21 rows against the former `int dx = 0;` stand-in with
-    // offset_rect): thickness takes ebx and the stores come out bottom first
-    // as in the image (0x005DF2C1), but the image's `mov eax, ebx; neg eax;
-    // add; add` (an offset_rect by -thickness) becomes two subs here.
-    area->top -= thickness;
-    area->bottom -= thickness;
+    // The image's `mov eax, ebx; neg eax; add; add` (0x005DF2B6) is this
+    // offset_rect by -thickness, its dy a candidate in eax.
+    offset_rect(area, 0, -thickness);
     RECT strip;
     if (amount * 4 < total) {
         SetRect(&strip, area->left, center_y, width + area->left, center_y + thickness);
@@ -2115,7 +2115,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43404 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43403 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2662,7 +2662,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43568 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43567 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3487,13 +3487,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43853 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43852 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43855 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43856 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43854 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43855 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5085,11 +5085,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44350 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44349 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44352 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44351 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44354 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44353 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6885,7 +6885,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44988 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44987 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7453,11 +7453,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45187 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45186 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45189 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45188 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45191 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45190 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -9758,23 +9758,23 @@ int Buffer::write_vertical(char *text, RECT *area) {
     int length = static_cast<int>(strlen(text));
     int advance = text_line_height();
     int room = area->bottom - area->top;
+    // One default-font test per pass, then the shrink test: the image
+    // reloads fonts_[0] after storing FontDefault (0x005DB4E9) and joins the
+    // test path there; the former duplicated test in both arms merged the
+    // reload away.
     for (;;) {
         if (fonts_[0] == 0) {
             fonts_[0] = FontDefault;
-            if (advance <= fonts_[0]->height_ || advance * length <= room) break;
-            --advance;
-        } else {
-            if (advance <= fonts_[0]->height_ || advance * length <= room) break;
-            --advance;
         }
+        if (advance <= fonts_[0]->height_ || advance * length <= room) break;
+        --advance;
     }
-    // Measured: initialising width before y keeps `area` in ESI and `room`
-    // in EDI as the image does (86 -> 97/106). The image still loads y
-    // first and gives it EDI, width ESI; every y-before-width order tried
-    // mirrors the whole allocation instead.
-    int width = area->right - area->left;
+    // Image order: top (EDI), left (spilled), then right - left in ESI.
+    // Remaining gap: `this` takes EBX and `advance` EBP here (the image has
+    // this in EBP, advance in EBX and x in memory).
     int y = area->top;
     int x = area->left;
+    int width = area->right - area->left;
     char one_character[2];
     one_character[1] = 0;
     // No cached char: the image tests *p from memory and reloads it into cl

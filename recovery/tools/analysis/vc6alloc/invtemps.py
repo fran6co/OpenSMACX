@@ -51,6 +51,33 @@ def path_of(t):
     return 'ff'
 
 
+OPCLS = {1: {'movm', 'movr', 'movi', 'xor'}, 18: {'lea', 'leaf'}, 196: {'movsx'}, 197: {'movsx'}, 194: {'movzx'},
+         282: {'movm'}, 414: {'movm'}}
+
+
+def icls(t):
+    m = t.split(' ')[0]
+    if m == 'lea':
+        return 'leaf' if '[ebp' in t else 'lea'
+    if m == 'mov':
+        src = t.split(',', 1)[1] if ',' in t else ''
+        return 'movm' if 'ptr' in src else ('movr' if re.search(r'\b(e[abcd]x|e[sd]i|ebp)$', src) else 'movi')
+    return m
+
+
+def held_at(tr, line):
+    """scratch registers the global allocator gave to candidates whose references enclose this (trace-relative) line:
+    the conflict set regasg sees for a register the trace never tried"""
+    if '_held' not in tr:
+        H = []
+        for s in tr['served']:
+            L = [l for l, d in s.get('lines', []) if l < 60000]
+            if s['reg'] in SCR and len(L) >= 2:
+                H.append((min(L), max(L), s['reg']))
+        tr['_held'] = H
+    return {r for lo, hi, r in tr['_held'] if lo < line < hi}
+
+
 def temp_seq(f, tr):
     """[(temp, our web | None, image register | None, absolute line)] in the compiler's order, as truth.cmd_rot"""
     import binmodel
@@ -72,15 +99,19 @@ def temp_seq(f, tr):
             byrl[(w['reg'], code.lines.get(w['first']))].append(w)
     # an instruction in an equal fe row has the same registers on both sides
     eq = {c[0] for flag, o, c in f['rows'] if flag == '  ' and c is not None and o is not None}
-    used = collections.Counter()
+    taken = set()
     seq = []
     for t in tr['temps']:
         if t.get('direct') or t.get('line') is None:
             continue
         key = (t['reg'], t['line'] + off)
-        lst = byrl.get(key, [])
-        w = lst[used[key]] if used[key] < len(lst) else None
-        used[key] += 1
+        lst = [x for x in byrl.get(key, []) if x['k'] not in taken]
+        # several webs of one register on one line: the first whose instruction fits the defining opcode
+        # (1 copy / load, 18 add / address, 196-197 sign extension, 194 zero extension, 282 / 414 byte load)
+        want = OPCLS.get(t.get('op'))
+        w = next((x for x in lst if want is None or icls(Xo['texts'][x['first']]) in want), lst[0] if lst else None)
+        if w is not None:
+            taken.add(w['k'])
         img = None
         if w is not None:
             if all(code.ins[j][0] in eq for j in w['refs']):
@@ -89,7 +120,8 @@ def temp_seq(f, tr):
                 img = Xi['webs'][o2i[w['k']]]['reg']
         seq.append(dict(t=t, w=w, img=img, line=t['line'] + off, path=path_of(t),
                         text=Xo['texts'][w['first']][:40] if w is not None else '?',
-                        blocked={r for k, r, s in t.get('tries', []) if s in ('occ', 'conf')} | set(t.get('busy', ()))))
+                        blocked={r for k, r, s in t.get('tries', []) if s in ('occ', 'conf')} | set(t.get('busy', ())),
+                        held=held_at(tr, t['line']) - {r for k, r, s in t.get('tries', [])}))
     return seq, off, Xo
 
 

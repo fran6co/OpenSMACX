@@ -3468,7 +3468,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t local_44;
     uint32_t local_40;
     uint32_t local_38;
-    uint32_t local_30;
+    // [ebp-0x2c]: one int for the 0x80000004 tile test, the geosync bitmask's mask (its
+    // address goes to bitmask, so the image keeps it in memory: never cached,
+    // no test replacement) and the river edge counter.
+    int local_30;
     uint32_t local_2c;
     uint32_t local_28;
     uint32_t local_24;
@@ -3477,9 +3480,8 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t local_18;
     int local_14;
     uint32_t local_48b;
-    int local_30b;
     // WORKAROUND(volatile): the image keeps the a6 & 0x20 flag in memory
-    // ([ebp-0x2c], shared with the radius scan's has_fac mask) and re-tests it
+    // ([ebp-0x2c], shared with local_30) and re-tests it
     // after the road pass (0x465DA9) and between the two improvement blocks
     // (0x465F14); a plain local is threaded past both tests. The original's
     // reason for the memory home (an address-taken variable?) is unknown.
@@ -3689,10 +3691,16 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
                     iVar19 = wrap_map_x(iVar19 + a7);
                     iVar5 = iVar6 + a8;
-                    if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4 &&
-                        has_fac(FAC_GEOSYNC_SURVEY_POD, base_at(iVar19, iVar5), 0)) {
-                        local_1c = 1;
-                        break;
+                    // WORKAROUND(inline): has_fac written out: the image's bitmask mask is local_30
+                    // ([ebp-0x2c], lea at 0x463B04), not an inline-scoped local.
+                    if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
+                        iVar6 = base_at(iVar19, iVar5);
+                        int offset;
+                        bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
+                        if (Bases[iVar6].facilities_built[offset] & local_30) {
+                            local_1c = 1;
+                            break;
+                        }
                     }
                 }
             }
@@ -4487,13 +4495,14 @@ LAB_00465605:;
             : ((vector_dist(a7, a8, MapFocusX, MapFocusY) <= 2) + (int)uVar12 < 0
                    ? -1
                    : 0);
-        // 0x465A49: the image tests the old counter (`inc; store; dec;
-        // cmp 4`), with RiverStepX[local_30b - 1] strength-reduced into a
-        // separate byte offset ([ebp-0x28]).
-        local_30b = 1;
+        // 0x465A49: the image tests the memory-resident counter (`inc; store;
+        // dec; cmp 4`) and walks RiverStepX/Y with a separate 0-based index,
+        // strength-reduced into the byte offset at [ebp-0x28].
+        local_30 = 1;
+        iVar7 = 0;
         do {
-            iVar5 = wrap_map_x(RiverStepX[local_30b - 1] + a7);
-            local_34c = RiverStepY[local_30b - 1] + a8;
+            iVar5 = wrap_map_x(RiverStepX[iVar7] + a7);
+            local_34c = RiverStepY[iVar7] + a8;
             if (on_map(iVar5, (int)local_34c)) {
                 uVar17 = MapTiles[MapLongitude * (int)local_34c + (iVar5 >> 1)].val3 & 7;
                 if ((int)uVar17 < 0) {
@@ -4512,13 +4521,14 @@ LAB_00465605:;
                            : 0);
                 if (uVar12 != local_44) {
                     buffer->line(
-                        MapCornerScratch[local_30b & 3].x,
-                        MapCornerScratch[local_30b & 3].y,
-                        MapCornerScratch[(local_30b + 1) & 3].x,
-                        MapCornerScratch[(local_30b + 1) & 3].y, 0xf9);
+                        MapCornerScratch[local_30 & 3].x,
+                        MapCornerScratch[local_30 & 3].y,
+                        MapCornerScratch[(local_30 + 1) & 3].x,
+                        MapCornerScratch[(local_30 + 1) & 3].y, 0xf9);
                 }
             }
-        } while (local_30b++ < 4);
+            iVar7++;
+        } while (++local_30 - 1 < 4);
     }
 
     // THE KELP FARM SPRITE (site 22).
@@ -5074,37 +5084,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62544 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62545 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62546 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62547 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62548 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62549 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62550 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62551 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62552 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62553 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62554 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62555 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62556 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5880,11 +5890,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62897 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62898 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62916 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62917 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

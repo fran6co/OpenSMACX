@@ -3267,6 +3267,11 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   positions**: candidates of equal priority and key (every constant has key 0) are served by candidate number,
   so the zero register of a large function can go to another constant when a change adds symbols; upgrade
   reads 2 rows at 46 of the 64 pad counts and 24 at the other 18 (`rotsearch.py --pads 3`).
+  **Accept a naming only when it fixes its own statement's rows.** MonuWin::init 0x00472230: the window
+  origin named y first makes the `GraphicWin::init` call's run identical (kept, 90 -> 86). veh_draw
+  0x005594F0: naming `draw_mono`'s arguments changes a sum formed in another statement (0x559F1E) and nothing at the call;
+  that is a symbol-number shift (BACKEND 36), not a class change, and is not kept. A function where every
+  naming helps (social_ai) is the same.
   `vc6alloc/rotsearch.py` runs the two class-changing rewrites (name a call argument; write a single-use
   local in place) as an fe search around a rotation lead or over a whole function; it rediscovers pact_ends in
   one step. Two cautions from its first full pass (no new exact function): a function where almost any added
