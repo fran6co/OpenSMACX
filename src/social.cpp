@@ -750,8 +750,6 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += police_weight / (2 - fight_val);
         // talent
-        int planet_weight = (4 - soc_eff.values_[SocialEffect::PLANET])
-            * PlayersData[faction_id].eco_damage_total * 4 / 4;
         int talent_weight = PlayersData[faction_id].talent_score_by_level
             [range(soc_eff.values_[SocialEffect::TALENT] + 4, 0, 7)]
             [range(soc_eff.values_[SocialEffect::POLICE] + 5, 0, 8)];
@@ -775,7 +773,10 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             }
         }
         score += talent_weight;
-        // planet
+        // planet: the image forms the weight here, after the talent score
+        // (0x5B5172), not before the talent lookup.
+        int planet_weight = (4 - soc_eff.values_[SocialEffect::PLANET])
+            * PlayersData[faction_id].eco_damage_total * 4 / 4;
         if (PlayersData[faction_id].soc_effect_base.values_[SocialEffect::PLANET] > 0
             || PlayersData[faction_id].best_psi_offense
             > PlayersData[faction_id].best_weapon_value) {

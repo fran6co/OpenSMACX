@@ -383,7 +383,9 @@ int __cdecl get_plan(int faction_id, int plan) {
 // are get_plan() expanded by /Ob2; research count, facility order, energy bonus
 // and ai_* field choices restored from the image.
 void __cdecl time_warp() {
-    // [ebp-0x58] (imgmerge.py, par-6): the image keeps the coast-placed flag and the path length counter in one home
+    // [ebp-0x58] (imgmerge.py, par-6): the coast-placed flag. The image packs the
+    // road path length counter into the same home; as one variable it outranks
+    // the switch-profile slots (568 rows), as separate locals 407.
     int v_58;
     // [ebp-0x1c] (imgmerge.py, par-6): the image stores the best landing score, the
     // smallest-base scan index and the best site quality in one home
@@ -715,7 +717,7 @@ void __cdecl time_warp() {
                 if (region_at(px, py) != region_at(Bases[base_id].x, Bases[base_id].y)) continue;
                 x = Bases[base_id].x;
                 y = Bases[base_id].y;
-                v_58 = 0;
+                int path_len = 0;
                 int step = Paths.find(px, py, x, y, 0, -1,
                     has_tech(Rules.tech_build_roads_fungus, faction_id) ? 0 : 4, -1);
                 while (step >= 0) {
@@ -726,7 +728,7 @@ void __cdecl time_warp() {
                         map_loc(px, py)->bit |= BIT_ROAD;
                         synch_bit(px, py, faction_id);
                     }
-                    if (++v_58 > 50) break;
+                    if (++path_len > 50) break;
                     step = Paths.find(px, py, x, y, 0, -1,
                         has_tech(Rules.tech_build_roads_fungus, faction_id) ? 0 : 4, -1);
                 }
