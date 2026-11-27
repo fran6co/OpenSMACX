@@ -324,14 +324,24 @@ def targets(f, tr):
     o2i = truthleads.match_webs(Xo, Xi, f['rows'])
     votes = collections.defaultdict(collections.Counter)
     tcls = collections.defaultdict(collections.Counter)
+    # an instruction in an equal fe row names the same registers on both sides: a web whose references all sit in
+    # equal rows is in our register in the image too, whatever image web the reference vote picked
+    # (also a row whose two instructions name the same registers in another operand order: [ecx+edx] / [edx+ecx])
+    regtok = lambda t: sorted(re.findall(r'\b(e[abcd]x|e[sd]i|ebp|[abcd][lh])\b', t))
+    eq = {c[0] for flag, o, c in f['rows'] if c is not None and o is not None and (flag == '  ' or (
+        o[1].split(' ')[0] == c[1].split(' ')[0] and regtok(o[1]) == regtok(c[1])))}
     for k, i in m.items():
+        w = Xo['webs'][k]
+        if all(Xo['code'].ins[j][0] in eq for j in w['refs']):
+            votes[i][w['reg']] += len(w['refs'])
+            continue
         q = o2i.get(k)
         if q is not None:
-            votes[i][Xi['webs'][q]['reg']] += len(Xo['webs'][k]['refs'])
+            votes[i][Xi['webs'][q]['reg']] += len(w['refs'])
             tcls[i][Xi['webs'][q]['cls']] += 1
     out = {i: c.most_common(1)[0][0] for i, c in votes.items() if tr['served'][i]['reg']}
     # image webs shaped like a regasg temporary (listing class T): candidates of ours the image may not have
-    temps = {i for i in out if tcls[i].most_common(1)[0][0] == 'T'}
+    temps = {i for i in out if tcls[i] and tcls[i].most_common(1)[0][0] == 'T'}
     return out, temps
 
 
@@ -671,6 +681,11 @@ def solve_one(job):
     if not tgt:
         return dict(addr=addr, unit=unit, sym=f['sym'], diff=f['diff'], cls='notarget', text='')
     reg0, order0, _ = F.simulate(trace=True)
+    # candidates the replay already gets wrong on unchanged inputs are the simulator's error, not the image's: no
+    # target for them
+    bad = [i for i in tgt if reg0.get(i) != F.S[i]['reg']]
+    for i in bad:
+        del tgt[i]
     ag, first = evaluate(F, tgt, reg0, order0)
     if ag == len(tgt):
         return dict(addr=addr, unit=unit, sym=f['sym'], diff=f['diff'], cls='agree', text='', ntargets=len(tgt))

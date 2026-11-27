@@ -381,7 +381,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             strcat_space(buf);
             paren_on(buf);
             if (Weapon[idx].offense_rating < 0) {
-                strcat(buf, label_get(0x310 / 4));
+                strcat(buf, label_text(0x310 / 4));
             } else if (Weapon[idx].mode < 3) {
                 _itoa(Weapon[idx].offense_rating, numbuf, 10);
                 strcat(buf, numbuf);
@@ -412,7 +412,9 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = label_get(0x128 / 4);
+                    // label_text here and for the weapon's 0x310 label: the image holds both label values as
+                    // anonymous temporaries (inverse.py: the named local's pick gives eax, the image ecx / edx).
+                    char *s = label_text(0x128 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {

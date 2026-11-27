@@ -149,12 +149,20 @@ def trace_unit(S, unit, lane, outdir, src=None, keep=False):
     obj, lst, cfg, log = ['%s/%s.%s' % (work, tag, e) for e in ('obj', 'asm', 'cfg', 'log')]
     for f in (log, obj):
         os.path.exists(f) and os.remove(f)
+    cmd = VT.unit_command(unit, os.path.abspath(src) if src else VT.ROOT + '/' + unit, obj, lst)
+    # Jackal units (--compiler=vc6sp3): the traced SP3 copy at S/sp3 and the hook table translated (vc6trace README, SP3)
+    sp3 = VT.unit_command.build == 'sp3'
+    tab = VT.sp3_table() if sp3 else None
     with open(cfg, 'w') as f:
         for n, rva, fl, ex in list(HOOKS) + EXTRA:
+            if tab is not None:
+                if rva not in tab:
+                    continue
+                ex = VT.SP3_EXPR.get(rva, ex)
+                rva = tab[rva]
             f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
-    cmd = VT.unit_command(unit, os.path.abspath(src) if src else VT.ROOT + '/' + unit, obj, lst)
     env = dict(os.environ, VC6TRACE_LANE=str(lane))
-    p = subprocess.run([VT.HERE + '/run.sh', S, cfg] + cmd, cwd=work, capture_output=True, text=True, env=env)
+    p = subprocess.run([VT.HERE + '/run.sh', S + '/sp3' if sp3 else S, cfg] + cmd, cwd=work, capture_output=True, text=True, env=env)
     if not os.path.exists(log):
         return unit, 'no log: ' + (p.stdout + p.stderr)[-300:]
     fns = {}

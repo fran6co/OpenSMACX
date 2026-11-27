@@ -808,3 +808,20 @@ Applied:
 Method note: `tracecorpus.py S unit --out DIR --src unit=ALT.cpp` plus the candidate/temporary dump of the
 lines in question (as in the table above) settles "candidate or temporary" for a variant in about a minute; fe rows
 alone do not, because a class change that is right at one site moves the pointer for every later one.
+
+### v9 round 2: target filters, leads into source (2026-11-27, r106a, d457d507f4)
+
+Two target errors removed (`targets`, `solve_one`): a web whose references all sit in equal fe rows, or in rows
+naming the same registers in another operand order (`[ecx+edx]` / `[edx+ecx]`), keeps our register as its target
+(the reference vote had tied some to the wrong image web: proposal_menu's 3 rows are operand order, and it read
+as a 4-candidate disagreement); a candidate the replay already gets wrong on unchanged inputs has no target. At
+d457d507f4: 75 traced non-exact functions, agree 36, full 11 (3 Jackal), partial 16, firstfix 1, none 11.
+
+Tried as source (fe): help_tech_info 0x0044B9E0, the two `_label_value` candidates (label_get's named local) as
+anonymous temporaries = label_text at the weapon 0x310 label and the armor 0x128 heading: 34 -> 22 (each alone 46
+/ 63; a greedy over all ten label sites keeps those two). Not exact: the remaining rows are a one-step temporary
+rotation from the chassis `StringTable.get(record.offsv_1_name)` argument on. draw_supported (`_faction` defined
+later: five placements 187-244 against 174), send_files, sub_5cdd10 (round 1): worse. Read and not register
+problems: call_council (frame-slot offsets), draw_pop (scheduling of the base-pointer conversion), production
+(temporary rotation in an argument list), facility_avail (an early-return block), veh_draw (`veh_id` piece: the
+edit is one push fewer, not a spelling).
