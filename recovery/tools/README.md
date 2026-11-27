@@ -43,6 +43,8 @@ an explicit `--pfx` is only needed to pick another lane.
   under `<FE_SCRATCH>/slim/`; every `FE_SLIM_AUDIT`-th (50) slim evaluation of a function repeats the comparison
   on the current candidate and demotes on a miss. With `FE_SLIM=0`, or without `addr` (plain `fe.py`, `feall.py`,
   every other tool), nothing changes.
+  Pad and declaration-count decks must use `FE_SLIM=0` (`padany.py` forces it): the reduced unit keeps the numbering
+  only as far as the target's code proves it (end_of_game's pad table comes out shifted by 3; BACKEND.md 39).
   A screen like fe: `recover measure` stays the authority.
   `slim.py show|check|mutate|bench|forget` (see its docstring): `check <unit> all --json F` validates a unit,
   `mutate` validates the verdict on rules.py rewrites of the target, `bench` times both routes.

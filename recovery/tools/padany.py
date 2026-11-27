@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """padany.py <unit> <addr> : insert 0..63 dummy declarations right before the function's ORIGINAL marker; report diff per count."""
 import sys,re,collections,os
+os.environ['FE_SLIM']='0'   # full compiles only: the reduced unit does not keep the numbering a pad moves (BACKEND.md 39)
 S=os.path.dirname(os.path.abspath(__file__))
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0,S); import perm

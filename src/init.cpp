@@ -3423,7 +3423,7 @@ time_controls:
 // exactly. The original's spend is not identified.
 static inline int custom_planet_budget_probe(int x) {
     if (x == 0) x = 7; if (x == 1) x = 8; if (x == 2) x = 9; if (x == 3) x = 10;
-    if (x == 4) x = 11; if (x == 5) x = 12; if (x == 6) x = 13; if (x == 7) x = 14;
+    if (x == 4) x = 11; if (x == 5) x = 12; if (x == 6) x = 13; if (x == 7) x = 14; if (x == 8) x = 15; if (x == 9) x = 16; if (x == 10) x = 17; if (x == 11) x = 18;
     return x;
 }
 
@@ -3551,8 +3551,14 @@ int __cdecl custom_planet(int show_preview, int use_saved_choices) {
         }
         popup.start(StringTemp, 0x40);
         popup.set_value(AlphaIniPrefs.custom_world[slot]);
-        int choice = show_preview ? setup.do_menu(&popup, 1, 0) : popup.exec();
-        MapStorage.metadata_.planet_rules_[slot] = choice;
+        int choice;
+        if (show_preview) {
+            choice = setup.do_menu(&popup, 1, 0);
+            MapStorage.metadata_.planet_rules_[slot] = choice;
+        } else {
+            choice = popup.exec();
+            MapStorage.metadata_.planet_rules_[slot] = choice;
+        }
         if (choice < 0) {
             return 1;
         }

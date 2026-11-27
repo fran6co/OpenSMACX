@@ -579,14 +579,24 @@ LPSTR PlansShortName[MaxPlanNum];  // 0x00945FE0
 RulesCombatMode OffenseModes[MaxOffenseModeNum];  // 0x00946178
 RulesBonusName BonusName[MaxBonusNameNum];                  // 0x009461A8
 RulesCombatMode DefenseModes[MaxDefenseModeNum];  // 0x00946A00
+// setup_text operand field for Repute[] at 0x00457067 (8 pointers, ends at Players).
+// RECOVERY_OBJECT: v2 0x00946A30 0x00946A50 ?Repute@@3PAPADA 0x00456300
 LPSTR Repute[MaxReputeNum];                                 // 0x00946A30
+// setup_text operand fields for Energy[0..2] at 0x0045664C/0x004567A0/0x0045683A (3 x 8 bytes, ends at Chassis).
+// RECOVERY_OBJECT: v2 0x0094A318 0x0094A330 ?Energy@@3PAURulesEnergy@@A 0x00456300
 RulesEnergy Energy[MaxEnergyNum];                   // 0x0094A318
+// setup_text operand field for Might+0x38 (its end, 7 x 8 bytes) at 0x00457113; g_PALETTE1 follows.
+// RECOVERY_OBJECT: v2 0x0094C558 0x0094C590 ?Might@@3PAURulesMight@@A 0x00456300
 RulesMight Might[MaxMightNum];                              // 0x0094C558
+// setup_text operand field for Mood[] at 0x00456E07 (9 pointers, between g_PALETTE1 and FactionMonuments).
+// RECOVERY_OBJECT: v2 0x0094C9E4 0x0094CA08 ?Mood@@3PAPADA 0x00456300
 LPSTR Mood[MaxMoodNum];                                     // 0x0094C9E4
 // RECOVERY_OBJECT: v2 0x0094F1A8 0x0094F1B4 ?Triad@@3PAPADA 0x0046D5D0
 LPSTR Triad[MaxTriadNum];  // 0x0094F1A8
 LPSTR PlansFullName[MaxPlanNum];  // 0x00952360
 LPSTR Difficulty[MaxDiffNum];      // 0x0096C85C
+// setup_text operand fields for FactionRankingHistory+0x12/+0x20 at 0x00457C99/0x00457D94 (8000 x 2 bytes, after Proposal).
+// RECOVERY_OBJECT: v2 0x009A68AC 0x009AA72C ?FactionRankingHistory@@3PAGA 0x00456300
 uint16_t FactionRankingHistory[MaxPlayerNum * MaxRankingHistoryTurns];  // 0x009A68AC
 
 // ORIGINAL: 0x005BEC40 _$E21 0x005BEC40-0x005BEC56 FILE BYTE_EXACT
