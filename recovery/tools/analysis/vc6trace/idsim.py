@@ -21,7 +21,8 @@ Model (all read from C2.DLL, checked against traces):
      and a group of edge reloads is emitted in id order.
 A pad of p declarations in front of the function adds p to the number of every symbol first numbered at or
 after that point: by default the address candidates whose symbol has no name in the trace (string literals,
-`$SG`), or those with number >= --from N. The signature of a pad is the simulated order of (a) each id-ordered
+`$SG`) at or above the start of the function's own run of literals (`$SG` and pooled `??_C@` strings, taken as the
+top cluster of literal numbers; older unnamed symbols and symbols declared in headers stay), or >= --from N. The signature of a pad is the simulated order of (a) each id-ordered
 deletion run and (b) each edge-reload group; pads with the signature of a pad known to match are predicted to
 match. This is a screen: confirm a chosen pad with fe.py / recover measure.
 The signature holds only orders that reach the code: (d) dropped webs whose single use is the same tuple (their
@@ -29,14 +30,18 @@ loads are emitted in id order in front of it) and (r) the edge reloads of one bl
 """
 import sys, os, re, argparse, subprocess, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
-HOOKS = [
-    'kc 1c38e - [edx+8] [edx+18] [[edx+14]+28] [[[[edx+14]+8]]+28] [[[[[edx+14]+8]]]+18]:s [[[edx+14]]+18]:s',
-    'new 1193f - [esi+1c] edi [[edi]+18]:s [edi+4] [esp+8]-M [edi+1c]',
-    'del 11e52 - [ecx+1c] [ecx] [esp]-M',
-    'sweep 188b6 - ecx',
-    'drop 15583 - [edx+1c] [esp]-M [edx+38] [[edx+38]] [[edx+38]+c] [[edx+38]+4]',
-    'reload 11d85 - [esp]-M [edx+1c] [esp+4] [[esp+4]+4]',
-    'asg 168b8 - [ebx+1c] [[ebx+10]+1c]',
+HOOKS = [   # own names, one instruction after the tracer's hooks of the same events: the proxy keeps one hook per address
+    'ikc 1c38f - [edx+8] [edx+18] [[edx+14]+28] [[[[edx+14]+8]]+28] [[[[[edx+14]+8]]]+18]:s [[[edx+14]]+18]:s',
+    'inew 11944 - [esi+1c] edi [[edi]+18]:s [edi+4] [esp+8]-M [edi+1c]',
+    'idel 11e53 - [ecx+1c] [ecx] [esp+4]-M',
+    'iswp 188b9 - ecx',
+    'idrp 15586 - [edx+1c] [esp+1c]-M [edx+38] [[edx+38]] [[edx+38]+c] [[edx+38]+4]',
+    'irld 11d86 - [esp+4]-M [edx+1c] [esp+8] [[esp+8]+4]',
+    'iasg 168b8 - [ebx+1c] [[ebx+10]+1c]',
+    'ipass 16f58 - edx',
+    'iins 15923 - [ecx+1c] [ecx+c] [ecx+40] [ecx+3c] [esp+4]-M',
+    'ipk 208a5 - [ecx+1c] [ecx+c] [ecx+40] [ecx+3c] [ecx+24]',
+    'irs 207eb - esi',
 ]
 def take(a):
     cmd = ['uv', 'run', 'python', os.environ.get('VC6TRACE_HOME', HERE) + '/vc6trace.py', a.scratch]   # VC6TRACE_HOME: another checkout's tracer
@@ -56,13 +61,18 @@ def events(path):
     for l in open(path, errors='replace'):
         if not l.startswith('B '): continue
         name = l.split(' ', 2)[1]
-        if name not in ('kc', 'new', 'del', 'sweep', 'drop', 'reload', 'asg'): continue
+        if name not in ('ikc', 'inew', 'idel', 'iswp', 'idrp', 'irld', 'iasg'): continue
+        name = {'ikc': 'kc', 'inew': 'new', 'idel': 'del', 'iswp': 'sweep', 'idrp': 'drop', 'irld': 'reload', 'iasg': 'asg'}[name]
         rest = l.split(' esp=', 1)[1].split(' ', 1)
         vals = []
-        for m in re.finditer(r' \S+?=([0-9a-f?]+)(?:"([^"]*)")?', ' ' + (rest[1] if len(rest) > 1 else '')):
-            vals.append(m.group(2) if m.group(2) is not None else (None if m.group(1) == '?' else int(m.group(1), 16)))
+        byl = {}
+        for m in re.finditer(r' (\S+?)=([0-9a-f?]+)(?:"([^"]*)")?', ' ' + (rest[1] if len(rest) > 1 else '')):
+            x = m.group(3) if m.group(3) is not None else (None if m.group(2) == '?' else int(m.group(2), 16))
+            vals.append(x); byl[m.group(1)] = x
         ev.append((name, vals))
     return ev
+SERVED_ONLY = bool(os.environ.get('IDSIM_SERVED_ONLY'))   # limit reload groups to pieces seen taking a register: coarser, but it
+                                                          # drops real pairs when a piece is re-created after its reload (action_give)
 class Ent:
     def __init__(s, idx, tid): s.idx = idx; s.tid = tid; s.kind = 'web'; s.key = None; s.reg = 0; s.parent = None; s.name = ''; s.sym = None; s.shift = False; s.swept = False
     def label(s):
@@ -73,19 +83,18 @@ class Model:
     """Entities in creation order plus the post-sweep script of the trace."""
     def __init__(s, path, shift_from=None):
         ev = events(path); s.ents = []; s.pre = []; s.script = []; s.swept = []; cur = {}; pend = None; phase = 0
-        last = {}; s.has_asg = False; s.reloads = collections.OrderedDict(); s.meets = collections.OrderedDict(); drops = []
+        last = {}; lastdrop = None; s.has_asg = False; s.reloads = collections.OrderedDict(); s.meets = collections.OrderedDict(); drops = []
         for name, v in ev:
             if name == 'kc':
                 k = (v[0] or 0) & 0xff
                 if k == 7: pend = ('const', v[1], '')
-                elif k == 3: pend = ('addr', v[3], v[4] or '')
-                else: pend = ('addr', v[2], v[5] or '')
+                elif k == 3: pend = ('addr', v[3] if isinstance(v[3], int) else 0, v[4] or '')
+                else: pend = ('addr', v[2] if isinstance(v[2], int) else 0, v[5] or '')
             elif name == 'new':
                 e = Ent(len(s.ents), v[0]); s.ents.append(e); cur[v[0]] = e; e.sym = v[1]; e.parent = last.get(v[1]); last[v[1]] = e; e.name = v[2] if isinstance(v[2], str) else ''
                 skind = (v[3] or 0) & 0xff
                 if phase == 0 and skind == 0xd and pend:
                     e.kind, e.key, e.name = pend; e.key = e.key or 0
-                    e.shift = e.kind == 'addr' and ((e.key >= shift_from) if shift_from is not None else not e.name)
                     s.pre.append(e)
                 elif skind == 0xd: e.kind = 'const'; e.key = -1; e.name = ''
                 if phase: s.script.append(('new', e, v[4]))
@@ -95,16 +104,27 @@ class Model:
                 e = cur.pop(v[0], None)
                 if e is None: continue
                 if phase == 1 and e in s.pre and not any(x[0] == 'new' for x in s.script): e.swept = True; s.swept.append(e)
-                else: s.script.append(('del', e, v[2]))
+                else: s.script.append(('del', e, v[2] if not (v[2] == 0x158be and lastdrop != 0x1533f) else -v[2]))
             elif name == 'asg':
                 e = cur.get(v[0]); s.has_asg = True
                 if e is not None: e.reg = v[1]
             elif name == 'drop':
-                e = cur.get(v[0])
+                e = cur.get(v[0]); lastdrop = v[1]
                 if e is not None and e.kind == 'web' and v[2] and v[5] == 0x163 and v[1] == 0x1533f: drops.append((e, v[2], v[3], v[4]))
             elif name == 'reload' and v[0] == 0x11d57:
                 e = cur.get(v[1])
                 if e is not None: s.reloads.setdefault(v[2], []).append(e)
+        # which address numbers a pad moves: the symbols first numbered at or after the pad, i.e. the function's own
+        # unnamed literals. Unnamed symbols numbered below a named one were created earlier in the unit and stay.
+        lit = lambda e: not e.name or e.name.startswith('??_C@')          # `$SG` and pooled string literals
+        lits = sorted((e.key for e in s.pre if e.kind == 'addr' and lit(e)), reverse=True)
+        lim = lits[0] if lits else 1 << 32
+        for x in lits[1:]:                      # the function's own literals are one run at the top of the numbering
+            if lim - x > 0x200: break
+            lim = x
+        if shift_from is not None: lim = shift_from
+        s.shift_from = lim
+        for e in s.pre: e.shift = e.kind == 'addr' and e.key >= lim
         # dropped webs whose load tuples are neighbours end up as loads in id order in front of one use
         par = list(range(len(drops)))
         def find(i):
@@ -121,7 +141,8 @@ class Model:
                 j = i
                 while j < len(s.script) and s.script[j][0] == 'del' and s.script[j][2] == s.script[i][2]: j += 1
                 ids = [x[1].tid for x in s.script[i:j]]
-                s.runs.append((i, j, j - i > 1 and ids == sorted(ids))); i = j
+                # a drop made while serving (caller 0x1708a, logged with a negative address) follows the worklist, not ids
+                s.runs.append((i, j, j - i > 1 and ids == sorted(ids) and s.script[i][2] >= 0)); i = j
             else:
                 j = i
                 while j < len(s.script) and s.script[j][0] == 'new' and s.script[j][2] == s.script[i][2]: j += 1
@@ -167,7 +188,7 @@ class Model:
                 k = j
         for tag, groups in (('d', s.meets), ('r', s.reloads)):
             for t, grp in groups.items():
-                if tag == 'r' and s.has_asg: grp = [x for x in grp if x.reg]      # a piece that never gets a register emits no reload
+                if tag == 'r' and s.has_asg and SERVED_ONLY: grp = [x for x in grp if x.reg]      # a piece that never gets a register emits no reload
                 if len(grp) > 1: sig.append((tag,) + tuple(x.idx for x in sorted(grp, key=lambda x: sid.get(x.idx, 1 << 30))))
         return sid, tuple(sig)
 def ranges(xs):
@@ -208,7 +229,7 @@ def main():
         print('id-ordered deletion runs:', sum(1 for r in m.runs if r[2]))
         for tag, groups in (('dropped webs loaded in front of one tuple', m.meets), ('edge reloads of one block end', m.reloads)):
             for t, grp in groups.items():
-                if tag.startswith('edge') and m.has_asg: grp = [x for x in grp if x.reg]
+                if tag.startswith('edge') and m.has_asg and SERVED_ONLY: grp = [x for x in grp if x.reg]
                 if len(grp) > 1: print('  %s: %s' % (tag, '  '.join('%s#%x' % (e.label(), sid.get(e.idx, 0)) for e in sorted(grp, key=lambda x: sid.get(x.idx, 1 << 30)))))
     elif a.cmd == 'pads':
         sigs = {p: m.replay(p)[1] for p in range(64)}; good = sigs[a.good]

@@ -1373,7 +1373,7 @@ void BaseWin::draw_supported(int update_mode) {
 // TextColourTable is the genuine 195-int text.pcx palette owner at8C6B5C;
 // title indices82/83 and normal indices14/15, not separate globals.
 
-// ORIGINAL: 0x0040D250 ?draw_flash@BaseWin@@QAEXH@Z 0x0040D250-0x0040E35B;0x00651AA2-0x00651ACD
+// ORIGINAL: 0x0040D250 ?draw_flash@BaseWin@@QAEXH@Z 0x0040D250-0x0040E35B;0x00651AA2-0x00651ACD BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0040d250.cpp", "source:src/basewin.h", "image:0x40d250"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 void BaseWin::draw_flash(int redraw_mode) {
     Sprite scratch;
@@ -1424,14 +1424,16 @@ void BaseWin::draw_flash(int redraw_mode) {
     const int scale = (area.right - area.left) * 3 / 4;
     MapWinCaptionScale = scale;
     MapWinCaptionDivisor = 100;
+    const int model = scale * 75 / 100;
     veh_draw(&MainInterfaceGlobal, vehicle_id,
              center_x - scale / 2,
-             center_y - scale * 75 / 100 / 2, 1, 8, 0);
+             center_y - model / 2, 1, 8, 0);
     MapWinCaptionScale = -1;
     MapWinCaptionDivisor = -1;
     area.top += 65;
     StringTemp[0] = 0;
-    strcat(StringTemp, VehPrototypes[Vehs[vehicle_id].proto_id].veh_name);
+    char *name = VehPrototypes[Vehs[vehicle_id].proto_id].veh_name;
+    strcat(StringTemp, name);
     CharUpperA(StringTemp);
     MainInterfaceGlobal.set_text_color(TextColourTable[82], TextColourTable[83], 1, 1);
     MainInterfaceGlobal.set_font(&title, 0, 0, 0);
@@ -4876,7 +4878,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64231 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64233 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

@@ -3247,6 +3247,15 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   passed straight to an out-of-line call is a temporary; the same expression in a named local, or passed to
   an inline wrapper, is a candidate. If the pick's register is reported `conf` instead, a candidate of ours
   is coloured in the register the image's temporary took: that is a colouring lead, not a count.
+  **A value that takes the register of an operand dying at its own definition, without moving the pointer,
+  is a candidate** (round 5; no hint mechanism): the global allocator colours it, the dying operand's register
+  is in its available set and eax is first. `lea eax, [eax + Players.name]` in the image against `lea edx` in
+  ours means the image's value is a named local or an inline parameter. save_game 0x005A9EB0:
+  `const int female = Players[f].is_leader_female; GenderDefault = female; char *const name =
+  Players[f].name_leader; strcat(StringTemp, name);` makes both candidates (ecx, then eax from the dying row
+  offset) and leaves the next temporary at the image's register. A named local with one definition and one use
+  is a candidate (benefit 4) unless the optimizer folds the copy away (a global loaded and stored straight to
+  another global does fold: pick_map's difficulty byte).
   `vc6alloc/rotsearch.py` runs the two class-changing rewrites (name a call argument; write a single-use
   local in place) as an fe search around a rotation lead or over a whole function; it rediscovers pact_ends in
   one step. Two cautions from its first full pass (no new exact function): a function where almost any added

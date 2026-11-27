@@ -59,7 +59,7 @@ def cand_blocks(tr, label, npass):
             continue
         n = b['nb'] * b['factor']
         if label in b['refs']:
-            out.append((n, b['num'], b['depth'], [w for w, d, op in b['refs'][label]]))
+            out.append((n, b['num'], b['depth'], [x[0] for x in b['refs'][label]]))
         elif any(u[0] == label and u[1] == '-' for u in b['upd']):
             out.append((n, b['num'], b['depth'], None))
     return out

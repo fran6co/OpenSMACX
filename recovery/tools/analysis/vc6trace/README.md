@@ -298,6 +298,33 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
 - **Buffer::copy 0x005DFF00**, **Win::update_cursor 0x005F1820**, **GraphicWin::fill**, **draw_pie**,
   **ListBox::UNK1**, **Caviar::init**: dumped (`--explain` outputs in the round-5 scratch), not worked.
 
+## Round 6: header and loop-shape hypotheses (none exact; nothing kept)
+
+- **polygon / polygon_dest**: the trace explains the residue. The vertex-pointer induction temporary (tmp158)
+  is referenced only in the load block and the latch, so it loses priority as live-through in the three
+  blocks between (2 + 12 - 8 - 4 - 6 + 16 = 12), and the y temporary (5 references, 60) takes ecx first. In the
+  image y is reloaded from the pointer in the `maximum_y =` block (0x6266D1), which gives the pointer one
+  more reference there and y one fewer, so the pointer is served first and keeps the parameter's register
+  (`add ecx,4` in place). The reload looks like a split piece rematerialised from memory, i.e. register
+  pressure in that block, not a source read. Measured: a `y` local, a `Vert *` walk with `++v`, the second
+  test through `PolygonVertices`, `maximum_y < y`, re-reading y into the local, swapped assignments (9, 9, 9,
+  10, 9, 34); a volatile read reproduces the reload but gives 33 (the pointer still in a second register,
+  plus the free_data tails).
+- **TexHeap::configure / release_allocations**: in configure the constant 0 candidate (#6, 11 references,
+  benefit 2) is served edi and the counter coalesces with it; the image leaves it unserved (benefit must be
+  <= 0). Five spellings of the shared inline (no `block` local, `blocks_ = 0` inside the test, `if (ptr)`,
+  `index <= count_`, NULL) keep configure at 9 and TexHeap::shutdown 0x00634FE0 exact except the inside-test
+  form (1 row); one `goto fail` exit instead of the three `shutdown(); return 4;` sites gives 154 (the image
+  keeps three expansions).
+- **PullDown::pulldown_update / offset_rect, expand_rect**: two statement orders of each inline in win.h
+  (top/bottom first, interleaved) leave pulldown_update at 3 (callers not re-measured: no change to keep,
+  win.h restored); four spellings of the base rectangle in pulldown.cpp (offset before expand, make_rect,
+  explicit top/bottom adds, a named inset): 68, 218, 186, 3.
+- **Video::decode_frame**: seven helper spellings (the helper taking left/top/right/bottom as parameters,
+  two-level helpers, a `video_span(low, high)` inline, in-place `-=`, non-const locals): all 4.
+- **Palette::fade_to**: loop test on `weight` (63), swapped `++frame; --weight` (7), `while (--weight >= 0)`
+  (63), `weight` declared before the guard (14).
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not

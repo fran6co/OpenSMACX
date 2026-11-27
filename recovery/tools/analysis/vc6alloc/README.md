@@ -680,3 +680,131 @@ NetWin::pick_map 0x0047D300 the reverse (ours reuses, the image picks). A tempor
 hint field (+0x2c) already set (`hint` True in the trace's `temps`); what sets it before regasg is not read, and
 whether that is what happens at these sites was not checked (our pick_map trace would show it). A write
 watchpoint on that field is the next step; this is the largest class among the rotation leads read by hand.
+
+## v9: the inverse allocator (inverse.py, 2026-11-27, r106a)
+
+The forward rules are exact on the compiler's own inputs, and a listing cannot give the image's inputs. inverse.py
+goes the other way: it keeps OUR traced inputs, takes the IMAGE's final registers as targets, and searches for
+the smallest input edits under which the same rules produce them.
+
+    S=<scratch>; FE_PFX_BASE=0 FE_JOBS=9
+    uv run python corpus.py --out $S/corpus                             # fe rows + our listing (all units)
+    uv run python tracecorpus.py $S --out $S/tr                         # 4 min; blocks now carry each reference's line
+    uv run python inverse.py replay $S/tr                               # the forward simulator on unchanged inputs
+    uv run python inverse.py solve $S/tr $S/corpus --jobs 8 --json $S/leads_inverse.json --out $S/leads_inverse.txt
+    uv run python inverse.py solve $S/tr $S/corpus --only 0xADDR        # one function
+    uv run python inverse.py check BEFORE.pkl AFTER.pkl SYM [--solve]    # a source change seen as input deltas
+    # a pre-fix state: corpus.py UNIT --src UNIT=ALT.cpp --out D; tracecorpus.py $S UNIT --src UNIT=ALT.cpp --out D2
+
+**Forward simulator** (`Fn.simulate`). Priority is recomputed from the per-block states of each weight pass
+(`n_b f_b w` when referenced, `-n_b f_b` when live through; n_b = candidates referenced in the block); 99.7% of the
+served rows have a weight pass whose arithmetic gives the traced priority. Worklists are the tracer's npass;
+within one, priority then key. The available set is `base - registers of conflicting decided candidates`; base and
+the conflict relation are inferred from the trace (a missing register with an earlier block-overlapping holder is
+a conflict, without one a fixed exclusion; an earlier candidate whose register stayed available is not a
+conflict; neighbour notes add conflicts). Scores are recomputed from the neighbours' preference notes and the
+one-register guard; notes of neighbours never served are kept unless a candidate decided earlier only in the
+simulation takes that register inside the neighbour's range. A traced candidate served with benefit <= 0 keeps
+the one-block exception. Replay on unchanged inputs: **64,834 / 65,266 registers (99.3%), 7,555 / 7,635
+functions (99.0%)**; the rest are preference/score cases the notes do not fully record.
+
+**Targets.** truth.match_side (source lines) ties our listing webs to traced candidates, truthleads.match_webs ties
+them to image webs through fe's aligned rows; a candidate's target is the image register of its webs (majority by
+references). Only matched, register-served candidates are targets (median 80% coverage).
+
+**Constraints and search** (`solve`). For the first three disagreeing candidates in serving order, `NEED` lines
+state the pairwise orders the image's assignment implies, with the priority gap: the holder of the image register
+must come after; a candidate the image gives a register that the pick prefers must come first; when the image
+register scores high through an undecided neighbour's preference or last-register guard, a candidate that takes
+that register from the neighbour must be decided first. The edit catalogue over the blocks of the involved
+candidates: `ref+k / ref-k X@b`, `drop X@b`, `cand+/- b` (n_b +-1, 2), `span+ X@b`, `spanr` (range hoisted or
+sunk across a stretch of blocks, one edit), `key`, `defer X` (X a candidate of the next worklist, after the split
+that ends its own: what a named local formed by the split does), `untemp X` (a scratch candidate the image holds
+as a regasg temporary). Singles, then a beam (24) over pairs and triples, 40 s per function; every set is
+re-simulated with the block arithmetic recomputed exactly (n_b cross terms included). Ranked by agreement, then
+class changes last, then cost; `FIRST` lines list the cheapest sets that fix the first disagreement whatever they
+cost elsewhere. A loss onto a register the trace had unavailable to that candidate is counted as kept and named:
+the edit freed the holder, but a fixed exclusion may also have removed the register (the trace cannot tell).
+
+### Validation on solved functions
+
+| function | known answer | inverse.py |
+| --- | --- | --- |
+| set_time_controls 0x00523C60 (b276a15a35 source; fix = the uncommitted `accumulated` local) | the clamp value must be served after tmp90 (-24 vs 40, gap 64), which takes ecx from `faction_id`; the fix made it a named local served after the split | `NEED tmp90 above tmpd4: gap 64`; best edit (14/14, cost 1) `tmpd4 decided only after the split at tmp90`, then the range-extension sets. `check` on the fixed trace: the real change is exactly that worklist move (tmpd4 -> `_accumulated`, priority 40, npass 1 -> 2); the simulator fed the traced deltas predicts ecx |
+| media_build_chroma_tables 0x005CC2B0 (b276a15a35^ loop, reconstructed) | the char an anonymous temporary, plus one more candidate in the loop block (`adjusted`): "the seventh candidate" | best edit (17/17, cost 2): `+1 candidate referenced (block 18 depth 1 n_b 7 lines 45-49); _v not a candidate (an anonymous temporary)`. Without the extra candidate the temporary alone loses tmp111 (the esi/edi swap the commit describes) |
+| draw_social 0x00430090 (fea882f0a2^ spellings, reconstructed) | `right` must outrank `top` by 6; fixed with label_text and the member line_advance | 25 -> 27 of 31 with one edit (`localb not referenced` in block 22, or -1 / +1 candidate in blocks 10 / 13), gaining local1f, local7, tmp3a0, tmp39d: the same four that move in the real change (`check`: localb ecx->edi, local1f edx->ecx, local7 edi->edx, tmp3a0 / tmp39d edx->ecx); one NEED pair has gap 6 (tmp262 above local7) but the struct-piece names were not tied to `right` / `top`. Simulator fed the real change's deltas: 33 / 40 of the after-trace registers (unchanged inputs 30) |
+| colortables_init_faction 0x00423000 (current) | earlier tracer lead: faction_id +63 (before fea882f0a2 renamed tint_index) | at this source: NEED `const 105 above _faction_id (holds ebx): gap 1`, best set 23/24 at cost 3 (defers and a drop): no cheap natural edit; the +63 lead belongs to the older source |
+
+### All traced non-exact functions (b276a15a35, 119 with a trace and a corpus entry)
+
+| class | functions |
+| --- | --- |
+| agree: every matched candidate already in the image register (the residue is temporaries, slots, scheduling, unmatched webs) | 46 |
+| full: an edit set puts every matched candidate in its image register | 18 |
+| partial: a set raises the agreement | 35 |
+| firstfix only (fixes the first disagreement, loses elsewhere) | 2 |
+| no improving set within budget | 18 |
+
+Best-set kinds (55 with one): `untemp` 21, `defer` 16, `defer + drop` 8, `drop` 3, mixed with `untemp` 4, `spanr` 1,
+`nb` 1, `defer + drop + spanr` 1. Pure priority edits (ref/drop/nb/span, no class change) are the best set of 5. Lists: scratch `leads_inverse.txt` / `leads_inverse.json` (per function: NEED pairs with gaps,
+ranked edit sets with gains and losses, the first-fix sets).
+
+Tried by hand (fe): sub_5cdd10 (`_hi` as a temporary: three spellings of the inline `input[-2] >> 4`, 15 -> 63
+rows: the CSE'd shift becomes another candidate, not a temporary); send_files (`_send_buffer` range: declaration
+moved, unchanged 90; allocation hoisted above the ready loop, 90 -> 191, it moves the call); draw_projects
+(the matched disagreement is in the counting loop, the differing rows are the mode loop's induction stores, a
+scheduling/slot residue the register targets do not see). None exact.
+
+Limits: `untemp` and `defer` are class changes, not spellings: they say which candidate the image does not have
+(or forms later) but not how to write it; a full set made of one `untemp` on the only disagreeing candidate is the
+weakest lead (it removes the target). Conflicts are block-level where the trace gives no witness (37% of
+block-overlapping earlier holders are not real conflicts), fixed exclusions hidden behind a holder are unseen,
+and candidates are only re-ordered inside the trace's worklists (a split moving elsewhere is not simulated).
+
+### v8 round 5: "reuses its dying base register without a pick" is a candidate, not a hint (2026-11-27, r102e)
+
+The open mechanism of round 4 has no new machinery behind it. A value that takes the register of an operand
+dying at its own definition, and leaves the round-robin pointer where it was, is a **candidate of the global
+allocator**: it is coloured by the pick rule (0x10716715), the dying operand's range ends at the defining tuple so
+that register is in its available set, and eax is first in the table. regasg.c never sees it. No hint field is
+involved; the watchpoint on +0x2c was not needed.
+
+Evidence, save_game at its parent text (upstream made it exact with named locals; traced here before and after):
+
+| | candidates on the two lines | temporaries |
+| --- | --- | --- |
+| member reads written in place | row offset (eax), `f` (ecx) | gender load `rr:ecx:ok`, name `lea` `rr:edx:ok`, then eax |
+| `const int female = ...; char *const name = ...;` | row offset (eax), `f` (ecx), `_female` ecx (available: ecx edx esi edi ebx; eax is the live row offset), `_name` eax (available: eax ..: the row offset dies at its definition) | none on these lines; the next one is `rr:ecx:ok`, the image's ecx |
+
+So a named local with one definition and one use is a candidate (2 references, benefit 4), and "the image's `lea
+eax, [eax + X]` against our `lea edx`" reads: the image's value is named (or an inline function's parameter), ours
+is an expression temporary. The reverse, NetWin::pick_map, is the converse: ours has the memcpy size as the named
+candidate (eax) and the destination then takes eax by round robin; the image's size is a temporary that happens to
+land on eax and moves the pointer, so the destination takes ecx.
+
+Applied:
+
+- **Console::upgrade 0x004D06C0** (93 rows). Two findings from the dump, neither complete.
+  1. Second `::draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 1)` (L1017): both coordinates are candidates in the
+     image. An inline `(int x, int y)` wrapper around the call (or two named locals in a block) gives every
+     register from there to the end of the function: 93 -> 25, same instruction count as the image (1661; ours was
+     1667). The wrapper's identity is unknown, so it is not kept.
+  2. First site (L986-989): an ORDER tie, not a rotation. The split piece of `veh_id` that covers the morale
+     clamp has priority 24 (block 139: 3 references x n 3 = 18; five range() blocks spanned at n 2 = -10; block 145,
+     the veh_skip / draw_tile block: 1 reference x n_b 8 = 16) and range()'s `input` has 26, so `input` takes eax
+     and `veh_id` ecx; the image has them the other way. A tie goes to `veh_id` (larger key), so it needs +2: n_b
+     of block 145 = 9, one more candidate referenced there. In the image that candidate is x of this draw_tile
+     call (y is a round-robin pick at ecx, x takes eax from the dying row offset, the next pick is edx): x a
+     candidate, defined after y is loaded. A one-parameter wrapper or a named local evaluates x first and gets
+     edx (21-23 rows); wrapping both here as well costs the zero register its priority (const 0 spans both
+     blocks: 24 rows). The source form that makes only x a candidate, after y, is not found.
+- **NetWin::pick_map 0x0047D300** (24 rows): both memcpy sites (L1051, L1185) have the size as a temporary in the
+  image. Writing it in place fixes each call (`push ecx; mov ecx, [dest]; push ecx`) but the statements after each
+  then rotate (55 / 80 rows, 111 with both): after the first, the image's difficulty byte is a candidate (al) and
+  the rules word and player id are picks (edx, eax); naming the byte does not make it one (the copy is folded).
+  Not solved.
+- **base_yield 0x004E80B0**: not this class (round 4: the map-width candidate's conflict at the first yield call).
+
+Method note: `tracecorpus.py S unit --out DIR --src unit=ALT.cpp` plus the candidate/temporary dump of the
+lines in question (as in the table above) settles "candidate or temporary" for a variant in about a minute; fe rows
+alone do not, because a class change that is right at one site moves the pointer for every later one.

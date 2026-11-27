@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""corpus.py [unit ...] [--out DIR] [--only-exact] : one compile per unit (object + /FAsc listing in the same run),
+"""corpus.py [unit ...] [--out DIR] [--only-exact] [--src UNIT=ALT.cpp] : one compile per unit (object + /FAsc listing in the same run),
 then every ORIGINAL marker of the unit is evaluated with fe and stored as a pickle per unit:
 
   DIR/<unit-with-__>.pkl = {addr: dict(sym, exact, diff, lo, rows, cod)}
@@ -95,8 +95,8 @@ def cod_items(t, sym):
     return items
 
 
-def do_unit(unit, pfx, outdir, only_exact):
-    src = fe.R + '/' + unit
+def do_unit(unit, pfx, outdir, only_exact, src=None):
+    src = src or fe.R + '/' + unit
     text = open(src, encoding='latin-1').read()
     c, cod, err = compile_both(unit, src, pfx)
     if c is None:
@@ -134,7 +134,9 @@ def main():
     ap.add_argument('units', nargs='*')
     ap.add_argument('--out', required=True)
     ap.add_argument('--only-exact', action='store_true')
+    ap.add_argument('--src', action='append', default=[], help='UNIT=ALT.cpp: compile and evaluate ALT in place of the unit')
     a = ap.parse_args()
+    alt = dict(x.split('=', 1) for x in a.src)
     os.makedirs(a.out, exist_ok=True)
     cc = json.load(open(fe.MAIN + '/build/compile_commands.json'))
     allu = sorted({e['file'][len(fe.MAIN) + 1:] for e in cc if e['file'].startswith(fe.MAIN + '/src/')})
@@ -147,7 +149,7 @@ def main():
     def lane(k):
         o = []
         for u in lanes[k]:
-            o.append(do_unit(u, base + k, a.out, a.only_exact))
+            o.append(do_unit(u, base + k, a.out, a.only_exact, alt.get(u)))
         return o
     tot = 0
     with ThreadPoolExecutor(jobs) as ex:

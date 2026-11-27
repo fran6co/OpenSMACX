@@ -4,7 +4,8 @@ Ground truth for vc6alloc v8: every function of each unit through the traced bac
 first), ONE compile per unit with the hooks active for all functions, parsed into DIR/<unit-with-__>.pkl =
 {decorated name: dict(blocks, served, walk, slots, temps)}:
 
-  blocks  weight pass 1 (and later passes) per block: (pass, number, depth, n_b, {candidate label: [weights]})
+  blocks  weight pass 1 (and later passes) per block: (pass, number, depth, n_b, {candidate label: [(weight, is
+          definition, opcode, source line)]})
   served  serving order: label, kind (var/tmp/local/const/param), prio, benefit, refs, key, reg | None, avail (list),
           own (register -> count), score (register -> value), nb (neighbour notes), split, pass, mblocks (block
           numbers the register was marked busy in)
@@ -53,12 +54,13 @@ def structured(ev):
             npass += 1
         elif name in ('refd', 'refs'):
             c = VT.Cand(v[3:16])
-            refs.setdefault(VT.label(c, names), []).append((v[0], name == 'refd', v[2]))
-            if len(v) > 16 and v[16] is not None:
-                clines[c.ptr].append((v[16] + 1, name == 'refd'))
+            ln = v[16] + 1 if len(v) > 16 and v[16] is not None else None
+            refs.setdefault(VT.label(c, names), []).append((v[0], name == 'refd', v[2], ln))
+            if ln is not None:
+                clines[c.ptr].append((ln, name == 'refd'))
         elif name in ('pen164', 'pen163'):
             c = VT.Cand(v[1:])
-            refs.setdefault(VT.label(c, names), []).append((-v[0], False, 0x164 if name == 'pen164' else 0x163))
+            refs.setdefault(VT.label(c, names), []).append((-v[0], False, 0x164 if name == 'pen164' else 0x163, None))
         elif name == 'blk':
             num = v[1] & 0xffff if v[1] is not None else -1
             depth = (v[1] >> 16) & 0xff if v[1] is not None else -1

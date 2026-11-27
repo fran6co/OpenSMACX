@@ -1745,3 +1745,94 @@ misses on draw_vehicle and sat_attack are still unexplained.
 
 VC5: not checked whether its key is the same; VOX_SetSceneTransform was not
 traced (the tracer does not run on C2.EXE).
+
+# Round 8
+
+## 37. SP3 differences: corrected list **[A for "identical", B for the meanings]**
+
+Section 31's "86 functions with real differences" was overstated. The
+function walk follows jump tables differently in the two images, and that
+alone produced most of the reported insertions and deletions. Re-checked
+strictly (a differing instruction counts only when it has no counterpart
+anywhere in the other image by neighbourhood match), **about a dozen
+functions differ**, and these, named in the request, do **not**:
+
+- pre-allocation pass 0x1071732f, liveness / definition sets 0x1071adbf and
+  0x10717b24, the reference-cost classifier 0x10714c90 (its opcode switch
+  has the same seven cases in SP3: 0x06, 0x0e, 0x12, 0x33, 0xa3, 0xc1 and
+  the default), the scheduler's dependence edges 0x1073ba00.
+
+So everything the tracer reads in the allocator (candidates, ids, weights,
+order, picks, splits, reloads) is the same code in SP3; only the addresses
+differ (`sp3_map.json`). Real differences:
+
+| RTM | SP3 | What changed |
+|---|---|---|
+| 0x1075a833 | 0x1075fc62 | regasg, reuse of an occupied register for a temporary (step 4 of section 4): SP3 adds a guard. When the operand is a physical register, it is tested against every destination operand of the tuple with the operand-overlap test (0x107025f1 / SP3 0x10702e99) and the reuse is refused on overlap. RTM reuses in that case. This can change a temporary's register in a statement that also writes a fixed register |
+| 0x1073908a | 0x1073a418 | peephole before the scheduler: when it decides that two address operands name the same memory, SP3 also requires the low four bits of the operand flag byte (+0x10) to be equal. RTM forwards or drops a reload across operands that differ there |
+| 0x1073fef5 | 0x1073e30b | cross-jump pair matcher (9.3b): RTM notes "the last matched instruction that is a jump or a switch" on every step; SP3 does so only under a flag and at a later point, and calls the label fix-up before merging. The size rule and the host choice read the same; which partial tail is merged when the matched run contains a jump can differ |
+| 0x1073dbda | 0x1073dea7 | label fix-up used by the fall-through cross-jump: one test reordered, one added (real instruction check before use) |
+| 0x1072e8a6 | 0x10716f29 | IL reader: SP3 handles three more type codes (0x5001, 0x5002, 0x5008) |
+| 0x1072c140 | 0x10715a41 | RTM sets flag bit 4 on a symbol at opcode 0x14a (address taken); SP3 does not at this place |
+| 0x10741314, 0x10706284, 0x1071f99f, 0x10738b3b, 0x1076412b, 0x1077bd48 | | COFF emission and small helpers, a few instructions each |
+
+## 38. The hash bucket uses the global symbol index; idsim corrected
+
+**Which number.** The address-candidate bucket (section 15) is the dword at
++0x28 of the symbol's global record, the front end's unit-wide symbol index
+(the `$SG` counter). It is not the per-function number of section 36
+(+0x1c). Traces at pads 0, 1, 4, 15 show it directly: the index of every
+literal first numbered in the function moves by exactly the pad, named
+header symbols do not move.
+
+**Two things idsim had wrong** (both fixed in `idsim.py`):
+
+1. Which symbols a pad moves. It assumed "every unnamed symbol". Wrong
+   both ways: pooled string constants have names (`??_C@_...`) and do move;
+   unnamed symbols created earlier in the unit (numbers far below the
+   function's literals) do not. The rule is now: everything at or above the
+   start of the function's own run of literal numbers (the top cluster of
+   `$SG` / `??_C@` numbers), named or not.
+2. Its hooks. The tracer now carries hooks with the same names and
+   addresses in another column order, and the proxy keeps one hook per
+   address. idsim's hooks are renamed (`ikc`, `inew`, `idel`, `iswp`,
+   `idrp`, `irld`, `iasg`) and sit one instruction later.
+
+Also: a run of drops made while serving (drop called from 0x1071700b) is in
+worklist order and is no longer re-sorted by id; the register filter of
+section 35 is off unless `IDSIM_SERVED_ONLY` is set, because a piece that
+is re-created after its reload has no assignment under its old identity
+(action_give lost its real pairs with the filter on).
+
+**Results, against full sweeps on the current tree:**
+
+| Function | idsim |
+|---|---|
+| sat_attack 0x004A0260 | 64 of 64 with the register filter, one decision: the edge-reload pair `_target` / `_kind`, flipping at 4-6, 22, 24-27, 29, 39, 41-43, 52-58, 60 |
+| DesignWin::draw_vehicle 0x00436090 | 64 of 64 with the filter, two decisions: two pairs of dropped-web loads |
+| Console::corner_the_market 0x004E2000 | 64 of 64 |
+| action_give 0x004CEDE0 | 63 of 64 without the filter |
+| faction_upkeep 0x00527290 | consistent after shifting the old table by one pad: control.cpp gained a function-level change at 17:31 that moved the numbering by one (the table of section 30 is one pad stale) |
+| end_of_game 0x00524870 | **not reproduced** (fresh sweep: exact at 0, 1, 4-12, 14, 16, 20-31, 33-50, 54-61; six rows off elsewhere) |
+| buy_council_vote 0x0053EB50 | not reproduced (fresh sweep: exact at 0-2, 4-9, 12, 14, 15, 18-24, 26, 28-30, 32, 35-37, 40-43, 47, 48, 50-55, 57-59, 62, 63) |
+
+So sat_attack and draw_vehicle were idsim errors, not a new mechanism.
+
+**end_of_game does show a third mechanism.** Against real traces at pads 1
+and 2 the sweep and every id are reproduced up to the first re-split; then
+the run of drops made *while serving* removes **different constant
+candidates** at pad 1 than at pad 0 (ids 1, 22, 42, 71 against 17, 36, 67,
+94). Constant candidates all have tie key 0 and often equal priority, so
+their order in the worklist is the insertion order, i.e. the id-hash order
+(3.3): an exact serving tie broken by id. Which of several equal constants
+is served first decides which registers the others still find and which of
+them are dropped, and from there on the sequence of events is a different
+one, which a replay of one trace cannot follow. idsim does not model the
+worklist; a function whose residue runs through such ties needs the sweep
+(or two traces). The canaries where this applies are the ones idsim cannot
+explain: end_of_game and buy_council_vote.
+
+The commutative key is not involved: address-of-symbol operands (kind 3)
+use the per-function number, which a pad does not move. Only operand kind 4
+keys on the global index (0x10709631); no site was seen where that decides
+an order.
