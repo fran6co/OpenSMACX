@@ -2890,10 +2890,9 @@ void __cdecl base_yield() {
         int worst_position = -1;
         BOOL replacing = BasePopulationUnassigned
             <= BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total;
-        uint32_t excluded = replacing ? 0 : worked;
         for (i = 1; i < 21; i++) {
             uint32_t bit = 1 << i;
-            if (bit & (excluded | FarmUnavailableMask)) {
+            if (bit & ((replacing ? 0 : worked) | FarmUnavailableMask)) {
                 continue;
             }
             int x = wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[i]);
@@ -8508,7 +8507,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65420 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65419 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
