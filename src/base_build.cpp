@@ -3353,10 +3353,10 @@ L_4ff11f:
             if (Facility[base_id + FacilitySPStart].preq_tech >= 0) {
                 for (need = 1; need < 8; need++) {
                     if (need != l_8 && PlayersData[need].ranking > PlayersData[l_8].ranking) {
-                        if (!(!has_tech(Facility[base_id + FacilitySPStart].preq_tech, need))) {
-                            weight *= 2;
-                        } else {
+                        if (!has_tech(Facility[base_id + FacilitySPStart].preq_tech, need)) {
                             weight /= 2;
+                        } else {
+                            weight *= 2;
                         }
                     }
                 }

@@ -1362,6 +1362,30 @@ an explicit `--pfx` is only needed to pick another lane.
   operand moved first and last, keyed by the cmpflip key (`*` = below the base). One serial lane per prefix in
   `--lanes`. A key gain can be a trade (one rung fixed by breaking a matching block elsewhere): read the window.
   2026-11-27, the 81-300 row tier: social_ai police test 192 -> 118 (all rungs), no other keeper.
+- `analysis/armswap.py --sites <unit> <addr> | --fn <unit> <addr> [--steps N] [--show N] [--write] | --rungs RUNGS.json
+  OUTDIR [--skip A,..] [--steps N]` arm-rotation screen (alt_get_ocean_detail 79b916fb0d: the `point == 0` case as the
+  trailing else instead of first, 124 -> 125 blocks, 133 -> 79 rows). Every if / else-if chain of the body:
+  `S<k>` swap at link k (`.. else if (NEG(ck)) { REST } else Ak`, no test moves), `M<j>-><m>` move a case past
+  others and `T<j>` rotate it to the trailing else (only side-effect-free tests of one subject, mutually exclusive by
+  a C-precedence evaluator over a value sample; named constants from `#define`/enums; a test dropped only when the
+  chain is exhaustive), `R` `if (c) return A; return B;` -> `if (NEG(c)) return B; return A;`. NEG = `!(c)` (n),
+  the inverse comparison (i; relational only when no operand is declared float/double in src/), `!v` <-> `v == 0`
+  (z), De Morgan (d). Key: EH, named calls, frame, UNMATCHED BLOCKS (both sides' blocks outside a true LCS of
+  (terminator kind, call count) per block in layout order), jcc/jmp/call/ret count distance, rows, hunks; a rise of
+  the jcc-mnemonic distance (`dir`) is allowed only with a higher-rung gain (alt_get_ocean_detail's fix is one,
+  0 -> 2), a variant over AS_ROWCAP (1.5) x rows + 20 never wins. Greedy, `--steps` rounds of at most AS_MAX
+  (400) variants. `--rungs` takes every non-exact unclaimed function whose block, jcc or jmp count differs.
+  2026-11-27 tree pass (r75a, 46 functions, enemy_move skipped; 4,324 if-chains, 1,395 first-round variants, ~45 min
+  on 10 lanes): one keeper, base_build 0x004F81A0 S1n@3356 (1942 -> 1925, dir 2 -> 0): the rivals' has_tech test
+  as `if (!has_tech(..)) weight /= 2; else weight *= 2;`, the image's `jne` at 0x4FF6B0 falling into the `sar`
+  arm (an earlier swap had left `!(!has_tech(..))` with the `*= 2` arm first). Two lessons for block-rung keys: (1) the raw block-count distance is gamed by an unrelated
+  swap that adds or removes a block elsewhere: the first pass "fixed" the count in 11 functions and every one
+  LOWERED the matched-block count (air_power 584 -> 3012 rows); (2) difflib's matching-blocks count is not an LCS
+  and swings on repetitive sequences (Buffer::line's octant arms: 107 vs 183 matched for one two-statement arm
+  swap, a true LCS reads 5 vs 7 unmatched). With the LCS key the only lead was draw_expenses' `wide` arm
+  (7 -> 5 unmatched, rows +6), rejected: the image's `je` at 0x412AF7 falls into the wide arm's
+  draw_energy_alloc, the source order already in place. The arm orders were swept before (ruleall ifswap/elifswap);
+  this pass confirms they are flat on the block rung too.
 - `analysis/spillscan.py census [unit ..] [--from FEALL.json] [--addr A,..] [-v] [--json F] | fn <unit> <addr> [--list]
   [--show KEY] [--write KEY] | tree --from FEALL.json --out RES.json [--skip A,..] [--only A,..] [--max-rows N]`
   one-sided frame-slot screen (round 52, Console::upgrade's `uint8_t morale` stand-in and hoisted triad). Pairs

@@ -12699,6 +12699,14 @@ Measured neutral (do not retry without new evidence):
   the vehicle arm's labels: 384 -> 407/412 rows, one more control-flow
   hunk. The image jumps into the other arm's blocks, so the original's
   gotos stand.
+- Arm rotations over every if / else-if chain of the 46 non-exact functions
+  whose block or jump count differs (`analysis/armswap.py`, r75a: swap at
+  each link, exclusive-case moves, trailing-else rotation, early-return
+  flip; 1,395 variants): one keeper, base_build's rivals' has_tech arm
+  (image `jne` at 0x4FF6B0 falls into `weight /= 2`). Judge a block-rung
+  win by matched blocks (a true LCS of per-block terminator kind and call
+  count), never by the block-count difference: 11 count "fixes" all lowered
+  the matched count.
 - Screen: `analysis/macshape.py` (tools README). Most of its DUP rows are
   CodeWarrior's lowering, not source copies: inline helpers it expands
   (strings::get, set_font), map_loc not CSE'd, destructors per scope exit,
