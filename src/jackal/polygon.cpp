@@ -225,9 +225,10 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                         minimum_y = vertices[vertex].y;
                         minimum_vertex = vertex;
                     }
+                    // Open: the image reloads vertices[vertex].y here (0x006266D1); a
+                    // volatile read reproduces it but splits the free_data tails.
                     if (vertices[vertex].y > maximum_y) {
-                        // volatile: stand-in for the image's reload of vertices[vertex].y at 0x006266D1; no plain spelling found
-                        maximum_y = *(volatile int *)&vertices[vertex].y;
+                        maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;
                     }
                 }
@@ -280,9 +281,14 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                     }
                 }
             }
+            // One release per arm, as polygon_gouraud; VC6 merges them.
+            buffer->free_data(1);
+        } else {
+            buffer->free_data(1);
         }
+    } else {
+        buffer->free_data(1);
     }
-    buffer->free_data(1);
     return 0;
 }
 
@@ -639,9 +645,10 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                         minimum_y = vertices[vertex].y;
                         minimum_vertex = vertex;
                     }
+                    // Open: the image reloads vertices[vertex].y here (0x00626EC1); a
+                    // volatile read reproduces it but splits the free_data tails.
                     if (vertices[vertex].y > maximum_y) {
-                        // volatile: stand-in for the image's reload of vertices[vertex].y at 0x00626EC1; no plain spelling found
-                        maximum_y = *(volatile int *)&vertices[vertex].y;
+                        maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;
                     }
                 }
@@ -694,8 +701,13 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                     }
                 }
             }
+            // One release per arm, as polygon_gouraud; VC6 merges them.
+            buffer->free_data(1);
+        } else {
+            buffer->free_data(1);
         }
+    } else {
+        buffer->free_data(1);
     }
-    buffer->free_data(1);
     return 0;
 }

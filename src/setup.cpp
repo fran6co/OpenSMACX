@@ -261,12 +261,19 @@ void __cdecl crash_landing(int faction_id) {
             MapWinTable[0]->tile_pixel_height_ / 2 + tile_pixel_y - 0xc0);
         x_step = (target_x - x) * (1.0f / 30.0f);
     }
-    y_step = (target_y - y) * (1.0f / 30.0f);
+    // WORKAROUND(volatile): both arms store target_y to its frame home right
+    // after its fild (0x5AE5CB, 0x5AE606) and keep target_x on the x87 stack
+    // for x_step; the join reloads it (0x5AE615 fld [ebp-0x14]). A plain read
+    // keeps target_y on the stack across the join and spills target_x.
+    y_step = (*(volatile float *)&target_y - y) * (1.0f / 30.0f);
     y = y + 15.0f;
 
     RECT previous_rect;
-    previous_rect.top = static_cast<int>(y);
+    // The image converts y first (0x5AE62C) but stores the top after the
+    // left (0x5AE63B, 0x5AE63E): the top is a named value.
+    const int top = static_cast<int>(y);
     previous_rect.left = static_cast<int>(x);
+    previous_rect.top = top;
     previous_rect.right = previous_rect.left + 0x15f;
     previous_rect.bottom = previous_rect.top + 0x197;
     // Mac witness: the frame timer is its own local, not tile_y (the image
