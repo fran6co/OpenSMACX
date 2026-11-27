@@ -1171,10 +1171,10 @@ Sprite g_UNUSED_SPRITE_VAR83;  // 0x007ACC20
 // RECOVERY_OBJECT: v2 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90
 Sprite g_BASEWIN_SPRITES[27];
 
-// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69302 0x00455400
-// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69316 0x00455400
-// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69246 0x00454FC0
-// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69286 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69301 0x00455400
+// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69315 0x00455400
+// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69245 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69285 0x00454FC0
 // Equal filename contents retain separate original source-owned storage.
 // RECOVERY_OBJECT: v2 0x00685064 0x00685071 _InterfaceIconSheetName 0x004547E0
 static char InterfaceIconSheetName[] = "NEWICONS.PCX";
@@ -4447,7 +4447,7 @@ void __cdecl load_bases() {
 
 
 
-// ORIGINAL: 0x00453A70 ?load_box_sprites@@YAXXZ 0x00453A70-0x00453F6F
+// ORIGINAL: 0x00453A70 ?load_box_sprites@@YAXXZ 0x00453A70-0x00453F6F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Earlier observation in the retired donor/seed: Original453A70..453F6F and retained src/recovered/units/00453a70.cpp. Original455E35 calls this body from load_interface; that caller remains a separate unfinished startup dependency.", "Original453B43..453D4A advances three columns over seventeen rows, with 0x28-byte records and 0x588-byte mask buffers. Eight sprite pointers precede each current-mask get_pixel call; transparent masks publish null before close, and color7 follows either branch.", "Original453A82 loads interface.pcx. The complete body also extracts leading icons, popup edges/middle, tech arrows and six column-major new-tech icons, then closes the shared source canvas. Ignored return values remain ignored as in the original."], "reason": "The interface asset loader owns publication of 51 mutable shared panel-style records and populates existing Sprite/Buffer assets. Genuine member receivers replace the seed transcription's lost extraction and pixel-test receivers."}
 void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
@@ -4464,26 +4464,28 @@ void __cdecl load_box_sprites() {
         extract_interface_box_sprite(g_IFACE_MP_COMBO_ARROW_SPRITES[arrow], arrow_x, 537, 7, 13);
     }
 
-    // Seventeen rows of three columns (51 styles). x is the edge column;
-    // the corner columns sit 7 left and 25 right of it.
+    // Seventeen rows of three columns (51 styles). The edge column is
+    // col * 39 + 8; the corner columns sit 7 left and 25 right of it. Each
+    // column is written as its own col * 39 offset, as the Mac twin forms
+    // them (one col * 39 product, then +1/+33/+8): a named edge local makes
+    // the x + 25 induction start after the y + 32 one (0x00453B50).
     int row;
     int col;
     int y = 229;
     for (row = 0; row < 17; row++) {
     for (col = 0; col < 3; col++) {
-        const int x = 8 + col * 39;
         const int style = row * 3 + col;
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES1[style], x - 7, y, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES2[style], x + 25, y, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES3[style], x - 7, y + 32, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES4[style], x + 25, y + 32, 6, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES5[style], x, y, 24, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES6[style], x, y + 32, 24, 6);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES7[style], x - 7, y + 7, 6, 24);
-        extract_interface_box_sprite(g_IFACE_BOX_SPRITES8[style], x + 25, y + 7, 6, 24);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES1[style], col * 39 + 1, y, 6, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES2[style], col * 39 + 33, y, 6, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES3[style], col * 39 + 1, y + 32, 6, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES4[style], col * 39 + 33, y + 32, 6, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES5[style], col * 39 + 8, y, 24, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES6[style], col * 39 + 8, y + 32, 24, 6);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES7[style], col * 39 + 1, y + 7, 6, 24);
+        extract_interface_box_sprite(g_IFACE_BOX_SPRITES8[style], col * 39 + 33, y + 7, 6, 24);
 
         g_IFACE_BOX_SPRITE_BUFFERS[style].init(24, 24, 0, nullptr);
-        canvas.copy(&g_IFACE_BOX_SPRITE_BUFFERS[style], x, y + 7, 0, 0, 24, 24);
+        canvas.copy(&g_IFACE_BOX_SPRITE_BUFFERS[style], col * 39 + 8, y + 7, 0, 0, 24, 24);
         InterfaceBoxStyles[style].corner0_ = &g_IFACE_BOX_SPRITES1[style];
         InterfaceBoxStyles[style].corner1_ = &g_IFACE_BOX_SPRITES2[style];
         InterfaceBoxStyles[style].corner2_ = &g_IFACE_BOX_SPRITES3[style];
@@ -4516,8 +4518,10 @@ void __cdecl load_box_sprites() {
     g_IFACE_STD_POPUPS_MIDDLE_BUFFER.init(61, 44, 0, nullptr);
     canvas.copy(&g_IFACE_STD_POPUPS_MIDDLE_BUFFER, 358, 756, 0, 0, 61, 44);
 
-    for (arrow_x = 140, arrow = 0; arrow_x < 164; arrow_x += 8, ++arrow) {
-        extract_interface_box_sprite(g_IFACE_TECH_TREE_ARROW_SPRITES[arrow], arrow_x, 37, 7, 13);
+    // The Mac counts the arrows (`cmpwi i, 3`, x = i * 8 + 140); an x-bound
+    // loop starts the x induction before the sprite pointer (0x00453ED7).
+    for (arrow = 0; arrow < 3; ++arrow) {
+        extract_interface_box_sprite(g_IFACE_TECH_TREE_ARROW_SPRITES[arrow], arrow * 8 + 140, 37, 7, 13);
     }
     // Unlike the style pool, these six slots are column-major.
     int tech_column;
@@ -4607,7 +4611,7 @@ static const char FlagUnitSheet[] = "UNITS.PCX";
 static const char VehicleUnitSheet[] = "UNITS.PCX";
 
 void __cdecl load_flags() {
-    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69061 0x00453F70
+    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69060 0x00453F70
     Sprite source[7][2];
     Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
     sheet.load_pcx(FlagUnitSheet, 0, 10, 236);
@@ -4657,9 +4661,9 @@ void __cdecl load_flags() {
 // ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
-    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69085 0x00454270
-    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69103 0x00454270
-    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69110 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69084 0x00454270
+    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69102 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69109 0x00454270
     // These apparently unused objects are real original lifetimes: two array
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
@@ -4843,7 +4847,7 @@ void __cdecl load_icons() {
     buffer.load_pcx(IconWreckSheetName, 0, 10, 236);
     sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
 
-    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69193 0x004547E0
+    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69192 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
     sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
 
