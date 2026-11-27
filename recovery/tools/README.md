@@ -498,6 +498,21 @@ an explicit `--pfx` is only needed to pick another lane.
   rung-2 rows with Mac agreement are menu_proc's four expanded toggles (image keeps prefs_save/draw_map per case,
   ours cross-jumps three into the fourth) and propose_pact's pact_of_brotherhood (image duplicates it into both
   net_set_treaty arms; follows from myFac's register at the final site). Leads, not facts: the image decides.
+- `analysis/macshape.py [--from FEALL.json] [unit ..] [--addr A,..] [--json F] [--top N] [--all] [--list]` Mac twin
+  control-flow shape screen (2026-11-27, r74a; MATCHING_GUIDE 4.0zp). CodeWarrior does not cross-jump, so the twin
+  keeps a copy per source site where VC6 merged them after allocation. Per fe-inexact function with a twin
+  (`build/recovery/w5/macruns.json` offsets first, else maccalldiff's name match): per callee the twin's `bl` count
+  against the call sites our body spells (`name(` by last component, comments masked, file-local helpers the twin
+  does not call expanded into their call sites, an implicit `<dtor>` one per return path), /Ob0, /Ob2 and image
+  counts; the twin's epilogue entries (branches into the restore sequence before each `blr`, plus the fall-through)
+  and those that set r3 first, against our `return` paths; and our goto / label / `||` / `&&` / `?:` / `for (;;)` /
+  `while (1)` counts. Leads: `DUP` twin > source >= 1 with ours not above the source (`DUP+` img > ours too,
+  `DUPi` the callee is expanded inline on both Windows sides), `RET` value-returning functions whose twin has more
+  r3-setting return entries, `GOTO` with either. Ranked 2*DUP+ + DUP + DUPi/4 + 1.5*RET. 15 s tree-wide on
+  FE_JOBS lanes. First pass (137 twins, 36-38 with leads between runs): the four calibration functions (write_pcx,
+  find_line_break_l, text_width, DDInit has no twin) read clean; the leads tried (right_menu's 33 returns,
+  synch's notify tail, alt_get_ocean_detail's point-0 arm) were neutral or worse, and most DUP rows are
+  CodeWarrior's own lowering (inline helpers, uncached map_loc, 2003 port code). Leads, not facts.
 - `analysis/macorder.py [--rungs RUNGS.json] [--rung 5,6,7] [--addr A,..] [--unit U,..] [--max-rows N] [--list] [--show]
   [--json F] [--emit DIR] [--no-combine]` Mac twin local/statement order screen (2026-11-27, r69d). Per non-exact
   function of a rungs.py report with a Mac twin: a linear PPC data-flow pass over the twin (every register carries the

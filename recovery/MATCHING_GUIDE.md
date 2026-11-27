@@ -12654,6 +12654,56 @@ filters (layout, not order), measured on the tree pass:
   `communicate_territory_base_id = -1` before `territory(.., &id, ..)` had no
   image counterpart (0x5583A6; territory writes -1 itself) and was removed.
 
+### 4.0zp Control-flow shape from the Mac twin (r74a, 2026-11-27)
+
+CodeWarrior does not cross-jump identical tails, so the Mac twin keeps one
+copy of a call, store or return per source site where the image shows VC6's
+merged copy. Merged copies still counted for the allocator (2.7: tail merging
+runs after allocation), so the source's arm shape is a register/frame lever
+even when the bytes show one copy. Four exact results (commits 4aaba861fd,
+d83a232632):
+- **One tail per arm, not a shared `||` arm.** Buffer::write_pcx 0x005DF590:
+  the RLE escape `if (count > 1 || value >= 0x40) *view++ = c; *view++ = v;`
+  is three arms in the Mac (`count > 1` pair / `value >= 0x40` pair /
+  value); the written-out stores give the cursor the references that put it
+  in esi and the frame at the image's 0x158.
+- **An error tail at every failing call.** DDInit::init 0x00635510: each
+  failing DirectDraw call writes `report_error(hr); return 0x12;` (VC6
+  cross-jumps the four copies into one block); one shared
+  `if (hr != DD_OK)` tail left `this` in ebp with fewer referencing blocks.
+  The image alone showed it here (no Mac twin): a merged call with
+  register-carrying operands whose owner ranks too low.
+- **`while (1)` and `for (;;)` lay an in-loop return tail differently.**
+  Buffer::find_line_break_l 0x005DC410: under `while (1)` the in-loop found
+  tails are laid after the latch and cross-jump into the post-loop memrchr
+  tails as in the image; `for (;;)` keeps them apart (call multiset).
+- **A per-case switch body instead of gotos to shared labels.** Same
+  function: the Mac's `next_slot = field_514_` in each escape case (no
+  `goto chosen`/`goto zero`) gives the image's `this` = edi and the segment
+  at [ebp-4].
+
+Measured neutral (do not retry without new evidence):
+- The `for (;;)` <-> `while (1)` single-site sweep over all non-exact
+  functions (33 sites in 28 functions): no site better, 20 neutral, 13
+  worse. The loop form decides only where a return tail sits inside the
+  loop (find_line_break_l).
+- A bare `return K;` written per site in place of `break` to one shared
+  `return K;` is neutral (MapWin::right_menu, whose Mac twin returns from
+  33 sites: the item switch's guard breaks, case-ending breaks or both as
+  `return 0;`, 150 -> 150, 150, 163): VC6's IL already
+  treats a return as a jump to the one exit, so only copies that carry
+  operands (calls, stores) add references. The Mac's per-return destructor
+  calls are its EH lowering, not source copies.
+- NetDaemon::synch's notify tail (Mac: written out in the vehicle and the
+  base arm) written out in both arms instead of the base arm's gotos into
+  the vehicle arm's labels: 384 -> 407/412 rows, one more control-flow
+  hunk. The image jumps into the other arm's blocks, so the original's
+  gotos stand.
+- Screen: `analysis/macshape.py` (tools README). Most of its DUP rows are
+  CodeWarrior's lowering, not source copies: inline helpers it expands
+  (strings::get, set_font), map_loc not CSE'd, destructors per scope exit,
+  and 2003 port code (draw_energy's loan lines).
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040
