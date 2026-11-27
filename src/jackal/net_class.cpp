@@ -3042,7 +3042,7 @@ int Net::choose_service() {
 // receiver, but not its original source identifier. The original local window
 // is constructed/closed here; the separate modal BasePop is obtained from
 // PopupAllocHook and owns the menus and EditGroup fields below.
-// ORIGINAL: 0x00631050 sub_631050 0x00631050-0x00631A06;0x00663528-0x0066372B FILE
+// ORIGINAL: 0x00631050 sub_631050 0x00631050-0x00631A06;0x00663528-0x0066372B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?session_picker_dialog@Net@@QAEHXZ
 // TRIED: no ESP-relative frame (raw buffer + manual calls, not a real frame pointer omission); the entry receiver (`mov edi,ecx`) and Ghidra's `param_2` are not recoverable under the mandated 0-arg `__cdecl` signature, so both are read from placeholder storage instead of a real caller-supplied value; sub_63bb20/ sub_63bd10/sub_4e34b0/sub_4e3350/sub_4080b0/fn_00401c80/ fn_00401ce0/fn_00402970 called with no receiver/args since their declared prototypes are 0-arg extern "C" and changing them would break linkage to the real symbol.
@@ -3101,7 +3101,13 @@ int Net::session_picker_dialog() {
         break;
       }
     }
-    if (enumerate_sessions(&sessions, 0) != 0) goto fail;
+    // WORKAROUND(decl): the retry latch tests a folded `&&` value: the
+    // image lays it `test eax,eax; je 0x00631338 (loop top); jmp fail`
+    // (0x006313AC), the plain test gives `jne fail; jmp top`. Every plain
+    // spelling (continue/else/goto/inline helper/named result/rotated
+    // while) gives ours; a constant second operand (`&& 1`, `|| 0`) gives
+    // the image's sense. The original's folded operand is not identified.
+    if ((enumerate_sessions(&sessions, 0) != 0 && 1) != 0) goto fail;
   }
 
 list:

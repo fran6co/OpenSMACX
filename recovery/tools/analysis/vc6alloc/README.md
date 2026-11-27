@@ -222,3 +222,72 @@ improved in this round. Lead list: scratch `r82e/leads_v2.txt` / `.json` (rerun 
     PACKSIM_DUMP=<dir> uv run python ../packsim.py <unit> <addr>    # per-symbol JSON for offline slot studies
 
 Results and rules: MATCHING_GUIDE 2.7b, "Scratch registers and frame slots (v3)".
+
+## v4: frame slot offset order (2026-11-27, r87a)
+
+| file | role |
+| --- | --- |
+| slotorder.py | `extract CORPUS --out SLOTS.pkl [--all]`: per function every frame slot (offset from the normalised rows, unit names from our /FAsc listing: named locals, block-locals, `$T`, anonymous temporaries split into reaching-definition webs), per unit its frame accesses (kind r/w/rw/lea, loop depth, block), the callee-saved webs loaded from or stored to it and their other references, first/last reference; `eval SLOTS.pkl [--keys] [--agg founder,total] [--tie last,none]` pairwise offset-order accuracy of a count key, train / held-out (unit crc32 % 5 == 0), `SO_SEL=nolea` leaves out address-taken and multi-offset (struct) slots; `show SLOTS.pkl 0xADDR`; `leads SLOTS.pkl CORPUS 0xADDR ..` the founder pairs of a non-exact function that the image orders the other way, with the count key of each |
+| probes/s_slotcount.spec | `sprobe.py probes/s_slotcount.spec --grep '^; _(owner\|bad)'`: which references count |
+
+    uv run python slotorder.py extract $S/corpus --out $S/slots.pkl --all     # 16 s
+    SO_SEL=nolea uv run python slotorder.py eval $S/slots_exact.pkl --keys frame,rmw,src,noncs   # exact functions only
+    uv run python slotorder.py leads $S/slots.pkl $S/corpus 0x004EF1C0
+
+Accuracy (2,020 exact functions with local frame slots; pairs of slots, the nearer one predicted first; founder = the
+slot's heaviest occupant, tie = earlier last reference first):
+
+| key | all slots train / held-out | scalar slots (no lea/struct) train / held-out | functions all right (scalar) |
+| --- | --- | --- | --- |
+| frame accesses, founder, no tie rule | 61.2 / 51.5 | 67.5 / 55.6 | 20% / 19% |
+| frame accesses, founder (v3 rule) | 73.9 / 67.9 | 84.3 / 81.3 | 58% / 74% |
+| frame accesses, slot total | 72.9 / 71.3 | 83.5 / 85.3 | 56% / 68% |
+| **rmw (inc/add [m] counts 2), founder** | **74.3 / 68.0** | **84.6 / 81.5** | **60% / 74%** |
+| frame + references of attached callee-saved webs (`src`) | 69.3 / 65.4 | 73.7 / 68.4 | 34% / 44% |
+| frame - spill/reload accesses to callee-saved registers (`noncs`) | 68.0 / 62.2 | 75.6 / 72.6 | 42% / 42% |
+| loop-weighted frame (2^depth) | 69.8 / 66.8 | 77.5 / 73.1 | 47% / 61% |
+
+So the count is neither the variable's total reference count nor its frame count minus register traffic: a
+variable that lives partly in a callee-saved register ranks by its home accesses like any other (adding its
+register references or removing its spill/reload accesses costs 8-10 points). The cases that looked "lighter"
+(base_growth's owner) are the other side being heavier than the listing shows: probes s_slotcount (MATCHING_GUIDE 2.7b
+"Slot order count") show the count is taken after CSE and dead-store elimination but before tail merging, with a
+read-modify-write counting 2. Address-taken and struct slots (the largest residual: lea-vs-scalar pairs 27-45%
+wrong) follow another order that this round did not model.
+
+## v5: model-guided rewrite search (2026-11-27, r85e)
+
+`search.py` pools every rewrite generator (rules.py, fnbeam's rules, denamesweep, armswap, latchsweep, copysweep,
+condsplit, conjswap, cmpflip, plus a new tail family: `tin<k>` a shared tail written into every arm of a chain,
+`tout<k>` the converse, `elif`/`unelif`, `lbl` label_text <-> label_get), compiles each candidate once (object +
+/FAsc in one run) and ranks it by (EH, named calls, frame) then J = rows + 2 hunks + 4 count + 3 (callee-saved
+disagreements + one-side units) + 3 dispute gap fraction + scratch cursor disagreements. Beam to depth D: the W best
+distinct codes, up to 6 neutral same-code parents of the families that enable a second step (dename before/all,
+tail), and up to 6 locality states (an edit within SR_NEAR=12 source lines of a differing row of the base, kept even
+when worse alone). Children: sites near the differing rows first, then sites the parent created, then sites that
+moved the code at depth 1. Composites are revalidated step by step (every step offered by its generator on the
+text before it). `--tree` writes a verified (higher rung fixed, or same rungs and fewer rows) and revalidated
+result only when no other fe-exact function of the unit is lost.
+
+    FE_PFX_BASE=10 FE_JOBS=10 uv run python search.py --fn base.cpp 0x004F3FE0 --src ALT.cpp --evals 900
+    uv run python search.py --tree FEALL.json OUTDIR --depth 2 --secs 90 --evals 200 [--write]
+
+Validation (each function reverted to its pre-fix spelling in the current tree):
+
+| function | fix | result |
+| --- | --- | --- |
+| polygon_gouraud 0x00626A00 (107838d76a^) | free_data in both arms | rediscovered at depth 1 (tin1), 167 evals, 20 s |
+| base_hurry 0x004F3FE0 (c87e3c949a^) | dename before + hoist | rediscovered at depth 2 (neutral same-code parent), 900 evals, 13 min |
+| ReportWin::draw_intel 0x004A2210 (3300386748^) | 0x5CC tail per arm + label_get | rediscovered at depth 2 (tin1 + lbl; each half alone worse: calls 3 / rows 38), needs the locality slots |
+| Buffer::find_line_break_l 0x005DC410 (d83a232632^) | per-case switch assignments + while (1) | not rediscovered (no generator writes the per-case form); 136 -> 120 rows through `fw` (the latch half of the fix) |
+
+The allocator terms did not decide any of the three: base_hurry's and draw_intel's bases read 0 callee/0 gap (the
+differences are a zero-constant reuse and one scratch rotation), so the locality rule and the neutral parents did
+the work; the model terms rank among equal-rows states.
+
+Tree pass (feall base at 79d58d714b, closest first, depth 2, 80-90 s / 180-200 evaluations per function, lanes
+10-19): 35 functions with 2-12 rows searched in about 70 minutes, no new exact function; one kept improvement,
+ListBox::UNK1 0x0060C1E0 8 -> 7 (`item_width` read in place in the `span` initialiser: the model's callee-saved
+disagreement 1 -> 0), LOST 0. In every other function the base read callee 0 / gap 0: the 2-7 row differences are
+scratch rotations, address-operand order or slot choices, and depth-2 combinations of the pooled generators do not
+move them. The cost is compile time (base.cpp and faction.cpp take 5-6 s per compile on loaded lanes).

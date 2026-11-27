@@ -3324,6 +3324,25 @@ value at its listing register); "choice" = values with two or three free registe
   0x580AE8; every `==`/`!=`/cast spelling there (F==P, P==F, (int)F, (uint32_t)P) loads F first and rotates the
   rest (94-95 rows); `^`/`-` forms keep 8-9 rows; 32 second-chain spellings of `(F^P)&M` / `(F&P)==F` change
   nothing. The stand-in stays.
+- **Slot order count: home references after CSE and dead-store elimination, before tail merging; a
+  read-modify-write counts 2** (high, probes `vc6alloc/probes/s_slotcount.spec`, r87a; corpus
+  `vc6alloc/slotorder.py`). Two frame-resident locals, `owner` (def store + k reloads) against `bad` (`bad = 0`,
+  two `bad++` sites that VC6 tail-merges into ONE `inc [bad]`, one read): `bad` is nearer ebp up to k = 4 and
+  `owner` from k = 5, so `bad` counts 1 + 2 + 2 + 1 = 6 with its listing showing 3 accesses (the tie at k = 5 goes
+  to the earlier last reference, as g14). With one `bad++` site `bad` counts 4 and beats an `owner` with 3 frame
+  accesses, so the `inc` counts 2. A dead store (`bad = 7; bad = 0;`), a second read CSE'd into the first
+  (`bad + .. + bad`), and uses served from a register the home was loaded into (`mov ebx,[owner]` then k sinks
+  from ebx) add nothing. Corpus (2,020 exact functions, scalar slots): rmw founder 84.6% train / 81.5% held-out
+  against raw frame 84.3 / 81.3; adding the references of the attached callee-saved webs costs 10 points and
+  removing spill/reload accesses 8, so a variable that lives partly in a register is NOT lighter than its home
+  accesses. Lever: when the image ranks a slot higher than its listing count, look for a statement the original
+  repeated in arms that VC6 merged (each copy counts); a read placed last adds 1 but loses every tie.
+  base_growth 0x004EF1C0: improvable 7 (two merged `++` sites + two reads), owner 6, bad_farms 5 or 6 (two merged
+  `++` sites; the trailing empty test may count 1); the image needs bad_farms above owner and below improvable.
+  Splitting the bad_farms `||` chain into two `if`s (a third `++` site, alone 14 rows: bad_farms overtakes
+  improvable) and the outer `else if (!(bits & BIT_FARM) && (rainfall == 1 || has_tech(..)))` arm into nested
+  `if`s (a third improvable `++` site) gives the image's slot order (12 -> 6 rows); the third bad_farms `inc` is then laid out inline instead of merged (`jne; inc; jmp` for the image's
+  `je` to the shared inc). No spelling of an extra trailing read changes the order (ten tried).
 
 ### 2.8 /Ob2 inlining model
 

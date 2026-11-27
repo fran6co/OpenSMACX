@@ -1182,8 +1182,10 @@ void ListBox::UNK1(int direction) {
     // algebraic folding where `2 * inset` does not. The image copies the
     // margin (`mov ebp, ecx`) before subtracting: a second read of margin_
     // forms that copy (143 instructions, the image's count); reading the
-    // `inset` local twice folds it away. Registers still differ (fe 7 -> 8).
-    int span = item_width + (Dialog::margin_ - (inset << 1));
+    // `inset` local twice folds it away. The item width is read in place here
+    // (item_width is named for the later uses): the callee-saved assignment
+    // moves to the image's (fe 8 -> 7, vc6alloc search.py). Registers still differ.
+    int span = static_cast<int>(Dialog::item_width_) + (Dialog::margin_ - (inset << 1));
     int height;
     int row_height;
     int columns;

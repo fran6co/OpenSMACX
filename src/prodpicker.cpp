@@ -802,7 +802,7 @@ void ProdPicker::calculate() {
 }
 
 
-// ORIGINAL: 0x00494700 ?exec@ProdPicker@@QAEHPAUBase@@HPAUGraphicWin@@H@Z 0x00494700-0x0049515F;0x00658C1E-0x00658C3E FILE
+// ORIGINAL: 0x00494700 ?exec@ProdPicker@@QAEHPAUBase@@HPAUGraphicWin@@H@Z 0x00494700-0x0049515F;0x00658C1E-0x00658C3E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00494700.cpp", "Pinned original coordinator review: actual label-pointer dereference, camera word3F48F5C3, static cdecl callback ABI, row-end clamps and modal-parent/button suppression order."], "reason": "Recover ProdPicker owner behavior through existing window bases, owned StringLists/controls and typed Base/Caviar camera state; preserve historical seed identity and extents as restoration obligations, not current match claims."}
 // TRIED: faithful field/call transcription (two local Buffer RAII objects, real BaseButton/Scroll/Caviar calls) diverges at instr #14 (lea vs xor), early prologue-area register choice; not chased further given the 2687-byte SEH-frame scope.
 // symbol    ?exec@ProdPicker@@QAEHPAUBase@@HPAVGraphicWin@@H@Z
@@ -923,10 +923,10 @@ int ProdPicker::exec(Base *base, int factionId, GraphicWin *owner, int modal) {
             + (button_count_ - 1) * (y + 3);
         RECT footer;
         footer.bottom = yFixed + 0x14;
-        footer.right = y + x;
+        footer.right = static_cast<int>(button_width_) + x;
 
         StringTemp[0] = 0;
-        strcat(StringTemp, label_get(0x198 / 4));
+        strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x198 / 4]));
         if (Language != 2) CharUpperA(StringTemp);
         flatButtons_[0].init(StringTemp, -2, x, yFixed,
                              static_cast<int>(button_width_), 0x14, this, 0);

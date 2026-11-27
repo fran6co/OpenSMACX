@@ -2460,15 +2460,17 @@ void BaseWin::draw_commerce(int update_mode) {
                         & DTREATY_PACT) != 0 ? label_get(645) : label_get(644));
                 detail_x = Buffer::write_l(StringTemp, detail_x, detail_y);
                 if (BaseCommercePartnerReceipts[slot] != BaseCommerceReceipts[slot]) {
-                    Buffer::set_text_color(ChatItemIdTable[partner], -1, 1, 1);
+                    const int partner_color = ChatItemIdTable[partner];
+                    Buffer::set_text_color(partner_color, -1, 1, 1);
                     StringTemp[0] = 0;
                     space();
                     strcat(StringTemp, "(");
-                    strcat(StringTemp, StringTable.get(Labels.strings_ptr[648]));
+                    strcat(StringTemp, label_get(648));
                     space();
                     strcat(StringTemp, "+");
                     char partner_amount[80];
-                    _itoa(BaseCommercePartnerReceipts[slot], partner_amount, 10);
+                    int partner_receipts = BaseCommercePartnerReceipts[slot];
+                    _itoa(partner_receipts, partner_amount, 10);
                     strcat(StringTemp, partner_amount);
                     strcat(StringTemp, ")");
                     Buffer::write_l(StringTemp, detail_x, detail_y);
@@ -4878,7 +4880,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64235 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64237 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
