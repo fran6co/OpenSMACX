@@ -705,6 +705,7 @@ Purpose: The engine's camera transform. Walks the renderer's instance table
 */
 void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
                                   VOX_Vect *position, VOX_Vect *extent) {
+    float y_axis_length;
     for (int index = 0; index < state->instance_count_; ++index) {
         VoxInstance &instance = state->instances_[index];
         CvrShape &shape = *state->instance_steps_[index].shape_;
@@ -743,10 +744,10 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
         centre.values[1] = part.values[1][0] * axis;
         centre.values[2] = part.values[2][0] * axis;
         VOX_Vect axis_y;
-        axis = static_cast<float>(shape.axis_y_) * scale;
-        axis_y.values[0] = part.values[0][1] * axis;
-        axis_y.values[1] = part.values[1][1] * axis;
-        axis_y.values[2] = part.values[2][1] * axis;
+        y_axis_length = static_cast<float>(shape.axis_y_) * scale;
+        axis_y.values[0] = part.values[0][1] * y_axis_length;
+        axis_y.values[1] = part.values[1][1] * y_axis_length;
+        axis_y.values[2] = part.values[2][1] * y_axis_length;
         VOX_Vect axis_z;
         // The image stores the z axis length over scale's own slot
         // (0x0063A8C1) and multiplies from memory.

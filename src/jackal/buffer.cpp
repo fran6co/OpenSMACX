@@ -3141,7 +3141,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             diagonal = (dx - dy) << 1;
             while (x1 < clip.left || y1 >= clip.bottom) {
                 if (error <= 0) {
-                    error += dx << 1;
+                    error += along;
                 } else {
                     error += diagonal;
                     ++x1;

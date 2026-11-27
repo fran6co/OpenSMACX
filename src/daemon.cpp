@@ -4750,9 +4750,9 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                             parse_says(0, get_title(next_faction), -1, -1);
                             parse_says(1, get_name(next_faction), -1, -1);
                             parse_says(2, get_noun(next_faction), -1, -1);
-                            for (slot = 1; slot <= player_count_; ++slot) {
-                                if (process_slots_[slot].state_.identity_ == next_faction) {
-                                    parse_says(3, process_slots_[slot].name_, -1, -1);
+                            for (int named_slot = 1; named_slot <= player_count_; ++named_slot) {
+                                if (process_slots_[named_slot].state_.identity_ == next_faction) {
+                                    parse_says(3, process_slots_[named_slot].name_, -1, -1);
                                 }
                             }
                             NetMsgPrimary.pop("SLOWPOKE", 5000, 0, 0);

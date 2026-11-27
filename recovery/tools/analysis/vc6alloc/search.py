@@ -43,6 +43,11 @@ Tail family (new here; behaviour-preserving by construction):
   lbl       label_text(X) <-> label_get(X) (alpha.h: the same StringTable.get(Labels.strings_ptr[X]) read;
             the S1 scratch rotation differs, MATCHING_GUIDE 2.8).
 
+Also pooled (v5.1): `tc` = tailcopy.py's sink/sinkd/hoist/swsink/gsink (SR_TC), `swcase` / `latch1` = shapes.py.
+Beam (v5.1): rows slots (SR_ROWSW states with rows <= 3/4 of the base's, whatever their rungs), depth-1 wins tried
+first in every deeper state, budget split evenly over the remaining levels (SR_SPLIT), a text marked seen only when
+evaluated.
+
 Lanes FE_PFX_BASE..+FE_JOBS-1 (one compiler process per lane). Screens only: read every kept rewrite and confirm
 with `recover measure`. Run under `uv run python`."""
 import sys, os, re, json, time, hashlib, collections, difflib, pickle, argparse, traceback
@@ -66,6 +71,7 @@ import conjswap as CJ
 import cmpflip as CF
 import regprio
 import tailcopy as TCP
+import shapes as SH
 os.chdir(_cwd)
 import corpus as CO
 import features, model, apply as AP, scratchlead as SL, scratch as SC
@@ -78,7 +84,10 @@ W = dict(hunks=float(os.environ.get('SR_WH', '2')), count=float(os.environ.get('
          callee=float(os.environ.get('SR_WC', '3')), gap=float(os.environ.get('SR_WG', '3')),
          scratch=float(os.environ.get('SR_WS', '1')))
 NEAR = int(os.environ.get('SR_NEAR', '12'))
-GENS = ['rules', 'fnbeam', 'dename', 'armswap', 'latch', 'copy', 'condsplit', 'conjswap', 'cmpflip', 'tail', 'tc']
+GENS = ['rules', 'fnbeam', 'dename', 'armswap', 'latch', 'copy', 'condsplit', 'conjswap', 'cmpflip', 'tail', 'tc', 'swcase',
+        'latch1']
+# tailcopy.py's committed families (a64339adda); SR_TC widens it (e.g. +swhoist,ghoist,jin,jout)
+TC_FAMS = set(os.environ.get('SR_TC', 'sink,sinkd,hoist,swsink,gsink').split(','))
 # rules.py rules that change names/calls the image decides (labelraw/expand/contract are helper-level spellings;
 # kept, the structural key refuses a wrong call multiset)
 RULE_NAMES = sorted(r for r in RL.RULES if not r.startswith('dename'))   # dename runs as its own family
@@ -355,11 +364,12 @@ def candidates(t, addr, gens=GENS, errors=None):
             elif g == 'tail':
                 out += tail_sites(t, addr)
             elif g == 'tc':
-                # tailcopy.py's armwo-tree families (sink/sinkd/hoist/swsink/swhoist/gsink/ghoist); joinout's
-                # jin/jout are leads only (time_warp), not pooled
-                for key, v, (l0, l1), code, prio in TCP.variants(t, addr):
-                    if not key.startswith('j'):
-                        out.append((g, '%s@L%d' % (key, l0), _patch(t, v)))
+                for k, v, _lines, _code, _prio in TCP.variants(t, addr):
+                    if k.split(':')[0] in TC_FAMS:
+                        out.append((g, k, _patch(t, v)))
+            elif g in ('swcase', 'latch1'):
+                for _g, lab, v in SH.variants(t, addr, (g,)):
+                    out.append((g, lab, _patch(t, v)))
         except Exception as e:
             err(g, e)
     res = []
@@ -580,7 +590,7 @@ def near(t, ed, D):
 
 def fam(step):
     g, lab = step[0], step[1]
-    if g in ('tail', 'tc') or (g == 'dename' and re.match(r'dename-(before|all)', lab)):
+    if g in ('tail', 'tc', 'swcase') or (g == 'dename' and re.match(r'dename-(before|all)', lab)):
         return 0
     if g == 'dename' and re.match(r'dename-(name|use)', lab):
         return 0.5
@@ -589,7 +599,8 @@ def fam(step):
     return 2
 
 
-def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_state=120, secs=None, gens=GENS, verbose=True):
+def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_state=120, secs=None, gens=GENS, verbose=True,
+           rowsw=int(os.environ.get('SR_ROWSW', '3'))):
     t_start = time.time()
     unit = unit if unit.startswith('src/') else 'src/' + unit
     base = R.run([(unit, addr, t0, 'base')])[0]
@@ -606,12 +617,16 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
     seen_text = {hashlib.md5(t0.encode('latin-1', 'replace')).hexdigest()}
     code_best = {base['hash']: key(base)}
     d1 = {}                       # ident -> result at depth 1
+    d1lab = {}                    # (generator, label) -> result at depth 1 (an identity that names a whole loop
+                                  # or chain changes when an edit lands inside it; its label does not)
     moved = set()                 # idents that changed the emitted code at depth 1
     beam = [(t0, [], base)]
     best = (t0, [], base)
     nev = 1
     errs = {}
     for d in range(1, depth + 1):
+        if evals - nev <= 0 or (secs and d > 1 and time.time() - t_start >= secs):
+            break                 # before regenerating every beam state's candidates
         per = []
         for st_text, path, pr in beam:
             jobs = []
@@ -627,10 +642,13 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
                 hv = hashlib.md5(v.encode('latin-1', 'replace')).hexdigest()
                 if hv in seen_text:
                     continue
+                if idn not in d1 and (g, lab) in d1lab and verified_better(d1lab[(g, lab)], base):
+                    d1[idn] = d1lab[(g, lab)]     # same step, re-spelled by the parent's edit
                 if d == 1:
                     rank = 0
-                elif idn not in d1:
-                    rank = 0             # a site the parent created (or changed): why a neutral parent is expanded
+                elif idn not in d1 or verified_better(d1[idn], base):
+                    rank = 0             # a site the parent created (or changed): why a neutral parent is expanded;
+                                         # or a depth-1 win to combine (ranked first by its depth-1 key)
                 elif idn in moved:
                     rank = 1
                 else:
@@ -638,27 +656,37 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
                 dist = near(st_text, ed, D)
                 pri.append((rank, g, lab, ed, idn, v, hv, dist))
             if d > 1:
-                pri.sort(key=lambda x: (x[7] > NEAR, x[0], key(d1.get(x[4]))))
+                # depth-1 wins first (each beam state gets only budget / beam of its children), then near sites
+                def _pk(x):
+                    win = x[4] in d1 and verified_better(d1[x[4]], base)
+                    return (not win, key(d1[x[4]]) if win else (), x[7] > NEAR, x[0], key(d1.get(x[4])))
+                pri.sort(key=_pk)
                 pri = pri[:per_state]
             for rank, g, lab, ed, idn, v, hv, dist in pri:
-                seen_text.add(hv)
-                jobs.append((unit, addr, v, len(jobs)))
+                jobs.append((unit, addr, v, hv))
                 meta.append((path + [(g, lab, idn, dist)], v, idn, st_text, g, ed))
+        # interleave the states; a text queued by two states is evaluated once, for the first state that reaches it
+        # within the budget (marking it seen when queued let a truncated job hide a reachable one)
         jobs = []
         meta = []
         for i in range(max([len(j) for j, m in per] or [0])):
             for j, m in per:
-                if i < len(j):
-                    jobs.append(j[i])
+                if i < len(j) and j[i][3] not in seen_text:
+                    seen_text.add(j[i][3])
+                    jobs.append(j[i][:3] + (len(jobs),))
                     meta.append(m[i])
         budget = evals - nev
+        if d > 1 and os.environ.get('SR_SPLIT', '1') == '1':
+            budget = budget // (depth - d + 1)     # leave the deeper levels their share
         if secs and d > 1:
             el = time.time() - t_start
             budget = min(budget, int((secs - el) / max(rate, 0.01)))
         if budget <= 0:
             break
         if len(jobs) > budget:
-            # keep the order (ranked per state), interleave states
+            # keep the order (ranked per state), interleave states; the cut texts stay unseen
+            for j_ in jobs[budget:]:
+                seen_text.discard(hashlib.md5(j_[2].encode('latin-1', 'replace')).hexdigest())
             jobs = jobs[:budget]
             meta = meta[:budget]
         if not jobs:
@@ -673,6 +701,7 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
                 continue
             if d == 1:
                 d1[idn] = r
+                d1lab[(g, path[-1][1])] = r
                 if r['hash'] != base['hash']:
                     moved.add(idn)
             kids.append((key(r), v, path, r))
@@ -719,7 +748,18 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
             if path[-1][3] <= NEAR and r['hash'] not in hs and r['hash'] != base['hash'] and id(v) not in inb:
                 hs.add(r['hash'])
                 nl.append((v, path, r))
-        beam = nb + sc + nl
+        # rows slots: the lowest-J states regardless of the (EH, calls, frame) rungs when they cut the base's rows by
+        # a quarter or more (find_line_break_l: the per-case switch halves the rows but splits a cross-jumped call
+        # until the while (1) latch joins it again)
+        nr = []
+        inb = {id(x[0]) for x in nb + sc + nl}
+        for k, v, path, r in sorted(kids, key=lambda x: (J(x[3]) if not x[3]['exact'] else -1)):
+            if len(nr) >= rowsw:
+                break
+            if r['rows'] <= 0.75 * base['rows'] and r['hash'] not in hs and r['hash'] != base['hash'] and id(v) not in inb:
+                hs.add(r['hash'])
+                nr.append((v, path, r))
+        beam = nb + sc + nl + nr
         if not beam:
             break
         if verbose:

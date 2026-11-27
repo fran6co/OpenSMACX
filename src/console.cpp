@@ -2937,7 +2937,7 @@ void Console::give_hints() {
         for (int enemy_veh_i = 0; enemy_veh_i < 8; ++enemy_veh_i) {
             const int x = wrap_x_in_place(cursor_x + VehMoveDeltaX[enemy_veh_i]);
             best_site = cursor_y + VehMoveDeltaY[enemy_veh_i];
-            if (!on_map(x, best_site)) {
+            if (!on_map(x, cursor_y + VehMoveDeltaY[enemy_veh_i])) {
                 continue;
             }
             if (base_who(x, best_site) >= 0) {

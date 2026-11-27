@@ -291,3 +291,26 @@ ListBox::UNK1 0x0060C1E0 8 -> 7 (`item_width` read in place in the `span` initia
 disagreement 1 -> 0), LOST 0. In every other function the base read callee 0 / gap 0: the 2-7 row differences are
 scratch rotations, address-operand order or slot choices, and depth-2 combinations of the pooled generators do not
 move them. The cost is compile time (base.cpp and faction.cpp take 5-6 s per compile on loaded lanes).
+
+## v5.1: more generators, fairer beam (2026-11-27, r88e)
+
+New pooled families: `tc` (tailcopy.py's committed sink/sinkd/hoist/swsink/gsink; `SR_TC` widens it), and
+`shapes.py`'s `swcase` (a switch followed by S and a label its cases jump to: S written in every breaking case,
+at a falling end and in an added `default:`, `goto L` -> `break`, in-switch labels written out first; variants
+`raw`, `st` = `if (C) { A } else { B } break;` per case, `stf`/`stfn` = the same with all / only `!=` tests
+negated and arms swapped) and `latch1` (`if (C) <jump>;` closing a loop body -> `if ((C && 1) != 0)` / `|| 0`, a
+tagged WORKAROUND(decl) stand-in).
+
+Beam fixes (each found while revalidating find_line_break_l):
+- rows slots (`SR_ROWSW`, default 3): states that cut the base's rows by a quarter or more join the beam whatever
+  their (EH, calls, frame) rungs; swcase alone is 136 -> 69 rows but splits a cross-jumped call (calls 1);
+- children of a deeper state try the depth-1 wins first (by their depth-1 key), matched by identity or by
+  (generator, label) when the parent's edit re-spelled the site (latch `fw` names the whole loop text);
+- a text queued by two states is marked seen only when it is evaluated within the budget (a truncated queue entry
+  used to hide the same composite reached from another state);
+- each level after the first gets (remaining evals) / (remaining levels) (`SR_SPLIT=0` restores all-at-once).
+
+| function | fix | result |
+| --- | --- | --- |
+| Buffer::find_line_break_l 0x005DC410 (d83a232632^) | per-case switch + while (1) + operand order + font test order | rediscovered at depth 4: swcase:raw + fw + cmpflip x@ + ifswap, 1500 evals, 451 s (16 rows after two steps) |
+| Net::session_picker_dialog 0x00631050 (2c70224739^) | `&& 1` latch | rediscovered at depth 1 (latch1, both `&& 1` and `\|\| 0`), 90 evals |

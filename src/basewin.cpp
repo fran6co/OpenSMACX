@@ -2011,11 +2011,10 @@ draw_map:
                     tile_alt += FarmMapWindow.get_alt(x, y, 2);
                     tile_alt += FarmMapWindow.get_alt(x, y, 1);
                     const int base_x = BaseCurrent->x;
-                    const int base_y = BaseCurrent->y;
-                    int base_alt = FarmMapWindow.get_alt(base_x, base_y, 4);
-                    base_alt += FarmMapWindow.get_alt(base_x, base_y, 3);
-                    base_alt += FarmMapWindow.get_alt(base_x, base_y, 2);
-                    base_alt += FarmMapWindow.get_alt(base_x, base_y, 1);
+                    int base_alt = FarmMapWindow.get_alt(base_x, BaseCurrent->y, 4);
+                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 3);
+                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 2);
+                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 1);
                     const int py = dy * half_tile - (tile_alt >> 2)
                         + (base_alt >> 2) + origin_y;
                     int yield[4], restricted[4];
@@ -4367,9 +4366,8 @@ void BaseWin::production(int a1, int a2) {
         return;
 
     for (j = 0; j <= BaseCurrent->queue_size; ++j) {
-        const int id = BaseCurrent->queue_production_id[j];
-        if (id >= 0) {
-            PlayersData[faction].proto_id_queue[id]--;
+        if (BaseCurrent->queue_production_id[j] >= 0) {
+            PlayersData[faction].proto_id_queue[BaseCurrent->queue_production_id[j]]--;
         }
     }
 
@@ -4880,7 +4878,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64235 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64233 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
