@@ -414,6 +414,30 @@ an explicit `--pfx` is only needed to pick another lane.
   set. 2026-11-20: 45 functions flagged, most rows scheduling or constant-register noise; read with `fe.py --all`.
   It led to draw_score (body rect reads the panel edges), draw_ops/draw_projects (an inlined same-unit setter written
   out) and draw_map (|dy| form).
+- `analysis/addlea.py scan --from FEALL.json [--all|--exact] [--json F] [--quiet] | scan <unit> <0xADDR[,..]> [--src ALT]`,
+  `addlea.py sweep <unit> <0xADDR> [--src ALT] [--steps N] [--show] [--write]`, `addlea.py tree --from SCAN.json [--only A,..]
+  [--skip A,..] [--max-rows N] [--steps N] [--write] [--json F]` operand-order screen (MATCHING_GUIDE 2.7b, add vs lea and
+  compare folding follow the source symbol). `scan` searches the fe alignment's differing hunks for `lea rX,[rA+rB..]`
+  against `add rA,rB` (`img-lea/ours-add`, `img-add/ours-lea`), the same lea with base and index swapped (`leaswap`), a
+  folded memory compare against `mov r2,[m]; cmp r2,r` (`fold:img-mem/ours-rr`, `fold:img-rr/ours-mem`) and the memory
+  operand on the other side (`foldside`); each site is mapped through the /FAsc listing to our unit line (a header-inline
+  site to the calling line, `via file.h:L`). `sweep` rewrites only the site statements, keeping the value: `plusswap`
+  (`a + b` -> `b + a`, both side-effect free, not inside a longer +/- chain), `subsc` (`X[i]` -> `*(X + i)` / `*(i + X)`,
+  `X[i].f` -> `(X + i)->f` / `(i + X)->f`), `stmtname` (a pure lvalue chain of the statement -> `T named_K = E;` just
+  before it, only that statement's reads through it, plus an `int` variant for narrow fields; enemy_planet_buster's
+  `hit_faction`), `loopreuse` (a `for (int L = ..)` around the site rewritten with an existing same-type variable that
+  another loop also inits and that is dead after the loop; tech_achieved's donor -> j), and the site-filtered rules
+  cmpswap, dename_use/before/reuse/name, localreuse, inlineidx. Ranked EH, named calls, frame-size distance, then
+  fnsweep.better; greedy, re-scanned after each kept step. Controls (52ca42f49c^): enemy_planet_buster's site found
+  (`img-add/ours-lea`, L3994 via has_treaty) and `stmtname-int` gives 25 -> 0 fe-exact; tech_achieved's site found and
+  `loopreuse:donor->j|base_id|tile_id` 3 -> 1 (the committed fix). The fe-exact corpus (5,387) has one hit, a
+  compile_context function scanned in its host unit (`scan` does not honour compile_context). Tree pass 2026-11-27 (r86d,
+  187 non-exact): 39 functions with 127 sites (img-add/ours-lea 33, img-lea/ours-add 30, fold:img-mem/ours-rr 23,
+  leaswap 21, fold:img-rr/ours-mem 15, foldside 5); 39 swept (enemy_move skipped), no fe-exact function, only 1-6-row
+  gains (SocialWin::init 83 -> 81, draw_status 167 -> 166, setup_player 317 -> 316, gen_terrain_poly, spot_all,
+  battle_fight), none kept. Every `plusswap` and `subsc` candidate compiled to the base's code (e.g. 14 + 24 in
+  gen_terrain_poly): VC6 canonicalises the text order of a sum and the subscript spelling, so these sites move only
+  through the symbol (named local, which variable), as 2.7b says.
 - `analysis/addnegscan.py <unit> <addr[,..]> | --from FEALL.json [--json F]` `add r, -K` against `sub r, K` census: VC6
   writes `x - K` as `sub`, but as `add r, -K` when the same `x - K` is CSE'd from two uses (draw_score's
   `right - 3` in two rects) or reaches the code through an inline parameter (expand_rect). Lists functions whose counts
