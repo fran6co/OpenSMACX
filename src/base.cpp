@@ -6708,8 +6708,10 @@ production_again:
                     g_WAVE_GENERAL.unload();
                     g_WAVE_GENERAL.load(StringTemp);
                     g_WAVE_GENERAL.play();
+                    clear();
+                } else {
+                    clear();
                 }
-                clear();
                 says("PRODUCEX");
                 if (queued) {
                     parse_num(1, BaseCurrent->queue_size + 1);
@@ -6831,8 +6833,10 @@ production_again:
         || facility_id == FAC_TREE_FARM || facility_id == FAC_HYBRID_FOREST) {
         if (PlayersData[faction_id].planet_ecology) {
             PlayersData[faction_id].planet_ecology++;
+            PlayersData[faction_id].flags &= ~0x4000;
+        } else {
+            PlayersData[faction_id].flags &= ~0x4000;
         }
-        PlayersData[faction_id].flags &= ~0x4000;
     }
 
     // ---- Secret project events ----
@@ -8507,7 +8511,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65419 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65421 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

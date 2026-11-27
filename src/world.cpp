@@ -3017,8 +3017,10 @@ void __cdecl world_rivers() {
                     int alt = map_loc(cur_x, cur_y)->climate >> 5;
                     if (alt != band) {
                         hill_run = 0;
+                        band = alt;
+                    } else {
+                        band = alt;
                     }
-                    band = alt;
                     int new_contour = map_loc(cur_x, cur_y)->contour;
                     if (new_contour > contour) {
                         new_contour = AltContour[band];

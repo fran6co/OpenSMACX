@@ -3662,8 +3662,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
+                i = total - 1;
+            } else {
+                i = total - 1;
             }
-            i = total - 1;
         } else {
             if (!(i == total - 1 && remainder)) {
                 src = reinterpret_cast<char *>(i * 0x800);

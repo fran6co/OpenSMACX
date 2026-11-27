@@ -134,6 +134,31 @@ an explicit `--pfx` is only needed to pick another lane.
   is over 15 bytes and the copy is not, with the copy as the joining block's tail. 70 s over the non-exact set.
   2026-11-20: 16 functions, 3 SIZE rows (menu_proc, pulldown_update, communicate), all known or register noise; the
   image's prefix copies (editor, enemy_planet_buster, MATCHING_GUIDE 3.7) read `tail differs`.
+- `analysis/tailcopy.py --joins|--sites <unit> <addr> | --fn <unit> <addr> [--steps N] [--show N] [--write] [--out F] |
+  --tree FEALL.json OUTDIR [--max-diff N] [--min-diff N] [--budget SEC] [--skip A,..] [--only A,..]` copy-count
+  generator and sweep (r83c, MATCHING_GUIDE 2.7 "Tail-merged references count": VC6 allocates before it cross-jumps,
+  so each written copy of a merged tail counts; polygon_gouraud, DDInit::init, ReportWin::draw_intel, write_pcx).
+  `--joins`: both sides' joins (a `jmp` target with a fall-in host, or 2+ jumps) with our /FAsc line (image rows
+  through the fe alignment), `mid` = the join lands inside a source line (a merged instruction suffix: written-out
+  copies); a line whose join kind differs between the sides is DISPUTED. Rewrites (armwo statement tree, behaviour
+  preserving: no strings, labels, case labels or declarations copied; every name binds to the same declaration at
+  each copy; break/continue only where they bind the same loop/switch): `sink` / `sinkd` (the 1-3 statements after an
+  if-chain appended to every falling arm, an else-less chain gaining `else { S }`; `sinkd` recurses into an arm ending
+  in another chain), `hoist` (identical last 1-3 statements of every falling arm of a chain with a final else written
+  once after it), `swsink` / `swhoist` (the same across a switch with a default: before every break that binds it),
+  `gsink` (the first 1-3 statements after a label copied before subsets of its gotos, which jump past them to a new
+  `L_tcK:` label), `ghoist` (statements preceding every goto and the label's fall-in written once after the label),
+  `jin` / `jout` (joinout.py's). Ranking before measurement: DISPUTED lines touched, then vc6alloc dispute names and
+  lever lines (`TC_LEADS=` apply.py `--json`), then size. Measured with armswap.py's key and `better` (EH, named
+  calls, frame, unmatched blocks, branch counts, rows, hunks, `dir` guard); greedy `--steps` rounds of at most
+  TC_MAX (160) variants. `--tree` takes the non-exact unclaimed rows of a feall json, closest first, resumable
+  (OUTDIR/log.jsonl; OUTDIR/<addr>.cpp = the unit with that function's kept steps).
+  2026-11-27 tree pass (r83c, 153 of 162 non-exact functions closest first, 90 min on 6 lanes): vehdraw_scoot_start
+  0x004BFE00 exact (normalise + both vec3_subtract written in both arms of the `direction` if, 116 -> 0); sink
+  gains base_production 154 -> 88, NetDaemon::synch 384 -> 254, world_rivers 146 -> 128, setup_player 317 -> 302;
+  block-rung fixes with more rows: prune_protos 3 -> 1 unmatched blocks (49 -> 60), diplomacy_check, draw_map. Nearly
+  every winner is `sink` k=1; hoist/swsink/swhoist/gsink/ghoist found nothing. joinout `in` on time_warp
+  (`goto` into the next case's shared `initial_population = 6; break;`, 575 -> 492) was not kept: a lead only.
 - `analysis/dupscan.py <unit> <addr[,..]> [--src ALT] [--list] | --tree [unit ..] [--from FEALL.json] [--json F] [--all]`
   written-twice tail screen (MATCHING_GUIDE 3.2 S1 merged-duplicate step, NetWin::draw_factions): VC6 flushes pending
   cdecl pops before a join it builds, but a cross-jump made after allocation keeps one copy whose `add esp,N` pops both

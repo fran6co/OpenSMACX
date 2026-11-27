@@ -2582,6 +2582,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 Vehs[subject].order_auto_type = 10;
                 Vehs[subject].waypoint_x[1] = Bases[selected].x;
                 Vehs[subject].waypoint_y[1] = Bases[selected].y;
+                synch_veh(subject);
             } else {
                 Vehs[subject].order = static_cast<char>(order);
                 if (order == ORDER_MOVE_TO) {
@@ -2595,8 +2596,8 @@ void Console::go_to(int subject, int order, int grouped) {
                     Vehs[subject].waypoint_x[0] = Bases[selected].x;
                     Vehs[subject].waypoint_y[0] = Bases[selected].y;
                 }
+                synch_veh(subject);
             }
-            synch_veh(subject);
             NetDaemonNet.await_synch();
         }
         break;

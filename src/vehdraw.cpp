@@ -541,14 +541,17 @@ void __cdecl vehdraw_scoot_start(int veh_id, int direction, int steps, int flags
             VOX_VectAdd(midpoint.values, h.values, midpoint.values);
             break;
         }
+        vox_normalise_vector(midpoint.values, midpoint.values);
+        vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
+        vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     } else {
         midpoint.values[0] = 0.0f;
         midpoint.values[1] = 0.0f;
         midpoint.values[2] = 1.0f;
+        vox_normalise_vector(midpoint.values, midpoint.values);
+        vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
+        vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     }
-    vox_normalise_vector(midpoint.values, midpoint.values);
-    vec3_subtract(midpoint.values, start.values, VehDrawScootFirstIncrement.values);
-    vec3_subtract(end.values, midpoint.values, VehDrawScootSecondIncrement.values);
     vec3_scale(VehDrawScootFirstIncrement.values, 1.0f / (steps >> 1),
                           VehDrawScootFirstIncrement.values);
     vec3_scale(VehDrawScootSecondIncrement.values, 1.0f / (steps - (steps >> 1)),

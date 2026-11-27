@@ -2141,20 +2141,33 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
 
     if (picture != 0) {
         set_picture(picture, 0, 0);
+        exec(0, 0);
+        popups_normal();
+        popup_closed_ = 1;
     } else if (picture_subject_ >= 0) {
         set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
         set_redraw_callback(veh_draw);
+        exec(0, 0);
+        popups_normal();
+        popup_closed_ = 1;
     } else if (picture_subject_ < -1) {
         set_picture(&local_sprite, static_cast<int>(picture_subject_), 0);
         set_redraw_callback(TutWin::base_draw);
+        exec(0, 0);
+        popups_normal();
+        popup_closed_ = 1;
     } else if (map_tile_x_ >= 0) {
         set_picture(&local_sprite, 0, 0);
         set_redraw_callback(terrain_draw);
+        exec(0, 0);
+        popups_normal();
+        popup_closed_ = 1;
+    } else {
+        exec(0, 0);
+        popups_normal();
+        popup_closed_ = 1;
     }
 
-    exec(0, 0);
-    popups_normal();
-    popup_closed_ = 1;
     if (flags == 1) {
         // tour() may change the key fields; the image reads them first.
         int run_tour = tour_choice_;

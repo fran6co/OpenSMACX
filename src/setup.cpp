@@ -741,9 +741,12 @@ void __cdecl time_warp() {
             if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
                 if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_SEA)
                     continue;
-            } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND)
+                v_1c = 0;
+            } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND) {
                 continue;
-            v_1c = 0;
+            } else {
+                v_1c = 0;
+            }
             for (int dir = 0; dir < 8; ++dir) {
                 int tx = wrap_map_x(VehMoveDeltaX[dir] + Vehs[veh_id].x);
                 int ty = VehMoveDeltaY[dir] + Vehs[veh_id].y;
@@ -1275,8 +1278,12 @@ search:
             }
             ++score;  // 5B1914: shared by both arms.
         }
-        if (Players[faction].rule_flags & 0x100) score /= 3;
-        region = region_at(x, y);
+        if (Players[faction].rule_flags & 0x100) {
+            score /= 3;
+            region = region_at(x, y);
+        } else {
+            region = region_at(x, y);
+        }
         occupied = 0;
         for (int player = 1; player < 8; ++player)
             if (PlayersData[player].region_total_bases[region]) occupied |= 1 << player;
@@ -1290,8 +1297,10 @@ search:
                 int distance = vector_dist(x, y, Vehs[vehicle2].x, Vehs[vehicle2].y);
                 if (distance < BaseFindDist) BaseFindDist = distance;
             }
+            ++attempts;
+        } else {
+            ++attempts;
         }
-        ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
             int bad_altitude = (Players[faction].rule_flags & 0x100)

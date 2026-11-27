@@ -1907,9 +1907,12 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             ::strcat(StringTemp, table_text(
                                 Ability[ability_id].abbreviation));
                         }
+                        paren_off();
+                        parse_says(1, StringTemp, -1, -1);
+                    } else {
+                        paren_off();
+                        parse_says(1, StringTemp, -1, -1);
                     }
-                    paren_off();
-                    parse_says(1, StringTemp, -1, -1);
                 }
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     popp(ScriptPopupFile, "PRODUPGRADE", 0, "alunit_sm.pcx", 0);
@@ -2548,8 +2551,10 @@ void __cdecl consider_designs(int faction_id) {
             ability = ABL_AAA;
             propose_proto(faction_id, chassis, weapon, armor, ability, reactor, 0x14, 0);
         }
+        chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
+    } else {
+        chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     }
-    chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     if (chassis >= 0) {
         int budget = 1;
         ability = 0;

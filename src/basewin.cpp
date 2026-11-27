@@ -1997,8 +1997,10 @@ draw_map:
             if (!(MapIsFlat & 1)) {
                 if (x < 0) x += longitude;
                 else if (x >= longitude) x -= longitude;
+                y = base->y + dy;
+            } else {
+                y = base->y + dy;
             }
-            y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
                 const int radius = UNK1(tile);
                 if (!(FarmStatus[radius] & 2)
@@ -3646,6 +3648,7 @@ void BaseWin::draw_pop(int update_mode) {
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
                 g_CITIZEN_LG_CURSOR_SPRITES[random.get(0, 2) * 4 + mood].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
                 spot1_.add(-1, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                cell.left += spacing;
             } else {
                 specialist = i - (BaseCurrent->population_size - BaseCurrent->specialist_total);
                 const int type = get_specialist(specialist);
@@ -3653,8 +3656,8 @@ void BaseWin::draw_pop(int update_mode) {
                 const int y = cell.top + (cell.bottom - cell.top - 48) / 2;
                 g_SPECIALIST_LG_CURSOR_SPRITES[type].draw(&MainInterfaceGlobal, cell.left, y, 1, 1);
                 spot1_.add(specialist, 1, cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
+                cell.left += spacing;
             }
-            cell.left += spacing;
             cell.right += spacing;
         }
     }
@@ -4875,7 +4878,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64234 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64235 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

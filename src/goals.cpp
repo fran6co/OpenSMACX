@@ -862,8 +862,10 @@ reroll:
                         } else {
                             NetMsg::pop("GOODYBUILD", "indbm_sm.pcx");
                         }
+                        break;
+                    } else {
+                        break;
                     }
-                    break;
                 }
             }
         }
