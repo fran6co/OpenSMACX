@@ -10637,7 +10637,7 @@ if (has_treaty(faction_id, faction_id_with, 1) != 0 &&
     }
 }
 if (has_treaty(faction_id_with, faction_id, 3) == 0) { // 0x558392
-    communicate_territory_base_id = -1;
+    // 0x5583A6: no store before the call; territory() itself writes -1.
     if (territory(faction_id_with, faction_id, 0,
                   &communicate_territory_base_id, 0) != 0) {
         spot_base(communicate_territory_base_id, faction_id);

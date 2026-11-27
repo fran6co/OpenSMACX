@@ -12632,6 +12632,28 @@ exact functions included (0 hits there after this round). Measured rules:
   block off (synch 0x5334BD, the SYNCH_BASE arms): relchk drops near rows
   unless `--near` and reports one-off pairings as SHIFT.
 
+### 4.0zo Call arguments in the wrong order (argchk, r73d, 2026-11-27)
+
+Arguments held in registers or pushed as immediates carry no relocation, so
+`f(a, b)` transcribed as `f(b, a)` passes fe masking and relchk (NetWin::
+pick_map `parse_num(count, 0)`, image `push eax; push edi(0)` at 0x47D6B2).
+`analysis/argchk.py --tree` rebuilds every pushed argument's value source on
+both sides of each paired call (thiscall `this`, fastcall ecx/edx included)
+and reports PERM / POS / CONST; run it with relchk after a transcription.
+Before swapping arguments, read the callee's parameter meaning. What it
+filters (layout, not order), measured on the tree pass:
+- VC6 stores locals in dead parameter homes (`mov [ebp+0x10], eax` after the
+  last use of parameter 2): the slot chosen is allocation, so process_message's
+  `next_faction` in [ebp+0xC] vs ours [ebp+0x10] is not an argument bug.
+- A value known from a branch (`test eax,eax; jne` leaves eax 0; ours folds
+  `mount_planet[local_94]` to `[0]` in the `local_94 == 0` arm) and a value
+  cached in a local vs reloaded from its field are the same argument.
+- Tail-merged calls with different pushes per predecessor, and switch cases
+  in another order, pair one call off (SHIFT).
+- A store the image lacks can sit on an argument's address: communicate's
+  `communicate_territory_base_id = -1` before `territory(.., &id, ..)` had no
+  image counterpart (0x5583A6; territory writes -1 itself) and was removed.
+
 ### 4.0zj Header H8: declared types (2026-11-26)
 
 - `analysis/fieldwidth.py params` (image-only parameter census, 7,040

@@ -30,6 +30,32 @@ an explicit `--pfx` is only needed to pick another lane.
   exact functions after fixing Caviar::init_class (claimed; colour stride and depth buffer in swapped registers);
   6 hits left in 2 functions, both the open commutative-pair tie (consider_designs, probe, MATCHING_GUIDE 4.0zn);
   `--near` 108 rows in 38 functions, the ones read were alignment.
+- `analysis/argchk.py <unit> <addr[,..]> [--src ALT] [--v] [--all] [--shift]` / `--tree [unit ..] [--json F]`
+  call-argument screen (MATCHING_GUIDE 4.0zo). relchk only sees relocated operands, so the right values passed in
+  the wrong order through registers and immediates (pick_map `parse_num(count, 0)` for the image's
+  `parse_num(0, count)`, 0x47D6B2) pass every existing check. A forward pass over each side's blocks (registers,
+  pushed-argument stack, esp delta, ebp frame, frame-slot stores, an x87 top; merged at joins, two passes; switch
+  targets inherit the indirect jump's state; `test r,r`/`cmp r,0` + je/jne makes r #0 on its zero edge) gives every
+  pushed argument a value source: `#K`, `&G`/`G` global address/load (ours resolved as relchk does; unbound literals
+  by content `&S<hex>`), `p<n>` parameter, `l<off>` local, `&l` lea, `E:ecx`/`E:edx` entry registers, `R(callee)`,
+  loads/arithmetic through those; everything else is weak `?` and never decides. Arity: our symbol's demangled
+  signature (llvm-undname; stdcall/thiscall pop, fastcall ecx/edx, thiscall adds `this`), else the image callee's
+  `ret N`, else the cleanup after the call (a merged cleanup is cut at the earlier deferred call), else the pushes
+  since the previous call; image calls take the convention of the paired call of ours (second image pass).
+  `__chkstk` (by name or its `push ecx; cmp eax,1000h` prologue) moves the delta by eax. Calls pair by callee (LCS;
+  an unresolved callee of ours pairs with an image callee in the same gap and its `R(..)` tokens are aliased).
+  Classes: PERM (the differing positions hold the same multiset), POS (an image immediate at another position),
+  CONST (different immediates), DIFF (any other strong difference; `--all`). Filtered as layout, not argument
+  order: locals at different offsets, a parameter home written in the function (VC6 reuses dead parameter slots
+  for locals; `l+N`), commutative operand order and lea/add spellings of one address (`canon`), and SHIFT (the
+  image vector matches another of our calls to the callee that is itself unpaired or mismatched: cases or
+  statements paired one off; `--shift`). 2026-11-27 (r73d): 5,547 functions, 52,084 paired sites, 48,716 checked
+  (9,254 by push count), 125,808 argument positions, 105,791 strong on both sides; 0 hits in exact functions, 0
+  PERM/POS/CONST hits tree-wide after pick_map (the parent revision reproduces its PERM); 15 DIFF and 5 SHIFT, all
+  read: tail-merged calls, folded constants under a known branch value, locals cached vs reloaded, one real
+  difference (communicate 0x5583A6: a `-1` store before `territory(.., &id, ..)` the image does not have).
+  Mutation control (daemon process_message: a swapped field pair and a changed immediate) reports PERM and CONST.
+  35 s tree-wide on 7 lanes.
 - `perm.py <unit> <addr> --lines A-B [--max N] [--win ...] [--apply K]` every order of the source
   lines A..B (36 candidates/s). `perm.run_deck(unit, addr, [(key, source_text), ...])` evaluates
   any hand-built deck of whole-file variants.
