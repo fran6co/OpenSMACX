@@ -249,6 +249,55 @@ predicted weight, so the function cannot be exact with it: it only shows whether
   change found. Win::update_screen 0x005F7320 is a Jackal (SP3) unit: not traceable here.
 - **Buffer::copy 0x005DFF00**: Jackal (SP3 back end): refused by the tool.
 
+## Round 5: SP3 (Jackal) functions, readings
+
+Tool fix: the edge-reload creation's return address is build specific (RTM 0x11d57, SP3 0x21195); round 4
+listed no join reloads for SP3 units. Caveat: SP3 scheduler windows are split heuristically (no window hook),
+and windows that span a call are sometimes merged; read their order differences with care.
+fe census of the 24 non-exact `src/jackal` functions (rows): update_screen 2, join_session 2,
+pulldown_update 3, fade_to 4, decode_frame 4, Caviar::init 7, ListBox::UNK1 7, polygon 9, polygon_dest 9,
+TexHeap::configure 9, update_cursor 13, draw_pie 19, GraphicWin::fill 22, gouraud 25, line(5) 26,
+write_vertical 40, Buffer::copy 53, NetSessionPickerWin::initialize 59, write_strings 79, on_key_down 99,
+write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 359. None went exact.
+
+- **PullDown::pulldown_update 0x005F9F60** (3 rows): id-ordered. After `soft_update(&row)` the join reloads
+  `$T46990` (base.top as offset_rect leaves it), `base.bottom`, `base.left` and `old_selected` in ascending child
+  id; ours `#6 #35 #4b #4c` give T, bottom, left, old. The image has bottom, left, T, old. Children are created in
+  ascending parent id and pop the stack (fed by the deletions just before: the mnemonic block's locals
+  `_underline_color#49 _leading#4b _letter_width#4c`, etc.), so the reload order is the reverse of the parents'
+  symbol order: T (symbol 0xfc, a late temporary) is always created last and gets the lowest id. The replay
+  rebuilds every child id exactly; removing any one deletion of that run, or one more/fewer constant, does not
+  give the image's order. The image needs T's parent web before left/bottom in symbol order. Four spellings
+  of the mnemonic block's locals (3, 3, 16, 175 rows) and five of the base RECT initialiser (3, 3, 5, fail, 3) do
+  not move T. Open: what makes the top temporary an earlier symbol (offset_rect/expand_rect are shared
+  header inlines; not changed).
+- **Net::join_session 0x0062E540** (2 rows): rotation. `--explain` puts the first divergence at the reload of
+  `password_` for strcat (line 1433, ours edx, image eax): the image has one more round-robin temporary
+  between the session-name strcat (line 1421) and that reload, ours none. Nine spellings (password length
+  inline / int local, `[0] = 0`, strcpy, `password && *password`, the dead `session_name_ = mem_get(1)` store as
+  a bare call, via a named local, through a volatile lvalue) stay at 2 (volatile 3). Open.
+- **Win::update_screen 0x005F7320** (2 rows): the left/top store tie (round 4). The tuple order of the two
+  stores is the source order of `rectangle.top`/`rectangle.left`; writing left first loses the image's
+  registers (window.cpp comment). Not found.
+- **Palette::fade_to 0x005FF930** (4 rows): two frame slots swapped (the two strength-reduced copy pointers,
+  2 references each: ties broken by first reference) and `frame` in edi against the image's ebp (`weight`
+  needs priority +12 to be served first). Swapped sum terms, swapped array declarations, swapped multiply
+  operands: 4, 4, 4; swapped memcpys 22.
+- **Video::decode_frame 0x00637910** (4 rows): the image copies `rect.left` and `rect.top` through ebp for
+  the two subtractions (`mov ebp,eax; sub edi,ebp; mov ebp,edx; ... sub edi,ebp`), ours subtracts eax/edx
+  directly: in the image they are separate candidates (an inlined callee's own variables) given ebp for a
+  short range. Five spellings of video_copy_rect (no locals, width/height locals, left first, height first,
+  in-place `-=`): 4, 4, 8, 4, 4. Open.
+- **TexHeap::configure 0x00635050** (9 rows): ours enregisters the constant 0 in edi over the inlined
+  release_allocations (`xor edi,edi; cmp eax,edi`, three `mov [esi+n],edi` stores) and the loop counter
+  inherits it; the image tests `test eax,eax`, sets `xor edi,edi` only for the counter and stores immediates.
+  The shared inline release_allocations decides it (not changed: other callers are exact).
+- **polygon / polygon_dest 0x00626620 / 0x00626E10** (9 each): the same first row in both: the image walks
+  the vertex pointer in place (`add ecx,4`), ours makes a second induction variable (`lea edi,[ecx+4]`): a
+  loop-variable shape, not an allocation decision.
+- **Buffer::copy 0x005DFF00**, **Win::update_cursor 0x005F1820**, **GraphicWin::fill**, **draw_pie**,
+  **ListBox::UNK1**, **Caviar::init**: dumped (`--explain` outputs in the round-5 scratch), not worked.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not

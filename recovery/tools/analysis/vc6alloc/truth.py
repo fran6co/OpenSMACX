@@ -419,6 +419,96 @@ def cmd_diff(a):
     print('aligned %d, same register %d' % (n, same))
 
 
+def cmd_rot(a):
+    """temporaries of the non-exact functions in the compiler's own order (regasg.c trace: pointer, hint, registers
+    tried with occupied / conflict / ok, source line), each tied to our listing web (register + definition line)
+    and through the aligned rows to the image's register.  The first one in another register is the lead:
+      k = (our pointer - image register) mod 3
+      k = 1  ours made one more round-robin pick before it: the last pick before it (printed) is a candidate or
+             a hinted value in the image -> name it / pass it through an inline parameter
+      k = 2  the image made one more: a value that is a candidate on our side just before it is a temporary
+             in the image -> write it in place
+      k = 0  same pointer: a register is occupied or in conflict on one side (the tries are printed)"""
+    import binmodel
+    import truthleads
+    T = load_trace(a.trace)
+    only = {int(x, 16) for x in a.only.split(',') if x}
+    rows = []
+    for unit, addr, f in corpus_iter(a.corpus, False):
+        if only and addr not in only:
+            continue
+        tr = T.get((unit, f['sym']))
+        if tr is None:
+            continue
+        try:
+            Xo = binmodel.extract(f, 'ours')
+            Xi = binmodel.extract(f, 'image')
+            if Xo is None or Xi is None:
+                continue
+            m, st = match_side(Xo, tr)
+            o2i = truthleads.match_webs(Xo, Xi, f['rows'])
+        except Exception as e:
+            continue
+        off = tr.get('_lineoff')
+        if off is None:
+            continue
+        code = Xo['code']
+        byrl = collections.defaultdict(list)
+        for w in sorted(Xo['webs'], key=lambda w: w['first']):
+            if w['defs'] and not re.match(r'(cdq|call|idiv|imul \w+$|rep)', Xo['texts'][w['first']]):
+                byrl[(w['reg'], code.lines.get(w['first']))].append(w)
+        used = collections.Counter()
+        seq = []
+        for t in tr['temps']:
+            if t.get('direct') or t['reg'] not in SCR or t.get('line') is None:
+                continue
+            key = (t['reg'], t['line'] + off)
+            lst = byrl.get(key, [])
+            w = lst[used[key]] if used[key] < len(lst) else None
+            used[key] += 1
+            img = Xi['webs'][o2i[w['k']]]['reg'] if w is not None and w['k'] in o2i else None
+            seq.append((t, w, img))
+        isrr = lambda t: any(x[0] == 'rr' and x[2] == 'ok' for x in t.get('tries', []))
+        first = next((i for i, (t, w, img) in enumerate(seq) if img in SCR and img != t['reg']), None)
+        if first is None:
+            continue
+        t, w, img = seq[first]
+        k = (SCR.index(t['ptr']) - SCR.index(img)) % 3 if t['ptr'] in SCR else None
+        prev = [(x, ww, ii) for x, ww, ii in seq[:first] if isrr(x)][-3:]
+        later = seq[first:]
+        nd = sum(1 for x, ww, ii in later if ii in SCR and ii != x['reg'])
+        nk = sum(1 for x, ww, ii in later if ii in SCR and ii != x['reg'] and (SCR.index(x['reg']) - SCR.index(ii)) % 3 == (SCR.index(t['reg']) - SCR.index(img)) % 3)
+        win = []
+        if a.v:
+            import fe
+            src = open(fe.R + '/' + unit, encoding='latin-1').read().split('\n')
+            for x, ww, ii in seq[max(0, first - a.v):first + 4]:
+                ln = x['line'] + off
+                win.append('    %s line %d %-3s image %-4s ptr %-3s %-28s `%s` | %s' % (
+                    '>>' if x is t else '  ', ln, x['reg'], ii or '?', x['ptr'], ' '.join('%s:%s:%s' % y for y in x.get('tries', [])),
+                    Xo['texts'][ww['first']][:36] if ww is not None else '?', src[ln - 1].strip()[:90] if 0 < ln <= len(src) else ''))
+            # candidates referenced on the lines of the window (name, register, lines)
+            lo = min(x['line'] for x, ww, ii in seq[max(0, first - a.v):first + 1])
+            hi = t['line']
+            for sv in tr['served']:
+                L = sorted({l for l, d in sv.get('lines', [])})
+                if sv['reg'] and L and any(lo <= l <= hi for l in L) and len(L) <= 8:
+                    win.append('       candidate %-22s %-4s prio %5d refs %d lines %s own %s' % (sv['label'], sv['reg'], sv['prio'], sv['refs'], [l + off for l in L], sv['own'] or ''))
+        rows.append((f['diff'], addr, unit, f['sym'], t, img, k, prev, nd, nk, off, len(seq), sum(1 for x in seq if x[2]), win))
+    rows.sort(key=lambda r: r[0])
+    if a.json:
+        json.dump([dict(addr=r[1], unit=r[2], sym=r[3], diff=r[0], line=r[4]['line'] + r[10], ours=r[4]['reg'], image=r[5], k=r[6],
+                        tries=r[4].get('tries', []), prev=[x['line'] + r[10] for x, ww, ii in r[7]]) for r in rows], open(a.json, 'w'), indent=1)
+    print('non-exact functions whose first differing temporary is known: %d' % len(rows))
+    for diff, addr, unit, sym, t, img, k, prev, nd, nk, off, n, nm, win in rows:
+        print('\n%08X %s %s rows %d  temporaries %d (%d tied to the image)' % (addr, unit, sym[:50], diff, n, nm))
+        print('  first differing: source line %d, ours %s image %s; pointer %s, tries %s; k = %s; %d later ones differ, %d by the same shift' % (
+            t['line'] + off, t['reg'], img, t['ptr'], ' '.join('%s:%s:%s' % x for x in t.get('tries', [])), k, nd, nk))
+        print('  round-robin picks before it: ' + '; '.join('line %d %s%s' % (x['line'] + off, x['reg'], '' if ii is None else (' (image %s)' % ii)) for x, ww, ii in prev))
+        for l in win:
+            print(l)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd')
@@ -444,7 +534,15 @@ def main():
     d.add_argument('--at', type=int, default=1 << 30, help='function-relative line where B has extra lines')
     d.add_argument('--shift', type=int, default=0, help='number of extra lines in B')
     d.add_argument('--all', action='store_true')
+    r2 = sub.add_parser('rot')
+    r2.add_argument('trace')
+    r2.add_argument('corpus')
+    r2.add_argument('--only', default='')
+    r2.add_argument('--json', default=None)
+    r2.add_argument('-v', type=int, default=0, help='print N temporaries before the first differing one, with source')
     a = ap.parse_args()
+    if a.cmd == 'rot':
+        return cmd_rot(a)
     if a.cmd == 'diff':
         return cmd_diff(a)
     if a.cmd == 'rules':

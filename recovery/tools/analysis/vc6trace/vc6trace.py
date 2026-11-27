@@ -421,7 +421,7 @@ def idsec(ev):
                 if insweep: insweep = False
                 later.append(('del', ent))
         elif name == 'drop': drops.append(dict(ret=v[0], id=v[1], refs=v[2], w=s32(v[3]), symno=v[4], kind=(v[5] or 0) & 0xff, name=v[6] if isinstance(v[6], str) and v[6] else None))
-        elif name == 'reload': reloads.append(dict(ret=v[0], sym=v[1], name=v[2] if isinstance(v[2], str) and v[2] else None, cid=v[5] if v[0] == 0x11d57 else None, rec=v[4], at=v[7], op=v[8], blk=(v[9] or 0) & 0xffff, symno=v[10]))
+        elif name == 'reload': reloads.append(dict(ret=v[0], sym=v[1], name=v[2] if isinstance(v[2], str) and v[2] else None, cid=v[5] if v[0] in EDGE_RET else None, rec=v[4], at=v[7], op=v[8], blk=(v[9] or 0) & 0xffff, symno=v[10]))
         elif name == 'pick' and insweep: insweep = False
     def nm(e):
         if e['name']: return e['name']
@@ -450,7 +450,7 @@ def idsec(ev):
         out.append('  drops (walk in ascending id; each turns the candidate\'s load into an ordinary load at its use): ' + ' '.join('%s#%x' % (e['name'] or 'sym%x' % (e['symno'] or 0), e['id'] or 0) for e in drops))
     joins = collections.OrderedDict()
     for r in reloads:
-        if r['ret'] == 0x11d57: joins.setdefault(r['at'], []).append(r)
+        if r["ret"] in EDGE_RET: joins.setdefault(r['at'], []).append(r)
     if joins:
         out.append('  edge reloads at joins (created in ascending piece id, in front of the arm\'s end marker): ')
         for at, l in joins.items():
@@ -808,6 +808,7 @@ def idflips(d, limit=6):
                 if ids.get(x['rec'], 0) > ids.get(y['rec'], 0): hy.append('without %s (#%x)' % (d['nm'](e), e['id']))
         out.append('  %s#%x is loaded before %s#%x; swapped by: %s' % (d['nm'](x), x['id'], d['nm'](y), y['id'], '; '.join(hy) or 'no single change'))
     return out
+EDGE_RET = (0x11d57, 0x21195)   # return address of the edge-reload creation inside 0x10711a56 (RTM, SP3)
 RRS = ['eax', 'ecx', 'edx']
 def rotation(rows, lines, at=None):
     """round-robin reading: our temporaries (trace) beside the registers the image uses at the same instructions,

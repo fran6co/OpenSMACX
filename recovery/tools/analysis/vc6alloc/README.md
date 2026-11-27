@@ -561,3 +561,122 @@ Read but not solved:
   the last round-robin pick, so two sides that agree on that pick and differ on the next differ in what is BUSY
   for the temporary (the per-register conflict sets at 0x1079d6c8, not hooked yet), not in a count of earlier
   temporaries.
+
+### v8 round 3: why a temporary's register was passed over; rotation leads (2026-11-27, r102e)
+
+tracecorpus.py hooks the three places regasg.c tests a register for a temporary (hint 0x34fa2 / 0x34fb6, round
+robin 0x34ed4 / 0x34eec, first fit 0x34ffc / 0x35010) and records per temporary `tries`: (path, register,
+`occ` another temporary holds it | `conf` its id is in the register's conflict set at 0x1079d6c8, i.e. a coloured
+candidate is there | `ok`). Traces with lines and tries: scratch `tr3/` (4.5 min).
+
+- `truth.py rot TRACE CORPUS [--only ..]`: the temporaries of each non-exact function in the compiler's order,
+  tied to our listing web by (register, definition line) and to the image's register through the aligned rows.
+  For the first one in another register it prints our pointer, the tries, the last round-robin picks before it and
+  k = (our pointer - image register) mod 3. 82 functions have such a temporary.
+- `truth.py leads` reads an equal-score pick as an order question: it names the later-served overlapping
+  candidate that holds our register in the image and the priority gap (22 functions). Classes now: order 47,
+  pick 38, availability 4, temporary 6, none 26, not traced 29 (150 non-exact).
+
+How to read `rot` (pointer = register after the last round-robin pick, reset to eax per function):
+
+- k = 1, the tries are `rr:<ptr>:ok`: we made one more round-robin pick. Walk back in the compiler's order, not
+  in line order: the culprit is the last pick before it even when its register agrees with the image, because a
+  value that is a candidate there (coloured by the global allocator, often to the same register) does not move
+  the pointer. Make it a candidate: a named local, or pass it through an inline function's parameter.
+- k = 2: the image made one more pick: a value that is a named candidate (or hinted) on our side just before it.
+- `conf` on the pointer register: a candidate of ours is coloured there over the temporary's life; the image's
+  is not (or is served elsewhere): go to `truth.py leads` for that candidate.
+- A read-modify-write on a memory variable (`area.top += 65`) gets its register after regasg, by another
+  route (not hooked): it is neither in `served` nor in `temps`.
+- The address-mode hint (a `lea` reusing its base register without moving the pointer) is not taken when the
+  operand carries a symbol displacement (`lea edx, [eax + Players.name]`, save_game 0x005A9EB0: ours makes a
+  round-robin pick there, the image reuses eax). Read from two sites, not verified by a probe.
+
+Made exact: **pact_ends 0x0053C650** (13 rows, a rotation through the inlined destructor tail). `rot`: first
+differing temporary is the first destructor's `this` (ours ecx, image eax, tries `rr:ecx:ok`, k = 1). The last
+round-robin pick before it in the compiler's order is not a destructor value but the flags expression of the
+second `popup.start` (line 3474, eax; the then-arm comes after the else-arm in the compiler's order). The first
+`popup.start` passes the same expression through the five-argument inline overload, where it is the parameter,
+a candidate, and makes no pick. `int flags = (IsMultiplayerNet ? 0 : 0x100000) | 0x80;` before the six-argument
+call makes the second one a candidate too: exact (fe, `recover measure`, relchk 0 hits, argchk 0 hits). The
+inline overload itself also removes the rotation but costs the inline budget of the last destructor (10 rows).
+
+Read, not solved (each with the decision that differs):
+
+- MessageWin::on_selected 0x004718C0: in `ConsoleGlobal.client_to_screen(&mouse_x, &mouse_y)` the image takes
+  the virtual-base pointer load first (eax), then `&mouse_y` (edx: ecx in conflict), then `&mouse_x` (eax
+  again); ours evaluates both addresses and then the load (edx, eax, ecx), as both sides do for the
+  `get_mouse_pos` call one line above. An evaluation-order difference of the receiver; casts and a pointer
+  local do not give it (17 -> 17 / 55 rows).
+- NetWin::pick_map 0x0047D300: the memcpy size's last `lea eax, [eax + eax*2 + 0x194]` is a round-robin pick
+  in the image (the destination then takes ecx) and a hinted reuse in ours (destination eax). Writing the size
+  in place is worse (24 -> 55).
+- save_game 0x005A9EB0: the two `lea eax, [eax + <Players.name>]` sites, see the hint note above.
+- help_tech_info 0x0044B9E0: `label_value` (label_get's local) and `s` tie at priority 48; ours serves
+  `label_value` first (larger key), the image `s`. `rot` also shows the image one pick ahead from the weapon
+  loop on. Writing label_get sites directly does not give it (34 -> 28..115).
+- BaseWin::pop_click 0x0040A880: the `spec[position >> 3]` address temporary (priority 80) is served after
+  `shift` (96, holds ecx); the image serves it first: +16 = one more reference in block 58 (n = 8). Five
+  spellings of the two nibble statements do not add it.
+- draw_flash 0x0040D250 (continued): with the named `height` the sign temporary of the division is hinted to
+  edx, finds it in conflict (the candidate is there) and makes a round-robin pick, as the image must; what is
+  left is the last address temporary of the `strcat` line (image reuses eax) and the register of the
+  `area.top += 65` read-modify-write.
+- naval_base 0x0050E3C0: the `Bases[base_id]` address temporary takes esi (own preference 1, from a copy with
+  a candidate coloured esi); the image has it in eax and keeps base_id in esi. All its candidates sit on one
+  source line (port_to_port is inlined), so lines cannot separate them.
+
+### v8 round 4: the rotation list worked through; rotsearch (2026-11-27, r102e)
+
+- `truth.py rot` no longer ties a temporary to a fixed-register web (`cdq`, call results): 70 functions have a
+  first differing temporary (82 before; the `cdq` rows were artefacts). `-v N` prints the N temporaries before it in
+  the compiler's order with pointer, tries, listing text, source line and the candidates on those lines; `--json`
+  writes the leads.
+- `rotsearch.py ROT.json OUTDIR [--whole] [--depth N] [--max-rows N] [--skip ..]`: the two class-changing rewrites
+  as a search, one fe compile per variant: `name` (a call argument that is an expression gets a named local before
+  its statement: temporary -> candidate) and `dename` (a single-use local written in place: candidate ->
+  temporary); greedy to depth N. `--whole` takes every statement of the function instead of the lines around the
+  lead; any JSON list of {addr, unit, sym, diff} works as input. Validation: pact_ends at its pre-fix text is
+  rediscovered in one step (1 variant). Screen only: the local is called `rs_valueN`.
+
+    uv run python truth.py rot $S/tr3 $S/corpus -v 5 --json $S/rot4.json > $S/rot4.txt
+    FE_PFX_BASE=10 FE_JOBS=8 uv run python rotsearch.py $S/rot4.json $S/rs --skip <in-flight> --radius 8 --depth 4
+    FE_PFX_BASE=10 FE_JOBS=8 uv run python rotsearch.py $S/whole.json $S/rsw --whole --max-rows 250 --depth 3   # 3,106 variants, 8 min
+
+Result of the search (rotation leads, then every statement of the 73 traced non-exact functions under 250 rows not
+in flight elsewhere): no function made exact. Variants that cut rows:
+
+| function | rows | variant | reading |
+| --- | --- | --- | --- |
+| base_yield 0x004E80B0 | 40 -> 17 | name `BaseCurrent->faction_id_current` in the crop_yield call | removes one pick, so the two later calls line up, but the first call is then wrong the other way (see below) |
+| Console::upgrade 0x004D06C0 | 93 -> 23 | name x and y at the second `::draw_tile(Vehs[veh_id].x, Vehs[veh_id].y, 1)` and one of them at the first | a class effect, not only the canary's counter: at depth 0 only the 4 draw_tile-argument variants of 37 cut rows. Not kept: the first site wants ONE fewer pick, not two (see the hint note below) |
+| NetDaemon::send_files 0x0052ED40 | 90 -> 64 | name `file_index_records_[file_count].filename` | not followed up |
+| ReportIF::draw_sat 0x004AA970 | 15 -> 13 | 18 of 21 `name` variants, wherever they are | any added local helps: a counter effect, not a class change |
+| veh_draw, battle_plans, SocialWin::init, base_production, call_council, pop_click, draw_supported | -1 .. -8 | one `name` each | small; not followed up |
+
+Read by hand:
+
+- base_yield 0x004E80B0: at the first of the three yield calls the image's two argument temporaries take eax and
+  ecx: the pointer is at edx and edx is in conflict (a candidate is coloured there), exactly as for the two
+  temporaries of the lines above, where our trace shows `rr:edx:conf` too. In ours the conflict has ended by the
+  call (`rr:edx:ok`), so the base id takes edx and everything after is one step off. The candidate in edx is
+  the map width shared by wrap_x_in_place and on_map; in the image its range reaches the call's arguments.
+  Naming either argument, both, and four spellings of the mask test above do not give it (17, 17, 20-25, 40).
+  Just above, the image keeps FarmUnavailableMask as the candidate (ebx) and loads the hoisted
+  `(replacing ? 0 : worked)` as the temporary; ours has the two classes the other way round.
+- ReportWin::on_left_click 0x00496E10: the first shifted temporary of the range-select loop avoids eax in the
+  image because `id` is in eax there (`cmp edi, eax`); ours keeps `id` in esi (one web with the rest of the
+  function, priority 225) and the row pointer in memory. A colouring lead, not a count; a loop-bound local and
+  a copy of `id` for the swap do not split the web (38, 47).
+- Not done: the register of a read-modify-write on a memory variable (`area.top += 65`). It is chosen after
+  regasg by code that was not located; finding it needs a single-step trace diff, not a hook on a known address.
+
+**Open mechanism, three sites: a load or `lea` that reuses its dying base register without a pick.** Console::upgrade,
+first draw_tile: the image loads y by round robin (ecx) and x as `movsx eax, word ptr [eax + <Vehs.x>]`, in the
+register of the dying row offset, and the next pick is edx: x made no pick. Ours makes a pick for x (edx) and is one
+step ahead from there; naming x or y (either, not both) restores the count but not the register. save_game
+0x005A9EB0 has the same shape twice (`lea eax, [eax + <Players.name>]` in the image, a pick in ours), and
+NetWin::pick_map 0x0047D300 the reverse (ours reuses, the image picks). A temporary can reach regasg with its
+hint field (+0x2c) already set (`hint` True in the trace's `temps`); what sets it before regasg is not read, and
+whether that is what happens at these sites was not checked (our pick_map trace would show it). A write
+watchpoint on that field is the next step; this is the largest class among the rotation leads read by hand.

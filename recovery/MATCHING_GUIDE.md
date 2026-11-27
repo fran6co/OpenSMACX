@@ -3233,10 +3233,27 @@ The back end's own decisions were dumped for 7,635 functions and the rules below
   `int refresh = ...;` it is served after the candidate that takes ecx inside `faction_id`'s range and gets ecx:
   exact. When a dump shows a pick lost to a neighbour's preference, look for a sibling value in the same
   statement group that the source names at the loop top and give this one the same life.
-- *binary-read* **A rotation that starts after an agreeing temporary is not a count difference.** The round-robin
-  pointer is the register after the last pick, so it cannot differ after a pick both sides share; the next
-  temporary then differs because a register is busy or in conflict on one side (a candidate coloured there), or
-  because one side's value is a candidate and the other's a temporary.
+- *binary-read* **Reading a rotation of temporaries** (`vc6alloc/truth.py rot`, regasg trace). The round-robin
+  pointer is the register after the last pick, and only an unhinted temporary moves it. A value that is a
+  candidate of the global allocator (a named local, an inline function's parameter, a CSE) is coloured there,
+  often to the very same register, and does not move the pointer. So when every temporary after some point is
+  shifted by one, look at the last pick BEFORE the first shifted one in the compiler's order (blocks are not in
+  line order: an else-arm can precede its then-arm): on one side it is a temporary, on the other a candidate,
+  and both listings show the same register for it. Worked example, pact_ends 0x0053C650: the inlined
+  destructor tail was rotated by one (13 rows). The last pick before it was the flags expression of the second
+  `popup.start(..., (IsMultiplayerNet ? 0 : 0x100000) | 0x80, nullptr)`; the first `popup.start` passes the
+  same expression through the five-argument inline overload, where it is a parameter and makes no pick.
+  `int flags = (IsMultiplayerNet ? 0 : 0x100000) | 0x80;` before the call: exact. An argument expression
+  passed straight to an out-of-line call is a temporary; the same expression in a named local, or passed to
+  an inline wrapper, is a candidate. If the pick's register is reported `conf` instead, a candidate of ours
+  is coloured in the register the image's temporary took: that is a colouring lead, not a count.
+  `vc6alloc/rotsearch.py` runs the two class-changing rewrites (name a call argument; write a single-use
+  local in place) as an fe search around a rotation lead or over a whole function; it rediscovers pact_ends in
+  one step. Two cautions from its first full pass (no new exact function): a function where almost any added
+  local cuts rows (ReportIF::draw_sat, Console::upgrade) is moving with the unit's symbol counter, not with
+  the class of one value; and a variant that lines up everything after a call while leaving that call's own
+  arguments in the wrong registers has removed the wrong pick (base_yield: the image's pointer was right, a
+  register was in conflict).
 
 - **How good the order rules are** (high, corpus). On the serving orders that first-free makes certain (a unit
   in register k whose j-th lower register is held by exactly one interfering unit was served after it):
