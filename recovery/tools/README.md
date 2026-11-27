@@ -1139,7 +1139,9 @@ an explicit `--pfx` is only needed to pick another lane.
   is reverted (the image keeps the count in its own [ebp-0x150]). Audit of landed merges: compile parent and child body
   with clang (O0 + mem2reg) and compare canonical SSA; two more were unsafe (base_build's best-ETA `l_9c` store left
   on the old name, enemy_move's `if (tile_owner || ..)` left out of the `best_on_target` split).
-<<<<<<< recovery/tools/README.md
+  2026-11-27: the loop-carry check skipped a loop around the run's DEF that ends inside the run, so a multi-segment
+  run starting at a running-minimum store (`if (d < best) best = d;`, enemy_move best_score@4579+5) read SAFE while
+  the loop's test kept the old name; every loop around the DEF is checked now (48 enemy_move splits refused).
 - `analysis/ssaaudit.py range REV.. | A..B | REV.. [--only SUBSTR,..] [--json OUT] [--opt] [--stub]` /
   `ssaaudit.py fn FILE ADDR [--old REV] [--new REV | --new-file PATH] [--pairs [--cum] [--show x>y]] [--opt] [--stub]`
   behaviour safety net for rewrites that must keep data flow (renames, rolesplit/slotsub/imgmerge merges and splits,
@@ -1161,11 +1163,6 @@ an explicit `--pfx` is only needed to pick another lane.
   `range 92b80bb6b6` shows the two RENAME/DIFF rows of the fix itself). SAME is a statement about clang's front end
   and data flow, not about VC6 code: run it on every landed rename before committing, and on a merged range before
   integrating.
-=======
-  2026-11-27: the loop-carry check skipped a loop around the run's DEF that ends inside the run, so a multi-segment
-  run starting at a running-minimum store (`if (d < best) best = d;`, enemy_move best_score@4579+5) read SAFE while
-  the loop's test kept the old name; every loop around the DEF is checked now (48 enemy_move splits refused).
->>>>>>> .opensmacx/worktrees/r41-c/recovery/tools/README.md
 - `analysis/slotsub.py <unit> <addr> MEMBER.. | --image | --same [--max-members K] [--keep DIR]` /
   `--from FEALL.json --image|--same [--skip-addrs ..] [--max-rows N] [--json F] [--keep DIR]` exhaustive subset merge
   screen (MATCHING_GUIDE 3.3 "One reused function-scope variable per image home"): every subset of two or more members
