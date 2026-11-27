@@ -1844,10 +1844,14 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                                 paren_off();
                                 parse_says(1, StringTemp, -1, -1);
                             }
-                            int choice = 1;
+                            int choice;
                             if (!(VehPrototypes[m].flags & 0x200) && !latch) {
                                 choice = X_pop("ASKPRODUPGRADE", 0);
                                 if (choice > 1) latch = 1;
+                            } else {
+                                // 0x580571: the image sets choice = 1 at the
+                                // join, not before the test.
+                                choice = 1;
                             }
                             if (!latch && (VehPrototypes[m].flags & 0x200 || choice == 1)) {
                                 VehPrototypes[m].obsolete_factions &= ~bit;

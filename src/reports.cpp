@@ -4701,7 +4701,7 @@ void ReportWin::draw_score() {
     text_close();
 }
 
-// ORIGINAL: 0x004A2210 ?draw_intel@ReportWin@@QAEXXZ 0x004A2210-0x004A345F
+// ORIGINAL: 0x004A2210 ?draw_intel@ReportWin@@QAEXXZ 0x004A2210-0x004A345F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/004a2210.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 void ReportWin::draw_intel() {
     const int viewer = ReportIfGlobal.report_faction_id_;
@@ -4891,16 +4891,13 @@ void ReportWin::draw_intel() {
         } else if (PlayersData[subject].diplo_treaties[faction] & 1) {
             strcat(StringTemp, get_pact(subject)); space();
             strcat(StringTemp, label_get(0x43C / 4));
+        } else if (PlayersData[subject].diplo_treaties[faction] & 2) {
+            // Mac twin: each arm writes its own 0x5CC tail (VC6 cross-jumps them).
+            strcat(StringTemp, label_get(0x350 / 4)); space();
+            strcat(StringTemp, label_get(0x5CC / 4));
         } else {
-            if (PlayersData[subject].diplo_treaties[faction] & 2) {
-                strcat(StringTemp, label_get(0x350 / 4));
-                space();
-            }
-            else {
-                if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { strcat(StringTemp, label_text(0x5D0 / 4)); space(); }
-                strcat(StringTemp, label_get(0x354 / 4));
-                space();
-            }
+            if (PlayersData[subject].diplo_treaties[faction] & 0x10000) { strcat(StringTemp, label_get(0x5D0 / 4)); space(); }
+            strcat(StringTemp, label_get(0x354 / 4)); space();
             strcat(StringTemp, label_get(0x5CC / 4));
         }
         space();

@@ -379,12 +379,15 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     bottom_rect_ = rect;
     bottom_rect_.bottom = main_rect_.bottom - 3;
 
-    label_rects_[1] = label_rects_[0];
-    technology_id = label_rects_[0].left +
-                      (label_rects_[0].right - label_rects_[0].left + 3) / 2 - 3;
-    label_rects_[0].right = technology_id;
+    // 0x00484134..0x00484169: the halves are split through pointers to the
+    // two label rects (the edge reads go through the copied source pointer).
+    RECT *const label0 = &label_rects_[0];
+    RECT *const label1 = &label_rects_[1];
+    *label1 = *label0;
+    technology_id = label0->left + (label0->right - label0->left + 3) / 2 - 3;
+    label0->right = technology_id;
     other_faction_id = technology_id + 3;
-    label_rects_[1].left = other_faction_id;
+    label1->left = other_faction_id;
     row_rects_[1] = row_rects_[0];
     row_rects_[0].right = technology_id;
     row_rects_[1].left = other_faction_id;
