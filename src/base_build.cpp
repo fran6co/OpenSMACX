@@ -117,6 +117,12 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 // one-branch ones overspent; round 40: six full expansions (five before the
 // l_18 line, one after) and no one-branch probe give the image's call
 // multiset (equal to five full plus two one-branch, fe 3009 rows).
+// WORKAROUND(inline): a cheaper probe for the fifth site; the a_130 exposure
+// below costs one expansion, and with five full probes the sixth goes out of
+// line (one extra call), with four the l_18 range expands.
+static inline int base_build_budget_probe_small(int x) {
+    return x;
+}
 static inline int base_build_budget_probe(int x) {
     if (x == 0) x = 1;
     else if (x == 1) x = 3;
@@ -978,8 +984,14 @@ L_4f9e89:
     a_114[2] = 999999;
     a_114[0] = 999999;
     a_114[1] = 999999;
+    // WORKAROUND(decl): a_130 must be address-exposed somewhere in the original:
+    // only then does VC6 keep unit_id (below) as its own web across the store
+    // through out_score, which gives the image's deferred ebx/edi pushes
+    // (0x4F81DD) and its esi return value (0x4FFEE4/0x4FFF9A/0x4FFFB1). Where the
+    // original exposed it is not known; this alias emits no code.
+    int *best_ids = a_130;
     for (i = 0; i < 3; i++) {
-        a_130[i] = i ? 99999 : -69;
+        best_ids[i] = i ? 99999 : -69;
     }
     // Mac witness: the unit loop is a `for` guarded by the vehicle cap
     // (its body keeps its old indentation).
@@ -1113,7 +1125,7 @@ L_4f9e89:
         base_build_budget_probe(1);  // WORKAROUND(inline)
         base_build_budget_probe(2);  // WORKAROUND(inline)
         base_build_budget_probe(0);  // WORKAROUND(inline)
-        base_build_budget_probe(1);  // WORKAROUND(inline)
+        base_build_budget_probe_small(1);  // WORKAROUND(inline)
         score = ((l_2c != 4) + 1) * l_48 + range(n - 2, 0, 99) + l_b8;
         base_build_budget_probe(1);  // WORKAROUND(inline)
         int s = range(8 - l_fc, 4, 8) * w / 8;
@@ -3536,7 +3548,10 @@ L_4ffea4:
     }
     // No offensive choice: fall back to the cheapest available defensive unit when
     // the base tile is empty.
-    if (a_130[0] < 0 || !Weapon[VehPrototypes[a_130[0]].weapon_id].offense_rating) {
+    // The return value is its own scalar web (esi in the image), reloaded from
+    // a_130[0] after the fallback scan.
+    int unit_id = a_130[0];
+    if (unit_id < 0 || !Weapon[VehPrototypes[unit_id].weapon_id].offense_rating) {
         if (veh_who(BaseCurrent->x, BaseCurrent->y) < 0 && l_74 < 2
             && (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x1000))) {
@@ -3551,12 +3566,13 @@ L_4ffea4:
                     a_130[0] = i;
                 }
             }
+            unit_id = a_130[0];
         }
     }
     if (out_score) {
         *out_score = a_114[0];
     }
-    return a_130[0];
+    return unit_id;
 }
 
 // Clear the first character without disturbing the reusable buffer storage.

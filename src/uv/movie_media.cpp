@@ -1551,9 +1551,10 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
     unsigned int blocks = ((unsigned int)count + 0x1b) / 0x1c;
     do {
       *cursor += 0x1c;
+      unsigned int header = *input;
       input = input + 2;
-      unsigned int hi = input[-2] >> 4;
-      unsigned int lo = input[-2] & 0xf;
+      unsigned int hi = header >> 4;
+      unsigned int lo = header & 0xf;
       int hi_b = media_decoder_lookup_b[hi];
       int hi_a = media_decoder_lookup_a[hi];
       int lo_b = media_decoder_lookup_b[lo];

@@ -2477,6 +2477,164 @@ end unserved (benefit 2 / -2) and ours loads `agenda` into eax, narrows to
 FA78 in eax. Reusing `pact` for `agenda` (the image puts both in [ebp-0x48]
 and esi) changes nothing (648 rows): the slot sharing is ordinary packing.
 
+## 49. r42-e readings: eight small residues, none closed **[readings; compiled variants]**
+
+All measured with fe on lanes 24-29; "neutral" = same row count and rows.
+
+- **vehdraw_draw 0x004C12A0 (2 rows).** The second `by_zoom(50, zoom)` of
+  draw_y: the image forms `scale * 25` as `lea eax,[ecx*5]; lea eax,[eax*5]`,
+  ours `lea ecx,[ecx*5]; lea eax,[ecx*5]`. In ours the first lea is issued in
+  the previous scheduler window (pos 32, after that window's `jle`; the
+  window runs on into the fall-through). Pads 0-63 before the marker flat;
+  `by_zoom(..)+x`, non-const draw_x/y neutral; `x += ..` 6 rows; recover
+  permute (200 trials, then 3,000 with seed 7, seven operators) no gain.
+- **encrypt_read 0x005A67B0 (7).** Image `inc esi; mov cl,[esi-1]; inc esi`,
+  ours `add esi,2; mov cl,[esi-2]` with `inc dl` (key2) scheduled after the
+  `src[1]` load. Key/load reorders, `src += 2`, `++src` neutral; two
+  `*src++` 26-28 rows; pads 0-63 flat; permute 200 trials no gain.
+- **can_terraform 0x00565320 (14), get_basic_defense 0x00501940 (27).** Pads
+  0-63 before the marker flat for both. get_basic_defense: from the soporific
+  test (0x501B7D) the image keeps `veh_id_atk` in edi through armor_proto and
+  parks the `Vehs[atk]` offset temporary in the dead home [ebp+0xC]; ours
+  gives the offset edi and reloads `veh_id_atk` from [ebp+0xC] after it.
+  `!= 0` tests, `proto_id_def` inlined, a trailing statement: neutral.
+- **send_files 0x0052ED40 (37).** A pure esi/edi swap: `_send_buffer`#33
+  priority 291 (key 13b) is served before `_source`#3c 280 (key 1c0); the
+  image serves source first. +11 on source suffices (equal priority goes to
+  the larger key). Both gain 160 in the chunk-loop body (block 70, N 40);
+  send_buffer loses its margin to live-through charges over the file loop.
+  Tail respellings that add `end - source` references are CSE'd before the
+  weight walk (no change, or 64 rows when `payload` goes); declaration
+  order of end/source/chunk_index and `free` test spelling neutral.
+  Making `source` the mem_get result (`compressed` a copy of it) gives
+  source 472 (it takes compressed's block-67 weight): esi/edi right, 37 -> 21
+  rows, but it drops the image's `mov edx, esi` copy and moves five 4-byte
+  slots (a higher rung), so it is not kept. Splitting the compress/end uses
+  between the two names, `source = compressed` as a later statement, a
+  chained init, `if (ready_flags != 0) {..}` (205 rows), `continue` on a
+  failed open_read and `for (;..;)`: all 37.
+  `recover permute` (761 trials, time limit) found nothing better.
+- **battle_compute 0x00501DA0 (15).** The `veh_id_atk < 0` arm of the base
+  modifier: the image reloads `[ebp+8]` (0x5034C6), ours copies edi, which
+  was just tested. [ebp+8] stays veh_id_atk's home (read at 0x503886,
+  0x503C41), so this is not an uninitialised local packed into it; the
+  image's web simply does not reach the arm. `if (veh_id_atk < 0)` after
+  the switch 17 rows; `fac_modifier = veh_id_atk` as the initialiser moves
+  the `mov esi,4` stores (worse).
+- **control_turn 0x005275B0 (117).** At the password check the image keeps
+  `password_hash` in esi and spills the `PlayersData[faction]` index to
+  [ebp-0x28]; ours the reverse. The image also stores the faction counter
+  to [ebp-0x2C] at loop entry. Block-local `password_hash` and swapped
+  comparison neutral.
+- **config_game 0x00589D30 (63).** At both gender ternaries (0x58AAC1,
+  0x58B0F3) the image loads `Labels.strings_ptr` once above the `je` and
+  indexes it in each arm; ours loads it per arm. Index-form ternary 150
+  rows, a local `LPSTR *` 168. The other rows are a permutation of five
+  4-byte frame slots (packing order).
+- **random_events 0x0051F2E0 (38), line 1062.** The first wrap of case 7/8:
+  image `lea esi,[eax+ecx]` (x first), ours `[ecx+eax]`. xrange at the
+  three wraps of the case is identical code; wrap_x_in_place 49-445 rows;
+  `RadiusOffsetX[i] + base.x`, a named raw x, ty first: neutral.
+- **veh_draw 0x005594F0 (37).** Without the WORKAROUND(volatile) on
+  `variation`, with a dead `&variation`, or as `int[1]`: 162 rows each.
+  Traced without volatile: the piece `_variation#2a` (pass 7, re-split) has
+  benefit 2: every assignment block is `w 2d -2` (the def and the store
+  back to its home cancel) and the one use in its last block adds 2. The
+  image leaves it unserved, so its piece has no use (benefit <= 0): the
+  split boundary differs, not the uses. A switch or else-if chain for the
+  assignments 162-173 rows; `int[2]` or a struct member 198.
+- **encrypt_read, decks.** The image's two separate `inc esi` appear only
+  with two `*src++` (byte1, then byte2): all 24 orders of the key updates
+  and the two loads (either key declaration order) give 25-28 rows, because
+  ours then keeps key2 in dl into the first iteration (one init store, a
+  `jmp` into the loop). All 30 orders of `byte2 = src[1]` / keys /
+  `byte1 = *src++` / `src++` merge the increments (`add esi, 2`), 7-11 rows.
+- **setup_player 0x005B0E00 (273).** First non-register row: the two
+  parameter reloads at the end of the turn-0 reset block (`mov edi,[ebp+8]`,
+  `mov esi,[ebp+0xC]`) issue in the other order (equal scheduler priority,
+  original position decides). Pads 0-63 before the marker: 271-274 rows.
+- **synch 0x00532E00 (256), control_turn, Path::find 0x0059A530 (45).** The
+  same class: entry/edge loads of parameter webs in another order or
+  register (synch: the image loads `outgoing` first, ours a3, a2,
+  outgoing; find: the image reloads `x_src` into edi on both edges into
+  0x59B424). control_turn: the image keeps the faction counter in edi
+  through the human-turn block; ours spills it to [ebp-0x2C] (one store more
+  at loop entry) and hoists both the base count and
+  ConsoleGlobal.faction_id_ for the base scan; the image hoists the count
+  only.
+- **battle_report 0x00421B50 (325).** Slot rung, frame over 0x80: density.py
+  finds no one- or two-slot count change; the image has a 4-byte slot at
+  -0x18 that maps to none of ours and places `psi_label` (5 references
+  here) after `name_rect` (key 812), i.e. at most 3 stack references.
+- **air_power 0x005678C0 (554, 15 instructions short).** One layout
+  difference found: `if (Vehs[veh_id].state & 0x4000) return -3;` (source
+  3187) keeps its own inline epilogue in the image (0x567E9C `je` over
+  `pop edi; pop esi; mov eax,-3; ...; ret`), ours branches (`jne`) into the
+  next `return -3` copy (the multiplayer missile test, ours 0x62D): a
+  cross-jump (9.3b) the image refused, so the merge counters (s > 20) at
+  that pair differ, presumably from earlier merges of the function's other
+  return tails. Not traced (explain stops at the first slot difference).
+
+## 50. r42-e round 2: the structural-shape lens (helpers, types) **[compiled variants; traced]**
+
+Kept in source (fe; not exact, so not recorded):
+- **game_data 0x005A6AC0 36 -> 5.** The two deferred-message loads go through
+  one inline taking the list element by reference (`gd_add(StringList &,
+  char *, int)`: zero field_20_/field_24_, set pending_text_, add). The
+  element-reference parameter is the lever: the same helper taking the
+  `StringList *list` local gives 201-202 rows, written out 36. With it, the
+  later `IfaceScreenWidth != saved_width` test flips its load order, and
+  `saved_width != IfaceScreenWidth` restores it (pads 0-63 flat, so not a
+  symbol-counter tie). The 5 left: one extra round-robin temporary before
+  the `saved_queue_size` base lea (0x5A7320); the image's byte copy of
+  `facility_announced` (0x5A72F9) does not move the pointer, ours does.
+  Respellings of the two facility loops, memcpy, the `PlayerData &`
+  forms, and pads: no gain.
+- **boom 0x00504AA0 114 -> 79 (1392 -> 1395 instructions).** The weapon
+  tables are indexed through a byte-typed index: the image zero-extends
+  the weapon byte, scales it once and uses it for both tables
+  (`mov eax, ecx; shl eax, 2; [eax+T1]; [eax+T2]`). `[(uint8_t)weapon_id]`
+  gives that shape; an int index scales inside each address; a `uint8_t`
+  local is spilled to the frame (78 rows, an extra store/reload); a struct
+  or 2D table, pointer locals, a `* 4` byte offset: no. The 3 remaining
+  missing instructions are the animation arm's `mov eax, edi; imul eax,
+  edx` (the image keeps by_zoom's value in its own register, width in the
+  frame); boom_zoom helpers with either operand order: no.
+
+Read, not fixed:
+- **process_message 0x00534400.** The first structural row (0x534A5D,
+  ours 0x65F): the image clears `file_index_records_[..].filename[0]`
+  through a formed pointer (`lea eax, [edx+ecx*4+0x18]; mov byte [eax], 0`),
+  the address recomputed for the following strcat. An inline
+  `clear(char *)` helper, or a named pointer, gives exactly that shape but
+  costs +3 instructions and a hoisted-load change at 0x535E1D (132 -> 144);
+  not kept.
+- **air_power, the return -3 at source 3187-3188.** Traced: not a 9.3b pair
+  and no size test. Every `return -3` first jumps to the function's last
+  `return -3` block (L65879); 9.4 copies that 12-byte block for each
+  unconditional `jmp`. The 3188 site is `jcc skip; jmp L65879; skip:` and
+  in ours the branch-sense rule (9.2 step 3) inverts it into `jne L65879`
+  before placement, so no copy is made; the image kept the `jmp` (copied
+  inline). The driver stops after 17 sweeps, so whether the inversion runs
+  in time depends on how many sweeps the rest of the function needs.
+  else-if, empty-then and `int r = -3` respellings: no change.
+- **encrypt_read.** The image's two separate `inc esi` come from a
+  pre-increment shape (`byte2 = *++src; ... byte1 = src[-1]; src++` gives
+  them exactly), but every such body also keeps key2 in a register into the
+  first iteration (`jmp` into the loop, one init store: 25-29 rows); 360
+  orders of the five statements, key declaration positions and forms: 7 is
+  still the best. Declaring the keys before mem_get removes the `jmp` and
+  gives 98 instructions, but then the keys are stored before the calls.
+- **battle_compute.** The base modifier as an inline helper (display by
+  reference or pointer) 288 rows; local `int i` in either sensor loop:
+  neutral.
+- **can_terraform.** Unnamed soil tech id: crop has 10 stack references
+  against elev's 11, so the two homes swap; the named local adds the 11th to
+  crop. Naming it at the first use instead: 36.
+- **vehdraw_draw, world_rivers, world_rainfall, get_basic_defense.** Helper
+  forms (draw offset, render+finish, by_zoom wrappers, the two map-clear
+  loops), per-loop `int x` (188) and local types: neutral.
+
 ## Handoff (rounds 1-16 of the compiler-analysis lane, 2026-11-27)
 
 What a fresh worker needs from this file, in the order it is most likely to

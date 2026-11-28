@@ -1299,3 +1299,127 @@ r42-f (uV movie_media, 2026-11-28):
 - sub_5d3980 (76, g6): frame-slot order (flagOK at -4 in the image, -0xc ours; header_bytes shares the
   read16 argument home in the image). Non-const / reused header_bytes 76, `||` flag test 77, unsigned
   block_count 77, a `data` cursor or `p` as cursor 90.
+
+### r42-a round 2 (2026-11-28): density.py on the BaseWin panels
+
+- Setup: vc6trace toolchain built per worker (`build.sh <scratch> <lane>`); density.py + offb.py per variant
+  (misplaced slots, bijection-off rows) as the screen, fe rows second.
+- draw_nutrients 0x00411240 99 -> 90, misplaced slots 12 -> 4, bijection-off 7 -> 2: `int height = rect.bottom -
+  rect.top;` beside `width`, read by the column search and by `cell_height = height / rows` (the image's esi
+  height at 0x41153A..0x41155C); `top` keeps the expression (top through height: 167). Remaining order needs rows
+  +1 and the {row, height, top} slot -2 (image slot -0x44 holds width and row); `rows = rows + 1`, `++rows`,
+  `total % columns`, dropping the `top` local (cell_height then loses 2 refs, 172) do not give it.
+- draw_production 0x0040E360 (115, misplaced 10): image keeps columns at [ebp-0x28] (key >= 1750, ours 5 refs)
+  and cell_height at [ebp-0x38] (ours higher); `*= 2`, a hoisted available_height (191), start_x through
+  available_width (152), `% columns` change nothing useful. Not solved.
+- draw_supported 0x0040C850 (174, misplaced 13): image wants `i` and convoy_yield above vehicle_id (>= 5 refs
+  each); running the convoy loop on convoy_yield itself gives 167 rows but the slot order is unchanged (its web
+  stays at 4 refs). Not kept.
+- pop_click 0x0040A880: the image lays the `result == 999` decrement arm first (`cmp ebx,0x3e7; jne`) and the
+  freed-bit search loop after the epilogue; swapping the if/else arms matches the head but moves the whole
+  then-arm out of line (134 -> 174). Not kept.
+- client_to_screen family (MessageWin::on_selected, MapWin::right_menu): the image loads the virtual-base
+  pointer before the argument addresses. An inline `GraphicWin::client_to_screen(int*, int*)` forwarding to
+  Win's (plus the RECT overload, else name hiding breaks amenu/interface) reproduces both call sites exactly
+  (right_menu 150 -> 131; on_selected's later label_get registers rotate, 17 -> 40), but tree-wide it costs /Ob2
+  budget: queue_click 20 -> 116 (EH teardown expansions lost), capture_base 5 -> 10, probe/goody_box/
+  consider_designs worse, and loses load_interface, propose_attack, base_kill plus the counter canaries.
+  queue_click's own MainInterfaceGlobal site has no vbase, so the original had no such forwarder there; reverted.
+  Next idea: the same order from a call whose receiver conversion is evaluated as an inline's `this`.
+
+### r42-a round 3 (2026-11-28): frame/slot leads, none landed
+
+- draw_expenses 0x00412AA0 frame 0x128 vs 0x124: packing walk (vc6trace) puts `wide` (2 refs) into the newest
+  slot it fits, the expression-temporary slot (sym813..; ours [ebp-0x10]); the image opens a slot for wide
+  ([ebp-0x8c]) that `left` joins, because its temporary slot ([ebp-0x24]) holds the inner max() of
+  `total = max(A, max(B, C))` (windows.h macro, so max(B, C) is evaluated in the compare and again in the
+  select), which interferes with wide; ours keeps that inner max in eax. The image also keeps ABS(energy) as a
+  memory CSE stored per ?: arm ([ebp-0x6c]); ours computes it in a register and spills ([ebp-0x74]). Spellings:
+  `max(max(B, C), A)` 1019, two statements 912/913, inner order swapped 668, cost first 675: frame unchanged.
+- draw_production 0x0040E360: packing reading of the misplaced slots: the image's cell_height has one more
+  reference (6: it then opens its own slot, image [ebp-0x38]) and `display` (4) joins `columns` (newest
+  5-ref slot, image [ebp-0x28]) instead of cell_height. Splitting the fill colour per arm gives cell_height 6
+  but changes the call count (one more fill) and drops current_minerals to 5; no behaviour-equal spelling found.
+- draw_supported: `i` / convoy_yield (image >= 5 refs): sharing one `i` between the loops changes nothing (the
+  packing is per web).
+- alt_get_ocean_detail: the image lays the centre arm (`point == 0`) first and jumps into the shared shore
+  test; `if (point == 0)` first makes VC6 copy that test into the arm (133). The edge arm's `add; sar; mov
+  [ebp-4]` tail is duplicated into both range()/off-map paths in the image; ternary, `other`, if/else forms
+  80-83.
+- production 0x00417040: fnbeam (width 6, depth 3) flat at 35.
+- gen_terrain_poly: control flow differs by two jmp placements only (reload blocks around the BIT_FOREST byte
+  test, MATCHING_GUIDE 4.0zk).
+
+### r42-a round 4 (2026-11-28): draw_expenses frame rung, not landed
+
+- Tree helpers: only alpha.h `ABS(x) ((x) >= 0 ? (x) : -(x))` and windows.h `max`/`min` (macros); no project
+  abs/max inline. Image 0x412C88..0x412D5C confirms both max levels are macros (each select arm re-evaluates
+  its operand: B/C re-read in the inner select, the whole inner max re-evaluated in the outer select).
+- The ABS(energy) CSE home ([ebp-0x6c] image, [ebp-0x74] ours) is the same slot role on both sides (shared with
+  width, read again at 0x413489/0x413D30/0x41452D); only its first store differs (per ?: arm in the image,
+  after the join from esi in ours).
+- Frame 0x124 is unchanged by: ABS respelled `x < 0 ? -x : x` / `x > 0 ? x : -x` / `x <= 0 ? -x : x`, named
+  inner / a, b, c / abs_energy temporaries, total in two statements, nutrient surplus read before its cost
+  pair (the image's load order 0x412C45, 950 rows). An inline function max (probe only) gives 0x128: its
+  temporary overlaps `wide`, which then opens its own slot, but the image's shape is the macro, so it is not
+  a fix; the image's extra slot comes from the inner ?: result going to memory ([ebp-0x24]) under register
+  pressure (image: energy esi, nutrient ebx, this edi through the max; ours: energy_cost ebx, mineral_cost
+  edx; vc6trace --explain: energy_cost served 8 priority units after mineral_cost).
+- draw_production: the image's extra cell_height reference is not visible in machine refs (image 5 loads/stores
+  of [ebp-0x38], ours 3 of [ebp-0x28] plus ebx); not found.
+- alt_get_ocean_detail: `goto shore` centre-first form = the if/else form (133): VC6 still copies the shore
+  test head into the centre arm.
+- draw_expenses: all 162 orders of the three resource groups (group order x surplus position, cost pair kept)
+  keep frame 0x124 (best 668 rows, NEM_s0s1s2); the frame does not follow the load order.
+- production 0x00417040 (vc6trace --explain): the first register divergence is the round-robin pointer at
+  0x4176B8 (`mov eax,[ebx+0x4c8]` image, edx ours): the image has one more round-robin temporary between the
+  call at 0x4176B3 and the init's height load; the code before it is identical.
+- r42-b round 3. **Canary on_iface_button_clicked 0x004A6330 restored** (fe 2 -> 0, `recover measure`
+  BYTE_EXACT after `recover rebind-literals --unit src/reports.cpp --write`, whose $SG numbers moved with the
+  count): the draw_projects goto latch moved the unit's counter; ReportIfDeclFnPad 17 -> 48 (all others exact at
+  0-5, 32-33, 43-44, 46-50; 48 is the middle of the widest band). draw_labs reads 557 at every one of those
+  counts except 50 (553). Scoped check-matches (reports, console_commands): 192 claims, none regressed.
+- ReportIF::draw_sat (15): the FlatButton init edges through a `RECT *` (all four, mixed, written-out
+  width/height) 15-43; set_rect / member stores instead of set_rectangle_dimensions 29-59. The image reads all
+  four edges through the pointer and reloads right/bottom (no forwarding from the set_rectangle_dimensions
+  stores); the all-pointer spelling gives that shape (21) but loads left before top.
+- help_tech_info (22): section 2's `link` unnamed (82), section 1's (51), kind/name stores swapped (24).
+- editor_natural (87): y's frame home [ebp-0x18] in the image is a split range (ecx in the placement switch);
+  declaration order, operand order of the two `tile_y` sums: 87.
+- ReportWin::draw_ops (50): in the specialist loops the image loads BaseCurrent before the `this ? this+0x444 : 0`
+  conversion of draw's first argument; ours converts first, so the shift count loses ecx and spills. Not tried
+  further (index naming already 58-120).
+- sub_5cdd10 (15 -> 11): /TC (C front end, declarations hoisted) gives the same 15 as /TP on a standalone probe.
+  Reading the block header byte into a local before the pointer step (`header = *input; input += 2;
+  hi = header >> 4; lo = header & 0xf`) moves the `xor eax,eax` above `add ebx,0x1c` as in the image (15 -> 11).
+  Left: hi in edx (image ecx; the image's second hi load overwrites hi, its A-table loads come first); all
+  48 orders of the four lookups with two shift placements 11 at best, the four predictor declarations 11-19,
+  int/BYTE header, lo first: 11 or worse.
+- Round 2 (r42-f): the uV non-exact functions are already free functions with the image's convention
+  (sub_5cae80/5cd560/5cdd10 cdecl, sub_5cc940 fastcall ecx/edx); no member left to convert there.
+  sub_5cae80: `if (init) free; else {body}` (with and without an enclosing `if (runtime)`), `goto done` into
+  the free path's return, the sub_5cae00 body written out: all 6. sub_5cc940: the top/left zero stores swapped
+  157 -> 163. sub_5d3980: the decode tail as an inline helper taking the cursor as a parameter 111; the
+  component unpack or the offset loop as helpers: 76 (unchanged). sub_5d35b0: table build, plane allocation
+  or the frame-begin block as inline helpers 114-118.
+- sub_5d3980 (76, g6): frame-slot order (flagOK at -4 in the image, -0xc ours; header_bytes shares the
+  read16 argument home in the image). Non-const / reused header_bytes 76, `||` flag test 77, unsigned
+  block_count 77, a `data` cursor or `p` as cursor 90.
+- sub_5cd560 (101, read only): the prologue's `movsx eax,[ebp+0x18]; push ebx..; mov [ebp+0x18],eax; push edx;
+  mov edx,[ebp+0x18]` is VC6 inlining media_fixed_mul with its `factor` homed in a dead parameter slot, and
+  the loop setup (`mov ecx,[ebp+0x20]`, `mov [ebp+0x1c],8`) is scheduled into that C code, so the function is
+  C. The loop bodies are not: the fourth loop packs with `si` and counts in edx where the first three pack with
+  `dx` and count in [ebp+0x1c], which one shared C or asm text cannot do. Reading: C prelude per block, a
+  separate hand-written `__asm` loop per block (counter/stride in named C locals homed in dead parameter
+  slots). Not attempted.
+- sub_5cd560 round 3 (r42-f): the "C prelude + per-loop `__asm`" reading does not survive a compile. The
+  image enters each loop with fill in eax, the row pointer in ecx and chroma in esi, all computed by
+  compiler-scheduled code (`mov ecx,[ebp+0x20]` and `mov [ebp+0x1c],8` are interleaved with the C
+  `sar/and/table` sequence). An `__asm` loop that names fill/row makes VC6 home them in a new frame
+  ([ebp-4], [ebp+8]; the image has no frame), and one that uses eax/ecx without naming them lets VC6
+  drop the fill and row computations as dead (both measured, block 1). There is no split in which C feeds
+  the loop in registers, so either the whole routine is hand-written (a FIXMUL macro would reproduce the
+  `movsx; mov [arg],eax; push edx; mov edx,[arg]` prelude that our C also reproduces exactly) or the C
+  enregisters the packing union (`mov dx,ax; mov bx,dx; shl ebx,16; mov bx,dx; mov edx,ebx`, si in the
+  fourth loop) in a way no spelling has found. No source change; a whole-function naked routine would be a
+  coordinator decision.

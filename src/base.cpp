@@ -999,13 +999,13 @@ BOOL __cdecl has_fac_announced(uint32_t faction_id, uint32_t facility_id) {
     if ((int)facility_id > FacilitySPStart) {
         return true;
     }
+    // A plain offset local: VC6 packs it into the dead facility_id home here
+    // (same bytes), and base_production's expansion (0x4F2339) then has no
+    // store of facility_id into the offset slot before bitmask.
+    int offset;
     int mask;
-    // Same parameter-slot reuse the image shows in set_fac below: bitmask's
-    // offset out-param is this function's own facility_id slot, dead after
-    // the call. The cast is the uint32_t parameter the mangled name fixes
-    // (?has_fac_announced@@YAHII@Z), not a pun of this.
-    bitmask(facility_id, (int *)&facility_id, &mask);
-    return (PlayersData[faction_id].facility_announced[facility_id] & mask) != 0;
+    bitmask(facility_id, &offset, &mask);
+    return (PlayersData[faction_id].facility_announced[offset] & mask) != 0;
 }
 
 /*
@@ -1024,15 +1024,15 @@ Return Value: n/a
 Status: Complete
 */
 void __cdecl set_fac_announced(uint32_t faction_id, uint32_t facility_id, BOOL set) {
+    // A plain offset local, packed into the dead facility_id home (same
+    // bytes); base_production's expansion stores no facility_id before bitmask.
+    int offset;
     int mask;
-    // set_fac's parameter-slot reuse again - the image's offset out-param is
-    // this facility_id slot itself. The cast is the uint32_t the mangled
-    // name (?set_fac_announced@@YAXIIH@Z) fixes, not a pun of this.
-    bitmask(facility_id, (int *)&facility_id, &mask);
+    bitmask(facility_id, &offset, &mask);
     if (set) {
-        PlayersData[faction_id].facility_announced[facility_id] |= mask;
+        PlayersData[faction_id].facility_announced[offset] |= mask;
     } else {
-        PlayersData[faction_id].facility_announced[facility_id] &= ~mask;
+        PlayersData[faction_id].facility_announced[offset] &= ~mask;
     }
 }
 

@@ -2546,9 +2546,10 @@ void BaseWin::draw_nutrients(int update_mode) {
     int total = (BaseCurrent->population_size + 1) * growth_cost;
     int surplus = BaseCurrent->surplus[RSC_NUTRIENTS];
     int width = rect.right - rect.left;
+    int height = rect.bottom - rect.top;
     int columns;
     if (growth_cost * 2 < width) {
-        for (columns = growth_cost; total / columns * 2 > rect.bottom - rect.top;
+        for (columns = growth_cost; total / columns * 2 > height;
              columns *= 2) {
         }
     } else {
@@ -2563,7 +2564,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     // (Mac r5 before r0, image esi at 0x411572 before eax at 0x411582) and
     // store left first.
     growth_cost = width / columns;
-    int cell_height = (rect.bottom - rect.top) / rows;
+    int cell_height = height / rows;
     RECT cell;
     int top = (rect.bottom - rect.top - cell_height * rows) / 2 + rect.top;
     cell.left = (width - growth_cost * columns) / 2 + rect.left;
@@ -4885,7 +4886,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64237 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64238 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

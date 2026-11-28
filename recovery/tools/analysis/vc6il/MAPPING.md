@@ -497,3 +497,130 @@ repeated occurrences of a value become leaf temporaries (CSE); the first occurre
   ours the reverse. Not resolved.
 - wants_prototype: `armor_val(cand) < armor_val(proto)`, with the candidate as `faction_id * 64 + i` in
   the call, and three index spellings still call armor_val(proto_id) first (25-26 rows).
+
+## Round r42-d, second pass (2026-11-28)
+
+- **base_production 0x004F07E0: 90 -> 84, size 3705 -> 3703 (= image), kept.** has_fac_announced and
+  set_fac_announced passed `(int *)&facility_id` as bitmask's offset out-param (a parameter-slot pun).
+  Standalone, a plain `int offset` local compiles to the same bytes (VC6 packs it into the dead
+  facility_id home; both stay BYTE_EXACT by `recover measure`), but expanded into base_production the pun
+  makes the inline's facility_id parameter an address-taken local, so ours stored `mov [ebp-0x24], edi`
+  before each bitmask call (0x4F2339, 0x4F243C); the image has no such store. Same lesson as set_fac's
+  existing note: write the plain local, never alias the out-param to a parameter. Left: 42 slot rows
+  (density.py: slot {is_orbital, sym1db6, sym1f22} needs +2 references or slot {sym1d52, i, symb28, mask,
+  mask, is_built} -1/+2; width/height tie at 500, declaration order does not flip it), two map_loc
+  `y * MapLongitude` operand orders (image loads the global first, 0x4F2C85/0x4F2D4B; x/y declaration
+  order does not move them) and set_fac's `[esi+eax]` index order in the HQ loop (0x4F2059; offset/mask
+  declaration order and a written-out `&=` do not move it).
+- **facility_avail 0x005BA0E0 (8): why the first guard merges.** The cross-jump size counter into the
+  final `return 0` block doubles per merge (`c = r + 2c mod 65536`), so cB at the first guard is
+  sum(r_i * 2^k_i) over the last 16 merges. Ours: 8209 at blk 4 (s 8216 > 20, merged). The image needs
+  cB <= 13 there with blk 7 (Skunkworks diff-level) still merged. Offline over the traced chain: no
+  single inserted or deleted merge (any r in 7/13/15/23, any position) and no insert+delete pair gives it;
+  only two run lengths changed together do (e.g. blk 91 r 7 -> 14 with blk 18 r 13 -> 12, or blk 10 r 7 -> 1..5).
+  So the original differs in the byte runs of two exits, not in the number of exits. 54 exit-structure
+  spellings (|| splits, nested ifs, merged hologram tests, Tachyon `!(a || b)`, Caretake nesting) stay at
+  8 or change code.
+- goody_box 0x0057A660 (122): the isle_id / land `type` / count webs share [ebp-0x2c] in the image and are
+  not enregistered; ours gives isle_id and the land worm id ebx (the image's ebx is `count`, then `1`
+  for value). Writing the sea branch with the `type` parameter, like the land branch, changes nothing.
+- diplomacy_check 0x0053A980: the image keeps faction in esi and other in edi (ours ebx / esi) and uses
+  immediates where ours enregisters constant 1 (`cmp [x], 1`, `mov [G], 1`).
+
+## Round r42-d, third pass (2026-11-28): structural lens on the near ones
+
+- Address-taken out-param scan (every function and header inline taking `&param` of its own
+  parameter, tree-wide): beyond the fixed has_fac_announced / set_fac_announced only sea_coast
+  (`bitmask(.., &region_src, ..)`, out of line, BYTE_EXACT, not expanded anywhere) has the pun; the
+  other hits are ordinary out-of-line callers (spot_.check, tile_to_pixel, map_data_block) or `&&` noise.
+- facility_avail: the two run changes that refuse the first guard while keeping every other merge
+  include (blk 83, r 7 -> 3) with (blk 18, r 13 -> 9): both exactly -4, the size difference between a
+  near and a short jcc. blk 83 is the first Hologram test (line 621, `jl SHORT` before the run), blk 18 the
+  Ascent arm's computed return (line 558). Other two-change solutions (blk 77 Tachyon r 15 -> 7 with
+  blk 27/21/18/10) need values no visible shape gives, since the image's final code at every merged exit
+  equals ours. No single or double insert/delete/move of a merge in the sequence works (searched).
+  Screens: 35 Ascent x Tachyon spellings (computed return, early `== SP_Unbuilt` return, nested and
+  swapped Tachyon tests): only the current pair keeps 8; nested Tachyon (26 rows) changes the inline
+  budget so the final has_project(0x23) expands where the image calls it.
+- tech_achieved: the free-slot scan as a static inline helper (6 forms; `inline` is not expanded, 43
+  rows; `__forceinline` 1 row) and a `proto_id_active` accessor helper (5 forms) keep the 0x5BB57D row.
+- capture_base: the two combat `+=` lines as one or two inline helpers (inline/__forceinline): 5 or 21
+  rows, never 0.
+- propose_proto: the five-field equality as an inline helper (int/uint32_t ability parameter, either
+  operand order, inline/__forceinline): 94-95 rows, the same as the plain `==` forms; helper parameters
+  are copy-propagated, so they do not start a fresh operand order here.
+- tech_rate: map-scale and stagnation tails as helpers, `MapAreaSqRoot * diff_factor`, reusing
+  diff_factor: 9 rows. Trace: the product temporary tmp1dd (pass 2) takes esi because ecx scores 1000
+  (unserved tech_stagnation#10 has only ecx); `int tech_stagnation` gives 11.
+- base_yield: the intake loop body as an inline helper changes the code (182 rows).
+
+## Round r42-d, fourth pass (2026-11-28)
+
+- facility_avail: why only the last 16 merges matter. The counter into the final `return 0` block is
+  cB = sum(r_i * 2^k_i) mod 2^16 over the merges before it (k_i = merges after i). With r = 7 almost
+  everywhere, cB at the first guard = -7 + sum((r_i - 7) * 2^k_i). Ours has two deviations: Ascent's
+  computed return (blk 18, +6 at k = 2) and Tachyon (blk 77, +8 at k = 10), so cB = -7 + 24 + 8192 = 8209.
+  The guard keeps its own copy only if the sum is 7..20 (mod 65536): Tachyon's +8192 must be cancelled
+  by a -4 at k = 11 (blk 83, the first Hologram test) and Ascent's deviation must be 2..5 (r 9..12).
+  One merge fewer earlier (merging the two Hologram tests) still gives 8209 at the guard: the chain
+  forgets everything older than 16 merges. The run lengths come from the pre-merge code (B's tail at
+  0x816 is `push; call has_fac; add esp,12; test eax,eax; jne` with a near jne). Screens this round:
+  `goto fail` exits at the guard / Hologram / Ascent (all 7 subsets, label at the end): 8-66 rows.
+- goody_box: image slot -0x2c holds the land worm id, isle id and count; ours keeps isle and worm in
+  ebx. Writing both with one variable (the function-scope pick / found, or a new spawned_id) gives 122
+  (sea only) or 132 (land: replacing the `type` parameter costs 10 rows); kind 230-575.
+- social_ai: the talent block's `/2` tail is cross-jumped in the image (the output arm's wealth test
+  jumps into the else arm's `cdq; sub; sar`), while ours keeps two copies because ours holds wealth/power
+  in edi on one path and needs a reload block before the join. Trace: score is split into ~15 webs never
+  served (benefit <= 0); the image keeps score in esi here. The late 4-iteration counter lands in
+  growth_val's dead home in ours and in power_val's in the image (it follows which parameter has fewer
+  stack references, i.e. which one the allocator enregistered).
+- diplomacy_check: the whole-function faction/other webs are served in pass 9; ours serves other#e0
+  first (priority 222, esi) and faction#c2 (198) finds only ebx free. The image needs faction served first
+  with esi and other with edi. Removing the volatile `other` stand-in does not change the prologue.
+
+## Round r42-d, fifth pass (2026-11-28): base_build, communicate, facility_avail targets
+
+- base_build 0x004F81A0: frame 0x1F6C on both sides, call counts equal (266). First structural
+  difference is the prologue: the image pushes only esi up front and defers ebx/edi to after the
+  `base_id < 0` diamond (0x4F81DD), and keeps the return value a_130[0] in esi across the closing
+  `if (out_score)` (loaded at the fallback test 0x4FFEE4, reloaded after the fallback loop 0x4FFF9A,
+  `mov eax, esi` at the end); ours pushes all three up front and reloads [ebp-0x130] after the store
+  through out_score. Spellings: `int result = a_130[0]` before out_score, or `unit_id = a_130[0]` at the
+  test and again after the loop, are copy-propagated back to the loads (2573, identical code). A
+  `unit_id` that the fallback loop writes instead of a_130[0] (`return unit_id;`) gives the image's
+  deferred pushes and the image's esi epilogue exactly, but the loop then stores into unit_id's home
+  ([ebp+8]) where the image stores a_130[0] ([ebp-0x130]); 2573 -> 2591, not kept (the store target is
+  shown wrong). `int &unit_id = a_130[0]` 2978. Also: the a_130 init loop (L981) is indexed
+  `[ebp+eax*4-0x130]` in the image, ours strength-reduces it to a `lea ecx,[ebp-0x130]` pointer; four
+  spellings (block-local k, `!= 0`, if form, do-while) do not change it.
+- communicate 0x0054FFD0: call counts equal (1324). The net_double_cross expansion at 0x5511F3 hoists
+  all three shared pushes (victim, faction_id_with, faction_id) above `je` in the image; ours hoists only
+  the first, because the inline's faction_id_with copy is in edx on one arm and eax on the other (image:
+  eax on both, plus a local home [ebp-0x2c]; ours uses communicate's dead [ebp+0xc]). The image also
+  compares globals with the zero in ebx (`cmp [G], ebx`) where ours loads and tests.
+- facility_avail: 20 Hologram x Ascent shapes (nested Hologram tests, one `||` arm, swapped `||`
+  order, has_fac/else nesting; Ascent as early-false/true, nested, result flag): all 8 or more; the
+  26-row ones only flip the final has_project(0x23) inline.
+
+## Round r42-d, sixth pass (2026-11-28): base_build return web, kept as a structural fix
+
+- The image's late ebx/edi pushes and esi return value need two things together: a separate scalar
+  web for the return (`int unit_id = a_130[0];` at the fallback test, `unit_id = a_130[0];` after the
+  fallback scan, `return unit_id;`), AND a_130 being address-exposed. Without the exposure VC6
+  copy-propagates unit_id back into a reload of a_130[0] after the `*out_score` store (byte-identical to
+  `return a_130[0]`, 2573); with it the store through out_score may alias a_130, so unit_id stays a web
+  in esi, the loop's `a_130[0] = i` stays a store to [ebp-0x130] and esi is reloaded from it, exactly as
+  the image does (0x4FFEE4, 0x4FFF88, 0x4FFF9A, 0x4FFFB1), and ebx/edi are pushed after the base_id
+  diamond (0x4F81DD). The exposure used: the init loop writes through `int *best_ids = a_130;`
+  (WORKAROUND(decl); a dead `int *p = a_130;`, or a static volatile pointer, give the same shape). Where
+  the original exposed a_130 is unknown: the image has no `lea` of it, so it was code-free there.
+- Side effects: the exposure costs one /Ob2 expansion; with the six full budget probes the sixth goes
+  out of line (one extra call), with five the l_18 `range` expands. The fifth probe is now a cheaper
+  `base_build_budget_probe_small` (`return x;`), which restores the image's 267 calls. Rows 2573 -> 2964:
+  per call-aligned segment the instruction counts equal the baseline except the two closing segments
+  (now equal to the image) and segment 238 (+3); the extra rows are frame offsets (the exposed a_130
+  packs at -0x138 instead of -0x130) and fe alignment.
+- Init loop `[ebp+eax*4-0x130]` (image) vs ours' pointer IV: not explained by the exposure (the pointer
+  IV stays), nor by a_130[4] / a_130[6] / uint32_t elements (still a pointer IV), a block-local counter,
+  `!= 0`, an if form or a do-while.

@@ -366,6 +366,75 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
   leaves it in a slot and reloads per case. Not moved.
 - **write_strings_height** (119): the payload / constant-0 pair swaps edi and ebp (image: zero in edi, payload
   in ebp), which un-merges the `wrap_height_flying(nullptr, width)` tail (`push 0; jmp` in the image).
+- **BasePop::calculate_dimensions** (191): the image forms the Dialog virtual-base receiver once at
+  0x00603B16..0x00603B35 (`or [dialog+0x20],1` then `call set_style_bit_1` on the same ecx); ours redoes the
+  vbtable walk for the call (3 extra instructions). Only a Dialog member reproduces it (a free inline taking
+  `Dialog &` or `Dialog *` adds a null test). A member `set_style_bits(mask, bit_1 = 0)` gives 187 rows and
+  the image's instruction count, but every new declaration or parameter in dialog.h shifts the symbol
+  counter: 8 exact functions flip (draw_vehicle, sat_attack, on_iface_button_clicked, action_airdrop,
+  action_give, custom_planet, end_of_game: canaries; base_kill not listed). Not applied (candidate patch
+  only). Moving set_style_bit_0/1 into basepop.cpp inlines both setters in exec too (exec calls them): their
+  TU is separate. `sprite` (priority 31) beats `scale` (30) for ecx; the image has the opposite.
+- **NetSessionPickerWin::initialize** (58): the two client_height_ reads are consistent with offset_rect's
+  stores through `&rect` killing the CSE (the scheduler then hoists the load); without the `tail` pointer
+  stand-in 106 rows.
+- **GraphicWin::fill** (22): `RECT box` with `box.right = area->right - box.left` and `box.left + box.right - 1`
+  reproduces the image's `sub; lea [r+l-1]` and push order, but the map_colors values stay in callee-saved
+  registers and ebp's save moves into the body (33 rows).
+- **Video::decode_frame** (4): a left/top/right/bottom helper, an x/y/w/h helper and in-place `-=` all fold
+  to the same code; the image's ebp copies stay unexplained.
+- **gouraud** (25): `alpha` as `int` permutes all four dead-parameter homes (47 rows); with `unsigned char`
+  the extrema homes match and only the scan's `done`/`control` homes differ (control packs at +2 in the
+  4-byte slot it joins: span's in the image, max_x/done's in ours). Local declaration order is neutral (24
+  orders, all 47 with the int alpha).
+- **ListBox::UNK1**: draw_item's row rect (`set_rectangle_dimensions(0,0,item_width,item_height)`,
+  `offset_rect(margin, ..)`, `right -= margin*2`) reproduces the `margin - 2*margin` + item width arithmetic
+  but stores the rect (87 rows).
+- **Cursor-state struct hypothesis** (0x9B7A2C..0x9B7A44 as one `WinCursorState` global: sprite, x, y,
+  hot x/y, width, height; layout identical): refuted. update_screen 2 -> 14 (best of 50 rect spellings 13),
+  update_cursor 13 -> 16 (a load pair that matched with separate globals, 0x005F19D9, swaps: the original's
+  globals are separate symbols), and 13 exact functions elsewhere flip with the header's symbol count
+  (draw_vehicle, load_interface, sat_attack, on_iface_button_clicked, action_give, propose_attack,
+  world_volcano, vehdraw_construct_chassis/armor, PrefWin::init, base_kill, ...). Not kept.
+- **Free `__fastcall` lens** on Jackal ties: only `this`-only functions keep the image's ABI (a second
+  dword parameter would move to edx). Caviar::init as `int __fastcall f(Caviar *)` keeps the same residue
+  plus one scheduling row (9). The other ties take stack arguments.
+- **PullDown::pulldown_update**: the base template written as four member stores or with the expand/offset
+  arguments rearranged stays at 3; offset before expand 68.
+- **Round 5 (game units), structural screen:** spot_all, probe, order_veh, setup_player, time_warp,
+  random_events, control_turn, Path::find, veh_draw and battle_report all have the image's frame size and
+  callee multiset (count per callee); time_warp's extra row is a scheduled `mov eax, 0x55555556`, order_veh is
+  33 instructions long. No EH or call rung to fix.
+- **config_game gender ternaries (0x58AAC1, 0x58B0F3):** the image's single `Labels.strings_ptr` load above
+  the `je` is the jcc hoist (0x1073cdb9: identical first instruction in both arms kept once above). It
+  needs both arms' load temporaries in the same register; ours gets eax/ecx (round robin, t1487/t1488),
+  and the joined value takes eax where the image's takes ecx. Index form and `*(ptr + ..)`: 565 (setne
+  form, frame changes); address ternary 69; named local, if/else into a local, label_get per arm: 63;
+  label_text per arm 251; `StringTable.get(..)` instead of table_text: the site is unchanged and the
+  budget moves elsewhere (114-145).
+- **battle_report:** the image stores the two arm rectangles' width/left/top to -0x14/-0x24/-0x18, ours to
+  -0x18/-0x1C/-0x14 (slot rung); calls in the same order once aligned.
+- **order_veh 0x005947C0, +33 instructions (6601 vs 6568), equal calls (405) and frame:** segmenting both
+  sides at calls (406 segments each) puts the excess in many small segments (+1..+9), all allocation
+  outcomes, none a source construct: (1) join/edge store blocks ours has and the image does not
+  (`jmp; mov ecx,[G]; mov [ebp+8],ecx; mov [ebp-0x10],edx; ...` before 0x598CB9, +9); (2) `faction`
+  ([ebp+0x10]) reloaded per test where the image keeps it in ebx (0x596828, 0x5968A0, 0x5968F2: +3 each);
+  (3) the worm `chance` value copied through edx before each store to its home (`mov edx,eax; mov
+  [ebp-0x24],edx`) where the image stores eax (0x595599..0x5955CE, +5); (4) the `(action_mode & 2) == 0`
+  je (0x595BF3) reaches L_59729d through an edge block in ours, so 9.4 places the L_59729d block after the
+  WORMCAPTURE jmp instead of after the battle_fight switch (image 0x59729D). Inlining the L_59729d body at
+  its goto: 1601 rows. Fix the allocation (faction in ebx, chance unserved), not the layout.
+- **order_veh, round 7 (tracer):** `_chance#7c` is served edx in pass 15 (priority 86, benefit 24, 12
+  refs; available edx/esi/edi). In the image the home [ebp-0x24] is shared by the target-vehicle offset
+  temporary (0x595140), chance and a later 0/1 flag (0x597D06/0x597D11); ours homes the offset and the flag
+  at -0x2C and chance alone at -0x24, so the slot membership (packing walk) differs as well as the serving.
+  Reusing an existing function-scope variable for chance (cost, v, width, height, territory, spotted):
+  1598-1853 rows (from 1455). `_faction` is split into about 30 pieces over 70 passes; no single piece
+  explains the capture-block reloads. `--explain` stops at the prologue: the constant 0 is in esi (ours)
+  against edi (image) from the first store, so every later choice inherits that.
+- **time_warp, explain:** first shape row at source line 429: the image forms `Bases[base_id]` offset
+  in esi directly (`lea esi,[edi+edi*4]; lea esi,[esi+esi*8]`), ours through eax; slot walk puts ebx's
+  home at -0xC (ours) against -0x10 (image).
 - Tool note: `VC6_ROOT=~/opt/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
   vc6sp3 holds only BIN; relink them to `~/opt/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
 

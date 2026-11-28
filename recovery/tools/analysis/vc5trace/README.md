@@ -363,3 +363,22 @@ r42-f (2026-11-28): caviar_apply_rotation compiled as C (/TC, standalone probe, 
 closer: the C++ probe reproduces 87, all 720 trig declaration orders under /TC give 88..(best 88, 14 orders),
 frame 0x18 throughout. The image's trig values are stored in angle order (cx, sx, cy, sy, cz, sz by `fst`,
 cx and sx in the two parameter homes) and out[0] is issued right after them.
+
+r42-f round 2: every non-exact VOX function is cdecl in the image (plain `ret`, stack arguments, no
+ecx/edx read at entry), so no calling-convention lever. vox_matrix_inverse as C (standalone probe, 0..47
+extern pads): /TC best 120, /TP best 120 (the unit is at 138 with its pads); row-0 cofactors as scalars or
+unnamed repeated expressions: 136-156. VOX_RenderScene: the nine part scalings through an inline helper
+(matrix or row pointer plus the shape pointer) or a pointer local: 10 (unchanged). VOX_GetSceneBoundBox: the
+axis columns through an inline `(m, column, length, out)` helper: all three 66, y only 62, z only 43 (same).
+
+r42-f round 3: VOX_RenderScene (10) and VOX_GetSceneDirtyRect (15) have the same residue at the same
+statement: after `VOX_MatMult(view, instance matrix, part)` the image issues the call's `add esp,0xc` after
+the eighth esp-relative `fld` of `part`, ours after the ninth (the cleanup waits on every esp-relative load
+before it). The MatMult plus the nine scalings as one inline helper (pointer and shape parameters): 10.
+VOX_SetSceneTransform (38): the first row is the instance-vector address register (ecx/edx); four spellings
+of `instances_[0].instance_vector_[step]` 38; the nine scale-cell block as an inline helper taking the
+scale by pointer 38, by value 50; the projected-scale block as a helper 56 (by value) / 44 (by pointer).
+fill_delta_tab_ex (281): the image keeps X0/X1/X2 in ebx/edx/eax and Y0 in esi from the first statement and
+saves partial sums (X0+X1, X2-X0, ...) to the frame for reuse by later cells; ours differs from the second
+instruction in which components are loaded into registers. The nine components copied into locals at the
+top (three orders): 308-319 (the image reloads Y1 from memory at every use, so they were not locals).
