@@ -413,8 +413,11 @@ int __cdecl encrypt_write(void *data, unsigned int size, unsigned int count,
 // symbol    ?encrypt_read@@YAHPAXIIPAU_iobuf@@@Z
 // this tree's FILE is struct _iobuf, so the tag differs from the image's
 // working copy - scaffold materialised by --work
-// NOTE: mirrors encrypt_write; remaining gap is the src load/increment
-//        schedule (image: inc esi; mov cl,[esi-1]; inc esi).
+// NOTE: mirrors encrypt_write. The pre-increment read (`*++src`, `src[-1]`,
+//        `src++`) gives the image's two `inc esi`; keys set in the for-init keep
+//        both key loads at the loop top; `byte ^= key` gives byte1 ecx. Left: the
+//        scheduler issues the byte2 load before `inc dl` and stores key2 before
+//        the byte1 load (image: inc dl first, key2 store last).
 // size      214 bytes
 // prototype int (__cdecl ?encrypt_read@@YAHPAXIIPAUFILE@@@Z)(void* buffer, unsigned int block, unsigned int count, FILE* file)
 // callers   3   call targets   3
@@ -438,24 +441,23 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
         return 0;
     }
     unsigned char *dst = reinterpret_cast<unsigned char *>(data);
-    unsigned char key1 = 0x80;
-    unsigned char key2 = 0x80;
-    for (unsigned int i = padded / 2; i != 0; --i) {
-        unsigned char byte2 = src[1];
+    unsigned char key1;
+    unsigned char key2;
+    unsigned int i;
+    for (i = padded / 2, key1 = 0x80, key2 = 0x80; i != 0; --i) {
         key2 = key2 + 1;
         key1 = key1 - 1;
-        unsigned char byte1 = *src++;
+        unsigned char byte2 = *++src;
+        unsigned char byte1 = src[-1];
         src++;
         if (byte2 != 0) {
-            unsigned char value = byte2 ^ key2;
-            if (value != 0) {
-                byte2 = value;
+            if (byte2 ^ key2) {
+                byte2 ^= key2;
             }
         }
         if (byte1 != 0) {
-            unsigned char value = byte1 ^ key1;
-            if (value != 0) {
-                byte1 = value;
+            if (byte1 ^ key1) {
+                byte1 ^= key1;
             }
         }
         *dst++ = byte2;

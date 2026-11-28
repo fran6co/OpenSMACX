@@ -2906,3 +2906,31 @@ dropping the `- 1` of `zoc_sea(..) - 1 < 0` (which costs the image's `dec eax; j
 first pass had 2 (mod 4) more, or 2 fewer, distinct values than ours anywhere in base_connect, with
 identical code; the 25 equivalent respellings tried (operand swaps, `== 0`, compound assignments,
 loop forms, the zoc test in 15 forms) all keep the count.
+
+## 52. r43-a: encrypt_read 7 -> 4 (instruction multiset now the image's); other near ones read **[compiled variants; traced]**
+
+- **encrypt_read 0x005A67B0 7 -> 4, kept.** Three spellings together: the pre-increment read
+  (`byte2 = *++src; byte1 = src[-1]; src++;`, key updates first) gives the image's two `inc esi`
+  (`[esi+1]` load forwarded above the first inc, `[esi-1]` after it); the keys set in the for-init
+  (`for (i = padded / 2, key1 = 0x80, key2 = 0x80; ...)`) stop key2 riding into the first
+  iteration in dl (no `jmp` into the loop, both keys loaded at the loop top); `byte ^= key` under
+  `if (byte ^ key)` instead of a `value` local takes the two `value` webs out (their priority 44
+  beat byte1's 42 for ecx), so byte1 gets ecx as in the image. 98 instructions on both sides. Left:
+  one scheduler order, `inc dl` against the byte2 load (load flag 1, h 5 = 0x1a000 against h 10 =
+  0x14000) and the key2 store before the byte1 load (image: last). Neutral: all 20 key-update
+  positions x 4 increment spellings, 6 loop heads (`i > 0`, `i--`, chained `key1 = key2`, inits
+  outside), char/signed char/BYTE for bytes or keys, dead `&key1`/`&key2` exposures.
+- **facility_avail:** a local inline twin of `ascending` (`base_project(SP_VOICE) != SP_Unbuilt`) in
+  the Ascent arm: if/return forms 8 (neutral), `return asc && rule` 37 (explicit return 1 block, 742
+  instructions but the first guard still merges), rule test first 12.
+- **tech_rate:** without the `tech_stagnation` local (the masked rule read written out at its three
+  uses, or only at the final test), the cost tail into `diff_factor`, a function-scope `cost`, a
+  `?:` in the return: 9 (or worse). The CSE of the global read gets the same unserved web, which
+  still scores ecx 1000 for the product (tmp1dd).
+- **propose_proto:** every `==` cast form (`(int)` / `(uint32_t)` on either side, both orders)
+  gives `cmp ecx,[field]` and the 94-95 row rotation; the xor stand-in stays.
+- **game_data:** the name copy through pointer locals (outside or inside the j loop) or as
+  `[j][k]`: 125-235 rows.
+- **base_yield:** budget probe argument 0..18 / -1: 2 (constant folded before value numbering).
+- `recover permute` (200 trials each) on tech_rate, propose_proto, capture_base, and 600 on the new
+  encrypt_read: no gain.
