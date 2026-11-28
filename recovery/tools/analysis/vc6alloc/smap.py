@@ -39,13 +39,13 @@ def pairs_of(fe):
         if '|' not in l:
             continue
         a, b = l[2:].split('|', 1)
-        ra = re.findall(r'ebp ([-+]) (0x[0-9a-f]+)\]', a)
-        rb = re.findall(r'ebp ([-+]) (0x[0-9a-f]+)\]', b)
+        ra = re.findall(r'ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]', a)
+        rb = re.findall(r'ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]', b)
         if len(ra) == 1 and len(rb) == 1:
-            ia = int(ra[0][1], 16) * (-1 if ra[0][0] == '-' else 1)
-            ib = int(rb[0][1], 16) * (-1 if rb[0][0] == '-' else 1)
-            oa = re.sub(r'ebp [-+] 0x[0-9a-f]+', 'S', a).split()[1:2]
-            ob = re.sub(r'ebp [-+] 0x[0-9a-f]+', 'S', b).split()[1:2]
+            ia = int(ra[0][1], 0) * (-1 if ra[0][0] == '-' else 1)
+            ib = int(rb[0][1], 0) * (-1 if rb[0][0] == '-' else 1)
+            oa = re.sub(r'ebp [-+] (?:0x[0-9a-f]+|[0-9]+)', 'S', a).split()[1:2]
+            ob = re.sub(r'ebp [-+] (?:0x[0-9a-f]+|[0-9]+)', 'S', b).split()[1:2]
             if oa == ob:
                 pairs[ib][ia] += 1
     return pairs

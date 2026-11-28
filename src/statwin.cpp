@@ -998,14 +998,16 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     }
     for (int v = veh_top(veh); v >= 0 && drawn < col;
          v = veh_down(v), drawn++) {
+        // 0x4B8481: right before top in both adjustments (top's load is the
+        // second temporary, eax; right's the third, ecx).
         area.left -= 2;
-        area.top -= 2;
         area.right += 2;
+        area.top -= 2;
         area.bottom += 2;
         MainInterfaceGlobal.set_clip(&area);
         area.left += 2;
-        area.top += 2;
         area.right -= 2;
+        area.top += 2;
         area.bottom -= 2;
         veh_draw(&MainInterfaceGlobal, v, item_x + 11, item_y - 1, -8, 0x400, 0);
         veh_draw(&MainInterfaceGlobal, v, item_x, item_y - 1, 0, 0x1800, 0);

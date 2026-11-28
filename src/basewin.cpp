@@ -2061,10 +2061,12 @@ draw_map:
                     if (empty)
                         g_NULL_RESOURCE_ICON_SPRITE.draw(this,
                             g_NULL_RESOURCE_ICON_SPRITE.transparent_index(), cursor, icon_y);
-                    base = BaseCurrent;
-                    longitude = MapLongitudeBounds;
                 }
             }
+            // Reloaded on every path to the step (0x40F8AD): longitude is then a
+            // register candidate (edi) rather than a copy of the global.
+            base = BaseCurrent;
+            longitude = MapLongitudeBounds;
         }
 
         Font *font = find_font(12, 1);

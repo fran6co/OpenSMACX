@@ -366,3 +366,68 @@ repeated occurrences of a value become leaf temporaries (CSE); the first occurre
   not mapped.
 - proposal_menu 0x0054DCF0 (3 rows): has_fac's `offset` (0x393, 0x463, late local chunks) against loop-4/5
   temporaries; needs n < 0xae (far fewer locals, or has_fac expanded before the other helpers).
+
+# Round 14 (r123b, 2026-11-27)
+
+- **base_connect 0x004EC3F0 exact** (`recover measure` BYTE_EXACT). Of 12 wrap_map_x bodies screened on
+  base_connect, two that test `!(MapIsFlat & 1)` first (the `if` form with MapLongitudeBounds read in each
+  arm, or the negated ternary) fix the 5 j-loop rows with identical code. Tree-wide they are not neutral
+  (w4: 35 fewer fe-exact functions; w2: 15 fewer), so the fix is a unit-local inline `wrap_x_unhoisted`
+  (xrange's tests, bounds not hoisted) at base_connect's path step only. `xrange` itself (hoisted bounds)
+  keeps the 5 rows; `wrap_x_in_place` gives 181. Lesson: equivalent spellings of one helper that C2
+  canonicalises to the same code can still differ in the first-pass value count, so trying a call site
+  against *each* existing twin of the helper (wrap_map_x / xrange / wrap_x_in_place) is a cheap screen.
+- **tech_trade 0x00541100 exact** (BYTE_EXACT). The final ~RadioButton `this` (k4, 0x923 = 4th record of
+  local chunk 0x920) must take the base of the two `[esi+eax-4]` stores (0x5435C2/D1), as the function's
+  earlier teardowns already do: it needs a number in an earlier local chunk (key above the -4 rows'
+  temporaries). Each `diplo_spend(int)` expansion numbers one parameter local; a parameterless twin
+  (`diplo_spend_flat`: two `if (g == K && 0)` dead tests on a global) spends the same /Ob2 budget at
+  that site count. Three sites replaced (first of the 19-site line, diplo_spend(30), the trailing
+  diplo_spend(10)) plus the `top` local written out moves k4 into chunk 0x7e0 and fixes both rows.
+  Three removals put k4 at 0x9c0 (first of a later chunk: removing locals can make the next local chunk
+  open after more tree-temporary chunks, i.e. *later*). Dead locals with initialisers spend budget from
+  the 4th one; unused uninitialised locals are dropped by the front end (no effect).
+- Console::upgrade: moving the faction_id assignment after the human block, or assigning it inside the
+  735 test, changes code (459-507 rows) or nothing (2).
+- tech_achieved: tile-loop spellings (index form 158, per-iteration pointer 21, increment order 3/1),
+  proto index operand orders and loop-5/6 spellings (1-33 rows); the map-share block as an `inline` or
+  `__forceinline` helper flips the pair but adds 108 rows in both forms (teardown and the visibility
+  `or`), so it is not the budget.
+- proposal_menu: the teardown row (0x54F21B) is the reverse of tech_trade's: k4 0x46d needs a key below
+  temporaries 0x888/0x890, i.e. n & 0x7ff < 0x110; no local chunk opens in 0x800..0x90f, so a local-count
+  change alone cannot reach it. Not tried further.
+
+## Round 14b (r123b, same day)
+
+- proposal_menu: a unit-local has_fac twin taking caller `int offset, mask` (block-scoped inside the two
+  later loops, `has_fac_at(.., &offsetN, &maskN)`) numbers them in the first local chunk (0xc, 0x10) and
+  fixes both has_fac operand rows (0x54E8E2, 0x54EF03) with the budget unchanged, but the two loops then
+  strength-reduce to a Bases-based pointer IV instead of the image's 0-based IV (12 rows: 0x54E898..,
+  0x54EED6..); function-scope locals grow the frame (200), one shared pair 31. The teardown row
+  (0x54F21B) is unaffected. Body variants of the twin (references, copy, no queue loop) all stay at 12.
+- Console::upgrade: 10 is_human twin bodies (if/return, negated if, `!= 0`, ternary, int shift, named bit,
+  named mask, `>> f & 1`, `!!`, if/else local) at every subset of the four sites: all 2 rows except the
+  named-mask and shift forms (5-533). faction_id read at line 722 instead: 46-149.
+- tech_achieved: the pair flips only when the tile loop and the base loop move into one helper together
+  (108 rows: a late teardown block reordered at 0x5BC786 and the visibility `or` destination); tiles alone
+  (__forceinline) 4 rows without the flip, the base loop alone (__forceinline) 2 rows without the flip.
+- Twin-wrap screen (wrap_map_x / xrange / wrap_x_in_place / two unhoisted twins, per site and all sites)
+  on the ten smallest non-exact wrap callers (capture_base, farm_click, base_yield, can_terraform,
+  battle_compute, Console::on_key_click, random_events, Path::find, base_ecology, alt_get_ocean_detail):
+  no fix; base_ecology 66 -> 60 at one site (wrap_x_twin_u), not applied.
+
+## Round 14c (r123b): base_yield, worktree moved to 33a6796080 (+ round-1 edits, both still exact)
+
+- Census class "operand key" lists only tech_achieved, tech_trade, proposal_menu; base_yield (2 rows at
+  0x4E8402/0x4E840B, `[edi+ecx]` vs ours `[ecx+edi]`, the first farm_yield copy's rsc loop) is the same
+  kind. In the raw `adr` hook (opord.py), the two rows' pair is the loop-0 value 0xbc3 (`[+c]` key 0x1f0c0)
+  against BaseCurrent (global n=0x20, key 0x10400); the image needs 0xbc3 below 0x10400, i.e.
+  0xbc3 mod 1024 < 0x10 (+61..+76 values before it). A uniform shift of all value numbers from the
+  first pass, from loop 0 or from 0xbc3 on breaks some other pair in every case (offline solve over the
+  hook's pairs), so it is not one count. Note: the `[+c]` key the hook reads is 0 for many temporaries
+  (late tree temporaries 0x1079/0x108a/0x10d4 and several loop values), so tempnum's computed keys are
+  not what the comparator saw for those; opord.py's raw values are the ones to trust.
+- Screens with no fix: farm_yield/farm_unyield twins (wrap twins, is_ocean, base-> fields) at each of the
+  7 copies (2-37 rows); wrap twins in base_yield itself (2); fnsweep (54 sites of the default rules +
+  gotoelse/elsegoto, flat); fnbeam depth 2 with assigntest/localreuse/localsplit/inlineidx/neqzero/perarm
+  (174 sites, best 2). farm_click: wrap twins 9 (unchanged).

@@ -421,6 +421,36 @@ Readings with the graph (r121e):
   through another base may alias every `this` store); element-wise, copy-through-pointer and named-local
   spellings of the shadow copy give 12, 12, 18. Open.
 
+**Alias classes: what the store-target limit counts (round 3, read from the code, `malias` hook).** Every
+memory operand carries an alias id at +0x1c. For an indirect operand (kind 6) +0x24 holds the displacement. The
+overlap test 0x107024e8 treats equal ids, and id 1, as aliasing. Ids below the limit [0x1079d670] are compared
+through per-id bit vectors ([0x1079d678]). Ids at or above it have a 12-byte record at [0x1079d6bc]
+(0x1070128c): **group** (the base the reference goes through), **bit** and mask (1 << bit). Two ids in the same
+group alias only when their bits are equal; across groups, the groups' own vectors decide. Bits are given 0, 1,
+2 ... in ascending id order and stop at 31. The ids run backward through the function (the last reference gets
+the lowest id). So each group keeps 31 exact references, the ones nearest the end, and every earlier one shares
+bit 31 with the rest of that tail. Loads and stores both take ids. Stores through an inlined pointer parameter or a
+local pointer form their own group: they do not use the base's bits, but by default they may alias it. The new
+section "alias groups of indirect references" (every trace) prints per group the reference count and the
+displacements sharing bit 31, last-referenced first. Probes: s34 shows group 5, 34 references, displacements 8, 4, 0
+sharing.
+- BaseWin::init: group 242 (direct `this` references) has 96 references, 65 sharing. `camera_angles_.values[1]`
+  and `[2]` (0x1e644, 0x1e648) are the 13th and 14th sharing ones: for the image's unchained store, 14 of the
+  `this` references after them would have to go through another base. Writing the three angle stores through a
+  local pointer gives the image's issue order but `[eax+4]`/`[eax+8]` operands (16 rows), so the original writes
+  them directly. Writing the button rects' widths and heights with `rect_width`/`rect_height` gives 366 rows.
+  Open.
+- game_data 0x005A6AC0: no group shares bit 31, so the store limit does not explain the message readers. There
+  the image's `string_id` load takes eax (an anti dependence on the byte store's index holds it behind that store):
+  a register choice, not an edge. Five store-order and local spellings, and the reader's three fields written
+  through `list->` (99-160 rows), do not move it.
+- Caviar::init: group 20 has 61 references, 31 sharing (the shadow vector 0x6c..0x74 among them). The residue
+  survives with the sharing removed (round 2), so it is not the cause.
+- NewTechWin::exec 0x00483F90 (2 rows): the image loads `bottom_rect_` ([esi+0xad4]) between the second and
+  third stores of `*prev_button = rect`. Ours holds it behind all four (`mem true` from the `[edx+8]`/`[edx+0xc]`
+  stores, which are in the pointer's group). Copying directly to the member (keeping the pointers for the later
+  reads) keeps 2 rows: the copy still goes through the CSE'd `edx`.
+
 **Store-target limit, measured on RTM probes (`r121e/p/s32..s40c.cpp`, `r34`, `l`, `g34`, `pq`).** Stores of
 constants to n distinct members through one base (`this`): up to 32 no edges; from n = 33 the **first n - 31
 targets in source order** lose their identity and are chained to each other (`mem output`), the later 31 stay

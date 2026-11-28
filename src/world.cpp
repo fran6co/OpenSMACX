@@ -3014,12 +3014,12 @@ void __cdecl world_rivers() {
                     int ts = RiverStepX[river_dir] + cur_x;
                     cur_x = wrap_map_x(ts);
                     cur_y = cur_y + RiverStepY[river_dir];
-                    int alt = map_loc(cur_x, cur_y)->climate >> 5;
-                    if (alt != band) {
+                    // The new band is stored before the compare (0x5C3DD5): a
+                    // separate `alt` compared first is a candidate of its own.
+                    const int old_band = band;
+                    band = map_loc(cur_x, cur_y)->climate >> 5;
+                    if (band != old_band) {
                         hill_run = 0;
-                        band = alt;
-                    } else {
-                        band = alt;
                     }
                     int new_contour = map_loc(cur_x, cur_y)->contour;
                     if (new_contour > contour) {

@@ -8200,19 +8200,20 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   the functions that use what changed.
 - **`field & K` with K in the second byte: three forms, none of them a
   spelling** (par-5 2026-11-19, replaces "the dword test is the helper").
-  For a 32-bit field and a mask in bits 8..15 (`flags & 0x200`) VC6 emits
-  - `mov r,[m]; test rh,2` when eax/ecx/edx has a free register at the test
-    (the usual form);
-  - `test dword ptr [m],0x200` when none is free and the test is NOT inside
-    a loop the optimiser processed;
-  - `test byte ptr [m+1],2` when none is free and the test is inside a loop
-    (`for`, `while`, `do`, a backward `goto`; a `for` that always breaks is
-    not a loop).
-  Masks in the low byte always narrow (`test byte ptr [m],0x80`); masks in
-  bits 16..31 follow the same loop rule as bits 8..15 (corrected by the H15
-  census, 4.0zk: ours narrows `map_loc(x, y)->bit & 0x200000` to `test byte
-  ptr [r+r*4+0xa],0x20` in base_build's radius loop and world_rainfall's
-  BIT_CONDENSER loop, exactly as the image). Measured on 60 probe functions: literal, enum, `!=
+  For a 32-bit field and a mask in one byte k above the low byte (`flags &
+  0x200`, `bit & 0x40000`), traced 2026-11-27 (vc6alloc/BACKEND.md 46;
+  this replaces the loop rule measured on probes): after allocation a load
+  split pass looks for a register (eax, ecx, edx, esi, edi, ebx) not live
+  at the `test`; finlower then narrows what it finds:
+  - none free: `test byte ptr [m+k], K>>8k`;
+  - one free, k = 1 and it is eax..ebx: `mov r,[m]; test rh,K>>8`;
+  - one free otherwise: the load is folded back, `test dword ptr [m],K`
+    (an unused callee-saved register counts as free and leaves no trace).
+  Loops correlate only because a loop body usually keeps all six live (a
+  `for` loop with little live gives dword; six values live across a test
+  outside any loop gives byte). Masks in the low byte always narrow.
+  `vc6trace/testwidth.py <scratch> <unit> <addr>` prints, per test, the
+  register found free. Measured on 60 probe functions earlier: literal, enum, `!=
   0`/`== 0`, `!`, an int cast, a pointer or reference to the struct, an
   inline helper taking the mask (`hasf(i, 0x200)`) or the whole test, the
   field's signedness, a store to the same field in the loop and a call in
@@ -8222,8 +8223,10 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   dword form, both forms in spot_all, gen_terrain_poly and Console::zoom;
   exact prototype_factor, morale_alien and goody_at have the dword form from
   plain source, exact spot_stack and action_tectonic the byte form.
-  So a dword-against-byte difference says the image's test sits in a loop
-  VC6 did not treat as one, or the reverse (spot_all's first reveal loop:
+  So a dword-against-byte difference says a register is free at the test
+  on one side and not on the other: a register piece elsewhere differs
+  (enemy_move's drop-pod test: the image holds a `veh_id` piece in ebx
+  there; spot_all's first reveal loop:
   the image keeps `i` in its slot, reloads MapLongitude at the latch and
   has a dead `and edx,0x80001000`, ours strength-reduces `i`), and a
   load-against-memory difference is register pressure. Fix the loop or the
@@ -13321,8 +13324,8 @@ kept store as a missing read:
 - Exact functions show every form for one helper and mask (has_treaty 0x1:
   M8 14, RL 3, load+RL 6; has_treaty 0x2000000: and, R32, load+R32;
   diplo_treaties 0x2000000: M32 4, R32 4; PlayersData flags 0x200: RH,
-  load+RH), so no single spelling decides the form: it is register
-  pressure and loop processing (3.4), and every exact user already
+  load+RH), so no single spelling decides the form: it is the registers
+  free at the test after allocation (BACKEND 46), and every exact user already
   constrains the spelling.
 - has_agenda/has_treaty are pinned by their out-of-line BYTE_EXACT copies
   (0x005591E0, 0x005002F0: `& mask` returned as int; `!= 0` breaks both and

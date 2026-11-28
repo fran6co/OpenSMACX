@@ -105,6 +105,10 @@ HOOKS = [
     ('sedge',  0x3b21f, '-', 'ecx edx [esp+4] [esp]-M ebx-M ebp-M [[ebx]+18]:s [[ebp]+18]:s [[[edi+14]]+18]:s [[[[esi]+14]]+18]:s'),
     # every new edge record (0x3b123: ecx first, edx waits, [esp+4] kind, [esp] caller; 0x3b23c = through 0x3b21f)
     ('sedgn',  0x3b123, '-', 'ecx edx [esp+4] [esp]-M'),
+    # memory alias classes (README "Alias classes"): every memory operand seen by the graph builder (0x3b476: ecx =
+    # operand, +8 kind byte, +0x1c alias id, +0x24 displacement for an indirect operand); ids at or above the
+    # limit [0x1079d670] have a 12-byte record at [0x1079d6bc]: group (the base), bit (0..31, saturating), mask
+    ('malias', 0x3b476, '-', '[ecx+8] [ecx+1c] [ecx+24] [M+9d670] [[ecx+1c]-[M+9d670]*c+[M+9d6bc]] [[ecx+1c]-[M+9d670]*c+[M+9d6bc]+4]'),
     # heights (0x3b689, nodes walked last to first): per out-edge of node edx, edge eax, successor, latency word,
     # kind bits; then the node's height (1 + the largest successor height + latency) in esi
     ('slat',   0x3b6c8, '-', 'edx eax [eax+c] [eax+14] [eax+10]'),
@@ -152,7 +156,7 @@ def parse(logpath):
     for l in open(logpath, errors='replace'):
         if l.startswith('R '):   # return of a hook with the r flag: eax at the caller's return address
             p = l.split(); ev.append((p[1] + '.ret', [int(p[2].split('=')[1], 16)] if len(p) > 2 and '=' in p[2] else [None])); continue
-        if not l.startswith('B '): continue
+        if not l.startswith('B ') or ' esp=' not in l: continue   # (a hook line the debugger printed without registers)
         p = l.split(' ', 11); name = p[1]; rest = l.split(' esp=', 1)[1].split(' ', 1)
         vals = []
         for m in re.finditer(r' (\S+?)=([0-9a-f?]+)(?:"([^"]*)"|\{([^}]*)\})?', ' ' + (rest[1] if len(rest) > 1 else '')):
@@ -355,6 +359,7 @@ def report(ev, show_refs):
     marks['xjd'] = len(out); out += xjsec(ev, tmap, labs, lst)
     marks['place'] = len(out); out += plsec(ev, tmap, labs, lst)
     marks['issue'] = len(out); out += schedsec(ev, tmap, lst)
+    out += aliassec(ev)
     if tmap: out.append('\n(final offsets mapped %s)' % emission.how)
     # the same decisions in pipeline order, for diff: inline, per pass (weights, then the candidates served), temporaries, stack, cross-jumps
     order = sorted(marks.items(), key=lambda kv: kv[1]); sec = {}
@@ -686,6 +691,27 @@ def schedsec(ev, tmap, lst):
             out += graphsec(w, tmap, lst)
     schedsec.wins = wins
     return out
+def aliassec(ev):
+    """indirect memory references by alias group: the 32 bits of a group are handed out in ascending id order
+    (ids run backward through the function), and every reference from the 32nd on shares bit 31, i.e. those
+    references alias one another (the store-target limit)"""
+    info = {}
+    for name, v in ev:
+        if name != 'malias' or len(v) < 6 or None in v[:4]: continue
+        kind, i, disp, lim = v[0] & 0xff, v[1], v[2], v[3]
+        if kind != 6 or i < lim or v[4] is None: continue
+        info[i] = (disp, v[4], v[5])
+    if not info: return []
+    grp = collections.defaultdict(list)
+    for i, (d, g, b) in sorted(info.items()): grp[g].append((i, d, b))
+    out = ['\n== alias groups of indirect references (id order = backward through the function; bit 31 is shared) ==']
+    for g, v in sorted(grp.items(), key=lambda t: -len(t[1])):
+        sat = [x for x in v if x[2] == 31]
+        if len(v) < 2 and not sat: continue
+        line = '  group %d: %d references, %d share bit 31' % (g, len(v), max(len(sat) - 1, 0) and len(sat))
+        if len(sat) > 1: line += '; sharing (displacements, last-referenced first): ' + ' '.join('%x' % d for i, d, b in sat)
+        out.append(line)
+    return out
 def graphsec(w, tmap, lst):
     """the window's dependence graph as the height pass saw it: per tuple (original position order) its height and
     every edge to a tuple that waits on it, with latency, kind bits and the rule that asked; '*' marks the edges
@@ -744,7 +770,6 @@ def unit_command(unit, src, obj, lst):
     if comp and comp[0] != '--compiler=vc6sp3':
         sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL only' % (unit, comp[0]))
     unit_command.build = 'sp3' if comp else 'rtm'
-    if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): unit_command.build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
     out = []
     for t in cmd[1:]:
         if t.startswith('--compiler='): continue   # the traced copy (VC6_ROOT) is selected by run.sh

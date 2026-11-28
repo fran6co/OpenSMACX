@@ -4349,7 +4349,24 @@ void __cdecl base_compute(int force) {
     }
 }
 
-// ORIGINAL: 0x004EC3F0 ?base_connect@@YAHH@Z 0x004EC3F0-0x004ECB84
+// A fourth spelling of the x wrap (provisional name; behaviour is
+// wrap_map_x's): xrange's tests with MapLongitudeBounds read in each arm,
+// not hoisted. Its only known copy is base_connect's path step. The code it
+// expands to there is the same as wrap_map_x's, but C2 counts a different
+// number of values for it before the loops, which decides the operand order
+// of the j loop's region_at index (`y * W + (x >> 1)`, 0x004EC5B3..0x004EC5C8:
+// the image forms the sum in the `x >> 1` register). With wrap_map_x those 5
+// rows differ; giving wrap_map_x this body breaks 35 other fe-exact functions.
+// WORKAROUND(inline): unit-local twin; the original helper set is unknown.
+static inline int wrap_x_unhoisted(int x) {
+    if (!(MapIsFlat & 1)) {
+        if (x < 0) return x + MapLongitudeBounds;
+        if (x >= MapLongitudeBounds) return x - MapLongitudeBounds;
+    }
+    return x;
+}
+
+// ORIGINAL: 0x004EC3F0 ?base_connect@@YAHH@Z 0x004EC3F0-0x004ECB84 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004ec3f0.cpp original signature and complete span; independent pinned instruction review corrected magtube exception and destination population comparison; actual-source route and sensor controls."], "reason": "Base-domain connection planner follows same-region base paths and sensor fallback using existing typed Base, Map and Path owners."}
 // TRIED: MISMATCH #0 'push' vs 'sub' (prologue diverges; framed build sim 0.63, first real divergence at #3 'mov'/'movsx'). Base-to-base connection pathfinder: transcribed from the Ghidra pseudocode's control flow, but re-derived every call's ARGUMENT LIST from the raw disassembly rather than trusting Ghidra's - two of its renderings were wrong (has_tech's 3rd arg 0xffffffff is a hallucinated leftover register, the real call pushes 2 args matching the 2-arg catalogue signature; and the sensor-distance comparison used `sensorX` where the source clearly reads Y). Simplified the `neg/sbb/and/add` "tech ? 0 : 4" guard-value idiom to a ternary for readability - MISMATCH-tier regardless of that choice given the size.
 int __cdecl base_connect(int priority) {
@@ -4406,7 +4423,7 @@ int __cdecl base_connect(int priority) {
                 if (dir < 0) {
                     break;
                 }
-                x = wrap_map_x(x + VehMoveDeltaX[dir]);
+                x = wrap_x_unhoisted(x + VehMoveDeltaX[dir]);
                 y += VehMoveDeltaY[dir];
                 if (!on_map(x, y)) {
                     break;
@@ -8527,7 +8544,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65428 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65434 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
