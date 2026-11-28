@@ -105,6 +105,20 @@ void StatusWin::UNK2() {
     ConsoleGlobal.cover_window_.Win::hide();
 }
 
+// WORKAROUND(inline): on_right_click's production label (0x004B9394) negates
+// the facility index into its own register (`neg eax`), sets ecx to
+// StringTable, then scales that register in place and loads the name. VC6
+// folds `Facility[ABS(p)]` / `Facility[-p]` written at the site into
+// `Facility - p*48` (no neg) and a named int index takes a round-robin
+// temporary for the scaling (ecx, one rotation off for the rest of the
+// function); an inline taking the index and naming the record keeps both.
+// The original helper is unidentified; left: the image folds the record
+// address into the load (`mov eax,[eax+Facility]`), this forms it first.
+static inline LPSTR facility_name(int id) {
+    const RulesFacility &facility = Facility[id];
+    return table_text(facility.name);
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004B9010 0x004B9E30 0x004B9E8A 0x004B9659
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004B9010 0x004B9DF8 0x004B9E30 0x004B965F
 // ORIGINAL: 0x004B9010 ?on_right_click@StatusWin@@QAEXHHH@Z 0x004B9010-0x004B9DF8;0x00659AA0-0x00659BCA
@@ -179,7 +193,7 @@ void StatusWin::on_right_click(int x, int y, int) {
                 // that shared type/loader disagreement needs coupled recovery.
                 const int production = Bases[base_id].queue_production_id[0];
                 strcat(StringTemp, production < 0
-                    ? StringTable.get(Facility[ABS(production)].name)
+                    ? facility_name(ABS(production))  // WORKAROUND(inline): see facility_name
                     : VehPrototypes[production].veh_name);
                 menu.add_item(52, StringTemp);
                 ::clear();

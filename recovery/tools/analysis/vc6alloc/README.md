@@ -1423,3 +1423,27 @@ r42-f (uV movie_media, 2026-11-28):
   enregisters the packing union (`mov dx,ax; mov bx,dx; shl ebx,16; mov bx,dx; mov edx,ebx`, si in the
   fourth loop) in a way no spelling has found. No source change; a whole-function naked routine would be a
   coordinator decision.
+
+### r43-b readings (2026-11-28, ef4c170974)
+
+- StatusWin::on_right_click 0x004B9010: **7 -> 2, kept.** The image's `neg eax` before the facility index survives
+  only through an inline parameter (`facility_name(ABS(production))`; `-p`, a named int, a named const, if/else,
+  `0 - p` all fold to `Facility - p*48`). With the index scaled into a round-robin temporary (ecx) every later
+  Labels load is one rotation off (55-58 rows, tracer: one extra rr temp at the lea); naming the record
+  (`const RulesFacility &f = Facility[id]` or a pointer) puts the scaling in place on eax and lets `mov ecx,
+  StringTable` issue first (table_text). Left: the image folds the record address into the load, ours forms it
+  (`add eax,Facility; mov eax,[eax]`); y1-y5 spellings (named name, base pointer, int copy) 2 or 55.
+- ReportIF::draw_ops 0x004A9050 (2): why the all-member spelling of the workspace top/bottom costs 105: the `this`
+  alias group (BACKEND / vc6trace README "Alias classes") goes from 33 to 34 references and draw_x_'s
+  `[esi+0xc]` joins bit 31, which breaks the main_panel_rect_.left CSE at the top. Moving one reference out of
+  the group (`listBox1_.set_list_field_2C(0)`, an existing alias-barrier inline) with the all-member spelling
+  matches the image up to 0x4A9B87 (10 rows: the info-panel `left + inset` add/sub operand order and the
+  draw_y_ store issued before draw_x_, which draw_labs' identical `inset` block gets right). Not applied.
+- MonuWin::on_redraw 0x004736E0 (2): in ours the post-decrement count web (`_count#4a`) and `_last#24` are both
+  deleted early (coalesced); the image keeps count in its own home. `i` as last, `count = i`, last redefined or
+  decremented in the second arm, no last, `count--` first, `i <= count`: 2-70.
+- NetWin::pick_pass 0x0047C970 (4): the else-arm `faction_mode = 0` (44): tracer --explain, slot#2 takes eax over
+  blocks 1-2 and the mode load ecx; the image keeps slot in edx (copy) with mode in eax.
+- BaseWin::farm_click 0x0040A1D0 (9): a named `bit = 1u << i` before the continue test fixes the wrap `lea`
+  operand order (8, a count shift); the `test` order and the energy term are unchanged by bit/radius named,
+  `== 0`, operand swaps.
