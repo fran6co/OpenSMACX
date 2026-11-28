@@ -1002,7 +1002,7 @@ void __cdecl tech_effects(int faction_id) {
 // The four integer roles are faction, technology, other faction and freebie.
 // Native phase ordering includes ordinary ownership, map/prototype transfers,
 // scoped popup lifetimes, facilities/abilities, social notices and interludes.
-// ORIGINAL: 0x005BB000 ?tech_achieved@@YAXHHHH@Z 0x005BB000-0x005BCB55;0x00662710-0x00662A1E
+// ORIGINAL: 0x005BB000 ?tech_achieved@@YAXHHHH@Z 0x005BB000-0x005BCB55;0x00662710-0x00662A1E BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Retired draft git:de105f04:src/unrecovered/005bb000.cpp retains original identity and primary/EH spans; pinned native branches establish the actual argument roles, reactor upgrades, per-model repeated tutorial, recipient visibility/intel and both recursive technology propagation paths.", "recovery/tests/test_tech_achieved_behavior.py exercises actual owner source and rejects inverted reactor/view/treaty predicates, truncated tutorial traversal, swapped recursion arguments and wrong intel ownership. Task38/40 authorize shared945F40 gate and spy-base scalar without changing the original baseline.", "Pinned 5BB461 XOR ECX,ECX and 5BB465 SETE CL form a zero/one snapshot; 5BB468 stores it as a dword at EBP-0x30, and 5BC43C reloads/tests that full word after achievement callbacks. The source keeps the snapshot as int, without moving its early read."], "reason": "Recover the full technology acquisition lifecycle in its real owner using source-owned player/map/base/prototype storage and real scoped Popup, SpriteBox, DesignWin and NewTech interactions; retain all independent callee and historical seed obligations."}
 void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                            int give_freebie) {
@@ -1228,19 +1228,19 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
     }
 
     give_freebie = 0;
-    int i;
-    for (i = 0; i < Players[faction_id].faction_bonus_count; i++) {
-        if (Players[faction_id].faction_bonus_id[i] == RULE_FREEFAC &&
-            tech_id == Facility[Players[faction_id].faction_bonus_val1[i]].preq_tech) {
+    // faction_id_with is dead here; the original reuses it as the loop index (one frame slot, image's registers).
+    for (faction_id_with = 0; faction_id_with < Players[faction_id].faction_bonus_count; faction_id_with++) {
+        if (Players[faction_id].faction_bonus_id[faction_id_with] == RULE_FREEFAC &&
+            tech_id == Facility[Players[faction_id].faction_bonus_val1[faction_id_with]].preq_tech) {
             give_freebie = 1;
             for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
                 if (Bases[base_id].faction_id_current == faction_id) {
-                    set_fac(Players[faction_id].faction_bonus_val1[i], base_id, true);
+                    set_fac(Players[faction_id].faction_bonus_val1[faction_id_with], base_id, true);
                 }
             }
             if (faction_id == ConsoleGlobal.faction_id_) {
                 parse_say(0, Technology[tech_id].name, -1, -1);
-                parse_say(1, Facility[Players[faction_id].faction_bonus_val1[i]].name, -1, -1);
+                parse_say(1, Facility[Players[faction_id].faction_bonus_val1[faction_id_with]].name, -1, -1);
                 NetMsgPrimary.pop("FREEFACTECH", nullptr);
             }
         }
@@ -1265,7 +1265,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60461 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60460 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -1275,10 +1275,11 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         if (FirstProposedPrototype >= 0 && !IsMultiplayerNet) {
             UpgradePromptAnswered = 0;
             DesignTutorState = 1;
-            for (i = 0; i < MaxVehProtoFactionNum; i++) {
-                if ((VehPrototypes[i].flags & PROTO_ACTIVE) && tech_id == VehPrototypes[i].preq_tech &&
-                    !(i < MaxVehProtoFactionNum &&
-                      (get_proto_offense_rating(i) < 0 || i == BSC_SPORE_LAUNCHER))) {
+            for (faction_id_with = 0; faction_id_with < MaxVehProtoFactionNum; faction_id_with++) {
+                if ((VehPrototypes[faction_id_with].flags & PROTO_ACTIVE) &&
+                    tech_id == VehPrototypes[faction_id_with].preq_tech &&
+                    !(faction_id_with < MaxVehProtoFactionNum &&
+                      (get_proto_offense_rating(faction_id_with) < 0 || faction_id_with == BSC_SPORE_LAUNCHER))) {
                     if (!design_choice) {
                         if (X_pop("ASKSEEDESIGN", nullptr) == 0) {
                             design_choice = -1;
@@ -1287,14 +1288,14 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                         }
                     }
                     if (design_choice > 0) {
-                        design_new_veh(-faction_id, i);
+                        design_new_veh(-faction_id, faction_id_with);
                     }
                 }
             }
             for (int k = 0; k < MaxVehProtoFactionNum; k++) {
-                i = faction_id * MaxVehProtoFactionNum + k;
-                if ((VehPrototypes[i].flags & 0x80) &&
-                    !(VehPrototypes[i].obsolete_factions & faction_mask)) {
+                faction_id_with = faction_id * MaxVehProtoFactionNum + k;
+                if ((VehPrototypes[faction_id_with].flags & 0x80) &&
+                    !(VehPrototypes[faction_id_with].obsolete_factions & faction_mask)) {
                     if (!design_choice) {
                         if (X_pop("ASKSEEDESIGN", nullptr) == 0) {
                             design_choice = -1;
@@ -1303,18 +1304,18 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
                         }
                     }
                     if (design_choice > 0) {
-                        design_new_veh(-faction_id, i);
+                        design_new_veh(-faction_id, faction_id_with);
                     }
-                    VehPrototypes[i].flags &= ~0x80;
+                    VehPrototypes[faction_id_with].flags &= ~0x80;
                 }
             }
             TutWinDesWindow.shut_that_badboy_down();
             for (k = 0; k < MaxVehProtoFactionNum; k++) {
-                i = faction_id * MaxVehProtoFactionNum + k;
-                if (!(VehPrototypes[i].obsolete_factions & faction_mask) &&
-                    (VehPrototypes[i].flags & 0x100) &&
+                faction_id_with = faction_id * MaxVehProtoFactionNum + k;
+                if (!(VehPrototypes[faction_id_with].obsolete_factions & faction_mask) &&
+                    (VehPrototypes[faction_id_with].flags & 0x100) &&
                     (!IsMultiplayerNet || !is_human(faction_id))) {
-                    upgrade_prototypes(faction_id, i);
+                    upgrade_prototypes(faction_id, faction_id_with);
                 }
             }
         }
@@ -1388,9 +1389,8 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         }
     }
 
-    int datalinks_base = GameDataStateStorage.fields_.secret_project_.planetary_datalinks();
-    if (datalinks_base >= 0) {
-        int owner = Bases[datalinks_base].faction_id_current;
+    if (GameDataStateStorage.fields_.secret_project_.planetary_datalinks() >= 0) {
+        int owner = Bases[GameDataStateStorage.fields_.secret_project_.planetary_datalinks()].faction_id_current;
         if (owner > 0 && has_tech(tech_id, faction_id) && !has_tech(tech_id, owner)) {
             int known = 0;
             for (other = 1; other < MaxPlayerNum; other++) {
@@ -2175,7 +2175,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60817 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60815 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2194,8 +2194,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60846 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60832 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60844 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60830 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

@@ -2767,7 +2767,7 @@ static inline int base_yield_budget_probe(int x) {
 }
 
 
-// ORIGINAL: 0x004E80B0 ?base_yield@@YAXXZ 0x004E80B0-0x004E954B
+// ORIGINAL: 0x004E80B0 ?base_yield@@YAXXZ 0x004E80B0-0x004E954B BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e80b0.cpp", "source:src/base.h", "image:0x004E80CC-0x004E80D9 signed population plus one publishes90E938;0x004E86D9 resets90E900 only on allocation, whereas0x004E8456 jumps to0x004E923D and retains it.", "image:0x004E83D9-0x004E8426 four resource calls per admitted tile;0x004E8E0C-0x004E923D performs one replacement with fresh-call undo;0x004E930C-0x004E954B publishes mask/specialists/intakes and accounts for all21valid radius positions."], "reason": "Recover the complete selected-base worker and specialist allocation pass with typed resource fields, real shared counters, original selection and replacement behavior, and final ecology accounting. Retain its seed identity and evidence; the former link-only placeholder is replaced, not accepted by a source binding."}
 // TRIED: literal register-machine transliteration (pseudo-regs eax..edi + stack slots v04..v58, goto per basic block); covers ~100% of instructions (5804 rebuilt vs 5275 original bytes). cdq/sub/sar-1 divide-by-2 idioms folded to `/2`; neg/sbb/not boolean tricks folded to ternaries; magic-const /3 folded to `/3`. Divergence is from stack/local layout (more temporaries than the original's register allocation), not from control flow or field offsets.
 void __cdecl base_yield() {
@@ -2815,7 +2815,8 @@ void __cdecl base_yield() {
         }
         if (BasePopulationUnassigned >= bit_count(BaseCurrent->resource_sqr_radius)) {
             for (i_c = 0; i_c < 21; i_c++) {
-                if (!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) {
+                // WORKAROUND(decl): `!= 0` on the whole test; see mineral_divisor below.
+                if ((!i_c || (BaseCurrent->resource_sqr_radius & (1 << i_c))) != 0) {
                     worked |= 1 << i_c;
                     farm_yield(i_c);
                     if (!--BasePopulationUnassigned) {
@@ -2946,10 +2947,14 @@ void __cdecl base_yield() {
                 / range((BaseCurrent->intake_2[0] - BaseCurrent->population_size / 3 - needed
                          + BasePopulationUnassigned) * 2 - 2, 1, 99);
             int mineral_weight = (BaseCurrent->queue_production_id[0] < -70) ? 2 : -tech;
+            // WORKAROUND(decl): mineral_divisor is computed and left unused, the divisor written in place
+            // below; together with the `!= 0` test of the radius loop this is the image's value numbering
+            // (the `[edi+ecx]` operand order at 0x4E8402; vc6alloc search.py r44-a).
             int mineral_divisor = range((BaseCurrent->intake_2[1]
                 - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
             score += (fight + mineral_weight + power + wealth + 6)
-                * BaseCurrent->population_size * minerals * 64 / mineral_divisor;
+                * BaseCurrent->population_size * minerals * 64
+                / range((BaseCurrent->intake_2[1] - BaseCurrentForcesMaintCost + 1) / 2, 1, 99);
             score += (wealth + tech * 2 + 1) * range(BaseCurrent->population_size - power, 1, 99)
                 * energy * 64 / range(BaseCurrent->intake_2[2], 1, 99);
             if (worked & bit) {
@@ -8546,7 +8551,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65434 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65433 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

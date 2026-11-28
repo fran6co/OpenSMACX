@@ -1447,3 +1447,52 @@ r42-f (uV movie_media, 2026-11-28):
 - BaseWin::farm_click 0x0040A1D0 (9): a named `bit = 1u << i` before the continue test fixes the wrap `lea`
   operand order (8, a count shift); the `test` order and the energy term are unchanged by bit/radius named,
   `== 0`, operand swaps.
+
+## v10: automated lead generation (2026-11-28, r44-a, 90f4ae5687)
+
+### Accuracy, re-measured at 90f4ae5687 (held-out = unit name crc32 % 5 == 0; train in parentheses)
+
+| decision | model | held-out |
+| --- | --- | --- |
+| callee-saved registers, listing webs (model.py default) | v1 fitted | units 67.6%, functions all right 67.1% |
+| callee-saved serving order, certain pairs (binmodel eval) | v8 rules / fitted | 87.1% (84.8%) / 93.7% (90.0%) |
+| callee-saved webs, 7-register simulation | v8 / fitted | 51.3% / 52.8% of webs; 52.3% / 51.1% of functions |
+| scratch variables (earlier decisions the listing's) | v8 | 81.1% (82.6%) |
+| round-robin temporaries, pointer resynchronised / chained | v8 | 80.0% / 64.2% |
+| whole function, variables + temporaries | v8 / fitted | 29.8% / 30.4% |
+| frame slot order pairs (all / scalar) | binmodel slots | 82.8% / 81.8%; functions all right 74.5%; exact grouping 74.2%; symbol at its offset 45.0% |
+| forward replay on our own traced inputs (12 units, 1,319 functions) | inverse.py replay | registers 99.2%, functions 98.2%; temporaries 100% |
+
+The rules are exact on the compiler's own inputs; the listing-level models are input-limited (v8). The gap that
+matters for the remaining functions is a different one: **on the 14 traced near misses (2-5 rows) every matched
+allocator decision already agrees with the image** (`inverse.py solve`: 13 agree, terraform one disagreement with
+no solving edit; `inverse.py temps solve`: 14 of 14 agree). Their residues are scheduler order (stores issued
+before/after a load: draw_commerce, update_screen), commutative operand order decided by value numbers
+(base_yield `[edi+ecx]`, fade_to's `imul` pairs), instruction selection (`add eax,-3` / `sub eax,3`) and slot
+order: none of these has a predictive model. So the model cannot steer these functions; it can only rank. The
+lead generator therefore searches source space directly and uses the model terms only to order equal-row states.
+
+### Tools
+
+| file | role |
+| --- | --- |
+| xgen.py | extra generator families pooled by search.py: `cw` (callwrap.py identity-inline sites E/R/A/C), `acc` (accobj.py accessor probes obj/val/glob/sum), `opswap` (commutative operand order of `+ * & \| ^`, pure operands, no reassociation), `incf` (statement increment spellings), `swrap` (a call statement moved into a new inline template defined before the function: every argument and the object become inline parameters, i.e. named candidates), `keepdecl` (denamesweep's all-uses rewrite of `T v = E;` with the declaration kept dead: the value becomes an anonymous CSE computed at the declaration). `probe(t)` / `deprobe(t)` insert/remove the probe templates; `xgen.py --sites UNIT 0xADDR` lists the sites |
+| search.py (v10) | pools the xgen families (`--gens ...,cw,acc,opswap,incf`), inserts the probes into the base once so every candidate has the same symbol counter, and after a search re-measures a probe-free result without the probes (`CLEAN` line, `clean_rows` in the log; `--write` refuses a probe step or a worse clean result). Steering: `SR_FOCUS=a,b` (identifiers, e.g. from inverse.py NEED lines) and `SR_NEARFIRST=1` order the depth-1 sites |
+
+    cd recovery/tools/analysis/vc6alloc; S=<scratch>
+    G=rules,fnbeam,dename,armswap,latch,copy,condsplit,conjswap,cmpflip,tail,tc,swcase,latch1,cw,acc,opswap,incf
+    FE_PFX_BASE=0 FE_JOBS=8 uv run python search.py --tree FEALL.json $S/tree --only 004D3470,.. --gens $G --depth 3 --secs 300 --evals 2000
+    uv run python xgen.py --sites console_commands.cpp 0x004D3470 --gens opswap
+
+**Counter units.** The probe templates move the front-end symbol counter. In console_commands.cpp the
+terraform result (`expand:bit_at`, 5 -> 2 on the probed base) measured 6 without the probes; a pad re-sweep with
+the edit (`unitpad.py`, then a per-count rows deck of terraform/upgrade) found counts where it is 2 with every
+fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probes (`CLEAN`) and re-padded.
+
+### Leads it produced (r44-a)
+
+| function | rows | lead (generator path) | kept as |
+| --- | --- | --- | --- |
+| tech_achieved 0x005BB000 | 1 -> 0 | `dename-all datalinks_base` + `localreuse i -> faction_id_with` (depth 2, 924 evals, 115 s) | the parameter, dead after the NewTechWindow call, is the loop index of the three later loops (one frame slot fewer); the planetary_datalinks() accessor read at both uses. Also exact: `i -> reactor_unlock`, `owner -> base_id/tile_id` |
+| base_yield 0x004E80B0 | 2 -> 0 | `dename-use mineral_divisor` (the only use written in place, the declaration kept dead) + `neqzero-add` on the radius-loop test (261 s); rediscovered from the HEAD text by `keepdecl` + `neqzero` in 150 evals | WORKAROUND(decl) both. Removing the declaration, `(void)E`, `= 0` or `= part of E` do not work: the in-place range() is CSE'd with the dead one, so the divisor is an anonymous value computed at the declaration. The `!= 0` works on the whole condition at four different statements (L2794/2807/2818/3013) and on none of seven natural spellings: an IL-count shift, not a spelling |
+| Console::terraform 0x004D3470 | 5 -> 2 | `expand:bit_at` at the SOIL_ENR test (`map_loc(x, y)->bit`) on the probed base; 6 without the probes | DeclFnPad 25 -> 21 (per-count deck of terraform/upgrade: 2/2 at 21, every fe-exact marker kept, go_to 477 -> 475). Left: the known `add eax,-3` (12 spellings of the ABS arm, 2-35) |

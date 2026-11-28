@@ -72,6 +72,7 @@ import cmpflip as CF
 import regprio
 import tailcopy as TCP
 import shapes as SH
+import xgen as XG
 os.chdir(_cwd)
 import corpus as CO
 import features, model, apply as AP, scratchlead as SL, scratch as SC
@@ -82,8 +83,10 @@ P_MODEL = model.params(model.DEFAULT)
 SC_MODEL = SC.MODELS['v3']
 W = dict(hunks=float(os.environ.get('SR_WH', '2')), count=float(os.environ.get('SR_WN', '4')),
          callee=float(os.environ.get('SR_WC', '3')), gap=float(os.environ.get('SR_WG', '3')),
-         scratch=float(os.environ.get('SR_WS', '1')))
+         scratch=float(os.environ.get('SR_WS', '1')),
+         ninst=float(os.environ.get('SR_WI', '3')))     # v10: instruction count distance (a folded shape)
 NEAR = int(os.environ.get('SR_NEAR', '12'))
+FOCUS = [x for x in os.environ.get('SR_FOCUS', '').split(',') if x]
 GENS = ['rules', 'fnbeam', 'dename', 'armswap', 'latch', 'copy', 'condsplit', 'conjswap', 'cmpflip', 'tail', 'tc', 'swcase',
         'latch1']
 # tailcopy.py's committed families (a64339adda); SR_TC widens it (e.g. +swhoist,ghoist,jin,jout)
@@ -370,6 +373,8 @@ def candidates(t, addr, gens=GENS, errors=None):
             elif g in ('swcase', 'latch1'):
                 for _g, lab, v in SH.variants(t, addr, (g,)):
                     out.append((g, lab, _patch(t, v)))
+            elif g in XG.XGENS:
+                out += XG.sites(t, addr, (g,))
         except Exception as e:
             err(g, e)
     res = []
@@ -515,13 +520,14 @@ def evaluate(job):
                  cod=(F.ins, dict(F.labels), {k: list(v) for k, v in F.tables.items()}) if F else None)
         if f['cod']:
             am = alloc_metrics(f)
-    return dict(tag=tag, exact=r['exact'], rows=r['diff'], eh=eh, named=999 if named is None else named, frame=frame,
+    return dict(tag=tag, exact=r['exact'], rows=r['diff'], ninst=abs(r['img'] - r['ours']), eh=eh, named=999 if named is None else named, frame=frame,
                 count=cnt, hunks=hunks, hash=h.hexdigest(), dlines=dlines, **am)
 
 
 def J(r):
     return (r['rows'] + W['hunks'] * r['hunks'] + W['count'] * r['count'] + W['callee'] * (r['callee'] + r['cand'])
-            + W['gap'] * r['gap'] + W['scratch'] * (r['scratch'] + 0.5 * r['scratch_one']))
+            + W['gap'] * r['gap'] + W['scratch'] * (r['scratch'] + 0.5 * r['scratch_one'])
+            + W['ninst'] * r.get('ninst', 0))
 
 
 def key(r):
@@ -574,8 +580,8 @@ def fmt(r):
         return 'ERR %s' % ((r or {}).get('error', '?')[:60].replace('\n', ' '))
     if r['exact']:
         return 'EXACT'
-    return 'eh %d calls %d frame %d cnt %d hunks %d rows %d | callee %d cand %d gap %.2f scratch %d/%d | J %.1f' % (
-        r['eh'], r['named'], r['frame'], r['count'], r['hunks'], r['rows'], r['callee'], r['cand'], r['gap'],
+    return 'eh %d calls %d frame %d cnt %d hunks %d rows %d ni %d | callee %d cand %d gap %.2f scratch %d/%d | J %.1f' % (
+        r['eh'], r['named'], r['frame'], r['count'], r['hunks'], r['rows'], r.get('ninst', 0), r['callee'], r['cand'], r['gap'],
         r['scratch'], r['scratch_one'], J(r))
 
 
@@ -655,6 +661,13 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
                     rank = 2             # flat alone at depth 1
                 dist = near(st_text, ed, D)
                 pri.append((rank, g, lab, ed, idn, v, hv, dist))
+            if d == 1 and (FOCUS or os.environ.get('SR_NEARFIRST', '0') == '1'):
+                # steering (v10): sites naming a focus identifier (SR_FOCUS, e.g. from inverse.py's NEED lines),
+                # then sites near a differing row, then generator order
+                def _fk(x):
+                    txt = ' '.join(st_text[s_:e_] + ' ' + r_ for s_, e_, r_ in x[3])
+                    return (not any(re.search(r'\b%s\b' % re.escape(f), txt) for f in FOCUS), x[7] > NEAR)
+                pri.sort(key=_fk)
             if d > 1:
                 # depth-1 wins first (each beam state gets only budget / beam of its children), then near sites
                 def _pk(x):
@@ -789,6 +802,24 @@ def search(R, unit, addr, t0, depth=3, width=6, evals=300, same=6, nearw=6, per_
     return log, (b_text if b_path else None)
 
 
+def probe_check(R, unit, addr, log, nt, gens):
+    """v10: the probe declarations move the unit's front-end symbol counter (MATCHING_GUIDE 2.5), so a result found
+    on a probed base is re-measured without them when no step uses a probe; a difference means the result is
+    (partly) a counter tie: re-sweep the unit's pads (analysis/unitpad.py) with the edit before keeping it."""
+    if not ({'cw', 'acc'} & set(gens)) or not nt:
+        return nt
+    steps = log.get('best', {}).get('path') or []
+    if any(st[0] in ('cw', 'acc') for st in steps):
+        log['probe_lead'] = True
+        return nt
+    clean = XG.deprobe(nt)
+    r = R.run([(unit, addr, clean, 'clean')])[0]
+    log['clean_rows'] = None if (r is None or 'error' in r) else r['rows']
+    print('CLEAN 0x%08X rows without the probes: %s (probed %s)' % (addr, log['clean_rows'], (log['best'].get('res') or {}).get('rows')),
+          flush=True)
+    return clean
+
+
 def unit_exact(unit, text):
     path = '%s/sr_main.cpp' % fe.SCR
     open(path, 'w', encoding='latin-1').write(text)
@@ -857,13 +888,20 @@ def main():
     try:
         if a.fn:
             unit, t = unit_text(a.fn[0], a.src)
+            if {'cw', 'acc'} & set(gens):
+                t = XG.probe(t)
             addr = int(a.fn[1], 16)
             log, nt = search(R, unit, addr, t, depth=a.depth, width=a.width, evals=a.evals, same=a.same, per_state=a.per_state, secs=a.secs, gens=gens)
+            nt = probe_check(R, unit, addr, log, nt, gens)
+            if 'clean_rows' in log:
+                t = XG.deprobe(t)
             if nt:
                 print(show_diff(t, nt))
             if a.json:
                 json.dump(log, open(a.json, 'w'), indent=1, default=str)
-            if a.write and nt and log['best']['verified'] and log['best'].get('revalidated'):
+            if a.write and nt and log['best']['verified'] and log['best'].get('revalidated') \
+                    and not log.get('probe_lead') and log.get('clean_rows', 0) is not None \
+                    and log.get('clean_rows', 0) <= log['best']['res']['rows']:
                 open(fe.R + '/' + unit, 'w', encoding='latin-1').write(nt)
                 print('WROTE', unit)
             return
@@ -891,6 +929,8 @@ def main():
                 if ad in done or x['addr'].upper() in skip:
                     continue
                 unit, t = unit_text(x['unit'])
+                if {'cw', 'acc'} & set(gens):
+                    t = XG.probe(t)
                 if re.search(r'// ORIGINAL: %s [^\n]*\n(?://[^\n]*\n)*?// compile_context' % ad, t):
                     continue
                 print('==== %s %s %s diff %d' % (ad, x['unit'], x['sym'][:50], x['diff']), flush=True)
@@ -900,10 +940,16 @@ def main():
                     traceback.print_exc()
                     log, nt = dict(addr=ad, unit=x['unit'], error=repr(e)), None
                 log['sym'] = x['sym']
+                if nt and 'best' in log:
+                    nt = probe_check(R, unit, int(ad, 16), log, nt, gens)
+                    if 'clean_rows' in log:
+                        t = XG.deprobe(t)
                 if nt:
                     open(os.path.join(outdir, '%s.cpp' % ad), 'w', encoding='latin-1').write(nt)
                     open(os.path.join(outdir, '%s.diff' % ad), 'w', encoding='latin-1').write(show_diff(t, nt))
-                    if a.write and log['best']['verified'] and log['best'].get('revalidated'):
+                    if a.write and log['best']['verified'] and log['best'].get('revalidated') \
+                            and log.get('clean_rows', 0) is not None \
+                            and log.get('clean_rows', 0) <= log['best']['res']['rows'] and not log.get('probe_lead'):
                         cur = open(fe.R + '/' + unit, encoding='latin-1').read()
                         lost = unit_lost(unit, t, nt, int(ad, 16))
                         log['lost'] = lost
