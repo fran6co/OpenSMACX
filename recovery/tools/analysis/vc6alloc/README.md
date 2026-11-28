@@ -1001,3 +1001,202 @@ classes: an induction store's position (draw_commerce), a CSE row base in its dy
 operand order of a vbtable address (tech_trade), statement scheduling (base_connect, encrypt_read).
 Fresh leads at ff0d5e1227 + base.cpp/basewin.cpp edits: 94 functions, agree 41, full 9, partial 32, none 12
 (scratch r4/temps.txt).
+
+### v9 round 5: small non-register residues (2026-11-27, r106a; read with the tracer, none moved)
+
+- encrypt_read 0x005A67B0 (7): the scheduler window is a tie-free chain; the difference is upstream, the two
+  `src` increments VC6 combines (`add esi,2; [esi-2]`) and the image keeps (`inc; [esi-1]; inc`). 20 statement
+  orders of the loop head, `++` / `+= 1` / `src[-1]` / latch forms: 7-43 (MATCHING_GUIDE 2.7 lists it).
+- draw_commerce 0x00410870 (2): see round 6.
+- capture_base 0x0050C510 (5): see round 6. Named row pointer / reference: 949; `2 * pop`, `pop + pop`,
+  written-out `+=`: 5.
+- farm_click 0x0040A1D0 (9): a `test` and two `lea` operand orders and the energy term's load order; 24
+  spellings of the energy term and the radius test compile identically (S4); tech / wealth assignment order: 11-19.
+- naval_base 0x0050E3C0 (23): the Bases row in eax (image) against esi (ours); owner named / hoisted: 23 / 47.
+### v9 round 6: draw_commerce and capture_base read in the back end (2026-11-27, r106a, bcbc837809)
+
+- Loop preheader (tracer probes, scratch r6/p1*.cpp: a for loop over partner with two strength-reduced array
+  pointers and a row_y accumulator): the loop optimiser's induction-variable inits are always appended after every
+  user statement of the preheader, whatever the spelling: for-init with both variables, row_y before the loop,
+  `while` with both inits before it, `do`/`while`, row_y initialised from a select, row_y used after the loop. So
+  no plain init places row_y's store between the induction stores. draw_commerce's image order (partner, two
+  pointer IVs, row_y, the slot counter) therefore makes row_y's `mov [ebp-0x14], ecx` a store the allocator
+  inserts (a split store of an enregistered row_y range ending at the preheader), not the user's assignment: in
+  the original row_y is a register candidate up to the loop. Declaring it outside the for (so its range begins
+  earlier) moves the store to the front instead (151 rows: it also renumbers the frame); not solved.
+- capture_base: the image's eax value at 0x50C5AF is the long-lived PlayersData[faction_id] row CSE (tmpfcf#1b
+  ours, a pass-4 split piece in ecx, references on the combat lines, the strcpy line and three later uses). eax is
+  held in block 1 by tmpfe8#129 (the combat line), tmp8c4#ae (the combat-total line into the strcpy line) and
+  tmp8cd#b1 (the treaty_on line), all pass 1. For the image's eax the row piece must not overlap them; in the
+  image the index (`lea ecx,[eax+edx]`) leaves the row and the population load reuses eax, ours adds in place.
+  Not solved.
+- Also read: set_ai (13) and editor_personality are the open readback idiom (MATCHING_GUIDE 9208, all storage
+  types tried); battle_compute (15): two locals in dead parameter homes [ebp+0xc] / [ebp+0x18] swapped (slot
+  packing order) plus one `mov esi, [ebp+8]` against `mov esi, edi`.
+
+### v9 round 7 (2026-11-27, r106a)
+
+- draw_commerce: row_y's value is report.top, held in ecx from `row_pitch = (report.bottom - report.top) / 6`
+  before the alien `if`, on both sides; ours assigns it to memory at the for-init (before the IV inits), the image
+  stores it after them. row_y declared before the `if` at four positions: 212-219 rows (its store moves to the
+  definition and the frame repacks), so the image's row_y is not an early named local either; open.
+- battle_compute: the two swapped dead-parameter homes are sensor_def and the sensor loop's induction offset
+  (sym1278): ours sensor_def -> [ebp+0x18] (combat_type's home), IV -> [ebp+0xc] (veh_id_def's, shared with
+  terrain_def); the image the reverse. Walk order (size, count, first reference): sensor_def 6 refs before the
+  IV's 5, so the image's order is reproduced if the IV is walked first (more references than sensor_def, or
+  sensor_def with fewer); `|=` written out, the ternary `|= ... ? 3 : 1` (255), per-loop `int i`, sensor_def
+  declared outside / split from its initialiser: 15-255, none flips it. The `mov esi, [ebp+8]` (image) against
+  `mov esi, edi` is `fac_modifier = veh_id_atk` in the negative-attacker arm: the image's veh_id_atk candidate
+  does not cover that arm; the arm first, a ternary, a separate `if`, the assignment in both arms: 15-26.
+
+### v9 rounds 10-11: scheduler-edge reads (2026-11-27, r106a, 3c30b63ed6; none moved)
+
+- NewTechWin::exec 0x00483F90 (2): the bottom_rect_ load (tuple 52) carries "mem true, may alias" edges from all
+  four prev_button_rect_ stores (45-50); the image issues it right after the `[edx+4]` store, where only the ecx
+  anti-dependence would put it, so in the image the load precedes those stores in tuple order (or they do not
+  alias). Member assignment instead of the pointer, both copies direct, `*text_rect =`, the text copy before the
+  prev copy (108), `set_rect` through the pointer (14), `text_rect_.right = rect.left - 4` (7), a const RECT
+  copy read early (33-35): none gives 2 -> 0.
+- sub_5cb220 0x005CB220 (4): after `push 20; call ebx` (Sleep) ours issues `push 3` paired with the reload of
+  r->descriptor (push 3 is tuple 3, the load tuple 4); the image issues load, add, push: in its tuple order the
+  address is formed before the constant push (or push 3 waits on the load). An inline helper parameter for the
+  address at those two sites: 4-57. sub_5cb6c0 / sub_5cae80 show the same "argument formed before the constant
+  pushes" shape and an `xor eax,eax` return placement; not attempted.
+- ReportWin::draw_sat 0x0049F350 (4): x87 operand orders (`acc + phase_x`, `acc * speed * acc`); swapped and
+  regrouped spellings compile identically (first-reference order, S4, holds for x87 too).
+- ReportIF::draw_sat 0x004AA970 (15): `rect_width(&info_panel_rect_) - inset` is `right - inset - left` in the
+  image; that spelling, and spelled-out button edges at the init call: 15-44.
+- pick_pass 0x0047C970 (4): `faction_mode = 0` inside the else arm after the payload load gives the image's
+  control flow but packs faction_mode into payload's dead home (44-46).
+
+### Handoff: open leads (r106a, 2026-11-27)
+
+Tools (this file, v9): `inverse.py solve|check|replay` (global allocator, 99.3% replay; edits ref/drop/nb/span/
+spanr/key/defer/untemp; target filters for equal rows, operand order and replay errors), `inverse.py temps
+solve|check|replay` (invtemps.py: regasg round robin, exact replay via a pointer shift, edits cand/temp/free,
+same-line ties by opcode class, busy occupancy). Known fixes: set_time_controls and media_build_chroma_tables
+rank first in `solve`; pact_ends' fix ranks first in `temps solve`; save_game's and draw_flash's do not (a new
+candidate's own register and its occupancy are not modelled: the next model step). The census is scratch
+census2/ (census2.tsv, summary.md: first rung, tracer class, tool leads, owner).
+
+- draw_commerce 0x00410870 (2): row_y's store after the IV inits is an allocator split store; find the source
+  form in which row_y is a register candidate up to the loop (it is report.top, live in ecx before the alien if).
+- capture_base 0x0050C510 (5): the PlayersData row CSE (pass-4 piece, ecx) needs eax free of tmpfe8 / tmp8c4 /
+  tmp8cd in block 1.
+- battle_compute 0x00501DA0 (15): slot walk tie: the sensor-loop IV must be walked before sensor_def (6 vs 5
+  references) to swap the two dead-parameter homes; plus veh_id_atk re-read in the negative arm.
+- base_yield 0x004E80B0 (9): one more round-robin pick before crop_yield.
+- production 0x00417040 (29): init width / height as candidates without a frame slot (inline parameter route).
+- help_tech_info 0x0044B9E0 (22): rotation from the chassis `StringTable.get(record.offsv_1_name)` argument on.
+- double_cross 0x0050BCC0 (24): the second arm's is_human test loads the mask byte into a register in the image
+  (unfolded test), ours folds it.
+- custom_planet 0x0058C2A0: fe exact, strict refuses (20 unbound literals): binding work.
+
+### v9 round 12: a new candidate's own register and occupancy (invtemps.py, 2026-11-27, r127a, 3c30b63ed6)
+
+The handoff's next model step, in `invtemps.simulate` / `solve`:
+
+- **`cand T` gets a register** (`cand_reg`): the register of an operand that dies at T's definition if it is free
+  over T's range, else the lowest free of eax, ecx, edx (None: a callee-saved one). Free = not held by an
+  interfering candidate / fixed web of our listing (temporaries are coloured after the global allocator and move
+  out of its way). The prediction is scored against T's image register like any temporary.
+- **Occupancy moves with the register.** Per temporary the context records the earlier temporaries and the
+  non-temporary webs live across its definition (listing liveness). When an earlier temporary's register changed
+  (a rotation, a new candidate's prediction), its traced register leaves the blocked set (unless another holder
+  or a traced conflict keeps it) and the new one enters. Unchanged inputs keep the traced sets, so the replay
+  stays exact (11,730 / 11,730 round-robin temporaries on the r127a units).
+- **`tempc @T C`**: one more pick before T made of a named candidate C of ours (its definition lies between the
+  two temporaries): picked at its definition, it holds the pick for its range, frees its old register, and is
+  scored by its pick against C's image register relative to where C stands now. The anonymous `temp` costs 2.
+- **Search**: every pair over the window (a needed edit can be bad alone: draw_flash's freed eax pays only with
+  the strcat candidate), then a beam for triples; the score is over the whole function (an edit before the first
+  divergence is no longer free). A class change on a line with nothing to name (a closing brace) costs one more.
+- **Targets**: same-line ties take the first fitting web after the previous temporary's web in listing order
+  (a closing-brace line also holds an earlier loop head's webs: pact_ends' 3487); a temporary without a web
+  match takes the destination register of the image instruction aligned with its definition when the two have
+  the same form (save_game's label_get base, L2004).
+
+Validation (pre-fix traces of r106a/r3 `tr_preb` against the fixed traces `trb`; `acc.py` in scratch r127a):
+
+| function | known fix | rank | simulated with the fix vs the fixed trace |
+| --- | --- | --- | --- |
+| save_game 0x005A9EB0 | `female`, `name` named | first (41/46, cost 2) | 53/53 round-robin temporaries (5/53 unchanged); `_female` ecx, `_name` eax as traced |
+| draw_flash 0x0040D250 | `model` named, strcat name a candidate | first (168/168, cost 2: the strcat-line candidate + eax freed at the `model` temporary) | 170/170; `_name` eax |
+| pact_ends 0x0053C650 | flags argument named | first (16/16, cost 1) | 16/16 (10/16 unchanged); `_flags` eax |
+
+The residual misses of save_game's best set (5 of 46) are target errors: the fixed trace has the simulated
+registers there; fe pairs our L2019-2022 webs with other image webs because the pre-fix block layout differs.
+
+Whole tree at 3c30b63ed6 + the base_yield edit (scratch r127a `tr_all` / `corpus_all`, `all.txt` / `all.json`):
+134 traced non-exact functions, agree 60, full 16, partial 53, none 5 (round 4: 94 / 40 / 9 / 32 / 12 on fewer
+traced units). vc6trace.py's `parse` now skips hook lines printed without registers (the scheduler-edge `shgt`
+hook wrote some in basewin.cpp, which raised IndexError).
+
+Leads applied (fe):
+
+- **base_yield 0x004E80B0: 9 -> 4, kept.** Round 12's only cost-1 full set: the first call's base id a
+  candidate (predicted eax, the image register). Of four spellings only `int nutrients_base` declared before
+  the const faction gives it (const or after the faction: 92-97). The remaining 4 rows are the third call
+  (energy_yield): the image loads its base id and faction before `push 0` / `push y`, ours issues the pushes
+  first (scheduler tie, tuple order). Naming its arguments (12 combinations, block-scoped, reuse of the
+  minerals values) fixes the call but renumbers a later loop (88-116 rows): not solved.
+- help_tech_info (22): best sets are cost 3 (a candidate at the 0x310 label line plus an anonymous pick before
+  the help_create_link line); `link` in place, the weapon name named, the entry-name copy: 22-78.
+- production (35): the cost-1 candidate is init's `pixel_height()` (predicted eax); a named height takes a frame
+  slot (495), as in round 4.
+- double_cross (24): the anonymous pick before line 198 is the image's unfolded `mov cl, [human_mask]; test cl,
+  al`; bit-first, mask-first, int cast, `!= 0`, byte cast, shift form: 24-187.
+- prune_protos (60) and alt_get_ocean_detail (79) are "full" cost-1 leads but differ in instruction count (the
+  register class is not the first rung); their namings do not move them.
+- draw_commerce, capture_base, battle_compute, NewTechWin::exec, sub_5cb220: "agree" (no temporary differs from
+  the image); their residues stay the scheduling / slot readings of rounds 6-11.
+
+Round 12, second pass at 42d31f2fa7 (scratch r127a `t2` / `c2` / `l2.txt`, nine units): 48 traced non-exact
+functions, agree 21, full 10, partial 17. The unowned "full" leads read with fe; none moved to exact:
+
+- base_yield 0x004E80B0 (2, now "agree"): the rows are `mov edx, [ecx + edi]` / `[ecx + edi - 4]` against
+  the image's `[edi + ecx]` in the inline farm_yield body (`BaseCurrent->intake_2[rsc] += value`, L2820).
+  `*(p + rsc)`, `rsc[p]`, written-out `=` in both operand orders, a slot pointer: unchanged (S4); `base->` loses
+  farm_yield's own exactness. Operand-order class.
+- veh_draw 0x005594F0 (37): the cost-1 candidate (the y offset of the chassis table read) gives 36 when the
+  offset is named; the rest is by_zoom's byte load (edx in the image, eax then `mov edx, eax` ours), a folded
+  `cmp byte ptr [..], 0x32` (four spellings: 37-38) and store scheduling.
+- tut_win 0x004BDFE0 (67), draw_ops 0x0049D540 (50 -> 48 with the say_base id named, not kept),
+  on_left_click 0x00496E10 (38), sub_5cdd10 (15), prune_protos (60), alt_get_ocean_detail (79): instruction
+  counts differ (structure first).
+- on_key_click 0x00498280 (20): case 7 is a virtual call in the image (`call [eax + 0xe4]`), a direct call ours.
+- SocialWin::init 0x004B2740 (153): the first rows are which constant (0x143 / 0x145) is held in edi.
+
+Round 12, third pass (42d31f2fa7, fe; none moved to exact):
+
+- ReportWin::on_key_click 0x00498280 (20) is **not a call-rung difference**: both sides call set_modal once
+  through the vtable (`call [eax + 0xe4]`, Win slot 57) and the call multisets are equal (268 / 268
+  instructions). Every inline report_* copy (F-key chain 0x72-0x77 and the rotation switch's cases 2-8) ends in
+  the same modal tail, which cross-jumping merges into one host: the image keeps it at the F6 (0x76) site and
+  sends F6's report path into the switch's case-7 copy (`je 0x49850b`); ours keeps it at the switch's case 7 and
+  the F6 report path there. Which copy survives is the host rule of BACKEND 9.3b (most recently created jump).
+  Tried: `return 1` per key arm (80), the key chain as a switch (155), `return 1` per switch case (90), a
+  trailing `else return 1` (68), cases 7 / 8 swapped (103), F6 as `goto` into case 7 (34: one copy only; the
+  image has two). Open: needs the creation order of the epilogue jumps read in the back end.
+- Structure group, call multisets (mnemonic counts from fe rows): draw_ops, tut_win, on_left_click,
+  sub_5cdd10 and prune_protos have equal call counts; the instruction-count differences are mov / cmp / test /
+  lea / add only, i.e. spills, slot homes and folded compares, not calls.
+  - draw_ops 0x0049D540 (50): the image keeps BaseCurrent in ecx across the inline get_specialist of both
+    specialist loops (L3652 / L3679), so the shift count is spilled to [ebp-0x14]; ours holds the index in
+    ecx. The index named (const or not, one or both sites), the type named, or the sprite pointer named: 58-120.
+  - tut_win 0x004BDFE0 (67): the image puts two locals in dead parameter homes ([ebp+0x14], [ebp+0x10]) and
+    holds const 0 in edi, ours keeps the locals in edi / ebx (slot walk / global allocator class).
+
+Round 12, fourth pass (42d31f2fa7; none moved):
+
+- on_key_click: the tracer reading is already in vc6trace/README (round 4 there): the two groups of inline
+  report_* copies merge their set_modal jumps into their own B (if-chain into the F6 copy, switch cases into
+  case 7) by 9.3b; the report-7 sharing between the groups is made by no hooked transformation. Textual order
+  does not reach it: the whole F-key chain moved after the switch (`goto fkeys`) compiles byte-identically (20);
+  only F6 moved (63), only case 7 moved (56).
+- on_left_click 0x00496E10 (38): first register row (tracer --explain): `_selected#b` (pass 8) takes esi by its
+  copy preference to `_id#28` (pass 1, 225); the image keeps selected in eax and forms id with `mov esi, eax` /
+  `lea esi, [eax - 0x400]`. Five spellings of the id head (initialised, `id >= 1024`, `-=`, a const copy of
+  selected) compile identically (38); the image's separate loop bound in [ebp+0xc] as a `last` copy: 47, the
+  parameter y as the bound: 38.
+- sub_5cdd10 (15): all 24 orders of the four lookup-table reads: 15-23.

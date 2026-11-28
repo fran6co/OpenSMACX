@@ -2266,6 +2266,217 @@ are the nesting of the two regions (the scan inside an `if` whose false
 edge is the "jump over", against explicit gotos) and were not tried: they
 need the 250 lines between 5894 and 6143 restructured.
 
+# Round 17
+
+## 46. The width of `test [m], K`: a free register at the tuple, not a loop **[traced + probes]**
+
+Three passes after register allocation decide the form; none of them looks
+at loops.
+
+1. **Load split, 0x107336bb** (driver call 0x586ae, right after the
+   allocator). Per block it walks the tuples backwards from the block's
+   last tuple, keeping the set of registers live at that point (seeded from
+   the block's live-out register set; a destination register leaves the
+   set, a source register enters it). For a tuple whose opcode has bit
+   0x400 in the opcode table at 0x107a049c (`test`, `cmp`, `add`, `and`,
+   ... with a memory operand: opcodes 0x2a, 0x2d, 0x2f, 0x30, 0x33, 0x0d,
+   0x21 were seen) it asks 0x107349d3 for a register **not live at that
+   tuple**, from the list at 0x107adff4: eax, ecx, edx, esi, edi, ebx
+   (round robin from [0x107ac2dc], which the pass resets at each block
+   start so the walk begins at eax; a first round prefers registers already
+   marked 0x10 in their descriptor by an earlier split). If one is free,
+   every memory operand of the tuple (destination list first, then
+   sources; not a word operand; a byte operand only into eax..ebx) is
+   loaded into it (0x10734cf6: `mov reg, [m]`, the tuple then reads the
+   register). If none is free, the memory operand stays.
+2. **Final lowering, 0x107378e9** (`finlower.c`, driver call 0x5873e). For
+   `test` (opcode 0x33; [0x107ac0ac] != 6, which is the processor setting:
+   it is 5 under the project's flags) with a constant source it calls
+   0x1073da13: the mask must lie in one byte k (table of four byte masks at
+   0x107ac1b8). A **memory** operand is then narrowed (0x1074b374: the
+   constant is shifted right by 8k, the operand size becomes 1, 0x10722bca
+   adds k to the displacement): `test byte ptr [m+k], K >> 8k`. A
+   **register** operand is narrowed only when 0x1073361e finds a byte
+   register at k: k = 0 gives `al`..`bl`, k = 1 gives `ah`..`bh`, k = 2 or 3
+   and esi/edi never.
+3. **Re-fold, 0x1073f526** (driver call 0x58806; the operand is memory again before 0x58819): a register loaded in step
+   1 and used only by the test is folded back into it, so a split that
+   finlower did not narrow comes out as `test dword ptr [m], K`.
+
+So, for a mask in one byte other than the low byte of a dword field:
+
+| at the `test` tuple after allocation | result |
+|---|---|
+| no register of eax, ecx, edx, esi, edi, ebx free | `test byte ptr [m+k], K'` |
+| one free, k = 1, the register found is eax..ebx | `mov r, [m]; test rh, K'` |
+| one free, otherwise | `test dword ptr [m], K` |
+
+"Free" means not live at that tuple in the final allocation: a callee-saved
+register the function never uses counts as free (f_loop_low below takes esi
+and the re-fold leaves no trace of it). A loop correlates with the byte form
+only because a loop body usually keeps all six registers live.
+
+Probes (scratch `r128h/p`, `/Og /Ot /Gs /Gy /Ob2 /Oy- /GX`), the register
+found by step 1 at the test in brackets:
+
+| function | shape | form |
+|---|---|---|
+| f_out | no loop, free registers | dword (ebx found) |
+| f_in | `for` loop, six values live in the body | byte (none) |
+| f_press | no loop, six values live across the test | **byte** (none) |
+| f_loop_low, f_loop_low2 | `for` loop, little live | **dword** (esi, edi) |
+| f_200 | no loop, mask 0x200 | `test dh, 2` (edx) |
+| f_in with 0x40001 | two bytes | dword: 0x1073da13 rejects the mask |
+
+Hooks: 0x10733942 (ebp = tuple, [ebp+4] opcode), 0x1073394d (eax = register
+found, 0 = none), 0x107339d8 ([esp+0x10] tuple, esi register: a split),
+0x10737f88 / 0x10737f95 (finlower's narrowing call and success; [esp+0x34]
+the byte index, [esp+0x24] the size). Found by a single-step trace diff of
+the probe with 0x40000 against 0x40001 (`eiptrace.py diff`): the only code
+run in one trace and not the other is 0x1073da13's table hit and
+0x1074b374. The tool is `vc6trace/testwidth.py` (below).
+
+**enemy_move 0x0056B5B0, both tests read with these hooks.** Drop-pod test
+(source 5268, ours `test dword`): step 1 found **ebx** free in ours; the
+image's byte form means no register was free there, and the image has
+`veh_id` in ebx through that block (41, 42): the width is the same
+allocation difference as the go_to `push ebx`, not a second one. Road test
+(source 6147, ours byte): step 1 found **none** in ours: ours carries
+`near_base` in esi and `faction_id` in edi into the `L_570c89` block (loaded
+on the join edges, `mov edi, [ebp-0xc]` / `mov esi, [ebp-0x84]`), ebx has
+`veh_id`, eax/ecx/edx the address. The image loads both after the test
+(`mov esi, [ebp-0x9c]` at 0x570CD4, `mov edi, [ebp-0xc]` at 0x570D36), so
+esi and edi are free at its test and the re-fold gives the dword form.
+Both tests are read-outs of register pieces; the nesting probes of 45
+changed the road test only because they moved those pieces.
+
+**Tool.** `vc6trace/testwidth.py <scratch> <unit> <0xADDR> [--src ALT] [--const K,..]`
+prints, per tuple the split pass looked at, the source line, final offset,
+the register found free (0 = none), the split register and finlower's
+narrowing; 5 s for enemy_move. On the current tree: drop-pod test line
+5268 at +0x305F `free=4 split=[4]` (ebx), road test +0x57D0 `free=0
+narrowed=(k=2, size=1)`.
+
+**enemy_move: where the ebx piece of `veh_id` comes from (ours).** Mapping
+every candidate's reference tuples to final offsets (emission walk; script
+`r128h/candrefs.py`): no `veh_id` candidate of ours holds both the drop-pod
+`stack_check(veh_id, 2, 2, ..)` (+0x2FF6) and the `go_to(veh_id, 0x49, ..)`
+(+0x30BC) references. The smallest pieces holding the `stack_check`
+reference (#5f7, #735, #82d) start at source line 5016 (+0x22F3) and hold
+eleven earlier references (5016-5163) plus one at 8752; the `go_to`
+reference stays only in the large pieces. The image's piece is exactly
+{stack_check, go_to} (`mov ebx, [ebp+8]` at 0x56E564, `push ebx` at
+0x56E56F and 0x56E624) and its L_56ed87 region serves another short piece
+in edi (`planet_buster`, `enemy_planet_buster`, `air_power`), where ours
+reloads `[ebp+8]` each time and serves the `veh_id * sizeof(Veh)`
+temporary in ebx instead (the image has that temporary in esi there). So
+the split points of the `veh_id` web differ: ours cuts it before 5016 and
+keeps 5016-5262 together; the image cuts between the earlier uses and the
+drop-pod block. Section 47 follows the cut back to the airdrop loop.
+
+**Census, read with the tool** (testscan.py on the six units of 4.0zk):
+- enemy_strategy 0x00561080, `PlayersData[faction_id].flags & 0x200000`
+  (image `test dword [m]`, ours `mov ecx, [m]; test ecx`): ours splits, but
+  the re-fold is blocked by a store between the load and the test (`mov
+  [ebp-0xc], edx`, the counter increment that the image keeps in ecx and
+  stores before the load). An allocation difference of the counter, not of
+  the test.
+- random_events 0x0051F2E0 (38 rows), case 14's inlined `is_known`
+  (line 1335, +0x18C7): ours finds only edi free (eax..edx hold the
+  address, the inline's `faction_id` in ecx, MapLongitude in edx) and folds
+  back to dword; the image has MapTiles in edx, MapLongitude in esi and the
+  inline's `faction_id` in edi, so eax is free and it gives `mov eax, [m];
+  test ah, 2`. Same values, other registers; not solved.
+- diplomacy_check 0x0053A980, `agenda & 0x400` / `final_agenda & 0x800`
+  (image `test r32, K`, ours `test rh`): in the image the value is already a
+  register operand in esi/edi (a served variable; finlower cannot narrow a
+  register without a byte at k); ours keeps it in memory, splits it into a
+  scratch register and narrows it to `ah`/`ch`.
+- gen_terrain_poly 0x004632D0, the two 0x200000 tests: ours finds a free
+  register at both (eax, ebx: both dword); the image's byte form at one of
+  them means none was free there.
+Every census difference read so far is a register-availability difference
+at the test, i.e. a symptom of an allocation difference elsewhere in the
+function; none is a spelling of the test itself.
+
+## 47. Where the `veh_id` cut in enemy_move comes from: a chain of ebx claims **[traced; not solved]**
+
+The two routines named in 46's next step: 0x10724075 only unlinks the
+candidates flagged (byte +5 bit 1) from the sorted list; 0x10723b3e (called
+at 0x107207f5 after a served candidate starved a neighbour) is the splitter
+proper (helpers 0x10723db6, 0x107240bd, 0x10724278, 0x107244da, 0x10724868;
+not read in full). Its effect was read from the pieces instead:
+
+**How a web loses references.** Mapping every candidate's reference tuples
+to final offsets in every weight pass (raw log of a normal vc6trace run,
+`refs`/`refd` hooks: `[esp+0x14]` tuple, `[esi+0x1c]` candidate; emission
+walk for the offsets; scratch `r128h/lineage.py`, `refsat.py`) shows what a
+re-split does to a web: it is cut into connected pieces, and **a piece left
+with a single reference is dropped** (that reference becomes a plain memory
+operand loaded through a scratch temporary). The cut is not local to the
+served candidate that triggered it: at the re-split after pass 81
+(tmp4952#438 takes ebx, references only at +0x8210..0x8251, source
+6898-6907) the `veh_id` web #46a goes from 104 references to 92 in 13
+pieces and drops 12 single references scattered over the function, among
+them `kill(veh_id)` +0x2F79 and the drop-pod `go_to(veh_id, 0x49, ..)`
++0x30BC. So a cut point lies between the drop-pod `stack_check` (+0x2FF6,
+kept, and dropped in turn at pass 183) and the `go_to`: a block where every
+register the web could take (esi, edi, ebx: it is live across calls) is
+already held.
+
+**Who holds them there (ours).** esi: `faction_id`, edi: the `veh_id *
+sizeof(Veh)` temporary tmp4845, ebx: tmp4845#562, served at pass 52 with
+only ebx available. #562's references are source 5336 (airdrop code) and the
+L_56ed87 region 5419-5469 plus 8668-8670, so its range runs from the
+airdrop code through L_56e62d into L_56ed87; that is the `mov ebx, edi` /
+`mov ebx, [ebp-0x10]` at L_56e62d's two entries. At pass 52 it found esi
+held by `faction_id`#241 (served pass 36, esi only; references: the airdrop
+code 5289-5297 and 5519) and edi by tmpdf2#25b (pass 37).
+
+**The image instead** keeps tmp4845 in esi in L_56ed87 and in no register in
+L_56e62d, `faction_id` in no register in the airdrop loop (`mov eax,
+[ebp-0xc]` per use), the airdrop loop's strength-reduced `&Bases[i]` pointer
+(tmp613c) in ebx, and `best_id` in its frame slot ([ebp-0x78]). Ours serves
+`best_id`#23f in ebx at pass 35 (priority 106, references: 5292, the loop-1
+update 5303, 5308, 5311 and three in loop 2, 5314, where `Bases[best_id]` is
+formed by a three-`lea` chain on the register) ahead of the pointer
+tmp613c#5b3 (priority 62), which then gets only pieces (a frame slot
+[ebp-0x30], `mov esi, [ebp-0x30]` after has_fac). So the first divergent
+claim found in this chain is in the airdrop code (source 5287-5330): the
+image's `&Bases[i]` pointer beats `best_id` and `faction_id` for the loop's
+callee-saved registers. Each later step (tmp4845 in ebx at L_56e62d, the
+`veh_id` cut, ebx free at the drop-pod test, the `test dword`) follows from
+the one before. No source change was tried that moves this first claim; the
+candidates are anything that lowers `best_id`'s loop-2 references (the
+image reads it once from memory per iteration and builds the address in
+eax) or `faction_id`'s weight in the loop, without changing behaviour.
+
+## 48. random_events and diplomacy_check, read with the tracer **[readings]**
+
+**random_events 0x0051F2E0 (38 rows).** The first differing row is in
+case 14's `map_loc(mount_x, mount_y)`: the image forms `y * MapLongitude` as
+`mov eax, edx; imul eax, [MapLongitude]` (y kept in edx from `on_map`), ours
+as `mov eax, [MapLongitude]; imul eax, edx`. That is the commutative
+operand order of 32/36: MapLongitude is symbol 0x7d1 in this function (key
+0x7d1 * 32 = 0xFA20, near the top of its band), the other operand is the
+CSE value of `mount_y`. The image needs the other operand's key above
+MapLongitude's. Measured: naming MapLongitude first in the function
+(`(void)MapLongitude;`) 38 -> 105 rows (it reverses every other MapLongitude
+product too); spelling `mount_planet_x_/y_` as separate globals instead of
+the GameDataStateStorage fields leaves 38 (they are not the deciding
+operand). The is_known site of 44's census (testwidth: ours edi free, the
+image eax free) is downstream of this register swap.
+
+**diplomacy_check 0x0053A980 (645 rows).** At `agenda & 0x400 / 0x800` the
+image keeps `agenda` in esi (`test esi, 0x400`, `and esi, 0x200; mov
+[ebp-0x48], esi`); ours does not serve it: `_agenda`#81 is left with only
+ebx by pass 25, `ideology`#4c takes esi (pass 25) and the global
+`DiploScratchFA78`#2 takes ebx (pass 27, re-split), so the `agenda` pieces
+end unserved (benefit 2 / -2) and ours loads `agenda` into eax, narrows to
+`test ah, 4` and stores it to [ebp-0x2c]. The image has ideology in ebx and
+FA78 in eax. Reusing `pact` for `agenda` (the image puts both in [ebp-0x48]
+and esi) changes nothing (648 rows): the slot sharing is ordinary packing.
+
 ## Handoff (rounds 1-16 of the compiler-analysis lane, 2026-11-27)
 
 What a fresh worker needs from this file, in the order it is most likely to
@@ -2283,7 +2494,7 @@ be used. Section numbers refer to this file; tools live in
 | Frame slot order: count list with strict-greater insertion, parameter homes first, quicksort over 0x80 bytes | 5, 11, 40, SLOTS.md | slots permuted, code otherwise equal | tracer `slot membership` / `stack references`; a count hidden by tail merging means a statement written in both arms |
 | regasg round-robin pointer: a value that is a candidate makes no pick | 40, vc6alloc README "rot" | registers rotated from one call on | `truth.py rot`, `rotsearch.py`; name the value or pass it through an inline parameter |
 | Inline budget | 6 | a destructor or helper called where the image expands it, or the reverse | tracer `inline budget tests` section: size, budget left |
-| `test [m], K` width for masks above the low byte | MATCHING_GUIDE 4.0zk, 45 | byte form against dword form of one test | the form is the read-out; see the open question below |
+| `test [m], K` width for masks above the low byte | 46 (supersedes 4.0zk's loop rule and 45) | byte form against dword form of one test | `testwidth.py`: byte = no register free at the test after allocation; the difference is a register piece elsewhere |
 
 ### 2. Functions
 
@@ -2357,7 +2568,7 @@ pair.
    --resources <main>/recovery/resources.json` with
    `OPENSMACX_COMPILER_POOL=<main>/.opensmacx/wine`.
 
-### 6. Open question: what selects the width of `test [m], K` in enemy_move
+### 6. (Answered in 46: the width is register availability at the test.) Former open question: what selects the width of `test [m], K` in enemy_move
 
 State after round 16 (all probes on our text, the two tests as read-out;
 image: drop-pod test 0x56E5D5 byte, road test 0x570CC3 dword; ours the

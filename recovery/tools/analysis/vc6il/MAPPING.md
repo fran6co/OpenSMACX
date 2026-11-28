@@ -431,3 +431,42 @@ repeated occurrences of a value become leaf temporaries (CSE); the first occurre
   7 copies (2-37 rows); wrap twins in base_yield itself (2); fnsweep (54 sites of the default rules +
   gotoelse/elsegoto, flat); fnbeam depth 2 with assigntest/localreuse/localsplit/inlineidx/neqzero/perarm
   (174 sites, best 2). farm_click: wrap twins 9 (unchanged).
+## Round 14d (r123b, at 42d31f2fa7)
+
+- **proposal_menu, IV form against the offset number (opord on both variants).** With has_fac's own
+  `offset` (late: 0x393 loop 4, 0x463 loop 5) the loops use a 0-based IV and keep Bases in the
+  displacement (`disp 0+sym`), and offset is the base (key 0x7260/0x8c60 above the IVs c57 0x15c0 /
+  cd8 0x3600): the 2 wrong rows. With caller locals (twin `has_fac_at`, n = 0xc / 0x10) the order is
+  right but the loops switch to a Bases-based pointer IV (`disp 136`, no sym), as loop 0 does with its
+  first-chunk offset 0x12 (also pointer IV in the image). Tracer `--diff --decisions`: identical inline
+  decisions; the first allocation difference is the IV candidates tmpc57/tmpcd8 (copy-preferred to the
+  zero in ebx) that exist only in the 0-based form. So the IV form follows the offset's key: image
+  needs an offset key below the IV temporary's key but high enough to keep the 0-based form, i.e. a
+  number between the first local chunk and 0xad / 0x1b0. Inline locals are numbered only after the
+  IL read (the trace's first chunk event is already 0x300; has_fac's inline decision comes after it),
+  caller locals during it. Declaring the caller pair at any enclosing block level (9 placements) gives
+  the same 12 rows. Not resolved: whether the sort really places Bases between them (a global address
+  may key as a constant).
+- **base_yield's 7 farm_yield copies in the image are all the same shape** (`mov ecx,[BaseCurrent]`
+  after the call, `[edi+ecx]` / `[edi+ecx-4]`; copies 5 and 7 are farm_unyield's `sub`), so none is a
+  different inline or out of line. Ours differs only in copy 1 (line ~2820, the reuse loop): there the
+  BaseCurrent reload is the loop-0 value 0xbc3 (CSE of the load from the top intake loop), base
+  because 0xbc3's key 0xf0c0 > BaseCurrent's 0x400; in copies 2-7 the address pairs the global
+  itself with a late IV (key 0). So in the image copy 1's BaseCurrent load was not that loop-0 value.
+  Loop-0 spellings (6) and rsc-loop spellings in a copy-1 twin (8) do not break the sharing without
+  changing code (2-240 rows).
+
+## Round 14e (r123b)
+
+- proposal_menu, shared predicate helper (one unit-local inline with the faction/visibility tests and
+  `!has_fac(FAC_HEADQUARTERS, ..)`, `inline` or `__forceinline`, return-chain or if-chain body) at sites
+  {1}, {1,2}, {0,1}, {0,1,2}: 45-46 / 239 rows. The has_fac inside the helper becomes a level-2 site and
+  stays a call (pass-2 share), where the image expands it; retuning proposal_menu_closing_spend (0..96
+  ifs) does not give that share back (it is after the site). Not the original shape.
+- base_yield copy 1: the image's code between the top intake loop and copy 1 is identical to ours (fe
+  differs only in the 2 rows), so there is no extra store or call in the original. In the trace the
+  wrong pair's temporary 0xbc3 is the top loop's IV candidate (edi, from const 192), reused as copy 1's
+  IV; copies 2-7 get late IV temporaries. Diagnostic kills: `i = 0;` after the top loop, `i = 0` in
+  the reuse loop's init, a call or a global store before it all flip copy 1 to the image's order but
+  add code (86-229 rows). A separate variable for the top loop (`r`, `i` declared before or after) keeps
+  the sharing and moves `i`'s slot (7 rows), so the sharing is not through `i`'s value.

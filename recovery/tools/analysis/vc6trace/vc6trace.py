@@ -770,6 +770,7 @@ def unit_command(unit, src, obj, lst):
     if comp and comp[0] != '--compiler=vc6sp3':
         sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL only' % (unit, comp[0]))
     unit_command.build = 'sp3' if comp else 'rtm'
+    if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): unit_command.build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
     out = []
     for t in cmd[1:]:
         if t.startswith('--compiler='): continue   # the traced copy (VC6_ROOT) is selected by run.sh

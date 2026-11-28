@@ -180,3 +180,221 @@ A sum of terms, each shifted by a weight from a per-pass table of signed shift c
   difference gives that is not found yet.
 - **Not checked for VC5:** the VC6 rule that more than 32 distinct direct member store targets in a
   function chain the stores (MonuWin::init).
+
+## 8. The scheduler model behind sched5.py (round 12): exact on 228 of 231 windows
+
+These rules are re-implemented in sched5.py and checked event by event against the real issue order
+(`sched5.py check`). Results, both passes:
+- Byte-exact functions, every window predicted exactly (122 windows): caviar_geometry.cpp 0x00627E20
+  (VOX_MatMult), 0x006280E0 (VOX_MatVect), 0x00628150, 0x00628180, 0x006281B0, 0x006281E0, 0x00628220,
+  0x00628290, 0x006282E0; caviar_scene.cpp 0x0063A9D0 (79 windows), 0x0063AD60, 0x0063AE20.
+- Non-exact functions: VOX_SetSceneTransform 24/24, VOX_RenderScene 23/23, VOX_GetSceneBoundBox 20/20,
+  vox_matrix_inverse 4/4, 0x0063A280 34/35, caviar_apply_rotation 1/3 (its pass-1 window is exact; two
+  pass-2 windows are not).
+
+### 8.1 Node and window data
+
+- A window is a node list (node+0 next) from a head node to an end node.
+- The height pass runs per window before that window is scheduled. It stops before the end node, so the
+  end node's counts are read at the window start.
+- Node fields:
+
+  | Offset | Meaning |
+  |---|---|
+  | +0x20 | predecessor count |
+  | +0x24 | soft count; ready when +0x20 == +0x24 |
+  | +0x2C | priority |
+  | +0x30 | earliest cycle |
+  | +0x36 | original position |
+  | +0x39 | flags: low 3 bits = unit code, 0x80 = issued |
+  | +0x1C | tuple (opcode +4, type word +0xA) |
+
+- An edge (node+0xC list) has +0xC successor, +0x14 latency (word) and +0x16 kind.
+- **Edge kinds:** a kind with the low 5 bits non-zero is special. Kind >= 0x10 also blocks
+  (rule 8.3 c). When a special edge is released it lowers both the predecessor count and the soft count.
+- A node put on the ready list before the first issue without a release is ready at the start.
+
+### 8.2 Per cycle
+
+Two slots (U, V). For each slot, walk the ready list (priority, then smaller original position) and stop at
+the end node. Issue the first node that passes all of 8.3 a–e.
+
+After an issue, for every successor:
+- earliest = max(earliest, cycle + edge latency + the unit's pending busy count);
+- release the edge, and the successor joins the ready list when its counts meet.
+
+At the end of the cycle:
+- each issued node's unit gets busy += occupancy(opcode) (per-opcode table, pointer [0x49C0E0], 12 bytes per
+  opcode: +4 occupancy, +8 pairing class);
+- an fmul sets the multiply counter to 2;
+- in the first pass the x87 depth ([0x49C018], from the window start) moves by the node's stack effect.
+
+Then the cycle advances, and every unit's busy count and the multiply counter drop by 1.
+
+### 8.3 Acceptance of one node
+
+- **a. Unit (class function 0x43CD53):**
+  - an fmul is refused while the multiply counter is positive;
+  - **first pass only:** when the x87 depth is above 6, a node whose stack effect would take the depth above
+    8 is refused;
+  - a unit code at or above the unit count (4) needs every unit free;
+  - slot 0 needs its unit and the next unit free (free means busy < limit; limits are all 1);
+  - slot 1 needs the pairing test with the slot-0 node, and takes unit+1.
+- **b. Pairing (0x43CF8A):**
+  - an x87 first instruction pairs only if its pairing class is 0x102 and the second is an fxch (opcode 0x5F);
+  - otherwise the first must have class 0 or 0x100 and the second class 0 or 0x200;
+  - opcodes past the table end count as 0x300 (never pair).
+- **c. Special predecessor (0x43CE24):** refused while a special predecessor (kind >= 0x10) is unissued, ready,
+  and due within one cycle.
+- **d. After an fxch (0x43CE82, second pass, when [0x49B7DC] is clear):** if the last emitted instruction was
+  an fxch, an integer-typed node is refused while an x87 node on the ready list could issue by the next cycle
+  and unit 2 is nearly free (busy <= 1). The fxch is kept free to pair with an x87 instruction.
+- **e. Earliest:** the node's earliest cycle must be <= cycle + max(busy of its unit, 0).
+
+### 8.4 Not modelled
+
+- Issuing a node before its special predecessors (the path through 0x44956E). That path is the probable
+  cause of the remaining caviar_apply_rotation and 0x0063A280 mismatches.
+- The first-pass check through tuple-less ready nodes when [0x49B7DC] is set. It is never reached in these
+  functions.
+
+### 8.5 Tools
+
+| Command | What it does |
+|---|---|
+| `sched5.py dump <scratch> <unit> <addr>` | compiles with the node and issue hooks |
+| `sched5.py check <log>` | replays each window and reports its first mismatch |
+| `sched5.py show <log> <w>` | prints the simulated and real orders side by side |
+| `sched5.py map <log> <asm> <symbol> [<w>]` | labels each node with its listing instruction (second-pass tuples; first-pass x87 tuples are rewritten before pass 2 and do not map) |
+
+Use whatif5.py to confirm an input change inside the compiler.
+
+## 9. Implied scheduler inputs (round 13, implied5.py)
+
+- **implied5.py:** labels each second-pass node with our instruction and aligns the image's instructions for
+  the same window. fxch, x87 slot numbers and esp offsets are compared loosely, because they move with the
+  schedule. It then searches single changes (one node's priority, earliest cycle or original position) that
+  make sched5 give the image's order, and lists the nearest misses.
+- **Only VOX_RenderScene is a pure reordering.** Its callback window (window 10, 40 instructions without
+  fxch) has the same instructions as the image in another order.
+  - In the image, `mov eax,[edi+0x58]; add esp,0xc; test eax,eax` come right after the eighth part load.
+    The ninth load, the third product's store and the next fmul follow.
+  - **Searches tried, none works:** no single change; no pair of priority changes (all pairs among those six
+    nodes); no single priority, earliest or position change of one node combined with one more earliest or
+    position change.
+  - **Best single change:** lowering the ninth load's priority below 0x8000 gives 38 of 40 positions.
+  - **Why it needs more than one change:** for the image's order the test (height 3) must beat the product
+    stores (heights about 50). All three integer nodes would have to rank above the x87 chain, which no one
+    or two priority changes give. So the image differs in the graph itself: fewer of the order edges that
+    chain the x87 products (fmul->fmul, fstp->fstp and fstp->fld, latency 0, 36 of each kind here), or an
+    edge that makes the callback test part of a long chain.
+  - **Next:** decode which memory operands get those order edges (the alias test in the edge builder).
+- **The other four** (SetSceneTransform windows 6 and 10, GetSceneBoundBox, inverse window 2, apply_rotation)
+  differ from the image in their instructions, not only in order: x87 stores, reloads or fxch counts. The
+  cause is upstream of the second scheduler (allocation, or the first pass through register assignment),
+  not a single scheduler input.
+
+## 10. Dependence edges: the memory test, the x87 order chain, and the first pass behind VOX_RenderScene (round 14, r126g)
+
+### 10.1 How memory operands get edges (edge builder 0x43B45A uses / 0x43B5BA definitions)
+
+- The builder walks each tuple's use list (+0x18) and definition list (+0x1C). Per operand kind:
+  - a register or compiler temporary: ordinary register edges (true, anti, output);
+  - a **direct frame reference** (operand kind 2) to a compiler temporary, local or parameter (symbol kind 3, 4, 5)
+    whose address is not exposed (symbol flag +5 bit 1 clear, and the check at 0x440A84 false): compared
+    one by one against the window's earlier references (two lists, 0x49B2A0 / 0x49B2C8) with the alias test
+    below;
+  - anything else (globals, address-exposed objects, indirections, calls): a **memory class** edge
+    (0x43BC6A / 0x43FD58): every such reference conflicts with every other one of the opposite access.
+- **Alias test (0x41EAF6), two reference records** (record: +4 kind, +8 base symbol, +0x20 size, +0x24 offset):
+  - same base: the same record aliases; otherwise they alias exactly when the byte ranges
+    [offset, offset + size) overlap. So `part.values[0][2]` and `part.values[2][2]` never alias;
+  - different bases: no alias, unless the frame-layout flag (0x499888) is set and both are frame objects
+    (kinds 3..6); then their absolute frame ranges are compared (two objects that share a frame slot alias).
+    In the first pass the flag is clear.
+- An address-exposed array still has precise cell-to-cell tests; what it loses is the indirection side: every
+  store to `part` gets an edge to every later indirect load (`fmul [esi+8]` of `node->scale_`) and the other way.
+  That is the store -> fmul -> store chain through the nine part products (latencies fmul -> fstp 4, fstp -> next
+  fmul 0).
+- Seven faithful spellings of the products (`*=`, operands swapped, a `float *` walk, row pointers, a `VOX_Vect *`
+  view) compile to the same tuples (10 rows); loops are not unrolled (90+ rows).
+
+### 10.2 The second pass cannot reorder x87 instructions
+
+After the first pass the x87 tuples are stack-assigned (`st(i)`, fxch inserted). In the second pass every x87
+node has an edge to the next x87 node (fld -> next x87 latency 1, every fmul/fstp/fxch -> all later x87
+nodes latency 0): the "36 order edges" of §9 are this chain, not memory edges. So **the x87 instruction
+order of the final code is the first pass's order**, and only integer nodes move around it in the second
+pass. VOX_RenderScene's callback window differs in that order (image: `fld part[2][1]`, callback test,
+`fstp part[0][2]`, fmul, `fld part[2][2]`; ours loads part[2][2] before the store), so its cause is in the
+first pass.
+
+### 10.3 VOX_RenderScene: what the first pass must do (whatif-confirmed exact)
+
+First-pass window 0 (MatMult call + nine products + callback test, 45 nodes), sched5 exact on it. Single
+changes that give the image's x87 order (p1map.py --image --search-edges), and two of them confirmed in the
+real compiler with whatif5:
+- the `part.values[2][2]` load's first-pass priority 0x1A000 -> 0x1FFF..0x5FFF: **whatif exact, 10 -> 0 rows**;
+- the x87 depth at the window start 0 -> 2 (two stack slots occupied, so at depth 8 the ninth load is refused
+  until the third store pops): **whatif exact, 10 -> 0** (1 gives 10, 3 gives 12);
+- equivalent in the simulator: that load's earliest cycle >= 24, or an edge to it from `fstp part[0][2]` or from
+  the fourth fmul; edges fmul(k) -> load(k+5) for all k (a five-deep reuse of the load temporaries) too.
+- What none of them is: a memory alias (10.1 makes part[0][2] / part[2][2] independent), or a register
+  reuse (the nine load temporaries are distinct CSE temporaries, ids 0x215..0x21D, all fresh; temporary
+  symbols are recycled LIFO through 0x49BAD8 with their ids kept, which is why the fmul results reuse old ids).
+- The start depth (0x49C018) is 8 minus the free x87 slots (0x49C05C); it is reset to 8 per function (0x45B7D1)
+  and changes only when a first-pass window ends with x87 temporaries still live (the stackifier 0x45C651 runs
+  after each first-pass window). In every function of caviar_scene.cpp it is 0 at every window start. A
+  first-pass window is a block cut after 80 tuples at an x87-depth-0 point (0x481934); a block is scheduled in
+  the first pass only when it has at least two candidate tuples and enough long-latency x87 work (0x45B7E9),
+  which is why the `cut * extent` block is not.
+- Source shape: not found. The image implies either a lower-priority / later-ready ninth load or two x87
+  slots in use when the block starts.
+
+### 10.4 First-pass node -> source map (p1map.py)
+
+- Every tuple carries its statement's line (tuple +0x10, counted from the line that opens the function
+  definition; a value's tuples can carry the consuming statement's line, one line late in apply_rotation).
+- First-pass tuples survive into the second pass (same tuple object, operands rewritten), so a first-pass node
+  is labelled with our instruction through the second pass's issue order (aligned by mnemonic class, global
+  alignment, unknown opcodes learned), and with the image's instruction by text alignment.
+- Opcodes (VC5 tuple +4): 1/2 mov, d push, e call, f jcc, 12 lea, 2d add, 2f cmp, 33 test, 46 fmul,
+  4b fadd, 4d fsub, 56 fild, 5f fxch, 60 fld, 63 fstp (also fst after allocation), 77 fchs, c5 movsx (int ->
+  float conversion source), d6 fsin, d7 fcos, 179 window head.
+- Readings with it:
+  - VOX_GetSceneBoundBox: in the z products ours loads `scale` (`fld _scale`, granted later -> `fld st(0)`)
+    and multiplies by the part cell; the image preloads the part cells. That is the canonical operand order
+    (§1: the later-declared symbol is loaded), first pass, before allocation; consistent with §6.
+  - caviar_apply_rotation, vox_matrix_inverse, VOX_SetSceneTransform: the allocator rewrites many tuples
+    (stores and reloads of the named values become `fst` or vanish), so the image comparison is partial and the
+    single-change search finds nothing; the map itself (line, operands, issue cycle, height, priority) is
+    complete for every first-pass node.
+
+### 10.5 Round 15: the start depth is not an allocator effect
+
+- Checked by tracing the order of events in VOX_RenderScene: all four first-pass windows (3c94d with the
+  pass flag 0x49B7DC = 1) are scheduled before the register allocator (0x42AD28) and its x87 pass
+  (0x45D037, grants at 0x45D133: cut, span_y, span_x); the second-pass windows follow. 0x49C05C is 8 at
+  every first-pass window. So granted x87 candidates cannot occupy first-pass stack slots, and the image's
+  "depth 2 at the products window" (10.3) cannot come from two floats kept in x87 registers across the
+  block. Besides, the block contains the VOX_MatMult call, so any candidate live across it is cut (§3 rule 1);
+  `extent` and `radius` are dropped with benefit 0 for the same reason.
+- Declaration order of the loop's locals (position, part, extent, visible, cut; all 120 orders, at loop
+  scope and at function scope): 10 or 13 rows, never better.
+- What remains for the image's order is a different first-pass graph for the ninth part load (an extra
+  predecessor issued around cycle 24, §10.3); its priority is built only from its height and node bits
+  (0x43BF40..0x43BFC5), so a lower priority also means a different graph.
+- caviar_apply_rotation, same question: its first-pass window (78 nodes) is replayed exactly by sched5, and
+  the replay's stack depth peaks at 8 (out[2]..out[5]), which is what makes the x87 pass cut every
+  candidate (§3 rule 3). No single first-pass input change (any node's priority to any level, or its earliest
+  cycle 0..79) brings the replay's peak to 7 or below. In the real compiler (whatif5), raising or lowering
+  each x87 node's first-pass priority one at a time (63 nodes, two values each) gives 81 rows at best (from
+  87); a start depth of 1, 2 or 3 gives 76, 86, 83. So the image's first pass ran on a different tuple graph
+  (another source shape), not on the same graph with one different decision. Note for whatif sweeps: a
+  first-pass priority of 1 or 0x2001 on some nodes makes C2 loop forever; give each compile a timeout and
+  kill the left-over C2REAL.EXE by pid.
+- The image's code for it, read for the next attempt: six angle loads in the order a[2], a[1], a[2], a[0],
+  a[0], a[1] (ours a[1], a[2], a[2], a[0], a[0], a[1]); after the six trig instructions every value is stored
+  with `fst` (kept on the stack) into [esp+0x1C], [esp+0x18] (the two parameter homes), +8, +0xC, +4, +0, and
+  out[0] = cy * cx is multiplied and stored right away; all four `add eax, 4` steps of the walking pointer
+  are hoisted before the second fsin.

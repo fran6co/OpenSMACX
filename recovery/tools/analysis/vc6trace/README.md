@@ -343,6 +343,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | run.sh | one compile through that copy with a hook script |
 | vc6trace.py | hook table for the allocator, unit recipe, report |
 | eiptrace.py | single-step trace reader: call tree, per-callee counts, trace diff, disassembly screen |
+| testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 
 ## Scheduler dependence edges and heights (r102e round 9, r121e)
@@ -434,7 +435,16 @@ local pointer form their own group: they do not use the base's bits, but by defa
 section "alias groups of indirect references" (every trace) prints per group the reference count and the
 displacements sharing bit 31, last-referenced first. Probes: s34 shows group 5, 34 references, displacements 8, 4, 0
 sharing.
-- BaseWin::init: group 242 (direct `this` references) has 96 references, 65 sharing. `camera_angles_.values[1]`
+- **BaseWin::init 0x0041E8D0, round 4: exact (12 -> 0).**
+  - The scheduling row: 18 of the 19 button placements written through BaseButton's existing RECT overload
+    (`init(name, id, &rect, parent, flags)`, a header inline whose reads go through its parameter). This takes
+    their rect reads out of the `this` group. `values[1]` then gets its own bit while `values[0]` still shares bit
+    31 with it, which is the image's order.
+  - With all 19 converted, `values[0]` is exact too and the pushes rise (16 rows). Leaving out exactly one site
+    fixes it, and rect6_ and flash_rect_a_ measure the same (a marked WORKAROUND).
+  - The ten slot rows: one block-scoped `Sprite *` cursor per strip loop instead of one function-wide cursor (24
+    references, which outranked window_height in the packing).
+- BaseWin::init (round 3 reading): group 242 (direct `this` references) has 96 references, 65 sharing. `camera_angles_.values[1]`
   and `[2]` (0x1e644, 0x1e648) are the 13th and 14th sharing ones: for the image's unchained store, 14 of the
   `this` references after them would have to go through another base. Writing the three angle stores through a
   local pointer gives the image's issue order but `[eax+4]`/`[eax+8]` operands (16 rows), so the original writes
@@ -446,7 +456,12 @@ sharing.
   through `list->` (99-160 rows), do not move it.
 - Caviar::init: group 20 has 61 references, 31 sharing (the shadow vector 0x6c..0x74 among them). The residue
   survives with the sharing removed (round 2), so it is not the cause.
-- NewTechWin::exec 0x00483F90 (2 rows): the image loads `bottom_rect_` ([esi+0xad4]) between the second and
+- **NewTechWin::exec 0x00483F90, round 4: exact (2 -> 0).** Plain member copies `next_button_rect_ = rect;
+  prev_button_rect_ = rect;` (no local button pointers) and the three buttons (ok, prev, next) placed through
+  BaseButton's RECT overload. With the local `RECT *const` pointers the copy stores formed a pointer alias group
+  that may alias `bottom_rect_`. Direct copies alone fix that window but move a `lea ebx` tie at 0x004840F1, and
+  the ok button's overload restores it. All 16 functions of the unit stay exact.
+- NewTechWin::exec (round 3 reading, 2 rows): the image loads `bottom_rect_` ([esi+0xad4]) between the second and
   third stores of `*prev_button = rect`. Ours holds it behind all four (`mem true` from the `[edx+8]`/`[edx+0xc]`
   stores, which are in the pointer's group). Copying directly to the member (keeping the pointers for the later
   reads) keeps 2 rows: the copy still goes through the CSE'd `edx`.

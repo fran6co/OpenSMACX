@@ -316,6 +316,26 @@ register given 5d133, conflict split after a grant 5d0cc (edi = set of candidate
   from the inline form, where the scheduler then reorders the two consumer stores.
 - VOX_RenderScene: not advanced (see round 7 for the priority formula).
 
+## Round 11 (same day)
+
+- VOX_RenderScene: reading `record->object_start_callback_` into a local right after the VOX_MatMult call
+  (and testing the local after the products) leaves the code unchanged (10 rows). Reading it before the
+  call is worse (13). The what-if result (BACKEND5 §7) stands: the image's callback load sits about 37
+  priority levels higher, or the competing part-product loads lower. Their second-pass priority is mostly
+  height through the x87 stack chain plus the load term. Not found in source.
+
+## Round 14 (r126g): memory edges, the x87 order chain, first-pass map
+
+- BACKEND5 §10. The memory alias test is decoded (precise byte-range overlap within one frame object, class
+  edges for exposed objects and indirections). The second pass keeps the x87 instructions in first-pass order
+  (a total order chain), so VOX_RenderScene's 10 rows come from the first pass: its ninth part load must wait
+  until after the third store. whatif5 confirms two exact inputs (that load's first-pass priority <= 0x5FFF, or a
+  start depth of 2); the source shape that gives either is not found (7 product spellings, 2 callback spellings
+  compile identically).
+- p1map.py: first-pass nodes with source line, operands (temporaries, frame cells, indirections), issue cycle,
+  priority and height; `--image` adds our and the image's instruction per node and searches single changes
+  for the image's x87 order (`--search-edges` adds one-edge changes).
+
 ## Not covered
 
 The x87 split rule (which candidate's range is cut and why) and the code generator's choice of load
@@ -334,4 +354,7 @@ not tied to instruction text.
 | vc5trace.py | hook table and report (canon, int, fp, slots, sched) |
 | eip5.py | aligns two single-step traces and prints each divergence with its call stack |
 | whatif5.py | compiles with a `poke=` script (one decision changed inside the compiler) and scores one function with fe |
+| sched5.py | replays the list scheduler (both passes) from a node dump; exact on 228 of 231 windows |
+| implied5.py | searches single scheduler-input changes that make sched5 give the image's order |
+| p1map.py | first-pass node -> source line / operands / our and the image's instruction; single-change search for the image's x87 order |
 | BACKEND5.md | the VC5 back-end rules read with these tools |
