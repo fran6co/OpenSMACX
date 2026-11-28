@@ -6859,14 +6859,13 @@ void BaseWin::hide() {
 extern int InvertEntryCount;
 extern char InvertEntries[8][32];
 
-// ORIGINAL: 0x0041E8D0 ?init@BaseWin@@QAEXXZ 0x0041E8D0-0x00420A3D;0x00652A94-0x00652AA9
+// ORIGINAL: 0x0041E8D0 ?init@BaseWin@@QAEXXZ 0x0041E8D0-0x00420A3D;0x00652A94-0x00652AA9 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0041E8D0; retired seed provenance git:ac469904:src/unrecovered/0041e8d0.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
 // TRIED: sim 0.70 (framed /O2 /Oy-), first divergence #9 push-vs-mov in the prologue/Wave-init region; every field store, BaseButton/Sprite/Buffer /Caviar/Time/Spot/Font/Wave call and its receiver was cross-checked against the raw disassembly (not Ghidra's dropped-this renderings), including the trailing 22x1 BaseButton array and the two vtable slot002/slot062 dispatch loops; RECT/float scratch temporaries use fresh locals rather than the original's exact reused stack slots.
 // TRIED: binding fates. This body IS a full transcription, so it is the one of the four a rename can home; 66 of the 72 bindings resolve to names the tree already carries or to literals, and only the ten below need deciding. Reading them is the remaining work: ALREADY NAMED ELSEWHERE 0x0066931C game.h's function-pointer slot;  0x00669328 console.h's runtime slot;  0x0066AA40 the float -10000.0f (basewin.h documents it) 0x00682824 "BASENAME";  0x00682830 "INVERTLIST";  0x00682E60 "fx\\menu2.wav";  0x00682E70 "ter1wreck.pcx";  0x00682E80 "interface.pcx"  - .rdata literals, spelled as literals 0x00691B2C DefaultFontFace (font.h);  0x006A7528 InvertEntryTable and 0x006EEE60 InvertEntryCount (basewin.cpp);  0x006EEE68 g_BASEWIN_WAVE 0x0077A5C8..0x0077A8B4  Sprite g_BASEWIN_SPRITES[0..16] - sprite.cpp names the array at 0x77A5C8 with a 0x2C stride, so these seventeen are indexes into it, not seventeen bindings 0x0078D5A0 BoxSpriteStyle3;  0x0078D690 BoxSpriteStyle9 (dipedit.cpp); 0x007ACBB8 g_RAINFALL_DOUBLE_TILE_SPRITES[0] (sprite.cpp) 0x007AE820 MainInterfaceGlobal;  0x009156B0 ConsoleGlobal; 0x009B7B1C / 0x009B7B20 WinScreenWidth / WinScreenHeight; 0x009B7D00 TextBufferGetPtr;  0x009B86A0 the string temp; 0x009B90D8 StringTable;  0x009B90F8 Labels; 0x00689370 BaseIDCurrentSelected;  0x0090EA30 BaseCurrent() 0x0041AF40 BaseWin::timer_callback's own address - a function reference wearing a data binding, so it needs the callee declared, not a name 0x00652A9F and the 0x00652A94-0x00652AA9 span - the EH scope table, the compiler's STILL UNNAMED, with what the body does with each 0x006734E0  0x00696D14  0x0078D708  0x007ACBC0  0x007AE7FC 0x007AF59C..0x007AF5DC (a run of 17 dwords whose +0x14 dword, 0x7AF5B0, is the RECT BaseWin::init insets into its own rects - see BattleWin::on_status's block in battlewin.cpp, which names 0x7AF5B0 InterfaceScreenRect and proves the four-dword read) 0x008C6C54..0x008C6C68  0x008C6D1C / 0x008C6D20  0x0090D978
 void BaseWin::init() {
     int index;
     int y;
-    Sprite *sprite;
     Buffer assets;  // Real local lifetime, including exceptional cleanup.
     RECT r;
     int window_height;
@@ -7038,25 +7037,39 @@ void BaseWin::init() {
     Buffer::box_sprite(&r, &InterfaceBoxStyles[3]);
 
     assets.load_pcx("ter1wreck.pcx", 0, 10, 236);
-    sprite = &sprites7_[0];
-    for (index = 0, y = 1; index < 3; ++index, y += 49, ++sprite)
-        sprite->extract(&assets, WinFillColour, 768, y, 48, 48, 0);
+    // One cursor per strip: a single function-wide cursor (24 references)
+    // outranks window_height in the frame packing and swaps their slots.
+    {
+        Sprite *sprite = &sprites7_[0];
+        for (index = 0, y = 1; index < 3; ++index, y += 49, ++sprite)
+            sprite->extract(&assets, WinFillColour, 768, y, 48, 48, 0);
+    }
     assets.load_pcx("interface.pcx", 0, 10, 236);
-    sprite = &sprites8_[0];
-    for (index = 0, y = 1; index < 3; ++index, y += 21, ++sprite)
-        sprite->extract(&assets, WinFillColour, 247, y, 20, 20, 0);
-    sprite = &sprites8_[3];
-    for (index = 0, y = 1; index < 3; ++index, y += 21, ++sprite)
-        sprite->extract(&assets, WinFillColour, 268, y, 21, 20, 0);
-    sprite = &sprites8_[6];
-    for (index = 0, y = 64; index < 3; ++index, y += 36, ++sprite)
-        sprite->extract(&assets, WinFillColour, 290, y, 20, 35, 0);
-    sprite = &sprites8_[9];
-    for (index = 0, y = 64; index < 3; ++index, y += 36, ++sprite)
-        sprite->extract(&assets, WinFillColour, 311, y, 20, 35, 0);
-    sprite = &sprites8_[12];
-    for (index = 0, y = 1; index < 3; ++index, y += 49, ++sprite)
-        sprite->extract(&assets, WinFillColour, 332, y, 48, 48, 0);
+    {
+        Sprite *sprite = &sprites8_[0];
+        for (index = 0, y = 1; index < 3; ++index, y += 21, ++sprite)
+            sprite->extract(&assets, WinFillColour, 247, y, 20, 20, 0);
+    }
+    {
+        Sprite *sprite = &sprites8_[3];
+        for (index = 0, y = 1; index < 3; ++index, y += 21, ++sprite)
+            sprite->extract(&assets, WinFillColour, 268, y, 21, 20, 0);
+    }
+    {
+        Sprite *sprite = &sprites8_[6];
+        for (index = 0, y = 64; index < 3; ++index, y += 36, ++sprite)
+            sprite->extract(&assets, WinFillColour, 290, y, 20, 35, 0);
+    }
+    {
+        Sprite *sprite = &sprites8_[9];
+        for (index = 0, y = 64; index < 3; ++index, y += 36, ++sprite)
+            sprite->extract(&assets, WinFillColour, 311, y, 20, 35, 0);
+    }
+    {
+        Sprite *sprite = &sprites8_[12];
+        for (index = 0, y = 1; index < 3; ++index, y += 49, ++sprite)
+            sprite->extract(&assets, WinFillColour, 332, y, 48, 48, 0);
+    }
     sprites1_[0].extract(&assets, WinFillColour, 397, 1, 20, 20, 0);
     sprites1_[1].extract(&assets, WinFillColour, 418, 1, 20, 20, 0);
     sprites3_[0].extract(&assets, WinFillColour, 397, 22, 20, 20, 0);
@@ -7069,8 +7082,15 @@ void BaseWin::init() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x77C / 4));
     CharUpperA(StringTemp);
-    flatButtons_[20].init(StringTemp, 20, queue_button_rect_.left, queue_button_rect_.top,
-        queue_button_rect_.right - queue_button_rect_.left, queue_button_rect_.bottom - queue_button_rect_.top, &MainInterfaceGlobal, 0);
+    // The buttons are placed through BaseButton's RECT overload (its reads go
+    // through the parameter, not through `this`). That keeps the later `this`
+    // references under the 31 exact bits of the alias group (vc6trace README,
+    // "Alias classes"), so camera_angles_.values[1] keeps its own bit and its
+    // store issues after `push eax` (0x0041F3C3). The direct reads at the rect6_
+    // site are one reference set too many for that.
+    // WORKAROUND(decl): which site keeps the direct reads is not evidenced:
+    // flash_rect_a_ measures the same as rect6_.
+    flatButtons_[20].init(StringTemp, 20, &queue_button_rect_, &MainInterfaceGlobal, 0);
     flatButtons_[20].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC30 / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x108 / 4));
@@ -7104,47 +7124,40 @@ void BaseWin::init() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x1F4 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[1].init(StringTemp, 1, rect7_.left, rect7_.top,
-        rect7_.right - rect7_.left, rect7_.bottom - rect7_.top, this, 0);
+    flatButtons_[1].init(StringTemp, 1, &rect7_, this, 0);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x814 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[12].init(StringTemp, 12, flash_rect_a_.left, flash_rect_a_.top,
-        flash_rect_a_.right - flash_rect_a_.left, flash_rect_a_.bottom - flash_rect_a_.top, &MainInterfaceGlobal, 0);
+    flatButtons_[12].init(StringTemp, 12, &flash_rect_a_, &MainInterfaceGlobal, 0);
     flatButtons_[12].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC28 / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xAC / 4));
     CharUpperA(StringTemp);
-    flatButtons_[13].init(StringTemp, 13, flash_rect_b_.left, flash_rect_b_.top,
-        flash_rect_b_.right - flash_rect_b_.left, flash_rect_b_.bottom - flash_rect_b_.top, &MainInterfaceGlobal, 0);
+    flatButtons_[13].init(StringTemp, 13, &flash_rect_b_, &MainInterfaceGlobal, 0);
     flatButtons_[13].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC2C / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x4FC / 4));
     CharUpperA(StringTemp);
     set_rect(&rect10_, 169, 234, 297, 254);
-    flatButtons_[10].init(StringTemp, 10, rect10_.left, rect10_.top,
-        rect10_.right - rect10_.left, rect10_.bottom - rect10_.top, this, 0);
+    flatButtons_[10].init(StringTemp, 10, &rect10_, this, 0);
     flatButtons_[10].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC1C / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xD4 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect9_, 299, 234, 427, 254);
-    flatButtons_[9].init(StringTemp, 9, rect9_.left, rect9_.top,
-        rect9_.right - rect9_.left, rect9_.bottom - rect9_.top, this, 0);
+    flatButtons_[9].init(StringTemp, 9, &rect9_, this, 0);
     flatButtons_[9].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC20 / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x4F8 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect11_, 429, 234, 557, 254);
-    flatButtons_[11].init(StringTemp, 11, rect11_.left, rect11_.top,
-        rect11_.right - rect11_.left, rect11_.bottom - rect11_.top, this, 0);
+    flatButtons_[11].init(StringTemp, 11, &rect11_, this, 0);
     flatButtons_[11].set_bubble_text(StringTable.get(Labels.strings_ptr[0xC24 / 4]));
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x824 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect14_, 30, 7, 142, 27);
-    flatButtons_[4].init(StringTemp, 4, rect14_.left, rect14_.top,
-        rect14_.right - rect14_.left, rect14_.bottom - rect14_.top, this, 0);
+    flatButtons_[4].init(StringTemp, 4, &rect14_, this, 0);
     flatButtons_[4].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
         &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
         &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
@@ -7156,8 +7169,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0x828 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect15_, 144, 7, 256, 27);
-    flatButtons_[5].init(StringTemp, 5, rect15_.left, rect15_.top,
-        rect15_.right - rect15_.left, rect15_.bottom - rect15_.top, this, 0);
+    flatButtons_[5].init(StringTemp, 5, &rect15_, this, 0);
     flatButtons_[5].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
         &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
         &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
@@ -7169,8 +7181,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0xA54 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect16_, 258, 7, 258 + sprites8_[0].width(), 7 + sprites8_[0].height());
-    flatButtons_[18].init(0, 18, rect16_.left, rect16_.top,
-        rect16_.right - rect16_.left, rect16_.bottom - rect16_.top, this, 0);
+    flatButtons_[18].init(0, 18, &rect16_, this, 0);
     flatButtons_[18].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[18].set_bubble_text(StringTemp);
     flatButtons_[18].field_ABC_[0] = TextColourTable[65];
@@ -7180,8 +7191,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0x724 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect8_, 280, 7, 446, 27);
-    flatButtons_[8].init(StringTemp, 8, rect8_.left, rect8_.top,
-        rect8_.right - rect8_.left, rect8_.bottom - rect8_.top, this, 0);
+    flatButtons_[8].init(StringTemp, 8, &rect8_, this, 0);
     flatButtons_[8].set_slice_icons(&g_BASEWIN_SPRITES[0], &g_BASEWIN_SPRITES[3], &g_BASEWIN_SPRITES[6],
         &g_BASEWIN_SPRITES[1], &g_BASEWIN_SPRITES[4], &g_BASEWIN_SPRITES[7],
         &g_BASEWIN_SPRITES[2], &g_BASEWIN_SPRITES[5], &g_BASEWIN_SPRITES[8]);
@@ -7193,8 +7203,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0xA54 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect17_, 448, 7, 448 + sprites8_[0].width(), 7 + sprites8_[0].height());
-    flatButtons_[19].init(0, 19, rect17_.left, rect17_.top,
-        rect17_.right - rect17_.left, rect17_.bottom - rect17_.top, this, 0);
+    flatButtons_[19].init(0, 19, &rect17_, this, 0);
     flatButtons_[19].set_report_icons(&sprites8_[0], &sprites8_[1], &sprites8_[2]);
     flatButtons_[19].set_bubble_text(StringTemp);
     flatButtons_[19].field_ABC_[0] = TextColourTable[65];
@@ -7204,8 +7213,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0x82C / 4));
     CharUpperA(StringTemp);
     set_rect(&rect18_, 470, 7, 582, 27);
-    flatButtons_[6].init(StringTemp, 6, rect18_.left, rect18_.top,
-        rect18_.right - rect18_.left, rect18_.bottom - rect18_.top, this, 0);
+    flatButtons_[6].init(StringTemp, 6, &rect18_, this, 0);
     flatButtons_[6].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
         &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
         &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
@@ -7217,8 +7225,7 @@ void BaseWin::init() {
     strcat(StringTemp, label_get(0x830 / 4));
     CharUpperA(StringTemp);
     set_rect(&rect19_, 584, 7, 696, 27);
-    flatButtons_[7].init(StringTemp, 7, rect19_.left, rect19_.top,
-        rect19_.right - rect19_.left, rect19_.bottom - rect19_.top, this, 0);
+    flatButtons_[7].init(StringTemp, 7, &rect19_, this, 0);
     flatButtons_[7].set_slice_icons(&g_BASEWIN_SPRITES[9], &g_BASEWIN_SPRITES[12], &g_BASEWIN_SPRITES[15],
         &g_BASEWIN_SPRITES[10], &g_BASEWIN_SPRITES[13], &g_BASEWIN_SPRITES[16],
         &g_BASEWIN_SPRITES[11], &g_BASEWIN_SPRITES[14], &g_BASEWIN_SPRITES[17]);
@@ -7229,30 +7236,26 @@ void BaseWin::init() {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xA58 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[16].init(0, 16, rect12_.left, rect12_.top,
-        rect12_.right - rect12_.left, rect12_.bottom - rect12_.top, &MainInterfaceGlobal, 0);
+    flatButtons_[16].init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButtons_[16].set_report_icons(&sprites8_[12], &sprites8_[13], &sprites8_[14]);
     flatButtons_[16].set_bubble_text(StringTemp);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xA58 / 4));
     CharUpperA(StringTemp);
-    flatButton_.init(0, 16, rect12_.left, rect12_.top,
-        rect12_.right - rect12_.left, rect12_.bottom - rect12_.top, &MainInterfaceGlobal, 0);
+    flatButton_.init(0, 16, &rect12_, &MainInterfaceGlobal, 0);
     flatButton_.set_report_icons(&sprites7_[0], &sprites7_[1], &sprites7_[2]);
     flatButton_.set_bubble_text(StringTemp);
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xD38 / 4));
     CharUpperA(StringTemp);
-    flatButtons_[21].init(StringTemp, 21, rect20_.left, rect20_.top,
-        rect20_.right - rect20_.left, rect20_.bottom - rect20_.top, this, 0);
+    flatButtons_[21].init(StringTemp, 21, &rect20_, this, 0);
     flatButtons_[21].set_bubble_text(StringTable.get(Labels.strings_ptr[0xD3C / 4]));
     if (!expanded) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0xA4C / 4));
     CharUpperA(StringTemp);
     set_rect(&rect13_, 169, 263, 169 + sprites8_[3].width(), 263 + sprites8_[3].height());
-    flatButtons_[17].init(0, 17, rect13_.left, rect13_.top,
-        rect13_.right - rect13_.left, rect13_.bottom - rect13_.top, this, 0);
+    flatButtons_[17].init(0, 17, &rect13_, this, 0);
         flatButtons_[17].set_report_icons(&sprites8_[3], &sprites8_[4], &sprites8_[5]);
         flatButtons_[17].set_bubble_text(StringTemp);
     }

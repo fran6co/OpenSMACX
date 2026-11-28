@@ -331,7 +331,7 @@ void NewTechWin::on_group_clicked(int, int group) {
     }
     stringBox2_.add_fixup();
 }
-// ORIGINAL: 0x00483F90 ?exec@NewTechWin@@QAEXHH@Z 0x00483F90-0x0048480F
+// ORIGINAL: 0x00483F90 ?exec@NewTechWin@@QAEXHH@Z 0x00483F90-0x0048480F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00483f90.cpp retained full original extent; independent pinned geometry review and actual-source controls in recovery/tests/test_newtechwin_exec_behavior.py"], "reason": "Technology popup uses real embedded controls, callback receiver, shared data owners, audio and modal hyperlink dispatch."}
 // TRIED: literal transcription of the RECT-cascade prologue (traced every register's concrete value through ~150 straight-line instrs) plus the loop-over-4-StringBox body using a LOCAL scratch array (the original inset math lives on the stack, not the object's fields - the loop never writes field_AA4_ etc back). Named scaffold members (flatButtons_[3], buttonGroup_, stringBoxes_[4], stringBox2_) used directly instead of raw offsets where the class already typed them. Compiles; not chased to byte-exact given size (2175 bytes).
 void NewTechWin::exec(int technology_id, int other_faction_id) {
@@ -402,14 +402,13 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     expand_rect(&rect, -6, -6);
     rect.left = rect.right - 0x1c;
     rect.top = rect.bottom - 0x22;
-    // Each button pointer is bound at its copy: bound before the
-    // `rect.left = rect.right - 0x1c` line, &prev_button_rect_ is formed
-    // early and takes ecx at 0x00484288 (the image's value ecx, address edx).
-    RECT *const next_button = &next_button_rect_;
-    *next_button = rect;
+    // Plain member copies; the three buttons below are placed through
+    // BaseButton's RECT overload. With the earlier local button pointers the
+    // copy stores were a pointer alias group that may alias bottom_rect_, which
+    // held its load (0x00484299) behind the whole copy.
+    next_button_rect_ = rect;
     offset_rect(&rect, -0x1f, 0);
-    RECT *const prev_button = &prev_button_rect_;
-    *prev_button = rect;
+    prev_button_rect_ = rect;
     text_rect_ = bottom_rect_;
     text_rect_.right = prev_button_rect_.left - 4;
 
@@ -463,12 +462,9 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
 
     // init on the member, as flatButtons_[1] and [2] below: the image forms
     // the button address after the label read (lea edi at 0x0048457D), a
-    // reference bound before the call is formed ahead of it.
-    flatButtons_[0].init(label_text(0x194 / 4), -1, ok_button_rect_.left,
-                         ok_button_rect_.top,
-                         ok_button_rect_.right - ok_button_rect_.left,
-                         ok_button_rect_.bottom - ok_button_rect_.top,
-                         this, 0);
+    // reference bound before the call is formed ahead of it. The rect goes
+    // through the RECT overload (its reads stay out of the `this` alias group).
+    flatButtons_[0].init(label_text(0x194 / 4), -1, &ok_button_rect_, this, 0);
     FlatButton &ok_button = flatButtons_[0];
     ok_button.set_border_styles(&InterfaceBoxStyles[27], &InterfaceBoxStyles[28],
                                 &InterfaceBoxStyles[29]);
@@ -477,15 +473,11 @@ void NewTechWin::exec(int technology_id, int other_faction_id) {
     ok_button.redraw();
 
     buttonGroup_.init(0, 0);
-    flatButtons_[1].init(0, 1, prev_button->left, prev_button->top,
-                         prev_button->right - prev_button->left,
-                         prev_button->bottom - prev_button->top, this, 0);
+    flatButtons_[1].init(0, 1, &prev_button_rect_, this, 0);
     flatButtons_[1].set_report_icons(&technology_sprites_[0],
         &technology_sprites_[1], &technology_sprites_[2]);
     flatButtons_[1].redraw();
-    flatButtons_[2].init(0, 2, next_button->left, next_button->top,
-                         next_button->right - next_button->left,
-                         next_button->bottom - next_button->top, this, 0);
+    flatButtons_[2].init(0, 2, &next_button_rect_, this, 0);
     flatButtons_[2].set_report_icons(&technology_sprites_[3],
         &technology_sprites_[4], &technology_sprites_[5]);
     flatButtons_[2].redraw();
