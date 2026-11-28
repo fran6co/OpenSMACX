@@ -580,7 +580,8 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
     int diagonal;
     unsigned char *pixel;
     if (y1 < y2) {
-        if (x2 < clip.left || x1 > clip.right || y1 > clip.bottom || y2 < clip.top) {
+        // Test order as the image (0x005E0B76..0x005E0B9D) and line(5).
+        if (x1 > clip.right || y1 > clip.bottom || x2 < clip.left || y2 < clip.top) {
             goto done;
         }
         if (dx >= dy) {

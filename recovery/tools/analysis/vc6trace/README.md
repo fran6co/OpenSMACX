@@ -325,6 +325,28 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
 - **Palette::fade_to**: loop test on `weight` (63), swapped `++frame; --weight` (7), `while (--weight >= 0)`
   (63), `weight` declared before the guard (14).
 
+## Round 7 (r42-c): Jackal readings
+
+- **Buffer::line(9) 0x005E09D0** (359 -> 396 rows, kept): the `y1 < y2` arm's clip test was in the wrong order;
+  the image tests `x1 > right || y1 > bottom || x2 < left || y2 < top` (0x005E0B76..0x005E0B9D), as line(5)
+  does. Fixed (block order); the row count rises because the allocation is still wrong. Allocation reading:
+  the image keeps `y1` in ebx for the whole function, `this` in [ebp-4] and `along` in y1's dead home
+  [ebp+0xC]. Ours: `_this#2` pass 1 priority -55 gets ebx; whole `_y1#e` is a candidate at about -108 and
+  is split. Naming `y1` in the swap `__asm` is not the cause (`x1[4]` in the asm: identical trace; line(5)
+  enregisters an asm-named y1 too). Open: what gives y1 the higher priority.
+- **Buffer::write_vertical 0x005DB450** (51): the image serves `advance` ebx before `this` (ebp) and leaves
+  `x` in memory; ours deletes `_x#9` into a temporary (ebp) and serves `this` ebx in pass 1. Writing the
+  loop on `text` itself (`*text++`, five forms) gives 80; x/y/width spellings stay 51.
+- **ListBox::UNK1** (8): `span = inset + (item_width - 2*inset)` forms fold (7 rows, 140-142 instructions);
+  the image's `margin - 2*margin` in ebp and `item_width + inner` on the width load's eax is a scratch tie.
+- **Win::update_cursor** (13): `make_rect(&rect, WinFlipSpriteX, WinFlipSpriteY, W, H)` at the first site
+  gives the image's load order there (four loads, left first) but moves the second site and a virtual call's
+  push order (21 rows); direct stores 23-24. Not kept.
+- **Win::update_screen** (2): RECT aggregate initialisers, `set_rect`, `set_rectangle_dimensions`, right/bottom
+  from the stored fields: 22-64. Not kept.
+- Tool note: `VC6_ROOT=~/opt/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
+  vc6sp3 holds only BIN; relink them to `~/opt/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not
