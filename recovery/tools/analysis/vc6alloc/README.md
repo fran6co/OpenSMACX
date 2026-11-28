@@ -1232,3 +1232,30 @@ Round 12, fourth pass (42d31f2fa7; none moved):
   identically (67): VC6 merges them with the dead parameters. The image's difference is that the constant 0
   candidate (edi) starts inside the expanded draw_arrow (`cmp eax, edi` on arrow2_origin_x_) and flags takes
   ebx after the second start(), leaving x / y in their homes.
+### r42-a (2026-11-28, d13d6332d6): BaseWin / MonuWin / StatusWin reads
+
+- MonuWin::on_redraw 0x004736E0 5 -> 2: the row loop forms the record address once (`lea eax,[rec]; mov
+  edx,[eax+0x10]`, 0x476200) through a named index and the function-scope `rec` (`int idx = order[row]; if (idx
+  != -1) { rec = &...records_[idx]; if (rec->achieved_)`); a pointer formed from `order[row]` directly gives the
+  load but the opposite multiply order (22). Left: the image copies `count` (after `--count`) into its own home
+  [ebp-0x10] at the test (0x47643F); every spelling (`count = last`, `count--`, no `last`, `last`/`count` reusing
+  i/j/row/type, function-scope count) value-numbers it onto `last`'s slot.
+- BaseWin::draw_farm 0x0040F0F0 292 -> 273, blocks 118/119 -> 118/118, loop reload set equal, jmp 25 -> 24: the
+  image multiplies dx by a formed tile width (`lea ecx,[ebx+ebx]; imul eax,ecx`, 0x40F318 and 0x40F555) instead
+  of reassociating `(dx*half)*2`; `dx * (half_tile * 2)` and every operand order compile identically, a named
+  `const int tile_w = half_tile * 2` used by origin_x and both px gives it (and half_tile its callee-saved ebx).
+  The cursor's `tile_w * 2 / 2` gives the image's `lea; add eax,eax`. The second loop's y is computed once after
+  the wrap (image `js` on the add, 0x40F4F0), not in both arms of the flat test. The draw_mono sprite address is
+  one pointer (`lea esi,[ecx*4+..]; mov cl,[esi+8]; mov ecx,esi`, 0x40F7CA). Left: `potential` (range result)
+  lives in memory in the image ([ebp-0xc], width's slot) and in esi in ours, so ours keeps one extra `mov esi,eax;
+  jmp` (jmp 23/24); reusing `width` for it is worse (277).
+- StatusWin::draw_status 0x004B6570: at 0x4B7A23 / 0x4B7BDF the image keeps `col = write_l(...)` (the null-text
+  arm stores text_x to [ebp-0x14], the call result is stored too) although col is dead until it is reassigned
+  (L948); ours drops the store even with `volatile int col` (checked in the listing), so the image's col is live
+  there for another reason (shared variable with the item count / widths at [ebp-0x14]); open.
+- Read, no change: draw_commerce (row_y split store: declaring it from `rect.top`, before the for, at function
+  scope: 2-219), draw_pop (alien-branch specialist web in ecx: block-local / named arg / assign-in-call spellings
+  13-89; fnbeam depth 3 flat), farm_click (`test` operand order: source operand order is canonicalised),
+  production (named width/height for the init/copy/tile calls take frame slots, 490+), on_selected and
+  SocialWin::init (constant register 0x143 vs 0x145: `0x143 + 2` folds identically), pixel_to_tile/draw_map
+  (x_pixel in ecx vs esi; flat-flag wrap arms), fnbeam (width 6, depth 3) flat on on_redraw, draw_pop and StatusWin::on_right_click.

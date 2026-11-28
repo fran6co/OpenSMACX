@@ -1945,8 +1945,12 @@ draw_map:
         // EBP-20 keeps only the doubled quarter-scale tile step; the panel text
         // reuses it for its right edge (one variable, one slot in the image).
         int half_tile = (by_zoom(50, 0) + 1) / 4 * 2;
+        // The tile width is its own value: the image forms `lea ecx,[ebx+ebx]`
+        // and multiplies dx by it (0x40F318) instead of reassociating
+        // `(dx * half_tile) * 2`, and doubles it again for the icon cursor.
+        const int tile_w = half_tile * 2;
         const int origin_x = (rect->right - rect->left) / 2
-            - half_tile * 2 + rect1_.left;
+            - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
 
         FarmMapWindow.clear_terrain();
@@ -1963,7 +1967,7 @@ draw_map:
             // 0x40F2E9: the inlined UNK1 radius lookup (miss -> 0).
             const int radius = UNK1(tile);
             if (FarmStatus[radius] & 2) continue;
-            const int px = dx * (half_tile * 2) + origin_x;
+            const int px = dx * tile_w + origin_x;
             const int py = dy * half_tile + origin_y;
             MapWin::gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
                              radius, 0x4010621, x, y, px, py);
@@ -1997,15 +2001,13 @@ draw_map:
             if (!(MapIsFlat & 1)) {
                 if (x < 0) x += longitude;
                 else if (x >= longitude) x -= longitude;
-                y = base->y + dy;
-            } else {
-                y = base->y + dy;
             }
+            y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
                 const int radius = UNK1(tile);
                 if (!(FarmStatus[radius] & 2)
                     && (base->resource_sqr_radius & (1u << radius))) {
-                    const int px = dx * (half_tile * 2) + origin_x;
+                    const int px = dx * tile_w + origin_x;
                     int tile_alt = FarmMapWindow.get_alt(x, y, 4);
                     tile_alt += FarmMapWindow.get_alt(x, y, 3);
                     tile_alt += FarmMapWindow.get_alt(x, y, 2);
@@ -2042,15 +2044,15 @@ draw_map:
                             }
                         }
                     }
-                    int cursor = half_tile * 2 * 2 / 2 - width / 2 + px;
+                    int cursor = tile_w * 2 / 2 - width / 2 + px;
                     const int icon_y = py - (by_zoom(40, 1) >> 1) + half_tile;
                     for (resource = 0; resource < 4; ++resource) {
                         if (yield[resource]) {
                             const int actual = range(yield[resource] - 1, 0, 7);
                             const int potential = range(restricted[resource] + actual, 0, 7);
                             if (actual != potential) {
-                                g_RESOURCE_ICON_SPRITES[resource * 8 + potential].draw_mono(this, g_RESOURCE_ICON_SPRITES[resource * 8 + potential].transparent_index(),
-                                                         cursor, icon_y, 0, 1, 1);
+                                Sprite *const mono = &g_RESOURCE_ICON_SPRITES[resource * 8 + potential];
+                                mono->draw_mono(this, mono->transparent_index(), cursor, icon_y, 0, 1, 1);
                                 g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor + (potential - actual) / 2, icon_y, 1, 1);
                             } else {
                                 g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor, icon_y, 1, 1);

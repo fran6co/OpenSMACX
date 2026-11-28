@@ -774,11 +774,14 @@ void MonuWin::on_redraw() {
       }
     }
     for (row = 0; row < 15; row++) {
-      if (order[row] != -1
-          && FactionMonuments[preview_faction_or_page_].records_[order[row]].achieved_) {
-        scratch_rect_ = rects_3134_[row + 3];
-        sprites_2C0C_[order[row]].draw(this, scratch_rect_.left, scratch_rect_.top);
-        spot_.add(order[row], 0, &scratch_rect_);
+      int idx = order[row];
+      if (idx != -1) {
+        rec = &FactionMonuments[preview_faction_or_page_].records_[idx];
+        if (rec->achieved_) {
+          scratch_rect_ = rects_3134_[row + 3];
+          sprites_2C0C_[order[row]].draw(this, scratch_rect_.left, scratch_rect_.top);
+          spot_.add(order[row], 0, &scratch_rect_);
+        }
       }
     }
     type = FactionMonuments[preview_faction_or_page_].latest_type_;
