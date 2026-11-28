@@ -616,3 +616,48 @@ each to the next (`mem output`), which raises the first one's height. Every wind
 the stores that tipped the count. A function that fills tables with constants and shows store / push
 scheduling residue is the place to look: write the table rows through the inline that takes the row's address
 (`set_rect(&rects[k], l, t, r, b)`), as the image's function must have, and the count drops back.
+
+## Round 8 (r43-c): new angles on the Jackal/uV near misses (none exact; nothing kept)
+
+- **Compiler options are not the residue.** Each of join_session, update_screen, update_cursor, pulldown_update,
+  fade_to, Caviar::init, ListBox::UNK1, polygon and decode_frame was compiled with one option changed against its
+  recipe (`/Ob1`<->`/Ob2`, `/Oy-`, `/Oa`, `/Ow`, `/Op`, `/G3`, `/G6`, `/Oi`, `/Gr`, `/GR`, no `/GX`): none
+  improves; most are neutral or much worse (`/Oy-` 50-360 rows, `/G6` 19-147). PullDown measures the same 3 rows
+  under `/Ob2` as under its `/Ob1`, so its per-owner option is not the tie either.
+- **Not count-sensitive.** padany (0..63 dummy declarations before the marker) leaves every one unchanged at
+  every count: fade_to 4, join_session 2, update_screen 2, decode_frame 4, pulldown_update 3, ListBox::UNK1 8,
+  Caviar::init 7, TexHeap::configure 9, polygon 9, sub_5cae80 6, sub_5cdd10 11. None is in the front-end symbol
+  counter family, so header declaration-count hypotheses cannot move them.
+- **sub_5cae80 (6), the 9.4 move rule.** The trace shows the free path's `jmp` is processed by 9.4's first
+  sub-pass and *copied* because the `xor eax,eax; pops` block has an inner label (the epilogue, still jumped to by
+  `return descriptor`) and code falls into it (`call _endthread`). The image *moved* it: so when 9.4 reached the
+  free path, the epilogue had no live jump from the success return and the `_endthread` arm ended in a `jmp`.
+  Measured: the success body nested under `if (init == 0) {...}` with the free path last (23), and the sync path
+  first under `if ((flags & 0x10000) == 0) {...; return 0;}` with the async return last (84: layout follows the
+  source, async must stay first). Open: a shape whose `return descriptor` falls into the epilogue while laid in the
+  middle.
+- **sub_5cdd10 (11).** `--explain`: `hi` (pass 3, priority 360) is served edx because ecx scores +1 from
+  `right_prev`'s copy preference (`right_prev = next_right`, next_right in ecx); `lo` then gets ecx and costs the
+  image's missing `mov ecx,eax` (the image keeps lo in the header's eax). In-place forms (`hi = header; hi >>= 4`,
+  `lo &= 0xf`), int/unsigned hi/lo: 11; table indexes written inline instead of hi/lo locals: 53-63; the tables as
+  two separate arrays or a 2-D array instead of the MediaAdpcmTables macro: 11 (data shape neutral).
+- **Net::join_session (2).** Trace: ours t254 ecx -> t24f edx -> t15d eax -> t59 ecx; the image t24f eax with
+  t15d eax and t59 ecx, so a plain "one more temporary before t24f" would also move t15d. The image fits t24f
+  finding edx busy and skipping to eax with the pointer still advancing by one. Eight more password/session-name
+  spellings (local pointer stored then dereferenced, `[0] = '\0'`, int length, C cast, unsigned char store): 2;
+  a named session-name source local 25.
+- **ListBox::UNK1 (8).** The image's `margin - 2*margin` is draw_item's row arithmetic
+  (set_rectangle_dimensions + offset_rect + `right -= margin*2`); written as a scalarised RECT it folds to
+  `item_width - margin` (87), and as inline helpers taking (x, width) the parameters are propagated before folding
+  (7). Unsigned `margin * 2u` forms keep the fold (7). Sum order: `inset + (item_width_ - margin*2u)` gives
+  `iw - 2m + m` (the image `(m - 2m) + iw`), 7 rows at 142 instructions.
+- **Video::decode_frame (4).** Pushes from `rect->` with subtractions from locals, a reused `t`, width/height
+  computed in place: all fold to the same code (copy propagation removes every second name), so the image's
+  `mov ebp,eax; sub edi,ebp` copies are not a source-level second variable of these shapes.
+- **Palette::fade_to (4).** Blue-channel operand order, `weight * self`, `(&peRed)[2]`, per-iteration entry
+  pointers, a for/while/unsigned/post-increment `k` loop: all 4 (the strength-reduced delta pointers' slot tie is
+  insensitive to every body spelling tried and to the symbol counter).
+- **Win::update_cursor (13).** `make_rect(&rect, X, Y, W, H)` at the first site gives the image's store order
+  but `add edx,ecx` (W + X: call arguments evaluate right to left, so W is referenced first) where the image adds
+  into X's register; the second site's virtual-call push order flips with it (21). `set_rectangle_dimensions`
+  directly 28; through the `make_rect_call` stand-in 49.
