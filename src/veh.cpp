@@ -1747,9 +1747,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     & 0xFFFBD5FC) {
                     continue;
                 }
-                if (VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id
-                    && (VehPrototypes[rid].ability_flags & VehPrototypes[m].ability_flags)
-                        != VehPrototypes[m].ability_flags) {
+                if ((VehPrototypes[rid].ability_flags & VehPrototypes[m].ability_flags)
+                        != VehPrototypes[m].ability_flags
+                    && VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id) {
                     if (rid < MaxVehProtoFactionNum) continue;
                     if (PlayersData[faction_id].proto_id_active[m]) continue;
                     if (PlayersData[faction_id].proto_id_queue[m]) continue;
@@ -1907,12 +1907,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             ::strcat(StringTemp, table_text(
                                 Ability[ability_id].abbreviation));
                         }
-                        paren_off();
-                        parse_says(1, StringTemp, -1, -1);
-                    } else {
-                        paren_off();
-                        parse_says(1, StringTemp, -1, -1);
                     }
+                    paren_off();
+                    parse_says(1, StringTemp, -1, -1);
                 }
                 if (Players[faction_id].rule_flags & RFLAG_ALIEN) {
                     popp(ScriptPopupFile, "PRODUPGRADE", 0, "alunit_sm.pcx", 0);

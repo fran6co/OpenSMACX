@@ -212,7 +212,7 @@ float __cdecl VOX_SetSceneTransform(
     // The first two rows and the first two offset components take the
     // projected scale; the third row is handled with the aspect below.
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] =
-        CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] * CaviarSceneProjectionScratch.projected_scale_;
+        CaviarSceneProjectionScratch.projected_scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0];
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] =
         CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] * CaviarSceneProjectionScratch.projected_scale_;
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2] =

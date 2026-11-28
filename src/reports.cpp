@@ -3377,6 +3377,11 @@ void ReportWin::on_selected(int selection_id, int) {
     soft_update();
 }
 
+// WORKAROUND(inline): identity and call-wrapping inline levels in draw_ops
+// (vc6alloc search, acc and swrap probes); the original helpers are unknown.
+static inline void draw_ops_set_base(int base_id) { set_base(base_id); }
+static inline int draw_ops_value(int v) { return v; }
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0049D540 0x0049EAEC 0x0049EB0C 0x0049D882
 // ORIGINAL: 0x0049D540 ?draw_ops@ReportWin@@QAEXXZ 0x0049D540-0x0049EAEB;0x00659435-0x00659447
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049d540.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
@@ -3555,7 +3560,7 @@ void ReportWin::draw_ops() {
         Buffer::set_text_color(0xE1, -1, 1, 1);
         Buffer::set_font(ReportIfGlobal.font12_s1_, ReportIfGlobal.font12_,
             ReportIfGlobal.font12_s1_, 0);
-        set_base(ReportIfGlobal.sort_entries_[list_index].base_id);
+        draw_ops_set_base(ReportIfGlobal.sort_entries_[list_index].base_id);
         base_compute(0);
         StringTemp[0] = 0;
         say_base(StringTemp, ReportIfGlobal.sort_entries_[list_index].base_id);
@@ -3576,7 +3581,7 @@ void ReportWin::draw_ops() {
             && !(GameDataStateStorage.fields_.game_rules_ & 0x20000000)) {
             // Genuine original: colour indexed by list position, not by the
             // sorted base id (Bases[list_index]).
-            Buffer::set_text_color(InfoFactionTextColors[Bases[list_index].faction_id_current],
+            Buffer::set_text_color(draw_ops_value(InfoFactionTextColors[Bases[list_index].faction_id_current]),
                 -1, 1, 1);
             strcat(StringTemp, label_get(0xE08 / 4));
             CharUpperA(StringTemp);

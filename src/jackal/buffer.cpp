@@ -91,6 +91,11 @@ static int BufferCopyRemainder;
 // two dead four-test budget probes with the same code, calls and EH. What
 // remains is block sharing: the image keeps one surface-release tail for all
 // five arms after the last arm and a separate no-surface copy in arms 1 to 3.
+// WORKAROUND(inline): identity inline level around the bottom-up source
+// pointer (found by the vc6alloc search, cw probe); the original helper at
+// this site is unknown.
+static inline unsigned char *copy_identity(unsigned char *v) { return v; }
+
 int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
                  int width, int height) {
     if (dib_bits_ == nullptr && surface_ == nullptr) {
@@ -137,8 +142,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
     int destination_stride;
     int source_stride;
     if (buffer != this) {
-        destination = buffer->get_data(clipped.left, clipped.top);
-        if (destination == 0) {
+        if ((destination = buffer->get_data(clipped.left, clipped.top)) == 0) {
             return 3;
         }
         source = get_data(xCoord, yCoord);
@@ -334,7 +338,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
             source = get_data(xCoord + width - 1, yCoord + height - 1);
         } else {
             destination = buffer->get_data(clipped.left + width - 4, clipped.top + height - 1);
-            source = get_data(xCoord + width - 4, yCoord + height - 1);
+            source = copy_identity(get_data(xCoord + width - 4, yCoord + height - 1));
         }
         if (destination == 0) {
             return 3;

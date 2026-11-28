@@ -716,7 +716,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
                         || y_table_[j] != y_next)) {
                     j++;
                 }
-                if ((j == index1_ && index1_ < MapArea) != 0) {
+                if (j == index1_ && index1_ < MapArea) {
                     x_table_[index1_] = (int16_t)x_next;
                     y_table_[index1_] = (int16_t)y_next;
                     index1_++;
