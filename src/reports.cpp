@@ -3785,10 +3785,12 @@ void ReportWin::draw_projects() {
         for (int project = 0; -(project + 70) > -134; ++project) {
             const int facility = project + 70;
             if (mode < 2) {
-                if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) continue;
+                // goto, not continue: the image joins every skip at one latch
+                // block (fe 30 -> 16).
+                if (GameDataStateStorage.fields_.secret_project_.project_base[project] != -1) goto next_project;
                 base_id = 0;
             } else if (GameDataStateStorage.fields_.secret_project_.project_base[project] == -1) {
-                continue;
+                goto next_project;
             }
             for (;;) {
                 if (mode < 2) {

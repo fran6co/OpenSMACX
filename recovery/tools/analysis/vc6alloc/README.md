@@ -1200,3 +1200,35 @@ Round 12, fourth pass (42d31f2fa7; none moved):
   selected) compile identically (38); the image's separate loop bound in [ebp+0xc] as a `last` copy: 47, the
   parameter y as the bound: 38.
 - sub_5cdd10 (15): all 24 orders of the four lookup-table reads: 15-23.
+
+### r42-b (2026-11-28, d13d6332d6; fe screens, lanes 6-11)
+
+- **ReportWin::draw_projects 0x0049EB10: 30 -> 16, kept.** The two project-skip `continue`s of the mode loop
+  written as `goto next_project` (the label in front of the for's closing brace): `continue` targets the for's
+  increment block, the gotos the label block, so ours had two latch blocks (88 against 87) and split the five
+  induction updates over them. One target joins them (jt 7 -> 4). Either goto alone: 30. What is left is
+  induction-variable order: the image creates the `-facility` IV ([ebp-0x18]) last (preheader inits -0x28,
+  -0x24, -0x20, -0x18) and its exit test is on it; ours, with the test spelled `-(project + 70) > -134`, creates
+  it first. `project < 64` is LFTR-rewritten onto the last-created IV (the 0x30-stride one, `cmp 0x1920`), so
+  the image's original test is probably an LFTR target too, with -facility created last. Tried on top: 9 test /
+  loop forms (`project < 64`, `project + 70 < 134` 12 rows but `cmp 0x86; jl`, do/while with each test, `>=
+  -133`, `project++`), `-queue != facility` / `queue + facility != 0` at the base filter (46-54): none.
+- ReportIF::draw_ops 0x004A9050 (2): `draw_workspace_rect_.top/.bottom` through the member instead of
+  `workspace->` (each of the two, or both): 105 (frame/registers repack, as MATCHING_GUIDE 3.3 recorded).
+- ReportWin::draw_sat 0x0049F350 (4): canonical x87 order confirmed again: `acc*speed*acc`, `speed*acc*acc`,
+  `acc*acc*speed`, `*=` all compile to `(acc*acc)*speed`; `acc*(speed*acc)` drops the CSE (7); `(float)(acc*speed)`
+  (7), `(double)speed` (6), a `float *` to the element (8); a named phase local in the cos argument (4, or 12 at
+  function scope). Both pad blocks of reports.cpp swept 0..63 (unitpad): none of the unit's 11 non-exact
+  functions is exact at any count.
+- set_ai 0x00514F50 (13): `(char)PopupWriteCheckState` per use, `*(char *)&`, char locals, and inline `bitk(char,
+  k)` / `bitk(k)` helpers returning `(c & (1 << k)) >> k`, with direct `PlayersData[f].x =` or pointer stores
+  (12 variants): 13 or 24. Every load-once form canonicalises to `sar k; and 1`; the pointer-store forms reload
+  per use. The image's `mov cl, byte` once + `movsx; and K; shr k` per use stays open.
+- pick_pass 0x0047C970 (4): six arrangements of the faction_mode / payload test (uninitialised with both arms
+  assigning, `!faction_mode && payload`, a const boolean, an inverted test): 4-207. The else-arm assignment
+  (44) enregisters payload in edx and moves faction_mode into payload's home; the image keeps payload in its
+  home and faction_mode in [ebp-0x10].
+- tut_win 0x004BDFE0 (67): new locals for the repositioned x / y (declared in place or at the top) compile
+  identically (67): VC6 merges them with the dead parameters. The image's difference is that the constant 0
+  candidate (edi) starts inside the expanded draw_arrow (`cmp eax, edi` on arrow2_origin_x_) and flags takes
+  ebx after the second start(), leaving x / y in their homes.
