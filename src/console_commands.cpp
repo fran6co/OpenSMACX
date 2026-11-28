@@ -1530,6 +1530,14 @@ static inline void terraform_tech_message(int terraform_id, int is_sea) {
         veh_battle_msg("NOTUNTILTECH", nullptr);
     }
 }
+// WORKAROUND(inline): __forceinline twin of veh_moves (veh.h) for terraform's
+// multiplayer test. The image expands veh_moves there (no call) and holds its
+// veh_id parameter copy in esi across the speed() call; the address-taken
+// vehicle_id written out reloads it (fe 19 -> 5), the plain inline stays a
+// call (budget).
+static __forceinline int terraform_veh_moves(int veh_id) {
+    return range(speed(veh_id, false) - Vehs[veh_id].moves_expended, 0, 999);
+}
 void Console::terraform(int vehicle_id, int terraform_id) {
     Popup popup;
 
@@ -1885,9 +1893,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         synch_veh(vehicle_id);
         log_say("Issuing Vehicle Orders", vehicle_id, terraform_id + 4, 0);
         if (IsMultiplayerNet) {
-            // WORKAROUND(inline): veh_moves(vehicle_id) written out; the image expands it here (no call), ours
-            // keeps the call out of line (inline budget); search.py r88c, named calls 2 -> 0.
-            if (range(speed(vehicle_id, false) - Vehs[vehicle_id].moves_expended, 0, 999)) {
+            if (terraform_veh_moves(vehicle_id)) {  // WORKAROUND(inline): see terraform_veh_moves
                 NetDaemonNet.action(vehicle_id, 1);
             } else {
                 NetDaemonNet.unlock_veh();

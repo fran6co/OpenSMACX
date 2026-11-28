@@ -1259,3 +1259,19 @@ Round 12, fourth pass (42d31f2fa7; none moved):
   production (named width/height for the init/copy/tile calls take frame slots, 490+), on_selected and
   SocialWin::init (constant register 0x143 vs 0x145: `0x143 + 2` folds identically), pixel_to_tile/draw_map
   (x_pixel in ecx vs esi; flat-flag wrap arms), fnbeam (width 6, depth 3) flat on on_redraw, draw_pop and StatusWin::on_right_click.
+- **Console::terraform 0x004D3470: 19 -> 5, kept.** The multiplayer test's `range(speed(v) - Vehs[v].moves_expended,
+  0, 999)` is veh_moves expanded: the image loads the inline's `veh_id` parameter copy into esi once and keeps it
+  across the speed() call (`mov esi,[ebp+8]; push 0; push esi; call; lea ecx,[esi+esi*2]`). Written out on the
+  address-taken `vehicle_id` (lock_veh(&vehicle_id)) VC6 reloads it after the call. Plain `veh_moves(vehicle_id)`
+  stays a call (17, budget); a `__forceinline` twin or a local copy both give 5. Kept as the marked twin
+  `terraform_veh_moves` (WORKAROUND(inline)); go_to 475 -> 477 from the added symbol, no exact function moved.
+  Left: `mov esi,[esi+tech]` vs `mov eax` at the terraform_say_tech argument (named tech, written-out body: 5-36)
+  and the known `add eax,-3`.
+- ReportIF::on_status 0x004A41D0 (13): the four report-frame stores in all 24 orders (perm.py) and 7 spellings
+  (width first, `frame.left + (w - 150)`, written-out width, set_rect, a width local, a RECT pointer, the panel
+  member direct): 13-43. The image delays the frame.bottom/left stores behind the width and centre loads.
+- Layout-rung functions checked for the continue/goto split latch of draw_projects: tour, go_to, give_hints,
+  menu_proc, editor_edit_veh, labs_line and ReportWin::on_key_click have no loop that mixes `continue` with a
+  goto to a label before the closing brace; their layout differences are elsewhere (give_hints 0x512A55: the
+  inline tile_in_view's MapWin pointer is held in esi in the image and reloaded per block in ours, one extra
+  `jmp` block).
