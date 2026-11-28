@@ -344,6 +344,28 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
   push order (21 rows); direct stores 23-24. Not kept.
 - **Win::update_screen** (2): RECT aggregate initialisers, `set_rect`, `set_rectangle_dimensions`, right/bottom
   from the stored fields: 22-64. Not kept.
+- **Win::update_screen, scheduler reading** (`--refs`): the five stores are one window; top (pos 3) and left
+  (pos 6) both have height 2 and go by position. A `y` local with left written first (`int y = Y;
+  rectangle.left = X; rectangle.top = y; ...`) gives the image's store order but swaps the post-call
+  reloads (left/top come back in esi/edx instead of edx/esi): 13 rows; all 24 x/y-local orders 13-41.
+- **Palette::fade_to** (4): frame packing puts the two strength-reduced pointer temporaries (sym1de, sym243,
+  2 refs each, both first referenced in block 11) in the same tie; four more blue-channel spellings stay 4.
+- **polygon** (9): `PolygonBottomVertex = vertex;` before `maximum_y = vertices[vertex].y` reproduces the
+  image's reload of y in the max block, but after the global store (the image loads before it): 34 rows.
+  `maximum_y = PolygonVertices[vertex].y` stays 9.
+- **Net::join_session** (2): the explain puts one extra image round-robin temporary between the session-name
+  strcat (t254) and the password reload; four more session-name spellings stay 2.
+- **Buffer::copy** (53): our arm-2/3 `free_data(1); return 3` tails merge into arm 1 by 9.3b (L46944, blk
+  100/145 into blk 53, run 15, s 23 and 46 > 20); the image keeps all three, so its run or counters were
+  smaller. Not resolved.
+- **Buffer::draw_pie** (12): two residues: the `mov ebx,[ebp-4]` reload is scheduled before the shared
+  `lea; push` (the image's cross-jump tail starts one instruction later), and the change_color expansion
+  adds `stride*y + bits + x` where the image has `stride*y + x + bits` (exact change_color 0x005E2070 has
+  ours' order: the operand order differs by context, x in memory here).
+- **ListBox::on_key_down** frame: `_count#3` (priority 39, pass 2) takes ebx for the whole function; the image
+  leaves it in a slot and reloads per case. Not moved.
+- **write_strings_height** (119): the payload / constant-0 pair swaps edi and ebp (image: zero in edi, payload
+  in ebp), which un-merges the `wrap_height_flying(nullptr, width)` tail (`push 0; jmp` in the image).
 - Tool note: `VC6_ROOT=~/opt/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
   vc6sp3 holds only BIN; relink them to `~/opt/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
 
