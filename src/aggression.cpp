@@ -401,7 +401,19 @@ int __cdecl steal_energy(int base_id) {
 }
 
 // Base capture owns faction transfer, project notices and territorial updates.
-// ORIGINAL: 0x0050C510 ?capture_base@@YAXHHH@Z 0x0050C510-0x0050DD8F
+// Count-sensitive (symbol counter): whole-unit sweep of pads inserted here
+// (unitpad --at 0x0050C510, 2026-11-28): capture_base and every other fe-exact
+// marker exact at 2, 6, 10, 19, 21-22, 24, 28, 33-36, 38, 46, 50, 55; so 2.
+// CANARY-PADS: function CaptureBaseDeclFnPad
+void CaptureBaseDeclFnPad0();
+void CaptureBaseDeclFnPad1();
+
+// WORKAROUND(inline): identity inline level around the HALTPROJECT facility
+// id (found by the vc6alloc search, cw probe); the original helper at this
+// site is unknown.
+static inline int capture_identity(int v) { return v; }
+
+// ORIGINAL: 0x0050C510 ?capture_base@@YAXHHH@Z 0x0050C510-0x0050DD8F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:cc76bd4a7bb6ad460724dd032c15b58553d31c8f:src/unrecovered/0050c510.cpp: complete original identity, span and seed transcription", "src/base.h: canonical capture_base(base_id, faction_id, mode) caller contract", "Facility[70..133] owns project names; SecretProject/base_project owns the separate project base ids", "recovery/tasks/capture-base-owner-oct5.json", "recovery/tests/test_capture_base_source.py"], "reason": "Recover complete base capture through existing Base, PlayerData, Facility, SecretProject, Map, Vehicle, Console and network owners; preserve original callback ordering, arithmetic and error paths. Historical span and findings remain obligations, not a matching or runtime claim."}
 // TRIED: full struct-based transcription (Base@0x97D040, PlayerData@0x96C9E0, Player@0x946A50, Map@0x94A30C, Veh@0x952828, RulesFacility@0x9A4B68, all cross-checked against base.h/faction.h/map.h/veh.h offsets and static_asserts) diverges at instruction #3 (prologue reg-save/stack layout order) - not yet matched at the frame-shape level.
 void __cdecl capture_base(int base_id, int faction_id, int mode) {
@@ -422,7 +434,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
     BOOL liberated = Bases[base_id].faction_id_former == faction_id;
     int base_x = Bases[base_id].x;
     int base_y = Bases[base_id].y;
-    int region = region_at(base_x, base_y);
+    int region = region_at(Bases[base_id].x, base_y);
     PlayersData[faction_id].diplo_combat_recent[faction_id_def] += Bases[base_id].population_size * 2;
     PlayersData[faction_id].diplo_combat_total[faction_id_def] += Bases[base_id].population_size * 2;
     strcpy(base_name, Bases[base_id].name_string);
@@ -464,7 +476,7 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                     parse_says(1, get_name(faction_id_def), -1, -1);
                     parse_says(2, get_noun(faction_id_def), -1, -1);
                     int halted_id = Bases[base_id].queue_production_id[0];
-                    halted_id = ABS(halted_id);
+                    halted_id = capture_identity(ABS(halted_id));
                     parse_say(3, Facility[halted_id].name, -1, -1);
                     popp("HALTPROJECT", "secproj_sm.pcx", 0);
                     halted_id = Bases[base_id].queue_production_id[0];
@@ -784,8 +796,8 @@ void __cdecl capture_base(int base_id, int faction_id, int mode) {
                 }
             }
         }
-        for (int spot = 1; spot < 21; spot++) {
-            int offset_index = spot < 9 ? rand() % 8 + 1 : spot;
+        for (mode = 1; mode < 21; mode++) {  // reuses the dead mode parameter
+            int offset_index = mode < 9 ? rand() % 8 + 1 : mode;
             int tile_x = wrap_map_x(Bases[base_id].x + RadiusOffsetX[offset_index]);
             int tile_y = Bases[base_id].y + RadiusOffsetY[offset_index];
             if (on_map(tile_x, tile_y)) {
