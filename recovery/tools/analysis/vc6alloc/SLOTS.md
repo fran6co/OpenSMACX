@@ -85,3 +85,28 @@ slots), config_game +3 (the `start` slot, L3158/3251/3260), editor_natural -3 (l
 temporaries) +1 `selected`, call_council -1 rendered_count / +4 alien_alive, base_production -3 / +2; no one- or
 two-slot change fixes draw_supported, draw_production, draw_nutrients, boom (membership first). Four loop spellings of
 config_game's `start` scan change nothing.
+
+## Slot-join order: parameter homes first (r125f, 2026-11-27; C2 0x26a52..0x27088)
+
+The packing walk (list at 0x9F220, order as above) first opens one slot per parameter (kind 5; `ebx` counts
+them). Every later memory symbol is then offered:
+
+1. to the **parameter-home slots, oldest first** (loop 0x26bb8..0x26c05): size check against the slot
+   (+8), then 0x2317 (the symbol's index in the slot's set at +4) and 0x11ecd (the slot's member set at +0
+   intersects the symbol's interference set `[0x1079f204][sym+0x38]`); the first slot passing both is joined
+   (`sjoin 26c05`);
+2. only if no parameter home fits, to the **local slots, newest to oldest** (0x26f9c: size check at
+   0x27060, 0x2317 at 0x27074, 0x11ecd at 0x26fe9; join `sjoin 26ff6`), else it opens a slot (`snew 27088`).
+
+So a dead parameter home is taken by the FIRST symbol of the walk that fits it, before any local slot is
+considered; which symbol that is follows from the walk order (count, then the tie rule of 0x35188: a new
+symbol is appended behind its size group and passes a predecessor only when its count becomes strictly
+greater). The two rejection tests can be logged with extra hooks (raw log, `trace/<unit>_<addr>.log`):
+
+    --hook "srejA 0x27079 - eax esi [[ebx]+18]:s"   # local scan, 0x2317 result (nonzero = rejected), slot esi
+    --hook "srejB 0x26fee - eax esi [[ebx]+18]:s"   # local scan, 0x11ecd result (nonzero = interferes), slot esi
+
+(the parameter-home loop's tests return at 0x26be7 / 0x26c01; there `edi` is the slot and `[esp+14]` the
+walk entry). draw_status 0x004B6570: `col` (blocks b272 b289) is walked before `item_y` (b275 b290), takes
+a2's dead home at once and never meets the local slots; `item_y` then interferes with it and joins
+`col_L715`'s slot. The image has the reverse: `item_y` in a2's home, `col` with `col_L715`.
