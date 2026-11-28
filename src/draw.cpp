@@ -355,7 +355,7 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
 
         set_rectangle_dimensions(&rect, x + by_zoom(6, zoom), y + by_zoom(6, zoom),
                                  // WORKAROUND(inline): by_zoom written out (search result).
-                                 by_zoom(2, zoom), (MapWinCaptionScale > 0 ? 21 * MapWinCaptionScale / MapWinCaptionDivisor : 21 * (zoom + 16) / 16));
+                                 (MapWinCaptionScale > 0 ? 2 * MapWinCaptionScale / MapWinCaptionDivisor : 2 * (zoom + 16) / 16), (MapWinCaptionScale > 0 ? 21 * MapWinCaptionScale / MapWinCaptionDivisor : 21 * (zoom + 16) / 16));
         buffer->fill(&rect, 0);
 
         // Health is re-expanded at every use (five proto_power copies,

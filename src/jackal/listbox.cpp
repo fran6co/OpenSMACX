@@ -1190,7 +1190,7 @@ void ListBox::UNK1(int direction) {
     // item_width in edi; the image keeps inner in ebp and builds span on the
     // item width's load in eax (item_width itself in memory).
     const int inner = Dialog::margin_ - (inset << 1);
-    int span = item_width + inner;
+    int span = (static_cast<int>(Dialog::item_width_)) + inner;
     int height;
     int row_height;
     int columns;

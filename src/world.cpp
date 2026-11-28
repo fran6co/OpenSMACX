@@ -3491,9 +3491,8 @@ void __cdecl world_rainfall() {
                 int rainfall_class = 0;
                 Map *tile = map_loc(x, y);
                 int climate = tile->climate;
-                uint32_t coastal = tile->visible[0] & 0x80000040;
                 int temperature = climate & 7;
-                if (coastal == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
+                if ((tile->visible[0] & 0x80000040) == 0x40 || (tile->visible[0] & 0x80000100) == 0x100) {
                     rain_carry = 1;
                 }
                 uint8_t scratch = cursor->work_flags;
@@ -3503,12 +3502,11 @@ void __cdecl world_rainfall() {
                     rain_carry = 1;
                 }
                 altitude_20 = (uint32_t)climate >> 5;
-                int cloud_cover = MapCloudCover;
                 if (scratch & 0x80) {
                     rain_carry = (climate & 7) > 1;
                     pass2_count = 0;
                     cloud_count = 0;
-                    if (cloud_cover >= 1) {
+                    if (MapCloudCover >= 1) {
                         adjustment = 1;
                     }
                 }
@@ -3524,7 +3522,7 @@ void __cdecl world_rainfall() {
                     adjustment = adjustment < 0 ? 0 : adjustment;
                 }
                 if (altitude_20 > 3) {
-                    if (++pass2_count > WorldBuilder.rainfall_coeff * cloud_cover * 4 + 1
+                    if (++pass2_count > WorldBuilder.rainfall_coeff * MapCloudCover * 4 + 1
                         && rain_carry) {
                         rain_carry--;
                     }
@@ -3537,16 +3535,16 @@ void __cdecl world_rainfall() {
                     }
                     if (altitude_20 < 3 || !rain_carry || pass2_count) {
                         if (pass2_count) {
-                            pass2_count += -1 - cloud_cover;
+                            pass2_count += -1 - MapCloudCover;
                             if (pass2_count < 1) {
                                 pass2_count = 0;
                                 cloud_count = 0;
-                                if (cloud_cover || altitude_20 < 3) {
+                                if (MapCloudCover || altitude_20 < 3) {
                                     rain_carry = 1;
                                 }
                             }
                         }
-                    } else if (++cloud_count > cloud_cover * 4 + 2) {
+                    } else if (++cloud_count > MapCloudCover * 4 + 2) {
                         rain_carry = 0;
                         cloud_count = 0;
                     }
@@ -3566,7 +3564,7 @@ void __cdecl world_rainfall() {
                 }
                 if (altitude_20 <= (temperature != 0) + 4) {
                     rainfall_class += adjustment;
-                } else if (cloud_cover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
+                } else if (MapCloudCover - altitude_20 + temperature + 5 >= 2 && adjustment > 0) {
                     rainfall_class++;
                 }
                 if ((tile->visible[0] & 0x80000004) == 0x4 && (climate & ~0x1F) >= 0x60 && altitude_20 < 6) {
@@ -3580,6 +3578,7 @@ void __cdecl world_rainfall() {
                         rainfall_class++;
                     }
                 }
+                uint32_t coastal = tile->visible[0] & 0x80000040;
                 if (coastal == 0x40) {
                     rainfall_class = 0;
                 }

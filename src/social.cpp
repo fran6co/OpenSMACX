@@ -130,6 +130,10 @@
 #include "socialwin.h"
 #include "game_data_state_window.h"
 
+// WORKAROUND(inline): identity inline levels found by the vc6alloc search
+// (acc probes); the original accessors at these sites are unknown.
+template <class T> inline T acc_val_probe(const T &v) { return v; }
+
 /*
 Purpose: Calculate the social engineering effect modifiers for the specified faction.
 // ORIGINAL: 0x005B4210 ?social_calc@@YAXPAHPAHHHH@Z 0x005B4210-0x005B44C9 BYTE_EXACT
@@ -505,7 +509,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (model) {
                 if ((Players[faction_id].soc_ideology_category[1] == j
                     && Players[faction_id].soc_ideology_model[1] == model)
-                    || !has_tech(SocialCategories[j].preq_tech[model], faction_id)) {
+                    || !has_tech(acc_val_probe(SocialCategories[j].preq_tech[model]), faction_id)) {
                     unavailable = true;
                     break;
                 }
@@ -522,7 +526,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         if (effect_focus >= 0) {
             score = soc_eff.values_[effect_focus] * 1000;
         }
-        unavailable = false;
+        BOOL unavailable_1 = false;
         // A one-trip loop over the ideology entry: the image keeps the
         // unavailable test at the join (mov edi,1; test edi,edi; jne), which
         // VC6 threads away without a loop between the stores and the test.
@@ -533,7 +537,7 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 if (ideology_model) {
                     uint32_t model = soc_cat.models_[ideology_cat];
                     if (model && model != ideology_model) {
-                        unavailable = true;
+                        unavailable_1 = true;
                     }
                     if (model == ideology_model) {
                         score += PlayersData[faction_id].current_num_bases;
@@ -547,11 +551,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                     score += PlayersData[faction_id].current_num_bases;
                 }
                 if (value < 0) {
-                    unavailable = true;
+                    unavailable_1 = true;
                 }
             }
         }
-        if (unavailable) {
+        if (unavailable_1) {
             continue;
         }
         // economy
@@ -733,10 +737,10 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             * PlayersData[faction_id].current_num_bases * (offense_regions * 2 + 1);
         // Image 0x5B5055/0x5B5066 (and the Mac twin 0x21F73C/0x21F750): the
         // tech ranking (+0x35C) is compared before the overall ranking (+4).
-        if (PlayersData[faction_id].tech_ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking
-            && PlayersData[faction_id].ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking) {
+        if (PlayersData[faction_id].ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking
+            && PlayersData[faction_id].tech_ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking) {
             police_weight *= 2;
         }
         if (PlayersData[faction_id].tech_ranking

@@ -571,7 +571,7 @@ int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int fac
             if (faction_id >= 0) {
                 if (unk1 & 0x200) {
                     int territory_next = map_loc(x_next, y_next)->territory;
-                    if (faction_id != territory_next && owner != territory_next) {
+                    if (faction_id != (map_loc(x_next, y_next)->territory) && owner != territory_next) {
                         if (territory_next < 0) {
                             if (unk1 & 0x400) {
                                 continue; // no man's land

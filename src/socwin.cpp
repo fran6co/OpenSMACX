@@ -2458,8 +2458,8 @@ void SocialWin::init(int faction_id) {
             // the id) and indexes models_[faction_id] at the loop end
             // (0x4B34AF); with a local VC6 walks models_ by a pointer kept in
             // an extra frame slot.
-            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
             RECT *cell = &modelRects_[a1 + faction_id * 4];
+            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
             static_cast<BaseButton *>(button)->init(StringTemp, a1 + faction_id * 4,
                 cell->left, cell->top, cell->right - cell->left,
                 cell->bottom - cell->top, this, 0);
@@ -2485,11 +2485,13 @@ void SocialWin::init(int faction_id) {
         int index;
         if (faction_id < 3) {
             index = faction_id;
+            StringTemp[0] = 0;
+            strcat(StringTemp, SocialEffects[faction_id].set2);
         } else {
             index = faction_id - 1;
+            StringTemp[0] = 0;
+            strcat(StringTemp, SocialEffects[faction_id].set2);
         }
-        StringTemp[0] = 0;
-        strcat(StringTemp, SocialEffects[faction_id].set2);
         CharUpperA(StringTemp);
         RECT *cell = &tutRects2_[index];
         FlatButton *button = &flatButtons_[17 + index];

@@ -5700,9 +5700,13 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 packet->opcode_ = (packet->opcode_ & 0x1FFF) | 0x4000;
                 packet->sequence_ = deletion_list_.advance_sequence();
                 send_message(message, message_size, 0);
+                break;
+            } else {
+                break;
             }
+        } else {
+            break;
         }
-        break;
     }
 
     // A reply that completes the pending channel request clears its marker.

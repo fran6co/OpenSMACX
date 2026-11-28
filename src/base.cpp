@@ -6666,9 +6666,9 @@ production_again:
                     tile->visible[faction_id] = tile->bit;
                 }
             }
-            for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-                Bases[i].visibility |= bit;
-                Bases[i].faction_pop_size_intel[faction_id] = Bases[i].population_size;
+            for (int i_f2 = 0; i_f2 < GameDataStateStorage.fields_.base_current_count_; i_f2++) {
+                Bases[i_f2].visibility |= bit;
+                Bases[i_f2].faction_pop_size_intel[faction_id] = Bases[i_f2].population_size;
             }
             PlayersData[faction_id].flags |= PFLAG_MAP_REVEALED;
             if (faction_id == ConsoleGlobal.faction_id_

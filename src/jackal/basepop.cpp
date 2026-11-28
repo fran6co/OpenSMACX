@@ -30,6 +30,11 @@
 #include "text.h"  // text_open / text_get / text_close - start's script reader
 #include <cstring>
 
+// WORKAROUND(inline): identity inline levels found by the vc6alloc search
+// (acc probes); the original accessors at these sites are unknown.
+template <class T> inline T &acc_obj_probe(T &o) { return o; }
+template <class T> inline T acc_val_probe(const T &v) { return v; }
+
 // RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
 Win *WinModalFocus;         // 0x009B8D7C
 
@@ -787,7 +792,7 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
     // No items: no tab. More than one sprite and no external window: the
     // sprite-picker kind, the 8 Dialogs::calculate_dimensions switches on.
-    if (dialogs_.Dialog::item_list_.num() == 0) {
+    if (acc_obj_probe(dialogs_).Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
     if (dialogs_.SpriteBox::list_.num() > 1 && external_window_ == 0) {
@@ -3588,7 +3593,7 @@ int BasePop::calculate_dimensions() {
     // popup draws into itself and the screen is wide.
     if (external_window_ != 0) {
         padding_ = 0;
-        button_gap_ = default_button_gap_;
+        button_gap_ = acc_val_probe(default_button_gap_);
     } else if ((popup_flags_ & 0x400) == 0 && WinScreenWidth >= 0x400) {
         // SIGNED: the image's `cdq / sub eax,edx / sar eax,1` is the signed
         // divide, and the fields are the unsigned dwords they are stored in.
@@ -3612,8 +3617,8 @@ int BasePop::calculate_dimensions() {
     const int border_x = default_margin_left_;
     Sprite *const sprite = caller_sprite_;
     margin_left_ = border_x;
-    margin_right_ = default_margin_right_;
-    if (sprite != 0) {
+if (sprite != 0) {
+        margin_right_ = default_margin_right_;
         // The caller's picture scales the dialog: its width sets the left
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
@@ -3628,8 +3633,9 @@ int BasePop::calculate_dimensions() {
                       top_extra;
         picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
-        picture_inset_x_ = 0;
+        margin_right_ = default_margin_right_;
         picture_inset_y_ = 0;
+        picture_inset_x_ = picture_inset_y_;
     }
 
     // The row pitch comes from the first button font's height, read whether

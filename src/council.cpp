@@ -1343,14 +1343,12 @@ void __cdecl call_council(int faction_id) {
         return;
     }
 
-    int turn = GameDataStateStorage.fields_.turn_current_num_;
-    int delay = Rules.min_turns_councils;
     if (selection
             && !((GameDataStateStorage.fields_.game_state_ & 0x80)
                  && (GameDataStateStorage.fields_.game_state_ & 0x1000)
                  && is_human(faction_id))) {
-        int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? delay / 2 : delay;
-        if (turn - PlayersData[faction_id].council_call_turn < due) {
+        int due = (faction_id == GameDataStateStorage.fields_.governor_faction_) ? Rules.min_turns_councils / 2 : Rules.min_turns_councils;
+        if (GameDataStateStorage.fields_.turn_current_num_ - PlayersData[faction_id].council_call_turn < due) {
             if (faction_id == ConsoleGlobal.faction_id_
                     && is_human(faction_id)) {
                 parse_num(0, game_year(PlayersData[ConsoleGlobal.faction_id_].council_call_turn));
@@ -1362,7 +1360,7 @@ void __cdecl call_council(int faction_id) {
         }
     }
     int last_turn = GameDataStateStorage.fields_.council_last_resolution_turn_[selection];
-    if (turn - last_turn < delay
+    if (GameDataStateStorage.fields_.turn_current_num_ - last_turn < Rules.min_turns_councils
             && !((GameDataStateStorage.fields_.game_state_ & 0x80)
                  && (GameDataStateStorage.fields_.game_state_ & 0x1000)
                  && is_human(faction_id))) {
