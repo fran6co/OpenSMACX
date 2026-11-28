@@ -1275,3 +1275,27 @@ Round 12, fourth pass (42d31f2fa7; none moved):
   goto to a label before the closing brace; their layout differences are elsewhere (give_hints 0x512A55: the
   inline tile_in_view's MapWin pointer is held in esi in the image and reloaded per block in ours, one extra
   `jmp` block).
+r42-f (uV movie_media, 2026-11-28):
+
+- **The uV library's "members" are free `__fastcall` functions.** setup_sound_device 0x005CE340, sub_5cb6c0
+  0x005CB6C0 and sub_5cb220 0x005CB220 went exact (2, 6, 4 -> 0) by turning the thiscall member into
+  `extern "C" __fastcall f(MediaRuntime *)` (`MediaDescriptor *` for 5CB220) with the body otherwise unchanged:
+  the residues recorded above (the final `xor eax,eax` after the store, `push imm` issued before the dependent
+  `add eax,0x98`) are what the thiscall form costs. A scratch probe of setup_sound_device alone shows the same
+  (member 2 rows, free fastcall 0, /TC or /TP alike). sub_5cbe30 0x005CBE30 converted too (3 -> 0 with the
+  next item). Other
+  MediaRuntime members (sub_5cae00, release_session_interfaces, sub_5cc710, ...) are exact either way;
+  converting the three called from sub_5cae80 left sub_5cae80 at 6, so they were left as members.
+- **S4 operand order through an inlined helper's pointer parameter.** sub_5cbe30's total `red + blue + green`
+  canonicalised to green first under every spelling through `d->pixel_format.` (12 orders); the same fields
+  written through a `MediaPixelFormat *pf` local give red first (3 -> 2, the add of blue still last), and the
+  block as a `static inline` helper `media_set_pixel_format(MediaPixelFormat *, const DDPIXELFORMAT *)` gives
+  the image (0). The first-reference key follows the base pointer symbol, so a helper's parameter starts its
+  own order: worth trying wherever S4 leaves two loads swapped inside a self-contained block.
+- sub_5cae80 (6): the image's other `return 0` paths jump into the free path's tail (5CAECC); four more exit
+  spellings (split final test, `return` in the `_endthread` arm, `runtime = 0; return runtime`, `descriptor = 0`)
+  compile identically; so do the sync tail, the async branch and the open/init head as `static inline` helpers.
+- sub_5cdd10 (15): /TC (C front end, declarations hoisted) gives the same 15 as /TP on a standalone probe.
+- sub_5d3980 (76, g6): frame-slot order (flagOK at -4 in the image, -0xc ours; header_bytes shares the
+  read16 argument home in the image). Non-const / reused header_bytes 76, `||` flag test 77, unsigned
+  block_count 77, a `data` cursor or `p` as cursor 90.

@@ -358,3 +358,8 @@ not tied to instruction text.
 | implied5.py | searches single scheduler-input changes that make sched5 give the image's order |
 | p1map.py | first-pass node -> source line / operands / our and the image's instruction; single-change search for the image's x87 order |
 | BACKEND5.md | the VC5 back-end rules read with these tools |
+
+r42-f (2026-11-28): caviar_apply_rotation compiled as C (/TC, standalone probe, same VC5 recipe) is not
+closer: the C++ probe reproduces 87, all 720 trig declaration orders under /TC give 88..(best 88, 14 orders),
+frame 0x18 throughout. The image's trig values are stored in angle order (cx, sx, cy, sy, cz, sz by `fst`,
+cx and sx in the two parameter homes) and out[0] is issued right after them.

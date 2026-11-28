@@ -85,8 +85,6 @@ extern "C" char *__fastcall sub_5cf120(int code);
 typedef int (__cdecl *MediaCallback)(void);
 
 struct MediaDescriptor {
-  void sub_5cb220(); // ORIGINAL 0x005CB220: receiver is this descriptor
-
   MediaRuntime *runtime;                         // +00
   DWORD flags;                                   // +04
   DWORD capability_options_08;                    // +08; tested before DirectDraw GetCaps
@@ -182,7 +180,6 @@ struct MediaRuntime {
   // Original-mapped family bodies proposed for this owner.
   static int __fastcall initialize_stream(LPSTR filename,
                                           MediaRuntime *runtime); // 005CB050
-  int setup_sound_device();            // 005CE340
   int create_playback_buffer();        // 005CE4B0
   int release_session_interfaces();    // 005CE450
   int release_playback_buffer();       // 005CE620
@@ -195,10 +192,8 @@ struct MediaRuntime {
   // Their original identities and current source homes are listed in the
   // companion dependency note; no placeholder implementations are supplied.
   int sub_5ce2b0();
-  void sub_5cb6c0();
   int sub_5ce2f0();
   int sub_5cae00();
-  void sub_5cbe30();
   void sub_5cbbc0();
   void sub_5cc710();
 
@@ -370,6 +365,13 @@ typedef char media_record_extent_check[
 // Existing product-owned mapped callees implemented in movie_media.cpp.
 extern "C" int __fastcall sub_5c9ec0(MediaRuntime *runtime);
 extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime);
+// ORIGINAL 0x005CE340: a free fastcall function, not a MediaRuntime member
+// (the thiscall member form misplaces the final `xor eax,eax`).
+extern "C" int __fastcall setup_sound_device(MediaRuntime *runtime);
+extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime);
+extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime);
+// ORIGINAL 0x005CB220: the descriptor arrives in ECX.
+extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor);
 
 // ORIGINAL 0x005CAE80: returns the same embedded descriptor passed at arg 3.
 extern "C" MediaDescriptor *__cdecl sub_5cae80(

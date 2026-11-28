@@ -941,38 +941,94 @@ int __fastcall media_component_mask_bits_31(uint32_t value) {
     return count;
 }
 
+// The DirectDraw pixel format's component counts and shifts, inlined into
+// sub_5cbe30. Written through the MediaPixelFormat pointer (the image loads
+// red, then green, for the total and adds blue between them; spelled through
+// descriptor->pixel_format in the caller the operands come out green first).
+static inline void media_set_pixel_format(MediaPixelFormat *pf, const DDPIXELFORMAT *ddpf) {
+  if (ddpf->dwRGBBitCount == 8) {
+    pf->total_component_bits = 8;
+  } else {
+    int bit;
+    int red_bits = 0;
+    for (bit = 0; bit < 0x1f; ++bit) {
+      if ((ddpf->dwRBitMask & (1U << bit)) != 0) ++red_bits;
+    }
+    pf->red_bits = red_bits;
+    int green_bits = 0;
+    for (bit = 0; bit < 0x1f; ++bit) {
+      if ((ddpf->dwGBitMask & (1U << bit)) != 0) ++green_bits;
+    }
+    pf->green_bits = green_bits;
+    pf->blue_bits =
+        (DWORD)media_component_mask_bits_31(ddpf->dwBBitMask);
+
+    // Signed masks: the image shifts them with `sar`.
+    int red_shift = 0;
+    int red_mask = (int)ddpf->dwRBitMask;
+    while ((red_mask & 1) == 0) {
+      red_mask >>= 1;
+      ++red_shift;
+    }
+    pf->red_shift = red_shift;
+
+    int green_shift = 0;
+    int green_mask = (int)ddpf->dwGBitMask;
+    while ((green_mask & 1) == 0) {
+      green_mask >>= 1;
+      ++green_shift;
+    }
+    pf->green_shift = green_shift;
+
+    int blue_shift = 0;
+    int blue_mask = (int)ddpf->dwBBitMask;
+    while ((blue_mask & 1) == 0) {
+      blue_mask >>= 1;
+      ++blue_shift;
+    }
+    pf->blue_shift = blue_shift;
+
+    pf->total_component_bits =
+        pf->red_bits + pf->blue_bits +
+        pf->green_bits;
+    pf->combined_component_mask =
+        ddpf->dwRBitMask | ddpf->dwGBitMask |
+        ddpf->dwBBitMask;
+  }
+}
+
 // Native receiver is MediaRuntime; its first pointer is MediaDescriptor*.
-// ORIGINAL: 0x005CBE30 sub_5cbe30 0x005CBE30-0x005CC14A
-// symbol    ?sub_5cbe30@MediaRuntime@@QAEXXZ
+// ORIGINAL: 0x005CBE30 sub_5cbe30 0x005CBE30-0x005CC14A BYTE_EXACT
+// symbol    @sub_5cbe30@4
 // kind      game
 // TRIED: MISMATCH #9 lea/push - thiscall member with local array frame layout differs from the original's; register/stack allocation for the two 91-int DDCAPS scratch buffers does not reproduce the original's `sub esp, 0x364` + rep-stosd shape byte-for-byte.
 // LEVER: `descriptor->` re-read at each use except one cached pointer for the
 //        pixel-format block; red/green counts written out, the helper called
 //        for blue (so this caller must not inline it), signed shift masks.
 //        The image passes this runtime in EDX to the fastcall sub_5cc450.
-void MediaRuntime::sub_5cbe30() {
-  if (descriptor->stream_gate_80 != 0) return;
+extern "C" void __fastcall sub_5cbe30(MediaRuntime *runtime) {
+  if (runtime->descriptor->stream_gate_80 != 0) return;
 
-  if (descriptor->draw_device_10 == 0 && descriptor->draw_query_interface_0c != 0) {
-    release_interface_10 = 1;
-    descriptor->draw_query_interface_0c->QueryInterface(
-        IID_IDirectDraw2, (void **)&descriptor->draw_device_10);
+  if (runtime->descriptor->draw_device_10 == 0 && runtime->descriptor->draw_query_interface_0c != 0) {
+    runtime->release_interface_10 = 1;
+    runtime->descriptor->draw_query_interface_0c->QueryInterface(
+        IID_IDirectDraw2, (void **)&runtime->descriptor->draw_device_10);
   }
 
 
   int result_kind;
-  if ((descriptor->flags & 0x00000200) != 0) {
+  if ((runtime->descriptor->flags & 0x00000200) != 0) {
     DDCAPS caps_a;
     DDCAPS caps_b;
     memset(&caps_a, 0, sizeof(caps_a));
     caps_a.dwSize = 0x16c;
     memset(&caps_b, 0, sizeof(caps_b));
     caps_b.dwSize = 0x16c;
-    if (descriptor->draw_device_10->GetCaps(&caps_a, &caps_b) == DD_OK) {
-      if ((descriptor->capability_options_08 & 2) != 0 &&
+    if (runtime->descriptor->draw_device_10->GetCaps(&caps_a, &caps_b) == DD_OK) {
+      if ((runtime->descriptor->capability_options_08 & 2) != 0 &&
           (caps_a.dwCaps & 0x2000) != 0 && (caps_a.dwCaps & 0x4000) != 0) {
         result_kind = 2;
-      } else if ((descriptor->capability_options_08 & 4) != 0 &&
+      } else if ((runtime->descriptor->capability_options_08 & 4) != 0 &&
                  (caps_a.dwCaps & 0x100) != 0 &&
                  (caps_a.dwCaps & 0x200) != 0) {
         result_kind = 4;
@@ -985,20 +1041,20 @@ void MediaRuntime::sub_5cbe30() {
   } else {
     result_kind = 1;
   }
-  queue_record_kind = result_kind;
-  descriptor->surface_1c = 0;
-  descriptor->surface_20 = 0;
+  runtime->queue_record_kind = result_kind;
+  runtime->descriptor->surface_1c = 0;
+  runtime->descriptor->surface_20 = 0;
 
-  if ((descriptor->flags & 0x00000800) == 0) {
+  if ((runtime->descriptor->flags & 0x00000800) == 0) {
     DDSURFACEDESC surface_description;
     memset(&surface_description, 0, sizeof(surface_description));
     surface_description.dwSize = sizeof(surface_description);
-    if (descriptor->surface_14->GetSurfaceDesc(&surface_description) == DD_OK) {
-      surface_width_004 = surface_description.dwWidth;
-      surface_height_008 = surface_description.dwHeight;
+    if (runtime->descriptor->surface_14->GetSurfaceDesc(&surface_description) == DD_OK) {
+      runtime->surface_width_004 = surface_description.dwWidth;
+      runtime->surface_height_008 = surface_description.dwHeight;
     }
 
-    MediaDescriptor *d = descriptor;
+    MediaDescriptor *d = runtime->descriptor;
     // A named surface: the image loads its vtable before the dwSize store
     // and stores dwSize after the pushes (0x5CBF7B); `d->surface_14->` keeps
     // the store first.
@@ -1009,81 +1065,33 @@ void MediaRuntime::sub_5cbe30() {
       pixel_format.dwSize = sizeof(pixel_format);
       surface->GetPixelFormat(&pixel_format);
 
-      if (pixel_format.dwRGBBitCount == 8) {
-        d->pixel_format.total_component_bits = 8;
-      } else {
-        int bit;
-        int red_bits = 0;
-        for (bit = 0; bit < 0x1f; ++bit) {
-          if ((pixel_format.dwRBitMask & (1U << bit)) != 0) ++red_bits;
-        }
-        d->pixel_format.red_bits = red_bits;
-        int green_bits = 0;
-        for (bit = 0; bit < 0x1f; ++bit) {
-          if ((pixel_format.dwGBitMask & (1U << bit)) != 0) ++green_bits;
-        }
-        d->pixel_format.green_bits = green_bits;
-        d->pixel_format.blue_bits =
-            (DWORD)media_component_mask_bits_31(pixel_format.dwBBitMask);
-
-        // Signed masks: the image shifts them with `sar`.
-        int red_shift = 0;
-        int red_mask = (int)pixel_format.dwRBitMask;
-        while ((red_mask & 1) == 0) {
-          red_mask >>= 1;
-          ++red_shift;
-        }
-        d->pixel_format.red_shift = red_shift;
-
-        int green_shift = 0;
-        int green_mask = (int)pixel_format.dwGBitMask;
-        while ((green_mask & 1) == 0) {
-          green_mask >>= 1;
-          ++green_shift;
-        }
-        d->pixel_format.green_shift = green_shift;
-
-        int blue_shift = 0;
-        int blue_mask = (int)pixel_format.dwBBitMask;
-        while ((blue_mask & 1) == 0) {
-          blue_mask >>= 1;
-          ++blue_shift;
-        }
-        d->pixel_format.blue_shift = blue_shift;
-
-        d->pixel_format.total_component_bits =
-            d->pixel_format.red_bits + d->pixel_format.blue_bits +
-            d->pixel_format.green_bits;
-        d->pixel_format.combined_component_mask =
-            pixel_format.dwRBitMask | pixel_format.dwGBitMask |
-            pixel_format.dwBBitMask;
-      }
+      media_set_pixel_format(&d->pixel_format, &pixel_format);
     }
 
-    if (descriptor->pixel_format.total_component_bits == 8 &&
-        (descriptor->flags & 0x04000000) == 0) {
-      descriptor->palette_entries_28 = (BYTE *)malloc(0x400);
-      descriptor->draw_device_10->CreatePalette(
-          0x44, (LPPALETTEENTRY)descriptor->palette_entries_28, &descriptor->palette_24, 0);
-      memset(descriptor->palette_entries_28, 0, 0x400);
-      descriptor->surface_14->SetPalette(descriptor->palette_24);
+    if (runtime->descriptor->pixel_format.total_component_bits == 8 &&
+        (runtime->descriptor->flags & 0x04000000) == 0) {
+      runtime->descriptor->palette_entries_28 = (BYTE *)malloc(0x400);
+      runtime->descriptor->draw_device_10->CreatePalette(
+          0x44, (LPPALETTEENTRY)runtime->descriptor->palette_entries_28, &runtime->descriptor->palette_24, 0);
+      memset(runtime->descriptor->palette_entries_28, 0, 0x400);
+      runtime->descriptor->surface_14->SetPalette(runtime->descriptor->palette_24);
     }
   }
 
-  if ((descriptor->flags & 0x00100000) == 0) descriptor->setup_value_78 = 100;
+  if ((runtime->descriptor->flags & 0x00100000) == 0) runtime->descriptor->setup_value_78 = 100;
 
-  if (descriptor->pixel_format.total_component_bits == 0x10 ||
-      descriptor->pixel_format.total_component_bits == 0x0f) {
-    sub_5cc150(0xff, (int)descriptor->pixel_format.red_bits,
-               (int)descriptor->pixel_format.green_bits,
-               (int)descriptor->pixel_format.blue_bits,
-               (int)descriptor->pixel_format.red_shift,
-               (int)descriptor->pixel_format.green_shift,
-               (int)descriptor->pixel_format.blue_shift);
+  if (runtime->descriptor->pixel_format.total_component_bits == 0x10 ||
+      runtime->descriptor->pixel_format.total_component_bits == 0x0f) {
+    sub_5cc150(0xff, (int)runtime->descriptor->pixel_format.red_bits,
+               (int)runtime->descriptor->pixel_format.green_bits,
+               (int)runtime->descriptor->pixel_format.blue_bits,
+               (int)runtime->descriptor->pixel_format.red_shift,
+               (int)runtime->descriptor->pixel_format.green_shift,
+               (int)runtime->descriptor->pixel_format.blue_shift);
   } else {
     media_build_chroma_tables(0xff);
   }
-  descriptor->pixel_format.sub_5cc450(this);
+  runtime->descriptor->pixel_format.sub_5cc450(runtime);
 
   for (int input = -0x200; input < 0x200; ++input) {
     int clamped = input;
@@ -1093,7 +1101,7 @@ void MediaRuntime::sub_5cbe30() {
     movie_media_conversion_tables.remap_or_lookup_storage.words[index] =
         (DWORD)(clamped + 0x80);
   }
-  teardown_gate_3c = 1;
+  runtime->teardown_gate_3c = 1;
 }
 
 // Caller/native receiver evidence identifies this as a MediaRuntime method.
@@ -1742,8 +1750,8 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
   }
 }
 
-// ORIGINAL: 0x005CE340 sub_5ce340 0x005CE340-0x005CE44B
-// symbol    ?setup_sound_device@MediaRuntime@@QAEHXZ
+// ORIGINAL: 0x005CE340 sub_5ce340 0x005CE340-0x005CE44B BYTE_EXACT
+// symbol    @setup_sound_device@4
 // kind      game
 // LEVER: THIS IS DIRECTDRAW, NOT DIRECTSOUND - the earlier note's owner guess was wrong on the API. The four indirect calls are IDirectDraw vtable slots on the object at [ebx]+0x54: +0x08 Release, +0x10 GetCaps, +0x18 SetCooperativeLevel (push 2 = DDSCL_FULLSCREEN| DDSCL_EXCLUSIVE, push edi = the HWND at [ebx]+0x9c). The direct call at 0x5CE376 is 0x6501F0, the import thunk for DDRAW.dll's DirectDrawCreate (IAT 0x00669018, tools/iat_names.py) - so the 'field at +4' whose 0x800000 bit gates the body is a DirectDraw capability dword, and [ebx]+0x3cc is the 'DirectDraw is up' flag. The owner is therefore a video/window object in the Win family, not a sound one; a naming pass should start from win.h's DDInit, whose surf_ field holds the same IDirectDraw.
 // TRIED: not chased to byte-exact - a DirectSound setup routine with four indirect (COM vtable, __stdcall) calls through an unidentified owner object (fields at +4, +0x54, +0x58, +0x9c, none matching a class already in src/). MISMATCH from instruction 0 (267 vs 253 bytes); landed for the control flow and call-order shape - each `if`/`else` branch and the shared "zero the slot" merge point match the disassembly's block structure, including the fact that a successful SetCooperativeLevel-equivalent (slot 6) skips both the Release-equivalent (slot 2) call AND the slot zeroing.
@@ -1751,13 +1759,13 @@ extern "C" void __fastcall sub_5ca970(MediaRuntime *runtime) {
 // pinned PE: 0x005CE376 calls 0x006501F0, which jumps through 0x00669034,
 // the DSOUND.dll DirectSoundCreate import. The old 0x00669018 identification
 // was wrong. Preserve that seed history, but use the actual SDK interface.
-int MediaRuntime::setup_sound_device() {
-  MediaDescriptor *entry_descriptor = descriptor;
+extern "C" int __fastcall setup_sound_device(MediaRuntime *runtime) {
+  MediaDescriptor *entry_descriptor = runtime->descriptor;
   if ((entry_descriptor->flags & 0x00800000) == 0) return 0;
 
   IDirectSound **device = &entry_descriptor->sound_device;
   if (*device == 0) {
-    release_sound_device = 1;
+    runtime->release_sound_device = 1;
     HWND window = entry_descriptor->window;
     if (DirectSoundCreate(0, device, 0) != DS_OK) {
       *device = 0;
@@ -1767,26 +1775,26 @@ int MediaRuntime::setup_sound_device() {
     }
   }
 
-  MediaDescriptor *current_descriptor = descriptor;
+  MediaDescriptor *current_descriptor = runtime->descriptor;
   if (current_descriptor->sound_device != 0) {
     DSCAPS device_caps;
     memset(&device_caps, 0, 0x60);
     device_caps.dwSize = 0x60;
-    descriptor->sound_device->GetCaps(&device_caps);
-    emulated_device = (device_caps.dwFlags & DSCAPS_EMULDRIVER) != 0;
+    runtime->descriptor->sound_device->GetCaps(&device_caps);
+    runtime->emulated_device = (device_caps.dwFlags & DSCAPS_EMULDRIVER) != 0;
 
-    if ((descriptor->flags & 0x00400000) != 0) {
-      IDirectSoundBuffer *source_buffer = descriptor->source_buffer_58;
+    if ((runtime->descriptor->flags & 0x00400000) != 0) {
+      IDirectSoundBuffer *source_buffer = runtime->descriptor->source_buffer_58;
       if (source_buffer != 0) {
         DSBCAPS source_caps;
         memset(&source_caps, 0, 0x14);
         source_caps.dwSize = 0x14;
         source_buffer->GetCaps(&source_caps);
-        source_buffer_bytes = source_caps.dwBufferBytes;
+        runtime->source_buffer_bytes = source_caps.dwBufferBytes;
         return 0;
       }
     }
-    source_buffer_bytes = 0x8000;
+    runtime->source_buffer_bytes = 0x8000;
     return 0;
   }
   current_descriptor->source_buffer_58 = 0;
@@ -1942,26 +1950,26 @@ void MediaRuntime::sub_5cc710() {
   }
 }
 
-// ORIGINAL: 0x005CB6C0 sub_5cb6c0 0x005CB6C0-0x005CBAD1
-// symbol    ?sub_5cb6c0@MediaRuntime@@QAEXXZ
+// ORIGINAL: 0x005CB6C0 sub_5cb6c0 0x005CB6C0-0x005CBAD1 BYTE_EXACT
+// symbol    @sub_5cb6c0@4
 // kind      game
 // TRIED: the generated VCall shim (thiscall dispatch) - every indirect call here pushes the receiver explicitly before `call [reg+off]` (confirmed on all 16 call sites), so COM-style raw vtable-slot casts were used instead; case1/case2/case4 bodies transcribed from the disassembly (Ghidra under-reports some arg counts, e.g. slot 0x14/0x58/0x80 calls, corrected from raw asm). Diverges at instruction #0 (prologue register allocation).
-void MediaRuntime::sub_5cb6c0() {
-  DWORD flags = descriptor->flags;
-  BYTE *palette_entries = descriptor->palette_entries_28;
+extern "C" void __fastcall sub_5cb6c0(MediaRuntime *runtime) {
+  DWORD flags = runtime->descriptor->flags;
+  BYTE *palette_entries = runtime->descriptor->palette_entries_28;
   if ((flags & 0x00000800) != 0) return;
 
-  switch (queue_record_kind) {
+  switch (runtime->queue_record_kind) {
   case 1: {
     if ((flags & 0x00000400) != 0) break;
     IDirectDrawSurface2 *target =
-        (flags & 0x08000000) != 0 ? descriptor->surface_18 : descriptor->surface_14;
-    if (descriptor->pixel_format.total_component_bits == 8) {
+        (flags & 0x08000000) != 0 ? runtime->descriptor->surface_18 : runtime->descriptor->surface_14;
+    if (runtime->descriptor->pixel_format.total_component_bits == 8) {
       PALETTEENTRY *out = (PALETTEENTRY *)palette_entries;
       for (int i = 0; i < 0x100; ++i) {
-        out[i].peRed = descriptor->palette_rgb_triplets_b0[i * 3];
-        out[i].peGreen = descriptor->palette_rgb_triplets_b0[i * 3 + 1];
-        out[i].peBlue = descriptor->palette_rgb_triplets_b0[i * 3 + 2];
+        out[i].peRed = runtime->descriptor->palette_rgb_triplets_b0[i * 3];
+        out[i].peGreen = runtime->descriptor->palette_rgb_triplets_b0[i * 3 + 1];
+        out[i].peBlue = runtime->descriptor->palette_rgb_triplets_b0[i * 3 + 2];
         out[i].peFlags = 0;
       }
     }
@@ -1969,54 +1977,54 @@ void MediaRuntime::sub_5cb6c0() {
     RECT source;
     source.left = 0;
     source.top = 0;
-    source.right = (LONG)(descriptor->output_width_64 - 1);
-    source.bottom = (LONG)(descriptor->output_height_60 - 1);
+    source.right = (LONG)(runtime->descriptor->output_width_64 - 1);
+    source.bottom = (LONG)(runtime->descriptor->output_height_60 - 1);
     RECT destination;
-    destination.left = (LONG)output_rect_left_14;
-    destination.top = (LONG)output_rect_top_18;
-    destination.right = (LONG)(output_rect_left_14 + output_rect_extent_0c);
-    destination.bottom = (LONG)(output_rect_top_18 + output_rect_height_10);
+    destination.left = (LONG)runtime->output_rect_left_14;
+    destination.top = (LONG)runtime->output_rect_top_18;
+    destination.right = (LONG)(runtime->output_rect_left_14 + runtime->output_rect_extent_0c);
+    destination.bottom = (LONG)(runtime->output_rect_top_18 + runtime->output_rect_height_10);
     if (target->IsLost() == DDERR_SURFACELOST && target->Restore() != DD_OK)
       return;
 
     DWORD row;
-    if ((descriptor->flags & 0x00000020) != 0) {
-      for (row = 0; row < descriptor->output_height_60; row += 2) {
-        destination.top = (LONG)(output_rect_top_18 + row);
-        destination.bottom = (LONG)(output_rect_top_18 + row + 1);
+    if ((runtime->descriptor->flags & 0x00000020) != 0) {
+      for (row = 0; row < runtime->descriptor->output_height_60; row += 2) {
+        destination.top = (LONG)(runtime->output_rect_top_18 + row);
+        destination.bottom = (LONG)(runtime->output_rect_top_18 + row + 1);
         source.top = (LONG)(row >> 1);
         source.bottom = (LONG)((row >> 1) + 1);
-        target->Blt(&destination, descriptor->surface_1c, &source, DDBLT_WAIT, 0);
+        target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
       }
-    } else if ((descriptor->flags & 0x00000010) != 0) {
-      for (row = 0; row < descriptor->output_height_60; row += 2) {
-        destination.top = (LONG)(output_rect_top_18 + row);
-        destination.bottom = (LONG)(output_rect_top_18 + row + 1);
+    } else if ((runtime->descriptor->flags & 0x00000010) != 0) {
+      for (row = 0; row < runtime->descriptor->output_height_60; row += 2) {
+        destination.top = (LONG)(runtime->output_rect_top_18 + row);
+        destination.bottom = (LONG)(runtime->output_rect_top_18 + row + 1);
         source.top = (LONG)(row >> 1);
         source.bottom = (LONG)((row >> 1) + 1);
-        target->Blt(&destination, descriptor->surface_1c, &source, DDBLT_WAIT, 0);
-        destination.top = (LONG)(row + output_rect_top_18 + 1);
-        destination.bottom = (LONG)(row + output_rect_top_18 + 2);
-        target->Blt(&destination, descriptor->surface_1c, &source, DDBLT_WAIT, 0);
+        target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
+        destination.top = (LONG)(row + runtime->output_rect_top_18 + 1);
+        destination.bottom = (LONG)(row + runtime->output_rect_top_18 + 2);
+        target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
       }
     } else {
-      target->Blt(&destination, descriptor->surface_1c, &source, DDBLT_WAIT, 0);
+      target->Blt(&destination, runtime->descriptor->surface_1c, &source, DDBLT_WAIT, 0);
     }
     break;
   }
   case 2:
-    if (descriptor->surface_1c != 0) {
-      if (output_handle_candidate != 0)
-        output_handle_candidate = (DWORD)update_overlay(1);
+    if (runtime->descriptor->surface_1c != 0) {
+      if (runtime->output_handle_candidate != 0)
+        runtime->output_handle_candidate = (DWORD)runtime->update_overlay(1);
       DDSURFACEDESC locked;
       memset(&locked, 0, sizeof(locked));
       locked.dwSize = sizeof(locked);
-      if (descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) == DD_OK) {
+      if (runtime->descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) == DD_OK) {
         DWORD *destination_row = (DWORD *)locked.lpSurface;
-        DWORD row_dwords = descriptor->output_width_64 * 2 / 4;
-        DWORD *source_row = (DWORD *)owned_heap_638;
+        DWORD row_dwords = runtime->descriptor->output_width_64 * 2 / 4;
+        DWORD *source_row = (DWORD *)runtime->owned_heap_638;
         int destination_pitch = locked.lPitch / 4;
-        for (DWORD row = 0; row < descriptor->output_height_60;
+        for (DWORD row = 0; row < runtime->descriptor->output_height_60;
              ++row, destination_row += destination_pitch, source_row += row_dwords) {
           for (DWORD i = 0; i < row_dwords; i += 8) {
             destination_row[i] = source_row[i];
@@ -2029,41 +2037,41 @@ void MediaRuntime::sub_5cb6c0() {
             destination_row[i + 7] = source_row[i + 7];
           }
         }
-        descriptor->surface_1c->Unlock(0);
+        runtime->descriptor->surface_1c->Unlock(0);
       }
     }
     break;
   case 4: {
     if ((flags & 0x00001000) != 0)
-      descriptor->draw_device_10->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
+      runtime->descriptor->draw_device_10->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
     RECT source;
     source.left = 0;
     source.top = 0;
-    source.right = (LONG)(descriptor->output_width_64 - 1);
-    source.bottom = (LONG)(descriptor->output_height_60 - 1);
+    source.right = (LONG)(runtime->descriptor->output_width_64 - 1);
+    source.bottom = (LONG)(runtime->descriptor->output_height_60 - 1);
     RECT destination;
-    destination.left = (LONG)output_rect_left_14;
-    destination.top = (LONG)output_rect_top_18;
-    destination.right = (LONG)(output_rect_left_14 + output_rect_extent_0c);
-    destination.bottom = (LONG)(output_rect_top_18 + output_rect_height_10);
-    if (descriptor->surface_1c->IsLost() == DDERR_SURFACELOST &&
-        descriptor->surface_1c->Restore() != DD_OK)
+    destination.left = (LONG)runtime->output_rect_left_14;
+    destination.top = (LONG)runtime->output_rect_top_18;
+    destination.right = (LONG)(runtime->output_rect_left_14 + runtime->output_rect_extent_0c);
+    destination.bottom = (LONG)(runtime->output_rect_top_18 + runtime->output_rect_height_10);
+    if (runtime->descriptor->surface_1c->IsLost() == DDERR_SURFACELOST &&
+        runtime->descriptor->surface_1c->Restore() != DD_OK)
       return;
-    if (descriptor->surface_14->Blt(&destination, descriptor->surface_1c,
+    if (runtime->descriptor->surface_14->Blt(&destination, runtime->descriptor->surface_1c,
                                     &source, DDBLT_WAIT, 0) != DD_OK)
-      queue_record_kind = 1;
+      runtime->queue_record_kind = 1;
     break;
   }
   }
 
-  if ((descriptor->flags & 0x08000000) != 0 && queue_record_kind == 1) {
-    if (descriptor->pixel_format.total_component_bits == 8) {
-      descriptor->surface_14->Flip(0, DDFLIP_WAIT);
-      descriptor->palette_24->SetEntries(0, 0, 0x100,
+  if ((runtime->descriptor->flags & 0x08000000) != 0 && runtime->queue_record_kind == 1) {
+    if (runtime->descriptor->pixel_format.total_component_bits == 8) {
+      runtime->descriptor->surface_14->Flip(0, DDFLIP_WAIT);
+      runtime->descriptor->palette_24->SetEntries(0, 0, 0x100,
                                          (LPPALETTEENTRY)palette_entries);
       return;
     }
-    HRESULT result = descriptor->surface_14->Flip(0, DDFLIP_WAIT);
+    HRESULT result = runtime->descriptor->surface_14->Flip(0, DDFLIP_WAIT);
     if (result != DD_OK) OutputDebugStringA(sub_5cf120(result));
   }
 }
@@ -2125,13 +2133,13 @@ void MediaRuntime::sub_5cbbc0() {
     }
 }
 
-// ORIGINAL: 0x005CB220 sub_5cb220 0x005CB220-0x005CB60B
-// symbol    ?sub_5cb220@MediaDescriptor@@QAEXXZ
+// ORIGINAL: 0x005CB220 sub_5cb220 0x005CB220-0x005CB60B BYTE_EXACT
+// symbol    @sub_5cb220@4
 // kind      game
 // TRIED: __thiscall member (class Sub5cb220Obj) with `this` reassigned to *(int**)this, matching Ghidra's structure closely; BOTH indirect calls (slots 9 and 12) are COM-style (interface pushed as an explicit stack arg, not passed in ecx) despite the brief's emitter flagging only slot 9 - confirmed by the raw asm's "push eax; call [ecx+0x30]" shape for slot 12 too, per LEVER 3. MISMATCH #0 (frame layout), not chased further.
-void MediaDescriptor::sub_5cb220() {
+extern "C" void __fastcall sub_5cb220(MediaDescriptor *descriptor) {
   // Every field goes through r->descriptor, reloaded at each use.
-  MediaRuntime *r = runtime;
+  MediaRuntime *r = descriptor->runtime;
   if ((r->descriptor->flags & 0x00030000) == 0x00030000)
     SetThreadPriority(GetCurrentThread(), (int)r->descriptor->priority);
   if (r->sub_5ce2b0() != 0) goto finish_worker;
@@ -2200,7 +2208,7 @@ void MediaDescriptor::sub_5cb220() {
     if (record->payload != 0) {
       if (r->descriptor->progress_value <= 2) {
         sub_5cc940(r, record);
-        r->sub_5cb6c0();
+        sub_5cb6c0(r);
       } else {
         DWORD kind = record->field_0c;
         if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
@@ -2272,8 +2280,8 @@ extern "C" MediaDescriptor *__cdecl sub_5cae80(
     return 0;
   }
   descriptor->runtime = runtime;
-  runtime->setup_sound_device();
-  runtime->sub_5cbe30();
+  setup_sound_device(runtime);
+  sub_5cbe30(runtime);
   InterlockedExchange(&runtime->descriptor->state, 0);
   if (descriptor == 0) return 0; // native check follows earlier dereferences
 
@@ -2297,7 +2305,7 @@ extern "C" MediaDescriptor *__cdecl sub_5cae80(
   // sub_5cae00, and ends a background caller's thread like sub_5caab0.
   runtime = descriptor->runtime;
   DWORD background_flag = runtime->descriptor->flags & 0x00010000;
-  descriptor->sub_5cb220();
+  sub_5cb220(descriptor);
   if (runtime->protocol_gate != 0) {
     MediaRuntime *r = descriptor->runtime;
     r->descriptor->elapsed_ticks = r->end_ticks - r->start_ticks;
@@ -2378,7 +2386,7 @@ static inline void media_worker_loop(MediaDescriptor *self) {
       if (record->payload != 0) {
         if (r->descriptor->progress_value <= 2) {
           sub_5cc940(r, record);
-          r->sub_5cb6c0();
+          sub_5cb6c0(r);
         } else {
           DWORD kind = record->field_0c;
           if (kind == 2 || kind == 1 || kind == 6 || kind == 5)
