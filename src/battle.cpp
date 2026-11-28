@@ -1748,9 +1748,12 @@ int __cdecl boom(int x, int y, int flags) {
             if ((flags & 0x20) && !working_buffer.init(300, 0xf8, 0, nullptr) &&
                 !animation.init(&working_buffer, "buster.flc", 0, 0, 0)) {
                 animation_state = 1;
+                size_or_psi = flic_size[BoomAnimationLevel - 1];
+                divisor_or_bank = flic_divisor[BoomAnimationLevel - 1];
+            } else {
+                size_or_psi = flic_size[BoomAnimationLevel - 1];
+                divisor_or_bank = flic_divisor[BoomAnimationLevel - 1];
             }
-            size_or_psi = flic_size[BoomAnimationLevel - 1];
-            divisor_or_bank = flic_divisor[BoomAnimationLevel - 1];
         } else {
             if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id == CHSI_MISSILE &&
                 (flags & 1)) {
@@ -1868,8 +1871,8 @@ int __cdecl boom(int x, int y, int flags) {
                 const int rect_width = boom_zoom(width, MapWinTable[slot]->zoom_offset_);
                 rects[slot].left = pixel_x[slot];
                 rects[slot].top = pixel_y[slot];
-                rects[slot].right = pixel_x[slot] + rect_width;
                 rects[slot].bottom = pixel_y[slot] + rect_height;
+                rects[slot].right = pixel_x[slot] + rect_width;
             }
         } else {
             sprite_explosion = 1;
