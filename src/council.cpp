@@ -1292,8 +1292,11 @@ void __cdecl call_council(int faction_id) {
         }
         // Source fields named council_bought_vote/council_vote_buyer are independently anchored at
         // PlayerData+0x400/+0x42C; their meanings remain provisional.
+        // The buyer is indexed by proposal (0 on this path): the image shares the
+        // PlayersData row with the bought_vote load above instead of folding
+        // proposal into it.
         if (PlayersData[faction_id].council_bought_vote[proposal]) {
-            if (proposal || eligible(PlayersData[faction_id].council_vote_buyer[0])) {
+            if (proposal || eligible(PlayersData[faction_id].council_vote_buyer[proposal])) {
                 continue;
             }
         }

@@ -470,3 +470,30 @@ repeated occurrences of a value become leaf temporaries (CSE); the first occurre
   the reuse loop's init, a call or a global store before it all flip copy 1 to the image's order but
   add code (86-229 rows). A separate variable for the top loop (`r`, `i` declared before or after) keeps
   the sharing and moves `i`'s slot (7 rows), so the sharing is not through `i`'s value.
+
+## Round r42-d (2026-11-28, at d13d6332d6)
+
+- **call_council 0x0052C880: 131 -> 98, kept.** The AI-branch bought-vote test now reads
+  `council_vote_buyer[proposal]` (proposal is 0 on that `||` path, same value). With `[0]` C2 folded
+  `proposal` into the bought_vote row (`lea eax,[esi+ebx]; ... lea ecx,[eax+edx*2]`) and recomputed the
+  2099*f row for the buyer; with `[proposal]` the row is one CSE (image `lea eax,[ebx+eax*2]; lea
+  ecx,[eax+esi]`, then `mov edi,[eax*4+buyer]`: C2 drops the known-zero esi), and the inline is_alive
+  form of that eligible copy matches. The image's `mov [ebp-0x10],esi` (count = 0 from the esi known
+  zero after `test esi,esi; jne`) is the same mechanism. Left: eligible copies 3/4 (lines 1296/1302)
+  give `faction_count` ebx and spill `votes` (image: votes in ebx, count in [ebp-0x10], as in copies 1/2
+  and the standalone eligible). Trace: count#3 is served in pass 3 (priority -4, benefit 16) before
+  votes#2d (-10); in copies 1/2 the count webs are re-split with weights `-2 2 0d -2` (benefit -8, not
+  served). Unit-local eligible twins at sites 3/4 (count after the alien test, `+= 1`) change nothing;
+  `int votes;` declared first moves the whole allocation (252-368). Frame slots follow from it.
+- **base_terraform 0x004ECBF0: relchk 2 -> 0 (rows unchanged, 604).** `fungus_yield` written
+  nutrients + minerals + energy: VC6 then loads the energy slot (+0x31C) first, as the image does; the
+  energy-first spelling loaded +0x314 first. Rest of the function: 221 slot rows, 60 register rows,
+  and the map_loc load-order boundary in the instant-terraform switch (image: late MapTiles load at
+  forest..mine-cond, early at solar; ours early through mine-cond), a value-key tie.
+- base_ecology 0x004F67F0 (66): all rows are slot membership (frame < 0x80, packing walk only). Image
+  membership: -0x10 {event_y, prob, proximity}, -0x14 faction, -0x18 {sym9c0, later y}, -0x1c {early y,
+  event_x}; the walk gives that only if early y has 5 stack references (ours 6) and event_x 5 (ours 9,
+  traced). In the closing `anything_at` while loop the image keeps event_x in edi and reloads event_y;
+  ours the reverse. Not resolved.
+- wants_prototype: `armor_val(cand) < armor_val(proto)`, with the candidate as `faction_id * 64 + i` in
+  the call, and three index spellings still call armor_val(proto_id) first (25-26 rows).

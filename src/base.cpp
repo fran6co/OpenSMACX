@@ -4736,9 +4736,11 @@ void __cdecl base_terraform(int force_improve) {
     int worked_rough = 0;
     int worked_improved = 0;
     int specials = 0;
-    int fungus_yield = PlayersData[faction].tech_fungus_[RSC_ENERGY]
+    // Resource order (relchk): the image loads the energy slot first, which
+    // VC6 gives for this order, not for energy + minerals + nutrients.
+    int fungus_yield = PlayersData[faction].tech_fungus_[RSC_NUTRIENTS]
         + PlayersData[faction].tech_fungus_[RSC_MINERALS]
-        + PlayersData[faction].tech_fungus_[RSC_NUTRIENTS];
+        + PlayersData[faction].tech_fungus_[RSC_ENERGY];
     for (i = 0; i < 21; i++) {
         int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         int y = BaseCurrent->y + RadiusOffsetY[i];
