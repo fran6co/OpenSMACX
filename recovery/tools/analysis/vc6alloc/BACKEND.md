@@ -2589,7 +2589,7 @@ Kept in source (fe; not exact, so not recorded):
   the `saved_queue_size` base lea (0x5A7320); the image's byte copy of
   `facility_announced` (0x5A72F9) does not move the pointer, ours does.
   Respellings of the two facility loops, memcpy, the `PlayerData &`
-  forms, and pads: no gain.
+  forms, pads and `recover permute` (1,500 trials): no gain.
 - **boom 0x00504AA0 114 -> 79 (1392 -> 1395 instructions).** The weapon
   tables are indexed through a byte-typed index: the image zero-extends
   the weapon byte, scales it once and uses it for both tables
@@ -2631,9 +2631,56 @@ Read, not fixed:
 - **can_terraform.** Unnamed soil tech id: crop has 10 stack references
   against elev's 11, so the two homes swap; the named local adds the 11th to
   crop. Naming it at the first use instead: 36.
+  Unnamed plus `force_improve || crop >= 2` at source 2313 gives 2 rows
+  (the image's `cmp [crop],1; jle` becomes `cmp 2; jl`): with the id
+  unnamed, crop's web takes edi over the soil-enricher block and the 2313
+  test reuses it; the image reloads crop from its home there (0x565D61) and
+  holds it only as a temporary in eax for the 2304 tests. The named id
+  stands in for register pressure that leaves crop unserved in that block;
+  `1 < crop`, `!= 0` forms and nested ifs: 73.
 - **vehdraw_draw, world_rivers, world_rainfall, get_basic_defense.** Helper
   forms (draw offset, render+finish, by_zoom wrappers, the two map-clear
   loops), per-loop `int x` (188) and local types: neutral.
+
+## 51. r42-e round 3: boom's commutative destinations; game_data's preheader order **[compiled variants; traced]**
+
+- **boom 0x00504AA0 79 -> 65 (1397 instructions, image 1396).** The animation
+  arm's by_zoom products: section 40's rule (the second operand of the
+  sorted list is the destination) explains them. With by_zoom's
+  `value * MapWinCaptionScale` the hoisted scale is a bare temporary and the
+  value ends up the destination (`imul eax, edi`); through a boom-local copy
+  of by_zoom whose scale is a named local (`const int scale =
+  MapWinCaptionScale`), the scale register is the destination, as in the
+  image (`mov eax, edi; imul eax, edx`, 0x504F1D/74/B0). Scale-first
+  spelling, a copied value, short/long/unsigned value types, if/else: no.
+  All five animation-arm sites take the helper (69); naming the two pixel_y
+  terms (`scaled_height`, `lift`) then gives the image's
+  `(pixel_y - h) + lift` (`sub ebx, [ebp-8]`, 65). Side effect: the
+  weapon-table `(uint8_t)` index now keeps an `and eax, 0xff` (one
+  instruction over the image); every other index spelling loses the shared
+  scaled index (107-113). Rect store add direction (0x505047, `add edx,
+  eax` against ours `add eax, edx`): set_rectangle_dimensions / set_rect fix
+  the add but move the rects pointer base (107); operand swaps 65-73.
+  Including rectangle_operations.h alone moves boom 65 -> 68.
+- **game_data, the 5 rows.** Traced: at the `saved_queue_items` base lea
+  (@860) eax is taken by the name-copy pointer `lea eax, [esi+0x18]` and
+  `j = 0`, which come earlier in our IL order (positions 9-10, the lea at
+  11) though they are scheduled after it. In the image the items pointers'
+  preheader code precedes the name pointer. Helpers for the items copy, the
+  facility loops, the three int copies (7-311), a running `n` from 0
+  (81), function-scope `n` (5), every loop-variable choice for the facility
+  loops (5-7): no.
+- **air_power, the sweep-cap lead: refuted.** Hooks on the branch
+  optimiser (driver 0x107375bf, sweep 0x107375e4) while air_power compiles:
+  2 sweeps in the first run and 4 in the second, far below the 17-sweep
+  cap. No 9.3b pair merges at all in air_power (all `L54452` pairs refused
+  with s <= 20); every `return -3` reaches the final copy L65879 through
+  9.3a (the fall-through copy always survives). So the image must leave
+  the 3188 site as `jcc skip; jmp L65879` for another reason: either the
+  jmp's 9.3a merge happens after the last sweep that visits the jcc, or
+  something real stays between that jmp and the jcc's label. The
+  branch-sense routine (0x1071419a) fires for many jumps (8,355 log lines);
+  mapping its hits to source lines is the next step.
 
 ## Handoff (rounds 1-16 of the compiler-analysis lane, 2026-11-27)
 

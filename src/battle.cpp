@@ -1672,6 +1672,20 @@ static const int BoomColorGroupByWeapon[MaxWeaponNum] = {
 // RECOVERY_OBJECT: v2 0x0090F7D4 0x0090F7D8 ?BoomAnimationLevel@@3HA 0x00500B60
 int BoomAnimationLevel;
 
+// WORKAROUND(inline): boom's explosion-animation arm scales through this
+// copy of by_zoom whose caption scale is a named value. The image forms
+// each product as `mov eax, edi; imul eax, edx` (0x504F1D, 0x504F74,
+// 0x504FB0): the scale register is the destination, so the scaled value
+// sorts first. With by_zoom's `value * MapWinCaptionScale` the hoisted scale
+// is a bare temporary and the value is the destination (`imul eax, edi`).
+// The original helper and its name are unknown; the sprite arms keep
+// by_zoom.
+static inline int boom_zoom(int value, int zoom) {
+    const int scale = MapWinCaptionScale;
+    return scale > 0 ? value * scale / MapWinCaptionDivisor : value * (zoom + 16) / 16;
+}
+
+
 // ORIGINAL: 0x00504AA0 ?boom@@YAHHHH@Z 0x00504AA0-0x00505D1B FILE
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00504aa0.cpp", "src/veh.h", "src/flic.h", "recovery/tasks/mapwin-owner-coverage-wave.json", "Pinned 0x00504AA0 guard 0x0090F7D8 lazily constructs the two Buffer[8] arrays at 0x0090F7E0 and 0x00912428, registers distinct atexit destructors, then constructs/registers Flic at 0x0090EA68 and Buffer at 0x00915068.", "The four adjacent original teardown identities now have source-owned local-static object bindings at their exact original data extents; fresh retained COFF callback relocations and MAP owner rows are preserved in the generated identity records beside each declaration.", "All original callback spans, claims and TRIED lesson text are transferred to the corresponding source declaration mapping. Physical wrapper names are written back from retained COFF facts, not inferred from seed names."], "reason": "Recover per-window explosion and Flic animation with genuine typed static buffers, real MapWin/GraphicWin bases, source-owned weapon tables and original branch/timing/sound behavior; preserve the original seed and its correction evidence."}
 // TRIED: mechanical transcription of the Ghidra decompilation (integer fixed-point animation math, no float). Two one-time static-init pools (8 Buffers at 0x912428, 8 more at 0x90f7e0, each array-constructed via the compiler's own `??_L` array- construct helper already declared as fn_006457c2) plus a lone Flic/Buffer pair at 0x90ea68/0x915068 constructed with placement `new` and registered via atexit for teardown - all four receivers confirmed from the raw disassembly's `mov ecx, ADDR` before each ctor call. Every FUN_ callee resolved to a real name from the disassembly's own comments. Not fully chased: several Buffer::copy/init/draw_multi_ table_dest calls inside the 8-slot animation loop use a fixed 0x915068 receiver as a placeholder - the raw asm shows the true receiver is a per-iteration resolved screen-buffer pointer (the same `*(int*)0x7d3c3c`-based idiom used throughout this codebase) that would take another pass to thread through every call site correctly. Landed at MISMATCH #4 without chasing the prologue divergence, given the size of this function and the remaining time in this batch.
@@ -1775,8 +1789,14 @@ int __cdecl boom(int x, int y, int flags) {
                 } else if (veh_a != -1) {
                     const int weapon_id =
                         VehPrototypes[Vehs[veh_b].proto_id].weapon_id;
-                    divisor_or_bank = BoomIndexedSpriteBankByWeapon[weapon_id];
-                    palette_row = BoomColorGroupByWeapon[weapon_id];
+                    // WORKAROUND(type): both tables are indexed through one
+                    // byte-typed index; the image scales it once and shares it
+                    // (0x504DBE `mov eax, ecx; shl eax, 2`, then [eax+T1] and
+                    // [eax+T2]). An int index scales in each address; the
+                    // original's byte-typed spelling is unknown (a uint8_t
+                    // local is spilled to the frame instead).
+                    divisor_or_bank = BoomIndexedSpriteBankByWeapon[(uint8_t)weapon_id];
+                    palette_row = BoomColorGroupByWeapon[(uint8_t)weapon_id];
                 } else {
                     divisor_or_bank = 0;
                     palette_row = 0;
@@ -1833,16 +1853,19 @@ int __cdecl boom(int x, int y, int flags) {
         if (animation_state) {
             sprite_explosion = 0;
             const int width = size_or_psi * 300 / divisor_or_bank;
-            pixel_x[slot] -= by_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
+            pixel_x[slot] -= boom_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
             const int height = size_or_psi * 248 / divisor_or_bank;
             // [C3] 0x504F97..0x504FB4: the image scales the height, then
             // computes size*60/div once before the scale test (one idiv
             // [ebp-0xC], no per-arm copy), then updates pixel_y in one go.
-            pixel_y[slot] = pixel_y[slot] - by_zoom(height, MapWinTable[slot]->zoom_offset_) +
-                by_zoom(size_or_psi * 60 / divisor_or_bank, MapWinTable[slot]->zoom_offset_);
+            // Both scaled values named: the sum is formed as
+            // (pixel_y - scaled_height) + lift (0x504FDE `sub ebx, [ebp-8]`).
+            const int scaled_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
+            const int lift = boom_zoom(size_or_psi * 60 / divisor_or_bank, MapWinTable[slot]->zoom_offset_);
+            pixel_y[slot] = pixel_y[slot] - scaled_height + lift;
             {
-                const int rect_height = by_zoom(height, MapWinTable[slot]->zoom_offset_);
-                const int rect_width = by_zoom(width, MapWinTable[slot]->zoom_offset_);
+                const int rect_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
+                const int rect_width = boom_zoom(width, MapWinTable[slot]->zoom_offset_);
                 rects[slot].left = pixel_x[slot];
                 rects[slot].top = pixel_y[slot];
                 rects[slot].right = pixel_x[slot] + rect_width;

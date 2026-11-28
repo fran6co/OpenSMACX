@@ -894,6 +894,21 @@ struct GameDataBaseV1 {
 typedef char GameDataBaseV1Extent[sizeof(GameDataBaseV1) == 0x130 ? 1 : -1];
 
 
+// WORKAROUND(inline): game_data's two list loads go through one inline whose
+// StringList& parameter is the array element (the stores address
+// MessageWinDeferredBaseMessages[faction] / DiplomacyTranscriptLists[row][column]
+// afresh while add() uses the list pointer). Written out, the zero and the
+// string_id loads take each other's scratch registers (0x5A89FB, 0x5A8C8D).
+// Same shape as diplowin.cpp transcript_add and apopup.cpp queue_message; the
+// original name and owner of this helper are unknown.
+static inline void gd_add(StringList &list, char *text, int id) {
+    list.field_20_ = 0;
+    list.field_24_ = 0;
+    list.pending_text_ = text;
+    list.add(id);
+}
+
+
 // The image calls memcpy out of line for the whole-record copies here.
 // ORIGINAL: 0x005A6AC0 ?game_data@@YAHPAUFILE@@H@Z 0x005A6AC0-0x005A9279
 // symbol    ?game_data@@YAHPAU_iobuf@@H@Z
@@ -1436,10 +1451,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                     if (fread(StringTemp, string_length, 1, file) == 0)
                         return 1;
                     StringTemp[string_length] = '\0';
-                    MessageWinDeferredBaseMessages[faction].field_20_ = 0;
-                    MessageWinDeferredBaseMessages[faction].field_24_ = 0;
-                    MessageWinDeferredBaseMessages[faction].pending_text_ = StringTemp;
-                    list->add(string_id);
+                    gd_add(MessageWinDeferredBaseMessages[faction], StringTemp, string_id);
                 }
             }
         }
@@ -1478,10 +1490,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
                         if (fread(StringTemp, string_length, 1, file) == 0)
                             return 1;
                         StringTemp[string_length] = '\0';
-                        DiplomacyTranscriptLists[row][column].field_20_ = 0;
-                        DiplomacyTranscriptLists[row][column].field_24_ = 0;
-                        DiplomacyTranscriptLists[row][column].pending_text_ = StringTemp;
-                        list->add(string_id);
+                        gd_add(DiplomacyTranscriptLists[row][column], StringTemp, string_id);
                     }
                 }
             }
@@ -1536,7 +1545,7 @@ int __cdecl game_data(FILE *file, int write_mode) {
             return 1;
         if (fread(&saved_height, 4, 1, file) == 0)
             return 1;
-        if (IfaceScreenWidth != saved_width || saved_height != IfaceScreenHeight) {
+        if (saved_width != IfaceScreenWidth || saved_height != IfaceScreenHeight) {
             for (int map_slot = 1; map_slot < 8; ++map_slot) {
                 if (MapWinTable[map_slot] != 0)
                     MapWinTable[map_slot]->view_active_ = 0;
