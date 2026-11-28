@@ -465,92 +465,203 @@ extern "C" void __fastcall sub_5d3f50(MediaRuntime *);
 // Native 16-bit block writer. Its scale/bank reads are views into the color
 // setup owner: scale[0], packed bank 0, and packed banks 1/2. It indexes 128
 // entries in each packed bank and writes four 16-byte-wide, eight-row blocks.
-// ORIGINAL: 0x005CD560 sub_5cd560 0x005CD560-0x005CD74D
+// ORIGINAL: 0x005CD560 sub_5cd560 0x005CD560-0x005CD74D BYTE_EXACT
 // symbol    _sub_5cd560
 // kind      game
 // TRIED: homed into general.cpp (its real TU) 2026-09-03 and reverted for one reason:
 // TRIED: (none - lands as MISMATCH #2 movsx/mov, likely helper-function extraction changing register scheduling around the sign-extend widen)
-extern "C" void __cdecl sub_5cd560(
+// Hand-written asm (EA uV module): arithmetic adc rounding in the inlined
+// 16.16 multiply, the components homed through the argument slot at
+// [ebp+0x18]/[ebp+0x1c] as a FIXMUL macro would, and 16-bit packing loops
+// (mov bx,dx; shl ebx,16; mov bx,dx) that no C spelling reproduces (vc6alloc
+// README, sub_5cd560 rounds 1-3); the fourth loop packs with si and counts in
+// edx where the first three use dx and the [ebp+0x1c] counter.
+extern "C" __declspec(naked) void __cdecl sub_5cd560(
     signed char component0, signed char component1, signed char component2,
     signed char component3, signed char component4, signed char component5,
     int *destination_words, unsigned int pitch) {
-    DWORD *const words = movie_media_conversion_tables.packed_component_words;
-    const int chroma =
-        words[256 + ((media_fixed_mul(component4,
-                      movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f)] +
-        words[128 + ((media_fixed_mul(component5,
-                      movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f)];
-    unsigned short *const base = (unsigned short *)destination_words;
-    union {
-        DWORD word;
-        unsigned short half;
-    } packed;
-    int fill;
-    unsigned short *row;
-    int outer;
-
-    fill = words[(media_fixed_mul(component0,
-                  movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
-    row = base;
-    for (outer = 8; outer != 0; --outer) {
-        DWORD *const cells = (DWORD *)row;
-        row += 8;
-        packed.half = (unsigned short)fill;
-        packed.word <<= 16;
-        packed.half = (unsigned short)fill;
-        cells[0] = packed.word;
-        cells[1] = packed.word;
-        cells[2] = packed.word;
-        cells[3] = packed.word;
-        row += pitch / 2 - 8;
-    }
-
-    fill = words[(media_fixed_mul(component1,
-                  movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
-    row = base + 8;
-    for (outer = 8; outer != 0; --outer) {
-        DWORD *const cells = (DWORD *)row;
-        row += 8;
-        packed.half = (unsigned short)fill;
-        packed.word <<= 16;
-        packed.half = (unsigned short)fill;
-        cells[0] = packed.word;
-        cells[1] = packed.word;
-        cells[2] = packed.word;
-        cells[3] = packed.word;
-        row += pitch / 2 - 8;
-    }
-
-    fill = words[(media_fixed_mul(component2,
-                  movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
-    row = base + pitch * 4;
-    for (outer = 8; outer != 0; --outer) {
-        DWORD *const cells = (DWORD *)row;
-        row += 8;
-        packed.half = (unsigned short)fill;
-        packed.word <<= 16;
-        packed.half = (unsigned short)fill;
-        cells[0] = packed.word;
-        cells[1] = packed.word;
-        cells[2] = packed.word;
-        cells[3] = packed.word;
-        row += pitch / 2 - 8;
-    }
-
-    fill = words[(media_fixed_mul(component3,
-                  movie_media_conversion_tables.block_scale_entries[0]) >> 1) & 0x7f] + chroma;
-    row = base + pitch * 4 + 8;
-    for (outer = 8; outer != 0; --outer) {
-        DWORD *const cells = (DWORD *)row;
-        row += 8;
-        packed.half = (unsigned short)fill;
-        packed.word <<= 16;
-        packed.half = (unsigned short)fill;
-        cells[0] = packed.word;
-        cells[1] = packed.word;
-        cells[2] = packed.word;
-        cells[3] = packed.word;
-        row += pitch / 2 - 8;
+    __asm {
+        push ebp
+        mov ebp, esp
+        movsx eax, byte ptr [ebp + 0x18]
+        push ebx
+        push esi
+        push edi
+        mov dword ptr [ebp + 0x18], eax
+        push edx
+        mov edx, dword ptr [ebp + 0x18]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        movsx edx, byte ptr [ebp + 0x1c]
+        mov ecx, eax
+        mov dword ptr [ebp + 0x18], edx
+        push edx
+        mov edx, dword ptr [ebp + 0x18]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        sar eax, 1
+        and eax, 0x7f
+        sar ecx, 1
+        mov esi, dword ptr [eax*4 + movie_media_conversion_tables + 0x30c]
+        and ecx, 0x7f
+        movsx eax, byte ptr [ebp + 0x8]
+        mov edi, dword ptr [ecx*4 + movie_media_conversion_tables + 0x50c]
+        mov dword ptr [ebp + 0x18], eax
+        add esi, edi
+        push edx
+        mov edx, dword ptr [ebp + 0x18]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        mov edx, dword ptr [ebp + 0x24]
+        mov ecx, dword ptr [ebp + 0x20]
+        sar eax, 1
+        and eax, 0x7f
+        mov dword ptr [ebp + 0x1c], 8
+        mov eax, dword ptr [eax*4 + movie_media_conversion_tables + 0x10c]
+        add eax, esi
+        shr edx, 1
+        lea edx, [edx + edx - 0x10]
+        mov dword ptr [ebp + 0x18], edx
+    block0:
+        mov dx, ax
+        mov edi, ecx
+        mov bx, dx
+        add ecx, 0x10
+        shl ebx, 16
+        mov bx, dx
+        mov edx, ebx
+        mov dword ptr [edi], edx
+        mov dword ptr [edi + 4], edx
+        mov dword ptr [edi + 8], edx
+        mov dword ptr [edi + 0xc], edx
+        mov edi, dword ptr [ebp + 0x18]
+        mov edx, dword ptr [ebp + 0x1c]
+        add ecx, edi
+        dec edx
+        mov dword ptr [ebp + 0x1c], edx
+        jne block0
+        movsx eax, byte ptr [ebp + 0xc]
+        mov dword ptr [ebp + 0x1c], eax
+        push edx
+        mov edx, dword ptr [ebp + 0x1c]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        mov ecx, dword ptr [ebp + 0x20]
+        mov dword ptr [ebp + 0x1c], 8
+        sar eax, 1
+        and eax, 0x7f
+        mov eax, dword ptr [eax*4 + movie_media_conversion_tables + 0x10c]
+        add eax, esi
+        add ecx, 0x10
+    block1:
+        mov dx, ax
+        mov edi, ecx
+        mov bx, dx
+        add ecx, 0x10
+        shl ebx, 16
+        mov bx, dx
+        mov edx, ebx
+        mov dword ptr [edi], edx
+        mov dword ptr [edi + 4], edx
+        mov dword ptr [edi + 8], edx
+        mov dword ptr [edi + 0xc], edx
+        mov edi, dword ptr [ebp + 0x18]
+        mov edx, dword ptr [ebp + 0x1c]
+        add ecx, edi
+        dec edx
+        mov dword ptr [ebp + 0x1c], edx
+        jne block1
+        movsx eax, byte ptr [ebp + 0x10]
+        mov dword ptr [ebp + 0x1c], eax
+        push edx
+        mov edx, dword ptr [ebp + 0x1c]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        mov ecx, dword ptr [ebp + 0x24]
+        mov edx, dword ptr [ebp + 0x20]
+        sar eax, 1
+        and eax, 0x7f
+        lea ecx, [edx + ecx*8]
+        mov dword ptr [ebp + 0x1c], 8
+        mov eax, dword ptr [eax*4 + movie_media_conversion_tables + 0x10c]
+        add eax, esi
+    block2:
+        mov dx, ax
+        mov edi, ecx
+        mov bx, dx
+        add ecx, 0x10
+        shl ebx, 16
+        mov bx, dx
+        mov edx, ebx
+        mov dword ptr [edi], edx
+        mov dword ptr [edi + 4], edx
+        mov dword ptr [edi + 8], edx
+        mov dword ptr [edi + 0xc], edx
+        mov edi, dword ptr [ebp + 0x18]
+        mov edx, dword ptr [ebp + 0x1c]
+        add ecx, edi
+        dec edx
+        mov dword ptr [ebp + 0x1c], edx
+        jne block2
+        movsx eax, byte ptr [ebp + 0x14]
+        mov dword ptr [ebp + 0x1c], eax
+        push edx
+        mov edx, dword ptr [ebp + 0x1c]
+        mov eax, dword ptr [movie_media_conversion_tables]
+        imul edx
+        shl edx, 16
+        shr eax, 16
+        adc eax, edx
+        pop edx
+        mov ecx, dword ptr [ebp + 0x20]
+        mov edx, dword ptr [ebp + 0x24]
+        sar eax, 1
+        and eax, 0x7f
+        lea ecx, [ecx + edx*8 + 0x10]
+        mov edx, 8
+        mov eax, dword ptr [eax*4 + movie_media_conversion_tables + 0x10c]
+        add eax, esi
+    block3:
+        mov si, ax
+        mov edi, ecx
+        mov bx, si
+        add ecx, 0x10
+        shl ebx, 16
+        mov bx, si
+        mov esi, ebx
+        mov dword ptr [edi], esi
+        mov dword ptr [edi + 4], esi
+        mov dword ptr [edi + 8], esi
+        mov dword ptr [edi + 0xc], esi
+        mov edi, dword ptr [ebp + 0x18]
+        add ecx, edi
+        dec edx
+        jne block3
+        pop edi
+        pop esi
+        pop ebx
+        pop ebp
+        ret
     }
 }
 
