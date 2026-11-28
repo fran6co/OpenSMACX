@@ -2888,7 +2888,12 @@ void __cdecl world_rivers() {
                 int cand_count = 0;
                 int total_weight = 0;
                 int best_contour = 9999;
-                int weight_base = 8;
+                // A counter from 0 added to 8, not a running base from 8: the image
+                // stores the 8 last in the loop preheader (0x005C3A51, after the
+                // hoisted river_dir ^ 2), which this spelling reproduces and the
+                // `weight_base = 8` local does not (vc6sched: equal-height stores
+                // issue in tuple order; fe 104 -> 102).
+                int weight_step = 0;
                 for (int dir = 0; dir < 4; dir++) {
                     // The reverse direction is written at the test: VC6
                     // hoists it as its own temporary (0x5C3A3E, edi with a
@@ -2948,7 +2953,7 @@ void __cdecl world_rivers() {
                                 continue;
                             }
                             best_contour = nb_contour;
-                            weight = weight_base++;
+                            weight = 8 + weight_step++;
                         }
                         int next_split = 0;
                         int climb = 0;
@@ -3497,9 +3502,11 @@ void __cdecl world_rainfall() {
                 }
                 uint8_t scratch = cursor->work_flags;
                 if (scratch & 0x20) {
-                    rainfall_class = 1;
+                    // Store order 0x005C4B97..0x005C4BA1: cloud_count, rain_carry, rainfall_class
+                    // (equal-height stores issue in tuple order; vc6sched).
                     cloud_count = 0;
                     rain_carry = 1;
+                    rainfall_class = 1;
                 }
                 altitude_20 = (uint32_t)climate >> 5;
                 if (scratch & 0x80) {

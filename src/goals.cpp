@@ -628,8 +628,10 @@ int __cdecl goody_box(int veh_id, int type) {
     if (bits & 0xC000000
         && (!PlayersData[faction_id].current_num_bases
             || (base_id >= 0 && Bases[base_id].faction_id_current == faction_id))) {
-        kind = (bits & 0x4000000) ? 9 : 10;
+        // forced first: 0x0057A7F8 stores it before kind (equal-height stores
+        // issue in tuple order; vc6sched).
         forced = 1;
+        kind = (bits & 0x4000000) ? 9 : 10;
         bit_set(x, y, 0xC000000, 0);
     } else if (BaseFindDist <= 2 && base_id >= 0
                && Bases[base_id].faction_id_current != faction_id) {

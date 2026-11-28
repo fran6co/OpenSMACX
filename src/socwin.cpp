@@ -2385,7 +2385,9 @@ void SocialWin::init(int faction_id) {
             // The Mac indexes the slider per row and column (strides 0xB10
             // and 0x588, 0x1C9990).
             x = 1;
-            for (int r = 0; r < 3; y += 0xf, ++r, x = 1) {
+            // x = 1 ahead of y in the step: the image sets ebx before storing y
+            // (equal-height latch instructions issue in tuple order; vc6sched).
+            for (int r = 0; r < 3; x = 1, y += 0xf, ++r) {
                 for (int c = 0; c < 2; ++c) {
                     energyAllocSlider_[r * 2 + c].init(0xe, 0xe, 0, 0);
                     // The original's call pushes seven arguments; the two
