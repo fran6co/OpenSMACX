@@ -1496,3 +1496,11 @@ fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probe
 | tech_achieved 0x005BB000 | 1 -> 0 | `dename-all datalinks_base` + `localreuse i -> faction_id_with` (depth 2, 924 evals, 115 s) | the parameter, dead after the NewTechWindow call, is the loop index of the three later loops (one frame slot fewer); the planetary_datalinks() accessor read at both uses. Also exact: `i -> reactor_unlock`, `owner -> base_id/tile_id` |
 | base_yield 0x004E80B0 | 2 -> 0 | `dename-use mineral_divisor` (the only use written in place, the declaration kept dead) + `neqzero-add` on the radius-loop test (261 s); rediscovered from the HEAD text by `keepdecl` + `neqzero` in 150 evals | WORKAROUND(decl) both. Removing the declaration, `(void)E`, `= 0` or `= part of E` do not work: the in-place range() is CSE'd with the dead one, so the divisor is an anonymous value computed at the declaration. The `!= 0` works on the whole condition at four different statements (L2794/2807/2818/3013) and on none of seven natural spellings: an IL-count shift, not a spelling |
 | Console::terraform 0x004D3470 | 5 -> 2 | `expand:bit_at` at the SOIL_ENR test (`map_loc(x, y)->bit`) on the probed base; 6 without the probes | DeclFnPad 25 -> 21 (per-count deck of terraform/upgrade: 2/2 at 21, every fe-exact marker kept, go_to 477 -> 475). Left: the known `add eax,-3` (12 spellings of the ABS arm, 2-35) |
+
+## sr5 notes (2026-11-29)
+
+- fill_delta_tab_ex 0x006404F0 (281): `acc_val_probe` on three sums (`-X0 + (X1 + X2)` for cells 8.x/8.y,
+  `(X0 + X1) - X2` for 23.x) gives 202; plain parentheses or a by-value `static inline int` helper give 281
+  (the by-reference template is what moves it). Every subset of the three probe sites breaks the byte-exact
+  find_box_ex 0x006401B0 (0 -> 52/93) later in the unit; an unused helper does not, so it is the extra
+  call instances (count-sensitive). Not landed.
