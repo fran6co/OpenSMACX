@@ -3168,6 +3168,61 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   unchanged), polygon (Mac reads the assigned y through PolygonVertices; VC6 forward-substitutes
   the global, identical code), StatusWin::on_right_click (record pointer / `Facility + id`
   spellings: 2 or 55, as recorded), boom's Mac `pixel_y -= h - lift` forms (14-173).
+- Second pass (same session), the two levers applied across g2, none exact:
+  - First-definition hoist deck (every unique `T x = e;` local gets a dead `T x = 0;` at the
+    body top, one at a time; 2-45 variants per function) on get_basic_defense, polygon(+dest),
+    TexHeap::configure, StatusWin::on_right_click, world_rivers, calculate_dimensions,
+    draw_status, BasePop::exec, air_power, diplomacy_check, probe: every variant equal to the
+    base (0 or +1 row). get_preferences' tie was a pure commutative-key tie with no other rung
+    involved; these residues are slot/cursor/scheduler ties the key does not reach.
+  - Dead-local count sweeps (0..40 at the body top, the boom window lever) on 20 functions:
+    only proposal_menu (3 -> 15 at >= 20) and a few giants move, all worse.
+  - Variable splits/merges by Mac or varset: air_power's vehicle scan on `i` (image slot
+    -0x14 hosts it, varset) 554 -> 740, as its own counter 667: kept on target_x.
+    battle_fight withdraw merged into move_charge 1707 -> 1715. boom-style splits found no
+    other candidate (varset MERGE rows are VC6 packing).
+  - can_terraform: vc6trace --explain shows the image's soil_tech load is a round-robin
+    temporary (unnamed: ecx faction, edx tech), ours a named candidate (eax): one rotation
+    behind from 0x565D71. Unnamed costs crop its 11th reference (crop 10, elev 11 -> slot
+    swap -8/-0xC, 73 rows) because crop then holds edi through the soil block (faction_id loses
+    its edi piece there). Unnamed + the last test spelled `crop >= 2` gives 2 rows (only
+    `cmp 2; jl` vs image `cmp 1; jle`): the last `crop > 1` must be an IL expression distinct
+    from the block's first `crop > 1` yet compile to `cmp [ebp-8],1; jle`. `1 < crop`,
+    `!(crop <= 1)`, `(short)1`, `true`, `(crop>1)==1`, nested/else-if forms: all 73.
+  - battle_compute: packing walk (vc6trace) puts sensor_def(6 refs) before the sensor-loop
+    offset IV(5): image needs the IV first. Split counter (block or function scope, any
+    position), sensor_def hoists: 15 flat.
+  - sub_5d3980: first-definition order of flagOK/p/raw/packed/block (36 orders) 76 -> 75 best.
+  - BasePop::calculate_dimensions: the image stores margin_left_/margin_right_ before the
+    sprite test with default_margin_left kept in a spill [esp+0x10] for requested_width;
+    hoisting margin_right_ / a `left` local / inset-zero orders: 142-171 (base 125).
+  - StatusWin::draw_status: max_width's image stores are live (read back at 0x4B7557 into
+    ebx); removing the volatile gives 1018 (frame 0xD4): the volatile stand-in stays.
+- r50 Mac first pass (large functions), same session:
+  - diplomacy_check 0x0053A980: 577 -> 484. The twin seeds maximum_bases inside the alive-mask
+    ally scan (0x203694: one counter loop, mtctr 7); ours had a separate `for (i)` seed loop:
+    fused, 577 -> 485 (jcc/jmp hunks 89 -> 77). `owner` local replaced by the member reads the
+    twin makes (L6): 485 -> 484. Rungs after: layout only (blocks 482/484, first order
+    difference at the base census loop L2187, an extra loop-top reload block). The twin's
+    region-clear + census fusion is NOT in the image (the image clears with rep stosd), and the
+    twin's split `+1`/`+2` history statements cost rows (502): 2003-port differences.
+  - enemy_strategy 0x00561080: 1715 -> 1712. Twin helper calls written back (identical code
+    or better): is_ocean at three alt_at/climate sites, is_port(base_id, 0) for
+    is_coast(Bases.x, Bases.y), region_at/is_ocean/map_loc for the goal_sq local, xrange for
+    the bridge walk's wrap_map_x, the transport_cap max as a ternary store, and region_at +
+    base_who for `sq->region` / the invented base_owner_of helper (removed): 1715 -> 1712.
+    The twin's hoisted expand(x)/expand(y) before the dir loop gives 1709 rows but one more
+    block and jmp (862/864, 83/84): not kept.
+  - air_power 0x005678C0: veh_drop(veh_lift(v), x, y) written as the twin's veh_put (identical
+    code, 554). The twin's xrange at the seven wrap sites costs 6-69 rows each and moves the
+    first layout difference earlier (blocks 650 vs 648 of 653, jmp 64/63): the 1999 image
+    keeps wrap_map_x. The twin's `speed * (range - (tt + 1)) + veh_moves` call order is
+    wrong for the image (569); the named `moves` first stays.
+  - battle_fight / probe / battle_report / communicate: maccalldiff --show differences are
+    /Ob0 block-order and 2003-port additions (net, x_pops, strcat glue), no helper or loop
+    mismatch with image support found in this pass; tailcopy --fn (L4) on the medium
+    functions: no kept step except diplomacy_check (rows 577 -> 645 with one hunk less,
+    superseded by the loop fusion).
 
 ## r48-g1 (2026-11-29): per-arm copies the image cross-jumps, and hand-copied site_at
 
