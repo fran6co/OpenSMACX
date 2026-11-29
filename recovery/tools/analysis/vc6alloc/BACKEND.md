@@ -2981,3 +2981,38 @@ other cache symbols (n 0x22/0x28 -> 0x25/0x2a), so the effect goes through a ser
 replay does not predict it, a compiled sweep finds it (`../idlever/premention.py --greedy`, ~10 s per round).
 A top-of-body sweep over the 66 sr7 targets of <= 50 rows moved nothing else (their residues are not
 first-mention ties). Tools and numbers: `../idlever/README.md`.
+
+## r46-wk3 (2026-11-29): layout leads on the wk3 set
+
+- **world_rainfall 0x005C4470**: the equal-altitude arm compares `k <= MapCloudCover`
+  (image `cmp k,Cloud; jg`, 0x5C4667); c77c49b4cf had it, the search round 42b3eae179
+  reverted it for rows. Restored: jseq hunks 1 -> 0, rows 55 -> 58 (registers only).
+- **probe 0x0059F120**: the ProbeTopPad count 62 loaded the two `MapRandSeed + turn` sums
+  swapped again after later header batches (relchk PERM 0x5A001C/0x5A05D0). Sweep 0..63:
+  0-hit counts 3,26,29,34,48,54,55,63,9,10,31,59; 55 is the best (583 rows, jmp 158/158).
+- **base_terraform 0x004ECBF0 (L4759)**: the image compares the stored `tile` signed
+  (`cmp ebx,0x60; jge`, one `and`); ours re-masks `uint32_t climate` (`jae`). `if (tile <
+  ALT_BIT_SHORE_LINE ..` gives the jge but flips the earlier wrap_map_x arm order at
+  0x4ED340 and a `test dword 0x100` -> `test byte` (blocks 694 -> 693 vs image 695, first
+  divergence 0x4ED1CD -> 0x4ECEFE, 533 -> 845). Not kept; the signed compare is real.
+- **pixel_to_tile / draw_map (mapwin.cpp)**: the first wrap after the MapIsFlat CSE lays
+  the flat arm first (je to the wrap). In both the flat arm is a split-edge copy block
+  (pixel_to_tile `mov esi,eax; jmp` past the join reload; draw_map `mov ebx,[bounds];
+  mov [ebp-8],ecx; jmp`, the bounds load PRE'd into the flat edge). 243 helper choices
+  (xrange/wrap_map_x/wrap_x_in_place at five pixel_to_tile sites) and six ternary/if
+  spellings in draw_map never place it there; ternaries lose a jmp. Open.
+- **spot_all 0x005B6260 (L681)**: the two extra `test esi,esi; jl` (jcc 477 vs 475) are
+  the inlined spot_stack's `veh_id >= 0` and veh_top's `< 0` guard, which the image
+  threads away from the loop's `v >= 0`. Loop variable (v/stack_id/x/i, declared out),
+  while form, owner local or inline: all compile identically. Not a spelling of this loop.
+- **caviar_apply_rotation 0x00627D00**: image frame 0x14 = 5 slots + both arg homes (cx, sx
+  stored in the dead homes), cz*sy kept on the x87 stack; ours spills it (0x18). 2,160
+  declaration orders x {sz_sy only, + cz_sy, none} and 64 inline-trig subsets: no 0x14.
+- **alt_get_ocean_detail 0x00462190**: the image's centre arm jumps into the climate test
+  at 0x462498 (past the `mov ecx,[ebp+0xc]` the other entry needs); written first, ours
+  tail-duplicates the test (133 rows, jmp 21/20). is_ocean() for the test changes nothing.
+- **setup_player 0x005B0E00 (L1263)**: image hoists MapLongitudeBounds into edx before the
+  offset2 loop and wraps in place; wrap_x_in_place/xrange there still reload it per
+  iteration (allocation), rows 268 -> 273/277.
+- battle_report's extra jmp: compare operand orders are canonicalised (8 variants identical);
+  allocation as recorded in MATCHING_GUIDE 4.0zq.
