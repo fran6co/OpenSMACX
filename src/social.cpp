@@ -822,10 +822,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 research_weight /= 2;
             }
         }
-        score += research_weight;
-        // industry
+        // industry (computed before the research score is added: the image's
+        // branch layout, one jmp fewer)
         int industry_weight = soc_eff.values_[SocialEffect::INDUSTRY] * range(rank_factor, 1, 2)
             * PlayersData[faction_id].pop_total * (2 * (wealth_val + threat) + 1) / 10;
+        score += research_weight;
         if (power_val) {
             industry_weight *= 2;
         }

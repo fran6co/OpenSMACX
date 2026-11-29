@@ -1279,54 +1279,59 @@ reroll:
             Vehs[veh_id].moves_expended += Rules.move_rate_roads;
         }
         int spawned = 0;
-        for (k = 0; k < 8;) {
+        // Mac twin shape (goody_box 0x1045F8..0x104868): every failed spawn
+        // continues to the step, and both arms share one stop test that
+        // starts with is_sea (fe 120 -> 89).
+        for (k = 0; k < 8; k += spawned ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1) {
             const int dir = (GameDataStateStorage.fields_.turn_current_num_ + k) % 8;
             const int tx = wrap_map_x(x + VehMoveDeltaX[dir]);
             const int ty = y + VehMoveDeltaY[dir];
-            if (on_map(tx, ty) && is_ocean(tx, ty) == is_sea && anything_at(tx, ty) < 0) {
-                if (is_sea) {
-                    const int isle_id = veh_init(BSC_ISLE_OF_THE_DEEP, 0, tx, ty);
-                    if (isle_id >= 0) {
-                        spawned++;
-                        Vehs[isle_id].visibility |= map_loc(tx, ty)->visibility;
-                        int count = rnd(2, "GOODY10") + 1;
-                        if (count >= veh_cargo(isle_id)) {
-                            count = veh_cargo(isle_id);
-                        }
-                        for (; count > 0; count--) {
-                            if (!(rand() % 5) && ExpansionEnabled) {
-                                veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                                value = 1;
-                            } else {
-                                veh_init(BSC_MIND_WORMS, 0, tx, ty);
-                            }
-                        }
-                        break;
-                    }
-                } else {
-                    base_find(tx, ty);
-                    if (BaseFindDist > 1) {
-                        // the spawned worm id reuses the dead type parameter (rolesplit, round 54)
-                        if (!(rand() % 5) && ExpansionEnabled) {
-                            type = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                            value = 1;
-                        } else {
-                            type = veh_init(BSC_MIND_WORMS, 0, tx, ty);
-                        }
-                        if (type >= 0) {
-                            spawned++;
-                            Vehs[type].visibility |= map_loc(tx, ty)->visibility;
-                            draw_tile(tx, ty, 2);
-                            if ((kind > (GameDataStateStorage.fields_.game_state_ & 0x100000 ? 13 : 12)
-                                || GameDataStateStorage.fields_.turn_current_num_ < 15
-                                || BaseFindDist <= 3) != 0) {
-                                break;
-                            }
-                        }
+            if (!on_map(tx, ty) || is_ocean(tx, ty) != is_sea || anything_at(tx, ty) >= 0) {
+                continue;
+            }
+            if (is_sea) {
+                const int isle_id = veh_init(BSC_ISLE_OF_THE_DEEP, 0, tx, ty);
+                if (isle_id < 0) {
+                    continue;
+                }
+                spawned++;
+                Vehs[isle_id].visibility |= map_loc(tx, ty)->visibility;
+                int count = rnd(2, "GOODY10") + 1;
+                if (count >= veh_cargo(isle_id)) {
+                    count = veh_cargo(isle_id);
+                }
+                for (; count > 0; count--) {
+                    if (!(rand() % 5) && ExpansionEnabled) {
+                        veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
+                        value = 1;
+                    } else {
+                        veh_init(BSC_MIND_WORMS, 0, tx, ty);
                     }
                 }
+            } else {
+                base_find(tx, ty);
+                if (BaseFindDist <= 1) {
+                    continue;
+                }
+                int worm_id;
+                if (!(rand() % 5) && ExpansionEnabled) {
+                    worm_id = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
+                    value = 1;
+                } else {
+                    worm_id = veh_init(BSC_MIND_WORMS, 0, tx, ty);
+                }
+                if (worm_id < 0) {
+                    continue;
+                }
+                spawned++;
+                Vehs[worm_id].visibility |= map_loc(tx, ty)->visibility;
+                draw_tile(tx, ty, 2);
             }
-            k += spawned ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1;
+            if (is_sea || kind > (GameDataStateStorage.fields_.game_state_ & 0x100000 ? 13 : 12)
+                || GameDataStateStorage.fields_.turn_current_num_ < 15
+                || BaseFindDist <= 3) {
+                break;
+            }
         }
         if (!spawned) goto reroll;
         if (is_local) {

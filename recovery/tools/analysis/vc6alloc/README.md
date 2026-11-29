@@ -1575,3 +1575,41 @@ fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probe
 - relchk hits read: VOX_SetSceneTransform 0x639800 and consider_designs 0x5827EF/0x582866 are PERM (same multiset
   of fields at different positions: x87 load order / commutative `ai_power + ai_fight` load order), not wrong
   fields; both operand orders of the consider_designs sums compile identically.
+
+## r47-wk4 notes (2026-11-29; reports/console_commands/statwin/game/uv/tech/social units)
+
+- ReportIF::draw_ops 0x004A9050 (2): the all-member top/bottom spelling plus the `set_list_field_2C(0)` barrier
+  is 10; with five dead `{int q=0;}` locals it is 8 (the inset block's `sub` order follows the locals-mod-8 tie,
+  as in draw_security/draw_intel). Left: `left + inset` destination and the draw_y store order. Dropping the
+  invented `RECT *const workspace` compiles identically to the member spelling (105 without a barrier, 10 with).
+  `list->field_2C_` as the barrier is 9 but the image stores it as a member ([esi+0xa2fc]); every other
+  listBox1_ access through `list` is 54+. First mentions (top and L6908-7144): flat. So the image has one
+  fewer `this`-group reference somewhere else; the barrier is a stand-in.
+- Console::terraform 0x004D3470 (2): anonymous ternary, ABS at the site, a `d` local, `d+1`, unsigned, `steps`
+  reuse, if/else: 11-64; a file-local `iabs_` inline (4 shapes): 213-241 (budget/counter of the giant).
+- StatusWin::on_right_click 0x004B9010 (2): 16 more facility_name shapes (StringTable.get vs table_text, ABS
+  inside/outside, negated parameter, pointer, named name, whole production ternary as an inline): 2 / 7 / 55-65.
+  The image's `neg; lea [eax+eax*2]; shl` reuses the dying operand, so the scaled index is a candidate.
+- game_data 0x005A6AC0 (5): first mention at each statement start of L1053-1072 (14 x 91): flat.
+- write_strings_height 0x005DAD70 (119): the extra call is the zero register (image edi, payload ebp; ours the
+  reverse) stopping the `push 0; mov ecx,esi; call wrap_height_flying` cross-jump; zeroprobe: no site.
+- StatusWin::draw_status 0x004B6570 (155): the Mac twin has two max variables (A ocean, B running max incl. the
+  elevation width; `if (A > B) B = A;`, then `if (B <= w) B = w;` after the rain, river, ocean-feature and
+  bonus write_l). That spelling, with or without volatile, W as `col` or a new local: 630-1018 and jcc/jmp
+  counts 189/25 (image 190/28, current 190/27). The image keeps only the ocean, elevation and rain max
+  compares (the river/ocean/bonus ones are gone there too), so B is live after the rain site in the original.
+- social_ai 0x005B4790: with tech_ranking first (relchk-correct) the sr3 edits still pay (reverting
+  acc_val_probe 196 / unavailable_1 191 / both 192 vs 187). search.py finds the old ranking-first conjswap
+  again (113, every structural rung equal) - relchk PERM, rejected. Same code at the site; the 74-row
+  difference spreads over the whole loop. Not first mention (both fields are mentioned at L488-491; dead reads
+  of every ranking/tech_ranking lvalue at the top or before the test: flat), not the spelling (nested ifs,
+  `!(a>=b || c>=d)`, reversed operands, a bottom pointer: 187-203). Kept: industry_weight computed before
+  `score += research_weight` (jmp count 36 -> 35 = image; rows 187, one jmp now misplaced). search without
+  conjswap: 184 via an unnatural localreuse (not kept).
+- sub_5cae80 0x005CAE80 (6): if/else with the free path in either arm, `while`/`for(;;)` around the success
+  path, a goto-back fail block: 6 or 23 (free path laid last).
+- premention.py `--lines` now clips the range to the function body (the IndexError on ranges past EOF).
+- First mention inside the body (`premention.py --lines` over the whole body, every statement start x every
+  candidate): flat on encrypt_read (4), Win::update_screen (2), Video::decode_frame (4), sub_5cae80 (6),
+  wants_prototype (25), tech_rate (9), sub_5cdd10 (11), TexHeap::configure (9), write_vertical (51). Stopped
+  in gouraud; on_key_click, write_strings(_height), Buffer::line and draw_pie were not reached.

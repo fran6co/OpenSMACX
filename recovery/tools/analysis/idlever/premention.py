@@ -113,6 +113,8 @@ def main():
         A, B_ = [int(x) for x in a.lines.split('-')]
         L = text.split('\n'); starts = []; off = 0; offs = []
         for ln in L: offs.append(off); off += len(ln) + 1
+        # clip the range to the function body (b..e) and the file
+        A = max(A, text.count('\n', 0, b) + 2); B_ = min(B_, text.count('\n', 0, e) + 1, len(L))
         for n in range(A, B_ + 1):
             cur = L[n - 1].strip(); k = n - 2
             while k >= 0 and not L[k].strip(): k -= 1

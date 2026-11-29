@@ -3374,7 +3374,7 @@ extern int TerraformDrownedBaseId;
 //   climate_set) and it names no new globals, so the Fractal class pass that
 //   unblocked world_erosion and world_fungus leaves this one where it was.
 //   Its frame is `sub esp, 0x38` with no stack object.
-// ORIGINAL: 0x005C4470 ?world_rainfall@@YAXXZ 0x005C4470-0x005C4FC1
+// ORIGINAL: 0x005C4470 ?world_rainfall@@YAXXZ 0x005C4470-0x005C4FC1 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete three-pass rainfall algorithm through existing Map storage, WorldBuilder terrain parameters and real base/climate APIs. The common land-terrain join and west-to-east scan continuation come from the original control flow, not the old condensed seed. Restore these original state, callback-read and column-arithmetic effects without normalizing the zero-carry, lock-byte or persistent-cursor quirks. The retained TRIED condensation describes seed history; these branch corrections do not establish full-game or linked-preservation acceptance.","evidence":["original:0x005C4470-0x005C4FC1; image:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf","git:1f61a95d:src/unrecovered/005c4470.cpp","Original0x5C45AD joins at0x5C47DB before all-tile altitude processing; original0x5C499D/0x5C49A7 join at0x5C49E5 before the east scan.","src/map.h Map and radius tables; src/alpha.h RulesWorldbuilder; src/base.h base_find; src/console.h ConsoleGlobal; existing src/veh.cpp terraform results.","Pinned5C4665/46F3/4774 and4919/49BB/49EB/4A86 reload cloud cover at the consumer and cloudmass scan tails; row callbacks service networking. Entry5C4487/448C resets drowned-base then tile-faction.","Pinned5C4C2A/57/5D/6B separates altitude0..2 carry/reset/counter decay from exactly3;5C4CE2 reaches4C6B without forcing carry.5C4B33 preserves x>>1 through river IDIV3 at4CA3.","Pinned5C4ACF/4B84/4DD7/4E61/4E89 retains a separate Map cursor for scratch, live old/final climate and each processed record, while4B27..49 indexes live terrain storage. Base callbacks may alter climate;5C4DFE tests only the lock-mask low byte."]}
 // TRIED: no Ghidra hypothesis was available for this address, so this is a from-scratch disassembly transcription (three map passes: windward-hint marking, 2-bit rainfall-class finalization with base_find caching, moderate-rain propagation). Pass 2's middle heuristic (unk_1 bit cascade feeding the 0-3 class value) is a best-effort condensation of ~80 instructions, not a literal register replay - the surrounding loop bounds, byte-merge write and base_find call sites are transcribed directly.
 void __cdecl world_rainfall() {
@@ -3407,18 +3407,20 @@ void __cdecl world_rainfall() {
             }
             if (is_ocean(x, y)) {
                 for (int k = 0; k < 3; k++) {
-                    int x_west = wrap_x_in_place(x - k * 2 - 2);
+                    int x_west = wrap_map_x(x - k * 2 - 2);
                     int x_here = wrap_map_x(x - k * 2);
-                    if (on_map(x_here, y) && on_map(x_west, y)) {
+                    if (on_map(x_west, y) && on_map(x_here, y)) {
                         int alt_west = alt_at(x_west, y);
                         int alt_here = alt_at(x_here, y);
                         if (alt_west >= alt_here) {
-                            if (alt_west == alt_here) {
+                            // The level arm tests the cloud cover twice (Mac twin
+                            // 0x1EDBB0..0x1EDBCC: blt, bne, bgt, bgt); VC6 threads
+                            // the repeat, so each arm loads k and MapCloudCover
+                            // itself (image 0x5C465A..0x5C4676).
+                            if (alt_west != alt_here || k <= MapCloudCover) {
                                 if (k <= MapCloudCover) {
                                     map_loc(x_west, y)->work_flags &= ~0x10;
                                 }
-                            } else if (k <= MapCloudCover) {
-                                map_loc(x_west, y)->work_flags &= ~0x10;
                             }
                         }
                     }

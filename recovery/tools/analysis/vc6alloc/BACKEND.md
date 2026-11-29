@@ -3016,3 +3016,34 @@ first-mention ties). Tools and numbers: `../idlever/README.md`.
   iteration (allocation), rows 268 -> 273/277.
 - battle_report's extra jmp: compare operand orders are canonicalised (8 variants identical);
   allocation as recorded in MATCHING_GUIDE 4.0zq.
+
+## r47-wk5 (2026-11-29): Mac branch shape, then re-tune the helper choices
+
+- **world_rainfall 0x005C4470: 58 -> 0.** The residue was not a register tie. Ours hoisted the
+  loads of `k` and MapCloudCover above the level arm's `jne` (one web for both arms); the image
+  loads them in each arm into swapped registers (0x5C465C/0x5C466B). The Mac twin
+  (0x1EDBB0..0x1EDBCC: `blt; bne; cmpw k,cc; bgt; cmpw k,cc; bgt; stb`) shows the source tests
+  the cloud cover twice on the level arm: `if (alt_west != alt_here || k <= cc) if (k <= cc)
+  clear;`. VC6 threads the repeat, which leaves the image's per-arm loads (k-loop exact at once).
+  That moved pass 1's allocation (58 -> 223, all in pass 1): the earlier search picks there had
+  been tuned to the wrong shape. A full product of the pass-1 wrap helpers and the on_map order
+  (72 variants, perm.py deck, 1 min) found exact points; kept the plainest: x_west back to
+  wrap_map_x and `on_map(x_west, y) && on_map(x_here, y)` (undoing sr4's swap). So
+  world_rainfall's x_west is no longer evidence for wrap_x_in_place (map.h comment, 0x5C45CF).
+  Lesson: after a structural fix, re-run the helper/order product of the affected region
+  instead of single-site sweeps (fnsweep stayed flat at 223).
+- Same deck on world_rivers (81 wrap choices) and base_ecology (729; best 60 at event_x xrange
+  + spread x wrap_x_in_place, the VIL:417 point) found nothing exact.
+- base_production 0x004F07E0: `int size[2]` for the secproj get_pcx_dimensions pair fixes the
+  width/height lea order (image width -0x44, height -0x40) but moves another slot: 80 -> 96. Not
+  kept; separate width/height in any declaration order, or a dead read of either, is neutral.
+- **goody_box 0x0057A660: 120 -> 89.** Mac twin 0x1045F8..0x104868: each failed spawn (no
+  tile, isle < 0, BaseFindDist <= 1, worm < 0) goes to the k step, and the sea and land arms
+  share one stop test `is_sea || kind > .. || turn < 15 || BaseFindDist <= 3`; ours had a
+  private `break` per arm. The Mac shape gives the image's instruction count (3172) with a
+  new block-scope worm id (the dead `type` parameter as the worm id: 130). The rest is a
+  four-slot rotation (-0x1c/-0x24/-0x2c/-0x34) across the function; fnsweep flat at 89;
+  `!= 0` wrapper, guard polarity, up-counting worm loop, `1 + rnd`: all neutral.
+- tour dir loop: the image keeps MapTiles in edi across the loop and `tile` in memory
+  ([ebp-0x10]); ours the reverse. `map_loc(x, y)->climate` for the two altitude compares:
+  199 -> 233/276, not it.
