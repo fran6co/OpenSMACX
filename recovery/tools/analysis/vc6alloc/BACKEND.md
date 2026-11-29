@@ -3333,3 +3333,90 @@ displaces others in the simulation. Fresh 20-unit trace (2,149 functions, replay
 agree 35, full 10, partial 14. Target leads tried by hand without a move: naval_base (`new` in the loop test, 8
 named-local spellings: 23 each), send_files (`_send_buffer` one reference fewer in the allocation block: 5
 spellings, 37-64), veh_draw (`ConsoleGlobal.faction_id_` cache web deferred: 10 pre-mentions, 25 each).
+
+## r49-g3 (2026-11-29): loop step placement and loop form (Buffer::line pair exact)
+
+- **Buffer::line (9 args) 0x005E09D0: 396 -> 0** (recover measure BYTE_EXACT). Two Mac-twin
+  changes. (1) The endpoint-swap block swaps the pattern pair before the colour pair
+  (Mac 0x229854): the image's interleaved xor run (396 -> 384). (2) The four clip-entry walks
+  (`while (x1 < clip.left || ...)`) step the major axis inside each arm, then the minor one
+  (`if (error <= 0) { error += along; ++x1; } else { error += diagonal; ++x1; ++y1; }`,
+  Mac 0x229930..0x229958) instead of one shared step after the if/else: 384 -> 0. With the
+  shared step `this` won ebx in pass 1 (benefit 100) and y1 was never a pass-1 candidate;
+  with per-arm steps `this` is spilled to [ebp-4] at entry and y1 holds ebx, `along` packs
+  into y1's dead home [ebp+0xC] (frame 0x84). A `int y = y1` copy also reached "this spilled /
+  y in ebx" but cost a slot (frame 0x88): not the lever. Main-loop step order (Mac
+  `pixel += stride; ++x1`) is worse (22). Lever: a shared loop step after an if/else is not
+  the same IL as per-arm steps; try both against the twin.
+- **Buffer::line (5 args) 0x005E15F0: 26 -> 0** (BYTE_EXACT). Its Mac twin (0x22a4d0)
+  *shares* the major step in all four clip walks (the opposite of the 9-argument overload);
+  shared is neutral (26). `++y1; pixel += stride_;` in the second octant's tail: 26 -> 24.
+  The last octant's guarded do-while (`if (y1 > y2) do {..} while (y1 > y2);`, the 101 -> 26
+  lever of 4a1067b472) let VC6 hoist the colour byte into dl through a preheader; the image
+  reloads colour and y2 per iteration with `along` in esi. `for (;;) { if (y1 <= y2) break;
+  ... }` (top-tested exit, no preheader): 24 -> 0. `while`, goto loops and if+while(1) give
+  102 (layout). Same form on write_strings/write_strings_height/write_vertical/pixel_to_tile
+  loops: neutral.
+- **MapWin::draw_map 0x0046A550: 210 -> 206**, jmp 26 -> 25 (= image; blocks 108 vs 110, was
+  109). The Mac twin writes the horizontal damage x pair into the rect per arm, then top and
+  bottom, then wraps both x through the rect and copies it out; the hand-written flat flag /
+  per-arm `rect.left = x1` stand-in is gone. 18 helper pairs: first wrap wrap_x_in_place,
+  second xrange best (206; xrange/xrange 216, per-arm top/bottom copies 380+). The image keeps
+  x1/x2 in [ebp-8]/[ebp-0xC] and top in edi (no rect stores there): open.
+- editor_edit_veh: Mac rank update `flags &= ~0x18; flags |= (rank -/+ 1) << 3;` (two
+  statements, Mac 0x49308) compiles identically (71) but moves the unit's symbol count and
+  breaks the corner_the_market canary (0 -> 2); not kept. go_to: the Mac's two-statement
+  `state |= 0x200; state &= ~0x03000000` (0x41FC0) is byte-neutral (not kept, same reason);
+  one shared synch_veh after the order arms (Mac 0x4206C) gives jmp 45 (484 rows); the
+  ternary label as an if/else with a says() per arm (Mac 0x41AEC/0x41B0C) 488. The extra
+  jmp of ours (0x4D694C) is a teardown placement: the image calls the list close at 0x4D6897
+  and expands ~ClassList's drain in place; ours expands both and jumps to the block.
+- pixel_to_tile: the Mac skeleton (tile_x/column identity: column = tile_x +- 1 in the arms,
+  offset from tile_x, `done` flag, `row - 2` store, row +1 placement) x 5 wrap helpers:
+  576 variants, best 125 (ours 109).
+- spot_all: veh_down vs `.next_veh_id_stack` at all 16 combinations of the four stack loops:
+  1122 at best (current). gen_terrain_poly's radius scan already has the Mac twin's shape
+  (anything_at / base_who / veh_who inlines, veh_top walk, found flag with inner break).
+- Buffer::copy (10): the last arm's free_data surface path differs only by register (temp in
+  eax/edi vs ebx), so the image's cross-jump into arm 4's copy does not happen;
+  copy_identity on the other source reads: 31-84.
+- MapWin::right_menu (150): vc6trace --explain: the first difference is a round-robin
+  rotation at the first client_to_screen (0x46C101: image vbptr load eax / &y edx, ours edx /
+  eax); the image's cursor is one step behind ours from the function's first temporaries.
+  Explicit `static_cast<Win *>(this)->` / `static_cast<Win &>(*this).` at the 2nd/3rd calls
+  give 122-141 rows but add a null test per site (1432-1440 instructions): not the image.
+  Dead locals or pointer locals for the two arguments before the first call: 149-150.
+- Loop-form screens over every g3 function (`while`/`for` -> `for (;;) { if (!c) break; }`,
+  `for` -> `while`, `while`/`for` -> guarded do-while, do-while -> bottom-break `for (;;)`):
+  no row moves outside Buffer::line(5); VC6 normalises them except where a preheader appears
+  (guarded do-while). Per-arm/shared step moves and identical first/last statements of if/else
+  arms (hoisted out): go_to's shared `space()` before the order -3 test gives 286 rows but EH
+  rung 37 -> 40 states (not kept); the Mac keeps space() per arm.
+- Buffer::draw_pie (10): the image keeps `lea edx,&strip; push color` in both strip arms (only
+  `push edx; mov ecx,ebx; call fill` cross-jumped); ours cross-jumps two more because `this`'s
+  reload lands after `push ecx`. Colour local / ternary fill / swapped arms / one SetRect: 10-134.
+- caviar_apply_rotation (VC5, frame 0x18 vs 0x14): the image ends with `fstp st(0)`, a value
+  left on the x87 stack (the cz*sy product kept on the FPU stack to the end); operand-order
+  respellings of the two cz*sy products are canonicalised (87).
+- gen_terrain_poly radius scan: `a7 + RadiusOffsetX[i]` / `a8 + RadiusOffsetY[i]` (Mac
+  operand order) x three wrap helpers: 1124 at best (unchanged).
+- **gen_terrain_poly 0x004632D0: 1124 -> 1119** (rungs unchanged: blocks 783/785, jcc/jmp equal).
+  Mac-twin structure: (1) the `(a6 & 0x10)` solid fill draws one poly per arm with one shared
+  return (Mac 0x13F974/0x13F998): 1124 -> 1122; (2) the wireframe exit is written in place at
+  its test (Mac get_alt 0x13EDE0 / line 0x13EEC4 come before the terrain fans), not as a goto
+  target at the end (the image's position 0x466ACB is VC6's layout): 1122 -> 1119; (3) the
+  manifold nexus compares the shifted code and draws per arm (Mac 0x142048), no goto: neutral.
+  Tried: skip_terrain goto as an if-block (neutral, not changed); the Mac's single-poly solid
+  fill with a separate copy for the `local_80` path instead of the goto into the else arm:
+  1150-1257 (the image shares that tail).
+- draw_map vertical damage through the rect (`rect.left = wrap_map_x(rect.left)`, Mac
+  0x147948): neutral (206), kept for symmetry with the horizontal block; Mac store order 213;
+  horizontal written to the damage from locals (no rect stores, as the image shows none):
+  212+. idlever premention (greedy, and --lines over the damage block): no move.
+- config_game gender label (Mac 0x1279D8: an if/else with strcpy(table_text(..)) per arm):
+  per-arm strcpy with table_text/StringTable.get adds EH states (53 -> 54/55); a `char *`
+  label chosen per arm then one strcpy gives 61 rows but loses the image's jcc hoist at
+  0x58AAC1 (the current ternary already matches that site): not kept.
+- editor_natural: the Mac wraps both probe loops in place (xrange-like); 3 x 3 helper pairs:
+  87 at best (current xrange / wrap_map_x).
+- MonuWin::on_redraw: count/last at function scope or count reusing `row`: 2 (unchanged).

@@ -530,7 +530,7 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
 // The patterned line plots each point inline: negative phases count the
 // first colour's run up to zero, positive ones the second colour's run down,
 // and -1 skips the write.
-// ORIGINAL: 0x005E09D0 ?line@Buffer@@QAEXHHHHHHHHH@Z 0x005E09D0-0x005E10BA
+// ORIGINAL: 0x005E09D0 ?line@Buffer@@QAEXHHHHHHHHH@Z 0x005E09D0-0x005E10BA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original4672C0 calls5E09D0 with nine stack arguments; the original ends with ret24 and belongs to Buffer.", "Original5E09D0 uses half-open clipping, inclusive endpoints and strict-positive DDA steps, preserving clipped-entry pattern phase and original failed-acquisition/modulo error paths."], "reason": "Recover the nine-argument patterned Buffer line as a genuine member, distinct from the five-argument solid overload."}
 // Deleted seed provenance: git:b5a8554e33a26faf238f51538994e24a254783a3:src/unrecovered/005e09d0.cpp
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original4672C0 calls5E09D0; src/unrecovered/005e09d0.cpp retains its original span and seed.", "The original void catalogue and ignored-result call sites support the declaration; BODY GOES HERE does not implement pattern rendering."], "reason": "The non-cover direct route renderer references this nine-argument patterned Buffer line, distinct from the recovered five-argument solid overload. Its owning-TU placeholder is explicitly unfinished and only preserves linking."}
@@ -558,12 +558,14 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             xchg y2, eax
             mov y1, eax
         }
-        first_color ^= second_color;
-        second_color ^= first_color;
-        first_color ^= second_color;
+        // Mac order (line__6BufferFiiiiiiiii 0x229854): the pattern pair is
+        // swapped before the colour pair (the image's interleaved xor run).
         pattern_on ^= pattern_off;
         pattern_off ^= pattern_on;
         pattern_on ^= pattern_off;
+        first_color ^= second_color;
+        second_color ^= first_color;
+        first_color ^= second_color;
         phase = pattern_on - phase + pattern_off;
     }
     if (acquire_pixels() == 0) {
@@ -592,14 +594,19 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             error = 2 * dy - dx;
             along = dy << 1;
             diagonal = (dy - dx) << 1;
+            // Mac twin (0x229930..0x229958): each arm of the four clip-entry
+            // walks steps the major axis itself, then the minor one; with
+            // one shared step after the if/else the allocation was the
+            // other way round (`this` in ebx, 384 rows).
             while (x1 < clip.left || y1 < clip.top) {
                 if (error <= 0) {
                     error += along;
+                    ++x1;
                 } else {
                     error += diagonal;
+                    ++x1;
                     ++y1;
                 }
-                ++x1;
             }
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
@@ -659,11 +666,12 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             while (x1 < clip.left || y1 < clip.top) {
                 if (error <= 0) {
                     error += along;
+                    ++y1;
                 } else {
                     error += diagonal;
+                    ++y1;
                     ++x1;
                 }
-                ++y1;
             }
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
@@ -729,11 +737,12 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             while (x1 < clip.left || y1 >= clip.bottom) {
                 if (error <= 0) {
                     error += along;
+                    ++x1;
                 } else {
                     error += diagonal;
+                    ++x1;
                     --y1;
                 }
-                ++x1;
             }
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
@@ -793,11 +802,12 @@ void Buffer::line(int x1, int y1, int x2, int y2, int first_color,
             while (x1 < clip.left || y1 >= clip.bottom) {
                 if (error <= 0) {
                     error += along;
+                    --y1;
                 } else {
                     error += diagonal;
+                    --y1;
                     ++x1;
                 }
-                --y1;
             }
             if (x1 >= clip.right || y1 < clip.top) {
                 goto done;
@@ -2988,7 +2998,7 @@ void Buffer::fill_line(int x1, int y1, int x2, int y2, char fill_colour) {
 // original boundary quirk. The geometry contract requires representable
 // coordinate/error arithmetic and addresses.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x005E15F0 ?line@Buffer@@QAEXHHHHH@Z 0x005E15F0-0x005E1A7F FILE
+// ORIGINAL: 0x005E15F0 ?line@Buffer@@QAEXHHHHH@Z 0x005E15F0-0x005E1A7F FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["5E15FE..5E160A inspect Buffer storage; 5E1629/5E164A call its axis primitives; 5E1A7C returns0x14. The scoped source preserves the original error accumulator, lock lifetime and descending-bottom clipping quirk."], "reason": "The five-integer void drawing member uses Buffer storage and clip fields; its original thiscall entry and vertical/horizontal callees establish the owning class and signature."}
 void Buffer::line(int x1, int y1, int x2, int y2, int color) {
     if (dib_bits_ == nullptr && surface_ == nullptr) {
@@ -3032,15 +3042,16 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             error = 2 * dy - dx;
             along = dy << 1;
             diagonal = (dy - dx) << 1;
+            // Mac twin (line__6BufferFiiiii 0x22a4d0): unlike the patterned
+            // overload, the four clip-entry walks share the major-axis step.
             while (x1 < clip.left || y1 < clip.top) {
                 if (error <= 0) {
                     error += along;
-                    ++x1;
                 } else {
                     error += diagonal;
                     ++y1;
-                    ++x1;
                 }
+                ++x1;
             }
             if (x1 >= clip.right || y1 >= clip.bottom) {
                 goto done;
@@ -3095,8 +3106,8 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                     error += diagonal;
                     ++pixel;
                 }
-                pixel += stride_;
                 ++y1;
+                pixel += stride_;
                 *pixel = static_cast<unsigned char>(color);
             }
         }
@@ -3161,7 +3172,12 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
             if (y2 < clip.top) {
                 y2 = clip.top;
             }
-            if (y1 > y2) do {
+            // The image reloads the colour and y2 inside this loop and keeps
+            // `along` in esi: a top-tested exit with no preheader. The guarded
+            // do-while hoisted the colour byte (24 rows), `while` loses the
+            // loop's layout (102).
+            for (;;) {
+                if (y1 <= y2) break;
                 if (error <= 0) {
                     error += along;
                 } else {
@@ -3174,7 +3190,7 @@ void Buffer::line(int x1, int y1, int x2, int y2, int color) {
                 --y1;
                 pixel -= stride_;
                 *pixel = static_cast<unsigned char>(color);
-            } while (y1 > y2);
+            }
         }
     }
 done:

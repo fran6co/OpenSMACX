@@ -1868,58 +1868,32 @@ void MapWin::draw_map(int draw_type) {
             horizontal_damage_.right = 0;
             horizontal_damage_.bottom = 0;
         } else {
-            int left;
-            int right;
             if (old_x < view_origin_x_) {
                 if (view_origin_x_ - old_x > even_row_columns_ + odd_row_columns_) {
-                    left = view_origin_x_ - 1;
-                    right = MapLongitudeBounds - view_origin_x_ + left + old_x + 2;
+                    rect.left = view_origin_x_ - 1;
+                    rect.right = MapLongitudeBounds - view_origin_x_ + rect.left + old_x + 2;
                 } else {
-                    left = even_row_columns_ + odd_row_columns_ + old_x - 2;
-                    right = view_origin_x_ - old_x + left + 2;
+                    rect.left = even_row_columns_ + odd_row_columns_ + old_x - 2;
+                    rect.right = view_origin_x_ - old_x + rect.left + 2;
                 }
             } else {
                 if (old_x - view_origin_x_ > even_row_columns_ + odd_row_columns_) {
-                    left = even_row_columns_ + odd_row_columns_ + old_x - 1;
-                    right = MapLongitudeBounds - old_x + view_origin_x_ + left;
+                    rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
+                    rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
                 } else {
-                    left = view_origin_x_;
-                    right = left - view_origin_x_ + old_x + 1;
+                    rect.left = view_origin_x_;
+                    rect.right = rect.left - view_origin_x_ + old_x + 1;
                 }
             }
-            // 46A676..46A690 computes the Y pair before either wrap.
-            const int top = view_origin_y_;
-            const int bottom = rows_below_ + rows_above_ + top;
-            // 46A693..46A6D7: the flat flag is a named local (spilled to
-            // [ebp-0x14]); the first wrap lays its flat arm out first
-            // (je to the wrap code), the second tests the flag with jne.
-            // Both wraps are statement ifs (the image stores x1 per arm).
-            int x1 = left;
-            if (!(MapIsFlat & 1)) {
-                if (left < 0) {
-                    x1 = left + MapLongitudeBounds;
-                } else if (left >= (int)MapLongitudeBounds) {
-                    x1 = left - MapLongitudeBounds;
-                }
-            }
-            int x2 = right;
-            const int flat = MapIsFlat & 1;
-            if (!flat) {
-                if (right < 0) {
-                    x2 = right + MapLongitudeBounds;
-                    rect.left = x1;
-                } else if (right >= (int)MapLongitudeBounds) {
-                    x2 = right - MapLongitudeBounds;
-                    rect.left = x1;
-                } else {
-                    rect.left = x1;
-                }
-            } else {
-                rect.left = x1;
-            }
-            rect.top = top;
-            rect.right = x2;
-            rect.bottom = bottom;
+            // Mac twin (draw_map__6MapWinFi 0x1476F0..0x147890): each arm
+            // writes the rect's x pair, then the y pair, then both x are
+            // wrapped in place through the rect and the rect is copied to the
+            // damage. The first wrap's in-place spelling and the second's
+            // xrange give the image's jcc/jmp counts (48/25).
+            rect.top = view_origin_y_;
+            rect.bottom = rows_below_ + rows_above_ + rect.top;
+            rect.left = wrap_x_in_place(rect.left);
+            rect.right = xrange(rect.right);
             RECT *const damage = &horizontal_damage_;
             *damage = rect;
             damage->left += -1;
@@ -1932,25 +1906,19 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.right = 0;
             vertical_damage_.bottom = 0;
         } else {
-            int left;
-            int right;
-            int bottom;
             if (old_y < view_origin_y_) {
                 rect.top = rows_below_ + rows_above_ + old_y - 1;
-                left = view_origin_x_;
-                right = even_row_columns_ + odd_row_columns_ + left;
-                bottom = rect.top - old_y + view_origin_y_;
+                rect.left = view_origin_x_;
+                rect.right = even_row_columns_ + odd_row_columns_ + rect.left;
+                rect.bottom = rect.top - old_y + view_origin_y_;
             } else {
-                left = view_origin_x_;
-                right = even_row_columns_ + odd_row_columns_ + left;
+                rect.left = view_origin_x_;
+                rect.right = even_row_columns_ + odd_row_columns_ + rect.left;
                 rect.top = view_origin_y_;
-                bottom = rect.top - view_origin_y_ + old_y;
+                rect.bottom = rect.top - view_origin_y_ + old_y;
             }
-            left = wrap_map_x(left);
-            right = wrap_map_x(right);
-            rect.left = left;
-            rect.right = right;
-            rect.bottom = bottom;
+            rect.left = wrap_map_x(rect.left);
+            rect.right = wrap_map_x(rect.right);
             RECT *const damage = &vertical_damage_;
             *damage = rect;
             // 46A7CA: add ecx,-4 (not sub ecx,4).
@@ -3788,12 +3756,56 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // THE WIREFRAME EXIT: a far-out zoom or an unexplored tile draws only
     // the tile's diamond outline. The image places this block at
     // 0x466ACB, after the readouts' `result = 1` and before the common
-    // exit 0x466C32, so it is written there as a goto target.
+    // exit 0x466C32 (VC6's layout); the Mac twin (get_alt 0x13EDE0, line
+    // 0x13EEC4) has it here in source order, which is written in place
+    // (1122 -> 1119 rows against the former goto target at the end).
     if (0x15 < a5 ||
         ((GameDataStateStorage.fields_.game_rules_ & 0x100) == 0 && a4 >= 0 &&
          (PlayersData[a4].flags & 0x200) == 0 &&
          (MapTiles[MapLongitude * a8 + local_14].visibility & (1 << a4)) == 0)) {
-        goto LAB_wireframe;
+        if (local_20 == 0) {
+            for (int tri = 0; tri < 4; ++tri) {
+                for (int corner = 0; corner < 3; ++corner) {
+                    const int step = tri * 3 + corner;
+                    const int id = LandCornerId[step];
+                    land_vertices[step].x = LandCornerXStep[step] * local_78 + a9;
+                    land_vertices[step].y = LandCornerYStep[step] * local_98 + a10;
+                    if (window != 0) {
+                        // The corner id is one value for both calls (the image
+                        // keeps it in ebx from 0x466B28; read at each call, VC6
+                        // adds a jmp and a control-flow hunk). The cache byte is
+                        // narrowed to char at the call (movsx after the join).
+                        int delta;
+                        // Both tests are values (!= 0, MATCHING_GUIDE 3.7): the image
+                        // lays their arms in place.
+                        if ((a8 >= MapLatitudeBounds || a7 >= MapLongitudeBounds) != 0) {
+                            delta = 0;
+                        } else {
+                            window->get_alt(a7, a8, id);
+                            delta = (char)window->get_alt_raw(a7, a8, id);
+                        }
+                        land_vertices[step].y -= delta;
+                    }
+                }
+                MapCornerScratch[tri] = land_vertices[tri * 3 + 1];
+            }
+            for (int edge = 0; edge < 4; ++edge) {
+                buffer->line(MapCornerScratch[edge].x, MapCornerScratch[edge].y,
+                             MapCornerScratch[(edge + 1) & 3].x,
+                             MapCornerScratch[(edge + 1) & 3].y, 0xc2);
+            }
+            if ((ConsoleGlobal.cursor_history_x_
+                        [ConsoleGlobal.cursor_history_index_] == a7 &&
+                ConsoleGlobal.cursor_history_y_
+                        [ConsoleGlobal.cursor_history_index_] == a8) != 0) {
+                // 0x466C21: `mov ecx, 8; rep movsd`.
+                for (int corner = 0; corner < 4; corner++) {
+                    MapCornerCopy[corner] = MapCornerScratch[corner];
+                }
+            }
+        }
+
+        goto LAB_00466c32;
     }
 
     // Four triangle fans, three vertices apiece (463E99-463F8B).
@@ -3965,13 +3977,16 @@ LAB_0046441f:
         }
         if (local_20 != 0) {
             int fill;
+            // Mac twin (0x13F974/0x13F998): one poly call per arm, one
+            // shared return.
             if ((a6 & 0x10) != 0) {
                 fill = ((MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3) *
                            2 + 0x95;
+                buffer->poly(MapCornerScratch, 4, fill);
             } else {
                 fill = (0xe - (int)local_8c) * 2;
+                buffer->poly(MapCornerScratch, 4, fill);
             }
-            buffer->poly(MapCornerScratch, 4, fill);
             TextureLightFloor = 0xffffff00;
             TextureLightCeiling = 0x100;
             return 1;
@@ -4748,18 +4763,17 @@ LAB_00465605:;
         }
         uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
         if ((uVar12 & 0x80002000) == 0x2000) {
-            // 0x466179: each arm shifts the code byte itself.
-            if ((int)(uVar12 & 0xff000000) < 0x2000000) {
-                iVar5 = (int)uVar12 >> 0x18;
-            } else if ((int)(uVar12 & 0xff000000) > 0x4000000) {
-                iVar5 = ((int)uVar12 >> 0x18) - 3;
-            } else {
-                goto nexus_done;
+            // 0x466179: each arm shifts the code byte itself. Mac twin
+            // (0x142048..0x1420A0): the shifted code is compared and each
+            // arm draws its own sprite (no shared draw).
+            if (((int)uVar12 >> 0x18) < 2) {
+                g_TER1_MANIFOLD_NEXUS_SPRITES[(int)uVar12 >> 0x18].draw(
+                    buffer, a9, a10);
+            } else if (((int)uVar12 >> 0x18) > 4) {
+                g_TER1_MANIFOLD_NEXUS_SPRITES[((int)uVar12 >> 0x18) - 3].draw(
+                    buffer, a9, a10);
             }
-            g_TER1_MANIFOLD_NEXUS_SPRITES[iVar5].draw(
-                buffer, a9, a10);
         }
-nexus_done:
         // 0x4661F8-0x4663CA: every arm draws its own constant receiver
         // (tail-merged calls), not one through a selected pointer.
         uVar12 = MapTiles[MapLongitude * a8 + local_14].visible[0];
@@ -4938,50 +4952,6 @@ nexus_done:
     result = 1;
     goto LAB_00466c32;
 
-    // 0x466ACB: the wireframe block, reached only by goto.
-LAB_wireframe:
-    if (local_20 == 0) {
-        for (int tri = 0; tri < 4; ++tri) {
-            for (int corner = 0; corner < 3; ++corner) {
-                const int step = tri * 3 + corner;
-                const int id = LandCornerId[step];
-                land_vertices[step].x = LandCornerXStep[step] * local_78 + a9;
-                land_vertices[step].y = LandCornerYStep[step] * local_98 + a10;
-                if (window != 0) {
-                    // The corner id is one value for both calls (the image
-                    // keeps it in ebx from 0x466B28; read at each call, VC6
-                    // adds a jmp and a control-flow hunk). The cache byte is
-                    // narrowed to char at the call (movsx after the join).
-                    int delta;
-                    // Both tests are values (!= 0, MATCHING_GUIDE 3.7): the image
-                    // lays their arms in place.
-                    if ((a8 >= MapLatitudeBounds || a7 >= MapLongitudeBounds) != 0) {
-                        delta = 0;
-                    } else {
-                        window->get_alt(a7, a8, id);
-                        delta = (char)window->get_alt_raw(a7, a8, id);
-                    }
-                    land_vertices[step].y -= delta;
-                }
-            }
-            MapCornerScratch[tri] = land_vertices[tri * 3 + 1];
-        }
-        for (int edge = 0; edge < 4; ++edge) {
-            buffer->line(MapCornerScratch[edge].x, MapCornerScratch[edge].y,
-                         MapCornerScratch[(edge + 1) & 3].x,
-                         MapCornerScratch[(edge + 1) & 3].y, 0xc2);
-        }
-        if ((ConsoleGlobal.cursor_history_x_
-                    [ConsoleGlobal.cursor_history_index_] == a7 &&
-            ConsoleGlobal.cursor_history_y_
-                    [ConsoleGlobal.cursor_history_index_] == a8) != 0) {
-            // 0x466C21: `mov ecx, 8; rep movsd`.
-            for (int corner = 0; corner < 4; corner++) {
-                MapCornerCopy[corner] = MapCornerScratch[corner];
-            }
-        }
-    }
-
 LAB_00466c32:;
     // THE COMMON EXIT.
     if (0 < MapWinCaptionScale && window != 0) {
@@ -5084,37 +5054,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62544 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62518 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62546 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62520 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62548 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62522 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62550 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62524 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62552 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62526 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62554 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62528 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62556 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62530 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5890,11 +5860,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62898 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62872 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62917 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62891 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {
