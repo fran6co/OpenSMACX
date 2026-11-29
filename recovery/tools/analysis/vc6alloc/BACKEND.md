@@ -3796,3 +3796,73 @@ height() for update_cursor's cursor sprite: 13 -> 21.
   (tin1, 187 -> 183) contradicts the twin and is not kept.
 - spot_all search.py again (depth 2, 600 evals): 1122 -> 782 by naming `triad2` in place at L577 and a
   conjunction swap at L958, but jseq hunks 4 -> 6 (the sr7 result, rejected again).
+
+## r52-g (2026-11-29): invented aliases and the spot RECT overload; control_turn's two extra blocks
+
+- **BaseWin::draw_production 0x0040E360 115 -> 99 (rungs held: slot rung, 10 changed).** The two
+  `Sprite &icon = g_..[id]; icon.draw_mono(..)` aliases are not the original: written as one call
+  expression the image's order comes out (width argument, dest conversion, then the sprite address at
+  0x40E9F8). `RECT *const help = &queue_help_rect_` removed and the help spot written as
+  `spot1_.add(0, 5, &queue_help_rect_)` through spot.h's RECT* inline overload: code-identical to the
+  alias (the inline's `rect` parameter carries the address the alias stood for); the four field reads
+  written out without the overload give 651. Rejected here: the search region's `available_height` /
+  `available_width` locals written out (max_cell_index then takes the image's ecx, the column search
+  matches to 0x40EBD0) - 115 rows and 24 changed slots (max_cell_index's stack references drop and it
+  re-sorts); search.py from that base: 105 at best (freshctr undoes the documented render_width reuse).
+- **BaseWin::draw_farm 0x0040F0F0 246 -> 138, rung 4 (layout) -> 5 (slots, 2 changed).** Second radius loop:
+  (1) `xrange(base->x + dx)` (the flat bit in bl, the wrapped value stored to x's home and reloaded for
+  the bounds test, MapLongitudeBounds in edi: 0x40F4B7..0x40F50F match), dy read after it (Mac 0x75E34);
+  (2) the two four-corner altitude sums as calls of one inline helper inside the py expression
+  (`farm_alt`, WORKAROUND(inline), name unknown): its parameters are the image's copies - the tile x/y
+  reloaded from their homes into ebx/edi for the four get_alt calls (0x40F552/0x40F557), the base x
+  in ebx and the base y argument in a slot shared with later temporaries (0x40F5BD); written as
+  statements the outer x stays in ebx from the wrap through the resource loop. The Mac evaluates the
+  two sums of the one expression in the other order (base first at 0x75FF4), which also points at one
+  expression; (3) py reads BaseRadiusOffsetY[tile] again (0x40F606, Mac 0x760B4): with (1) and (2) the
+  frame is 0x6C again (0x70 without it) and the jcc/jmp/block counts match; (4) `half_tile =
+  rect1_.right - 2` before `text_top` (0x40F8DD loads right first); (5) one function-level `x` for both
+  radius loops, like `y` (203 -> 173): once loop 2's x has stack references (from (1)), the two block
+  `x` symbols merged rank first in the packing walk, which gives the image's x/[ebp-4], &rect1_ temp
+  [ebp-8], y/[ebp-0xC] (before (1) the merge was code-identical); (6) likewise one function-level `px`
+  for both loops (173 -> 138, changed slots 10 -> 2; px at [ebp-0x18] in both loops of the image,
+  0x40F337/0x40F56B). Shared dx/dy (178) and radius (neutral) are not. Each alone: wrap_x_in_place 238,
+  helper alone 256-260 with frame 0x70, xrange alone 245. The null icon is `Sprite::draw(dest, x, y)`
+  (Mac calls the three-argument overload 0x265B24; code-identical). Left: the tile/base sums swap
+  esi/edi: ours sorts the py chain as base + (origin_y + (A - tile)) and accumulates into the base
+  sum's register (two more references, 736 vs 644 priority), the image keeps source order in ebx
+  ((A - tile) + base + origin_y); every operand order/parenthesisation of py canonicalises the same;
+  tile helper + hand-written base sum: 170 (helper twice kept). The helper body is one sum: VC6 sorts
+  the four get_alt calls of a `+` chain into 4, 3, 2, 1 whatever their source order (all 24 orders and
+  groupings compile alike), which is why the Mac's CodeWarrior order 4, 2, 1, 3 (0x75FF4..0x7603C) can be
+  the source order; statements in 4, 3, 2, 1 order compile to the same rows (173), slightly different code. Splitting py after the tile term
+  (`int py = A - (tile >> 2); py += (base >> 2) + origin_y;`) gives 113 rows and 6 changed slots
+  (py in ebx, the resource/draw loops then match) but computes `A - tile` before the base calls,
+  where the image loads A after them (0x40F606): shown wrong, not kept; it says the image's chain
+  accumulator is py's own register, not the base sum's.
+- **control_turn 0x005275B0: the two extra blocks (126/128) are preheaders.** Ours serves
+  ConsoleGlobal.faction_id_ a register over the base and vehicle scans (`mov ecx,[0x939284]` before each
+  loop) and the count goes to edi, so the outer `faction` is spilled at loop entry ([ebp-0x2C]). The
+  image compares memory (`cmp edx,[0x939284]`) with eax pointer IV, ecx count, edx byte, esi i,
+  edi outer faction, ebx zero. A volatile read of faction_id_ (diagnostic only) gives the image's loop
+  shape and 126/127 blocks. Neutral: accessor/pointer spellings, search-then-test, goto, continue forms.
+- draw_supported: Mac-shape spellings, all code-identical: the peace-sign count loop as a `for` with the
+  `? 2 : 1` bound (0x73224..0x732B8), the support count as `level <= -4 ? 2 : 1` (0x7309C), the support
+  and convoy icon loops counting up (0x732F0, 0x733E8); draw_production's bottom inset in both arms
+  (0x7520C..0x7525C). Slot order (frame over 0x80) says the image keeps faction, i,
+  y and convoy_yield on the stack more and vehicle_id/vehicle_height less (the Vehs[vehicle_id]
+  pointer is reloaded from [ebp-0x10] at 0x40CDB0 where ours keeps it in edi); shared function-level
+  `i`, the y/icon_y operand orders, de-aliased faction/icon_y/start_x: neutral or worse.
+- pop_click: `current = 999; if (position >= 0) current = ..` with nine budget probes keeps the call
+  rung (104 rows) but the image has the ternary (999 arm after a jmp, 0x40A9C2); not kept. The slot
+  pairs follow allocation: the image keeps `this` in edi (fewer stack refs, packed last).
+- draw_nutrients: the Mac (0x78510..0x785AC) computes the height in the search arm and once more after
+  the loops (cell height and top share it), as the image does; a `height` named after the loops makes VC6
+  carry the branch's value across (stored in the arm, else-loop block moved: 160), no name at all
+  reassociates the top expression (99). Kept as is (79).
+- draw_pop: the alien loop's specialist copy (`mov ecx,eax`) is the specialist variable taking ecx
+  (shift-count preference) where ours coalesces it with the expression temp in eax; a separate local per
+  arm: 89. join_session: the image's cursor is one step ahead at 0x62E9A3 (one more round-robin temp
+  between the session-name and password copies); else-arm, inline-length and index spellings neutral.
+- double_cross: an inline mask accessor (byte or int) at the is_human sites does not stop the
+  `test [mask],al` fold. random_events: pre-mentions of MapLongitude/MapTiles/GameDataStateStorage at the
+  top: neutral or worse (the map_loc operand order follows unit-wide symbol numbering, include order).

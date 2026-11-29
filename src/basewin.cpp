@@ -1303,7 +1303,7 @@ void BaseWin::draw_supported(int update_mode) {
         if (Vehs[vehicle_id].state & 0x10u) {
             const int level = PlayersData[faction].soc_effect_pending.values_[SocialEffect::SUPPORT];
             support = has_abil(Vehs[vehicle_id].proto_id, 0x10000)
-                ? 0 : 1 + (level <= -4);
+                ? 0 : (level <= -4 ? 2 : 1);  // Mac 0x7309C ternary; code-identical
             total = support;
         } else {
             support = 0;
@@ -1329,19 +1329,18 @@ void BaseWin::draw_supported(int update_mode) {
                 icon_x += icon_pitch;
             } else if (Vehs[vehicle_id].state & 0x200000u) {
                 // The original recomputes this live helper and police value
-                // on every iteration, including the terminating test.
-                int i = 0;
-                while (1) {
-                    if (i >= 1 + (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
-                         + 2 * has_fac(35, BaseIDCurrentSelected, 0) <= -5)) break;
+                // on every iteration, including the terminating test; the Mac
+                // twin (0x73224..0x732B8) spells the bound as the same 2 : 1
+                // ternary as the support total above (code-identical here).
+                for (int i = 0; i < ((PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE]
+                         + 2 * has_fac(35, BaseIDCurrentSelected, 0) <= -5) ? 2 : 1); ++i) {
                     g_PEACE_SIGN_SPRITES[1].draw(&MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
-                    ++i;
                 }
             }
             icon_pitch = total <= 1 ? icon_width
                 : range((vehicle_width - icon_width) / (total - 1), 1, icon_width);
-            for (int i = support; i > 0; --i) {
+            for (int i = 0; i < support; ++i) {  // Mac counts up (0x732F0); code-identical
                 g_ICONS_GENERAL_SPRITES[5].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
             }
@@ -1349,7 +1348,7 @@ void BaseWin::draw_supported(int update_mode) {
                 if (base_who(Vehs[vehicle_id].x, Vehs[vehicle_id].y) >= 0) {
                     g_ICONS_GENERAL_SPRITES[1 + 4 * Vehs[vehicle_id].order_auto_type].draw(
                         &MainInterfaceGlobal, icon_x, icon_y);
-                } else for (int i = convoy_yield; i > 0; --i) {
+                } else for (int i = 0; i < convoy_yield; ++i) {
                     g_ICONS_GENERAL_SPRITES[2 + 4 * Vehs[vehicle_id].order_auto_type].draw(
                         &MainInterfaceGlobal, icon_x, icon_y);
                     icon_x += icon_pitch;
@@ -1615,8 +1614,7 @@ void BaseWin::draw_production(int update_mode) {
     Font unit_font;
     Font detail_font;
     Sprite blank_sprite;
-    RECT *const help = &queue_help_rect_;
-    RECT panel = *help;
+    RECT panel = queue_help_rect_;
     RECT saved_clip = MainInterfaceGlobal.current_clip();
     RECT content;
     BoxSpriteParams style;
@@ -1630,7 +1628,7 @@ void BaseWin::draw_production(int update_mode) {
     style = InterfaceBoxStyles[3];
     style.edge3_ = 0;
     style.corner3_ = 0;
-    content = *help;
+    content = queue_help_rect_;
     MainInterfaceGlobal.box_sprite(&content, &style);
     content = queue_outer_rect_;
     expand_rect(&content, 5, 5);
@@ -1654,14 +1652,13 @@ void BaseWin::draw_production(int update_mode) {
     // Drawing below stays clipped to the whole help panel.
     MainInterfaceGlobal.set_clip(&panel);
 
-    content = *help;
+    content = queue_help_rect_;
     expand_rect(&content, -3, -3);
     MainInterfaceGlobal.box_sprite(&content, &InterfaceBoxStyles[0]);
     expand_rect(&content, -3, -3);
 
     spot1_.kill_type(5);
-    spot1_.add(0, 5, help->left, help->top, help->right - help->left,
-               help->bottom - help->top);
+    spot1_.add(0, 5, &queue_help_rect_);
 
     if (WinScreenWidth == 0x320) unit_font.init(DefaultFontFace, 10, 0);
     else unit_font.init(DefaultFontFace, 12, 0);
@@ -1748,13 +1745,11 @@ void BaseWin::draw_production(int update_mode) {
     } else {
         if (facility_id < 0x46) {
             const int color = mandate_color(prodPicker_.edbc_fac(facility_id));
-            Sprite &icon = g_FACILITY_ICON_SPRITES[facility_id];
-            icon.draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
+            g_FACILITY_ICON_SPRITES[facility_id].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
                 g_FACILITY_ICON_SPRITES[0].width());
         } else {
             const int color = mandate_color(1);
-            Sprite &icon = g_SECRET_PROJECT_ICON_SPRITES[facility_id - FacilitySPStart];
-            icon.draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
+            g_SECRET_PROJECT_ICON_SPRITES[facility_id - FacilitySPStart].draw_mono(&MainInterfaceGlobal, center_x - 0x14, text_y - 0x14, color, 0x28,
                 g_SECRET_PROJECT_ICON_SPRITES[0].width());
         }
         content.top += 0x41;
@@ -1817,14 +1812,17 @@ void BaseWin::draw_production(int update_mode) {
         cell.top = start_y;
         cell.right = start_x + cell_width;
         cell.bottom = start_y + cell_height;
+        // Mac twin (0x7520C..0x7525C): the bottom inset is written in both
+        // arms (code-identical; VC6 merges the copies).
         if (cell_height < 8) {
             --cell.right;
+            --cell.bottom;
         } else {
             ++cell.left;
             --cell.right;
             ++cell.top;
+            --cell.bottom;
         }
-        --cell.bottom;
         RECT row_cell = cell;
         int cell_index = 0;
         for (int row = 0; row < rows; ++row) {
@@ -1915,11 +1913,27 @@ void BaseWin::draw_production(int update_mode) {
     Buffer::set_clip(&saved_clip);
 }
 
+// WORKAROUND(inline): the four-corner altitude sum of one farm tile; the
+// original helper's name and home are unknown (the Mac twin expands it).
+// Its parameters are the image's copies: draw_farm reloads the tile x/y
+// from their homes into ebx/edi for the tile's four get_alt calls
+// (0x40F552/0x40F557) and keeps the base y argument in a slot shared with
+// later temporaries (0x40F5BD); the Mac evaluates the two sums of the one
+// py expression in the other order (0x75FF4 base first).
+// One sum, as MapWin's tile_to_pixel and gen_terrain_poly spell it: VC6
+// orders the four calls 4, 3, 2, 1 whatever the source order (the Mac's
+// CodeWarrior keeps its own 4, 2, 1, 3 at 0x75FF4..0x7603C).
+static inline int farm_alt(int x, int y) {
+    return FarmMapWindow.get_alt(x, y, 4) + FarmMapWindow.get_alt(x, y, 3)
+        + FarmMapWindow.get_alt(x, y, 2) + FarmMapWindow.get_alt(x, y, 1);
+}
 // ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 void BaseWin::draw_farm(int update_mode) {
-    // One row variable for both radius scans (one frame slot in the image).
-    int y;
+    // One column, row and pixel-x variable for both radius scans (one frame
+    // slot each in the image: x at [ebp-4], y at [ebp-0xC], px at [ebp-0x18]).
+    int x, y;
+    int px;
     int tile; int resource;
     RECT *const rect = &rect1_;
     RECT panel = *rect;
@@ -1965,19 +1979,19 @@ draw_map:
 
         FarmMapWindow.clear_terrain();
         FarmMapWindow.altitude_scale_ = 0;
-        MapWinCaptionScale = MapWinCaptionDivisor = 1;
+        MapWinCaptionDivisor = MapWinCaptionScale = 1;
         for (tile = 0; tile < 21; ++tile) {
             const int dx = BaseRadiusOffsetX[tile];
             // 0x40F286: xrange, whose two returns store each arm to x's home
             // (`add esi,ecx; mov [ebp-4],esi` / `sub ecx,esi; mov [ebp-4],ecx`).
-            const int x = xrange(BaseCurrent->x + dx);
+            x = xrange(BaseCurrent->x + dx);
             const int dy = BaseRadiusOffsetY[tile];
             y = BaseCurrent->y + dy;
             if (!on_map(x, y)) continue;
             // 0x40F2E9: the inlined UNK1 radius lookup (miss -> 0).
             const int radius = UNK1(tile);
             if (FarmStatus[radius] & 2) continue;
-            const int px = dx * tile_w + origin_x;
+            px = dx * tile_w + origin_x;
             const int py = dy * half_tile + origin_y;
             MapWin::gen_terrain_poly(this, 0, 0, BaseCurrent->faction_id_current,
                              radius, 0x4010621, x, y, px, py);
@@ -2006,29 +2020,21 @@ draw_map:
         int longitude = MapLongitudeBounds;
         for (tile = 0; tile < 21; ++tile) {
             const int dx = BaseRadiusOffsetX[tile];
+            // 0x40F4B7..0x40F4EB: xrange (the flat bit in bl, the wrapped
+            // value stored to x's home and reloaded for the bounds test),
+            // then dy is read after it, as in the Mac twin (0x75DE8..0x75E34).
+            x = xrange(base->x + dx);
             const int dy = BaseRadiusOffsetY[tile];
-            int x = base->x + dx;
-            if (!(MapIsFlat & 1)) {
-                if (x < 0) x += longitude;
-                else if (x >= longitude) x -= longitude;
-            }
             y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
                 const int radius = UNK1(tile);
                 if (!(FarmStatus[radius] & 2)
                     && (base->resource_sqr_radius & (1u << radius))) {
-                    const int px = dx * tile_w + origin_x;
-                    int tile_alt = FarmMapWindow.get_alt(x, y, 4);
-                    tile_alt += FarmMapWindow.get_alt(x, y, 3);
-                    tile_alt += FarmMapWindow.get_alt(x, y, 2);
-                    tile_alt += FarmMapWindow.get_alt(x, y, 1);
-                    const int base_x = BaseCurrent->x;
-                    int base_alt = FarmMapWindow.get_alt(base_x, BaseCurrent->y, 4);
-                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 3);
-                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 2);
-                    base_alt += FarmMapWindow.get_alt(base_x, BaseCurrent->y, 1);
-                    const int py = dy * half_tile - (tile_alt >> 2)
-                        + (base_alt >> 2) + origin_y;
+                    px = dx * tile_w + origin_x;
+                    // The row offset is read again here (0x40F606), as the Mac
+                    // does (0x760B4).
+                    const int py = BaseRadiusOffsetY[tile] * half_tile - (farm_alt(x, y) >> 2)
+                        + (farm_alt(BaseCurrent->x, BaseCurrent->y) >> 2) + origin_y;
                     int yield[4], restricted[4];
                     int total = 0;
                     for (resource = 0; resource < 4; ++resource) {
@@ -2070,8 +2076,7 @@ draw_map:
                         }
                     }
                     if (empty)
-                        g_NULL_RESOURCE_ICON_SPRITE.draw(this,
-                            g_NULL_RESOURCE_ICON_SPRITE.transparent_index(), cursor, icon_y);
+                        g_NULL_RESOURCE_ICON_SPRITE.draw(this, cursor, icon_y);
                 }
             }
             // Reloaded on every path to the step (0x40F8AD): longitude is then a
@@ -2084,8 +2089,8 @@ draw_map:
         // rect1_ through this (0x40F8DD `mov edi,[ecx+0x40b94]`): the image's
         // &rect1_ register dies after the origin (esi, 0x40F236) and the
         // update/soft_update tail recomputes it (0x40FC84 `lea eax,[ecx+..]`).
-        const int text_top = rect1_.top + 2;
         half_tile = rect1_.right - 2;
+        const int text_top = rect1_.top + 2;
         Buffer::set_font(font, 0, 0, 0);
         StringTemp[0] = 0;
         if (BaseCurrent->event & 0x200) {
@@ -4534,10 +4539,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64074 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64065 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64076 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64067 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4576,7 +4581,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64096 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64087 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -4912,7 +4917,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64253 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64244 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
