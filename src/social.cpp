@@ -686,11 +686,14 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += morale_weight;
         // efficiency
+        // Mac twin (0x1C308C..0x1C30A4): two independent tests scaling the copy
+        // in place (`slwi 1`, `slwi 2`); VC6 compiles it like the else-if.
         int effic_weight = effic_val;
         if (soc_eff.values_[SocialEffect::EFFICIENCY] == -3) {
-            effic_weight = 2 * effic_val;
-        } else if (soc_eff.values_[SocialEffect::EFFICIENCY] <= -4) {
-            effic_weight = 4 * effic_val;
+            effic_weight *= 2;
+        }
+        if (soc_eff.values_[SocialEffect::EFFICIENCY] <= -4) {
+            effic_weight *= 4;
         }
         if (!threat) {
             effic_weight *= 2;
@@ -796,11 +799,12 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 planet_weight /= 2;
             }
         } else {
-            if (power_val) {
-                if (!growth_val) {
-                    planet_weight /= 2;
-                }
-            } else if (growth_val && !tech_val) {
+            // Mac twin (0x1C33D8..0x1C3408): two independent tests; VC6
+            // compiles this like the nested power/else-if form.
+            if (power_val && !growth_val) {
+                planet_weight /= 2;
+            }
+            if (growth_val && !power_val && !tech_val) {
                 planet_weight *= 4;
             }
             if ((tech_val || wealth_val) && !growth_val) {

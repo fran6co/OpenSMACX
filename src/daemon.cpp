@@ -4351,7 +4351,15 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         packet->faction_ = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
         packet->opcode_ = 0xF08;
         send_message(message, 0x14, sender_id);
-        NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename[0] = '\0';
+        {
+            // 0x534A5D forms the record's name address (`lea eax,[..+0x18]`)
+            // and clears through it (`mov byte ptr [eax],0`); the Mac twin
+            // (0xCE4D0) likewise adds 0x18 before its `stb 0,0(r3)`. A plain
+            // `filename[0] = 0` folds the offset into the store.
+            // WORKAROUND(decl): the original's spelling of the pointer is unknown.
+            char *name = NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename;
+            name[0] = '\0';
+        }
         strcat(NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].filename,
                message + 0x18);
         NetDaemonNet.file_index_records_[(unsigned char)message[0x10]].file_size =

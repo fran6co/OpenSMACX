@@ -3731,3 +3731,68 @@ height() for update_cursor's cursor sprite: 13 -> 21.
   behaviour-preserving, not applied. The correct per-arm copy compiles to 157 (neutral).
   write_vertical 51 -> 40 (sink + dename-hoist2:width) raises the instruction distance 1 -> 2 (the
   earlier rejected 40), not applied.
+
+## r51-d (2026-11-29): traced readings on social_ai, setup_player, tour, naval_base, on_key_click (no source change kept)
+
+- social_ai 0x005B4790 (187): the [ebp-0xc]/[ebp-0x14] swap is the packing walk (size, then reference
+  count, then first reference). Ours: offset CSE web sym4e4 12 refs (+ sym8be 4) at 12, fight_val 9 at
+  16, rank_factor 8 at 20. The image ranks rank_factor (9: its range(rank_factor, 1, 2) middle arm
+  reloads `mov eax,[ebp-0xc]`, ours reuses eax) above fight_val and the offset web below it (9 refs:
+  the image loads the offset once into edi for planet..upheaval, ours reloads it four times because
+  power_val/wealth_val pieces take edi there: `_wealth_val#14` pass 21, priority -72, benefit 12). Dead
+  ends: rank_factor definition placement (4 spellings, identical code), ternary clamps of rank_factor
+  (187-189, no reload), operand-order swaps of the tail `||` tests (the image reads tech before wealth
+  at 0x5B51EA, so `(wealth || tech)` at L775 is wrong although it gives 180).
+- setup_player 0x005B0E00 (269): the score loop (offset2) differs in the preheader: the image hoists
+  MapLongitudeBounds into edx (a global register candidate with a reload, `jmp` into the body past the
+  flat reload) and keeps `MapIsFlat & 1` in ecx/[ebp-0x20]; ours loads the bounds per wrap arm.
+  wrap_map_x -> xrange / wrap_x_in_place at each of the 8 sites, an open-coded in-place wrap with and
+  without a hoisted `const int bounds`, and an open on_map test: none hoists it (267-614). The Mac twin
+  (0x1BCC48) hoists everything (CodeWarrior), so it does not decide the spelling.
+- TutWin::tour 0x004BC6E0: jcc/jmp/call counts and jseq hunks equal the image (rung 4 here is targets
+  only). In the dir loop the image keeps MapTiles in edi (loaded before the tile address after
+  crop_yield) and the counter in eax; ours has no MapTiles candidate there. Same theme as setup_player:
+  a global the image enregisters across a loop.
+- naval_base 0x0050E3C0: calling port_to_port_body directly (one inline level instead of the
+  port_to_port forwarder) compiles identically; the residue is the Bases offset formed into base_id's
+  own register (esi) where the image uses eax.
+- ReportWin::on_key_click 0x00498280: trace confirms the k=7 pair: `L66249 A blk 23 / B blk 55 merged
+  (swapped: A survives)`. `return 1` instead of `break` in the rotate switch (case 7 or all), a
+  `return 1` after the F7 call, and the F keys as a switch all break the other cross-jumps (56-208).
+- ReportIF::draw_ops 0x004A9050 (2): reading `draw_workspace_rect_.bottom` through the member instead
+  of `workspace->` (either or both sites) gives the image's [esi+0x1e1d4] rows but rotates the rest
+  (105).
+- editor_personality 0x004DBD20 (36): 17 more readback spellings (char/int inline helpers with char or
+  int parameters, bool/char/unsigned returns, `!!`, `? 1 : 0`, `(x & K) >> k != 0`): every one is
+  folded to `shr; and 1` or the base; the image's per-use `movsx; and K; shr k; test; setne` stays open.
+- GraphicWin::fill 0x005D5350 (22): RECT/POINT/int[2] aggregates holding the extents reproduce the
+  image's `sub; lea [r+t-1]` but put the remap values in callee-saved registers and move the ebp save
+  (33-39); `rect_width(area) + area->left - 1` folds (34).
+- ReportWin::draw_sat 0x0049F350 (4): every order of the six phase-block lines (perm.py) and seven
+  chain spellings of `acc * speed * acc`: no change (MATCHING_GUIDE: x87 key class).
+- **NetDaemon::process_message 0x00534400: 73 -> 70.** Case 0xF06 clears the file record's name
+  through a formed address (`lea eax,[edx+ecx*4+0x18]; mov byte ptr [eax],0`, 0x534A5D; the Mac twin
+  0xCE4D0 also adds 0x18 before `stb 0,0(r3)`); `filename[0] = 0`, `*filename = 0` and casts fold the
+  offset into the store, a named `char *name` keeps the lea (WORKAROUND(decl)). The 0x4D00 PROJECT
+  log_say: the image pushes related_id, payload_14 and faction before the StringTable.get call
+  (0x53778E..0x5377A8); every table_text/wrapper spelling hoists the get call first, a direct
+  `log_say(.., StringTable.get(project->name), ..)` gives the image's push order there but moves the
+  NetMsgPrimary.pop tail hosts of the PROJECT arms (161 rows): not kept. The [ebp+0xc]/[ebp+0x10]
+  swap is next_faction (case 0x1301) against the process_slots_ pointer in the dead parameter slots.
+- spot_all 0x005B6260: jseq shows ours with two extra `jl` (0xBC8, 0xBFF) in the stack walk after
+  the radius loop (L684, `spot_stack(v, owner)` inlined): the image drops both negative tests (spot_stack's
+  `veh_id >= 0` and veh_top's), ours keeps them although every path into the loop body has tested
+  `v >= 0`; and one `jmp` (0x3A5) where the image has one at 0x5B88B8. Guarded do-while, in-place
+  `Vehs[v].faction_id` and a `continue` form of the walk compile identically. A tree-wide fe scan for the
+  process_message `lea r,[..]; mov [r],..` residue found no other site.
+- search.py (900 evals, depth 3) over the 23 small/mid functions of this list: nothing kept (fill
+  `top` unnamed 22 -> 27 ni 2 -> 1; double_cross pact_ends per arm 24 -> 26; editor_edit_veh
+  `(a && b) != 0` loop test 71 -> 69, rejected earlier (c6bb958c70); process_message do-while latch and
+  time_warp do-while add a jcc hunk; editor_natural y hoist 87 -> 91).
+- social_ai Mac shapes (code-neutral, kept as source fidelity): efficiency scaling as two independent
+  `*=` tests (Mac 0x1C308C) and the planet else-arm as two independent tests (Mac 0x1C33D8); both
+  compile to the same bytes as the else-if forms. The Mac efficiency and morale scores are subtracted /
+  added once after the output/else chain (`b 0x1C3120`), so search.py's per-arm `score -= effic_weight`
+  (tin1, 187 -> 183) contradicts the twin and is not kept.
+- spot_all search.py again (depth 2, 600 evals): 1122 -> 782 by naming `triad2` in place at L577 and a
+  conjunction swap at L958, but jseq hunks 4 -> 6 (the sr7 result, rejected again).
