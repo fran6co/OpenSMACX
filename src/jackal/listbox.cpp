@@ -61,6 +61,10 @@
 #include "scroll.h"
 #include "spritebox.h"
 #include "rectangle_operations.h"
+
+// SDK import identity; the original IAT slot is derived from the pinned image.
+// RECOVERY_IMPORT: v1 __imp__MapVirtualKeyA@8 USER32.dll name:MapVirtualKeyA
+
 static int listbox_frame_edge_count(uint32_t stored_count) {
     return static_cast<int>(stored_count);
 }
@@ -749,7 +753,7 @@ void ListBox::on_left_down(int x, int y) {
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0060AF90 0x0060B4D8 0x0060B4EC 0x0060B031
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x0060AF90 0x0060B4EC 0x0060B530 0x0060B02B
-// ORIGINAL: 0x0060AF90 ?on_key_down@ListBox@@QAEXH@Z 0x0060AF90-0x0060B4D5
+// ORIGINAL: 0x0060AF90 ?on_key_down@ListBox@@QAEXH@Z 0x0060AF90-0x0060B4D5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060af90.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 // symbol    ?on_key_down@ListBox@@UAEHH@Z
 int ListBox::on_key_down(int key) {
@@ -766,6 +770,11 @@ int ListBox::on_key_down(int key) {
         Dialog::selected_position_ = 0;
     }
     const int old_selected = Dialog::selected_position_;
+    // Two reads of the top row: the closing redraw test compares against its
+    // own read. With one local for both, old_top gets no register in the arms
+    // and count keeps ebx (frame 0x10 against the image's 0x14); the Mac twin
+    // keeps one register for both. A copy of old_top is propagated away.
+    const int entry_top = field_18_;
     const int old_top = field_18_;
 
     switch (key) {
@@ -796,8 +805,8 @@ int ListBox::on_key_down(int key) {
                     }
                 }
             } else {
-                if (old_top + Dialog::row_count_ <= count - 1
-                    && Dialog::selected_position_ + 1 > last_visible) {
+                if (Dialog::selected_position_ + 1 > last_visible
+                    && old_top + Dialog::row_count_ <= count - 1) {
                     // From the saved top, not a re-read of field_18_: the
                     // image adds row_count to old_top's register and stores
                     // it (0x0060B0CC, and 0x0060B192/0x0060B1AE in VK_RIGHT).
@@ -821,18 +830,12 @@ int ListBox::on_key_down(int key) {
         }
         if (Dialog::selected_position_ >= Dialog::row_count_) {
             Dialog::selected_position_ = Dialog::selected_position_ - Dialog::row_count_;
-            if (static_cast<int>(field_1C_) < count
-                && Dialog::selected_position_ < field_18_) {
-                field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
-            }
-            break;
-        } else {
-            if (static_cast<int>(field_1C_) < count
-                && Dialog::selected_position_ < field_18_) {
-                field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
-            }
-            break;
         }
+        if (static_cast<int>(field_1C_) < count
+            && Dialog::selected_position_ < field_18_) {
+            field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
+        }
+        break;
 
     case VK_RIGHT:
     case VK_NUMPAD6:
@@ -845,10 +848,10 @@ int ListBox::on_key_down(int key) {
                 if (old_top + Dialog::row_count_ <= count - 1) {
                     field_18_ = old_top + Dialog::row_count_;
                 }
-            } else if (old_top < (columns_needed - 1) * Dialog::row_count_
-                       && Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
-                                           + old_top) {
-                field_18_ = old_top + Dialog::row_count_;
+            } else if (Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
+                                           + old_top
+                       && old_top < (columns_needed - 1) * Dialog::row_count_) {
+                field_18_ += static_cast<uint32_t>(Dialog::row_count_);
             }
         }
         if (Dialog::selected_position_ < (columns_needed - 1) * Dialog::row_count_) {
@@ -900,7 +903,7 @@ int ListBox::on_key_down(int key) {
             child->play();
         }
     }
-    if (field_18_ != old_top) {
+    if (field_18_ != entry_top) {
         redraw();
         return 1;
     }

@@ -3163,3 +3163,52 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   same selection are worse (801/811): the conditional expression is the shape.
 - PickTech::draw_tech: the Mac's middle metric threshold is `> 0xC8` (VC6 deletes it) and the
   vehicle block is `tech >= 0x61 && tech < 0x59`; both byte-neutral (264), applied as source.
+
+## r48-g3 round 2 (2026-11-29): ListBox::on_key_down exact
+
+- **ListBox::on_key_down 0x0060AF90: 90 -> 0** (recover measure BYTE_EXACT). The Mac shape
+  (single VK_LEFT test after the move, `sel + 1 > last_visible` first in DOWN, the RIGHT else-if
+  on `sel >= (columns_needed - 1) * rows + old_top` first) gave the image's block counts but frame
+  0x10: `count` won ebx for the whole function because `old_top` was live through the switch for
+  the closing `field_18_ != old_top` and never served. Fix: the closing test compares against its
+  own read of the member (`const int entry_top = field_18_;` declared after old_selected, beside
+  `old_top = field_18_`): two webs, old_top gets edi in the arms, count is spilled (frame 0x14).
+  A copy (`entry_top = old_top`) is propagated and changes nothing; a read *before* old_selected
+  is 4 rows (the RIGHT else-if then needs the Mac's `field_18_ += rows`, which the image's shared
+  `mov [esi-0x30],edi` store tail confirms). Lever family: when the Mac keeps one register for a
+  value that the image keeps in two places (register in the arms, slot at the end), look for two
+  source reads of the member rather than one local.
+- The strict measure refused the exact body until `__imp__MapVirtualKeyA@8` had a
+  `RECOVERY_IMPORT` annotation (strict reference result "unknown" on the import relocation);
+  Win::key_down_event resolves the same import without one.
+- Console::terraform `add eax,-3`: an inline abs helper on `3 - level` spends /Ob2 budget (213-241
+  rows); a named `t = 3 - level` gives 6. Not it.
+- MonuWin::on_redraw: the Mac's never-decremented count (`if (count - 1)`, `(count - 2) / 2`,
+  `i < count`) gives the image's instruction count but 35 rows (slot swap -0x14/-0x18); the image
+  keeps `count - 1` at -0x14 and its copy at -0x10 (`test; mov [ebp-0x10],eax`) that no copy spelling
+  reproduces (copies coalesce).
+- alt_get_ocean_detail with the Mac's centre-first chain: 729 wrap-helper combinations, best 119
+  (the copied climate/water-loop entry stays in the centre arm).
+- premention `--lines` (bodies of encrypt_read, Video::decode_frame, MonuWin's count tail, game_data's
+  queue loop): no single first mention moves any of them.
+- sub_5cc940 0x005CC940 (157; ours 871 instructions vs 860): the largest single excess is 9.4
+  copying the case-1/0x400 Lock tail (`mov eax,[locked.lpSurface]; mov ebx,[lPitch]; two stores;
+  jmp`, 17 bytes) into the 0x08000000 arm (trace: "copy (17 bytes <= 20)"); the image keeps
+  `jmp 0x5CCDA0` into the other arm's tail, so at 9.4 time its tail was over 20 bytes or its jmp was
+  not eligible. Duplicating the tail per arm cross-jumps the whole Lock call (s = 25 > 20, 172);
+  goto forms, `alternate = surface =` (this one also merges case 4 into case 1's 0x1c arm) and all
+  512 store-order combinations of the three Lock tails stay at 155-178.
+- Console::editor_natural (87): the image keeps the probe-loop counter in `place`'s home
+  ([ebp+8]) and y in memory inside that loop; ours holds the counter in edi. `place` as the probe
+  counter compiles identically (VC6 already reuses the dead parameter), cx/cy separate locals too.
+- ListBox::UNK1 (8): a fresh `Dialog::item_width_` read in the span sum builds span on the width
+  load as the image does (7 rows) but reassociates `inner` away (142 instructions).
+- gen_terrain_poly radius scan (0x4636D7): the image forms the wrapped x in eax on every arm and
+  stores `local_20` once after the join; wrap_map_x stores per arm, xrange too, wrap_x_in_place
+  takes a register for local_20. All 13 wrap sites x {xrange, wrap_x_in_place}, singly and with
+  0x3609 fixed to either: 1124 at best (unchanged).
+- Buffer::copy: the Mac twin calls `buffer->free_data(1)` in every arm (r29), as ours does.
+- premention greedy (2 rounds, top of body) on the g3 functions above 50 rows (write_strings,
+  write_vertical, pixel_to_tile, alt_get_ocean_detail, write_strings_height, NetSessionPicker
+  initialize, config_game) and `--lines` on encrypt_read, decode_frame, ListBox::UNK1, sub_5cdd10,
+  draw_pie, editor_personality, game_data, MonuWin's count tail: no candidate moves any row.
