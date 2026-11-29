@@ -3212,3 +3212,20 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   write_vertical, pixel_to_tile, alt_get_ocean_detail, write_strings_height, NetSessionPicker
   initialize, config_game) and `--lines` on encrypt_read, decode_frame, ListBox::UNK1, sub_5cdd10,
   draw_pie, editor_personality, game_data, MonuWin's count tail: no candidate moves any row.
+
+## 55. r47-wkM2: first mention inside the body, locals, operand pairs; inverse `new` edit **[compiled variants; traced]**
+
+Full notes: `idlever/README.md`, "Round 2". Over the 63 sr7 targets at 1-50 rows, mid-body pre-mentions (18.9k
+capped variants), statement-targeted ones (`idlever/sites.py`, with opord pairs) and locals placed between their
+declaration and first mention moved two functions: ReportWin::draw_ops 0x0049D540 44 -> 35 (`(void)(icon.left);`
+before `set_rectangle_dimensions(&icon, ..)`; whole unit unchanged otherwise, relchk clean) and
+Console::on_key_click 0x005178C0 38 -> 37. Nothing went exact. Operand-order rows in the targets are temporary
+pairs or indirections whose flips need tens to hundreds of symbols (36.2), not one renumbering; variable-variable
+address pairs occur once (draw_ops). A pre-mention after a local with a destructor changed EH/call structure in
+NetMsg 0x0047A890 (held-out check): not neutral there.
+
+`inverse.py` gained `new b`: a candidate with its own register (def + use in block b), so a `cand+` lead now
+displaces others in the simulation. Fresh 20-unit trace (2,149 functions, replay 99.3%): 66 non-exact traced,
+agree 35, full 10, partial 14. Target leads tried by hand without a move: naval_base (`new` in the loop test, 8
+named-local spellings: 23 each), send_files (`_send_buffer` one reference fewer in the allocation block: 5
+spellings, 37-64), veh_draw (`ConsoleGlobal.faction_id_` cache web deferred: 10 pre-mentions, 25 each).

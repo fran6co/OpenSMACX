@@ -198,7 +198,9 @@ class Fn:
             self.conf[i] -= self.nconf[i]
 
     # ---------------------------------------------------------------------------------- forward simulation
-    def simulate(self, dprio=None, dkey=None, dben=None, trace=False, dpass=None, gone=()):
+    def simulate(self, dprio=None, dkey=None, dben=None, trace=False, dpass=None, gone=(), newc=()):
+        if newc:
+            return self._with_new(newc, lambda: self.simulate(dprio, dkey, dben, trace, dpass, gone))
         S = self.S
         dprio = dprio or {}
         dkey = dkey or {}
@@ -276,6 +278,39 @@ class Fn:
         if trace:
             return reg, order_all, notes
         return reg
+
+    def new_cand(self, num, w=4):
+        """a synthetic candidate referenced only in block num (a named local with one definition and one use, a
+        value kept in a register: BACKEND 3.1, README v8 round 5): priority (n_b + 1) f_b w with the block's n_b
+        counted after the edit's own +1, benefit w f_b, conflicting with every served candidate whose blocks
+        include num, base = the most common base set among them, served in their most common worklist"""
+        b = self.block_info(num)
+        if b is None:
+            return None
+        nb = b['nb'] + 1
+        conf = [j for j in range(len(self.S)) if num in self.mb[j] and self.base[j] is not None]
+        bases = collections.Counter(frozenset(self.base[j]) for j in conf)
+        npass = collections.Counter(self.S[j]['npass'] for j in conf if self.q[j] is not None)
+        return dict(label='new@%d' % num, prio=nb * b['f'] * w, key=0, benefit=w * b['f'], npass=(npass.most_common(1)[0][0] if npass else 0),
+                    conf=set(conf), base=set(bases.most_common(1)[0][0]) if bases else set(ORDER) - {'ebp'}, num=num)
+
+    def _with_new(self, newc, fn):
+        """run fn with the synthetic candidates appended to S (their own register and its occupancy)"""
+        S0, base0, conf0, mb0, q0 = self.S, self.base, self.conf, self.mb, self.q
+        try:
+            S = list(S0); base = list(base0); mb = list(mb0); q = list(q0)
+            conf = collections.defaultdict(set, {k: set(v) for k, v in conf0.items()})
+            for c in newc:
+                i = len(S)
+                S.append(dict(label=c['label'], prio=c['prio'], key=c['key'], benefit=c['benefit'], npass=c['npass'], reg='new',
+                              out='', nb=[], own={}, avail=sorted(c['base']), split=False, mblocks=[c['num']], kind='new'))
+                base.append(set(c['base'])); mb.append({c['num']}); q.append(None)
+                for j in c['conf']:
+                    conf[i].add(j); conf[j].add(i)
+            self.S, self.base, self.conf, self.mb, self.q = S, base, conf, mb, q
+            return fn()
+        finally:
+            self.S, self.base, self.conf, self.mb, self.q = S0, base0, conf0, mb0, q0
 
     # ---------------------------------------------------------------------------------- edits -> deltas
     def deltas(self, E, keys=None):
@@ -366,6 +401,8 @@ def describe(F, e):
         return '%s %+d reference%s%s' % (nm(e[2]), e[3] // 2, '' if abs(e[3]) == 2 else 's', where)
     if kind == 'nb':
         return '%+d candidate referenced%s' % (e[2], where)
+    if kind == 'new':
+        return 'a new candidate (named local, def + use) in the block, with its own register%s' % where
     if kind == 'drop':
         return '%s not referenced%s' % (nm(e[2]), where)
     if kind == 'span':
@@ -399,11 +436,17 @@ def apply_edits(F, edits):
     keys = {}
     dpass = {}
     gone = set()
+    newc = []
     for e in edits:
         if e[0] == 'w':
             E[('w', e[1], e[2])] = E.get(('w', e[1], e[2]), 0) + e[3]
         elif e[0] == 'nb':
             E[('nb', e[1])] = E.get(('nb', e[1]), 0) + e[2]
+        elif e[0] == 'new':
+            E[('nb', e[1])] = E.get(('nb', e[1]), 0) + 1
+            c = F.new_cand(e[1])
+            if c is not None:
+                newc.append(c)
         elif e[0] in ('drop', 'span'):
             E[(e[0], e[1], e[2])] = 1
         elif e[0] == 'spanr':
@@ -428,7 +471,7 @@ def apply_edits(F, edits):
                     if lab in b['R']:
                         E[('gone', b['num'], lab)] = 1
     dprio, dben = F.deltas(E)
-    return dprio, keys, dben, dpass, gone
+    return dprio, keys, dben, dpass, gone, newc
 
 
 def involved(F, tgt, reg, order, nfirst=3):
@@ -503,6 +546,7 @@ def catalogue(F, inv, gaps, temps=(), tgt_regs=None):
                         E.add(('w', b['num'], lab, -2))
                     E.add(('drop', b['num'], lab))
                 E.add(('nb', b['num'], 1))
+                E.add(('new', b['num']))
                 E.add(('nb', b['num'], -1))
                 E.add(('nb', b['num'], 2))
         # the range extended: one block further each side, or hoisted to / sunk to any block of the pass
@@ -554,8 +598,9 @@ def solve(F, tgt, top=8, beam=24, maxk=3, temps=(), budget=40.0):
         key = tuple(sorted(edits, key=repr))
         if key in seen:
             return seen[key]
-        dp, dk, db, dps, gone = apply_edits(F, edits)
-        reg, order, notes = F.simulate(dp, dk, db, trace=True, dpass=dps, gone=gone)
+        dp, dk, db, dps, gone, newc = apply_edits(F, edits)
+        reg, order, notes = F.simulate(dp, dk, db, trace=True, dpass=dps, gone=gone, newc=newc)
+        order = [i for i in order if i < len(S)]
         ag, first = evaluate(F, tgt, reg, order)
         good = {i for i, r in tgt.items() if reg.get(i) == r or reg.get(i) == 'temp'}
         cost = sum(edit_cost(e) for e in edits)

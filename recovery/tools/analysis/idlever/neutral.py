@@ -23,6 +23,8 @@ def classify(rows):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('feall'); ap.add_argument('--n', type=int, default=12); ap.add_argument('--per', type=int, default=15)
     ap.add_argument('--seed', type=int, default=1); ap.add_argument('--json')
+    ap.add_argument('--mid', action='store_true', help='place each pre-mention at a random statement start inside the body '
+                    '(premention.py --mid positions: before the first mention, past the top class) instead of the top')
     a = ap.parse_args(); pfx = int(os.environ.get('FE_PFX_BASE', '4'))
     d = [x for x in json.load(open(a.feall)) if x['exact'] and x.get('img', 0) >= 150 and '/caviar' not in x['unit']]
     random.seed(a.seed); random.shuffle(d)
@@ -34,12 +36,18 @@ def main():
         try: b, e = premention.find_function(text, addr)
         except SystemExit: continue
         cands = premention.candidates(text[b + 1:e], text[max(0, b - 600):b])
-        random.shuffle(cands); cands = cands[:a.per]
+        if a.mid:
+            deck = premention.mid_deck(text, b, e, cands)
+            random.shuffle(deck); deck = deck[:a.per]
+            cands = [k[1] + ' @' + k[0] for k, t in deck]; texts = [t for k, t in deck]
+        else:
+            random.shuffle(cands); cands = cands[:a.per]
+            texts = [text[:b + 1] + '\n    (void)(%s);' % c + text[b + 1:] for c in cands]
         if not cands: continue
         done += 1; per = collections.Counter()
-        for c in cands:
+        for c, vt in zip(cands, texts):
             src = '%s/build/recovery/fe/neutral_%d.cpp' % (R, pfx)
-            open(src, 'w', encoding='latin-1').write(text[:b + 1] + '\n    (void)(%s);' % c + text[b + 1:])
+            open(src, 'w', encoding='latin-1').write(vt)
             obj, err = fe.compile_unit(unit, src, pfx, int(addr, 16))
             if obj is None: per['fail'] += 1; continue
             r = fe.evaluate(obj, open(src, encoding='latin-1').read(), int(addr, 16))

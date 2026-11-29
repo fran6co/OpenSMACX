@@ -74,6 +74,59 @@ def object_globals(unit, addr, path):
         m = re.match(r'\?(\w+)@@3', n)
         if m and m.group(1) not in out: out.append(m.group(1))
     return out
+def blank(s):
+    """comments and literals replaced by spaces (offsets preserved)"""
+    return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), s, flags=re.S)
+def statement_starts(text, b, e, lines=None):
+    L = text.split('\n'); offs = []; off = 0
+    for ln in L: offs.append(off); off += len(ln) + 1
+    out = []
+    for n in range(1, len(L) + 1):
+        if offs[n - 1] <= b or offs[n - 1] > e: continue
+        cur = L[n - 1].strip(); k = n - 2
+        while k >= 0 and not L[k].strip(): k -= 1
+        prev = re.sub(r'\s*//.*$', '', L[k]).rstrip() if k >= 0 else '{'
+        if not cur or cur.startswith(('else', '}', 'case', 'default', '//', '/*', '#', '&&', '||', ')', '{')) or not prev.endswith((';', '{', '}', ':')): continue
+        if re.match(r'\w+\s*:(?!:)', cur): continue   # a label
+        out.append((n, offs[n - 1], re.match(r'\s*', L[n - 1]).group(0)))
+    return out
+def mid_deck(text, b, e, cands, at=(), cap=0):
+    """(key, text) variants: candidate c at statement start p, for p before c's first mention, one p per class of
+    equal 'symbols already mentioned' (the event index), excluding the top class (already swept by the top mode)."""
+    body = blank(text[b + 1:e]); base = b + 1
+    first = {}
+    for m in re.finditer(r'(?<![\w.>])([A-Za-z_]\w*)((?:\s*(?:\.|->)\s*\w+|\[\s*(?:\d+|[A-Z_][A-Z0-9_]*)\s*\])*)', body):
+        root = m.group(1)
+        if root in KW: continue
+        nxt = body[m.end():m.end() + 40]
+        if re.match(r'\s*(?:\(|::|<|\*+\s*[A-Za-z_]|&\s*[A-Za-z_]\w*\s*[=;,)]|[A-Za-z_])', nxt): continue   # calls, types, scopes
+        parts = re.findall(r'(?:\.|->)\w+|\[[^\]]+\]', re.sub(r'\s+', '', m.group(2)))
+        for k in range(len(parts) + 1):
+            first.setdefault(root + ''.join(parts[:k]), base + m.start())
+    events = sorted(set(first.values()))
+    import bisect
+    starts = statement_starts(text, b, e)
+    if at:
+        L = text.split('\n'); offs = []; off = 0
+        for ln in L: offs.append(off); off += len(ln) + 1
+        for n in at:
+            if not any(s[0] == n for s in starts): starts.append((n, offs[n - 1], re.match(r'\s*', L[n - 1]).group(0)))
+        starts.sort()
+    deck = []
+    for c in cands:
+        F = first.get(c, e + 1)
+        seen = {}; forced = []
+        for n, pos, ind in starts:
+            if pos > F: break
+            cls = bisect.bisect_left(events, pos)
+            if n in at: forced.append((n, pos, ind)); continue
+            if cls == 0: continue
+            seen.setdefault(cls, (n, pos, ind))
+        keep = [seen[k] for k in sorted(seen)]
+        if cap: keep = keep[-cap:]          # the classes nearest to the first mention: the smallest moves
+        for n, pos, ind in sorted(set(keep + forced)):
+            deck.append((('L%d' % n, c), text[:pos] + ind + '(void)(%s); // WORKAROUND(decl): first mention\n' % c + text[pos:]))
+    return deck
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--max', type=int, default=400)
     ap.add_argument('--only'); ap.add_argument('--json'); ap.add_argument('--write-best'); ap.add_argument('--top', type=int, default=15)
@@ -84,6 +137,11 @@ def main():
     ap.add_argument('--lines', help='A-B: try every candidate at every statement start of these unit lines')
     ap.add_argument('--greedy', type=int, default=0, help='up to N rounds: keep the best variant, then add one more pre-mention (before or after the kept ones)')
     ap.add_argument('--after', action='store_true', help='insert after the existing leading (void) lines instead of before them')
+    ap.add_argument('--mid', action='store_true', help='one pre-mention per candidate at each statement start of the body '
+                    'that is before its first mention and that differs from the top (and from the other kept positions) '
+                    'in which symbols are already mentioned (first-mention equivalence classes)')
+    ap.add_argument('--cap', type=int, default=0, help='with --mid: at most N position classes per candidate, nearest its first mention')
+    ap.add_argument('--at', type=int, action='append', default=[], help='with --mid: also every candidate at this unit line (e.g. the first divergent statement)')
     a = ap.parse_args()
     unit = a.unit if a.unit.startswith('src/') else 'src/' + a.unit
     addr = a.addr.upper().replace('0X', '')
@@ -114,7 +172,7 @@ def main():
         L = text.split('\n'); starts = []; off = 0; offs = []
         for ln in L: offs.append(off); off += len(ln) + 1
         # clip the range to the function body (b..e) and the file
-        A = max(A, text.count('\n', 0, b) + 2); B_ = min(B_, text.count('\n', 0, e) + 1, len(L))
+        A = max(A, text.count('\n', 0, b) + 2, 1); B_ = min(B_, text.count('\n', 0, e) + 1, len(L))
         for n in range(A, B_ + 1):
             cur = L[n - 1].strip(); k = n - 2
             while k >= 0 and not L[k].strip(): k -= 1
@@ -132,6 +190,20 @@ def main():
         for w, dd, ex, key in res[:a.top]: print('%5d %s %s' % (dd, 'EXACT' if ex else '     ', ' '.join(key) or '(base)'))
         if a.write_best:
             best = min(res, key=lambda r: r[1]); open(a.write_best, 'w', encoding='latin-1').write(dict(deck)[best[3]]); print('wrote', a.write_best, best[3], best[1])
+        return
+    if a.mid:
+        deck = [((), text)] + mid_deck(text, b, e, cands, a.at, a.cap)
+        print('mid: %d variants' % (len(deck) - 1), flush=True)
+        res = perm.run_deck(unit, addr, deck, int(os.environ.get('FE_JOBS', '5')))
+        base = [r for r in res if r[3] == ()][0][1]
+        print('base rows %d' % base)
+        for w, dd, ex, key in res[:a.top]: print('%5d %s %s' % (dd, 'EXACT' if ex else '     ', ' '.join(key) or '(base)'))
+        print('compile failures: %d' % sum(1 for r in res if r[1] >= 9999))
+        if a.json: json.dump(dict(unit=unit, addr=addr, base=base, n=len(deck) - 1,
+                                  res=[{'key': list(r[3]), 'rows': r[1], 'exact': r[2]} for r in res if r[1] < 9999]), open(a.json, 'w'), indent=0)
+        if a.write_best:
+            best = min(res, key=lambda r: r[1])
+            if best[3]: open(a.write_best, 'w', encoding='latin-1').write(dict(deck)[best[3]]); print('wrote', a.write_best, best[3], best[1])
         return
     if a.greedy:
         jobs = int(os.environ.get('FE_JOBS', '5')); kept = []; log = []

@@ -755,6 +755,17 @@ moved, unchanged 90; allocation hoisted above the ready loop, 90 -> 191, it move
 (the matched disagreement is in the counting loop, the differing rows are the mode loop's induction stores, a
 scheduling/slot residue the register targets do not see). None exact.
 
+**`new` edit (r47-wkM2, 2026-11-29): a new candidate with its own register.** The `cand+ b` edit only raised
+n_b; the candidate it stands for never took a register, so it could not displace anyone. `new b` now adds n_b + 1
+*and* a synthetic candidate (`Fn.new_cand`, `Fn._with_new`): referenced only in block b with weight 4 (one
+definition + one use, README v8 round 5), priority (n_b + 1) f_b 4, benefit 4 f_b, conflicting with every served
+candidate whose blocks include b, base = their most common base set, served in their most common worklist, picked by
+the ordinary score. Replay is unchanged (99.3% registers on a fresh 20-unit trace, 2,149 functions). On that trace
+(wip 1f93c18037, 66 non-exact traced functions: agree 35, full 10, partial 14, firstfix 1, none 6) `new` is the best
+set for naval_base 0x0050E3C0 (10/11, gains `_i`) and give_hints 0x00511BB0 (161/186) and part of pop_click's
+3-edit set. naval_base was tried by hand (8 named-local spellings of the loop test, fe): no move (23 rows each, the
+named local is copy-propagated away), so the lead is the simulator's, not yet a spelling.
+
 Limits: `untemp` and `defer` are class changes, not spellings: they say which candidate the image does not have
 (or forms later) but not how to write it; a full set made of one `untemp` on the only disagreeing candidate is the
 weakest lead (it removes the target). Conflicts are block-level where the trace gives no witness (37% of
