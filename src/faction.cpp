@@ -10433,6 +10433,10 @@ if (PlayersData[faction_id].atrocities != 0) {
              has_treaty(faction_id_with, faction_id, 0x02000000) != 0)) {
             goto communicate_late_contact_atrocity_done;
         }
+        // The image tests the found rank again after the break (0x00557CCF
+        // `test ebx, ebx; jl`): the scan records the witness and exits, and
+        // the report is guarded by `witness >= 0`.
+        int witness = -1;
         for (communicate_late_contact_rank = 1;
              communicate_late_contact_rank < MaxPlayerNum;
              ++communicate_late_contact_rank) {
@@ -10442,26 +10446,30 @@ if (PlayersData[faction_id].atrocities != 0) {
             }
             if (has_treaty(communicate_late_contact_rank, faction_id,
                            0x00040000) != 0) {
-                // Unpooled literal order puts this block first in the source
-                // (0x0068E3D4 before SELFATROCITY's 0x0068E3E8); VC6 lays it
-                // out late and cross-jumps its tail into the block below.
-                parse_says(0, get_title(faction_id), -1, -1);
-                parse_says(1, get_name(faction_id), -1, -1);
-                parse_says(2, get_noun(communicate_late_contact_rank), -1, -1);
-                X_pops("COMMITTEDATROCITY", 0x00100000,
-                             FactionDiplomacyPortraits[faction_id_with], pop_wait);
-                if (has_treaty(faction_id_with, faction_id, 0x00200000) == 0) {
-                    if (PlayersData[faction_id].atrocities > 1) {
-                        PlayersData[faction_id].atrocities = (PlayersData[faction_id].atrocities - 1);
-                    }
-                    if (PlayersData[faction_id].integrity_blemishes > 1) {
-                        PlayersData[faction_id].integrity_blemishes = (PlayersData[faction_id].integrity_blemishes - 1);
-                    }
-                }
-                net_set_treaty(faction_id_with, faction_id, 0x00200000, 1, 0);
-                net_set_treaty(faction_id_with, faction_id, 0x00400000, 0, 0);
-                goto communicate_late_contact_atrocity_done;
+                witness = communicate_late_contact_rank;
+                break;
             }
+        }
+        if (witness >= 0) {
+            // Unpooled literal order puts this block first in the source
+            // (0x0068E3D4 before SELFATROCITY's 0x0068E3E8); VC6 lays it
+            // out late and cross-jumps its tail into the block below.
+            parse_says(0, get_title(faction_id), -1, -1);
+            parse_says(1, get_name(faction_id), -1, -1);
+            parse_says(2, get_noun(witness), -1, -1);
+            X_pops("COMMITTEDATROCITY", 0x00100000,
+                         FactionDiplomacyPortraits[faction_id_with], pop_wait);
+            if (has_treaty(faction_id_with, faction_id, 0x00200000) == 0) {
+                if (PlayersData[faction_id].atrocities > 1) {
+                    PlayersData[faction_id].atrocities = (PlayersData[faction_id].atrocities - 1);
+                }
+                if (PlayersData[faction_id].integrity_blemishes > 1) {
+                    PlayersData[faction_id].integrity_blemishes = (PlayersData[faction_id].integrity_blemishes - 1);
+                }
+            }
+            net_set_treaty(faction_id_with, faction_id, 0x00200000, 1, 0);
+            net_set_treaty(faction_id_with, faction_id, 0x00400000, 0, 0);
+            goto communicate_late_contact_atrocity_done;
         }
     }
     parse_says(0, get_title(faction_id), -1, -1);

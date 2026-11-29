@@ -647,11 +647,12 @@ inline int __cdecl wrap_x_in_place(int x) {
 // The Mac's abstract-map helpers (xrange_abstract__Fi, on_abstract__Fii,
 // expand__Fi; enemy_strategy's bridge scan calls each): the wrap and the
 // bounds test on the abstract map, and an abstract coordinate scaled to the map.
+// Mac xrange_abstract__Fi tests the flat bit first and returns (`bnelr`);
+// the image's one copy (enemy_strategy 0x00563170) lays the flat arm first.
 inline int __cdecl xrange_abstract(int x) {
-    if (!(MapIsFlat & 1)) {
-        if (x < 0) return x + MapAbstractLongBounds;
-        if (x >= MapAbstractLongBounds) return x - MapAbstractLongBounds;
-    }
+    if (MapIsFlat & 1) return x;
+    if (x < 0) return x + MapAbstractLongBounds;
+    if (x >= MapAbstractLongBounds) return x - MapAbstractLongBounds;
     return x;
 }
 

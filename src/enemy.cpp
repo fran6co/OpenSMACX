@@ -1448,7 +1448,6 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int weighted = v_2c;
                 int owner = whose_territory(faction_id, goal.x, goal.y, 0, 0);
                 if (owner >= 0 && owner != faction_id) {
                     if (!has_treaty(faction_id, owner, 0xC10)) {
@@ -1459,7 +1458,9 @@ void __cdecl enemy_strategy(int faction_id) {
                             if (has_treaty(faction_id, owner, 2)) {
                                 continue;
                             }
-                            weighted = v_2c * 2;
+                            // Mac twin (0x1C190 `slwi r22, r22, 1`): the distance
+                            // itself is doubled, halved and divided; no copy.
+                            v_2c *= 2;
                         }
                     }
                 }
@@ -1468,10 +1469,10 @@ void __cdecl enemy_strategy(int faction_id) {
                         || Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad) {
                         continue;
                     }
-                    weighted /= 2;
+                    v_2c /= 2;
                 }
-                if (weighted / left < best_cost) {
-                    best_cost = weighted / left;
+                if (v_2c / left < best_cost) {
+                    best_cost = v_2c / left;
                     best_goal = goal_id;
                 }
             }
@@ -3248,9 +3249,10 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                             go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
                         }
                     }
-                    return -3;
+                } else {
+                    // Mac twin (0x20674 `b 0x2068c`): one return after both arms.
+                    go_to(veh_id, 'm', target_x, target_y);
                 }
-                go_to(veh_id, 'm', target_x, target_y);
                 return -3;
             } else if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_FUNGAL_MISSILE) {
                 best = 0;
@@ -3481,7 +3483,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         Vehs[veh_id].visibility = 0;
                         *a4 = Bases[i].x;
                         *a5 = Bases[i].y;
-                        return -3;
+                        // Mac twin (0x21178 `b 0x21194`): break to the one return.
+                        break;
                     }
                 }
             }

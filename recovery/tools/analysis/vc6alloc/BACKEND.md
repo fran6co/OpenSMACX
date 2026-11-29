@@ -3140,6 +3140,75 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   send_buffer/compressed, const pointer, chained opcode store, a void* allocation copy, a raw opcode store:
   all 37 (40). sites.py --pairs on send_files, draw_pop, farm_click, pulldown_update, draw_commerce: no move.
 
+## r50-c (2026-11-29): Mac skeleton pass, second round (battle_fight, probe, battle_report, communicate, air_power, enemy_strategy, diplomacy_check)
+
+- **communicate 0x0054FFD0: 1141 -> 1139, jcc 937 -> 938 (= image), jseq hunks 4 -> 3.** The atrocity
+  witness scan: the image tests the found rank again after the loop (0x557CCF `test ebx,ebx; jl`, reached
+  only from the break). Source: `int witness = -1; for (...) if (has_treaty(rank, faction, 0x40000))
+  { witness = rank; break; } if (witness >= 0) { COMMITTEDATROCITY ... }`; the exhaustion path is
+  threaded past the test (witness known -1), the break path keeps it.
+- **enemy_strategy 0x00561080: 1712 -> 1703, jseq hunks 10 -> 7.** (a) Mac `xrange_abstract__Fi` tests
+  the flat bit first and returns (`bnelr`); written that way in map.h the image's flat-first layout at
+  0x563170 appears (one hunk; feall --all: no other function moves, xrange_abstract has one site).
+  (b) Goal scan: the Mac twin doubles, halves and divides the distance `v_2c` itself (0x1C190 `slwi r22`,
+  `srawi`, `divw r22`); ours had a `weighted` copy. In place, VC6 gives the image's split home ([ebp-0x2c]
+  before, esi after, `lea esi,[eax+eax]; jmp` / `mov esi,[ebp-0x2c]` at 0x5646F7): hunk fixed.
+  rungs.py counts after both: blocks 862/863, jmp 83/84 (before 862/862, 83/83 only because 5 unmatched
+  jmps cancelled on each side; jseq now leaves 4 of ours and 3 of the image's unmatched).
+  The same early-return spelling for the header `xrange` (Mac xrange__Fi has it too) is refused tree-wide:
+  the out-of-line copy 0x48BEE0 and calculate_dimensions lose exactness (feall: LOST 2, MOVED 6).
+- **air_power 0x005678C0 (554, unchanged):** Mac return-value sequence aligned with ours: two returns are
+  one in the Mac (the tectonic arm's `go_to('m')`/scan share `return -3` 0x2068C; the stockpile scan
+  `break`s to one `return -3` 0x21194); both written so, byte-neutral. The remaining rung-4a tail
+  (image 22 return tails, ours 21: the `state & 0x4000` return -3 at 0x567E9C stays inline in the image,
+  ours jumps into the next return's copy) is not a return count: the Mac's sequence now equals ours.
+  First register difference there: image holds the Vehs offset in esi (0x567E90), ours in ecx.
+- **diplomacy_check 0x0053A980 (484, unchanged):** the veh-branch on_map test written as the Mac's inline
+  `on_map` is byte-neutral for the function but costs propose_attack 0x00545E80 its exactness (6 rows,
+  the unit's symbol-count tie noted at faction.cpp:29): reverted; the else-branch one moves a jmp (485/45). The Mac's inline `category` ternary
+  in the amount product (`((intense ? 5 : diff) + 1) * ...`) gives the image's branchy `mov ecx,5; jmp`
+  at 0x53B9E3 but adds two reload jmps elsewhere (549, hunks 6): not kept. xrange at both radius wraps
+  gives the image's instruction count (1925) but 500 rows, loop region worse.
+- **communicate, not kept:** the Mac's truce variant (`if (v == 2 && has_treaty(0x20)) v = 3; if (v < 3)`,
+  0x21E140) gives the image's untreaded `cmp ebx,3` but VC6 then moves the `< 3` arm out of line
+  (1164, hunks 4); the BOTHFRIEND popup at 0x5531F4 is a branchy push of the last argument in the image
+  (pop_wait, portrait, 0x100000 pushed first); our ternary is materialised before the pushes; if/else
+  with two X_pops calls cross-jumps only up to the portrait load (1151).
+- **battle_report 0x00421B50 (266):** the Mac computes `side` just before the post-morale wrap and the
+  morale index inline (0x97830, 0x978B0); that spelling fixes the one jmp (jseq hunks 0, side in edi as in
+  the image) but frame 0x400 -> 0x3FC (text_x packs with i; the image packs text_y with i): rung 3 lost,
+  not kept. Dead `pending` flag of the Mac's modifier loop: neutral.
+- probe 0x0059F120: imgmerge's merge of the covert-cost block local `cost` (L993) into the
+  function-scope `cost` gives 583 -> 582 and slot-map difference 33 -> 30, but rungs.py shows blocks
+  1051 -> 1049 and jmp 156 -> 154 against the image's 1051/156: not kept. imgmerge --fscope on diplomacy_check,
+  battle_report, air_power: nothing applicable. enemy_strategy's `taken` as the Mac's
+  `cond ? 0 : assigned[goal]` (0x1BE70) gives the image's `xor ecx,ecx` else-block at 0x5642DC but
+  rows 1703 -> 2053 and jmp 84 -> 86 (a new reload join at 0x562CA4): not kept.
+  imgmerge --fscope on enemy_strategy (ocean/best_id/other/tx/best_goal into one -0x18 owner, priority/
+  threat/score, best_dist/my_bases/bridge_score/best_cost, contact->colony_count, reach->transports):
+  slot-map difference 87 -> 56 with blocks/jcc/jmp/calls unchanged, rows 1703 -> 1722. Not applied:
+  the merged roles are VC6 packing candidates with no Mac evidence; kept as a lead (scratch file).
+  Per slot: -0x18 alone (ocean/best_id/other/tx/best_id/best_goal as one owner) 87 -> 60 at 1703 rows, with
+  -0x60 (contact -> colony_count) 1673; same rungs. Also not applied (one BOOL owner for six int roles,
+  no Mac support); `--only=-0x18,-0x60` reproduces it. The image's
+  untreaded truce test (communicate 0x556444) is not reached by goto or nested-if spellings either.
+- probe: the Mac's return sequence (53 entries) equals ours except the planet-buster sabotage guard
+  (`veh_at < 0`: Mac `return 1` at 0x1853D8); ours `goto framed_ret` is the image's shape (a plain
+  `return 1` costs 2 hunks, 595). battle_report: premention (86 variants, base and the side-after-wrap
+  spelling) and `number` buffer placement (4 spellings) flat; density.py: no 1-2 count change orders the
+  slots. battle_fight: wrap_x_in_place at the withdraw scan (the Mac's in-place wrap, 0x938C8) gives
+  1707 -> 1674 rows with equal rungs but the image's arms there are the wrap_map_x ones (H14): not kept;
+  the duel arm's second boom written out as in the Mac (0x94014) spends the /Ob2 budget (calls 349,
+  1861): the goto stays. communicate's param-home swap at 0x552F09 (image +0xC = communicate_stack_c,
+  ours +8) follows faction_id's home staying live longer in the image (varset); not reached.
+  armswap --fn on battle_report, diplomacy_check, enemy_strategy, communicate: no variant.
+  tailcopy --fn (diplomacy_check, enemy_strategy, battle_report, air_power) and macorder --rung 4 (all
+  seven) on the final source: no variant beats the base. Final tree check (feall --all against HEAD):
+  LOST 0, GAINED 0, MOVED enemy_strategy 1712 -> 1703, communicate 1141 -> 1139; enemy_move 3934 unchanged.
+- **battle_fight / probe:** remaining jseq hunks are reload-skip joins (variables cached in ebx/esi/edi at
+  different places) and the 0x509D42 duplicated veh_health (cross-jump stopped by a ecx/edx temporary
+  difference); probe's control flow equals the image (jseq 0 hunks), its rows are slot membership/order.
+
 ## r48-g2 (2026-11-29): Mac variable identity and first-definition order
 
 - **boom 0x00504AA0: 46 -> 0.** The two swapped slot pairs (-0x0C/-0x10 size/divisor) came
