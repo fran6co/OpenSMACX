@@ -2552,7 +2552,7 @@ void BaseWin::draw_nutrients(int update_mode) {
     int width = rect.right - rect.left;
     int height = rect.bottom - rect.top;
     int columns;
-    if (growth_cost * 2 < width) {
+    if (growth_cost * 2 < rect.right - rect.left) {
         for (columns = growth_cost; total / columns * 2 > height;
              columns *= 2) {
         }

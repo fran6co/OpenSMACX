@@ -3409,7 +3409,7 @@ void __cdecl world_rainfall() {
                 for (int k = 0; k < 3; k++) {
                     int x_west = wrap_x_in_place(x - k * 2 - 2);
                     int x_here = wrap_map_x(x - k * 2);
-                    if (on_map(x_west, y) && on_map(x_here, y)) {
+                    if (on_map(x_here, y) && on_map(x_west, y)) {
                         int alt_west = alt_at(x_west, y);
                         int alt_here = alt_at(x_here, y);
                         if (alt_west >= alt_here) {

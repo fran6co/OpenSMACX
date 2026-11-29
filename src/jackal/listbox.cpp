@@ -796,8 +796,8 @@ int ListBox::on_key_down(int key) {
                     }
                 }
             } else {
-                if (Dialog::selected_position_ + 1 > last_visible
-                    && old_top + Dialog::row_count_ <= count - 1) {
+                if (old_top + Dialog::row_count_ <= count - 1
+                    && Dialog::selected_position_ + 1 > last_visible) {
                     // From the saved top, not a re-read of field_18_: the
                     // image adds row_count to old_top's register and stores
                     // it (0x0060B0CC, and 0x0060B192/0x0060B1AE in VK_RIGHT).
@@ -821,12 +821,18 @@ int ListBox::on_key_down(int key) {
         }
         if (Dialog::selected_position_ >= Dialog::row_count_) {
             Dialog::selected_position_ = Dialog::selected_position_ - Dialog::row_count_;
+            if (static_cast<int>(field_1C_) < count
+                && Dialog::selected_position_ < field_18_) {
+                field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
+            }
+            break;
+        } else {
+            if (static_cast<int>(field_1C_) < count
+                && Dialog::selected_position_ < field_18_) {
+                field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
+            }
+            break;
         }
-        if (static_cast<int>(field_1C_) < count
-            && Dialog::selected_position_ < field_18_) {
-            field_18_ -= static_cast<uint32_t>(Dialog::row_count_);
-        }
-        break;
 
     case VK_RIGHT:
     case VK_NUMPAD6:
@@ -839,9 +845,9 @@ int ListBox::on_key_down(int key) {
                 if (old_top + Dialog::row_count_ <= count - 1) {
                     field_18_ = old_top + Dialog::row_count_;
                 }
-            } else if (Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
-                                           + old_top
-                       && old_top < (columns_needed - 1) * Dialog::row_count_) {
+            } else if (old_top < (columns_needed - 1) * Dialog::row_count_
+                       && Dialog::selected_position_ >= (columns_needed - 1) * Dialog::row_count_
+                                           + old_top) {
                 field_18_ = old_top + Dialog::row_count_;
             }
         }

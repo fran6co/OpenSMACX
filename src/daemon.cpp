@@ -4232,6 +4232,10 @@ int NetDaemon::fixup_message(char * message) {
 }
 
 
+// WORKAROUND(inline): call-wrapping inline level around the PROJECT log_say
+// (vc6alloc search, swrap probe); the original helper is unknown.
+template <class T0, class T1, class T2, class T3, class T4>
+inline void process_message_log_say(T0 p0, T1 p1, T2 p2, T3 p3, T4 p4) { log_say(p0, p1, p2, p3, p4); }
 // ORIGINAL: 0x00534400 ?process_message@NetDaemon@@QAEXPADKH@Z 0x00534400-0x005388B9;0x0065E0C2-0x0065E442 FILE
 // Historical seed status: the following TRIED describes the superseded
 // first-band-only body, not the dispatch arms now implemented below.
@@ -4458,8 +4462,8 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // 0x0053780E lea r,[r+r*2+0xD2]; MATCHING_GUIDE 3.4).
         const int project_facility = FacilitySPStart + project_id;
         RulesFacility *project = &Facility[project_facility];
-        log_say("Received PROJECT", table_text(project->name),
-                project_faction, packet->payload_14_, related_id);
+        process_message_log_say("Received PROJECT", table_text(project->name),
+                                project_faction, packet->payload_14_, related_id);
         if (project_faction == ConsoleGlobal.faction_id_) {
             break;
         }

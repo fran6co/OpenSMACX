@@ -3614,9 +3614,8 @@ int BasePop::calculate_dimensions() {
         margin_bottom_ = default_margin_bottom_;
     }
 
-    const int border_x = default_margin_left_;
     Sprite *const sprite = caller_sprite_;
-    margin_left_ = border_x;
+    margin_left_ = default_margin_left_;
 if (sprite != 0) {
         margin_right_ = default_margin_right_;
         // The caller's picture scales the dialog: its width sets the left
@@ -3633,8 +3632,8 @@ if (sprite != 0) {
                       top_extra;
         picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
-        margin_right_ = default_margin_right_;
         picture_inset_y_ = 0;
+        margin_right_ = default_margin_right_;
         picture_inset_x_ = picture_inset_y_;
     }
 
@@ -3645,7 +3644,7 @@ if (sprite != 0) {
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
         dialogs_.Dialog::requested_width_ =
-            dialog_width_ - padding_ * 2 - default_margin_right_ - border_x;
+            dialog_width_ - padding_ * 2 - default_margin_right_ - default_margin_left_;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
@@ -3823,8 +3822,8 @@ if (sprite != 0) {
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.set_style_bits(3);
         if (external_window_ != 0) {
-            popup_width_ = dialog_width_;
             popup_height_ = dialog_height_;
+            popup_width_ = dialog_width_;
             if (dialogs_.kind_ == -1) {
                 field_30C4_ = 0;
                 dialogs_.Dialog::laid_out_height_ = 0;
