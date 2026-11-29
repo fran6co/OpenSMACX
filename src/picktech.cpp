@@ -367,10 +367,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     // A third test whose arm repeats -14 gives that: VC6 skips the setcc
     // form for the three-way chain and later cross-jumps the identical
     // arms, deleting the middle compare. The middle threshold is not in
-    // the image (0xB4 mirrors the other arm).
+    // the image; the Mac twin's is `> 0xC8` (0x1718C0).
     if (WinScreenWidth == 800) {
         if (cell_width_ >= 0xF0) metric = -0x0C;
-        else if (cell_width_ >= 0xB4) metric = -0x0E;
+        else if (cell_width_ > 0xC8) metric = -0x0E;
         else metric = -0x0E;
     } else if (cell_width_ >= 0xB4) {
         metric = -0x0A;
@@ -392,8 +392,8 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         page_pen_y_ += by_zoom(0xD7, metric) + row_pitch_;
         Sprite::set_global_scale(1, 1);
     }
-    if (tech >= 0x61) {
-        if (tech >= 0x59) return 1;
+    // Genuine original: never true (the Mac twin 0x171A10 tests both).
+    if (tech >= 0x61 && tech < 0x59) {
         page_pen_y_ += row_pitch_;
         const int fake_vehicle = veh_fake(tech - 0x61, faction_id_);
         const int vehicle_width = by_zoom(100, metric);

@@ -3142,3 +3142,24 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   unchanged), polygon (Mac reads the assigned y through PolygonVertices; VC6 forward-substitutes
   the global, identical code), StatusWin::on_right_click (record pointer / `Facility + id`
   spellings: 2 or 55, as recorded), boom's Mac `pixel_y -= h - lift` forms (14-173).
+
+## r48-g1 (2026-11-29): per-arm copies the image cross-jumps, and hand-copied site_at
+
+- **ReportWin::labs_line 0x0049B450: 471 -> 109.** The Mac twin (0x193870) draws the line box
+  and restores the clip in each of the four second-half arms (16 box_sprite, 18 set_clip); ours
+  had one shared box after the arm chain. With the per-arm copies the allocation becomes the
+  image's (`this` edi, `&report_work_rect_` esi, the Buffer ebx, half in [ebp-8]); a single
+  join had given `this` esi and half ebx. The image shows one copy because cross-jumping runs
+  after allocation (9.1) and before scheduling: its four copies were identical there, so no arm
+  interleaves the style test with its last store. Ours still keeps the 0x49B77A arm's copy
+  and half of two others (690 vs 662 instructions): our pair arms' last set_rect spill `top`
+  to [ebp+0x18] where the image spills `right`, so the copies differ at cross-jump time
+  (trace: L67125 pairs refused at s = 20). Neutral: commuted operands of that set_rect (8),
+  goto-subsets of the copies (BC 89 but structurally worse), the line arm's restore outside
+  its if/else (104 but 697 instructions). Pad: ReportIfTopPad 55 -> 53 restores sat_attack.
+- **time_warp 0x005AEDE0: 407 -> 346.** The ring scan wrote site_at's body out per arm; the
+  Mac (0x1BA25C) calls `site_at(cx, cy, aquatic)` behind `(val3 & 7) ? 0 :` in each arm. The
+  header inline expands; same rung (4 b:tgt), same block counts. if/else spellings of the
+  same selection are worse (801/811): the conditional expression is the shape.
+- PickTech::draw_tech: the Mac's middle metric threshold is `> 0xC8` (VC6 deletes it) and the
+  vehicle block is `tech >= 0x61 && tech < 0x59`; both byte-neutral (264), applied as source.

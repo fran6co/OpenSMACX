@@ -77,8 +77,6 @@ void ReportIfTopPad49();
 void ReportIfTopPad50();
 void ReportIfTopPad51();
 void ReportIfTopPad52();
-void ReportIfTopPad53();
-void ReportIfTopPad54();
 #include "stdafx.h"
 // WORKAROUND(decl): on_iface_button_clicked 0x004A6330 counter alignment (guide 2.5, 3.6; history above the
 // old position after help_link.h).
@@ -116,6 +114,8 @@ void ReportIfTopPad54();
 // and draw_sat unchanged (15 rows), so 15.
 // After header H14 (wrap_x_in_place), sweep: all others exact at 10, 17-20, 27-33, 36-50, 62-63; so 17.
 // After the draw_projects goto latch (r42-b), sweep: all others exact at 0-5, 32-33, 43-44 and 46-50; so 48.
+// After labs_line's per-arm box tails (r48-g1), ReportIfTopPad sweep: all others exact at 37, 41-43, 47, 50-51
+// and 53 (55 flips sat_attack); so 53.
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -2702,11 +2702,13 @@ and the arrow head.
 // 7-pixel shrink reloads the right edge (inflate_frame on the member), and
 // each arrow evaluates the Buffer conversion and sprite address before the
 // positions (the late-sprite Sprite::draw(Buffer *, x, y) form).
-// LEVER: register equilibrium. The image keeps only `this` (edi) in a
-// callee-saved register and half in [ebp-8]; ours enregisters half in ebx,
-// so the Buffer pointer spills to a dead parameter slot. Tried: non-const,
-// assignment-in-expression, recomputed half, a y local, block-scoped mid,
-// declaration order; none moved it.
+// Each of the four second-half arms draws its own line box and restores the
+// clip, as the Mac twin (0x193870) keeps them; VC6 cross-jumps the copies
+// after allocation, but their references put `this` in edi, the rectangle
+// in esi, the Buffer in ebx and half in [ebp-8] as in the image (one shared
+// box after the arms: 471 rows; per arm: 109). Still open: the copies do not
+// all merge (690 vs 662 instructions) because the arms' last set_rect spills
+// `top` where the image spills `right`.
 */
 void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                           int x_offset, int line_height, int style_select) {
@@ -2811,6 +2813,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 host->Buffer::set_clip(&report_work_rect_);
                 expand_rect(&report_work_rect_, 7, 0);
                 report_work_rect_.bottom += 7;
+                if (style_select) {
+                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                } else {
+                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                }
+                host->Buffer::restore_clip();
             } else {
                 // 0x49B836
                 set_rect(&report_work_rect_,
@@ -2833,6 +2841,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                     first_id,
                     static_cast<int>(lab_y_[4]) + half, static_cast<int>(lab_x_[2]) + 4,
                     static_cast<int>(lab_y_[5]) + half);
+                if (style_select) {
+                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+                } else {
+                    host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+                }
+                host->Buffer::restore_clip();
             }
         } else {
             // 0x49B95C
@@ -2856,6 +2870,12 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 first_id,
                 static_cast<int>(lab_y_[3]) + half, static_cast<int>(lab_x_[2]) + 4,
                 static_cast<int>(lab_y_[6]) + half);
+            if (style_select) {
+                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+            } else {
+                host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+            }
+            host->Buffer::restore_clip();
         }
     } else {
         // 0x49BA82
@@ -2879,14 +2899,13 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             first_id,
             static_cast<int>(lab_y_[1]) + half, static_cast<int>(lab_x_[2]) + 4,
             static_cast<int>(lab_y_[2]) + half);
+        if (style_select) {
+            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
+        } else {
+            host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
+        }
+        host->Buffer::restore_clip();
     }
-    // 0x49BBA9
-    if (style_select) {
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
-    } else {
-        host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
-    }
-    host->Buffer::restore_clip();
     // 0x49BBCF: set_rect in each arm, not four member stores: the image
     // writes all four fields through the rectangle pointer ([esi], [esi+4]
     // hoisted above the test, [esi+8], [esi+0xc] in each arm).
@@ -6074,9 +6093,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63372 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63387 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63398 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63376 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63391 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63402 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6328,27 +6347,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63513 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63514 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63515 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63524 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63525 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63528 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63537 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63538 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63541 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63569 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63570 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63571 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63575 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63580 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63585 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63517 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63518 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63519 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63532 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63545 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63573 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63574 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63575 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63578 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63579 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63580 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63583 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63588 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63590 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

@@ -552,27 +552,13 @@ void __cdecl time_warp() {
                     if ((tile->val3 & ~0x3F) > 0x40
                         && !(Players[faction_id].rule_flags & RFLAG_AQUATIC)) continue;
                     int region = tile->region;
+                    // The Mac twin (0x1BA25C) calls site_at in each arm behind
+                    // the val3 test; here it expands (407 -> 346 rows).
                     int site;
                     if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
-                        if (tile->val3 & 7) site = 0;
-                        else if (tile->bit & BIT_BASE_RADIUS) site = 0;
-                        else {
-                            site = tile->val2 >> 4;
-                            if (!site) {
-                                site = world_site(cx, cy, TRUE);
-                                site_set(cx, cy, site);
-                            }
-                        }
+                        site = (tile->val3 & 7) ? 0 : site_at(cx, cy, TRUE);
                     } else {
-                        if (tile->val3 & 7) site = 0;
-                        else if (tile->bit & BIT_BASE_RADIUS) site = 0;
-                        else {
-                            site = tile->val2 >> 4;
-                            if (!site) {
-                                site = world_site(cx, cy, FALSE);
-                                site_set(cx, cy, site);
-                            }
-                        }
+                        site = (tile->val3 & 7) ? 0 : site_at(cx, cy, FALSE);
                     }
                     int score = (Bases[base_id].population_size + site) * 32;
                     if (center_region != region) score /= 2;
