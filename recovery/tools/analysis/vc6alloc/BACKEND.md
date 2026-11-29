@@ -2934,3 +2934,36 @@ loop forms, the zoc test in 15 forms) all keep the count.
 - **base_yield:** budget probe argument 0..18 / -1: 2 (constant folded before value numbering).
 - `recover permute` (200 trials each) on tech_rate, propose_proto, capture_base, and 600 on the new
   encrypt_read: no gain.
+
+## 53. r46-wk0: console_commands / control / video / path near misses, Mac-twin check **[compiled variants; traced; probes]**
+
+None closed; nothing kept in source.
+- **Mac twins (maccalldiff `--show`/`--dis`).** Console::upgrade and random_events call the same helpers
+  in the same order as ours; their HAND/SITE rows are CodeWarrior lowering (has_project, cursor_dist and
+  the EH teardown inlined/expanded differently), not missing source helpers. random_events' x_dist SITE
+  (case 14, 0x520A28) is cursor_dist expanded on the Mac (abs, then x_dist, then `>> 1`, same operands).
+  Console::terraform's lower-land arm is `ABS(3 - level)` on the Mac (`subfic; cmpwi; blt; neg`).
+- **Console::terraform 0x4D48AA `add eax,-3` vs `sub eax,3` (2 rows).** Probes (`--file`): a `t = x - 3`
+  whose destination symbol differs from the source symbol is emitted as `lea r,[s-3]`, which becomes
+  `add r,-3` when both get the same register; `x = x - 3` on one symbol (one web or two webs of one
+  variable) is `sub r,3`. Every spelling of the arm on `level` itself (ternary, ABS, `-(3 - level)`,
+  `level + -3`, if/else, unsigned/short) gives `sub` (2 rows). A separate result variable gives the
+  lea form but it coalesces with the `3 - level` temporary (ecx) instead of level's eax, and the arm
+  layout flips to `jns` + fall-through `lea` (15 rows; also with `alt`/`level` names, a shared
+  `level`, a `k` index). So the image has a result symbol other than the clamp's, served eax, with the
+  `3 - x` temporary in ecx and a `mov eax,ecx` in the positive arm: not reproduced. Adding one more
+  local (`int d = 3 - level`) moves an earlier hoisted global load (count-sensitive, 6 rows).
+- **editor_personality 0x004DBEAA (36).** The image's per-store `movsx ecx,al; and K; shr k; test; setne`
+  is neither a char cast at the site nor an inline helper: `((char)S & K) >> k != 0`, `(char)(S & K) >> k`,
+  `(unsigned)` / `/ Ku` division forms, and ten `hb(char s, ..)` inline helpers (mask or shift params,
+  `!= 0` inside or outside) all CSE the `movsx` once and canonicalise to `shr k; and 1` (53 rows;
+  unsigned char 46; int forms 36 = ours). Both the front end and c2 fold it.
+- **Video::decode_frame (4).** `--explain`: the image has an extra candidate in ebp per coordinate
+  (the subtrahend), separate from the pushed eax/edx copies. Seven more inline shapes (two-level
+  through a 5-argument copy with locals or direct reads, a (left, top, right, bottom) helper, a
+  `vspan(lo, hi)` helper, in-place `w -= left`, w/h locals) all 4; RECT by value 25.
+- **random_events (38).** Every wrap site of the function (10) as `xrange` or `wrap_x_in_place`, one
+  at a time: 38-496 rows, none below 38. Case 13's `add esi,eax` (bounds as destination) is the
+  commutative-destination key, not the wrap spelling.
+- **Path::find (4).** `--explain` agrees with the vc6sched reading: equal-priority lead loads
+  (`[MapStorage]` / `faction_id`) in id order, "no single change" swaps them.

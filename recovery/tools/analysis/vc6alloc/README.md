@@ -1504,3 +1504,43 @@ fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probe
   (the by-reference template is what moves it). Every subset of the three probe sites breaks the byte-exact
   find_box_ex 0x006401B0 (0 -> 52/93) later in the unit; an unused helper does not, so it is the extra
   call instances (count-sensitive). Not landed.
+
+## r46-wk1 notes (2026-11-29; reports/jackal/tech/game/uv units)
+
+- Mac twin check (mac_sr7 HAND/SITE rows) for this lane's functions: no image-side lead. game_data's byteflip_*
+  and proposal_menu's popup/teardown rows are the 2003 port; draw_projects' extra Strings::get is a Mac-only
+  `base_id < 0 && mode == 2` destroyed-project label (the image reads Bases[-2], 0x49F107..0x49F16B); on_status's
+  second ButtonGroup::set is the same if/else VC6 merges (ours and image 4 calls); on_right_click's Mac
+  production label is an if/else with the abs() re-test, as C: `if/else` + abs/ABS/table_text spellings 58-157.
+- ReportWin::on_key_click 0x00498280 (20): the Mac twin is a plain F2..F8 if-chain that calls report_labs
+  directly, and the 0x25/0x27 rotation switch sits after the scroll code's `return 1` (a label target). That
+  structure in VC6: 101 rows (362 instructions: nothing cross-jumps); only dropping the `goto labs`: 81. The
+  image's survivor choice (F-chain report_security keeps the set_modal arm, rotation case 7 the report arm;
+  ours the opposite) stays open.
+- wants_prototype 0x005BE100 (25): a named first result (`int cand_armor = armor_val(proto_id_cmp, ..);
+  if (cand_armor < armor_val(proto_id, ..))`) gives the image's call order, prologue (`mov edi,[ebp+8]` after
+  the pushes) and the i / candidate IV slots ([ebp-4] / [ebp-8]) at 24 rows; left: the local takes ebx
+  (pass 3) and faction_id's loop piece drops to edx (pass 2, priority -18), where the image spills the first
+  result to [ebp-0xc] and keeps faction_id in ebx. volatile local, `own_armor` named too, assignment in the
+  condition: 24-47. A separate `cand++` induction variable gives the call order and the [ebp-0xc] spill but
+  folds the IV into faction*64+i and flips the triad and speed compares (28-29). In the image edx carries the
+  candidate IV into the loop body (latch `mov edx,[ebp-8]; inc edx`), in ours proto_id (`mov edx,[ebp+8]` at
+  the rotated loop head): the call order follows that cache.
+- MonuWin::on_redraw 0x004736E0 (2): frame packing walk (tracer): the `count - 1` CSE temporary and the
+  decremented count are one web (sym1009, slot 2 at -0x14) in ours; the image keeps the decremented count in
+  its own web packed into slot 0 (-0x10, with the j+15 IV), hence its extra `mov [ebp-0x10],eax`. No `last`,
+  `count--` / `-= 1` statements, a pre-scaled `last`, `--count` in the index, the counting loop on i/j/row/a
+  new local: 2-27.
+- filefind_init 0x00600400 (9): the 9 rows are the declared post-link nop patch (RECOVERY_IMAGE_PATCH,
+  claimed BYTE_EXACT under it); fe does not apply image patches.
+- No __asm candidates found beyond those already marked: sub_5cdd10 and the other uV functions are VC6 output
+  (magic-number division, cdq/sar, partial-register byte loads); Buffer::copy's row loops are already __asm.
+- ListBox::UNK1 0x0060C1E0 7 -> 8, kept (shape): `span = item_width + inner` on the `item_width` local
+  instead of a second `Dialog::item_width_` read restores the image's 143 instructions (the second read folds
+  inner into `w - 2m + m`, 142). Left: the commutative destination. Ours forms span on inner (inner coalesces
+  into span, eax), the image on the item width's load (eax) with inner its own ebp candidate; by section 40 the
+  load-defined operand sorts first so the leaf `inner` is the destination. Declaration orders (9), const/non-
+  const (5), `span = w; span += inner` / `+= m - 2m`, `inner + w`: 8 at best. listbox.cpp's other markers
+  unchanged (on_key_down still the only other non-exact one).
+- Tools: `maccalldiff.py --show` prints nothing unless `--from` names a feall.json that has the row (the default
+  recovery/tools/feall.json may not).

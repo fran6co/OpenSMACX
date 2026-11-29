@@ -1194,9 +1194,11 @@ void ListBox::UNK1(int direction) {
     // read of item_width_, VC6 folds it to width - 2*inset + margin (142).
     // Registers still differ: ours coalesces span with inner (eax) and keeps
     // item_width in edi; the image keeps inner in ebp and builds span on the
-    // item width's load in eax (item_width itself in memory).
+    // item width's load in eax (item_width itself in memory). The
+    // `item_width` local is the destination's other operand: a second read
+    // of Dialog::item_width_ here folds back to 142 instructions.
     const int inner = Dialog::margin_ - (inset << 1);
-    int span = (static_cast<int>(Dialog::item_width_)) + inner;
+    int span = item_width + inner;
     int height;
     int row_height;
     int columns;
