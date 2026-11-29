@@ -1666,19 +1666,27 @@ void PrefWin::set_preferences() {
   if (!mapPrefCheckBox_.get_state_id(0x4F)) morePrefsMapPending_ |= MPREF_MAP_HIDE_ACTIVE_VEH_GOTO_PATH;
 }
 
-// ORIGINAL: 0x00490B00 ?get_preferences@PrefWin@@QAEXXZ 0x00490B00-0x004911FD FILE
+// ORIGINAL: 0x00490B00 ?get_preferences@PrefWin@@QAEXXZ 0x00490B00-0x004911FD FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00490b00.cpp", "recovery/tasks/prefwin-owner-coverage-wave.json", "Original control parent 8578D8; ctor/destructor member order, 800-pixel branch, checkbox text-context and callback order independently reviewed."], "reason": "Recover the complete PrefWin ownership group through a genuine GraphicWin base and compiler-owned embedded control lifetimes; preserve seed identity, original spans and unresolved discoveries without granting byte claims."}
 // TRIED (2026-11-13): with its nine in-text tables declared the body matches
 // the image block for block except `test bit, flags` operand order and three
 // AV-loop `mov eax, [morePrefsAVPending_]` loads; operand swap, int/uint
 // types, a local `more`, `!= 0` forms and a helper inline all compile alike.
+// (2026-11-29) Solved by local numbering (commutative order follows each
+// variable's first definition): prefs and more are function-scope locals
+// defined (= 0, dead) after id and before bit, so `prefs & bit` puts prefs
+// first (`test edx, edi`); the AV loop also loads `more` at its top, and the
+// single-use load is forwarded to each test (`mov eax, [this+0xA50]; test
+// eax, edi`).
 void PrefWin::get_preferences() {
   int id = 0;
+  uint32_t prefs = 0;
+  uint32_t more = 0;
   uint32_t bit = 0;
   int i;
   for (i = 0; i < 8; i++) {
-    uint32_t prefs = prefsBasicPending_;
-    uint32_t more = morePrefsBasicPending_;
+    prefs = prefsBasicPending_;
+    more = morePrefsBasicPending_;
     switch (i) {
       case 0: id = 7; bit = PREF_BSC_TUTORIAL_MSGS; break;
       case 1: id = 8; bit = PREF_BSC_AUTO_DESIGN_VEH; break;
@@ -1715,8 +1723,8 @@ void PrefWin::get_preferences() {
     }
   }
   for (i = 0; i < 12; i++) {
-    uint32_t prefs = prefsAdvPending_;
-    uint32_t more = morePrefsAdvPending_;
+    prefs = prefsAdvPending_;
+    more = morePrefsAdvPending_;
     switch (i) {
       case 0: id = 15; bit = PREF_ADV_RADIO_BTN_NOT_SEL_SING_CLK; break;
       case 1: id = 0x10; bit = MPREF_ADV_CLICK_VEH_CANCELS_ORDERS; break;
@@ -1754,8 +1762,8 @@ void PrefWin::get_preferences() {
     }
   }
   for (i = 0; i < 14; i++) {
-    uint32_t prefs = prefsAutoPending_;
-    uint32_t more = morePrefsAutoPending_;
+    prefs = prefsAutoPending_;
+    more = morePrefsAutoPending_;
     switch (i) {
       case 0: id = 0x1D; bit = PREF_AUTO_AIR_VEH_RET_HOME_FUEL_RNG; break;
       case 1: id = 0x1E; bit = PREF_AUTO_FORMER_PLANT_FORESTS; break;
@@ -1799,7 +1807,8 @@ void PrefWin::get_preferences() {
     }
   }
   for (i = 0; i < 11; i++) {
-    uint32_t prefs = prefsAVPending_;
+    prefs = prefsAVPending_;
+    more = morePrefsAVPending_;
     switch (i) {
       case 0: id = 0x3D; bit = PREF_AV_VOLUME_MUSIC_TOGGLE; break;
       case 1: id = 0x3E; bit = PREF_AV_VOLUME_SFX_TOGGLE; break;
@@ -1815,7 +1824,7 @@ void PrefWin::get_preferences() {
     }
     switch (id) {
       case 0x3F:
-        if (morePrefsAVPending_ & bit) {
+        if (more & bit) {
           volumeVoiceToggle_.field_A18_ = 1;
         } else {
           volumeVoiceToggle_.field_A18_ = 0;
@@ -1846,7 +1855,7 @@ void PrefWin::get_preferences() {
         }
         break;
       case 0x47:
-        if (morePrefsAVPending_ & bit) {
+        if (more & bit) {
           audioVisPrefCheckBox_.set_state_id(id, 0);
         } else {
           audioVisPrefCheckBox_.set_state_id(id, 1);
@@ -1855,7 +1864,7 @@ void PrefWin::get_preferences() {
       case 0x16:
       case 0x40:
       case 0x45:
-        if (morePrefsAVPending_ & bit) {
+        if (more & bit) {
           audioVisPrefCheckBox_.set_state_id(id, 1);
         } else {
           audioVisPrefCheckBox_.set_state_id(id, 0);
@@ -1871,7 +1880,7 @@ void PrefWin::get_preferences() {
     }
   }
   for (i = 0; i < 13; i++) {
-    uint32_t prefs = warningsPending_;
+    prefs = warningsPending_;
     switch (i) {
       case 0: id = 0x2B; bit = WARN_STOP_NEW_FAC_BUILT; break;
       case 1: id = 0x2C; bit = WARN_STOP_NON_COMBAT_VEH_BUILT; break;
@@ -1908,8 +1917,8 @@ void PrefWin::get_preferences() {
     }
   }
   for (i = 0; i < 8; i++) {
-    uint32_t prefs = prefsMapPending_;
-    uint32_t more = morePrefsMapPending_;
+    prefs = prefsMapPending_;
+    more = morePrefsMapPending_;
     switch (i) {
       case 0: id = 0x48; bit = MPREF_MAP_SHOW_FOG_WAR; break;
       case 1: id = 0x49; bit = PREF_MAP_SHOW_GRID; break;

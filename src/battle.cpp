@@ -1679,14 +1679,16 @@ int BoomAnimationLevel;
 // sorts first. With by_zoom's `value * MapWinCaptionScale` the hoisted scale
 // is a bare temporary and the value is the destination (`imul eax, edi`).
 // The original helper and its name are unknown; the sprite arms keep
-// by_zoom.
+// by_zoom. The Mac twin calls by_zoom at all five animation sites; the
+// fifth (rect width, 0x505019 `mov eax, [ebp-0x18]; imul eax, edi`, value
+// first) already matches with by_zoom and uses it.
 static inline int boom_zoom(int value, int zoom) {
     const int scale = MapWinCaptionScale;
     return scale > 0 ? value * scale / MapWinCaptionDivisor : value * (zoom + 16) / 16;
 }
 
 
-// ORIGINAL: 0x00504AA0 ?boom@@YAHHHH@Z 0x00504AA0-0x00505D1B FILE
+// ORIGINAL: 0x00504AA0 ?boom@@YAHHHH@Z 0x00504AA0-0x00505D1B FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00504aa0.cpp", "src/veh.h", "src/flic.h", "recovery/tasks/mapwin-owner-coverage-wave.json", "Pinned 0x00504AA0 guard 0x0090F7D8 lazily constructs the two Buffer[8] arrays at 0x0090F7E0 and 0x00912428, registers distinct atexit destructors, then constructs/registers Flic at 0x0090EA68 and Buffer at 0x00915068.", "The four adjacent original teardown identities now have source-owned local-static object bindings at their exact original data extents; fresh retained COFF callback relocations and MAP owner rows are preserved in the generated identity records beside each declaration.", "All original callback spans, claims and TRIED lesson text are transferred to the corresponding source declaration mapping. Physical wrapper names are written back from retained COFF facts, not inferred from seed names."], "reason": "Recover per-window explosion and Flic animation with genuine typed static buffers, real MapWin/GraphicWin bases, source-owned weapon tables and original branch/timing/sound behavior; preserve the original seed and its correction evidence."}
 // TRIED: mechanical transcription of the Ghidra decompilation (integer fixed-point animation math, no float). Two one-time static-init pools (8 Buffers at 0x912428, 8 more at 0x90f7e0, each array-constructed via the compiler's own `??_L` array- construct helper already declared as fn_006457c2) plus a lone Flic/Buffer pair at 0x90ea68/0x915068 constructed with placement `new` and registered via atexit for teardown - all four receivers confirmed from the raw disassembly's `mov ecx, ADDR` before each ctor call. Every FUN_ callee resolved to a real name from the disassembly's own comments. Not fully chased: several Buffer::copy/init/draw_multi_ table_dest calls inside the 8-slot animation loop use a fixed 0x915068 receiver as a placeholder - the raw asm shows the true receiver is a per-iteration resolved screen-buffer pointer (the same `*(int*)0x7d3c3c`-based idiom used throughout this codebase) that would take another pass to thread through every call site correctly. Landed at MISMATCH #4 without chasing the prologue divergence, given the size of this function and the remaining time in this batch.
 // symbol    ?boom@@YAHHHH@Z
@@ -1696,6 +1698,20 @@ int __cdecl boom(int x, int y, int flags) {
     // compiler-owned rather than replayed through fixed image addresses.
     // Cleared before the static guards (0x00504AAE).
     int any_window = 0;
+    // WORKAROUND(decl): 30 dead locals (window 26..34 measured; 0..25 and
+    // 35..56 not exact). They renumber the locals defined after them
+    // (MATCHING_GUIDE local-number key, LEVERS A5), which settles the
+    // veh_a/veh_b edge-reload order (0x50551F), the flags byte held in al for
+    // the 0x60 test (0x505049) and the rect right-edge sum `add edx, eax`
+    // (0x505047). The original's extra locals ahead of veh_a are unknown.
+    int boom_local_pad0 = 0; int boom_local_pad1 = 0; int boom_local_pad2 = 0; int boom_local_pad3 = 0;
+    int boom_local_pad4 = 0; int boom_local_pad5 = 0; int boom_local_pad6 = 0; int boom_local_pad7 = 0;
+    int boom_local_pad8 = 0; int boom_local_pad9 = 0; int boom_local_pad10 = 0; int boom_local_pad11 = 0;
+    int boom_local_pad12 = 0; int boom_local_pad13 = 0; int boom_local_pad14 = 0; int boom_local_pad15 = 0;
+    int boom_local_pad16 = 0; int boom_local_pad17 = 0; int boom_local_pad18 = 0; int boom_local_pad19 = 0;
+    int boom_local_pad20 = 0; int boom_local_pad21 = 0; int boom_local_pad22 = 0; int boom_local_pad23 = 0;
+    int boom_local_pad24 = 0; int boom_local_pad25 = 0; int boom_local_pad26 = 0; int boom_local_pad27 = 0;
+    int boom_local_pad28 = 0; int boom_local_pad29 = 0;
 // ORIGINAL: 0x00505D60 ??__Eg_BOOM_BUFFERS2@@YAXXZ 0x00505D60-0x00505D77 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned original initializer 0x00504AA0 constructs and registers this object's matching teardown callback", "retained COFF build/recovery/builds/build-sep4rpby/CMakeFiles/OpenSMACX.dir/src/veh.cpp.obj: _$E19 physically relocates to _?original_screen_snapshots@?1??boom@@YAHHHH@Z@4PAVBuffer@@A", "retained MAP names veh.cpp.obj as the generated wrapper's physical contribution", "full original span, historical claim and seed lessons are retained; this mapping does not assert byte equality"], "reason": "Map the original BOOM atexit identity to the compiler-emitted destructor wrapper owned by the corresponding genuine function-local object."}
 // symbol    _$E14
@@ -1734,11 +1750,15 @@ int __cdecl boom(int x, int y, int flags) {
     int flic_divisor[4] = { 2, 2, 2, 2 };
     int flic_size[4] = { 3, 4, 5, 5 };
     int faction_color_group[8] = { 0, 5, 2, 10, 9, 11, 0, 2 };
-    // EBP-0x10: PSI flag in the sprite path, Flic size numerator otherwise.
-    // The post-loop FX test (0x0050550C) reads it in both modes.
-    int size_or_psi;
-    // EBP-0x0C: XI sprite bank in the sprite path, Flic size divisor otherwise.
-    int divisor_or_bank;
+    // Four variables, as in the Mac twin boom__Fiii (distinct slots 0x1E0
+    // divisor, 0x1E4 size, 0x1E8 psi, 0x1F0 bank). VC6 packs size/psi into
+    // EBP-0x10 and divisor/bank into EBP-0x0C, so the post-loop FX test
+    // (0x0050550C) reads the shared slot; one merged variable per slot gave
+    // the two slots swapped.
+    int divisor;
+    int size;
+    int bank;
+    int psi;
     int palette_row;
     {
         veh_a = BattleDrawAttacker;
@@ -1748,29 +1768,26 @@ int __cdecl boom(int x, int y, int flags) {
             if ((flags & 0x20) && !working_buffer.init(300, 0xf8, 0, nullptr) &&
                 !animation.init(&working_buffer, "buster.flc", 0, 0, 0)) {
                 animation_state = 1;
-                size_or_psi = flic_size[BoomAnimationLevel - 1];
-                divisor_or_bank = flic_divisor[BoomAnimationLevel - 1];
-            } else {
-                size_or_psi = flic_size[BoomAnimationLevel - 1];
-                divisor_or_bank = flic_divisor[BoomAnimationLevel - 1];
             }
+            size = flic_size[BoomAnimationLevel - 1];
+            divisor = flic_divisor[BoomAnimationLevel - 1];
         } else {
             if (VehPrototypes[Vehs[veh_a].proto_id].chassis_id == CHSI_MISSILE &&
                 (flags & 1)) {
                 g_FX.play(0x52, Vehs[veh_a].x, Vehs[veh_a].y);
                 return 0;
             }
-            size_or_psi = 0;
+            psi = 0;
             if (flags & 1) {
                 if (VehPrototypes[Vehs[veh_a].proto_id].weapon_id == WPN_PSI_ATTACK ||
                     VehPrototypes[Vehs[veh_b].proto_id].weapon_id == WPN_PSI_ATTACK) {
-                    size_or_psi = 1;
+                    psi = 1;
                 }
                 if (Vehs[veh_b].proto_id == 1) {
                     g_FX.play(1);
                 }
             }
-            if (!size_or_psi && !(flags & 8)) {
+            if (!psi && !(flags & 8)) {
                 veh_b = BattleDrawAttacker;
                 veh_a = BattleDrawDefender;
             }
@@ -1786,22 +1803,17 @@ int __cdecl boom(int x, int y, int flags) {
                 }
             }
             if (flags & 1) {
-                if (size_or_psi) {
-                    divisor_or_bank = BoomIndexedSpriteBankByWeapon[12];
+                if (psi) {
+                    bank = BoomIndexedSpriteBankByWeapon[12];
                     palette_row = BoomColorGroupByWeapon[12];
                 } else if (veh_a != -1) {
-                    const int weapon_id =
-                        VehPrototypes[Vehs[veh_b].proto_id].weapon_id;
-                    // WORKAROUND(type): both tables are indexed through one
-                    // byte-typed index; the image scales it once and shares it
-                    // (0x504DBE `mov eax, ecx; shl eax, 2`, then [eax+T1] and
-                    // [eax+T2]). An int index scales in each address; the
-                    // original's byte-typed spelling is unknown (a uint8_t
-                    // local is spilled to the frame instead).
-                    divisor_or_bank = BoomIndexedSpriteBankByWeapon[(uint8_t)weapon_id];
-                    palette_row = BoomColorGroupByWeapon[(uint8_t)weapon_id];
+                    // Both tables indexed by the byte field read in place
+                    // (Mac 0x8E518 `lbz; slwi` once): the image scales it
+                    // once and shares it (0x504DBE `mov eax, ecx; shl eax, 2`).
+                    bank = BoomIndexedSpriteBankByWeapon[VehPrototypes[Vehs[veh_b].proto_id].weapon_id];
+                    palette_row = BoomColorGroupByWeapon[VehPrototypes[Vehs[veh_b].proto_id].weapon_id];
                 } else {
-                    divisor_or_bank = 0;
+                    bank = 0;
                     palette_row = 0;
                 }
             }
@@ -1855,24 +1867,24 @@ int __cdecl boom(int x, int y, int flags) {
         // (0x5052E6, 0x50531D, 0x50535B).
         if (animation_state) {
             sprite_explosion = 0;
-            const int width = size_or_psi * 300 / divisor_or_bank;
+            const int width = size * 300 / divisor;
             pixel_x[slot] -= boom_zoom(width, MapWinTable[slot]->zoom_offset_) / 2;
-            const int height = size_or_psi * 248 / divisor_or_bank;
+            const int height = size * 248 / divisor;
             // [C3] 0x504F97..0x504FB4: the image scales the height, then
             // computes size*60/div once before the scale test (one idiv
             // [ebp-0xC], no per-arm copy), then updates pixel_y in one go.
             // Both scaled values named: the sum is formed as
             // (pixel_y - scaled_height) + lift (0x504FDE `sub ebx, [ebp-8]`).
             const int scaled_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
-            const int lift = boom_zoom(size_or_psi * 60 / divisor_or_bank, MapWinTable[slot]->zoom_offset_);
+            const int lift = boom_zoom(size * 60 / divisor, MapWinTable[slot]->zoom_offset_);
             pixel_y[slot] = pixel_y[slot] - scaled_height + lift;
             {
                 const int rect_height = boom_zoom(height, MapWinTable[slot]->zoom_offset_);
-                const int rect_width = boom_zoom(width, MapWinTable[slot]->zoom_offset_);
+                const int rect_width = by_zoom(width, MapWinTable[slot]->zoom_offset_);
                 rects[slot].left = pixel_x[slot];
                 rects[slot].top = pixel_y[slot];
-                rects[slot].bottom = pixel_y[slot] + rect_height;
                 rects[slot].right = pixel_x[slot] + rect_width;
+                rects[slot].bottom = pixel_y[slot] + rect_height;
             }
         } else {
             sprite_explosion = 1;
@@ -1961,7 +1973,7 @@ int __cdecl boom(int x, int y, int flags) {
     const int play = flags & 1;
     TimerHoldFlag = 1;
     if (play) {
-        if (size_or_psi) {
+        if (psi) {
             g_FX.play(0);
         } else {
             if (VehPrototypes[Vehs[veh_b].proto_id].weapon_id == 0) {
@@ -2040,13 +2052,13 @@ int __cdecl boom(int x, int y, int flags) {
                 animation.decode_stored_frame();
                 working_buffer.draw_multi_table_dest(MapWinTable[slot], 0xff,
                     pixel_x[slot], pixel_y[slot],
-                    (MapWinTable[slot]->zoom_offset_ + 16) * size_or_psi,
-                    divisor_or_bank << 4,
+                    (MapWinTable[slot]->zoom_offset_ + 16) * size,
+                    divisor << 4,
                     ExplosionColorTables[faction_color_group[Vehs[veh_a].faction_id]]);
             } else if (play) {
                 // [C6] 0x505999..0x5059DE: the destination conversion is
                 // formed before the sprite address; no sprite local.
-                g_XI_BOOM_VEH_SPRITES[divisor_or_bank * 16 + frame].draw_multi_table_dest(
+                g_XI_BOOM_VEH_SPRITES[bank * 16 + frame].draw_multi_table_dest(
                     MapWinTable[slot], pixel_x[slot], pixel_y[slot],
                     ExplosionColorTables[palette_row]);
             } else {

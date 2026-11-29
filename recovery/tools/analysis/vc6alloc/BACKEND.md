@@ -3113,3 +3113,32 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   spelling (or `top + row * pitch`) gives 193. farm_click (7): Mac factor order `tech + wealth + 2`,
   `power + fight + 4`: identical code. random_events (38): xrange at case 13's wrap is identical,
   wrap_x_in_place 445 (budget).
+
+## r48-g2 (2026-11-29): Mac variable identity and first-definition order
+
+- **boom 0x00504AA0: 46 -> 0.** The two swapped slot pairs (-0x0C/-0x10 size/divisor) came
+  from one merged variable per slot (`size_or_psi`, `divisor_or_bank`). The Mac twin keeps four
+  (0x1E0 divisor, 0x1E4 size, 0x1E8 psi, 0x1F0 bank); with four source variables VC6 packs them
+  into the image's two slots in the right order (46 -> 17, any declaration order). Then: the
+  weapon tables indexed by the byte field read in place (Mac 0x8E518 `lbz; slwi` once) gives
+  the shared `mov eax, ecx; shl eax, 2` with no `and 0xff` and retires a WORKAROUND(type)
+  (-> 12); rect stores in the Mac order (left, top, right, bottom); the flic arm's size/divisor
+  read once after the init chain as in the twin (neutral); rect_width through by_zoom (the fifth
+  animation product is value-first in the image, 0x505019). The last 5-13 rows (veh_a/veh_b
+  edge-reload order 0x50551F, flags byte held in al 0x505049, `add edx, eax` 0x505047) moved
+  only with the number of locals defined before veh_a: 26..34 dead `int` definitions at the top
+  give exact (0..25 and 35..56 not; prototype pads before the marker reach only 5). Kept as
+  WORKAROUND(decl) (30). Pads placed just before the rect locals or before `RECT rects[8]` do
+  not work; placed before `int divisor` 28..30 do: the deciding locals are veh_a/veh_b/
+  animation_state's group. battle_fight 1705 -> 1707 (bistable neighbour, noted before).
+- **PrefWin::get_preferences 0x00490B00: 58 -> 0.** The 16 `test value, bit` vs `test bit, value`
+  rows are the commutative key (LEVERS A5): it follows each variable's first *definition*, not
+  its declaration (function-scope `uint32_t prefs; more;` declared first: unchanged 58; `bit`
+  without its `= 0`: loop 1 fixed but the image's `xor edi, edi` lost). Defining `prefs = 0` and
+  `more = 0` (dead) after `id = 0` and before `bit = 0` gives prefs/more the lower key (-> 6).
+  The AV loop's three `mov eax, [this+0xA50]; test eax, edi` are `more` loaded at the loop top
+  like the other loops (single use, forwarded to each test) -> 0.
+- Tried, no gain: get_basic_defense (Mac shape matches ours; offset temp vs veh_id_atk tie
+  unchanged), polygon (Mac reads the assigned y through PolygonVertices; VC6 forward-substitutes
+  the global, identical code), StatusWin::on_right_click (record pointer / `Facility + id`
+  spellings: 2 or 55, as recorded), boom's Mac `pixel_y -= h - lift` forms (14-173).
