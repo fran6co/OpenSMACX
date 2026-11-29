@@ -737,10 +737,10 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             * PlayersData[faction_id].current_num_bases * (offense_regions * 2 + 1);
         // Image 0x5B5055/0x5B5066 (and the Mac twin 0x21F73C/0x21F750): the
         // tech ranking (+0x35C) is compared before the overall ranking (+4).
-        if (PlayersData[faction_id].ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking
-            && PlayersData[faction_id].tech_ranking
-            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking) {
+        if (PlayersData[faction_id].tech_ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].tech_ranking
+            && PlayersData[faction_id].ranking
+            < PlayersData[GameDataStateStorage.fields_.bottom_human_faction_].ranking) {
             police_weight *= 2;
         }
         if (PlayersData[faction_id].tech_ranking

@@ -2429,7 +2429,7 @@ void SocialWin::init(int faction_id) {
         // not a PlayerData pointer (VC6 keeps a named pointer and reads
         // [ecx + 0x324]).
         int faction = factionID_;
-        int net_min = 10 - PlayersData[faction].se_alloc_labs - PlayersData[faction].se_alloc_psych;
+        int net_min = 10 - PlayersData[faction].se_alloc_psych - PlayersData[faction].se_alloc_labs;
         savedAlloc_[0] = net_min;
         pendingAlloc_[0] = net_min;
         currentAlloc_[0] = net_min;
