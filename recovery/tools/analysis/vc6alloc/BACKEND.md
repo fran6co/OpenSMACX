@@ -3223,6 +3223,29 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
     mismatch with image support found in this pass; tailcopy --fn (L4) on the medium
     functions: no kept step except diplomacy_check (rows 577 -> 645 with one hunk less,
     superseded by the loop fusion).
+  - enemy_move 0x0056B5B0 (r50, second message): calls already equal the image (806), jcc equal
+    (2340), jmp 263/262, so the Mac HAND/SITE rows (has_treaty 118/117, is_ocean, xrange,
+    netdaemon) are CodeWarrior duplicates and 2003 netcode, not missing calls. varset MERGE rows
+    (score_L6561 -> score, i_L6977 -> i, m_L6951 -> m): 3802-3836 rows and jmp 263 -> 263/264,
+    blocks 3123 -> 3125: the role splits stay. The enemy.cpp edits of this session had moved
+    the L_56e62d placement (count canary, 3694 -> 3769, jseq hunks 34): EnemyMoveDeclFnPad
+    re-swept 0..63 (full compiles): 41 gives 3651 rows, jseq hunks 27, jmp 263 (55: 3651/26
+    hunks but jmp 264; 26 now 3769/34). First jseq hunk is the ring loop start
+    `r = ring == 2 ? 1 : RadiusRange[ring - 1]` (image 0x56C0BE `cmp; jne; mov ebx,1; jmp`,
+    ours if-converted `mov eax,1; cmp; je`): if/else spellings compile the same (3690-3817).
+  - battle_report: jseq differs by one jmp only (ours 0xC4E, the reload-skip join after the
+    weapon/armor row before say_morale); the twin's shape there (three per-arm itoa buffers,
+    one wrap after, say_morale with the ?: faction) is ours. No rewrite found.
+  - enemy_move, continued: the coast-goal loop at L_57708a (image latch 0x57715D `jl top; jmp
+    out`, ours `jge out; jmp top`, one of the unrotated loops: rungs loops 4/5) is a continue test
+    in the original (`if (!on_map || !is_ocean) continue;` then the add_goal arm): latch
+    rotated, unrotated-loop count 4/4 (rung 4 `+d` -> `+r`), blocks 3128 -> 3124, jmp 261/260.
+    Rows rise (pad re-swept: 56 best, 3934; the guarded form's best was 3651): kept as
+    structural. do/while, goto-label and guarded spellings keep the unrotated latch.
+    The nine-tile scan's latch (0x578AEB `jl`) and the n-loop at 0x5758DE are not loop form:
+    each side has a back-edge reload block (`mov esi,[ebp-0xc]; jmp top`) the other lacks, so
+    they are allocation, not shape (40 `goto L_578ae1` written as `continue`: 3929-4518, latch
+    unchanged; not kept).
 
 ## r48-g1 (2026-11-29): per-arm copies the image cross-jumps, and hand-copied site_at
 

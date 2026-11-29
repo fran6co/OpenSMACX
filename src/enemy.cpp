@@ -4181,6 +4181,8 @@ char EnemyBuildBaseMessageText[1] = {0};
 // jseq + fe): 26 lays L_56e62d's block at 0x56E62D and closes the 0x56BD55 jmp hunk (jseq hunks 30 -> 25,
 // fe 3745 -> 3643); no other count reaches 25 hunks; 0..63 more before the includes or before netdaemon.h
 // with 26 here keep 25+ hunks. Every other marker of the unit is unchanged. Re-tune after header batches.
+// Re-tuned 2026-11-29 (r48-g2): after the enemy_strategy helper rewrite 41 gave 3651 rows / 27 hunks;
+// after the coast-goal loop rewrite (continue form, rotated latch) 56 gives 3934 rows, 30 hunks.
 // CANARY-PADS: function EnemyMoveDeclFnPad
 void EnemyMoveDeclFnPad0();
 void EnemyMoveDeclFnPad1();
@@ -4208,6 +4210,36 @@ void EnemyMoveDeclFnPad22();
 void EnemyMoveDeclFnPad23();
 void EnemyMoveDeclFnPad24();
 void EnemyMoveDeclFnPad25();
+void EnemyMoveDeclFnPad26();
+void EnemyMoveDeclFnPad27();
+void EnemyMoveDeclFnPad28();
+void EnemyMoveDeclFnPad29();
+void EnemyMoveDeclFnPad30();
+void EnemyMoveDeclFnPad31();
+void EnemyMoveDeclFnPad32();
+void EnemyMoveDeclFnPad33();
+void EnemyMoveDeclFnPad34();
+void EnemyMoveDeclFnPad35();
+void EnemyMoveDeclFnPad36();
+void EnemyMoveDeclFnPad37();
+void EnemyMoveDeclFnPad38();
+void EnemyMoveDeclFnPad39();
+void EnemyMoveDeclFnPad40();
+void EnemyMoveDeclFnPad41();
+void EnemyMoveDeclFnPad42();
+void EnemyMoveDeclFnPad43();
+void EnemyMoveDeclFnPad44();
+void EnemyMoveDeclFnPad45();
+void EnemyMoveDeclFnPad46();
+void EnemyMoveDeclFnPad47();
+void EnemyMoveDeclFnPad48();
+void EnemyMoveDeclFnPad49();
+void EnemyMoveDeclFnPad50();
+void EnemyMoveDeclFnPad51();
+void EnemyMoveDeclFnPad52();
+void EnemyMoveDeclFnPad53();
+void EnemyMoveDeclFnPad54();
+void EnemyMoveDeclFnPad55();
 
 // Complete owner assembly. Native stack words are stored only on proven edges.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0056B5B0 0x00579208 0x00579238 0x00577DD3
@@ -8087,12 +8119,16 @@ L_57708a:
         for (int d = 0; d < 8; d++) {
             tx = xrange(x + VehMoveDeltaX[d]);
             ty = y + VehMoveDeltaY[d];
-            if ((on_map(tx, ty) && is_ocean(tx, ty)) != 0) {
-                // Laid out after the loop at 0x577161.
-                add_goal(faction_id, 7, 1, tx, ty, -1);
-                coast_goal = 1;
-                break;
+            // A continue test, not a guarded block with break: the image closes the
+            // loop with `jl top; jmp out` (0x57715D), the rotated latch this gives
+            // (the guarded form left an unrotated `jge out; jmp top`).
+            if (!on_map(tx, ty) || !is_ocean(tx, ty)) {
+                continue;
             }
+            // Laid out after the loop at 0x577161.
+            add_goal(faction_id, 7, 1, tx, ty, -1);
+            coast_goal = 1;
+            break;
         }
     }
 L_57717f:
