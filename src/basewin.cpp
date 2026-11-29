@@ -1276,7 +1276,10 @@ void BaseWin::draw_supported(int update_mode) {
     }
     int y = content.top + (content.bottom - rows * vehicle_height - content.top) / 2;
     const int start_x = horizontal_offset + content.left;
-    int ordinal = -1, drawn_rows = 0;
+    // Mac twin (0x72F2C..0x72FB8): ordinal starts at 0 and the scroll window
+    // tests `ordinal - 1` after the increment; the image's -1 store at
+    // 0x40CCD1 is VC6's induction variable for it, set after the loop guard.
+    int ordinal = 0, drawn_rows = 0;
     count = 0;
     // Native EBP-50 first reads40CF5B/40D023 precede the sole write40D05C.
     // Retain that uninitialized first use and previous-row pitch thereafter;
@@ -1287,8 +1290,8 @@ void BaseWin::draw_supported(int update_mode) {
         if (Vehs[vehicle_id].faction_id != BaseCurrent->faction_id_current
             || Vehs[vehicle_id].home_base_id != BaseIDCurrentSelected) continue;
         ++ordinal;
-        if (supported_scrolling_ && (ordinal < supported_scroll_pos_ * columns
-            || ordinal >= (supported_scroll_pos_ + rows) * columns)) continue;
+        if (supported_scrolling_ && (ordinal - 1 < supported_scroll_pos_ * columns
+            || ordinal - 1 >= (supported_scroll_pos_ + rows) * columns)) continue;
         veh_draw(&MainInterfaceGlobal, vehicle_id, x, y, -6, 72, 0);
         if (MapWinCaptionScale > 0) {
             Sprite::set_global_scale(MapWinCaptionScale, MapWinCaptionDivisor);
@@ -1981,17 +1984,17 @@ draw_map:
             if (FarmStatus[radius] & 0x20)
                 polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);
             const unsigned status = FarmStatus[radius];
-            if (!(status & 4) && radius != 0) {
-                if (status & 8) {
-                    const int vehicle = veh_at(x, y);
-                    if (vehicle >= 0) veh_draw(this, vehicle, px, py - half_tile, 0, 0, 0);
-                } else if (status & 0x10) {
-                    polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);
-                    g_RADIUS1_TEXTURE.draw_trans(this, MapCornerScratch, 0);
-                }
-            } else {
+            // Mac twin (0x75C88..0x75D24): the base test comes first, then
+            // the vehicle and border arms (same code as the negated form).
+            if ((status & 4) || radius == 0) {
                 const int base = base_at(x, y);
                 if (base >= 0) base_draw(this, base, px, py - half_tile, 0, 0);
+            } else if (status & 8) {
+                const int vehicle = veh_at(x, y);
+                if (vehicle >= 0) veh_draw(this, vehicle, px, py - half_tile, 0, 0, 0);
+            } else if (status & 0x10) {
+                polygon_dest(this, MapCornerScratch, 4, ReddishColorTable);
+                g_RADIUS1_TEXTURE.draw_trans(this, MapCornerScratch, 0);
             }
         }
 

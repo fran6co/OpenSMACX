@@ -5240,6 +5240,10 @@ static inline int key_history_y() { return ConsoleGlobal.cursor_history_y_[Conso
 // kind      game
 // symbol    ?on_key_click@Console@@UAEHHH@Z
 int Console::on_key_click(int a1, int a2) {
+    // WORKAROUND(decl): first mention; orders a late commutative operand pair
+    // (idlever premention, 37 -> 36 rows). The original's numbering source is
+    // unknown.
+    (void)(MapLongitudeBounds);
     // Frame slots (pinned image): [ebp-0x28] consumed, [ebp-0x18] report_log,
     // [ebp-0x24] normalized, [ebp-0x36] key_text, [ebp-0x2C] net_lock,
     // [ebp-0x20]/[ebp-0x30] x/y (mouse position, '&' repair coordinates, map

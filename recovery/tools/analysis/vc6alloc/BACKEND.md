@@ -3113,6 +3113,32 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   spelling (or `top + row * pitch`) gives 193. farm_click (7): Mac factor order `tech + wealth + 2`,
   `power + fight + 4`: identical code. random_events (38): xrange at case 13's wrap is identical,
   wrap_x_in_place 445 (budget).
+- draw_supported 0x0040C850 (174 -> 173, kept): the image's `ordinal = -1` store sits after the loop
+  guard (0x40CCD1), where VC6 puts an induction variable's initialisation. The Mac twin (0x72F2C..0x72FB8)
+  starts ordinal at 0 and tests `ordinal - 1` after the increment; that spelling moves our -1 store to
+  the same position. The rest is the >0x80-frame slot permutation (16 slots, slotmap); orders of the
+  three zero inits and their declarations: neutral.
+- draw_farm 0x0040F0F0: the Mac twin tests the base arm first (`(status & 4) || radius == 0`, then the
+  vehicle and 0x10 arms); same code as the negated form, kept as the Mac shape.
+- tour 0x004BC6E0: the second score reuses the CSE'd `fungus + step` of the first score ([ebp-0x14],
+  reloaded at the 0x4BD154 join); a separate ridge local or the `(higher && !lower)` form: 259-366.
+- draw_nutrients: the Mac recomputes `bottom - top` (no height local) but keeps width; that spelling
+  gives 99 (slots 8 -> 16 changed). production: case order 1,2,3,4/6,5,7 (Mac) compiles identically.
+- pop_click: `current = 999; if (position >= 0) current = get_specialist(position);` gives 110 rows but
+  breaks rung 2 (StringList teardown 1/2); the Mac has the ternary. Not kept.
+- send_files/process_message/give_hints/control_turn/order_veh: register or dead-parameter-home ties
+  (vc6trace --explain margins: send_files source 280 vs send_buffer 291; give_hints `this` esi vs edi;
+  order_veh's faction_bit byte gets bl in ours, reread from [ebp-0x38] in the image).
+- idlever premention screen over the g0 list: on_key_click (MapLongitudeBounds, 37 -> 36) and
+  process_message (time_controls_selection_, 78 -> 73) kept as WORKAROUND(decl) first mentions.
+  random_events' MapLongitudeBounds pre-mention (38 -> 30, fixes the wrap_map_x operand pairs) costs the
+  end_of_game canary in feall: not kept. --lines screens of draw_commerce, pulldown_update, farm_click,
+  draw_pop: nothing below base. L3 dead first definitions of farm_click's fight/growth/tech/wealth/power
+  (all 1-2 orders): neutral. L2 split of draw_supported's count (Mac: register count, memory count):
+  227 (the merge stays). pop_click i/selected/too_small definition orders: neutral.
+- send_files, inverse.py lead (`_send_buffer` one reference fewer in the allocation block): free_if_set for
+  send_buffer/compressed, const pointer, chained opcode store, a void* allocation copy, a raw opcode store:
+  all 37 (40). sites.py --pairs on send_files, draw_pop, farm_click, pulldown_update, draw_commerce: no move.
 
 ## r48-g2 (2026-11-29): Mac variable identity and first-definition order
 

@@ -4252,6 +4252,7 @@ inline void process_message_log_say(T0 p0, T1 p1, T2 p2, T3 p3, T4 p4) { log_say
 // indirect  0x00534EC9 0x00534ED0 0x005374DF 0x00537F83 0x00538561 0x00538573 0x00538595 0x00538611 0x00538623 0x00538645 0x005386E0 0x005386F4 0x00538715 0x00538791 0x005387A5 0x005387C6
 
 void NetDaemon::process_message(char *message, unsigned long message_size, int sender_id) {
+    (void)(GameDataStateStorage.fields_.time_controls_selection_); // WORKAROUND(decl): first mention (0x538xxx load order, idlever 78 -> 73)
     int slot;
     Popup popup;
     Filemap filemap;
