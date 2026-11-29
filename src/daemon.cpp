@@ -5213,7 +5213,7 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                     int lobby_choice = message[0x13];
                     if (lobby_choice != -1) {
                         uint32_t owner = NetWinDialog.faction_records_->records_[lobby_choice].owner_;
-                        if (owner != 0 && owner != *(uint32_t *)(message + 0x188)) {
+                        if (owner != *(uint32_t *)(message + 0x188) && owner != 0) {
                             break;
                         }
                         // the lobby row scan counts on faction, dead here (rolesplit, round 54)

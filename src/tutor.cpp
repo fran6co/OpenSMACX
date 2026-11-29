@@ -1572,8 +1572,8 @@ void TutWin::tour() {
                 } else if (rocks == 0x40) {
                     score = yield + score * 8;
                     if (score > one_rock_score && (!ring || one_rock_x < 0)) {
-                        one_rock_score = score;
                         one_rock_x = x;
+                        one_rock_score = score;
                         one_rock_y = y;
                     }
                 } else if (rocks == 0x80) {

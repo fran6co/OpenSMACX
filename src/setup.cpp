@@ -1402,9 +1402,10 @@ search:
         }
         PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
-        duplicate = faction == static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[7])
+        uint32_t ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
+        duplicate = faction == static_cast<int>(ranked_last)
             ? static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[6])
-            : static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[7]);
+            : static_cast<int>(ranked_last);
         int survivors = 0, partners = 0;
         for (int survivor = 1; survivor < 8; ++survivor) {
             if (!is_alive(survivor)) continue;

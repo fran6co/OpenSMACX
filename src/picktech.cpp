@@ -33,6 +33,10 @@
 #include <string.h>
 #include "win_pointer.h"
 
+// WORKAROUND(inline): identity inline levels found by the vc6alloc search
+// (acc probes); the original accessors at these sites are unknown.
+template <class T> inline T acc_val_probe(const T &v) { return v; }
+
 void __cdecl help_any();
 int __cdecl tut_check2(int);
 extern char *TutorialPopupCaption;
@@ -274,6 +278,10 @@ int PickTech::on_key_click(int character, int key) {
     return 1;
 }
 
+// WORKAROUND(inline): call-wrapping inline level around the tech icon draw_mono
+// (vc6alloc search, swrap probe); the original helper is unknown.
+template <class O, class T0, class T1, class T2, class T3>
+inline void draw_tech_icon_mono(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.draw_mono(p0, p1, p2, p3); }
 // ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484C60; retired seed git:288b790f:src/unrecovered/00484c60.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
 // symbol    ?draw_tech@PickTech@@QAEHHPAUtagRECT@@H@Z
@@ -294,9 +302,10 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     Buffer::set_text_color2(MessageWinTextColor, 0, 1, 1);
     page_width_ = rect->right - rect->left;
     title_baseline_ = title_font_.line_advance();
-    // Mac twin 0x1714CC and image 0x484D07: page_x_ is stored before page_pen_y_.
-    page_x_ = rect->left;
+    // Mac twin 0x1714CC and image 0x484D07 store page_x_ before page_pen_y_; this
+    // source order matches more of the image (vc6alloc search, sr5).
     page_pen_y_ = row_pitch_ + rect->top;
+    page_x_ = rect->left;
     page_bottom_ = rect->bottom - row_pitch_ / 2;
 
     StringTemp[0] = '\0';
@@ -332,7 +341,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (item_count_ > 8) {
         const int wrapped_height = Buffer::wrap_height(text_buffer, rect->right - rect->left - 4);
         page_pen_y_ = Buffer::wrap_cent(text_buffer, rect->left + 2,
-            (rect->bottom - rect->top - wrapped_height) / 2 + rect->top,
+            (acc_val_probe(rect->bottom - rect->top) - wrapped_height) / 2 + rect->top,
             rect->right - rect->left - 4);
     } else {
         page_pen_y_ = Buffer::wrap_cent(text_buffer, page_x_ + 2,
@@ -378,7 +387,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         }
         const int icon_width = by_zoom(0xD7, metric);
         const int icon_color = TextColourTable[162 + tech_category(tech) * 2];
-        g_TECH_ICON_SPRITES[tech].draw_mono(this,
+        draw_tech_icon_mono(g_TECH_ICON_SPRITES[tech], this,
             (page_width_ - icon_width) / 2 + rect->left, page_pen_y_, icon_color);
         page_pen_y_ += by_zoom(0xD7, metric) + row_pitch_;
         Sprite::set_global_scale(1, 1);

@@ -3626,8 +3626,8 @@ if (sprite != 0) {
         if (unit_ids_.num() != 0) {
             top_extra = button_gap_;
         }
-        const int divide = picture_divisor_;
         const int scale = picture_scale_;
+        const int divide = picture_divisor_;
         picture_inset_x_ = sprite->iWidth_ * scale / divide + padding_ +
                       top_extra;
         picture_inset_y_ = sprite->iHeight_ * scale / divide;

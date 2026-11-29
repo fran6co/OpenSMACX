@@ -146,6 +146,12 @@ extern Sprite g_BATTLE_SEALURK_SPRITE;
 
 
 
+// WORKAROUND(inline): call-wrapping inline levels around the two faction-name
+// set_text_color calls (vc6alloc search, swrap probe); the original helpers are unknown.
+template <class O, class T0, class T1, class T2, class T3>
+inline void report_name_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
+template <class O, class T0, class T1, class T2, class T3>
+inline void report_unit_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
 // ORIGINAL: 0x00421B50 ?battle_report@BattleWin@@QAEXHHHHH@Z 0x00421B50-0x00422BFC;0x00652BA0-0x00652BCB
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00421b50.cpp:original hot and cold spans", "pinned terranx_original.exe SHA256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_battlewin_battle_report_behavior.py", "recovery/tests/battlewin_battle_report_host_control.cpp"], "reason": "Recover the complete two-vehicle battle report through the real SubInterface owner, embedded Time, local Font lifetimes, MainInterface canvas, typed vehicle rules and inline battle modifier text rows."}
 // Rewritten from the image (2026-11-13): two written-out portrait blocks, the
@@ -232,8 +238,8 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     name_rect.top += 3;
     name_rect.bottom -= 3;
     name_rect.top = y;
-    MainInterfaceGlobal.set_text_color(ChatItemIdTable[first_faction],
-                                       ChatShadowColors[first_faction], 1, 1);
+    report_name_color(MainInterfaceGlobal, ChatItemIdTable[first_faction],
+                      ChatShadowColors[first_faction], 1, 1);
     MainInterfaceGlobal.wrap_cent(Players[first_faction].formal_name_faction, &name_rect);
 
     // Portrait of the second vehicle's faction in rect 3.
@@ -300,7 +306,6 @@ again:
                              : range_call(VehPrototypes[Vehs[first_vehicle_id].proto_id].reactor_id, 1, 100) * 10)
                             - Vehs[first_vehicle_id].dmg_incurred,
                         0, 9999)) {
-            const int label_y = text_y + panel_height / 2 / 2;
             MainInterfaceGlobal.set_font(&font_alt, 0, 0, 0);
             MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
             StringTemp[0] = '\0';
@@ -311,7 +316,7 @@ again:
             } else {
                 strcat(StringTemp, table_text(Labels.strings_ptr[0x498 / 4]));
             }
-            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, half_width);
+            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, (text_y + panel_height / 2 / 2), half_width);
         }
     }
 
@@ -340,7 +345,7 @@ again:
         paren_off();
     }
     MainInterfaceGlobal.set_font(find_font(WinScreenWidth != 800 ? 16 : 12, 1), 0, 0, 0);
-    MainInterfaceGlobal.set_text_color(
+    report_unit_color(MainInterfaceGlobal,
         ChatItemIdTable[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],
         ChatShadowColors[first_vehicle_id == second_vehicle_id ? second_faction : first_faction],
         1, 1);
