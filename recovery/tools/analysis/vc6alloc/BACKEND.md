@@ -3086,3 +3086,30 @@ Readings only (no source change kept); each is a compiled deck or a vc6trace dum
   the flags dword in ecx across both flag tests (`test cl,0x40` / `test cl,0x30`); ours stores
   row first and re-reads the flags byte. Operand-order and in-place spellings of the row
   address compile identically.
+
+## r48-g0 (2026-11-29): Mac-shape reads on basewin/console/tutor/daemon/control residues
+
+- set_ai 13 -> 11 (MATCHING_GUIDE readback idiom): `(x & K) ? 1 : 0` keeps the image's `and K; shr k`
+  only while x is a memory operand at canonicalisation; any register value is folded to `shr k; and 1`.
+- pop_click 0x0040A880 (134): image and Mac twin (0x712F0 `cmpwi r22,999; bne`) both put the
+  `result == 999` decrement arm first; the swapped if/else gives 174 with the rung unchanged (blocks
+  62/63). The extra block is ours keeping `current` in ebx with an edge reload of `this`
+  (`mov ebx,[ebp-0x1c]`) where the image keeps `this` in edi and `current` in [ebp-0x10]; slots
+  [ebp-0x10]/[ebp-0x18] (current, i) and [ebp-0x1c]/[ebp-0x20] (too_small, this) are swapped pairs.
+- draw_expenses 0x00412AA0: the max(ABS..) block is the same nested macro on both sides (Mac 0x79FEC..
+  0x7A100 evaluates inner max, then the outer with full re-evaluation, like the image); operand order
+  (`cost + ABS(x)`, Mac add order) compiles identically. The residue there is energy kept in esi with
+  ABS(energy) in its own slot [ebp-0x6c] in the image (ours: energy in memory, neg in place).
+- tut_win 0x004BDFE0 (67): the image keeps x/y in their parameter homes and gives ebx to `flags` and edi
+  to a zero register; ours enregisters x/y. Fresh locals for the popup position: neutral.
+- draw_pop 0x00414B40 (13): only the alien loop's specialist arm differs; the Mac twin has the same
+  extra copy there (0x7C6B8 `subf r0; mr r22,r0`, non-alien 0x7C858 computes into r22 directly), so
+  the two arms are spelled differently in the original. `get_specialist(specialist = ...)` neutral;
+  a named copy or a repeated expression gives 64-89 (new slot / CSE).
+- send_files 0x0052ED40 (37): pure esi/edi swap; vc6trace --explain: `source` (prio 280) is served after
+  `send_buffer` (291, margin 11). Dropping the tail's payload local: 64; declaration/definition moves
+  of send_buffer, member and ready_count: neutral.
+- draw_commerce (2): Mac computes the row y as `report.top + offset` with `offset += pitch`; that
+  spelling (or `top + row * pitch`) gives 193. farm_click (7): Mac factor order `tech + wealth + 2`,
+  `power + fight + 4`: identical code. random_events (38): xrange at case 13's wrap is identical,
+  wrap_x_in_place 445 (budget).

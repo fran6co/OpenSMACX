@@ -9233,6 +9233,18 @@ Layout
     signed masks, `!= 0`, `volatile char` (15), `#pragma optimize` a/w/p/g.
     editor_personality's own `const char low` spelling is one of these, so
     there is no sibling spelling to transfer.
+  - r48-g0 (2026-11-29): set_ai went back from popup_get_check_bit (13) to
+    `((char)PopupWriteCheckState & K) ? 1 : 0` per field (11; on_key_click
+    38 -> 37, menu_proc 176 -> 172): it gives the image's `and K; shr k`
+    (the ternary of a memory operand is not canonicalised; through any
+    register value, local, inline parameter or CSE'd load it becomes
+    `shr k; and 1`). The same `(char)` read inside popup_get_check_bit loses
+    governor, assemble, action_give, four editor_* dialogs and three more
+    (feall LOST 10), so the int getter stays and set_ai's char read is its
+    own. Still open: one byte load and `movsx` per use. Tried without gain:
+    `(s & K) / K`, `(s & K) >> k`, char/int/unsigned helpers taking the
+    state or the mask (load per use or canonical), direct stores (CSE ->
+    canonical, 20).
 - **What stops a jumper-into-jumper cross-jump** (2026-11-20 par-6 r53,
   `analysis/tailmerge/menutail/p20..p30.py`, the menutail toggles: three
   inline toggles plus base_names jumping to one join; `psave-calls` 1 =

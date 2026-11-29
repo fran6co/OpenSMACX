@@ -3781,12 +3781,17 @@ inline void Console::set_ai(int faction_id) {
     int *wealth = &PlayersData[faction_id].ai_wealth;
     int *power = &PlayersData[faction_id].ai_power;
     if (x_pop_short(ConsoleStrTechRandom, 1, (NullCallback)0) >= 0) {
-        // Mac readback; the image's per-use `movsx; and; shr` is still open
-        // (MATCHING_GUIDE readback idiom).
-        *growth = popup_get_check_bit(0);
-        *tech = popup_get_check_bit(1);
-        *wealth = popup_get_check_bit(2);
-        *power = popup_get_check_bit(3);
+        // Mac readback, but not through popup_get_check_bit's int read: the
+        // image reads the state's low byte (0x514FC2 `mov cl, byte ptr`) and
+        // keeps each `and K; shr k`, the shape of a char test per field. A
+        // (char) read inside popup_get_check_bit loses governor, assemble
+        // and four editor_* dialogs (exact with the int read), so the char
+        // read is this site's own. Still open: the image loads the byte once
+        // and re-does `movsx` per use (MATCHING_GUIDE readback idiom).
+        *growth = ((char)PopupWriteCheckState & 1) ? 1 : 0;
+        *tech = ((char)PopupWriteCheckState & 2) ? 1 : 0;
+        *wealth = ((char)PopupWriteCheckState & 4) ? 1 : 0;
+        *power = ((char)PopupWriteCheckState & 8) ? 1 : 0;
         synch_ai(faction_id);
     }
 }
