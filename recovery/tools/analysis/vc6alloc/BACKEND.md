@@ -3625,3 +3625,109 @@ height() for update_cursor's cursor sprite: 13 -> 21.
   `terra_shown` tail copies in give_hints (503-537, every site); give_hints search best was a
   conjunction swap that reads Bases[-1] first (rejected) plus a `!=` latch; premention (top, --mid,
   --lines) and an earlier land_armor first mention move nothing in consider_designs or base_terraform.
+
+## r51-e (2026-11-29): slot membership leads (offb.py), Mac pass on the g3 list
+
+- **BasePop::calculate_dimensions 0x00603800: slot map now equal to the image (125 -> 151 rows,
+  kept as a rung-5 fix).** The image loads default_margin_left_ once, spills it to [esp+0x10]
+  (x3: store, reload in the sprite arm, the requested-width sum) and stores margin_left_ /
+  margin_right_ once after the top/bottom arms, before the sprite test; the requested width reads
+  default_margin_right_ again (0x603A6B) but not the left one. Source: a `const int left` local,
+  both stores after the arms, `- default_margin_right_ - left`. The Mac twin stores all four
+  margins per arm and reads margin_left_/margin_right_ back (CW): both compile to a reload, no spill
+  (154-161). Open: the image serves the zero web ebp / 0x400 edi / sprite ebx and merges
+  `top_extra = 0` into the zero register; ours (any of 270 decks over statement order, top_extra
+  form and placement, scale/divide naming, else-arm order) gives zero ebx or edi.
+- **gen_terrain_poly 0x004632D0: membership 72 -> 65 bijection-off rows, per-slot reference-count
+  mismatch (membership-paired slots, sum of |ours - image|) 56 -> 31; fe 1119 -> 1190** (calls, frame,
+  jcc/jmp/blocks held). Three role identities from offb.py: (1) the river owner (uVar17) lives in
+  a5's dead home (+0x18) in the image: written as `a5`, uVar17 dropped (1119 -> 1113); (2) the road
+  pass's magtube flag is not local_2c (the image keeps local_2c's corner-mask role with
+  tile_bit2_ptr and the flag elsewhere): its own `magtube_drawn`; (3) the river and road neighbour y
+  are one variable (local_34b; local_34c keeps only the tile flags). Rows rise because the >0x80
+  frame is re-sorted by references per byte (SLOTS.md): offsets move with every count change.
+  Not kept: road_pass as the address-taken local_30 (image slot -0x2c is local_30's; it explains the
+  memory home without volatile): bijection-off 65 -> 56, count mismatch 31 -> 23, but one jmp more
+  (88 -> 89): `buffer`'s ebx reload lands on the exit edges of the crop_yield test (ours 0x2aa9)
+  instead of at the join before it (image 0x465DA6), a layout rung loss. Same on the base (g9).
+  Remaining leads: image -0x7c = {local_80 alone}; image -0x3c = {local_40, the radius-scan IV};
+  image -0x38 holds three loops' induction temps that ours spreads over -0xb4/-0x24; the road
+  scan counter k sits in a5's home in the image (k as a5: worse, it evicts iVar5). The road
+  scan's x as its own local / as a10 / k as a5: 1117-1498. River y shares the road y's slot in the
+  image (local_34b): 1133. Remaining membership leads: image -0x28 = {tile_bit2_ptr, local_2c,
+  local_94b, the river counter temp}, image -0x3c = {local_40, the radius-scan IV}.
+- draw_map 0x0046A550: the image does not route the horizontal damage through `rect` (at -0x50,
+  only the clip copy): x1/x2 are scalar locals spilled to [ebp-8]/[ebp-0xc] (x1 packed with the
+  address-taken current_pixel_y), top in edi, bottom in eax, then a field copy through a pointer
+  pair (`lea edx,[esi+0x21a48]; mov ecx,edx`). Scalars x1/x2 + const top/bottom + set_rect on
+  `RECT *const damage` give top in edi as the image (208, layout class unchanged); the flat-flag
+  arm order (image `je` to the wrap, `mov [ebp-8],ecx` in the flat arm) is still ours `jne`. Not
+  kept (rows 206 -> 208, slots unchanged: x1/x2 stay in registers).
+- wants_prototype 0x005BE100: VC6 calls armor_val(proto_id) first for every binary spelling of the
+  comparison (`>`, `<`, `>=` negated, `a - b < 0`, `0 > a - b`, `(a < b) != 0`, the cand index
+  written out in place, `proto_id + 0`, a dead `proto_id_cmp` defined at entry). Only an inline
+  taking both results (`armor_beats(armor_val(proto), armor_val(cand))`, args right to left) or a
+  named first result gives the image's cand-first order, slots i/-4 and cand/-8; both make the
+  first result a candidate in ebx (frame 8, faction reloaded) where the image spills an unnamed
+  temporary to [ebp-0xc]: 24 rows, frame rung lost, not kept.
+- BasePop::exec: removing acc_obj_probe(dialogs_) does not remove the &dialogs_ web (ebp); it
+  exists only because attach()/show() use &dialogs_ as a value (deleting them removes it). Spelling
+  them through dialogs() or a `Dialogs &d` local still CSEs the whole function (182-189).
+- StatusWin::draw_status: membership is right (bijection-off 9); the offsets differ because
+  volatile max_width has 12 references where the image's max_width has 6 (one per instruction:
+  entry, two stores, one load into ebx, the late store/load). A plain int changes the /Ob2 budget
+  (strlen 27 vs 28): the volatile is budget compensation as well as a memory home.
+- on_right_click: facility_name bodies (pointer, `Facility + id`, index copy, `LPSTR const &`
+  name, record parameter, `const int &id`): 2 or 54-58.
+- goody_box 0x0057A660: the first 10 rows (five `kind = N` re-entry blocks reloading [ebp-0x18],
+  the veh_id*52 CSE temp, and faction_id in the other order) are an edge-reload id tie: 25 or 42
+  declarations before the marker fix them (89 -> 83, padany.py; every other goals.cpp marker exact
+  at all 64 counts): applied as GoodyBoxDeclFnPad0..24 (WORKAROUND(decl)). padany over the other
+  g3 functions (write_strings, write_strings_height, write_vertical, world_rivers, both BasePop,
+  draw_status, help_tech_info, game_data, pixel_to_tile, alt_get_ocean_detail, right_menu,
+  draw_map, veh_draw, wants_prototype, tech_rate, config_game): flat at every count. The rest is slot membership (vc6trace packing walk, r51/e/gq1.trace): the image
+  groups {value, temps}, {tx, artifacts, unit_id, i, forest pick, own_dist, isle_id},
+  {found, tech-roots count, spawned}, {kind, teleport region}; ours packs {value, found},
+  {kind, pick}, {region, own_dist, isle_id}. A separate tech-roots counter (the image splits pick's
+  two roles) lands with tx instead of found (98); found/spawned/region renames move the counts
+  (95-308). Needs a packing-order model (size, refs desc, newest slot that fits) with the image's
+  per-variable counts.
+- alt_get_ocean_detail: the centre case first (`if (point == 0)`, `if (!point)`) threads its
+  `point == 2` test and VC6 lays the climate test right after it (124 blocks, jmp 16); the image
+  keeps the corner/edge arms next and jumps to 0x462498. switch(point) forms (case 0 first or
+  last) compile like the current trailing else (79).
+- draw_map: Mac-shaped xrange (flat early return, bounds read per arm or once, in place or new
+  value) and inline flag/bounds locals compile identically to xrange/wrap_x_in_place; the first
+  wrap's arm order (image `je` to the wrap, flat arm first) is unchanged by every spelling (202-224).
+- sub_5cc940 0x5CCED2: the image reads descriptor->flags once into ecx (`test cl,0x40` /
+  `test cl,0x30`) and stores the row start to its home only after the pitch doubling; ours stores
+  the row first (killing the flags CSE). A `start` temp assigned to row after `pitch *= 2` moves
+  the store but not the CSE (157 -> 168-190).
+- polygon: the Mac twin reads min/max y back through the PolygonVertices global; VC6 forwards
+  `PolygonVertices = vertices` and the code is identical (9).
+- right_menu: a uniquely named GraphicWin inline forwarder (`client_to_screen_fwd`, used only by the
+  three right_menu sites) gives 150 -> 131 again, but the in-class body moves every includer's
+  symbol counter: tree-wide feall loses 11 exact (canaries sat_attack, capture_base, base_kill,
+  PrefWin::init, world_volcano, action_airdrop, vehdraw_construct_*, battle_plans 56,
+  custom_planet 379, load_interface) and moves probe 583 -> 628. Register rung only: not kept.
+- **sub_5d35b0 0x005D35B0: 114 -> 107**, jcc kinds now equal: both codebook loops end in `jl`
+  (0x5D371C, 0x5D37C1), a signed int compare that VC6 keeps after strength-reducing an index;
+  the cursor-pointer loops gave `jb`. Written as `for (i = 0; i < 94; ++i)` /
+  `for (i = 94; i < 222; ++i)` over `records[i]` fields. Open: the image's induction pointer is
+  anchored at word_at_cursor (loads -4/0/+8, end compare storage+0xde4); ours anchors at the
+  selector field (-0xc/-8/0, relchk PERM on the end address +0xdec). Declaring the three field
+  reads as length, selector, code anchors at code but loads selector first (115); a cursor pointer
+  stepped beside the index adds a second IV (129-132).
+- Signedness screen over every non-exact function (aligned `!!` rows whose jcc/shift/extension
+  differs only in signedness): besides sub_5d35b0 (fixed), base_build 0x4FE5CA (image `shr ecx,3`,
+  ours `sar`) and base_terraform 0x4ED3A3 (image `jge`, ours `jae`): type leads for their owners.
+- search.py --fn (depth 2, 300 evals) after these changes: calculate_dimensions 151 -> 148
+  (declswap: `divide` declared before `scale`, one callee-saved unit closer), goody_box 83 -> 79
+  (gotoelse1 at case 8: the rules test claims the reroll jump only through its else arm, guide 3.7);
+  both kept, rungs held, relchk/argchk clean. sub_5d35b0: no candidate moves it (107).
+- search.py tail family caveat: `tin1@L835` on sub_5cc940 (157 -> 154, instruction distance 11 -> 8,
+  reported verified) treats an arm ending in `if (Lock(..) != DD_OK) return;` as ending in a jump
+  and gives it no copy, so the 0x08000000 Lock arm would leave `surface`/`alternate` unset: not
+  behaviour-preserving, not applied. The correct per-arm copy compiles to 157 (neutral).
+  write_vertical 51 -> 40 (sink + dename-hoist2:width) raises the instruction distance 1 -> 2 (the
+  earlier rejected 40), not applied.

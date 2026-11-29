@@ -3614,10 +3614,16 @@ int BasePop::calculate_dimensions() {
         margin_bottom_ = default_margin_bottom_;
     }
 
+    // Both side margins are stored once, after the top/bottom arms (the
+    // Mac twin copies all four per arm; the image stores this pair once).
+    // The left value is a local: the image keeps it in a frame slot
+    // ([esp+0x10]) to the requested-width sum below, while the right one
+    // is read again from default_margin_right_.
+    const int left = default_margin_left_;
+    margin_left_ = left;
+    margin_right_ = default_margin_right_;
     Sprite *const sprite = caller_sprite_;
-    margin_left_ = default_margin_left_;
-if (sprite != 0) {
-        margin_right_ = default_margin_right_;
+    if (sprite != 0) {
         // The caller's picture scales the dialog: its width sets the left
         // edge, its height the top one, both through the shared pair at
         // 0x3104/0x3108, and the top one adds the inset when the list is
@@ -3626,14 +3632,13 @@ if (sprite != 0) {
         if (unit_ids_.num() != 0) {
             top_extra = button_gap_;
         }
-        const int scale = picture_scale_;
         const int divide = picture_divisor_;
+        const int scale = picture_scale_;
         picture_inset_x_ = sprite->iWidth_ * scale / divide + padding_ +
                       top_extra;
         picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
         picture_inset_y_ = 0;
-        margin_right_ = default_margin_right_;
         picture_inset_x_ = picture_inset_y_;
     }
 
@@ -3644,7 +3649,7 @@ if (sprite != 0) {
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
         dialogs_.Dialog::requested_width_ =
-            dialog_width_ - padding_ * 2 - default_margin_right_ - default_margin_left_;
+            dialog_width_ - padding_ * 2 - default_margin_right_ - left;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&

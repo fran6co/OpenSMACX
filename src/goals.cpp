@@ -586,6 +586,38 @@ void __cdecl monolith(int veh_id) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CDE8 0x0057CE30 0x0057A9BF
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE30 0x0057CE40 0x0057C451
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE40 0x0057CE50 0x0057C531
+// WORKAROUND(decl): goody_box re-enters the kind switch through five blocks that reload
+// the Vehs[veh_id] offset temp and faction_id; the image orders the two reloads by web id,
+// which follows the unit symbol counter (BACKEND 21/22). Pads swept with padany.py
+// (2026-11-29): 25 or 42 give the image order (89 -> 83); every other marker of the unit
+// is fe-exact at every count 0..63 (unitpad --at 0x0057A660).
+// CANARY-PADS: function GoodyBoxDeclFnPad
+void GoodyBoxDeclFnPad0();
+void GoodyBoxDeclFnPad1();
+void GoodyBoxDeclFnPad2();
+void GoodyBoxDeclFnPad3();
+void GoodyBoxDeclFnPad4();
+void GoodyBoxDeclFnPad5();
+void GoodyBoxDeclFnPad6();
+void GoodyBoxDeclFnPad7();
+void GoodyBoxDeclFnPad8();
+void GoodyBoxDeclFnPad9();
+void GoodyBoxDeclFnPad10();
+void GoodyBoxDeclFnPad11();
+void GoodyBoxDeclFnPad12();
+void GoodyBoxDeclFnPad13();
+void GoodyBoxDeclFnPad14();
+void GoodyBoxDeclFnPad15();
+void GoodyBoxDeclFnPad16();
+void GoodyBoxDeclFnPad17();
+void GoodyBoxDeclFnPad18();
+void GoodyBoxDeclFnPad19();
+void GoodyBoxDeclFnPad20();
+void GoodyBoxDeclFnPad21();
+void GoodyBoxDeclFnPad22();
+void GoodyBoxDeclFnPad23();
+void GoodyBoxDeclFnPad24();
+
 // ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
 // Rewritten from the image 2026-11-08 (0.86 full-text): the redirect cases continue a real
@@ -963,8 +995,11 @@ reroll:
         break;
     }
     case 8:
-        if (GameDataStateStorage.fields_.game_rules_ & 0x20000) goto reroll;
-        if (bonus_at(x, y, 0)) goto reroll;
+        // Label-block placement (MATCHING_GUIDE 3.7): the rules test claims the
+        // reroll jump only through the else arm.
+        if (!(GameDataStateStorage.fields_.game_rules_ & 0x20000)) {
+            if (bonus_at(x, y, 0)) goto reroll;
+        } else goto reroll;
         if (is_sea) goto reroll;
         site_radius(x, y, 0);
         bit_set(x, y, 0x2000, 1);
