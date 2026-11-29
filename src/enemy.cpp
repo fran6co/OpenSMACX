@@ -954,15 +954,14 @@ void __cdecl enemy_strategy(int faction_id) {
                 hostile = 1;
             }
         }
-        uint8_t sites = PlayersData[faction_id].region_best_site[region];
         int pressure = (GameDataStateStorage.fields_.turn_current_num_ > 75) + 3
             + (MapArea > 3200) + occupied
             + great_satan(GameDataStateStorage.fields_.faction_rankings_[7], 0)
-            + ((sites < 4) - ((GameDataStateStorage.fields_.game_state_ >> 7) & 2))
+            + ((PlayersData[faction_id].region_best_site[region] < 4) - ((GameDataStateStorage.fields_.game_state_ >> 7) & 2))
             + (PlayersData[faction_id].current_num_bases > 4);
         int settle = 0;
         if (my_bases) {
-            int full = (sites < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
+            int full = (PlayersData[faction_id].region_best_site[region] < 2 && PlayersData[faction_id].region_total_bases[region]) ? 1 : 0;
             int good_tiles = PlayersData[faction_id].region_good_tiles[region];
             int free_tiles = good_tiles - PlayersData[faction_id].region_good_tiles_in_radius[region];
             full |= (PlayersData[faction_id].region_flags[region] & 8) | (my_bases >= 20) | (4 > free_tiles);
@@ -970,7 +969,7 @@ void __cdecl enemy_strategy(int faction_id) {
             int grow = ((PlayersData[faction_id].ai_growth - PlayersData[faction_id].ai_wealth + pressure)
                             * my_bases * 2
                         > PlayersData[0].region_good_tiles[region] + good_tiles
-                        && free_tiles / ((my_bases + 1) / 2) + sites < pressure * 2) ? 1 : 0;
+                        && free_tiles / ((my_bases + 1) / 2) + PlayersData[faction_id].region_best_site[region] < pressure * 2) ? 1 : 0;
             settle = full | grow;
         }
         if (hostile) {
