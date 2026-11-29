@@ -1747,9 +1747,11 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     & 0xFFFBD5FC) {
                     continue;
                 }
-                if ((VehPrototypes[rid].ability_flags & VehPrototypes[m].ability_flags)
-                        != VehPrototypes[m].ability_flags
-                    && VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id) {
+                // Reactor test first: the image branches on it (0x00580112 jb)
+                // before the subset test (0x0058011E).
+                if (VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id
+                    && (VehPrototypes[rid].ability_flags & VehPrototypes[m].ability_flags)
+                        != VehPrototypes[m].ability_flags) {
                     if (rid < MaxVehProtoFactionNum) continue;
                     if (PlayersData[faction_id].proto_id_active[m]) continue;
                     if (PlayersData[faction_id].proto_id_queue[m]) continue;

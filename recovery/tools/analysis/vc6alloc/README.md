@@ -1544,3 +1544,34 @@ fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probe
   unchanged (on_key_down still the only other non-exact one).
 - Tools: `maccalldiff.py --show` prints nothing unless `--from` names a feall.json that has the row (the default
   recovery/tools/feall.json may not).
+
+## r46-wk2 notes (2026-11-29)
+
+- **NetWin::pick_pass 0x0047C970 4 -> 0.** Two moves that are each worse alone combine: `faction_mode = 0` in
+  the else arm after both mode tests (44 alone: payload enregistered, faction_mode in its home) plus the session
+  mode read once into a plain `int net_mode` (38 alone). Together the mode web takes eax over slot (image: slot
+  in edx) and payload stays in its home. A `const int` local or the old `= 0` initializer moves the /Ob2 spend
+  and swaps the last two teardown depths (34). Single-step greedy searches cannot find this pair.
+- **BaseWin::farm_click 0x0040A1D0 8 -> 7.** The `test` operand order (image `test edx(radius), eax(bit)`) follows
+  the bit being an unnamed sub-expression: drop the `old_bit` local. Left: the energy term
+  `yield * pop * (wealth + tech + 2)`: the image multiplies by pop first, ours by the sum (every operand order and
+  parenthesisation canonicalises; the mineral term is `yield * W * pop` in both).
+- **prune_protos 0x0057F4B0 44 -> 49, kept (block layout).** The image tests `reactor >=` (0x580112 jb) before the
+  subset test (0x58011E); `reactor && subset` puts the blocks in the image's order. Left: the m/rid row offsets in
+  edi/ebx with an edge-reload stub (0x5801DB) in the image, eax/edi and no stub in ours; search.py from the fixed
+  layout only proposes swapping the conjunction back.
+- Read, no change: Palette::fade_to (SP3; the two strength-reduced delta slots tie at 2/4; the packing walk puts
+  the symbol whose count reaches 2 first ahead, i.e. the order of the second references in block 13, not the
+  printed first-reference order); boom (size_or_psi/divisor_or_bank tie 10/4 in the density quicksort; swapping
+  their statement order swaps the flic arrays, not the scalars); double_cross site 1 (`test [mask], al` fold =
+  the hoisted bit leaf sorts after the global memory operand, BACKEND 40; nested-if and `!= 0` spellings
+  neutral); NetDaemon::send_files (send_buffer 291 vs source 280: payload pointer hoisted, `source < end`, tail
+  length inline, `source = source + 0x800` neutral or worse); GraphicWin::fill (`RECT box` written field by field,
+  `box = *area; box.right -= box.left` reproduce the `sub; lea [r+l-1]` shape (32-33) but keep the values in
+  callee-saved registers; a direct-argument spelling folds `(r - l) + l`); Caviar::init (the shadow copy block at
+  all 20 positions: 7 is the minimum); polygon (y named, pointer IV, store orders: 9-34; search depth 4 flat);
+  get_basic_defense (veh_id_atk's pass-2 piece takes edi by its own copy preference and the Vehs[atk] offset is
+  coalesced into it; the image keeps veh_id_atk in edi to armor_proto).
+- relchk hits read: VOX_SetSceneTransform 0x639800 and consider_designs 0x5827EF/0x582866 are PERM (same multiset
+  of fields at different positions: x87 load order / commutative `ai_power + ai_fight` load order), not wrong
+  fields; both operand orders of the consider_designs sums compile identically.

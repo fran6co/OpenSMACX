@@ -874,7 +874,7 @@ Status: Compiler-generated CheckBox complete-object destructor, emitted from
 // Native 0x0047C970 password flow. Popup and its owned members use ordinary
 // automatic lifetime; the native explicit close calls in the archived seed
 // are not duplicated over the recovered destructor chain.
-// ORIGINAL: 0x0047C970 ?pick_pass@NetWin@@QAEHH@Z 0x0047C970-0x0047CF32;0x006569C4-0x00656AED
+// ORIGINAL: 0x0047C970 ?pick_pass@NetWin@@QAEHH@Z 0x0047C970-0x0047CF32;0x006569C4-0x00656AED BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0047c970.cpp", "recovery/tasks/netwin-owner-coverage.json", "Pinned47CEB9/47CED2/47CEDB..47CF03: slot dword, opcode word, explicit +8 zero, row at +10 of size17C; send18C. The opcode does not write +2..3 and +C..F is untouched."], "reason": "Recover full password dialog using genuine Popup lifecycle, input override text and shared parse output, faction validation and native sixteen-byte-header/full-row wire layout. No exactness or game acceptance claim."}
 // TRIED: MISMATCH #10 'push' vs 'mov' (framed build). SEH-frame password dialog: local `Popup popup;` is a real automatic object (BasePop fully laid out in the scaffold: embedded FlatButton x2 and Sprite, plus Popup's own `Scroll scroll_` which itself embeds two more FlatButtons at offsets 0xAAC/0x15F8 - matches the trailer thunks in the disassembly exactly), so ctor/dtor calls are emitted by the language rather than hand-modelled. Explicit popup.close()/ popup.scroll_.close() only where the disassembly names them, not at every scope exit. Did not attempt to reproduce the compiler's own SEH funclet layout - accepted as an "omitted as unreachable" divergence per the precedent in dialog.cpp/graphicwin.cpp.
 // WORKAROUND(inline): pick_pass's image tears its Popup down out of line at
@@ -901,12 +901,18 @@ int NetWin::pick_pass(int payload) {
     NetWinConstructedLobbyRow updated;
     Popup popup;
     const int slot = NetDaemonNet.pid_2_idx(NetDaemonNet.local_player_id());
-    int faction_mode = 0;
-    if (NetWinSessionData.fields_.mode_ == 2 ||
-        NetWinSessionData.fields_.mode_ == 3) {
+    // faction_mode is cleared in the else arm (0x0047CA00, after both mode
+    // tests), and the session mode is read once into a local: the mode web
+    // then outranks slot for eax (image: slot in edx) and payload stays in
+    // its home. A const local, or the old `= 0` initializer, moves the
+    // /Ob2 spend and swaps the last two teardown depths.
+    int faction_mode;
+    int net_mode = NetWinSessionData.fields_.mode_;
+    if (net_mode == 2 || net_mode == 3) {
         faction_mode = 1;
-    } else if (payload != 0) {
-        return 1;
+    } else {
+        faction_mode = 0;
+        if (payload != 0) return 1;
     }
 
     const int faction = NetWinLobbyRows.rows_[slot].faction_or_color_;
@@ -1610,8 +1616,8 @@ Purpose: Paint the custom-rules panel: the panel and title frames, the
          is set. The standing free-technology checkbox (row id 100, the
          inverted 0x10 bit) is drawn before the text opens; row 15 draws
          nothing; after row 7 the walk jumps to the second column.
-// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57541 0x0047F960
-// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57543 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A4 0x006868A6 $SG57542 0x0047F960
+// RECOVERY_LITERAL: v1 0x006868A8 0x006868AE $SG57544 0x0047F960
 // ORIGINAL: 0x0047F960 ?draw_custom_rules@NetWin@@QAEXXZ 0x0047F960-0x0047FE2E FILE BYTE_EXACT
 // symbol    ?draw_custom_rules@NetWin@@QAEXXZ
 // size      1230 bytes
@@ -2769,7 +2775,7 @@ char NetWinWindowTitleInitialText;
 // choice shows (the leading clear stays at the call site).
 static void netwin_pcx_name(const char *name) {
     strcat(StringTemp, name);
-// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57813 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686940 0x00686945 $SG57814 0x00481FD0
     strcat(StringTemp, ".pcx");
 }
 
@@ -2834,7 +2840,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
     // Slow path: rebuild the table from the localized faction text. The
     // CUSTOMFACTIONS count is discovered by walking until text_item is empty.
     int custom_count = 0;
-// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57828 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686908 0x00686917 $SG57829 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") == 0) {
         text_get();
         while (*text_item() != 0) {
@@ -2863,7 +2869,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
 
     faction_records_->record_count_ = static_cast<uint8_t>(record_count);
     faction_records_->record_type_ = 7;
-// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57841 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686918 0x00686921 $SG57842 0x00481FD0
     if (text_open(AlphaxFileID, "FACTIONS") != 0) {
         return;
     }
@@ -2876,7 +2882,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57848 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686924 0x00686930 $SG57849 0x00481FD0
     if (text_open(AlphaxFileID, "NEWFACTIONS") != 0) {
         return;
     }
@@ -2885,7 +2891,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         text_get();
         strcpy(faction_records_->records_[name_index++].filename_, text_item());
     }
-// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57853 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686930 0x0068693F $SG57854 0x00481FD0
     if (text_open(AlphaxFileID, "CUSTOMFACTIONS") != 0) {
         return;
     }
@@ -2918,7 +2924,7 @@ void NetWin::setup_faction_data(MessageFactionData *message_faction_data) {
         netwin_pcx_name(faction_records_->records_[record_index].filename_);
 
         if (buffer.load_pcx(StringTemp, 0, 0xa, 0xec) != 0) {
-// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57864 0x00481FD0
+// RECOVERY_LITERAL: v1 0x00686948 0x00686954 $SG57865 0x00481FD0
             buffer.load_pcx("faction.pcx", 0, 0xa, 0xec);
         }
         faction_records_->records_[record_index].color_ =
