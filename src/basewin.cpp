@@ -596,6 +596,10 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
     }
 }
 
+// WORKAROUND(inline): identity inline levels found by the vc6alloc search
+// (acc probes); the original accessors at these sites are unknown.
+template <class T> inline T acc_val_probe(const T &v) { return v; }
+
 // WORKAROUND(inline): identity inline level found by the vc6alloc search
 // (cw_id probe); the original helper at this site is unknown.
 template <class T> inline T cw_id(T v) { return v; }
@@ -971,12 +975,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62684 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62686 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62688 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62690 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1004,12 +1008,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62699 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62701 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62703 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62705 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1020,7 +1024,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62711 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62713 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -3138,14 +3142,20 @@ void BaseWin::draw_expenses(int update_mode) {
     set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
     count = 0;
     if (nutrient > 0) {
-        for (i = 0; i < nutrient_cons; i++) {
-            Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
-                         tile.right - tile.left, rect_height(&tile));
-            tile.left += unit;
-            tile.right += unit;
-            count++;
+        // A bottom-tested loop with its own entry guard (vc6alloc search, sr6:
+        // fixes the frame size).
+        i = 0;
+        if (i < nutrient_cons) {
+            do {
+                Buffer::tile(&sprites3_[0], tile.left, tile.top, tile.left, tile.top,
+                             tile.right - tile.left, rect_height(&tile));
+                tile.left += unit;
+                tile.right += unit;
+                count++;
+                i++;
+            } while (i < nutrient_cons);
         }
-        for (i = 0; i < span - nutrient - nutrient_cons; i++) {
+        for (i = 0; i < acc_val_probe(span - nutrient) - nutrient_cons; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
@@ -4890,7 +4900,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64244 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64252 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

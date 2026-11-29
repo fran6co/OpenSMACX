@@ -1668,8 +1668,8 @@ void TutWin::tour() {
                 int site = world_site(x, y, 0);
                 if (site > site_score) {
                     site_score = site;
-                    site_y = y;
                     cursor_x = x;
+                    site_y = y;
                 }
             }
         }

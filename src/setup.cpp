@@ -1296,10 +1296,9 @@ search:
                 int distance = vector_dist(x, y, Vehs[vehicle2].x, Vehs[vehicle2].y);
                 if (distance < BaseFindDist) BaseFindDist = distance;
             }
-            ++attempts;
         } else {
-            ++attempts;
         }
+        ++attempts;
         if (attempts <= 1024 || (is_human(faction) && !GameDataStateStorage.fields_.turn_current_num_)) {
             // 5B1B23: each arm forms map_loc and materialises an int test.
             int bad_altitude = (Players[faction].rule_flags & 0x100)

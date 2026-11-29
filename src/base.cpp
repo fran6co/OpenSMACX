@@ -5273,7 +5273,8 @@ void __cdecl base_terraform(int force_improve) {
             map_loc(x, y)->bit &= ~BIT_FUNGUS;
             int order = can_terraform(faction, x, y, TRUE, BaseIDCurrentSelected);
             if (ExpansionEnabled && (Players[faction].rule_flags & RFLAG_AQUATIC)) {
-                order = (timeGetTime() + BaseIDCurrentSelected + y + x) & 3;
+                const int seed_y = BaseIDCurrentSelected + y;
+                order = (timeGetTime() + seed_y + x) & 3;
                 if (order) {
                     order++;
                 }
