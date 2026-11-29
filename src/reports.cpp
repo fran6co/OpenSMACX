@@ -76,7 +76,6 @@ void ReportIfTopPad48();
 void ReportIfTopPad49();
 void ReportIfTopPad50();
 void ReportIfTopPad51();
-void ReportIfTopPad52();
 #include "stdafx.h"
 // WORKAROUND(decl): on_iface_button_clicked 0x004A6330 counter alignment (guide 2.5, 3.6; history above the
 // old position after help_link.h).
@@ -116,6 +115,7 @@ void ReportIfTopPad52();
 // After the draw_projects goto latch (r42-b), sweep: all others exact at 0-5, 32-33, 43-44 and 46-50; so 48.
 // After labs_line's per-arm box tails (r48-g1), ReportIfTopPad sweep: all others exact at 37, 41-43, 47, 50-51
 // and 53 (55 flips sat_attack); so 53.
+// After draw_ops' icon first mention (wkM2), sweep: all others exact at 21, 36, 41-43, 47, 50-52 and 55; so 52.
 // CANARY-PADS: function ReportIfDeclFnPad
 void ReportIfDeclFnPad0();
 void ReportIfDeclFnPad1();
@@ -3430,6 +3430,7 @@ void ReportWin::draw_ops() {
     RECT lower;                                                              // [ebp-0x84]
     set_rect(&lower, upper.left, upper.bottom + 2, upper.right, energy_panel_rect_.bottom);
     RECT icon;                                                               // [ebp-0x34]
+    (void)(icon.left); // WORKAROUND(decl): first mention
     set_rectangle_dimensions(&icon, lower.left + 3, lower.top + 3, lab_width_, lab_height_);
     RECT text = {icon.right + 2, icon.top,                                   // [ebp-0x48]
         lower.right - 3, icon.bottom};

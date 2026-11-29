@@ -1939,12 +1939,13 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
     int best_prototype = -1;
     int best_score = 0;
 
-    if (DesignConsiderOverride) {
-        if (DesignConsiderPrototype >= 0 && DesignConsiderPrototype != design_category) {
-            return -1;
-        }
-    } else if (is_bunged(faction_id, chassis_id, weapon_id, armor_id,
-                         ability_flags, reactor_id)) {
+    // Two guards, as the Mac twin (0x10E048) tests the override twice.
+    if (DesignConsiderOverride && DesignConsiderPrototype >= 0
+        && DesignConsiderPrototype != design_category) {
+        return -1;
+    }
+    if (!DesignConsiderOverride && is_bunged(faction_id, chassis_id, weapon_id, armor_id,
+                                             ability_flags, reactor_id)) {
         return -1;
     }
 

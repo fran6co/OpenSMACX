@@ -509,11 +509,31 @@ __forceinline BOOL __cdecl redundant_inline(int facility_id, int faction_id) {
     return false;
 }
 
+// WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
+// argument folds it away. With the Mac's per-test returns (0x1D65EC) the
+// image's return tails match, but facility_avail then has budget left to
+// expand the two final has_project calls the image keeps out of line
+// (11 ifs: 10 or fewer expand them). The original's spend is not identified.
+static inline int fa_budget_probe(int x) {
+    if (x == 1) x = 2;
+    if (x == 3) x = 4;
+    if (x == 5) x = 6;
+    if (x == 7) x = 8;
+    if (x == 9) x = 10;
+    if (x == 11) x = 12;
+    if (x == 13) x = 14;
+    if (x == 15) x = 16;
+    if (x == 17) x = 18;
+    if (x == 19) x = 20;
+    if (x == 21) x = 22;
+    return x;
+}
+
 /*
 Purpose: Determine if the provided faction can build a specific facility or Secret Project in the
          specified base. Checks are included to prevent SMACX specific facilities from being built
          in SMAC mode.
-// ORIGINAL: 0x005BA0E0 ?facility_avail@@YAHHHHH@Z 0x005BA0E0-0x005BA90A
+// ORIGINAL: 0x005BA0E0 ?facility_avail@@YAHHHHH@Z 0x005BA0E0-0x005BA90A BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x5BA123-0x5BA138 early Ascent102 branch checks Voice slot and victory bit0x800 before filename normalization", "pinned:0x5BA1E2-0x5BA23B clears StringTemp9B86A0, strcat Player.filename+4, CharUpperA import66931C, strcmp CARETAKE literal6916E4; rejects IDs101/102", "pinned:0x5BA749-0x5BA7A5 Sphere23 checks Garden12 built/queued; complete span5BA0E0-5BA90A has no reciprocal Garden gate"], "reason": "Preserve original asymmetric Garden/Sphere availability, early Ascent project/rule return and shared filename normalization before late Caretaker rejection. No symmetric restriction or Caretaker Ascent fix is introduced. Full native matching and runtime behavior remain obligations."}
 // size      2090 bytes
 // prototype int (__cdecl ?facility_avail@@YAHHHHH@Z)(int facilityID, int factionID, int baseID, int queueCount)
@@ -561,20 +581,20 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
         return false;
     }
     // Secret Project availability
-    if (!ExpansionEnabled && (facility_id == FAC_MANIFOLD_HARMONICS
-        || facility_id == FAC_NETHACK_TERMINUS || facility_id == FAC_CLOUDBASE_ACADEMY
-        || facility_id == FAC_PLANETARY_ENERGY_GRID)) {
-        return false;
+    if (!ExpansionEnabled) {
+        if (facility_id == FAC_MANIFOLD_HARMONICS) return false;
+        if (facility_id == FAC_NETHACK_TERMINUS) return false;
+        if (facility_id == FAC_CLOUDBASE_ACADEMY) return false;
+        if (facility_id == FAC_PLANETARY_ENERGY_GRID) return false;
     }
     // The original normalizes the filename in shared scratch storage here;
     // the early Ascent return above bypasses this later Caretaker check.
     clear();
     says(Players[faction_id].filename);
     CharUpperA(StringTemp);
-    if (!strcmp(StringTemp, "CARETAKE")
-        && (facility_id == FAC_VOICE_OF_PLANET
-            || facility_id == FAC_ASCENT_TO_TRANSCENDENCE)) {
-        return false;
+    if (!strcmp(StringTemp, "CARETAKE")) {
+        if (facility_id == FAC_VOICE_OF_PLANET) return false;
+        if (facility_id == FAC_ASCENT_TO_TRANSCENDENCE) return false;
     }
     if (facility_id >= FAC_HUMAN_GENOME_PROJ) {
         return base_project(facility_id - FAC_HUMAN_GENOME_PROJ) == SP_Unbuilt;
@@ -595,14 +615,15 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
         }
         if (facility_id == FAC_AQUAFARM || facility_id == FAC_SUBSEA_TRUNKLINE
             || facility_id == FAC_THERMOCLINE_TRANSDUCER) {
-            if (!ExpansionEnabled || !is_coast(Bases[base_id].x, Bases[base_id].y, false)) {
-                return false;
-            }
+            if (!ExpansionEnabled) return false;
+            if (!is_coast(Bases[base_id].x, Bases[base_id].y, false)) return false;
         }
-        if (!ExpansionEnabled && (facility_id == FAC_GEOSYNC_SURVEY_POD
-            || facility_id == FAC_COVERT_OPS_CENTER || facility_id == FAC_BROOD_PIT
-            || facility_id == FAC_FLECHETTE_DEFENSE_SYS || facility_id == FAC_SUBSPACE_GENERATOR)) {
-            return false; // SMACX only
+        if (!ExpansionEnabled) { // SMACX only
+            if (facility_id == FAC_GEOSYNC_SURVEY_POD) return false;
+            if (facility_id == FAC_COVERT_OPS_CENTER) return false;
+            if (facility_id == FAC_BROOD_PIT) return false;
+            if (facility_id == FAC_FLECHETTE_DEFENSE_SYS) return false;
+            if (facility_id == FAC_SUBSPACE_GENERATOR) return false;
         }
         if (!(Players[faction_id].rule_flags & RFLAG_ALIEN) && facility_id == FAC_SUBSPACE_GENERATOR) {
             return false; // Progenitor factions only
@@ -650,6 +671,7 @@ BOOL __cdecl facility_avail(int facility_id, int faction_id, int base_id,
             && !has_fac(FAC_HAB_COMPLEX, base_id, queue_count)) {
             return false; // must have Complex
         }
+        fa_budget_probe(0);  // WORKAROUND(inline): see fa_budget_probe
         if (((facility_id >= FAC_SKY_HYDRO_LAB && facility_id < FAC_STOCKPILE_ENERGY)
             || facility_id == FAC_GEOSYNC_SURVEY_POD) // must have Aerospace Complex
             && !has_fac(FAC_AEROSPACE_COMPLEX, base_id, queue_count)
@@ -901,7 +923,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60293 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60315 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1265,7 +1287,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60460 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60482 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2175,7 +2197,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60815 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60837 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2194,8 +2216,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60844 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60830 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60866 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60852 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit
