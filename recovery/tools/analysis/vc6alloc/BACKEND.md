@@ -3578,3 +3578,50 @@ free: they become the init call's argument temporaries.
 Accessor for direct field reads (same session): Buffer::pixel_width/pixel_height for MapWin::draw_map's 22
 `Buffer::dib_.bmiHeader` reads and Win::update_cursor's source buffer reads: code-neutral; Sprite::width()/
 height() for update_cursor's cursor sprite: 13 -> 21.
+
+## r50-a (2026-11-29): Mac-structure first pass on six large functions
+
+- **consider_designs 0x00581260: 229 -> 140.** Three loops were hand strength-reduced (a `k`/`x`
+  induction variable the source never had). The Mac twin (0x10F804, 0x10F914, 0x110188) tests the
+  budget itself: `while ((budget + 1) * ((budget + 2) / 2) / divisor <= ..) budget++;`,
+  `while ((weapon_cost + 1) * Armor[armor].defense_rating / divisor <= ..) weapon_cost++;` and
+  `do budget++; while ((budget + 1) * 2 / reactor_power <= ..);`. VC6 builds the image's induction
+  variables itself (`mov ecx,2; add ecx,2`, `lea eax,[esi+1]` k = budget + 1): 190. Writing
+  `reactor_power * 2` in both loops instead of a `divisor` local (search.py dename lead) gives
+  jmp 46 -> 45 and the image's loop set (`+r` gone): 180. Re-tune (search.py depth 2): the first
+  land design as `if (chassis < 0) chassis = pick_chassis(..); else { ..; chassis = pick_chassis(..); }`
+  (ifswap, same layout) 180 -> 140; the arty-loop condsplit (126 combined) worsens the count rung,
+  not taken. Rung 4 is now the weapon-cost loop's exit-edge reloads at 0x581BE5 (image esi then ebx, two
+  blocks; ours ebx then esi, one shared tail): an edge-reload id order (section 22). Not taken:
+  the Mac's combat clamp written into `offense` (199, the image keeps `limit` in arm 1), naval
+  `proto_armor` before `weapon` (214), the Mac's naval form without the `upgrade` flag (202), a
+  block-local `weapon` for the first land design (330). The switch loop's edx (image
+  reactor_power, ours new_weapon) does not move with an address-exposed or volatile new_weapon.
+- **base_terraform 0x004ECBF0: 533 -> 530, rung 4 -> 5.** (a) The signed `jge` at 0x4ED3A3 (the
+  r46-wk3 note above): `(sq->climate & ~0x1F) < ALT_BIT_SHORE_LINE` (int promotion of the byte
+  field) gives it with no collateral (532, jseq hunks 1 -> 0); the image still forms one `and`
+  where ours forms two, and every one-`and` spelling (`tile = sq->climate & ~0x1F` first, int
+  casts) reshuffles the slot map (701, slot refs 38 -> 68). (b) The tidal-site region test is the
+  Mac's (0x622EC): `if (best_region < 0) best_region = region; else if (region != best_region)
+  { if (tile_count <= ..) continue; best_region = region; }`; the image's `je 0x4ED1D2` skips the
+  cross-jumped copy (530, first block-order difference gone). The Mac's set-first arms for the
+  energy/mineral state bits compile identically (kept as source shape).
+- give_hints, draw_tech, order_veh, base_build: the twins' call sequences and branch shapes match
+  ours in the differing windows (give_hints per-arm `game_state_ |= 0x400; return` copies: 508,
+  the image keeps the shared return); the residue is allocation (give_hints `this` pass-3
+  esi/edi, draw_tech `rect` vs the zero web; rect_width/rect_height helpers are copy-propagated
+  and change nothing; order_veh/base_build join reloads). premention greedy (top of body) moves
+  neither give_hints nor draw_tech.
+- **draw_tech 0x00484C60: 264 -> 234.** The Mandate caption (0x48... `strcat(StringTemp, ..name_caps)`)
+  calls `StringTable.get` directly instead of the `table_text` inline (search.py `expand:table_text`);
+  every other draw_tech table_text site rejects the direct call (316-420). Same jseq/EH/calls.
+- **order_veh 0x005947C0: 1450 -> 1446**, jseq hunks 17 -> 15: `shift_down` declared at function scope
+  (search.py declsplit; a symbol-number move, no code at the declaration).
+  Then the artifact-in-base case 2 stores `minerals_accumulated_2` before `production_id_last`, the
+  Mac's order (0x16C58C/0x16C594): 1446 -> 1442. base_build: search.py's best (a `<` operand swap,
+  2933) adds a jseq hunk, not taken; macorder (rungs 4-5) finds no win on any of the six.
+- Not taken: base_terraform's altitude as its own variable (the Mac keeps it in its own slot 0x3a8;
+  VC6 packs it with best_region in the image: bijection-off 47 -> 54, 735 rows); per-site
+  `terra_shown` tail copies in give_hints (503-537, every site); give_hints search best was a
+  conjunction swap that reads Bases[-1] first (rejected) plus a `!=` latch; premention (top, --mid,
+  --lines) and an earlier land_armor first mention move nothing in consider_designs or base_terraform.

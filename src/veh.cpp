@@ -2495,7 +2495,9 @@ void __cdecl consider_designs(int faction_id) {
     int ability;
     int chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     int land_armor;
-    if (chassis >= 0) {
+    if (chassis < 0) {
+        chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
+    } else {
         ability = 0;
         land_armor = armor_budget(faction_id, 99);
         add_abil(&ability, ABL_COMM_JAMMER, faction_id);
@@ -2554,14 +2556,14 @@ void __cdecl consider_designs(int faction_id) {
             propose_proto(faction_id, chassis, weapon, land_armor, ability, reactor, 0x14, 0);
         }
         chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
-    } else {
-        chassis = pick_chassis(faction_id, TRIAD_LAND, 1);
     }
     if (chassis >= 0) {
         int budget = 1;
         ability = 0;
-        int divisor = reactor_power * 2;
-        for (int k = 2; (k + 1) / 2 * k / divisor <= PlayersData[faction_id].ai_power + 5; k++) {
+        // Mac 0x10F804: the budget itself is tested (VC6 builds the k = budget + 1
+        // induction variable); no divisor local (one fewer jmp, loop shape).
+        while ((budget + 1) * ((budget + 2) / 2) / (reactor_power * 2)
+               <= PlayersData[faction_id].ai_power + 5) {
             budget++;
         }
         weapon = weapon_budget(faction_id, is_human(faction_id) ? 99 : budget, 0);
@@ -2578,9 +2580,8 @@ void __cdecl consider_designs(int faction_id) {
         int armor_cost = range(offense, 1, 99);
         armor = armor_budget(faction_id, armor_cost);
         int weapon_cost = Weapon[weapon].offense_rating;
-        for (int x = (weapon_cost + 1) * Armor[armor].defense_rating;
-             x / divisor <= PlayersData[faction_id].ai_power + 5;
-             x += Armor[armor].defense_rating) {
+        while ((weapon_cost + 1) * Armor[armor].defense_rating / (reactor_power * 2)
+               <= PlayersData[faction_id].ai_power + 5) {
             weapon_cost++;
         }
         weapon = weapon_budget(faction_id, weapon_cost, 0);
@@ -2703,11 +2704,9 @@ void __cdecl consider_designs(int faction_id) {
         // `mov [ebp-0x24], esi` with budget's zero) and enters that loop
         // without an init.
         round = 0;
-        int k = 2;
         do {
-            k += 2;
             budget++;
-        } while (k / reactor_power <= PlayersData[faction_id].ai_power + reactor * 2
+        } while ((budget + 1) * 2 / reactor_power <= PlayersData[faction_id].ai_power + reactor * 2
                  + PlayersData[faction_id].ai_fight + 3);
         if (is_human(faction_id)) {
             budget = 99;
@@ -2860,7 +2859,7 @@ void __cdecl consider_designs(int faction_id) {
                     <= PlayersData[faction_id].ai_power + PlayersData[faction_id].ai_growth
                        + margin) {
                     armor = new_armor;
-                    continue;
+                    upgraded = true;
                 }
             }
             if (!upgraded) {

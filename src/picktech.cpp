@@ -352,7 +352,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     Buffer::set_font(&title_font_, &body_font_primary_, &body_font_secondary_, 0);
     Buffer::set_text_color(mandate_color(category), 0, 1, 1);
     StringTemp[0] = '\0';
-    strcat(StringTemp, table_text(Mandate[category].name_caps));
+    strcat(StringTemp, StringTable.get(Mandate[category].name_caps));
     strcat_space(StringTemp);
     _itoa(requirement_count, number_buffer, 10);
     strcat(StringTemp, number_buffer);

@@ -427,6 +427,8 @@ static int order_veh_size_pad;
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
 int __cdecl order_veh(int veh_id, int direction, int mode) {
+    // Function-scope declaration (declsplit, search.py): 1450 -> 1446.
+    int shift_down;
     // One counter home ([ebp-0x2c], varset/imgmerge): the move cost, the worm
     // attack retry count and the artillery count (slot map 49 -> 42).
     int cost;
@@ -1504,7 +1506,7 @@ L_597350:
                                                || (base_id >= 0
                                                    && Bases[base_id].faction_id_current != faction
                                                    && !has_treaty(faction, Bases[base_id].faction_id_current, 1)));
-                                    int shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
+                                    shift_down = HIBYTE(GetAsyncKeyState(VK_SHIFT));
                                     if (shift_down) {
                                         stealth = 0;
                                     }
@@ -1936,8 +1938,9 @@ L_599154:
                                 case 2:
                                     Bases[base_id].minerals_accumulated +=
                                         VehPrototypes[Vehs[veh_id].proto_id].cost * 10 / 2;
-                                    Bases[base_id].production_id_last = Bases[base_id].queue_production_id[0];
+                                    // Mac 0x16C58C stores minerals_accumulated_2 first.
                                     Bases[base_id].minerals_accumulated_2 = Bases[base_id].minerals_accumulated;
+                                    Bases[base_id].production_id_last = Bases[base_id].queue_production_id[0];
                                     kill(veh_id);
                                     TutWinBaseWindow.check_base(base_id);
                                     break;

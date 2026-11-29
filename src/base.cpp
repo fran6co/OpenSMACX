@@ -4577,15 +4577,15 @@ void __cdecl base_terraform(int force_improve) {
                             0, 99);
     int mineral_need = range(power * 2 - BaseCurrent->intake_1[RSC_MINERALS] + pop_size + 1,
                              0, 99);
-    if (!energy_need || energy_need + 1 <= mineral_need) {
-        BaseCurrent->state &= ~BSTATE_TERRA_WANT_ENERGY;
-    } else {
+    if (energy_need && energy_need + 1 > mineral_need) {
         BaseCurrent->state |= BSTATE_TERRA_WANT_ENERGY;
-    }
-    if (!mineral_need || mineral_need + 1 <= energy_need) {
-        BaseCurrent->state &= ~BSTATE_TERRA_WANT_MINERALS;
     } else {
+        BaseCurrent->state &= ~BSTATE_TERRA_WANT_ENERGY;
+    }
+    if (mineral_need && mineral_need + 1 > energy_need) {
         BaseCurrent->state |= BSTATE_TERRA_WANT_MINERALS;
+    } else {
+        BaseCurrent->state &= ~BSTATE_TERRA_WANT_MINERALS;
     }
     int mineral_low = range(mineral_need, 0, 2);
     int energy_low = range(energy_need, 0, 2);
@@ -4705,11 +4705,14 @@ void __cdecl base_terraform(int force_improve) {
             continue;
         }
         int region = sq->region;
-        if (best_region >= 0 && region != best_region
-            && Continents[region].tile_count <= Continents[best_region].tile_count) {
-            continue;
+        if (best_region < 0) {
+            best_region = region;
+        } else if (region != best_region) {
+            if (Continents[region].tile_count <= Continents[best_region].tile_count) {
+                continue;
+            }
+            best_region = region;
         }
-        best_region = region;
         if (alt != ALT_BIT_OCEAN_SHELF) {
             continue;
         }
@@ -4756,7 +4759,7 @@ void __cdecl base_terraform(int force_improve) {
         Map *sq = map_loc(x, y);
         uint32_t climate = sq->climate;
         tile = climate & ~0x1F;
-        if ((climate & ~0x1F) < ALT_BIT_SHORE_LINE
+        if ((sq->climate & ~0x1F) < ALT_BIT_SHORE_LINE
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
         }
