@@ -3463,3 +3463,49 @@ spellings, 37-64), veh_draw (`ConsoleGlobal.faction_id_` cache web deferred: 10 
   below base; time_warp 161 -> 156 by reusing opening_veh as best_y (rows only, no slot evidence: not
   kept); draw_expenses 464 -> 442 by splitting `count` off the mineral/energy bar counters (undoes the
   image-slot merge of 3c30b63ed6: not kept without slot evidence).
+
+## 56. r49-hdr: header inline overloads that a call site bypasses (production exact) **[compiled variants; traced]**
+
+Lead from inverse.py (BaseWin::production 0x00417040: two `untemp` edits, local2a5/local2b1, the width at the
+init and tile calls). The header accessor forms are not it: pixel_width/pixel_height non-const, `this->`,
+`(&dib_.bmiHeader)->`, cTransparentIndex_ spellings are code-neutral tree-wide; const-ref locals, `-(int)`
+casts, LONG/ref returns, a named `this` pointer lose 2-26 exact functions; direct field reads give
+`sub ecx,6` where the image has the inline's `add ecx,-6`. get_specialist (const int&, const int, ternary,
+`< 16` first, div/mod, uint) and Sprite::draw/draw_mono key forms: neutral or worse (draw_ops 44 at best).
+
+What the untemp leads stood for: production called the nine-argument GraphicWin::init directly
+(`.., 0, 0x01000020, this, 0, 0`); routing it through graphicwin.h's untitled six-argument inline overload
+(`init(x, y, w, h, flags, parent)`) makes the width/height its inline parameters and the init and copy
+sites take the image's registers (vc6trace: the image's round-robin pointer was one step ahead at
+0x4176B8). The extra inline site costs the /Ob2 budget: the closing ??_DDialogs teardown (size 57) is then
+refused (budget left 32; 99 before) and the call rung breaks (EH 0x8E at 0x418A7C). One dead
+`if (0) { StringTemp[0] = 0; }` restores it at any of 140 positions (caller-size only; two pads too, three
+over-spend); natural named copies cost too much (619+). With `const int frame_height = pixel_height() - 6;`
+for the tile call: 35 -> 0, `recover measure` BYTE_EXACT, relchk 0 hits, feall tree: LOST 0.
+Other nine-argument init calls with no title/menu/border (credits x2, Console 7097, amovie) are
+code-neutral through the six-argument overload; init.cpp 2708 loses top_menu.
+
+Same family, other header forwarders: Sprite::draw_mono(dest, x, y, color, n, d) in draw_farm (the named
+`mono` pointer plus explicit transparent_index() written out, while the sibling draw lines use the
+key-reading inline): 273 -> 246 (the Mac twin forms each sprite from the hoisted row base and reads the
+key through it). Neutral: has_fac_built at draw_supported/draw_production/base_terraform/base_production;
+Popup::start/exec wrappers at base_production, control_turn (bp/ctl), veh_flag/pulldown/battle portrait
+key forwarders. Worse: Popup start/exec wrappers in call_council (+94/+104), order_veh (+3), production's
+popup.start(label) (+580); has_project through base_project (Mac's has_project calls it): -1..-3 exact.
+
+The WORKAROUND(inline) probes (acc_val_probe, cw_id, cw_gt, swrap wrappers): the Mac twins show no helper at
+any of these sites (CodeWarrior inlines small helpers; its out-of-line names are log_say x2, Sprite::draw_mono
+x2, Buffer::set_text_color, set_base only). Each probe buys 1-74 rows in one function (plain spelling:
+draw_tech +3, draw_expenses +74, farm_click +1, draw_ops +2/+4, draw_sat +2, social_ai +9, veh_draw +5,
+BasePop::exec +6, calculate_dimensions +31, battle_report +22, process_message +21; rect_height for draw_tech's
+probe = plain). Kept as they are.
+Neutral (code-identical) bypass sites through header inline forwarders, so no evidence either way:
+has_fac_built, veh_health (veh_draw, battle_report), veh_put (air_power x4, time_warp), Spot::add(RECT*)
+(draw_pop, draw_labs), write_l/write_right_l(text, RECT*) (pulldown_update), say_tech(id, lvl) (draw_labs,
+Console::terraform, draw_tech), say_stats_3(id) (draw_status, give_hints), rect_width/rect_height in
+draw_ops. Worse: veh_health in random_events (+1) and order_veh (+3), BaseButton::init(RECT*) in
+SocialWin::init (+2). The init overload is the one family member where the inline parameters are not
+free: they become the init call's argument temporaries.
+Accessor for direct field reads (same session): Buffer::pixel_width/pixel_height for MapWin::draw_map's 22
+`Buffer::dib_.bmiHeader` reads and Win::update_cursor's source buffer reads: code-neutral; Sprite::width()/
+height() for update_cursor's cursor sprite: 13 -> 21.

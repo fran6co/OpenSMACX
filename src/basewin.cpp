@@ -2061,8 +2061,7 @@ draw_map:
                             const int actual = range(yield[resource] - 1, 0, 7);
                             const int potential = range(restricted[resource] + actual, 0, 7);
                             if (actual != potential) {
-                                Sprite *const mono = &g_RESOURCE_ICON_SPRITES[resource * 8 + potential];
-                                mono->draw_mono(this, mono->transparent_index(), cursor, icon_y, 0, 1, 1);
+                                g_RESOURCE_ICON_SPRITES[resource * 8 + potential].draw_mono(this, cursor, icon_y, 0, 1, 1);
                                 g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor + (potential - actual) / 2, icon_y, 1, 1);
                             } else {
                                 g_RESOURCE_ICON_SPRITES[resource * 8 + actual].draw(this, cursor, icon_y, 1, 1);
@@ -4357,7 +4356,7 @@ void BaseWin::add_queue(int production_id, int insert) {
 
 // Production selection uses the real picker, queue, retool dialog and UI owners.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x00417040 ?production@BaseWin@@QAEXHH@Z 0x00417040-0x00418DBD;0x00651BB0-0x0065221C
+// ORIGINAL: 0x00417040 ?production@BaseWin@@QAEXHH@Z 0x00417040-0x00418DBD;0x00651BB0-0x0065221C BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/unrecovered/00417040.cpp", "image:0x00417040-0x00418DBD and companion cleanup0x00651BB0-0x0065221C", "image:0x00418DC0 seven action targets and0x00418DDC four retool targets", "source:src/basewin.h;src/prodpicker.h;src/base.h;src/veh.h"], "reason": "Recover production selection through genuine Popup/GraphicWin lifetimes, embedded ProdPicker action state, typed production queues and vehicle prototypes. Preserve callback-time live state, cancellation, visibility accounting and signed arithmetic. The workshop action reaches an explicitly unfinished owning design_workshop dependency, so this implementation is not complete gameplay or matching acceptance."}
 void BaseWin::production(int a1, int a2) {
     Popup popup;
@@ -4397,12 +4396,20 @@ void BaseWin::production(int a1, int a2) {
 
 setup:
     focus();
-    picker_preview.init(0x17, 0, pixel_width() - 0x2E, pixel_height(), 0,
-                        0x01000020, this, 0, 0);
+    // The untitled init overload (graphicwin.h): its inline parameters take
+    // the width and height as the image does (0x4176B8 / 0x4176EC).
+    // WORKAROUND(inline): one dead statement of caller size; with the
+    // overload's /Ob2 spend the closing ??_DDialogs teardown (0x418A7C) is
+    // refused without it (budget left 32 < 57). Position-independent; the
+    // original spelling that carries this size is not identified.
+    if (0) { StringTemp[0] = 0; }
+    picker_preview.init(0x17, 0, pixel_width() - 0x2E, pixel_height(),
+                        0x01000020, this);
     buffer1_.copy(&picker_preview, 0x17, 0, 0, 0,
                   pixel_width() - 0x2E, pixel_height());
+    const int frame_height = pixel_height() - 6;
     picker_preview.tile(&sprite6_, 0, 0, 3, 3,
-                        pixel_width() - 6, pixel_height() - 6);
+                        pixel_width() - 6, frame_height);
 
     do {
         sel = prodPicker_.exec(BaseCurrent, BaseCurrent->faction_id_current,
@@ -4527,8 +4534,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64074 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64076 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4567,6 +4576,7 @@ setup:
             }
         }
 
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64096 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -4902,7 +4912,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64251 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64253 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

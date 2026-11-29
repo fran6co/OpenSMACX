@@ -157,6 +157,9 @@ class GraphicWin : public Win, public Buffer {
   // RadioButton, ListBox, SpriteBox, EditGroup) form the GraphicWin receiver
   // before the sizes (`lea eax, [eax + esi - 0xa34]` ... `mov ecx, eax`),
   // keep x in ebp and read y twice from its parameter home.
+  // BaseWin::production's preview window goes through it too: its inline
+  // parameters give the width/height loads the image's registers there
+  // (0x4176B8, 0x4176EC); the direct nine-argument call does not.
   // WORKAROUND(decl): the parameter set of the original overload is unknown
   // (the caption may have been one of them).
   int init(int x, int y, int width, int height, int flags, Win *parent) {
