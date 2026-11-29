@@ -3047,3 +3047,42 @@ first-mention ties). Tools and numbers: `../idlever/README.md`.
 - tour dir loop: the image keeps MapTiles in edi across the loop and `tile` in memory
   ([ebp-0x10]); ours the reverse. `map_loc(x, y)->climate` for the two altitude compares:
   199 -> 233/276, not it.
+
+## r48-g3 (2026-11-29): Mac branch shape on the g3 set, no exact result
+
+Readings only (no source change kept); each is a compiled deck or a vc6trace dump.
+- **ListBox::on_key_down 0x0060AF90 (90).** The Mac twin's VK_LEFT arm is
+  `if (sel >= rows) sel -= rows; if (vis < count && sel < top) top -= rows;` (no duplicated
+  test). With it, plus the Mac's conjunction orders in DOWN (`sel + 1 > last_visible` first) and
+  RIGHT (`sel >= (columns - 1) * rows + old_top` first), ours has the image's jcc/jmp counts
+  (54/11) and instruction count (433), 118 rows, but frame 0x10 vs 0x14: `count` takes ebx in
+  pass 2 (priority 39) while `old_top` (priority -39, live through the whole switch for the
+  closing `field_18_ != old_top`) is never served. The image gives old_top edi in the arms and
+  spills count to its own slot. The duplicated LEFT test (current source, sr4) keeps the frame
+  and loses the block counts. Open: what makes count lose (or old_top win) in the Mac shape.
+- **sub_5cae80 0x005CAE80 (6).** Not a scheduler tie. Every `return 0` in the image jumps to
+  the free path's epilogue (0x5CAECC: calloc null, descriptor null, thread -1, bg == 0), so the
+  exit block was *moved* there by 9.4 (Move needs no inner label and nothing falling into it).
+  Ours copies the exit into the free path (trace: "not moved: the block has an inner label")
+  and the other returns jump to the end. goto-fail single exit, async-at-end via goto,
+  sync-first, `if (!bg) return 0`: all compile to the same code (or worse).
+- **alt_get_ocean_detail 0x00462190 (79).** The image's centre case is first and jumps into the
+  climate test at 0x462498, after the other path's `mov ecx,[ebp+0xc]` (threaded past
+  `point == 2`, then cross-jumped). The Mac twin also tests `point == 0` first. Written that
+  way ours threads and copies the whole water-scan entry into the centre arm (133).
+- **pixel_to_tile 0x00463040 (109).** First register divergence: x_pixel's entry piece (pass 4,
+  priority 52) vs tile_x (pass 2, 63) for ecx. 81 wrap-helper combinations for the four sites,
+  the Mac's `done`-flag loop, `*out_y = row - 2`, column/row declaration orders: 109 at best.
+- **Buffer::write_strings 0x005DB040 (79).** A pure ebx/ebp swap of `strings` and the zero
+  web: the zero constant is served in pass 4 (priority -5) after strings (pass 2, 97). The
+  Mac twin has our statement shape. write_strings_height's zero/payload swap is the same
+  family: the image's zero register spans the loop (`push edi` for nullptr) and `width` stays
+  in memory; ours gives width ebp in the loop. Mac `total = wrap_height(..)`: worse.
+- **spot_all 0x005B6260.** The Mac twin uses the guarded `veh_down` step in all four stack
+  loops; with it at the closing target loop (L992) the jcc total equals the image's (475) but
+  that loop gains a `test; jl` the image does not have (0x5B897F): the count match is a
+  coincidence, not kept. The other three sites are worse (up to +4 jmp).
+- **sub_5cc940 0x005CC940 (157).** In the case-3 block decoder the image keeps `row` in edx and
+  the flags dword in ecx across both flag tests (`test cl,0x40` / `test cl,0x30`); ours stores
+  row first and re-reads the flags byte. Operand-order and in-place spellings of the row
+  address compile identically.
