@@ -567,8 +567,8 @@ void __cdecl time_warp() {
                     if (offset < 24) score /= 2;
                     int nearest = base_find(cx, cy);
                     if (base_id != nearest) {
-                        int16_t y = Bases[nearest].y;
-                        if (cursor_dist(cx, cy, Bases[nearest].x, y) < 4) continue;
+                        int nearest_y = Bases[nearest].y;
+                        if (cursor_dist(cx, cy, Bases[nearest].x, nearest_y) < 4) continue;
                     }
                     if (Bases[nearest].faction_id_current != faction_id) {
                         // Original quirk: the same tile as `region`, so always equal.
@@ -674,7 +674,7 @@ void __cdecl time_warp() {
                 int rx = wrap_map_x(RadiusOffsetX[i] + Bases[base_id].x);
                 int ry = RadiusOffsetY[i] + Bases[base_id].y;
                 if (!on_map(rx, ry)) continue;
-                map_loc(rx, RadiusOffsetY[i] + Bases[base_id].y)->visibility |= 1 << faction_id;
+                map_loc(rx, ry)->visibility |= 1 << faction_id;
                 if (goody_at(rx, ry) && i < 21)
                     map_loc(rx, ry)->bit |= BIT_SUPPLY_REMOVE | BIT_RSC_BONUS;
             }

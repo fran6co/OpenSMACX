@@ -3420,3 +3420,46 @@ spellings, 37-64), veh_draw (`ConsoleGlobal.faction_id_` cache web deferred: 10 
 - editor_natural: the Mac wraps both probe loops in place (xrange-like); 3 x 3 helper pairs:
   87 at best (current xrange / wrap_map_x).
 - MonuWin::on_redraw: count/last at function scope or count reusing `row`: 2 (unchanged).
+
+## r50-b (2026-11-29): labs_line exact; random_events first mention landed
+
+- **ReportWin::labs_line 0x0049B450: 109 -> 0** (recover measure pass). Three source changes:
+  (1) the 0x49B4D3 arm as the Mac writes it (box pair, then one restore_clip): the image keeps both
+  box copies there (`lea ecx` in each, s <= 20 so the pair is not cross-jumped); (2) the row centre
+  as its own local (`center_y`) instead of the reused line_height parameter; (3) `half` written out
+  as `(line_height / 2)` at each use (one CSE). With one `half` local, the pair arms' last set_rect
+  had three edge params at equal priority (104, tracer) and the earliest reference won, so `top`
+  was left unserved where the image leaves `right` ([ebp+0x18]); the 0x49B77A arm's box/restore copy
+  then differed (lea eax vs edx) and did not cross-jump (25 vs 24 calls). An extra
+  `rect.right = R;` before set_rect reproduced the spill (52 rows, call multiset equal) and showed the
+  cause; search.py (localsplit-top + inlineidx-inline) then found (2)+(3), after which the stand-in
+  store was unnecessary. Lever: when one source local feeds several inline-param candidates of equal
+  priority, writing the value out (a CSE temp) changes which param is left unserved.
+- **random_events 0x0051F2E0: 38 -> 30** with `(void)(MapLongitudeBounds);` first in the body
+  (WORKAROUND(decl)); end_of_game re-tuned by unitpad (TurnDeclFnPad 11 -> 10, all others exact at
+  10) and literals rebound. The remaining 30 rows are case 14's map_loc(mount_x, mount_y) product
+  order (MapLongitude key vs the mount_y CSE temp) and the is_known register downstream; a
+  pre-mention at every statement of case 14 (premention.py --lines) and named mount locals: none.
+- **time_warp 0x005AEDE0: 346 -> 161** (rungs held: jcc 237, jmp 43, calls 71, frame 0x78). Two
+  local reads: (1) the visibility loop's `map_loc(rx, ry)` instead of re-reading
+  `RadiusOffsetY[i] + Bases[base_id].y` (denamesweep dd146e0f3c had written it in place; the image
+  CSEs ry into esi, ours had a second Bases y induction pointer): 346 -> 256; (2) the ring scan's
+  nearest-base y as a 32-bit local (`int nearest_y`; the image stores `movsx` into a dword home
+  [ebp-0x60], the old `int16_t y` stored a word): 256 -> 161. The rest is mostly slot order (the
+  naval get_plan result is stored in each arm in ours and once at the join in the image, which also
+  gives naval_proto a different reference count and slot rank).
+- draw_farm: search.py's best (tailcopy sinks of `y = base->y + dy` into each wrap arm and
+  `base = BaseCurrent` into both arms of the tile test, 273 -> 256, rungs equal) is not kept: the Mac
+  twin computes y once after the wrap and reloads base at the loop top. `const int base_y` beside
+  base_x reproduces the image's single y read ([ebp-0x14]) but grows the frame 0x6c -> 0x70 (294).
+- draw_expenses: the image's outer max arms each store total's home ([ebp-0x54], two extra jmps) and
+  keep `energy` in esi across the max; ours keeps the ?: result in eax and stores once. `float total`,
+  Mac operand order of mineral_cost: identical code.
+- draw_labs: the first difference is a zero web: ours serves const 0 (datalink test + four header
+  zero stores) in edi from the top; the image tests `test eax,eax` and zeroes the header with a
+  scratch `xor eax,eax`. Moving the four stores below bar.right gives the image's test and scratch
+  zero (557 -> 550) but contradicts the image's store order; not kept.
+- search.py depth-2 passes (300 evals) after these changes: random_events, setup_player nothing
+  below base; time_warp 161 -> 156 by reusing opening_veh as best_y (rows only, no slot evidence: not
+  kept); draw_expenses 464 -> 442 by splitting `count` off the mineral/energy bar counters (undoes the
+  image-slot merge of 3c30b63ed6: not kept without slot evidence).

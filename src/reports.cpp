@@ -2684,7 +2684,7 @@ The first branch (first_id == lab_x_[1]) draws the tag-to-line
 connector and returns; the three middle branches draw the line's right
 half for each matched lab pair member; the common tail draws the line box
 and the arrow head.
-// ORIGINAL: 0x0049B450 ?labs_line@ReportWin@@QAEXHHHHHHH@Z 0x0049B450-0x0049BCC7 FILE
+// ORIGINAL: 0x0049B450 ?labs_line@ReportWin@@QAEXHHHHHHH@Z 0x0049B450-0x0049BCC7 FILE BYTE_EXACT
 // TRIED: Ghidra-structure translation fixed to real Sprite::draw()/ Buffer::set_clip()/box_sprite() member calls (Ghidra had flattened the thiscall receiver away on all 6 draw() sites and both callee methods); compiles, MISMATCH #6 (early - likely the local8/table[idx]!=8 selection prologue).
 // size      2167 bytes
 // prototype void (__thiscall ?labs_line@ReportWin@@QAEXHHHHHHH@Z)(ReportWin* this, int, int, int, int, int, int, int)
@@ -2706,18 +2706,22 @@ and the arrow head.
 // clip, as the Mac twin (0x193870) keeps them; VC6 cross-jumps the copies
 // after allocation, but their references put `this` in edi, the rectangle
 // in esi, the Buffer in ebx and half in [ebp-8] as in the image (one shared
-// box after the arms: 471 rows; per arm: 109). Still open: the copies do not
-// all merge (690 vs 662 instructions) because the arms' last set_rect spills
-// `top` where the image spills `right`.
+// box after the arms: 471 rows; per arm: 109). The 0x49B4D3 arm keeps the
+// Mac's single restore after its box pair (the image keeps both box copies,
+// `lea ecx` in each). The row centre is a local of its own and the half
+// height is written out at each use: with one `half` local the arms' last
+// set_rect left `top` unserved where the image leaves `right` (spilled to
+// [ebp+0x18]), so the 0x49B77A arm's copy did not cross-jump (25 vs 24 calls).
 */
 void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                           int x_offset, int line_height, int style_select) {
+    int center_y;
     // The research screen draws on the Datalink's own surface.
     GraphicWin *host = &DatalinkMain;
     if (IfaceIdToSlotStorage[ActiveIfaceIdStorage] != 8) host = this;
-    const int half = line_height / 2;
-    // The image keeps the row centre in the line-height parameter's slot.
-    line_height = static_cast<int>(lab_y_[0]) + half;
+    // The row centre is its own local (VC6 packs it into the dead
+    // line-height parameter's slot); the half height is one CSE.
+    center_y = static_cast<int>(lab_y_[0]) + (line_height / 2);
 
     if (first_id == static_cast<int>(lab_x_[1])) {
         // 0x49B49D. The midpoint reuses first_id: the image keeps it in that
@@ -2728,8 +2732,8 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             && branch_id != static_cast<int>(lab_y_[5])) {
             // 0x49B4D3
             set_rect(&report_work_rect_,
-                static_cast<int>(lab_x_[0]) + x_offset - 4, line_height,
-                first_id + 7, line_height + 20);
+                static_cast<int>(lab_x_[0]) + x_offset - 4, center_y,
+                first_id + 7, center_y + 20);
             expand_rect(&report_work_rect_, -7, 0);
             report_work_rect_.bottom -= 7;
             host->Buffer::set_clip(&report_work_rect_);
@@ -2737,21 +2741,20 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             report_work_rect_.bottom += 7;
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
-                host->Buffer::restore_clip();
             } else {
                 host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[3]);
-                host->Buffer::restore_clip();
             }
+            host->Buffer::restore_clip();
         } else {
             // 0x49B57C
             set_rect(&report_work_rect_,
                 static_cast<int>(lab_x_[0]) + x_offset + 3,
-                static_cast<int>(lab_y_[4]) + half, first_id,
-                static_cast<int>(lab_y_[5]) + half);
+                static_cast<int>(lab_y_[4]) + (line_height / 2), first_id,
+                static_cast<int>(lab_y_[5]) + (line_height / 2));
             if (branch_id == static_cast<int>(lab_y_[4])) {
-                report_work_rect_.bottom = line_height;
+                report_work_rect_.bottom = center_y;
             } else {
-                report_work_rect_.top = line_height + 1;
+                report_work_rect_.top = center_y + 1;
             }
             host->Buffer::set_clip(&report_work_rect_);
             // UNSURE: the image's push-select shape here and at 0x49B650 and
@@ -2761,8 +2764,8 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // ternary stays.
             set_rect(&report_work_rect_,
                 static_cast<int>(lab_x_[0]) + x_offset - 4,
-                static_cast<int>(lab_y_[4]) + half, first_id,
-                static_cast<int>(lab_y_[5]) + half);
+                static_cast<int>(lab_y_[4]) + (line_height / 2), first_id,
+                static_cast<int>(lab_y_[5]) + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
             } else {
@@ -2772,8 +2775,8 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         }
         // 0x49B62F
         set_rect(&report_work_rect_,
-            first_id - 7, line_height,
-            static_cast<int>(lab_x_[1]) + 4, line_height + 20);
+            first_id - 7, center_y,
+            static_cast<int>(lab_x_[1]) + 4, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2788,7 +2791,7 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49B6C1
         g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                            static_cast<int>(lab_x_[1]) - 10,
-                           static_cast<int>(lab_y_[0]) + half - 6);
+                           static_cast<int>(lab_y_[0]) + (line_height / 2) - 6);
         return;
     }
 
@@ -2804,10 +2807,10 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 // 0x49B77A: the arrow is drawn before the line.
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
-                                   line_height - 6);
+                                   center_y - 6);
                 set_rect(&report_work_rect_,
-                    first_id - 7, line_height,
-                    static_cast<int>(lab_x_[2]) + 4, line_height + 20);
+                    first_id - 7, center_y,
+                    static_cast<int>(lab_x_[2]) + 4, center_y + 20);
                 expand_rect(&report_work_rect_, -7, 0);
                 report_work_rect_.bottom -= 7;
                 host->Buffer::set_clip(&report_work_rect_);
@@ -2823,24 +2826,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
                 // 0x49B836
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_y_[4]) + half, static_cast<int>(lab_x_[2]) - 3,
-                    static_cast<int>(lab_y_[5]) + half);
+                    static_cast<int>(lab_y_[4]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
+                    static_cast<int>(lab_y_[5]) + (line_height / 2));
                 if (second_id == static_cast<int>(lab_y_[4])) {
-                    report_work_rect_.bottom = line_height;
+                    report_work_rect_.bottom = center_y;
                     g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                        static_cast<int>(lab_x_[2]) - 10,
-                                       static_cast<int>(lab_y_[4]) + half - 6);
+                                       static_cast<int>(lab_y_[4]) + (line_height / 2) - 6);
                 } else {
-                    report_work_rect_.top = line_height + 1;
+                    report_work_rect_.top = center_y + 1;
                     g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                        static_cast<int>(lab_x_[2]) - 10,
-                                       static_cast<int>(lab_y_[5]) + half - 7);
+                                       static_cast<int>(lab_y_[5]) + (line_height / 2) - 7);
                 }
                 host->Buffer::set_clip(&report_work_rect_);
                 set_rect(&report_work_rect_,
                     first_id,
-                    static_cast<int>(lab_y_[4]) + half, static_cast<int>(lab_x_[2]) + 4,
-                    static_cast<int>(lab_y_[5]) + half);
+                    static_cast<int>(lab_y_[4]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
+                    static_cast<int>(lab_y_[5]) + (line_height / 2));
                 if (style_select) {
                     host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
                 } else {
@@ -2852,24 +2855,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
             // 0x49B95C
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_y_[3]) + half, static_cast<int>(lab_x_[2]) - 3,
-                static_cast<int>(lab_y_[6]) + half);
+                static_cast<int>(lab_y_[3]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
+                static_cast<int>(lab_y_[6]) + (line_height / 2));
             if (second_id == static_cast<int>(lab_y_[3])) {
-                report_work_rect_.bottom = line_height;
+                report_work_rect_.bottom = center_y;
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
-                                   static_cast<int>(lab_y_[3]) + half - 6);
+                                   static_cast<int>(lab_y_[3]) + (line_height / 2) - 6);
             } else {
-                report_work_rect_.top = line_height + 1;
+                report_work_rect_.top = center_y + 1;
                 g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                    static_cast<int>(lab_x_[2]) - 10,
-                                   static_cast<int>(lab_y_[6]) + half - 7);
+                                   static_cast<int>(lab_y_[6]) + (line_height / 2) - 7);
             }
             host->Buffer::set_clip(&report_work_rect_);
             set_rect(&report_work_rect_,
                 first_id,
-                static_cast<int>(lab_y_[3]) + half, static_cast<int>(lab_x_[2]) + 4,
-                static_cast<int>(lab_y_[6]) + half);
+                static_cast<int>(lab_y_[3]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
+                static_cast<int>(lab_y_[6]) + (line_height / 2));
             if (style_select) {
                 host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
             } else {
@@ -2881,24 +2884,24 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         // 0x49BA82
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_y_[1]) + half, static_cast<int>(lab_x_[2]) - 3,
-            static_cast<int>(lab_y_[2]) + half);
+            static_cast<int>(lab_y_[1]) + (line_height / 2), static_cast<int>(lab_x_[2]) - 3,
+            static_cast<int>(lab_y_[2]) + (line_height / 2));
         if (second_id == static_cast<int>(lab_y_[1])) {
-            report_work_rect_.bottom = line_height;
+            report_work_rect_.bottom = center_y;
             g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                static_cast<int>(lab_x_[2]) - 10,
-                               static_cast<int>(lab_y_[1]) + half - 6);
+                               static_cast<int>(lab_y_[1]) + (line_height / 2) - 6);
         } else {
-            report_work_rect_.top = line_height + 1;
+            report_work_rect_.top = center_y + 1;
             g_IFACE_TECH_TREE_ARROW_SPRITES[style_select ? 2 : 0].draw(host,
                                static_cast<int>(lab_x_[2]) - 10,
-                               static_cast<int>(lab_y_[2]) + half - 7);
+                               static_cast<int>(lab_y_[2]) + (line_height / 2) - 7);
         }
         host->Buffer::set_clip(&report_work_rect_);
         set_rect(&report_work_rect_,
             first_id,
-            static_cast<int>(lab_y_[1]) + half, static_cast<int>(lab_x_[2]) + 4,
-            static_cast<int>(lab_y_[2]) + half);
+            static_cast<int>(lab_y_[1]) + (line_height / 2), static_cast<int>(lab_x_[2]) + 4,
+            static_cast<int>(lab_y_[2]) + (line_height / 2));
         if (style_select) {
             host->Buffer::box_sprite(&report_work_rect_, &InterfaceBoxStyles[5]);
         } else {
@@ -2911,8 +2914,8 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
     // hoisted above the test, [esi+8], [esi+0xc] in each arm).
     if (style_select) {
         set_rect(&report_work_rect_,
-            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, line_height,
-            first_id + 7, line_height + 20);
+            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, center_y,
+            first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
@@ -2922,8 +2925,8 @@ void ReportWin::labs_line(int first_id, int second_id, int, int branch_id,
         host->Buffer::restore_clip();
     } else {
         set_rect(&report_work_rect_,
-            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, line_height,
-            first_id + 7, line_height + 20);
+            lab_text_width_ + static_cast<int>(lab_x_[1]) - 4, center_y,
+            first_id + 7, center_y + 20);
         expand_rect(&report_work_rect_, -7, 0);
         report_work_rect_.bottom -= 7;
         host->Buffer::set_clip(&report_work_rect_);
