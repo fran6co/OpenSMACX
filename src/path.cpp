@@ -200,7 +200,7 @@ int Path::zoc_path(int x, int y, int faction_id) {
 
 /*
  Purpose: Find the path between two points that meets the conditions?
-// ORIGINAL: 0x0059A530 ?find@Path@@QAEHHHHHHHHH@Z 0x0059A530-0x0059BC05
+// ORIGINAL: 0x0059A530 ?find@Path@@QAEHHHHHHHHH@Z 0x0059A530-0x0059BC05 BYTE_EXACT
 // TRIED: this pass, on BUDGET, not on any wall - and recorded as a
 //   lesson line because the investigation note below is prose and therefore
 //   invisible to `frontier.py --untouched`, which is why this address was
@@ -344,6 +344,8 @@ int Path::zoc_path(int x, int y, int faction_id) {
 */
 int Path::find(int x_src, int y_src, int x_dst, int y_dst, int proto_id, int faction_id, int unk1,
                int unk2) {
+    (void)(MapLongitude); // WORKAROUND(decl): code-neutral first mention fixes two id-ordered load ties (idlever, BACKEND 54)
+    (void)(MapArea); // WORKAROUND(decl): first mention
     int best_cost = 2000000000;
     // One slot ([ebp-0x40]) for two roles: the caller's id saved when 0x200
     // clears proto_id (territory mode exempts it), and the base owner of the

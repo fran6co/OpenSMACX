@@ -2967,3 +2967,17 @@ None closed; nothing kept in source.
   commutative-destination key, not the wrap spelling.
 - **Path::find (4).** `--explain` agrees with the vc6sched reading: equal-priority lead loads
   (`[MapStorage]` / `faction_id`) in id order, "no single change" swaps them.
+
+## 54. r46-wkM: first mention is a code-neutral lever on both orders **[probes + compiled variants]**
+
+A dead read `(void)(EXPR);` at the top of a body emits no code (175 of 175 compiled scalar variants on 20 random
+fe-exact functions stay exact; a struct-typed lvalue costs a frame slot) but moves EXPR's first mention: the
+per-function symbol number (36) and, for a field, the creation of its memory-cache symbol (kind 7, one per cached
+location: `(void)(B)` does nothing, `(void)(B.v)` makes B.v's web older than A.v's and swaps the two dropped-web
+loads of `h(A.v + B.v)`). Path::find 0x0059A530 (4 rows; vc6sched had it as "not pad-sensitive, a statement order
+cannot move it") goes exact with `(void)(MapLongitude); (void)(MapArea);` at the top (fe slim and full; path.cpp's
+other 13 functions unchanged). Traced: the first web creation is unchanged, the split pass then creates pieces of
+other cache symbols (n 0x22/0x28 -> 0x25/0x2a), so the effect goes through a serving/split decision; a one-step id
+replay does not predict it, a compiled sweep finds it (`../idlever/premention.py --greedy`, ~10 s per round).
+A top-of-body sweep over the 66 sr7 targets of <= 50 rows moved nothing else (their residues are not
+first-mention ties). Tools and numbers: `../idlever/README.md`.
