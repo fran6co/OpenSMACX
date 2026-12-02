@@ -1720,3 +1720,16 @@ an explicit `--pfx` is only needed to pick another lane.
   xrange (per-arm stores), base_ecology 0x4F6BFA -> wrap_map_x (the H14 in-place form stored at the join). Most
   DISAGREE sites already spell wrap_map_x and compile INPLACE because ours lets the argument die: no helper swap
   moves them (spot_all, gen_terrain_poly, setup_player, pixel_to_tile); they are dataflow / allocation sites.
+- `analysis/reloadmap.py <unit> <addr> [--src ALT.cpp] [--trace SCRATCH] [--line lo-hi[,..]] [--win lo-hi[,..]] [--all]
+  [--edges] [--json F]` (w3, 2026-12-02; BACKEND 57): the reload pieces of one function, image against ours. From both
+  sides' code (fe's disassembly, fe's row alignment) it lists every frame-slot reload group: `E` edge block (a block of
+  only `mov r32,[ebp+-k]`, its loads in emission = ascending piece id order; an edge block that falls into another is
+  reported with the whole set it delivers, `(chained)`), `T` arm-tail loads (end of a block that jumps or falls into a
+  label), `U` first-use loads whose register is read twice. Image slots map to ours by the aligned rows (parameters by
+  identity). Groups pair by overlap of their slot sets within `--near` rows; the report gives per window the FIRST
+  structural difference (one side only, E against T/U, slot set) and the first register difference. With `--trace`
+  (vc6trace scratch dir, `VC6TRACE_LANE`) it names our slots from the /FAsc listing, gives our source line, and for
+  every variable of the first difference its candidates' serving rows (filtered to the pieces that got the register of
+  our reload) with their 3.2 weight terms per block (reference weights, live-through penalties). Global reloads
+  (`mov r,[<r>]`) are not slot-identified and are skipped; SP3/VC5 units run without `--trace`.
+  Run lists and outputs of the w3 round: `.opensmacx/work/w3/r2/` (`sites.txt`, `run.sh <lane>`).

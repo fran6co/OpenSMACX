@@ -3958,12 +3958,30 @@ smaller set is the **highest-id suffix** of the larger. Image readings:
 
 **Which ranges get markers (a).** Two sources, both before any of the above: the saturation walk of
 section 16 (lowest-priority uncoloured candidates referenced at a tuple where the class is full),
-and 0x1072561a for a candidate that ends with no register **[B]**: it walks the candidate's blocks
-first to last; in each block that has the candidate live in and live out, it adds the candidate's id
-to the marker that ends the block (an existing kind-0x1b tuple, else 0x10724c87 makes one) and
-flags the block 0x40000. So a dropped piece is cut at block ends, and the next piece's
-reload is then either a first-use load (the next reference is inside a block) or an edge load
-(the next piece is live into a join).
+and 0x1072561a for a candidate that ends with no register (read in round 2, w3, **[A for the walk,
+B for the in-block test 0x1072588b]**):
+
+- It goes through the function's blocks in list order from the range's first block to its last and
+  starts a **wave** at every block that belongs to the range (its id in block+0x48) and has no stamp
+  yet: the block gets a stamp (a counter, block+0x3c/+0x38) and is scanned by 0x1072588b.
+- 0x1072588b walks the block's tuples forward. It inserts a marker (0x10724c87, a kind-0x1b tuple
+  naming the candidate) in front of a tuple that defines the candidate, and in front of a
+  byte-pressure tuple (+0x12 bit 1) when the candidate is not confined to {ebp, esi, edi}. An
+  existing marker that already names a conflicting entity is extended instead. It returns 0 when
+  the range closes inside the block, else 1.
+- When the range stays open at the block end and the candidate is live out (block+0x44), the
+  successors are looked at. If **any successor already carries a stamp from another wave**, a
+  marker goes at the **end of this block** (it extends the block's last tuple if that is a marker)
+  and the walk stops there. Otherwise every successor that has the candidate live in gets this
+  wave's stamp and goes on the worklist (LIFO). Edges back into blocks of the same wave (a loop's
+  back edge inside one wave) get no marker.
+
+So a dropped range is cut where a wave meets an older wave: at the end of the predecessor whose
+successor was reached first from an earlier start block. The cut is the end of a block, so the
+next piece starts at a join. If that piece keeps a register, its reloads become edge reloads (the
+edge-block case above). If the next reference is inside a block after an in-block marker, the
+reload is a first-use load instead. Which predecessor of a join is cut therefore follows block list
+order (≈ source order) and the successor order, not priorities.
 
 **Which register a reloaded piece takes (c).** Nothing special: a piece is an ordinary candidate
 (it inherits only the tie key, section 21) and is coloured by 3.3/3.4. The 0x163 load is a copy
@@ -3973,6 +3991,9 @@ the constant-0 piece (edx, `xor edx,edx` at the arm's failure tests) is still li
 copy (`cmp eax,edx` / `cmp edi,edx` where the shared copy has `test`), so it is not identical to the
 shared tail and only its call part cross-jumps. Six identity-inline placements around arm 4's
 get_data calls (the arm-5 WORKAROUND) were all worse (31-118 rows against 10).
+
+**Tool.** `recovery/tools/analysis/reloadmap.py` (README) lists both sides' reload groups and the first
+piece that differs, with our candidate's serving rows and weight terms (vc6trace).
 
 **Predictive?** For a given set of pieces, yes: placement (end of a single-successor predecessor,
 edge block for a conditional one, shared when the sets are equal, ascending id inside) is fixed,
