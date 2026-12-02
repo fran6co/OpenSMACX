@@ -317,7 +317,6 @@ void __cdecl enemy_strategy(int faction_id) {
     int colony_count = 0;
     int transports = 0;
     int transport_cap = 2;
-    int attackers = 0;
 
     PlayersData[faction_id].total_mil_veh = 0;
     PlayersData[faction_id].current_num_bases = 0;
@@ -328,6 +327,7 @@ void __cdecl enemy_strategy(int faction_id) {
     PlayersData[faction_id].planet_busters = 0;
     PlayersData[faction_id].target_assault_units = 0;
     PlayersData[faction_id].target_assault_flags = 0;
+    int attackers = 0;
     int i;
     for (i = 0; i < 128; i++) {
         PlayersData[faction_id].region_total_combat_vehs[i] = 0;
@@ -501,9 +501,9 @@ void __cdecl enemy_strategy(int faction_id) {
 
         x_40 = Vehs[veh_id].x;
         int y = Vehs[veh_id].y;
-        int proto_id = Vehs[veh_id].proto_id;
         int region = region_at(x_40, y);
         BOOL ocean = is_ocean(x_40, y);
+        int proto_id = Vehs[veh_id].proto_id;
         int plan = VehPrototypes[proto_id].plan;
         v_2c = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         PlayersData[faction_id].proto_id_active[proto_id]++;
@@ -836,28 +836,31 @@ void __cdecl enemy_strategy(int faction_id) {
             PlayersData[faction_id].region_base_plan[region] = 8;
             continue;
         }
-        int old_plan = PlayersData[faction_id].region_base_plan[region];
+        // Mac twin (0x1A490..0x1A4E0): nine zeroed locals in this order, with the
+        // two write-only sums (0x3A8 combat, 0x3A4 bases) among them; the image
+        // zeroes nine slots from one scratch register (0x5629A3..0x5629CD).
         int threat = 0;
         int strong = 0;
         int weak = 0;
-        // No total-combat accumulator: the image frame (0x288) has no slot for it
-        // (a write-only sum kept one in ours).
+        int total_combat = 0;
         int total_bases = 0;
+        int old_plan = PlayersData[faction_id].region_base_plan[region];
+        int my_combat = PlayersData[faction_id].region_total_combat_vehs[region];
+        int my_force = PlayersData[faction_id].region_force_rating[region];
+        int my_bases = PlayersData[faction_id].region_total_bases[region];
         int occupied = 0;
         int contact = 0;
         int wars = 0;
         int hostile = 0;
-        int my_combat = PlayersData[faction_id].region_total_combat_vehs[region];
-        int my_force = PlayersData[faction_id].region_force_rating[region];
-        int my_bases = PlayersData[faction_id].region_total_bases[region];
         for (int other = 1; other < MaxPlayerNum; other++) {
-            int their_force = PlayersData[other].region_force_rating[region];
             int their_combat = PlayersData[other].region_total_combat_vehs[region];
+            int their_force = PlayersData[other].region_force_rating[region];
             int their_bases = PlayersData[other].region_total_bases[region];
             if (has_treaty(faction_id, other, DTREATY_PACT)) {
                 their_combat *= 2;
                 their_bases *= 2;
             }
+            total_combat += their_combat;
             total_bases += their_bases;
             if (their_bases) {
                 occupied++;
@@ -2263,20 +2266,18 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
             && !(farm_bits & BIT_ECH_MIRROR)
             && (crop < 2 || has_tech(Rules.tech_three_nutrients_sqr, faction_id)
                 || bonus == 1 /* nutrient */)) {
+            // Mac twin (0x1DF08..0x1DF60): four independent tests, no else
+            // chain or forced-farm flag (compiles identically).
             if (has_solar || has_mine) {
                 order = ORDER_FARM;
             }
-            BOOL forced_farm = false;
             if (base_id >= 0 && (Bases[base_id].state & BSTATE_TERRA_WANT_NUTRIENTS)) {
                 order = ORDER_FARM;
-            } else if (order == ORDER_SOLAR_COLLECTOR) {
-                if (crop < 2) {
-                    order = ORDER_FARM;
-                }
-            } else if (order == ORDER_NONE) {
-                forced_farm = true;
             }
-            if (forced_farm || rainfall < 2) {
+            if (order == ORDER_SOLAR_COLLECTOR && crop < 2) {
+                order = ORDER_FARM;
+            }
+            if (order == ORDER_NONE || rainfall < 2) {
                 order = ORDER_FARM;
             }
         }

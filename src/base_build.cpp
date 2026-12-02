@@ -679,7 +679,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         int veh = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
-        l_f0 = garrison_check(base_id);
+        // The per-base garrison need lives in l_14's home ([ebp-0x14]), not in
+        // l_f0 (regionreuse: 2970 -> 2311 rows, rungs unchanged).
+        l_14 = garrison_check(base_id);
         l_c8 = defensive_check(base_id);
         l_5c = stack_check(veh, 11, 0x10000000, 0x10000000, l_8);
         int def;
@@ -719,15 +721,15 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 def++;
             }
         }
-        if (def < l_f0) {
+        if (def < l_14) {
             // The image loads the production item once, before the l_5c test.
             int prod = Bases[base_id].queue_production_id[0];
-            if (l_5c || l_f0 == l_c8) {
-                if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_f0) {
+            if (l_5c || l_14 == l_c8) {
+                if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_14) {
                     continue;
                 }
             } else {
-                if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= l_f0) {
+                if (prod >= 0 && VehPrototypes[prod].plan <= 1 && ++def >= l_14) {
                     continue;
                 }
             }
@@ -2837,7 +2839,9 @@ L_4fd912:
         break;
 
     case FAC_COVERT_OPS_CENTER:
-        value = (2 - ((PlayersData[l_8].extension_words_[PD_FLAGS_EXT] >> 3) & 1)) * 5;
+        // The image extracts the bit with `shr ecx,3` (0x4FE5CA): the flag
+        // test is the masked ternary, not a signed `>> 3` of the int word.
+        value = (2 - ((PlayersData[l_8].extension_words_[PD_FLAGS_EXT] & 8) ? 1 : 0)) * 5;
         break;
 
     case FAC_GEOSYNC_SURVEY_POD:
@@ -3366,9 +3370,10 @@ L_4ff11f:
             && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
             weight /= 2;
             if (Facility[base_id + FacilitySPStart].preq_tech >= 0) {
-                for (need = 1; need < 8; need++) {
-                    if (need != l_8 && PlayersData[need].ranking > PlayersData[l_8].ranking) {
-                        if (!has_tech(Facility[base_id + FacilitySPStart].preq_tech, need)) {
+                // The rival scan's counter is l_34's home ([ebp-0x34]) (regionreuse: 2311 -> 2001).
+                for (l_34 = 1; l_34 < 8; l_34++) {
+                    if (l_34 != l_8 && PlayersData[l_34].ranking > PlayersData[l_8].ranking) {
+                        if (!has_tech(Facility[base_id + FacilitySPStart].preq_tech, l_34)) {
                             weight /= 2;
                         } else {
                             weight *= 2;

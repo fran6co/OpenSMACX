@@ -3790,7 +3790,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                         land_vertices[step].y -= delta;
                     }
                 }
-                MapCornerScratch[tri] = land_vertices[tri * 3 + 1];
+                // Field stores, not a struct copy: the image's MapCornerScratch pointer is
+                // anchored at .y (0x7D3C0C, end 0x7D3C2C; 0x4640BC/0x466ADE), which VC6
+                // picks only when both fields are referenced (a Vert copy anchors at .x).
+                MapCornerScratch[tri].x = land_vertices[tri * 3 + 1].x;
+                MapCornerScratch[tri].y = land_vertices[tri * 3 + 1].y;
             }
             for (int edge = 0; edge < 4; ++edge) {
                 buffer->line(MapCornerScratch[edge].x, MapCornerScratch[edge].y,
@@ -3894,7 +3898,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 triangle_light[corner] = 0;
             }
         }
-        MapCornerScratch[tri] = land_vertices[tri * 3 + 1];
+        // Field stores, not a struct copy: the image's MapCornerScratch pointer is
+        // anchored at .y (0x7D3C0C, end 0x7D3C2C; 0x4640BC/0x466ADE), which VC6
+        // picks only when both fields are referenced (a Vert copy anchors at .x).
+        MapCornerScratch[tri].x = land_vertices[tri * 3 + 1].x;
+        MapCornerScratch[tri].y = land_vertices[tri * 3 + 1].y;
         local_b8[tri] = triangle_light[1];
         if (local_18 == 0 && (local_80 == 0 || (int)territory_faction <= 0) &&
             local_20 == 0) {

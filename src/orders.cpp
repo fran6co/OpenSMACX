@@ -842,11 +842,13 @@ L_595083:
                     && (Weapon[VehPrototypes[Vehs[veh_id].proto_id].weapon_id].offense_rating < 0
                         || Vehs[veh_id].proto_id == BSC_SPORE_LAUNCHER))
                     chance /= 2;
-                for (int i = 0; i < 25; i++) {
-                    int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
-                    int y = dest_y + RadiusOffsetY[i];
+                // The ring scan's counter reuses territory's home (regionreuse:
+                // 1442 -> 1435).
+                for (territory = 0; territory < 25; territory++) {
+                    int x = wrap_map_x(dest_x + RadiusOffsetX[territory]);
+                    int y = dest_y + RadiusOffsetY[territory];
                     if (on_map(x, y) && (is_sensor(x, y) || base_who(x, y) >= 0)) {
-                        if (i < 9)
+                        if (territory < 9)
                             chance /= 4;
                         else
                             chance /= 2;

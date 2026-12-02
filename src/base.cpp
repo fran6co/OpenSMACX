@@ -4763,7 +4763,9 @@ void __cdecl base_terraform(int force_improve) {
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
         }
-        int temperature = climate & 7;
+        // The temperature reuses best_region, dead after the tidal-site
+        // test (regionreuse: 530 -> 508).
+        best_region = climate & 7;
         int rain = (climate >> 3) & 3;
         int rocky = sq->val3 >> 6;
         int height = (int)(climate >> 5) - 2 < 0 ? 0 : (int)(climate >> 5) - 2;
@@ -4799,7 +4801,7 @@ void __cdecl base_terraform(int force_improve) {
             }
         }
         rain_sum += rain;
-        temp_sum += temperature; // never read
+        temp_sum += best_region; // never read
     }
     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
         && BaseCurrent->population_size >= 4) {
@@ -6241,9 +6243,14 @@ enum ProductionReportResume {
 // ORIGINAL: 0x004F07E0 ?base_production@@YAXXZ 0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6
 // RECOVERY_BINDING: v1 {"evidence": ["original:0x004F07E0-0x004F3FD8;0x0065C8A0-0x0065D0D6", "git:59cb5d02:src/unrecovered/004f07e0.cpp", "source:src/base.h", "source:src/faction.h", "source:src/popup.h"], "reason": "Recover the complete colony production operation with real Base, PlayerData, Popup and project lifetimes; helper decomposition preserves redispatch, reporting, unit/facility creation and cleanup paths, including native wrapping arithmetic."}
 void __cdecl base_production() {
-    // One index for two of the base scans (the ascent check and the late
-    // ocean-base sweep): the image keeps both in one home ([ebp-0x34]).
+    // One index for the base scans (the ascent check, the Voice of Planet
+    // sweep and the closing project hand-over loop): the image keeps them in
+    // one home ([ebp-0x34]).
     int scan_id;
+    // The new-prototype flag is its own variable: the image packs it with
+    // is_orbital ([ebp-0x24]), not with scan_id (78 -> 2 fe rows with the
+    // hand-over loop on scan_id).
+    int prototype_new;
     // The only class-typed local: its constructor runs first (0x4F0805) and
     // every return below expands ~Popup in place with its own EH states.
     Popup popup;
@@ -6336,11 +6343,10 @@ production_again:
                 return;
             }
         }
-        // the new-prototype flag reuses scan_id's home (rolesplit, round 54)
         if (proto_id >= MaxVehProtoFactionNum) {
-            scan_id = !(VehPrototypes[proto_id].flags & 4);
+            prototype_new = !(VehPrototypes[proto_id].flags & 4);
             VehPrototypes[proto_id].flags |= 4;
-            if (scan_id) {
+            if (prototype_new) {
                 int base_id = BaseIDCurrentSelected;
                 prune_protos(faction_id, proto_id, 0);
                 BaseIDCurrentSelected = base_id;
@@ -6348,7 +6354,7 @@ production_again:
                 base_compute(0);
             }
         } else {
-            scan_id = 0;
+            prototype_new = 0;
         }
         BaseCurrent->minerals_accumulated -= cost;
         if (BaseCurrent->minerals_accumulated
@@ -6402,7 +6408,7 @@ production_again:
             if (has_abil(proto_id, ABL_TRAINED)) {
                 morale++;
             }
-            if (scan_id) {
+            if (prototype_new) {
                 morale++;
             }
             morale++;
@@ -6441,8 +6447,8 @@ production_again:
             int popup_flags;
             if ((!queued && !(BaseCurrent->governor & GOV_MANAGES_PRODUCTION
                               && BaseCurrent->governor & GOV_ACTIVE))
-                || (scan_id && GameDataStateStorage.fields_.game_warnings_ & 4) || GameDataStateStorage.fields_.game_warnings_ & 0x2000) {
-                if (scan_id && GameDataStateStorage.fields_.game_warnings_ & 4) {
+                || (prototype_new && GameDataStateStorage.fields_.game_warnings_ & 4) || GameDataStateStorage.fields_.game_warnings_ & 0x2000) {
+                if (prototype_new && GameDataStateStorage.fields_.game_warnings_ & 4) {
                     parse_num(0, cost_factor(BaseCurrent->faction_id_current,
                                              RSC_MINERALS, -1)
                                  * veh_cost(proto_id, BaseIDCurrentSelected, 0));
@@ -6516,7 +6522,7 @@ production_again:
                 base_reset(BaseIDCurrentSelected, 0);
             }
         }
-        if (scan_id) {
+        if (prototype_new) {
             mon_prototype_built(faction_id);
             if (IsMultiplayerNet && is_human(faction_id)) {
                 VehPrototypes[proto_id].flags |= 0x100;
@@ -7040,23 +7046,23 @@ production_again:
     // Other bases still building the finished project switch with the
     // cheapest same-faction base building some other project, or reset.
     int base_id_current = BaseIDCurrentSelected;
-    for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-        if (i == base_id_current) {
+    for (scan_id = 0; scan_id < GameDataStateStorage.fields_.base_current_count_; scan_id++) {
+        if (scan_id == base_id_current) {
             continue;
         }
-        if (is_human(Bases[i].faction_id_current)
-            && !(Bases[i].governor & GOV_MANAGES_PRODUCTION
-                 && Bases[i].governor & GOV_ACTIVE)) {
+        if (is_human(Bases[scan_id].faction_id_current)
+            && !(Bases[scan_id].governor & GOV_MANAGES_PRODUCTION
+                 && Bases[scan_id].governor & GOV_ACTIVE)) {
             continue;
         }
-        if (Bases[i].queue_production_id[0] != -facility_id) {
+        if (Bases[scan_id].queue_production_id[0] != -facility_id) {
             continue;
         }
         int best_base_id = -1;
-        int best_score = Bases[i].minerals_accumulated + Bases[i].surplus[RSC_MINERALS] * 10;
+        int best_score = Bases[scan_id].minerals_accumulated + Bases[scan_id].surplus[RSC_MINERALS] * 10;
         for (int j = 0; j < GameDataStateStorage.fields_.base_current_count_; j++) {
-            if (j != i && j != base_id_current
-                && Bases[j].faction_id_current == Bases[i].faction_id_current
+            if (j != scan_id && j != base_id_current
+                && Bases[j].faction_id_current == Bases[scan_id].faction_id_current
                 && Bases[j].queue_production_id[0] != -facility_id
                 && Bases[j].queue_production_id[0] <= -FacilitySPStart) {
                 int score = Bases[j].minerals_accumulated + Bases[j].surplus[RSC_MINERALS] * 10;
@@ -7067,10 +7073,10 @@ production_again:
             }
         }
         if (best_base_id >= 0) {
-            Bases[i].queue_production_id[0] = Bases[best_base_id].queue_production_id[0];
+            Bases[scan_id].queue_production_id[0] = Bases[best_base_id].queue_production_id[0];
             Bases[best_base_id].queue_production_id[0] = -facility_id;
         } else {
-            base_reset(i, 0);
+            base_reset(scan_id, 0);
         }
     }
     BaseIDCurrentSelected = base_id_current;
@@ -8555,7 +8561,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65433 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

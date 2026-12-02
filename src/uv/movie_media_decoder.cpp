@@ -6045,15 +6045,22 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
 
     const MediaDecoderCodebookRecord *const records =
         movie_media_decoder_static_storage.codebook_records;
-    const uint32_t *cur;
-    for (cur = &records[0].word_at_cursor; cur < &records[94].word_at_cursor; cur += 4) {
-      const int length = static_cast<int>(cur[-1]);
-      const int code = static_cast<int>(cur[0]);
-      const int selector = static_cast<int>(cur[2]);
+    // Index loops (the image's latch is a signed `jl`, 0x5D371C/0x5D37C1).
+    // VC6 strength-reduces records[r] into one pointer and anchors it at the
+    // field address referenced most: the image's pointer sits on
+    // word_at_cursor (loads -4/0/+8, end compare at records[94/222] + 4).
+    // WORKAROUND(decl): one extra (CSE'd) read of word_at_cursor per loop
+    // gives that field the extra reference; with only the `code` local the
+    // pointer anchors at the selector (+8) and the end compare is +8 off.
+    int r;
+    for (r = 0; r < 94; ++r) {
+      const int length = static_cast<int>(records[r].word_before_cursor);
+      const int code = static_cast<int>(records[r].word_at_cursor);
+      const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
         const int index = selector >> 7;
         const int count = 1 << (9 - length);
-        const int value = (((code & 0xfc00) | (code << 16)) << 6) | length;
+        const int value = (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
         const int index = selector >> 2;
@@ -6063,15 +6070,15 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
         for (int j = 0; j < count; ++j) secondary_b[index + j] = value;
       }
     }
-    for (cur = &records[94].word_at_cursor; cur < &records[222].word_at_cursor; cur += 4) {
-      const int length = static_cast<int>(cur[-1]) + 8;
-      const int code = static_cast<int>(cur[0]);
-      const int selector = static_cast<int>(cur[2]);
+    for (r = 94; r < 222; ++r) {
+      const int length = static_cast<int>(records[r].word_before_cursor) + 8;
+      const int code = static_cast<int>(records[r].word_at_cursor);
+      const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
         const int index = selector >> 7;
         const int count = 1 << (0x11 - length);
         const int value =
-            (((code & 0xfc00) | (code << 16)) << 6) | (length - 9);
+            (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
         const int index = selector >> 10;

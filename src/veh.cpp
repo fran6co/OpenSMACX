@@ -2769,7 +2769,9 @@ void __cdecl consider_designs(int faction_id) {
             || DesignConsiderOverride
             || (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !is_human(faction_id))) {
-            weapon = weapon_budget(faction_id, 1, 0);
+            // The empath design's weapon reuses new_weapon, dead after the
+            // refit switch (rolesplit merge: slot rows 50 -> 44, 140 -> 134).
+            new_weapon = weapon_budget(faction_id, 1, 0);
             armor = armor_budget(faction_id, 1);
             if (has_tech(Ability[abil_bit(ABL_EMPATHIC)].preq_tech, faction_id)
                 && !is_human(faction_id)) {
@@ -2796,7 +2798,7 @@ void __cdecl consider_designs(int faction_id) {
                     }
                 }
             }
-            propose_proto(faction_id, chassis, weapon, armor, ability, reactor,
+            propose_proto(faction_id, chassis, new_weapon, armor, ability, reactor,
                           (ability & ABL_TRANCE) ? 19 : 10, 0);
         }
     }

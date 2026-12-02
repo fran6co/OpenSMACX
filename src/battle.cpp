@@ -1257,8 +1257,14 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 if (base_id_def >= 0) {
                     display_def = Labels.strings_ptr[332]; // "Base"
                     terrain_def = 2;
-                    int fac_modifier = 2;
+                    // Mac twin (0x8C728..0x8C734): the modifier is set to 2 only
+                    // for a real attacker; with no attacker it is read unset.
+                    // BUG(original): uninitialised read. VC6 homes the unset
+                    // local in veh_id_atk's dead parameter slot (0x005034C6
+                    // `mov esi,[ebp+8]`), so the image uses the negative id.
+                    int fac_modifier;
                     if (veh_id_atk >= 0) {
+                        fac_modifier = 2;
                         switch (get_triad(veh_id_atk)) {
                           case TRIAD_LAND:
                             if (has_fac(FAC_PERIMETER_DEFENSE, base_id_def, 0)
@@ -1288,9 +1294,6 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                           default:
                             break;
                         }
-                    } else {
-                        // Bug-for-bug: a negative attacker id becomes the modifier.
-                        fac_modifier = veh_id_atk;
                     }
                     if (has_fac(FAC_TACHYON_FIELD, base_id_def, 0)) {
                         fac_modifier += 2;

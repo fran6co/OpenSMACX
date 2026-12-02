@@ -112,13 +112,23 @@ void StatusWin::UNK2() {
 // `Facility - p*48` (no neg) and a named int index takes a round-robin
 // temporary for the scaling (ecx, one rotation off for the rest of the
 // function); an inline taking the index and naming the record keeps both.
-// The original helper is unidentified; left: the image folds the record
-// address into the load (`mov eax,[eax+Facility]`), this forms it first.
+// The original helper is unidentified. The image scales the index in place
+// (`lea eax,[eax+eax*2]; shl eax,4`) and folds the table into the load
+// (`mov eax,[eax+Facility]`): the byte offset is a named value of its own,
+// which a record reference or pointer (`add eax,Facility; mov eax,[eax]`) or
+// a plain `Facility[id].name` (offset in a round-robin temporary) is not.
 static inline LPSTR facility_name(int id) {
-    const RulesFacility &facility = Facility[id];
-    return table_text(facility.name);
+    const int offset = id * sizeof(RulesFacility);
+    return table_text(reinterpret_cast<RulesFacility *>(
+        reinterpret_cast<char *>(Facility) + offset)->name);
 }
 
+// on_right_click's space() calls (strings.h) push the shared " " COMDAT that
+// the linker kept from apopup.cpp, its first holder in link order: all seven
+// space() sites (0x004B92F0, 0x004B933E, 0x004B9378, 0x004B93D7, 0x004B9426,
+// 0x004B9475, 0x004B94C3) push 0x00682820, the folded copy of this unit's
+// ??_C literal.
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x004B9010
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004B9010 0x004B9E30 0x004B9E8A 0x004B9659
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004B9010 0x004B9DF8 0x004B9E30 0x004B965F
 // ORIGINAL: 0x004B9010 ?on_right_click@StatusWin@@QAEXHHH@Z 0x004B9010-0x004B9DF8;0x00659AA0-0x00659BCA

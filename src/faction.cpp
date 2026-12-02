@@ -7994,8 +7994,8 @@ char communicate_goaway_number[80];
 char communicate_outrage_number[80];
 int communicate_stack_20 = 0;
 int communicate_stack_38 = 0;
-int communicate_stack_34 = 0;
 int communicate_stack_3c = 0;
+int communicate_stack_34 = 0;
 // The reputation margin and the truce/late offer results are their own
 // variables, not the earlier flags at -0x3c/-0x1c (round 53 rolesplit).
 int communicate_rep_margin;
