@@ -34,7 +34,8 @@ model explains (polygon_gouraud, draw_intel: a tail written in both arms, HIDDEN
 
 Tail family (new here; behaviour-preserving by construction):
   tin<k>    `if (C) {A} [else if (C2) {B}].. [else {E}] S1..Sk`  ->  each arm `{A S1..Sk}` (an arm whose last
-            statement is a return/break/continue/goto gets no copy), a missing final else becomes `else {S1..Sk}`.
+            statement is an unconditional return/break/continue/goto gets no copy; `if (..) return;` is an if
+            statement and keeps its copy), a missing final else becomes `else {S1..Sk}`.
             S are simple one-line statements (no declaration, label, case, block); refused when an identifier of S
             is declared inside an arm (the copy would bind to it).
   tout<k>   the converse: every arm of a chain with a final else ends in the same k simple statements -> written
@@ -154,9 +155,14 @@ def _declares(mt_arm, ids):
 
 
 def _last_stmt_jump(mt, b0, b1):
+    """the arm's last statement is an unconditional jump. The statement starts after the previous `;`, `{` or
+    `}` (mt is masked), so `if (Lock(..) != DD_OK)\\n return;` is an if statement, not a jump: that arm can
+    fall through and needs its copy (r51-e sub_5cc940; a missing copy changed behaviour)"""
     body = mt[b0 + 1:b1].rstrip()
-    ln = body[body.rfind('\n') + 1:] if '\n' in body else body
-    return bool(JUMP.match(ln)) and ln.rstrip().endswith(';')
+    if not body.endswith(';'):
+        return False
+    k = max(body.rfind(';', 0, len(body) - 1), body.rfind('{'), body.rfind('}'))
+    return bool(JUMP.match(body[k + 1:]))
 
 
 def _following(t, mt, end, k):

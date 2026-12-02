@@ -2091,18 +2091,15 @@ BOOL __cdecl wants_prototype(int proto_id, int faction_id) {
                 continue;
             }
         } else {
-            // Bare comparison: the image keeps faction_id in ebx and spills
-            // the first call's result to a third frame slot ([ebp-0xc], frame
-            // 0xc); a named local for that result takes ebx and shrinks the
-            // frame to 8. Still open: the image calls the CANDIDATE first
-            // (its index is live in edx from the loop increment); every
-            // spelling of this comparison calls proto_id first. Writing the
-            // candidate index as an explicit second induction variable does
-            // give the image's call order, but derives the row pointer from
-            // it instead of from faction_id * 64. Operand order is the Mac's
-            // (2000-05-03 calls armor_val(proto_id) first, then the candidate,
-            // and continues on `candidate < proto`); 26 -> 25 rows.
-            if (armor_val(proto_id, faction_id) > armor_val(proto_id_cmp, faction_id)) {
+            // The image calls armor_val for the CANDIDATE first (0x5BE229, its index live in edx
+            // from the loop increment) and continues on `candidate < proto` (0x5BE24A jl). The
+            // bare comparison in either operand order calls proto_id first, and its proto_id
+            // reload heads the loop (an entry jmp the image lacks). Naming the candidate's
+            // value gives the image's call order and loop shape (25 -> 24 rows); open: the
+            // name takes ebx where the image spills the result to [ebp-0xc] (frame 0xc vs 8)
+            // and keeps faction_id in ebx.
+            int armor_cmp = armor_val(proto_id_cmp, faction_id);
+            if (armor_cmp < armor_val(proto_id, faction_id)) {
                 continue;
             }
         }
@@ -2197,7 +2194,7 @@ int __cdecl tech_selection(int faction) {
             return PlayersData[faction].tech_id_researching;
         }
     }
-    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60837 0x005BE380
+    // RECOVERY_LITERAL: v1 0x0069180C 0x00691818 $SG60838 0x005BE380
     const int result = tech_pick(faction, 0, -1, 0);
     PlayersData[faction].tech_id_researching = result;
     if (IsMultiplayerNet != 0) {
@@ -2216,8 +2213,8 @@ int __cdecl tech_selection(int faction) {
 }
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60866 0x005BE530
-// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60852 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691828 0x00691845 $SG60867 0x005BE530
+// RECOVERY_LITERAL: v1 0x00691818 0x00691827 $SG60853 0x005BE530
 /*
 Purpose: Finish one faction's research turn: log the tech being researched,
          or when the faction finishes (no PBEM/human gate applies) commit

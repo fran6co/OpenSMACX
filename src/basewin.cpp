@@ -811,7 +811,10 @@ void BaseWin::pop_click(int position, int, int, int) {
     pop_click_budget_probe(1);  // WORKAROUND(inline): see pop_click_budget_probe
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
-    if (result != 999) {
+    // Image 0x0040AE2D: the `result == 999` arm (one fewer specialist) is laid first.
+    if (result == 999) {
+        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
+    } else {
         if (current == 999) {
             int freed = -1;
             if (!(press_spot_type_)) {
@@ -832,8 +835,6 @@ void BaseWin::pop_click(int position, int, int, int) {
             BaseCurrent->spec[position >> 3] &= ~(15 << shift);
             BaseCurrent->spec[position >> 3] |= result << shift;
         }
-    } else {
-        if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     }
     log_say("BASE: changed citizen professions", BaseIDCurrentSelected, 0, 0);
     recompute(0);

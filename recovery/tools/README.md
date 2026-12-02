@@ -678,6 +678,61 @@ an explicit `--pfx` is only needed to pick another lane.
   find_line_break_l, text_width, DDInit has no twin) read clean; the leads tried (right_menu's 33 returns,
   synch's notify tail, alt_get_ocean_detail's point-0 arm) were neutral or worse, and most DUP rows are
   CodeWarrior's own lowering (inline helpers, uncached map_loc, 2003 port code). Leads, not facts.
+- `analysis/cfgshape.py [--from FEALL.json] [unit ..] [--addr A,..] [--src ALT.cpp] [--json F] [--md F] [--top N] [-v]`
+  (run `feall.py --out FEALL.json` first; the checked-in `feall.json` is stale) lever L1 automated (2026-11-29, r54): the Mac twin's BRANCH SHAPE per differing image window. Three CFG views: the
+  twin (capstone PPC: blocks, bc/b/bdnz, back-edges, epilogue entries, `bl` names via pef.py, TOC string literals,
+  compare signatures = cmp kind + operand provenance inside the block), the image span and our fe compile (with a
+  /FAsc listing for source lines; per-lane compile directory, retried on Wine start-up failures). img<->ours by fe's
+  row alignment; twin<->img by an LCS (fe._lcs_ops) over calls, string literals and field offsets used once on each
+  side, loop tops/back-edges and equal-count constants, then every constant inside each interval; the entry and end
+  pair too. A twin pc maps to the image by linear interpolation between anchors, then to our line through the
+  aligned rows. fe hunks merged (< 6 aligned rows apart) are the windows. Leads: `REPEAT` the twin tests the same
+  signature twice on one forward path (`adjacent` = the second block only reloads: world_rainfall's
+  `if (a != b || k <= c) { if (k <= c) .. }`); `TAIL` >= 2 twin arms end with the same register-exact run containing
+  a call before one join (per-arm copies VC6 cross-jumps: labs_line, boom); `STEP` the same without a call, or a
+  register-exact increment every arm makes (Buffer::line(9), draw_map); `SHARE` our source ends every arm of an
+  if/else with the same statement and no twin STEP/TAIL lies within 20 lines (inverse L8: Buffer::line(5)); `RET`
+  image/ours epilogue entries differ in a window, or (function level) the twin's r3-setting epilogue entries exceed
+  our return paths (facility_avail); `LOOP` back-edge forms (do / guarded / while / forever; x0.25 when the
+  whole-function totals agree) or the number of jumps into a loop's latch (step/stop test) differ; `ORDER` same
+  compare constants, other order; `JCC` jcc/jmp delta and nothing else. TAIL/STEP our source already writes are
+  scaled down. `-v` prints the suggestion and the twin around each lead. 90 s tree-wide (FE_JOBS=5).
+  Validation (parents of 17 fixes, lead on the changed lines in the top 3): right shape for 8 (world_rainfall,
+  on_key_down, Buffer::line(9) and (5), labs_line, draw_map, boom, facility_avail); located only for 6 (goody_box,
+  consider_designs, diplomacy_check, enemy_move, pick_pass, labs_line's CSE step); missed 3 (draw_supported,
+  draw_farm, prune_protos). Forward mechanical rewrites at current leads (search.py tout at SHARE, tin at TAIL/STEP):
+  0 of 21 improved, so current leads need the twin read and a hand rewrite. Twin lines can be 20-30 off in long
+  call-free stretches; leads, not facts.
+  Function level and SHAPE RANK (2026-12-02, s4): each view also gets a real CFG (blocks, back-edges to a
+  dominator, natural loops; a backward jump to a shared block placed earlier is no loop, a `while` entered at
+  its bottom test is one) and the totals blocks / jcc / jmp / switches / epilogue entries / loops / nesting /
+  backward-jump forms (do, guarded, while, forever), the loop depth of each call all three views make, the
+  order of those calls and of the common compare constants. A function-level row is EVIDENCE when ours differs
+  from the image and the twin equals the image (orders: the twin is closer to the image than to ours),
+  OURS-ONLY otherwise. Regions: the three views are cut at calls all three make in the same order (image<->ours
+  and image<->twin call LCS) and each region counts jcc / jmp / epilogue entries / back-edges; a region where
+  ours differs is twin-backed when the twin's count equals the image's (`=twin`) or a twin-derived window lead
+  (REPEAT/TAIL/STEP/LOOP with a twin pc, SHARE, RET; span <= 60 lines) lies on it; `(placement)` when the
+  function totals of that feature agree (a block moved across a call anchor, x0.4). `delta` = weighted
+  distance of our totals from the image's (loops x5, depth x4, exits x3, switches x2, blocks/jcc/jmp x1, plus
+  each moved backward-jump form); `twin` = EVIDENCE rows + twin-backed regions. SHAPE RANK prints every
+  function with a delta or a twin-backed region, twin first. Region source spans are the middle 80% of our
+  branch lines (cold blocks VC6 places at the end would stretch them).
+  Calibration (118 non-exact, 99 with twins, 87b43b22fa): CodeWarrior-vs-VC6 counts are comparable only
+  locally: in regions where ours equals the image the twin also equals it 80% (jcc), 76% (jmp), 93% (epilogue
+  entries), 95% (back-edges); function totals of blocks/jcc/jmp/exits are not (twin exits 39 vs image 16 for
+  facility_avail: CodeWarrior keeps one epilogue entry per return), so they are image-vs-ours only. Only 10 of
+  99 functions differ in loops, nesting, exits, call depth or call/compare order; 32 differ in any total.
+  Validation on the parents of 21 Mac-shape and shape fixes (`--src` with the parent's unit): the parent had a
+  CFG delta in 13; the fix brought it to the image in 6 (draw_farm jmp, Buffer::line(9) blocks, facility_avail
+  exits, social_ai jmp, ReportWin::draw_projects blocks, communicate's jcc region) and closer in 2
+  (consider_designs blocks -5 -> -2, enemy_move forms 11 -> 6); the region the fix removed was twin-backed
+  before it for draw_farm, social_ai and communicate, and for draw_map (jmp region gone, blocks still -2). The other 8 fixes (Buffer::line(5),
+  world_rainfall, goody_box, encrypt_read, both boom steps, labs_line, enemy_strategy) were below CFG level
+  (same totals; register/tail copies the window leads cover), and labs_line's 471 -> 109 moved its CFG
+  away from the image (delta 0 -> 5): rows and CFG distance are separate rungs. A fresh parallel run read
+  fe's compile database half-filled from another lane ("compile failed" with no compiler output, base_build):
+  main fills it before the lanes start. 2.5 min tree-wide with FE_JOBS=3.
 - `analysis/macorder.py [--rungs RUNGS.json] [--rung 5,6,7] [--addr A,..] [--unit U,..] [--max-rows N] [--list] [--show]
   [--json F] [--emit DIR] [--no-combine]` Mac twin local/statement order screen (2026-11-27, r69d). Per non-exact
   function of a rungs.py report with a Mac twin: a linear PPC data-flow pass over the twin (every register carries the

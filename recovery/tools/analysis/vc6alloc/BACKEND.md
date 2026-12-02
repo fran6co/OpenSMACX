@@ -3866,3 +3866,16 @@ height() for update_cursor's cursor sprite: 13 -> 21.
 - double_cross: an inline mask accessor (byte or int) at the is_human sites does not stop the
   `test [mask],al` fold. random_events: pre-mentions of MapLongitude/MapTiles/GameDataStateStorage at the
   top: neutral or worse (the map_loc operand order follows unit-wide symbol numbering, include order).
+
+## r54 (2026-11-29): search.py tin guard; cfgshape.py (lever L1 automated)
+
+- search.py tail family: `_last_stmt_jump` read the arm's last LINE, so an arm ending in a brace-less
+  `if (Lock(..) != DD_OK)\n    return;` counted as ending in a jump and got no tin copy (r51-e: sub_5cc940
+  tin1@L835 would leave `surface`/`alternate` unset on the fall-through). It now takes the last STATEMENT
+  (after the previous `;`, `{` or `}` of the masked arm) and only an unconditional return/break/continue/goto
+  skips the copy; `if (c) a(); else return;` keeps its copy too. sub_5cc940 tin1@L835: edits 2 -> 3 (the
+  Lock arm at L837 gets its copy); the other tin sites of that function are unchanged.
+- recovery/tools/analysis/cfgshape.py: twin/image/ours CFG shape diff per fe window (README, "cfgshape").
+  Validation on the parents of today's Mac-shape fixes and leads for the current list: scratch r54/tool.
+- 2026-12-02 (s4): cfgshape function level (dominator loops, totals, call depth/order, regions between common
+  calls) and SHAPE RANK; validation and calibration in the README entry.
