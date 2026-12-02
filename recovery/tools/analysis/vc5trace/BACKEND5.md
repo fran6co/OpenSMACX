@@ -481,3 +481,32 @@ What it says about fill_delta_tab_ex (281 rows, not fixed):
   0x34), so it is not taken.
 - Separate globals for the basis (distinct ids) also change the pairing (239..324 rows depending on declaration
   order); not taken (no evidence of separate objects).
+
+### 11.4 fill_delta_tab_ex, round 2: where the image's extra frame slot comes from
+
+- **Slot census.** The image has 13 frame dwords (0x34) and no stack homes other than pair temporaries and the loop
+  counter. The x and y temporaries match ours one for one. The image's extra slot comes from two Z pairs that
+  live long: (-Z1+Z2), made at cell 11 and reused at cell 19, and (Z1-Z2), made at cell 14 and reused at cell 23.
+  Those two cells, and cell 17 (= Z0 - (Z1+Z2), reusing the cell-9 pair), add +Z0 last: the a=+1 z cells are
+  formed as Z0 plus the a=0 cell's pair. Ours forms them as (Z0 +- Zj) + Zk, as for x and y (e.g. the extra
+  (Z0-Z2) at cell 17). So the frame is a consequence of the pairing, not a separate decision: get the pairs
+  and the slot follows. (`* 256` with cell 17 reordered gets the Z registers but drops those two temporaries,
+  hence 0x30.)
+- **Not reachable by any of these (fe rows, frame, pair-set match, global-load counts):**
+  - the term order of every z cell (greedy, both `<< 8` and `* 256`, and every mix of the two per cell);
+  - Mac-style groupings and whole-sum negations (`b2 - (b0 + b1)`, `-(b0 + b1 + b2)`): the canonicaliser
+    flattens them to the same tuples;
+  - z statements first in each cell, or all z statements last;
+  - separate Z globals with random declaration orders and id gaps (150 samples, 239..324 rows, frame 0x30 or
+    0x38);
+  - in the real compiler, poking the Z field leaves' canonical keys (hook 0x40723D, `[esi+0xc]` matched by
+    field number `[[esi+14]+1c]` = 0x32/0x34/0x35) to every order of nearby, distant or temporary-like
+    (0x1036x) values: 239..282 rows, no image pairing;
+  - field types uint32_t/long/unsigned long with `(int)` reads, the address taken anywhere in the unit,
+    `*&field`, `((int *)&s)[i]`.
+- **Only a value conversion gives the image's pair set.** `(short)` on the Z reads (wrong behaviour; probe only)
+  makes Z CSE temporaries like the X/Y `(int)short` loads. It then gives all of the image's pairs (19 of 19),
+  load counts within 2 of the image, frame 0x34 and 238 rows. So the original's Z reads were probably CSE
+  temporaries (a conversion or another non-symbol load), not direct field-symbol candidates. No
+  behaviour-identical int-to-int spelling that keeps such a node was found (the int casts tried all fold).
+- whatif5.py now takes the SP3 gate address when the scratch toolchain is SP3.

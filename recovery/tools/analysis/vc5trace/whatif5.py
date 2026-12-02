@@ -24,7 +24,9 @@ def main():
     src = os.path.abspath(a.src) if a.src else run5.R + '/' + a.unit
     text = open(src, encoding='latin-1').read()
     sym = vc5trace.resolve(text, int(a.addr, 16))
-    cfg = 'fn %s\nb %x fn g [[eax]+18]:s\n' % (sym, vc5trace.HOOKS['fn'][0]) + open(a.cfg).read()
+    fnrva = vc5trace.HOOKS['fn'][0]
+    fnrva = vc5trace.SP3.get(fnrva, fnrva) if vc5trace.is_sp3(a.scratch) else fnrva
+    cfg = 'fn %s\nb %x fn g [[eax]+18]:s\n' % (sym, fnrva) + open(a.cfg).read()
     log, obj, asm = run5.compile(a.scratch, cfg, src, unit=a.unit, tag='wi', fa=True)   # same allocations as vc5trace.py, so node addresses repeat
     r = fe.evaluate(Coff(open(obj, 'rb').read()), text, int(a.addr, 16))
     if 'error' in r: print(r); return
