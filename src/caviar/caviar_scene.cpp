@@ -111,45 +111,65 @@ extern CaviarSceneProjectionScratchCandidate CaviarSceneProjectionScratch;
 
 
 
-// ORIGINAL: 0x006396A0 sub_6396a0 0x006396A0-0x00639E54
+// ORIGINAL: 0x006396A0 sub_6396a0 0x006396A0-0x00639E54 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
 // symbol    ?VOX_SetSceneTransform@@YAMPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@HPAM3@Z
 // TRIED: dense FPU tile/sprite-projection math, esp-relative (frameless) args - tracked esp displacement by hand across every sub/add esp to resolve which [esp+N] occurrences are the same real argument vs reused scratch slots (found Ghidra's own decompile conflated two different pointers under one "param_1", corrected to p1+4 vs p1+0xc). Signature changed to float(int,int,int,int,float*,float*) - FPU return, matches trailing fld+ret with no output slot. Compiles, sim 0.61 framed/frameless (tied). fxch-heavy FPU scheduling makes byte-exact implausible by hand; not retried given size (1972 bytes).
-// WORKAROUND(decl): 28 unused function declarations (two front-end ids each)
-// before VOX_SetSceneTransform. After CSE the two loads of
-// `camera->camera_.scaling * context->projection_scale_` are ordered by their
-// CSE records' creation order, which moves with the parameters' ids (an earlier
-// read of camera->camera_.scaling also flips it; vc5trace README, round 6). At 28..39 pads the image's `fld [edi+0x30];
-// fmul [esi+0x78]` (0x6397F0) results: 41 -> 38 fe rows, no other function of
-// the unit changes. The original's declaration set before this body is unknown.
-extern int vox_transform_pad_0(int);
-extern int vox_transform_pad_1(int);
-extern int vox_transform_pad_2(int);
-extern int vox_transform_pad_3(int);
-extern int vox_transform_pad_4(int);
-extern int vox_transform_pad_5(int);
-extern int vox_transform_pad_6(int);
-extern int vox_transform_pad_7(int);
-extern int vox_transform_pad_8(int);
-extern int vox_transform_pad_9(int);
-extern int vox_transform_pad_10(int);
-extern int vox_transform_pad_11(int);
-extern int vox_transform_pad_12(int);
-extern int vox_transform_pad_13(int);
-extern int vox_transform_pad_14(int);
-extern int vox_transform_pad_15(int);
-extern int vox_transform_pad_16(int);
-extern int vox_transform_pad_17(int);
-extern int vox_transform_pad_18(int);
-extern int vox_transform_pad_19(int);
-extern int vox_transform_pad_20(int);
-extern int vox_transform_pad_21(int);
-extern int vox_transform_pad_22(int);
-extern int vox_transform_pad_23(int);
-extern int vox_transform_pad_24(int);
-extern int vox_transform_pad_25(int);
-extern int vox_transform_pad_26(int);
-extern int vox_transform_pad_27(int);
+// WORKAROUND(decl): 236 unused function declarations (two front-end ids each)
+// before VOX_SetSceneTransform; the original's declaration set before this
+// body is unknown. Two id-keyed orders depend on the count:
+// - after CSE the two loads of `camera->camera_.scaling *
+//   context->projection_scale_` are ordered by their CSE records' creation
+//   order, which moves with the parameters' ids (vc5trace README, round 6);
+//   the image's `fld [edi+0x30]; fmul [esi+0x78]` (0x6397F0) holds at 28..39,
+//   156..186 and 220..250 pads;
+// - the address `instances_[0].instance_vector_[step]` is a commutative add of
+//   two rank-1 size-1 trees whose key hash is an XOR fold: id(context) ^ 8 for
+//   the vector-pointer load and id(step) ^ 0x14F for `step * 12`. The larger
+//   one is lowered first and the SP3 scratch round robin (eax, ecx, edx) then
+//   gives the image's `mov ecx,[esi+0xc]; lea edx,[eax+eax*2]` (0x63976D) only
+//   when the load comes first, i.e. when bit 8 of id(context) is set
+//   (124..251 pads here). BACKEND5.md 11.
+extern int vox_transform_pad_0(int), vox_transform_pad_1(int), vox_transform_pad_2(int), vox_transform_pad_3(int), vox_transform_pad_4(int), vox_transform_pad_5(int);
+extern int vox_transform_pad_6(int), vox_transform_pad_7(int), vox_transform_pad_8(int), vox_transform_pad_9(int), vox_transform_pad_10(int), vox_transform_pad_11(int);
+extern int vox_transform_pad_12(int), vox_transform_pad_13(int), vox_transform_pad_14(int), vox_transform_pad_15(int), vox_transform_pad_16(int), vox_transform_pad_17(int);
+extern int vox_transform_pad_18(int), vox_transform_pad_19(int), vox_transform_pad_20(int), vox_transform_pad_21(int), vox_transform_pad_22(int), vox_transform_pad_23(int);
+extern int vox_transform_pad_24(int), vox_transform_pad_25(int), vox_transform_pad_26(int), vox_transform_pad_27(int), vox_transform_pad_28(int), vox_transform_pad_29(int);
+extern int vox_transform_pad_30(int), vox_transform_pad_31(int), vox_transform_pad_32(int), vox_transform_pad_33(int), vox_transform_pad_34(int), vox_transform_pad_35(int);
+extern int vox_transform_pad_36(int), vox_transform_pad_37(int), vox_transform_pad_38(int), vox_transform_pad_39(int), vox_transform_pad_40(int), vox_transform_pad_41(int);
+extern int vox_transform_pad_42(int), vox_transform_pad_43(int), vox_transform_pad_44(int), vox_transform_pad_45(int), vox_transform_pad_46(int), vox_transform_pad_47(int);
+extern int vox_transform_pad_48(int), vox_transform_pad_49(int), vox_transform_pad_50(int), vox_transform_pad_51(int), vox_transform_pad_52(int), vox_transform_pad_53(int);
+extern int vox_transform_pad_54(int), vox_transform_pad_55(int), vox_transform_pad_56(int), vox_transform_pad_57(int), vox_transform_pad_58(int), vox_transform_pad_59(int);
+extern int vox_transform_pad_60(int), vox_transform_pad_61(int), vox_transform_pad_62(int), vox_transform_pad_63(int), vox_transform_pad_64(int), vox_transform_pad_65(int);
+extern int vox_transform_pad_66(int), vox_transform_pad_67(int), vox_transform_pad_68(int), vox_transform_pad_69(int), vox_transform_pad_70(int), vox_transform_pad_71(int);
+extern int vox_transform_pad_72(int), vox_transform_pad_73(int), vox_transform_pad_74(int), vox_transform_pad_75(int), vox_transform_pad_76(int), vox_transform_pad_77(int);
+extern int vox_transform_pad_78(int), vox_transform_pad_79(int), vox_transform_pad_80(int), vox_transform_pad_81(int), vox_transform_pad_82(int), vox_transform_pad_83(int);
+extern int vox_transform_pad_84(int), vox_transform_pad_85(int), vox_transform_pad_86(int), vox_transform_pad_87(int), vox_transform_pad_88(int), vox_transform_pad_89(int);
+extern int vox_transform_pad_90(int), vox_transform_pad_91(int), vox_transform_pad_92(int), vox_transform_pad_93(int), vox_transform_pad_94(int), vox_transform_pad_95(int);
+extern int vox_transform_pad_96(int), vox_transform_pad_97(int), vox_transform_pad_98(int), vox_transform_pad_99(int), vox_transform_pad_100(int), vox_transform_pad_101(int);
+extern int vox_transform_pad_102(int), vox_transform_pad_103(int), vox_transform_pad_104(int), vox_transform_pad_105(int), vox_transform_pad_106(int), vox_transform_pad_107(int);
+extern int vox_transform_pad_108(int), vox_transform_pad_109(int), vox_transform_pad_110(int), vox_transform_pad_111(int), vox_transform_pad_112(int), vox_transform_pad_113(int);
+extern int vox_transform_pad_114(int), vox_transform_pad_115(int), vox_transform_pad_116(int), vox_transform_pad_117(int), vox_transform_pad_118(int), vox_transform_pad_119(int);
+extern int vox_transform_pad_120(int), vox_transform_pad_121(int), vox_transform_pad_122(int), vox_transform_pad_123(int), vox_transform_pad_124(int), vox_transform_pad_125(int);
+extern int vox_transform_pad_126(int), vox_transform_pad_127(int), vox_transform_pad_128(int), vox_transform_pad_129(int), vox_transform_pad_130(int), vox_transform_pad_131(int);
+extern int vox_transform_pad_132(int), vox_transform_pad_133(int), vox_transform_pad_134(int), vox_transform_pad_135(int), vox_transform_pad_136(int), vox_transform_pad_137(int);
+extern int vox_transform_pad_138(int), vox_transform_pad_139(int), vox_transform_pad_140(int), vox_transform_pad_141(int), vox_transform_pad_142(int), vox_transform_pad_143(int);
+extern int vox_transform_pad_144(int), vox_transform_pad_145(int), vox_transform_pad_146(int), vox_transform_pad_147(int), vox_transform_pad_148(int), vox_transform_pad_149(int);
+extern int vox_transform_pad_150(int), vox_transform_pad_151(int), vox_transform_pad_152(int), vox_transform_pad_153(int), vox_transform_pad_154(int), vox_transform_pad_155(int);
+extern int vox_transform_pad_156(int), vox_transform_pad_157(int), vox_transform_pad_158(int), vox_transform_pad_159(int), vox_transform_pad_160(int), vox_transform_pad_161(int);
+extern int vox_transform_pad_162(int), vox_transform_pad_163(int), vox_transform_pad_164(int), vox_transform_pad_165(int), vox_transform_pad_166(int), vox_transform_pad_167(int);
+extern int vox_transform_pad_168(int), vox_transform_pad_169(int), vox_transform_pad_170(int), vox_transform_pad_171(int), vox_transform_pad_172(int), vox_transform_pad_173(int);
+extern int vox_transform_pad_174(int), vox_transform_pad_175(int), vox_transform_pad_176(int), vox_transform_pad_177(int), vox_transform_pad_178(int), vox_transform_pad_179(int);
+extern int vox_transform_pad_180(int), vox_transform_pad_181(int), vox_transform_pad_182(int), vox_transform_pad_183(int), vox_transform_pad_184(int), vox_transform_pad_185(int);
+extern int vox_transform_pad_186(int), vox_transform_pad_187(int), vox_transform_pad_188(int), vox_transform_pad_189(int), vox_transform_pad_190(int), vox_transform_pad_191(int);
+extern int vox_transform_pad_192(int), vox_transform_pad_193(int), vox_transform_pad_194(int), vox_transform_pad_195(int), vox_transform_pad_196(int), vox_transform_pad_197(int);
+extern int vox_transform_pad_198(int), vox_transform_pad_199(int), vox_transform_pad_200(int), vox_transform_pad_201(int), vox_transform_pad_202(int), vox_transform_pad_203(int);
+extern int vox_transform_pad_204(int), vox_transform_pad_205(int), vox_transform_pad_206(int), vox_transform_pad_207(int), vox_transform_pad_208(int), vox_transform_pad_209(int);
+extern int vox_transform_pad_210(int), vox_transform_pad_211(int), vox_transform_pad_212(int), vox_transform_pad_213(int), vox_transform_pad_214(int), vox_transform_pad_215(int);
+extern int vox_transform_pad_216(int), vox_transform_pad_217(int), vox_transform_pad_218(int), vox_transform_pad_219(int), vox_transform_pad_220(int), vox_transform_pad_221(int);
+extern int vox_transform_pad_222(int), vox_transform_pad_223(int), vox_transform_pad_224(int), vox_transform_pad_225(int), vox_transform_pad_226(int), vox_transform_pad_227(int);
+extern int vox_transform_pad_228(int), vox_transform_pad_229(int), vox_transform_pad_230(int), vox_transform_pad_231(int), vox_transform_pad_232(int), vox_transform_pad_233(int);
+extern int vox_transform_pad_234(int), vox_transform_pad_235(int);
 float __cdecl VOX_SetSceneTransform(
     VoxRenderRecord *record, CaviarSceneContext *context,
     VoxCameraBlock *camera, int step, float *output_a, float *output_b) {

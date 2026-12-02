@@ -398,3 +398,86 @@ real compiler with whatif5:
   with `fst` (kept on the stack) into [esp+0x1C], [esp+0x18] (the two parameter homes), +8, +0xC, +4, +0, and
   out[0] = cy * cx is multiplied and stored right away; all four `add eax, 4` steps of the walking pointer
   are hoisted before the second fsin.
+
+## 11. VC5 SP3 (the compiler the Caviar units use): addresses, scratch round robin, operand hash, integer colourer (round 16, w5)
+
+Read with a traced SP3 toolchain: `VC5_SRC=<dir whose BIN holds ~/opt/vc5/SP3BIN> ./build.sh <scratch>/sp3 <lane>`;
+run5.py now passes `VC5SP3_BIN=<scratch>/vc5t/BIN`, so the `--compiler=vc5sp3` recipes use the traced copy.
+The hook addresses of sections 0-10 are RTM's; `../vc6trace/c2match.py ~/opt/vc5/BIN/C2.EXE ~/opt/vc5/SP3BIN/C2.EXE
+<rva>...` maps them (unique n-gram matches). vc5trace.py's sections (canon, int, fp, slots, sched), the regasg
+hooks and the serve head were checked live on SP3; range/choose/commit, the edge builder and the priority store are
+mapped only. vc5trace.py switches to the SP3 addresses when the scratch C2REAL.EXE is SP3's:
+
+| what | RTM RVA | SP3 RVA |
+|---|---|---|
+| function IL read (gate) | 47f4d | 533cf |
+| canon node key / operand key / comparator | 9ea4 / 9e5a / 46cc | 7284 / 723a / 8d58 |
+| colourer / serving pick / chosen | 2ad28 / 2b0bd / 2b092 | 16e6a / 171ff / 171d4 |
+| colourer serve head (ecx = sorted list) | - | 171fa |
+| range / choose / commit | 2fc37 / 308f1 / 30b97 | 1a985 / 1b785 / 1ba2b |
+| regasg entry / temporary pick / register taken (edi) / hint taken | 2a0fa / 2f35f / 2f416 / - | 2a8aa / 35c37 / 35cee / 35dac |
+| x87 pass / drop / register given | 5d037 / 5dac9 / 5d133 | 5f4b7 / 5ff49 / 5f5b3 |
+| frame slot / scheduler window / ready / issue / priority | 36c03 / 3c94d / 3ca68 / 3cbcc / 3bfe4 | 3fa90 / 315f1 / 3170c / 31870 / 30cad |
+| edge builder uses / defs | 3b45a / 3b5ba | 305ba / 3071a |
+
+Data addresses move too (RTM round-robin pointer 0x499898 = SP3 0x491120); the scheduler tables of sched5.py
+(0x49c0xx) are not remapped yet.
+
+### 11.1 Scratch registers for temporaries (regasg), SP3 = RTM
+
+- The register list is the dword table at 0x491100 (RTM 0x496418): 1, 2, 3, 7, 8 = eax, ecx, edx, then esi; the
+  walk stops at the first entry that is 0 or >= 4, so the round robin is **eax -> ecx -> edx**.
+- The pointer ([0x491120]) is reset to the start of the table once per function, when register assignment starts
+  (SP3 0x42A90E, RTM 0x42A15E), so every function begins at eax.
+- A temporary without a hint takes the first register at or after the pointer that is free at its tuple; the
+  pointer then moves to the entry after the one taken (wrapping to eax). A busy register is skipped, not taken
+  later. The walk is in tuple order (the first scheduler's order where a block was scheduled, else lowering order).
+- Correction to section 4: the order is eax, ecx, edx with a per-function reset (section 4 started its count in
+  mid-cycle).
+- Checked on VOX_SetSceneTransform 0x006396A0 (all 37 picks of the function).
+
+### 11.2 Operand order of an address sum: the XOR hash
+
+- The canonical key's hash16 (section 1) of an interior node is the XOR of its operands' hash16 values and its
+  opcode; a load (indirection) keeps the hash of its address. Checked on the trace:
+  `context + 12` (add, op 0x141) = 0x3C40 ^ 0xC ^ 0x141 = 0x3D0D; `step * 12` (mul, op 0x143) =
+  0x3C42 ^ 0xC ^ 0x143 = 0x3D0D; `load(context+12) + 4` = 0x3D0D ^ 4 ^ 0x141 = 0x3C48.
+- In `instances_[0].instance_vector_[step]` the address is add(load(load(context+0xC)+4), step*12). Both operands
+  have rank 1 and size 1, so the hashes decide: id(context) ^ 8 against id(step) ^ 0x14F. The larger one is
+  lowered first and takes the first scratch register of the round robin.
+- The parameters' ids differ by 2 (`step` is two after `context`), so below bit 9 the comparison is decided by
+  **bit 8 of id(context)**: set -> the vector-pointer load first (the image), clear -> `step * 12` first.
+  Every declaration before the function moves both ids, which is why 64 pad counts (126 ids) never flipped it
+  and 124..251 pads do.
+- VOX_SetSceneTransform: 4 -> 0 rows with 236 function pads (the CSE pair of section 6 needs 220..250 at the
+  same time); all 16 caviar_scene.cpp markers exact from 222 to 250.
+
+### 11.3 Integer colourer (the global allocator), SP3
+
+Read on fill_delta_tab_ex 0x006404F0 (single straight-line block plus a 26-trip loop). The serving list (hook
+171fa, ecx = list head, chain through +0x14) is sorted once and served from the head:
+
+- **Order:** priority (+0xC) descending; on a tie the larger key (+0x40) first.
+- **Priority** of a candidate referenced in one block is n_b x 2 x refs, n_b = candidates referenced in that block:
+  all 30 block-0 candidates of fill_delta_tab_ex are 74 x refs (n_b = 37), the vc6alloc rule 4/4b (MATCHING_GUIDE
+  "Rule 4 / 4b are exact") with depth 0. Loop-block candidates have other factors (not read).
+- **Pick:** the first free register in eax, ecx, edx, esi, edi, ebx, ebp order (all picks of the function
+  agree; copy preferences as in VC6 were not seen here). A candidate that loses its register is split; its
+  pieces are re-queued with their own priorities.
+- **Who is a candidate:** a word global read through `(int)` is a CSE temporary of the conversion (tmpNNN, key
+  from the temporary number); a dword global field is the field symbol itself (symNN). All fields of one struct
+  share the struct's front-end id as leaf key, so their order in a commutative sum is a tie.
+
+What it says about fill_delta_tab_ex (281 rows, not fixed):
+- Ours: X2 14 refs, Y2 14, Z0 13, X1 11, Y1 11, Z1 11, X0 9, Y0 9, Z2 9 -> eax X2, ecx Y2, edx Z0, esi X1,
+  edi Y1; Z1 is split. The image holds X2 eax, Y2 ecx, X1 edx, Y1 esi, Z1 edi and reloads Z0 and Z2 (7 and 4
+  loads), so in the original Z0 had fewer references than Z1 (prio(Z1) <= 814 and above Z0 and Z2), and the
+  partial sums VC5 forms for z differ: the image keeps (-Z0+Z2) and (-Z0+Z1) as pair temporaries, ours
+  (-Z1+Z2) and (+Z0-Z2) (the x and y pairs agree with the image).
+- With `<< 8` the z pairing is fixed: every permutation of every z formula's terms, field first-reference order
+  in the unit and declaration pads give the same pairs and refs (Z0 13 / Z1 11 / Z2 9).
+- With `* 256` the term order matters (the distributed products no longer tie): `(Z0 - Z2 - Z1) * 256` for
+  cell 17 gives the image's Z registers (Z1 one load, Z2 four) and 243 rows, but a 0x30 frame (the image has
+  0x34), so it is not taken.
+- Separate globals for the basis (distinct ids) also change the pairing (239..324 rows depending on declaration
+  order); not taken (no evidence of separate objects).

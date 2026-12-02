@@ -43,16 +43,30 @@ HOOKS = {
     'srdy':  (0x3ca68, '-', 'ecx [ecx+2c] [ecx+34] [ecx+30] [ecx+36] [[ecx+1c]+4]'),
     'sissue': (0x3cbcc, '-', 'esi [esi+2c] [esi+34] [esi+30] [esi+36] [[esi+1c]+4] edi'),
 }
+# The same hooks in the VC5 SP3 C2.EXE (the compiler of the Caviar units since 1aad04e6e0), mapped with
+# ../vc6trace/c2match.py and checked live (BACKEND5.md section 11). A scratch toolchain built from SP3's BIN
+# (build.sh with VC5_SRC=<dir whose BIN is ~/opt/vc5/SP3BIN>) is detected by its C2REAL.EXE size.
+SP3 = {0x47f4d: 0x533cf, 0x9ea4: 0x7284, 0x9e5a: 0x723a, 0x46cc: 0x8d58, 0x2b0bd: 0x171ff, 0x2b092: 0x171d4,
+       0x5dac9: 0x5ff49, 0x345f3: 0x37e67, 0x5d133: 0x5f5b3, 0x36c03: 0x3fa90, 0x3c94d: 0x315f1, 0x3ca68: 0x3170c,
+       0x3cbcc: 0x31870}
+SP3_C2_SIZE = 660240
+
+
+def is_sp3(scratch):
+    p = os.path.join(scratch, 'vc5t', 'BIN', 'C2REAL.EXE')
+    return os.path.exists(p) and os.path.getsize(p) == SP3_C2_SIZE
+
+
 SECTIONS = {'canon': ('key', 'leaf', 'cmp'), 'int': ('pick', 'chosen'), 'fp': ('fplist', 'fpsplit', 'fpasg'),
             'slots': ('slot',), 'sched': ('swin', 'srdy', 'sissue')}
 REGS = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
 
 
-def cfg_text(fn, only):
+def cfg_text(fn, only, sp3=False):
     names = ['fn'] + [h for s in only for h in SECTIONS[s]]
     lines = ['fn %s' % fn]
     for n in names:
-        rva, fl, ex = HOOKS[n]; lines.append('b %x %s %s %s' % (rva, n, fl, ex))
+        rva, fl, ex = HOOKS[n]; lines.append('b %x %s %s %s' % (SP3[rva] if sp3 else rva, n, fl, ex))
     return '\n'.join(lines) + '\n'
 
 
@@ -143,7 +157,7 @@ def main():
         fn = resolve(open(src, errors='replace').read(), int(fn, 16))
         if not fn: raise SystemExit('no ORIGINAL marker for ' + a.func)
     only = a.only.split(',')
-    log, obj, asm = run5.compile(a.scratch, cfg_text(fn, only), src, unit=unit, tag='v5', fa=True)
+    log, obj, asm = run5.compile(a.scratch, cfg_text(fn, only, is_sp3(a.scratch)), src, unit=unit, tag='v5', fa=True)
     if a.raw: print(open(log).read()); return
     print('\n'.join(report(parse(log))))
     print('(log %s, listing %s)' % (log, asm))

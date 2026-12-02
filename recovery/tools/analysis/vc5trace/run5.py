@@ -15,7 +15,7 @@ MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
 LANE = os.environ.get('VC5TRACE_LANE', '9')
 FLAGS = ['/nologo', '/TP', '-I' + MAIN + '/cmake/vc6-include', '-I' + R + '/src', '-I' + R + '/src/caviar',
          '-I' + os.path.expanduser('~/opt/vc6/INCLUDE'), '/DWIN32', '/D_WINDOWS', '/Zm200', '/GX', '/DNDEBUG', '-MT',
-         '/O2', '/Ob2', '--compiler=vc5', '/Ob1', '/Z7']
+         '/O2', '/Ob2', os.environ.get('VC5TRACE_COMPILER', '--compiler=vc5sp3'), '/Ob1', '/Z7']
 
 
 def w(p):
@@ -48,6 +48,8 @@ def compile(scr, cfg_text, src, unit=None, tag='t', fa=False, extra=()):
     cmd += list(extra) + (['/FAsc', '/Fa' + asm] if fa else []) + ['/Fo' + obj, '-c', src]
     plain = os.environ.get('VC5TRACE_PLAIN') == '1'      # control: the untouched ~/opt/vc5 toolchain, no tracer
     env = dict(os.environ, VC5TRACE=w(cfg), VC5_ROOT=os.path.expanduser('~/opt/vc5') if plain else scr + '/vc5t',
+               # an SP3 recipe (--compiler=vc5sp3) reads VC5SP3_BIN; build.sh with VC5_SRC=<dir with SP3 BIN> makes it
+               VC5SP3_BIN=os.path.expanduser('~/opt/vc5/SP3BIN') if plain else scr + '/vc5t/BIN',
                VC5_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, LANE),
                VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, LANE))
     p = subprocess.run(cmd, cwd=d, env=env, capture_output=True, text=True)
