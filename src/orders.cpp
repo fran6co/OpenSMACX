@@ -480,7 +480,7 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
         direction = 8;
     dest_x = wrap_map_x(src_x + VehMoveDeltaX[direction]);
     dest_y = src_y + VehMoveDeltaY[direction];
-    if (on_map(dest_x, src_y + VehMoveDeltaY[direction])) {
+    if (on_map(dest_x, dest_y)) {
         region = region_at(dest_x, dest_y);
         target_veh = stack_fix(veh_at(dest_x, dest_y));
         base_id = base_at(dest_x, dest_y);

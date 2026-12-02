@@ -541,3 +541,30 @@ What it says about fill_delta_tab_ex (281 rows, not fixed):
   a reason not yet found (candidates left: a separate translation-time
   temporary such as a different global's type, or ordering of the X/Y CSE
   that shifts the colourer's served list).
+
+### 11.6 fill_delta_tab_ex: volatile reads and serving order (refuted)
+
+- Volatile reads. A `*(volatile int *)&field` read is a fresh load at every
+  site and never a CSE value, so it can match the image's load sites but
+  not its shared pair temporaries. Measured with the traced SP3 back end
+  (rows / frame / spill pairs / load distance):
+  - whole fields volatile: Z0 294 / 0x28; Z2 329 / 0x28; Z0+Z2 344 / 0x20;
+    Z1 322 / 0x28; all 351 / 0x20 (each volatile field loads at all its
+    14-17 sites).
+  - per-site greedy over the 54 Z sites, `<<8` form, ranked by frame, pairs,
+    load distance: 225 / 0x34 / 18 of 19 / 11 (8 sites, Z1 loaded 7 times,
+    not kept in edi). Ranked by frame, Z1 in a register, rows: 200 / 0x34 /
+    17 / 11 (11 sites; Z0 loaded 13 times against the image's 7).
+    The `*256` form best: 229 / 0x2C.
+  The rows fall but the structure stays wrong: the image reads Z0 7 times
+  and Z2 4 times because pair temporaries carry the rest, and a volatile
+  read cannot be such a temporary. Not landed.
+- Serving order. The colourer's served list for the current source
+  (priority = 74 x refs, then key) is: X/Y temporaries with 14 refs (1036),
+  Z0 13 refs (962), X/Y temporaries with 11 refs (814), Z1 11 refs (814),
+  X/Y with 9 (666), Z2 9 (666). Priority depends only on reference counts;
+  the order in which X/Y are first loaded changes only the keys, which break
+  ties inside one priority band. Z0 is served ahead of Z1 because it has more
+  references, whatever the X/Y order, so no load order can give Z1 edi with
+  Z0 unregistered. Getting there needs Z0 at 11 or fewer references, which
+  needs the pair temporaries of 11.4. Refuted by the rule, not tried.
