@@ -4589,10 +4589,6 @@ void __cdecl base_terraform(int force_improve) {
     }
     int mineral_low = range(mineral_need, 0, 2);
     int energy_low = range(energy_need, 0, 2);
-    // One variable for the altitude test, the site scan and the raise-land
-    // y (energy_low keeps only the range role; slot map 230 -> 183 with
-    // the raise-land x below, round 53 rolesplit).
-    int tile;
     int food_want = range(3 - energy_low - mineral_low, 0, 3);
     int food_need;
     if (BaseCurrent->surplus[RSC_NUTRIENTS] < food_want) {
@@ -4611,10 +4607,17 @@ void __cdecl base_terraform(int force_improve) {
     int unworked_rich = 0;
     int worked_farmable = 0;
     int unworked_good = 0;
+    // One i, x and y for every radius scan and the raise-land square: the
+    // image keeps each in one home (roles.py: survey, site scan and landing
+    // rows of x at [ebp-0xC], y at [ebp-0x2C], i at [ebp-0x10]), while the
+    // survey altitude, temperature and site elevation get homes of their own
+    // (slot rows 158 -> 52, membership pairs off 14 -> 12).
     int i;
+    int x;
+    int y;
     for (i = 0; i < 21; i++) {
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
-        int y = BaseCurrent->y + RadiusOffsetY[i];
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+        y = BaseCurrent->y + RadiusOffsetY[i];
         if (!on_map(x, y) || (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
             continue;
         }
@@ -4690,8 +4693,8 @@ void __cdecl base_terraform(int force_improve) {
     int score;
     for (i = 0; i < 21; i++) {
         int weight = 21 - i;
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
-        int y = BaseCurrent->y + RadiusOffsetY[i];
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+        y = BaseCurrent->y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
         }
@@ -4750,29 +4753,27 @@ void __cdecl base_terraform(int force_improve) {
         + PlayersData[faction].tech_fungus_[RSC_MINERALS]
         + PlayersData[faction].tech_fungus_[RSC_ENERGY];
     for (i = 0; i < 21; i++) {
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
-        int y = BaseCurrent->y + RadiusOffsetY[i];
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+        y = BaseCurrent->y + RadiusOffsetY[i];
         if (!(on_map(x, y))) {
             rain_sum++;
             continue;
         }
         Map *sq = map_loc(x, y);
         uint32_t climate = sq->climate;
-        tile = climate & ~0x1F;
+        int altitude = climate & ~0x1F;
         if ((sq->climate & ~0x1F) < ALT_BIT_SHORE_LINE
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
         }
-        // The temperature reuses best_region, dead after the tidal-site
-        // test (regionreuse: 530 -> 508).
-        best_region = climate & 7;
+        int temperature = climate & 7;
         int rain = (climate >> 3) & 3;
         int rocky = sq->val3 >> 6;
         int height = (int)(climate >> 5) - 2 < 0 ? 0 : (int)(climate >> 5) - 2;
         uint32_t items = sq->bit;
         uint32_t forest = items & BIT_FOREST;
         uint32_t fungus = items & BIT_FUNGUS;
-        int land_fungus = fungus && tile >= ALT_BIT_OCEAN_SHELF;
+        int land_fungus = fungus && altitude >= ALT_BIT_OCEAN_SHELF;
         if (items & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE)) {
             specials++;
         }
@@ -4782,7 +4783,7 @@ void __cdecl base_terraform(int force_improve) {
             if (worked) {
                 worked_rough++;
             }
-            if (fungus && tile >= ALT_BIT_OCEAN_SHELF) {
+            if (fungus && altitude >= ALT_BIT_OCEAN_SHELF) {
                 if (fungus_yield >= 4) {
                     // Counted without the worked-square tally the other kinds get.
                     improved++;
@@ -4801,7 +4802,7 @@ void __cdecl base_terraform(int force_improve) {
             }
         }
         rain_sum += rain;
-        temp_sum += best_region; // never read
+        temp_sum += temperature; // never read
     }
     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & faction_bit)
         && BaseCurrent->population_size >= 4) {
@@ -4822,11 +4823,11 @@ void __cdecl base_terraform(int force_improve) {
     int bore_y;
     int cond_x;
     int cond_y;
-    // The site scan counts on tile: the image stores its exit value (21) to
+    // The site scan counts on i: the image stores its exit value (21) to
     // its home at 0x004ED0E7 (loopreuse).
-    for (tile = 0; tile < 21; tile++) {
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[tile]);
-        int y = BaseCurrent->y + RadiusOffsetY[tile];
+    for (i = 0; i < 21; i++) {
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
+        y = BaseCurrent->y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
         }
@@ -4840,7 +4841,7 @@ void __cdecl base_terraform(int force_improve) {
         if (items & BIT_CONDENSER) {
             cond_seen = 1;
         }
-        if (!tile) {
+        if (!i) {
             continue;
         }
         if ((items & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF
@@ -4875,7 +4876,7 @@ void __cdecl base_terraform(int force_improve) {
         }
 
         Map *sq = map_loc(x, y);
-        best_region = sq->climate >> 5;  // the altitude reuses best_region, dead after the site test (rolesplit, round 54)
+        int elevation = sq->climate >> 5;
         items = sq->bit;
         uint32_t farm = items & BIT_FARM;
         int solar_or_bore = (items & BIT_SOLAR_TIDAL) || (items & BIT_THERMAL_BORE);
@@ -4894,8 +4895,8 @@ void __cdecl base_terraform(int force_improve) {
         }
         uint32_t forest = items & BIT_FOREST;
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
-        uint32_t worked = (1 << tile) & BaseCurrent->resource_sqr_radius;
-        int height = best_region - 2 < 0 ? 0 : best_region - 2;
+        uint32_t worked = (1 << i) & BaseCurrent->resource_sqr_radius;
+        int height = elevation - 2 < 0 ? 0 : elevation - 2;
         if (!worked && worked_rough == worked_improved && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
                 worked = 1;
@@ -4952,7 +4953,7 @@ void __cdecl base_terraform(int force_improve) {
             }
             if (score > best) {
                 best = score;
-                best_idx = tile;
+                best_idx = i;
                 best_kind = 9;
             }
         }
@@ -4995,19 +4996,19 @@ void __cdecl base_terraform(int force_improve) {
                         }
                         if (score > best) {
                             best = score;
-                            best_idx = tile;
+                            best_idx = i;
                             best_kind = 0;
                         }
                     } else if (!solar_or_bore) {
                         if (score > best) {
                             best = score;
-                            best_idx = tile;
+                            best_idx = i;
                             best_kind = 3;
                         }
                     } else if (!farm && food < 3 && rocky < 2) {
                         if (score > best) {
                             best = score;
-                            best_idx = tile;
+                            best_idx = i;
                             best_kind = 0;
                         }
                     }
@@ -5016,12 +5017,12 @@ void __cdecl base_terraform(int force_improve) {
         }
 
         // Raise land: only one very high square may be considered.
-        if (best_region >= 5 && ++high_tiles > 1) {
+        if (elevation >= 5 && ++high_tiles > 1) {
             mirror_score = -99999;
         }
         if (!wet && mirror_score > -99999 && (mirror_score > -9999 || bonus == 1)) {
-            score = RadiusOffsetX[tile] * RadiusOffsetX[tile] * 2;
-            if (best_region == 3) {
+            score = RadiusOffsetX[i] * RadiusOffsetX[i] * 2;
+            if (elevation == 3) {
                 if (rocky == 1) {
                     score += 3;
                 }
@@ -5037,7 +5038,7 @@ void __cdecl base_terraform(int force_improve) {
                 }
             }
             int ocean_left = ocean_tiles;
-            for (int r = 1, level = best_region; r < best_region + 1; r++, level--) {
+            for (int r = 1, level = elevation; r < elevation + 1; r++, level--) {
                 int found = FALSE;
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
@@ -5069,7 +5070,7 @@ void __cdecl base_terraform(int force_improve) {
                 if (bonus == 1) {
                     score += 8;
                 }
-                if (tile < 8) {
+                if (i < 8) {
                     score /= 2;
                 }
                 if (score > mirror_score) {
@@ -5130,7 +5131,7 @@ void __cdecl base_terraform(int force_improve) {
                 if (!mine_or_bore && !has_special) {
                     if (score > best) {
                         best = score;
-                        best_idx = tile;
+                        best_idx = i;
                         best_kind = 2;
                     }
                 } else if (!road && (mine_or_bore || (items2 & BIT_THERMAL_BORE))
@@ -5140,13 +5141,13 @@ void __cdecl base_terraform(int force_improve) {
                                     & MPREF_AUTO_FORMER_CANT_BUILD_ROADS))) {
                     if (score > best) {
                         best = score;
-                        best_idx = tile;
+                        best_idx = i;
                         best_kind = 5;
                     }
                 } else if (mine_or_bore && !has_special && !farm && rocky < 2
                            && ((sq2->climate & 0x18) || bonus == 1) && score > best) {
                     best = score;
-                    best_idx = tile;
+                    best_idx = i;
                     best_kind = 0;
                 }
             }
@@ -5186,7 +5187,7 @@ void __cdecl base_terraform(int force_improve) {
             }
             if (score > best) {
                 best = score;
-                best_idx = tile;
+                best_idx = i;
                 best_kind = 0;
             }
         }
@@ -5197,14 +5198,14 @@ void __cdecl base_terraform(int force_improve) {
             score = BaseCurrent->eco_damage * fungus * 2;
             if (score > best) {
                 best = score;
-                best_idx = tile;
+                best_idx = i;
                 best_kind = 10;
             }
         }
 
         // Thermal borehole.
         if (!bore_seen) {
-            score = (rocky == 2 ? 12 : 0) - tile + 21;
+            score = (rocky == 2 ? 12 : 0) - i + 21;
             score += (rocky == 2 || !food_want) ? 12 : 0;
             if (improvements) {
                 score -= 8;
@@ -5219,7 +5220,7 @@ void __cdecl base_terraform(int force_improve) {
                 if ((sq2->climate & ~0x1F) < ALT_BIT_SHORE_LINE) {
                     continue;
                 }
-                if ((sq2->climate >> 5) < best_region) {
+                if ((sq2->climate >> 5) < elevation) {
                     score = -1;
                 }
                 if (sq2->bit & BIT_THERMAL_BORE) {
@@ -5235,7 +5236,7 @@ void __cdecl base_terraform(int force_improve) {
 
         // Condenser.
         if (!cond_seen) {
-            score = 21 - tile;
+            score = 21 - i;
             if (!improvements) {
                 score += 8;
             }
@@ -5259,8 +5260,8 @@ void __cdecl base_terraform(int force_improve) {
         road_priority = 2;
     }
     if (best_idx > 0) {
-        int x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[best_idx]);
-        int y = BaseCurrent->y + RadiusOffsetY[best_idx];
+        x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[best_idx]);
+        y = BaseCurrent->y + RadiusOffsetY[best_idx];
         if (best_kind == 9) {
             add_goal(faction, AI_GOAL_SENSOR_ARRAY, 2, x, y, BaseIDCurrentSelected);
         } else if (best_kind == 5 || can_terraform(faction, x, y, TRUE, BaseIDCurrentSelected)) {
@@ -5361,8 +5362,8 @@ void __cdecl base_terraform(int force_improve) {
 
 
     {
-        int x = wrap_map_x(BaseCurrent->x - 8);
-        int y = BaseCurrent->y;
+        x = wrap_map_x(BaseCurrent->x - 8);
+        y = BaseCurrent->y;
         if (on_map(x, y) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE && wet
             && (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_3_LEVELS_ABOVE_SEA) {
             BaseCurrent->landing_x = (int16_t)x;
@@ -5373,17 +5374,16 @@ void __cdecl base_terraform(int force_improve) {
         }
     }
     if (wet != 2) {
-        // bore_seen is dead here; the image keeps the raise-land x in its home.
-        bore_seen = wrap_map_x(BaseCurrent->x + 8);
-        tile = BaseCurrent->y;
+        x = wrap_map_x(BaseCurrent->x + 8);
+        y = BaseCurrent->y;
         // BUG(original): the guard is 25 or 50, never zero, so this raise-land
         // goal east of the base is never set.
         if (!(GameDataStateStorage.fields_.turn_current_num_ < wet ? 50 : 25)
-            && on_map(bore_seen, tile) && (map_loc(bore_seen, tile)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE
-            && (map_loc(bore_seen, tile)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
-            int occupant = anything_at(bore_seen, tile);
+            && on_map(x, y) && (map_loc(x, y)->climate & ~0x1F) >= ALT_BIT_SHORE_LINE
+            && (map_loc(x, y)->climate & ~0x1F) <= ALT_BIT_2_LEVELS_ABOVE_SEA) {
+            int occupant = anything_at(x, y);
             if (occupant < 0 || occupant == faction) {
-                int base_id = base_find(bore_seen, tile);
+                int base_id = base_find(x, y);
                 if (base_id < 0 || base_id == BaseIDCurrentSelected
                     || (faction != Bases[base_id].faction_id_current
                         && !(PlayersData[faction].diplo_treaties[Bases[base_id].faction_id_current]
@@ -5393,7 +5393,7 @@ void __cdecl base_terraform(int force_improve) {
                              && (GameDataStateStorage.fields_.game_preferences_
                                  & PREF_AUTO_FORMER_RAISE_LWR_TERRAIN)))
                         && terrain_avail(TERRA_RAISE_LAND, FALSE, faction)) {
-                        add_goal(faction, AI_GOAL_LANDING_SITE, 2, bore_seen, tile, BaseIDCurrentSelected);
+                        add_goal(faction, AI_GOAL_LANDING_SITE, 2, x, y, BaseIDCurrentSelected);
                     }
                 }
             }
@@ -8561,7 +8561,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65427 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

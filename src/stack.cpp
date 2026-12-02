@@ -479,7 +479,7 @@ static int spot_all_size_pad; // WORKAROUND(inline): never stored, see above.
 // TRIED: mechanical register/stack-slot goto transliteration (234 labels, 5638-line body): compiles, MISMATCH sim up to 0.73 on /O2 frameless. Superseded by the 2026-11-12 block-order transcription.
 // TRIED: spot_tile spellings (if-block, mask temp, no tile local) and writing the coordinate wrap out instead of wrap_map_x: none matches the image's per-site inline pattern; the hand-written wrap doubled the diff.
 void __cdecl spot_all(int veh_id, int toggle) {
-    // [ebp-0x2c] (imgmerge.py, par-6): both tile passes keep stack_fix(veh_at()) in one home; the three scans before them count y there too (rolesplit, round 54)
+    // [ebp-0x2c] (imgmerge.py, par-6): both tile passes keep stack_fix(veh_at()) in one home; the three scans before them keep their y in y's home [ebp-0x14] (roles.py)
     int stack_id;
     // [ebp-0x30] (imgmerge.py, par-6): the image keeps the sensor match flag and both base ids in one home
     int v_30;
@@ -487,7 +487,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     int enc_a = 0;
     int enc_b = 0;
     int i;
-    int x; int x_L513;
+    int x;
     int y;
     if (!IsMultiplayerNet) {
         toggle = 1;
@@ -510,12 +510,12 @@ void __cdecl spot_all(int veh_id, int toggle) {
         && faction_id == ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
         for (i = 0; i < (sensor ? 49 : 25); i++) {
-            x_L513 = wrap_map_x(x0 + RadiusOffsetX[i]);
-            stack_id = y0 + RadiusOffsetY[i];
-            if (!(stack_id >= 0 && stack_id < (int)MapLatitudeBounds && x_L513 >= 0 && x_L513 < (int)MapLongitudeBounds)) {
+            x = wrap_map_x(x0 + RadiusOffsetX[i]);
+            y = y0 + RadiusOffsetY[i];
+            if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) {
                 continue;
             }
-            if (i >= (sensor ? 25 : 9) && (map_loc(x_L513, stack_id)->visible[0] & 0x200000)) {
+            if (i >= (sensor ? 25 : 9) && (map_loc(x, y)->visible[0] & 0x200000)) {
                 continue;
             }
             if (i < (sensor ? 25 : 9)) {
@@ -523,8 +523,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
             } else {
                 v_30 = 0;
                 for (int j = 0; j < 25; j++) {
-                    int x2 = wrap_map_x(x_L513 + RadiusOffsetX[j]);
-                    int y2 = stack_id + RadiusOffsetY[j];
+                    int x2 = wrap_map_x(x + RadiusOffsetX[j]);
+                    int y2 = y + RadiusOffsetY[j];
                     if (!on_map(x2, y2)) {
                         continue;
                     }
@@ -574,7 +574,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     for (int v = veh_top(veh_at(x2, y2)); v >= 0; v = Vehs[v].next_veh_id_stack) {
                         if (Vehs[v].faction_id == faction_id && has_abil(Vehs[v].proto_id, ABL_DEEP_RADAR)) {
                             int triad2 = get_proto_triad(Vehs[v].proto_id);
-                            if (triad2 == TRIAD_AIR || is_ocean(x_L513, stack_id) == (triad2 == TRIAD_SEA)) {
+                            if (triad2 == TRIAD_AIR || is_ocean(x, y) == (triad2 == TRIAD_SEA)) {
                                 v_30 = 1;
                                 break;
                             }
@@ -582,7 +582,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     }
                 }
             }
-            if (map_loc(x_L513, stack_id)->visible[0] & 0x200000) {
+            if (map_loc(x, y)->visible[0] & 0x200000) {
                 if (v_30) {
                     radius_tier = max(radius_tier, i < 9 ? 1 : (i < 25 ? 2 : 3));
                 }
@@ -592,25 +592,25 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
     }
     for (i = 0; i < (sensor ? 25 : 9); i++) {
-        x_L513 = wrap_map_x(x0 + RadiusOffsetX[i]);
-        stack_id = y0 + RadiusOffsetY[i];
-        if (!on_map(x_L513, stack_id)) {
+        x = wrap_map_x(x0 + RadiusOffsetX[i]);
+        y = y0 + RadiusOffsetY[i];
+        if (!on_map(x, y)) {
             continue;
         }
-        Map *tile = map_loc(x_L513, stack_id);
+        Map *tile = map_loc(x, y);
         // The nexus test reads the tile through its own map_loc(), not `tile`:
         // the image reloads visible[0] at 0x005B6A77 for the `|= 0x400000`
         // below instead of keeping this load live (through `tile` VC6 CSEs it
         // into esi). The dead `and edx,0x80001000` at 0x005B69FC (the Mac
         // twin also keeps a dead `cmplwi 0x1000` here) is still open.
-        if ((map_loc(x_L513, stack_id)->visible[0] & 0x80002000) == 0x2000) {
+        if ((map_loc(x, y)->visible[0] & 0x80002000) == 0x2000) {
             count++;
         }
         // `i >= 9`, not `9 <= i`: the image compares i itself (0x005B6A0D
         // `cmp [ebp-0x18], 9`) and indexes RadiusOffsetX/Y by `[i*4+table]`;
         // the constant-left compare let VC6 build a byte-offset IV in ebx and
         // compare it with 0x24 (MATCHING_GUIDE 2.7, SR blocking).
-        if (i >= 9 && triad != TRIAD_AIR && is_ocean(x_L513, stack_id) != (triad == TRIAD_SEA)) {
+        if (i >= 9 && triad != TRIAD_AIR && is_ocean(x, y) != (triad == TRIAD_SEA)) {
             continue;
         }
         if (faction_id == ConsoleGlobal.faction_id_
@@ -632,18 +632,18 @@ void __cdecl spot_all(int veh_id, int toggle) {
     }
     for (i = sensor ? 25 : 9; i < (sensor ? 49 : 25); i++) {
         x = xrange(x0 + RadiusOffsetX[i]);
-        stack_id = y0 + RadiusOffsetY[i];
-        if (!on_map(x, stack_id)) {
+        y = y0 + RadiusOffsetY[i];
+        if (!on_map(x, y)) {
             continue;
         }
-        Map *tile = map_loc(x, stack_id);
+        Map *tile = map_loc(x, y);
         if (tile->visibility & faction_mask) {
             continue;
         }
         int hidden = 0;
         for (int k = 0; k < 8; k++) {
             int x2 = wrap_map_x(x + VehMoveDeltaX[k]);
-            int y2 = stack_id + VehMoveDeltaY[k];
+            int y2 = y + VehMoveDeltaY[k];
             if (!on_map(x2, y2)) {
                 continue;
             }
@@ -656,7 +656,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             }
         }
         int limit = 4;
-        if (sensor || is_ocean(x, stack_id)) {
+        if (sensor || is_ocean(x, y)) {
             limit = 6;
         }
         if (hidden >= limit) {
@@ -672,7 +672,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
             tile->visible[faction_id] = tile->bit;
         }
         tile->visibility |= faction_mask;
-        int base_id = base_at(x, stack_id);
+        int base_id = base_at(x, y);
         if (base_id >= 0) {
             spot_base(base_id, faction_id);
         }

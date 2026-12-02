@@ -439,6 +439,31 @@ write_strings_height 119, BasePop::exec 184, calculate_dimensions 191, line(9) 3
 - Tool note: `VC6_ROOT=~/opt/vc6sp3 ./build.sh` leaves INCLUDE/LIB/CRT/ATL/MFC as dangling links when
   vc6sp3 holds only BIN; relink them to `~/opt/vc6` and copy the RTM proxy `C2.DLL` into `sp3/vc6t/BIN`.
 
+## Round 9 (w5, 2026-12-02): write_vertical and Buffer::copy on the SP3 trace (nothing kept)
+
+Traced with an SP3 copy built as the tool note above says (`VC6_ROOT=~/opt/vc6sp3 ./build.sh`, then relink
+INCLUDE/LIB/CRT/ATL/MFC to `~/opt/vc6` and rerun `./build.sh` with the RTM compiler for the proxy).
+
+- **Buffer::write_vertical 0x005DB450** (51): `--explain`: `_this#2` is served in pass 1 at priority 43 and
+  takes ebx; the image needs `advance` in ebx first, then `this` in ebp. Ours' rivals for ebp are `tmpe1#13`
+  (the `area->left` temporary that `x` was copy-propagated into, 38) and `_advance#1` (a pass-3 piece, 28),
+  so `advance` is 16 short. `this` gains in the loop blocks (n 6/10) and loses only 0-7 per live-through
+  block; `advance` gains 2x its 1-2 uses per block and loses in the write loop it lives through.
+  Spellings that leave the trace unchanged (all 51): `width = area->right - x`, x declared before y,
+  `width -= x`, `-x + right`, split declarations, a `for` write loop, `continue`-form shrink loop, a late
+  `advance =`. Worse: walking `text` itself (80), y/x/width computed before the shrink loop (83),
+  `one_character` declared first (53).
+- **Buffer::copy 0x005DFF00** (10): arm 4 (`wy < yCoord`) frees `buffer` on a null source through its own
+  copy of free_data's surface path: `mov eax,[esi+0x6c]; dec eax; ...; cmp eax,edx; ...; cmp edi,edx` with
+  the constant 0 in edx. That copy differs from the host (arm 5's `mov ebx,[esi+0x6c]; ...; test eax,eax;
+  ...; test edx,edx`), so 9.3 merges only from the `jg` on and arm 4 keeps `je nosurf` plus the partial copy.
+  The image's arm-4 copy is register-identical to the host and disappears (`jne 0x5E06ED; jmp 0x5E06CC`),
+  so there the constant-0 piece in edx ends before the surface path (the constant is split into many
+  `const 0` pieces in passes 18/19; ours gives the arm-4 piece the surface compares). Spellings (rows):
+  `copy_identity` on arm 4's else source 31, if source 41, both 41, else destination 60, if destination 57;
+  arm 5 without `copy_identity` 53; `width >= 4` with swapped branches in arm 4 15, arm 5 58, both 63;
+  `else if (source == 0)` 41; `!source` 10; a merged `destination == 0 || source == 0` test 74.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not

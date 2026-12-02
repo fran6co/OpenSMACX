@@ -1645,3 +1645,60 @@ draw_energy the two `odd` +2 (112 -> 66), editor_natural tile_y-1 (5 -> 2), draw
 every bound named row already at the image's offset (their rung-5 rows are unbound temporaries / mnemonic
 differences). base_terraform: three image-shared pairs interfere in ours (best_region/rain_sum, i/tile, two
 temporaries), so membership (live ranges) first.
+
+## roles.py: which of our variables the image keeps apart, and which it reuses (r-w4, 2026-12-02)
+
+    uv run python roles.py S [--only UNIT:0xADDR,...] [--jobs 5 --lane 34] [--min-rows 2] [--out T --json J]
+
+`S` is a traced toolchain (vc6trace `build.sh`). By default the tool reads the census
+(`.opensmacx/salvage/2026-12-02/census/rungs/rungs.json`), takes every non-exact function, compiles each
+unit once with a listing and runs `fe.py --all` per function. Every aligned row that has the same
+instruction on both sides, apart from one `[ebp+K]` operand, gives (line, our variable, image home). The
+image home is the image offset minus the row's field displacement, so struct fields name the struct base.
+The tool then prints:
+
+- **split**: one of our variables whose rows go to two or more image homes, each with at least
+  `--min-rows` rows. Each home is printed with its line range. Ranges that overlap are marked
+  `interleaved`; that is usually an alignment or register artifact, not a role.
+- **merge**: one image home that two or more of our variables map to. Packing gives the same
+  picture for variables whose lives are disjoint, so a merge lead is a question for the slot model, not
+  an instruction.
+
+`@-K` names are unnamed temporaries in our listing; `__$EHRec$` rows are dropped. EH funclets and the
+jackal/caviar (SP3/VC5) units are skipped.
+
+Full run (2026-12-02, 114 VC6 functions in 49 units): 71 split and 125 merge leads. Of these, 24
+splits are not interleaved and have at least 3 rows per home. After removing `$EHRec$` noise, the
+real-variable leads are:
+
+| Function | Variable(s) | Lead |
+|---|---|---|
+| base_terraform | `bore_seen`, `best_region`, `tile` | split |
+| goody_box | `pick` | split |
+| spot_all | `stack_id` | split |
+| tour | `cursor_x`, `lower` | split |
+| setup_player | `attempts`/`nearest` | role swap after line 1325 |
+| base_build | `_l_6c`, `score` | split |
+| draw_expenses, enemy_strategy, config_game, time_warp | temporaries | split |
+
+The judge is the inverse (`slotmodel.py inverse --src`, "membership pairs off"), not the fe diff. The
+splits were applied in source like this:
+
+- **base_terraform: kept.** One function-scope `x`/`y`/`i` for every radius scan and the
+  raise-land square. Separate `altitude`, `temperature` and `elevation` replace the reuse of
+  `tile`/`best_region`/`bore_seen`.
+  - Slot rows 158 -> 52, membership 14 -> 12, fe diff 508 -> 336.
+  - base.cpp claims 71/71.
+- **spot_all: kept.** The three early scans keep their y in `y`, not `stack_id`, and `x_L513`
+  merges into `x`; the image has one home for each.
+  - Membership 15 -> 9, fe 1122 -> 1137, slot rows 153 -> 168.
+  - stack.cpp claims 16/16.
+  - Count lead left over: `_y0` -1 together with `_stack_faction` or `_v_30` +1 (rows 168 -> 150).
+- **tour: not kept.** `cursor_x` -> `site_x` for the survey phase leaves membership at 2 and moves
+  fe from 199 to 228. `lower` -> `dir` or `index` is worse. The base already has membership 2, so the
+  two homes are packing.
+- **setup_player: not kept.** Swapping `attempts`/`nearest` in the radius loop (lines 1330-1372)
+  gives each of them one image home. Membership still goes from 38 to 42, and `_nearest`+1 is the
+  single count fix (rows 109 -> 100). The image also uses `nearest`'s home -0x2c for an earlier
+  divisor (5B145D/5B146B), so the variable set is larger than this one swap.
+- **goody_box: not kept.** See round 2: splitting `pick` gives membership 39 -> 50.
