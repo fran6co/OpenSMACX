@@ -3037,11 +3037,11 @@ L_4fe99d:
         // The image materializes the condition (ebx = 1 / ebx = 0, then `or ebx, l_40`);
         // its 0-arm (0x4fec33) is the merged tail of the perimeter/tachyon cases too.
         bonus = (l_30 && l_c > 2) | l_40;
-        // A jump to a label other than the switch's own break label: when the adjacent labels
-        // are unified its reference moves to the head of the list, so this copy of the shared
-        // `or ebx, l_40; jmp` tail (0x4fec33) is the cross-jump survivor (BACKEND 9.3c). With a
-        // plain `break` the perimeter case's copy (first in block order) survives instead.
-        goto L_4fef49;
+        // The image's single shared 0-arm copy is this case's (0x4fec33); ours hosts it in the
+        // perimeter case (first in layout). A `goto L_4fef49` here only splits the tail onto a
+        // second label's list, leaving two copies (BACKEND 9.3c); the image's host needs this
+        // `break` to reach the switch end by threading, construct unknown.
+        break;
 
     // The image places case 21's body before case 20's; the two are identical.
     case FAC_QUANTUM_CONVERTER:

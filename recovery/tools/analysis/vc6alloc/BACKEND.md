@@ -576,28 +576,30 @@ survives:
   (b) therefore means "first in layout" unless something re-added a jump.
 - 0x10703dca (retarget) removes a jump from its old label's list and
   prepends it to the new one. It is used by jump threading (a `jmp` over an
-  `else` whose join is itself `jmp L` is re-pointed at `L`), by 9.3a/9.3b
-  re-pointing, and when **adjacent labels are unified**: the references of
-  the label that disappears are moved one by one, each prepended, onto the
-  surviving label. They all land ahead of every reference that targeted the
-  survivor directly.
+  `else` whose join is itself `jmp L` is re-pointed at `L`) and by 9.3a/9.3b
+  re-pointing. A re-pointed jump therefore lands ahead of every reference
+  that targeted `L` directly. The base_build switch end shows this: the
+  head of `$L_4feda1`'s list is the `else`-skipping jumps of lines 2727,
+  2739, 2748, 2996 and 3443, which were threaded onto it.
 - So with N identical `x = ..; break;` tails in a switch, the copy that
-  survives 9.3b is the earliest one in layout among those that still target
-  the break label directly, unless one of them reaches the switch end
-  through another label at the same address (a `goto` to a user label
-  placed right after the switch, which is not the break label itself): that
-  one is moved to the head and becomes B, and the others merge into it.
-  The break label and the first label written after the switch are the same
-  label from the start, so only a `goto` to a second or later label at that
-  address changes the order.
-- base_build: the three `bonus = (cond) | l_40` tails (perimeter, tachyon,
-  robotic assembly plant) each end in `mov eax, l_40; or ebx, eax; jmp end`.
-  With three `break`s the perimeter copy (first in layout) is B and hosts
-  the shared `L63931`; the image hosts it in the robotic case (0x4FEC33).
-  Ending the robotic case with `goto L_4fef49;` (a later label at the
-  switch end) reproduces the image (rows 2001 -> 1998, the rest of the tail
-  then matches except the `l_40` slot). Ending both earlier cases with that
-  `goto` instead gives the identical output.
+  survives 9.3b is the earliest one in layout among those that target the
+  break label directly, unless one of them reaches the switch end by
+  threading (its `jmp` first went to a label whose code is the `break`'s
+  `jmp`). That one is prepended, becomes B, and the others merge into it.
+- Distinct labels at one address are **not** unified before 9.3b. A `goto`
+  to a second label written after the switch (`L_4fef49`, not the break
+  label `L_4feda1`) puts that jump on a different list, so its tail cannot
+  pair with the `break` tails at all. Measured, 2026-12-02 (round-2 claim
+  corrected): base_build's robotic case ending in `goto L_4fef49;` keeps
+  its own `mov eax, l_40; xor ebx, ebx; or ebx, eax; jmp` copy, while
+  perimeter still hosts tachyon's. That is two copies where the image has
+  one, hosted by the robotic case at 0x4FEC33 with both earlier cases'
+  0-arm `jcc`s pointing there. The 3-row gain came only from the robotic
+  copy now having an aligned partner. The image's single robotic host
+  needs the robotic tail's `jmp` to reach the switch end by threading
+  (prepended), on the same list. Which construct did that in the original
+  is open: an if/else around the statement changes the materialisation
+  (1992 rows, `mov ebx, l_40` form).
 
 So the "host" is: the fall-through copy if there is one (a); otherwise the
 copy that is fallen into rather than jumped to; otherwise the copy of the
@@ -650,7 +652,41 @@ there the block lands at 0x567E9E. The image's 3172 `jcc` must therefore
 have had something between it and its `jmp`, or between the `jmp` and its
 label, when the retry ran. Five source spellings of that `if` (local
 `state`, `else if`, single statement, `goto` to the final return from 3172
-or from 3178) leave our inversion in place. Open.
+or from 3178) leave our inversion in place. Resolved (xjrule.py,
+2026-12-02): the image's `je` at 0x567E9C targets 0x567EAD, one
+instruction past the join 0x567EAA. 0x567EAA is `mov esi, [ebp-4]`, a
+reload of the vehicle offset for the join's other predecessors. The 3172
+path already holds it in esi (loaded at 0x567E90), so it enters after the
+reload. Before 9.4 that reload sat between the `jmp L65926` and the
+`jcc`'s label, which is what blocked the inversion. Ours keeps the offset
+in ecx/edx at 3171 and reloads nothing at the join, so the cause is the
+allocation (esi live across the 3171 test into the 3175 code), not the
+statement's spelling.
+
+Two more host choices traced with the same tools (2026-12-02):
+
+- ReportWin::on_key_click 0x00498280. The `set_modal` arm shared by every
+  inlined `report_X()` has one host in the F2-F8 else-if chain (0x76 site,
+  `L66111` group) and one in the rotation switch (case 7, `L66205` = the
+  switch end). Each group first merges on its own label. The switch-end
+  label is then threaded onto the `return 1` label `L66111`, which
+  prepends the switch's jumps there. So when the two hosts finally meet,
+  ours has case 7 as B (survives) and the chain's copy as A. The image
+  keeps the chain's copy. Ending the rotation switch with `goto` to a
+  label on the chain's `return 1` (so the chain jumps are the late ones)
+  reproduces the image's `set_modal` host, but then all of case 7 merges
+  into the 0x76 site before its arms split (rows 20 -> 28). In the image
+  only the arms merge: case 7 keeps its direct `report(7, ..)` copy and
+  hosts the 0x76 site's direct arm. Open.
+- sub_5cae80 0x005CAE80. The image moves the shared `return 0` block
+  behind the `free(runtime)` path's `jmp`; its other exits jump there.
+  Ours copies it instead (9.4 log: "not moved: the block has an inner
+  label"). The block `xor eax, eax` + epilogue contains the epilogue
+  label, which `return descriptor`'s `jmp` (the async path, later in
+  layout) still references when the free path's `jmp` is processed. A move
+  needs that label to be unreferenced by then. Four spellings of the
+  final `return 0` and the free path (`goto` into the free block,
+  inverted test, braces) change nothing. Open.
 
 The same threshold, 20 encoded bytes, governs both directions: 9.3b merges
 only above it, 9.4 duplicates only at or below it.

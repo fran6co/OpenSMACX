@@ -962,6 +962,18 @@ an explicit `--pfx` is only needed to pick another lane.
   slots, `AF_OUT=F` writes JSON): image `test`/`cmp` separated from its jcc by flag-neutral moves that ours computes only
   after its jcc, at the head of the fall-through (`F`), the taken target (`T`) or both arms (`B`, a common prefix ours does
   not hoist). 25 s tree-wide on 5 lanes; 2026-11-20: 33 sites, mostly register/slot noise; read the `B` rows first.
+- `analysis/xjrule.py [unit ...] [--rung N] [--census RUNGS.json] [--addr A --src ALT] [--json F]` shared-tail host
+  screen with the deciding branch-optimiser rule (vc6alloc/BACKEND.md 9.2-9.4). Every image position reached by two or
+  more jumps is mapped to ours through fe's alignment; when the aligned jumps land on another copy in ours (one that sits
+  at a different image position), it prints both hosts' source lines and a rule: `INVERT` (the image's host sits behind
+  a jcc that skips it, ours inverted that jcc onto its host: 9.2's retry after a 9.3a merge, then 9.4 gives the block to
+  the first jmp left; the instructions the image's jcc skips are printed, they are what blocked the inversion), `LIST`
+  (two whole-block copies, 9.3b took the head of the reference list: threaded/retargeted jumps come first, 9.3c),
+  `FALL` (a fall-through copy hosts: arm order, or, at a distance of a few instructions, only a different cross-jump run
+  length from registers), `JCC` (jcc-only: threading). Default input: the rung-4 functions of the 2026-12-02 census.
+  Under 10 s on 8 lanes. 2026-12-02: 36 rung-4 sites (27 FALL, mostly run-length noise; 8 LIST, 6 of them in
+  enemy_move; 1 INVERT = air_power), none in
+  rungs 2, 3, 6 and 7, and one in rung 5 (goody_box, FALL).
 - `analysis/xjhostscan.py [unit ...] [--from TAILSCAN.json] [--json F]` cross-jump host screen (MATCHING_GUIDE 3.7
   "Cross-jump host", "Host orientation"): reads tailscan's HOST joins and classifies each by where the image's and our
   host copies sit among the predecessors in our source order: `ORDER` (a middle copy hosts on one side: by the last-copy
