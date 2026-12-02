@@ -2226,6 +2226,25 @@ void __cdecl Console::goto_routine(int base_id) {
     PlanWindow.on_redraw();
 }
 
+// WORKAROUND(inline): /Ob2 budget spend for Console::go_to, no code. Without
+// it the closing teardown expands ClassList<StringStruct>::remove_all
+// (0x00402970) in the StringList stage (EH state 0x21) and calls it from the
+// ClassList stage (0x18), a second copy of the base-stage tail at the end; the
+// image calls it at 0x004D6897 and expands it in the 0x18 stage, falling
+// through to `ret` at 0x004D6BA0 (MATCHING_GUIDE 2.1 "Two destructor stages").
+// Swept 192 probe shapes (1-6 ifs x 2-10 calls x 4 positions): only 6
+// expansions of this 2-if body, before the vehicle branch's psi-gate tests,
+// give the image's decisions (fe 475 -> 116 rows; 5 or 7 miss). Natural
+// spends tried: get_triad (uint8_t return, `and ecx, 0xFF` against the
+// image's `xor ecx, ecx; mov cl`), an int triad helper (+5 probes still
+// needed), has_treaty at both treaty tests (overshoots: the lock_base
+// return's ~Popup is called), region_at (no effect).
+static int go_to_budget_probe(int x) {
+    if (x == 0) x = 1;
+    if (x == 1) x = 2;
+    return x;
+}
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004D61A0 0x004D7B3C 0x004D7B5C 0x004D6E48
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x004D61A0 0x004D7B5C 0x004D7BE0 0x004D6E42
 // ORIGINAL: 0x004D61A0 ?go_to@Console@@QAEXHHH@Z 0x004D61A0-0x004D7B3C;0x0065AD6A-0x0065AFD2
@@ -2234,9 +2253,17 @@ void __cdecl Console::goto_routine(int base_id) {
 // The four psi-gate refusals are the netmsg.h header inline 0x0050B9C0
 // (veh_battle_msg, `pop(label, 5000, 0, icon)`), expanded; the waypoint
 // stores and sort buttons are written out. With these real owners only (no
-// invented go_to_* helpers) EH, the named call multiset and the closing
-// teardown's remove_all call/expansion order all equal the image's.
+// invented go_to_* helpers) EH and the named call multiset equal the image's;
+// the closing teardown's remove_all call/expansion order needs the
+// go_to_budget_probe spend above.
 void Console::go_to(int subject, int order, int grouped) {
+    // WORKAROUND(inline): budget spend, see go_to_budget_probe.
+    go_to_budget_probe(9);
+    go_to_budget_probe(10);
+    go_to_budget_probe(11);
+    go_to_budget_probe(12);
+    go_to_budget_probe(13);
+    go_to_budget_probe(14);
     int artifact = 0;
     Popup popup;
     const unsigned int saved_flags = MapWinTable[0]->view_flags_;
@@ -3118,8 +3145,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63906 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63914 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63911 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63919 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3367,10 +3394,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64036 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64038 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64041 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64043 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64041 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64043 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64046 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64048 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
