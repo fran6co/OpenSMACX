@@ -120,6 +120,66 @@ def parse_log(path):
     return dict(syms=list(syms.values()), totals=totals, qs=qs, offs=offs, flags=flags)
 
 
+def carriers(log, asm, fsym):
+    """Each counted stack reference (stack.c, hook stkref with the tuple) classified by what became of its tuple:
+    kept   the tuple is emitted (an instruction names the symbol);
+    folded the tuple is gone but its block is emitted: a load the late peephole folded into its user
+           (`mov r,[x]; cmp r,2` -> `cmp [x],2`), or the load and store of `x++` combined into `inc x` (two
+           counts, one instruction);
+    gone   the tuple's whole block is gone: a copy that cross-jumping deleted (an arm of an expanded min/max/
+           range/wrap or ?: storing the symbol, the identical tail of two arms, a duplicated loop test).  These
+           count with no instruction;
+    rmw    a read-modify-write instruction (`inc x`, `add x, r`) counts twice for one instruction.
+    -> {name: [(block, line, class)]}"""
+    sys.path.insert(0, os.path.dirname(TRACE))
+    import vc6trace as V
+    ev = V.parse(log); lt = {}
+    lst = dict(lines=V.listing_lines(asm, fsym, lt), text=lt)
+    tmap, _ = V.emission(ev, lst)
+    eblk = {w['blk'] for w in tmap.values()}
+    res = collections.OrderedDict(); last = 0; prev = None
+    for n, v in ev:
+        if n != 'stkref' or len(v) < 6:
+            continue
+        nm = v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0)
+        # the tuple's own block field (+0x10) is in the emission walk's numbering; [[esp+10]+6c] is stack.c's
+        b = ((v[6] if len(v) > 6 and v[6] is not None else v[3]) or 0) & 0xffff; w = tmap.get(v[5])
+        if w is not None and w.get('off') is not None:
+            last = lst['lines'].get(w['off'], (0, ''))[0]
+            m = re.match(r'(\w+)\s+(?:DWORD|WORD|BYTE) PTR (\S+)', w.get('text', ''))
+            # the second count of one read-modify-write instruction (`inc x`): same tuple, counted twice
+            cls = 'rmw' if (nm, v[5]) == prev and m and m.group(1) in V.RMW else 'kept'
+        else:
+            cls = 'folded' if b in eblk else 'gone'
+        prev = (nm, v[5])
+        res.setdefault(nm, []).append((b, last, cls))
+    # listed references, weighted like stack.c (a read-modify-write instruction is two); names whose listing
+    # spelling is ambiguous (two block-scope symbols `_x$1`, `_x$2`) are left out
+    carriers.listed = {}
+    for nm in res:
+        sfx = set(); n = 0
+        for o, t in lt.items():
+            for mm in re.finditer(re.escape(nm) + r'\$(\d*)\[', t):
+                sfx.add(mm.group(1)); n += 1
+                op = re.match(r'(\w+)\s+(?:DWORD|WORD|BYTE) PTR (\S+)', t)
+                if op and op.group(1) in V.RMW and nm + '$' in op.group(2):
+                    n += 1
+        if len(sfx) == 1:
+            carriers.listed[nm] = n
+    return res
+
+
+def carrier_line(nm, refs):
+    c = collections.Counter(x[2] for x in refs)
+    gone = ' '.join('L%d' % l for b, l, k in refs if k == 'gone')
+    rmw = ' '.join('L%d' % l for b, l, k in refs if k == 'rmw')
+    ls = getattr(carriers, 'listed', {}).get(nm)
+    folded = ' '.join('L%d' % l for b, l, k in refs if k == 'folded')
+    return '%-22s counted %2d listed %s (no instruction: %s) = kept %d + folded %d + gone %d%s%s' % (
+        nm, len(refs), '?' if ls is None else ls, '?' if ls is None else len(refs) - ls, c['kept'], c['folded'],
+        c['gone'], ('   gone after ' + gone) if gone else '', ('   folded after ' + folded) if folded and len(folded) < 120 else '')
+
+
 # ---------------------------------------------------------------- the replay
 
 def qsort_order(recs, key):
@@ -488,6 +548,24 @@ def main():
     print('pair count changes:')
     for sc, ch in res2[:8]:
         print('  %4d  %s   lines %s' % (sc, fmt(ch), ' | '.join(','.join(str(x) for x in sorted(l for l in lines.get(i, ()) if l)[:8]) for i, _ in ch)))
+    # what would carry each suggested change: a -1 removes one counted reference (prefer a `gone` copy: no
+    # instruction changes), a +1 adds one (a `gone` copy too: a statement duplicated in two arms that
+    # cross-jumping merges, an expanded min/max/range/?: storing the symbol, an rmw `x += ...` for `x = x + ...`
+    # is the same count).  An emitted reference changes the instructions as well.
+    try:
+        car = carriers(log, asm, fsym)
+    except Exception as e:      # an older trace without the tuple field
+        car = {}; print('carriers: %s' % e)
+    if car:
+        named = []
+        for _, ch in best1[:4] + res2[:6]:
+            for i, r in ch:
+                if S_[i]['name'] not in named:
+                    named.append(S_[i]['name'])
+        print('\ncarriers of the suggested symbols (SLOTS.md "Counted but not emitted"):')
+        for n_ in named:
+            if n_ in car:
+                print('  ' + carrier_line(n_, car[n_]))
 
 
 if __name__ == '__main__':

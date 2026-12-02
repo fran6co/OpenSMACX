@@ -183,3 +183,80 @@ Validation: 92 byte-exact functions with frames >= 0x70 (all units with ebp fram
 shared parameter homes, EH frames) and the 21 traceable rung-5 functions: membership, offsets and totals
 reproduced for every local (113/113). Not modelled: the esp-frame offset path (descending, alignment from
 0x27126); SP3/VC5 units (the hooks are RTM addresses).
+
+## Counted but not emitted: which references stack.c counts that the listing does not show (r-w4 round 5, 2026-12-02)
+
+**The counting walk.** The routine at 0x34af8 walks the blocks in order. For each block it walks the tuples
+from the block's first tuple (+0x1c) to its end (+0x20), taking only tuples whose flag +9 has bit 0 set. For
+each tuple it reads two operand lists: the sources (+0x18) and then the destinations (+0x1c). An operand of
+kind 2..11 that names a symbol of kind 3, 4 or 5 counts once. The count goes through 0x35188, which is also
+what keeps the walk-order list sorted. The tracer's `stkref` hooks (0x34b5d sources, 0x34bff destinations)
+now also log the tuple (`ebx`), the tuple's block field (+0x10) and its kind word (+8).
+
+The block field +0x10 is numbered the same way as the emission walk. stack.c's own block counter
+`[[esp+10]+6c]` is numbered differently. Matching the logged tuple against the emission walk (`em`) sorts
+every counted reference into one of three classes:
+
+- **kept**: the tuple is emitted, and an instruction names the symbol.
+- **folded**: the tuple is gone but its block still emits. Either a later pass folded the load into its
+  user (`mov r,[x]` + `cmp r,2` became `cmp [x],2`, so the listing still names `x` once), or the load and
+  store of `x++` became one `inc x` (two counts, one instruction). Or the reference really vanished: see
+  below.
+- **gone**: the tuple's whole block is gone, i.e. a copy that cross-jumping deleted.
+
+**Measured on base_terraform.** 588 counted references: 494 kept, 92 folded, 2 gone. Weight a
+read-modify-write instruction as 2 references, then compare the count with the listing per symbol. The
+symbols whose count is higher than their listed references are the ones that carry a reference with no
+instruction. Their sources:
+
+1. **An expanded function or macro whose arms assign the variable.** Examples: `energy_need = range(...)`
+   (+2), `mineral_need = range(...)` (+2), the three arms of `wrap_map_x` assigned to `x`. Each arm's store
+   counts. After packing, the arms' values meet in one register and only one store is emitted, so an
+   N-arm expansion counts N-1 references with no instruction.
+2. **A re-read of a value that is still in a register.**
+   - The `max(a, b)` macro reads `a` twice (`a > b ? a : b`). spot_all's
+     `radius_tier = max(radius_tier, ...)` at lines 589 and 592 counts 2 references with no instruction.
+   - The same happens when a condition tests one variable twice in a row: base_terraform's
+     `mirror_score > -99999 && (mirror_score > -9999 || ...)` at line 5023 counts +1.
+   - The later load is deleted as redundant, after stack.c has counted it.
+3. **A copy cross-jumping deletes (gone).** Rare: base_terraform's `best_kind` (line 4999) and
+   `best_region` (line 4707).
+
+A read-modify-write and a folded compare are neutral: they count exactly what the weighted listing shows.
+
+**So, for an inverse count change that keeps the instructions:**
+- −1 means removing one class 1-3 reference: an expanded `?:`, `min`/`max` or `range` arm written another
+  way, or a re-read.
+- +1 means adding one.
+- An emitted reference also changes the instructions, so it shows up in the register and offset rows too.
+
+**Inverse.** `slotmodel.py inverse` now ends with "carriers of the suggested symbols". For each symbol it
+prints the counted total, the listed total (weighted), the number of references with no instruction, and the
+kept/folded/gone split with source lines.
+
+**Applications** (traces in `.opensmacx/work/w4/var/r5_*`):
+
+- **base_terraform `_sensor` +1.** `sensor` counts 6, lists 6 and folds none. The image also emits the same
+  6 references. So the image's 7th reference would be a class 1 or 2 reference that our spelling lacks.
+  - Four spellings tried, all with the same slot map: `!sensor`, `sensor ? 0 : 1`, `(sensor ? -1 : 1)` split
+    into a statement, and `sensor == 0` in the tests.
+  - `is_sensor(x, y) != 0` and `? 1 : 0` change the instructions.
+  - +1 on any of `_solar_or_bore`, `_elevation` or `_improved` gives the same 44 rows. All four count 6, so
+    this is an order question inside that count-6 group (first reference). It may not be a count of
+    `sensor` at all.
+- **spot_all `_radius_tier` −1.** Its 2 references with no instruction are the `max()` macro re-reads at
+  lines 589 and 592. Writing either site as an `if` removes one of them (slot rows 146 -> 141 / 142). It
+  also changes the instructions: rows that differ ignoring frame offsets go from 766 to 804 / 784. The image
+  has the macro shape at both sites, so the −1 is not there.
+- **base_build `_l_14` +2 / `_l_e4` +2.** `l_14` has 1 reference with no instruction, `l_e4` has none. No
+  carrier found.
+- **goody_box `value` walks too early.** Image and ours emit the same 12 references to `value`. In a frame of
+  0x34 bytes (no density sort) the image's `value` home -0x34 is the last slot opened, after `forced`
+  (count 5). A 12-count symbol cannot do that. Four symbols with 2-4 counts each, joining one slot late, can.
+  - So the image has `value`'s four roles as four variables: radius (lines 821-843), unity spawn flag
+    (969-990), data start (1142-1146), spore flag (1290-1374).
+  - The split puts all four at -0x34 as in the image, but membership goes from 39 to 40. Not kept.
+  - The pairs left over come from `pick` joining `kind`'s slot. In the image `pick` opens -0x24 itself, so
+    the two interfere there.
+  - `pick`'s two image homes may then be two allocator split pieces (kind 3 homes), not two source
+    variables. roles.py cannot tell those apart.

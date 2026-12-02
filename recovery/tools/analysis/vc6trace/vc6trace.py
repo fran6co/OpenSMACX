@@ -52,8 +52,8 @@ HOOKS = [
     ('slot',   0x26e8e, '-',  'ebp [esp+28] esi [[esi]+18]:s [[esi]+10] [esi+1c]'),   # frame offset given to a symbol of slot group [esp+28]
     ('slotb',  0x26df1, '-',  'eax [esp+28] esi [edi+18]:s [esi+20] [esi+1c]'),   # same for an ebp frame (groups taken in ascending index)
     ('slotsym', 0x26adc, '-', 'esi [[esi]+18]:s [esi+20] [esi+4] [esi+1c] [esi+34] [esi+38]'),   # packing walk: next memory symbol offered to the groups
-    ('stkref', 0x34b5d, '-', 'ecx [[ecx]+18]:s [ebx+4] [[esp+10]+6c] [ecx+1c]'),   # stack.c: one counted reference to a stack symbol
-    ('stkref', 0x34bff, '-', 'ecx [[ecx]+18]:s [ebx+4] [[esp+10]+6c] [ecx+1c]'),   # same, destination operands
+    ('stkref', 0x34b5d, '-', 'ecx [[ecx]+18]:s [ebx+4] [[esp+10]+6c] [ecx+1c] ebx [ebx+10] [ebx+8]'),   # stack.c: one counted reference to a stack symbol (ebx = the tuple)
+    ('stkref', 0x34bff, '-', 'ecx [[ecx]+18]:s [ebx+4] [[esp+10]+6c] [ecx+1c] ebx [ebx+10] [ebx+8]'),   # same, destination operands
     ('sjoin',  0x26ff6, '-', 'ebx esi'),                        # the symbol joins local slot esi (scan newest to oldest)
     ('sjoin',  0x26c05, '-', '[esp+14] edi'),                   # ... or shares parameter home slot edi
     ('snew',   0x27088, '-', 'ebx [M+9f224]'),                  # ... or opens slot number [count]
@@ -163,6 +163,7 @@ def parse(logpath):
             vals.append(m.group(3) if m.group(3) is not None else m.group(4) if m.group(4) is not None else (None if m.group(2) == '?' else int(m.group(2), 16)))
         ev.append((name, vals))
     return ev
+RMW = {'inc', 'dec', 'add', 'sub', 'or', 'and', 'xor', 'neg', 'not', 'shl', 'shr', 'sar', 'adc', 'sbb', 'rol', 'ror'}
 def s32(v): return v - (1 << 32) if v is not None and v & 0x80000000 else v
 class Cand:
     def __init__(s, v):
@@ -260,7 +261,7 @@ def report(ev, show_refs):
         elif name in ('sjoin', 'snew'): members.append((v[1], v[0], name == 'snew'))
         elif name == 'stkref':
             nm = v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0)
-            stk.setdefault((v[0], nm), []).append(((v[3] or 0) & 0xffff, v[2]))
+            stk.setdefault((v[0], nm), []).append(((v[3] or 0) & 0xffff, v[2], v[5] if len(v) > 5 else None))
         elif name == 'slotsym': walk.append([v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0), v[2], (v[3] or 0) & 0xff, v[0], False, v[5], v[6]])
         elif name == 'slotnew':
             for w in reversed(walk):
@@ -309,8 +310,42 @@ def report(ev, show_refs):
         out.append('\n== stack references counted for the packing order (symbol: block xcount ...), in first-reference order ==')
         for (ptr, nm), l in stk.items():
             c = collections.OrderedDict()
-            for b, op in l: c[b] = c.get(b, 0) + 1
+            for b, op, t in l: c[b] = c.get(b, 0) + 1
             out.append('  %-24s %3d  %s' % (nm, len(l), ' '.join('b%d%s' % (b, 'x%d' % n if n > 1 else '') for b, n in c.items())))
+        # Counted vs listed: stack.c counts operands of tuples that later passes can still remove or fold (a copy
+        # cross-jumping deletes, an allocator reload/write-back dropped at emission, a dead store the late
+        # peephole removes).  Per symbol: counted references, the listing's references, and the counted ones
+        # with no listed counterpart ("phantoms"), placed by aligning the two line sequences.  A counted tuple
+        # missing from the emission walk is placed after the last emitted tuple before it (`<line`).
+        if any(t is not None for l in stk.values() for _, _, t in l):
+            import difflib
+            out.append('\n== counted vs listed stack references (symbol: counted listed phantoms: block<line ...) ==')
+            order = [(v[1] if isinstance(v[1], str) and v[1] else 'sym%x' % (v[4] or 0), (v[3] or 0) & 0xffff, v[5] if len(v) > 5 else None)
+                     for name, v in ev if name == 'stkref']
+            lines = (lst or {}).get('lines', {}); text = (lst or {}).get('text', {}); last = 0; per = collections.OrderedDict()
+            for nm, b, t in order:
+                w = tmap.get(t)
+                if w is not None and w.get('off') is not None:
+                    last = lines.get(w['off'], (0, ''))[0]; per.setdefault(nm, []).append((b, last, True))
+                else:
+                    per.setdefault(nm, []).append((b, last, False))
+            for nm, l in per.items():
+                if nm.startswith('sym'): continue
+                pat = re.compile(re.escape(nm) + r'\$\d*\[')
+                # a read-modify-write (`inc x`, `add x, 3`) is one listed instruction and two counted references
+                listed = []
+                for o in sorted(text):
+                    if pat.search(text[o]):
+                        listed.append(lines.get(o, (0, ''))[0])
+                        mm = re.match(r'(\w+)\s+(?:DWORD|WORD|BYTE) PTR (\S+)', text[o])
+                        if mm and mm.group(1) in RMW and pat.search(mm.group(2)): listed.append(listed[-1])
+                ph = []
+                sm = difflib.SequenceMatcher(None, [x[1] for x in l], listed, autojunk=False)
+                for tag, i1, i2, j1, j2 in sm.get_opcodes():
+                    if tag in ('delete', 'replace'):
+                        ph += ['b%d<%d' % (l[i][0], l[i][1]) for i in range(i1, i2)][:max(0, (i2 - i1) - (j2 - j1)) or None] if tag == 'replace' else ['b%d<%d' % (l[i][0], l[i][1]) for i in range(i1, i2)]
+                if len(l) != len(listed) or ph:
+                    out.append('  %-24s %3d %3d %+d  %s' % (nm, len(l), len(listed), len(l) - len(listed), ' '.join(ph)))
     marks['slots'] = len(out)
     if members:
         # offsets are handed out after 0x10750f58 has re-sorted the slot records (frames over 0x80 bytes: by

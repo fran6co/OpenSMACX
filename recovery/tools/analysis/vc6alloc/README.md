@@ -1702,3 +1702,15 @@ splits were applied in source like this:
   single count fix (rows 109 -> 100). The image also uses `nearest`'s home -0x2c for an earlier
   divisor (5B145D/5B146B), so the variable set is larger than this one swap.
 - **goody_box: not kept.** See round 2: splitting `pick` gives membership 39 -> 50.
+
+### Carriers of count changes (round 5)
+
+`slotmodel.py inverse` now ends with "carriers of the suggested symbols". For each symbol it prints the
+counted total and the listed total (a read-modify-write instruction counts 2), and splits the counted
+references into kept / folded / gone, with source lines.
+
+The tracer's `stkref` hook now logs the tuple, its block field and its kind. The `vc6trace.py` report has a
+"counted vs listed stack references" section built from them.
+
+The rule (which constructs count references that leave no instruction) is in SLOTS.md, "Counted but not
+emitted".
