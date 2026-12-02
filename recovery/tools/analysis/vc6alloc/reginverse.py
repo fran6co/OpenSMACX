@@ -555,6 +555,16 @@ def main():
             print('  NOTE: a shape row precedes this decision (%x): an extra copy, reload or spill there can be the cause and this the consequence' % first_shape_ours)
             f['shape_first'] = True
         av = s.get('avail', '').split()
+        # BACKEND 63.2: a named local with one def and one use is forwarded into its use (no candidate) unless
+        # its def is a memory read and the use is a call argument or lies past a call. Such a piece that the
+        # image colours like a scratch temporary is a candidate in ours only because of the local.
+        loads = [byoff[o][1] for o, g in v['where'] if o in byoff]
+        if s['c'].refs <= 2 and s['name'].startswith('_') and any('ptr [' in t and t.split()[0] == 'mov' for t in loads[:1]) \
+                and any(t.split()[0] == 'push' for t in loads):
+            print('  TEMP SIGNATURE: ours: candidate (named local, one memory-read def, one use as a call argument);'
+                  ' image: %s, as a scratch temporary would be. Needs the read written at the argument (no local),'
+                  ' or a def that is not a memory read (63.2)' % img)
+            f['temp_signature'] = True
         if img in av:
             print('  %s was available: the register score chose %s (own preferences [%s]; scores via neighbours: %s)' % (img, v['ours'], s.get('own', ''), '; '.join(s.get('nb', [])[:6]) or 'none'))
             f['cause'] = 'score'

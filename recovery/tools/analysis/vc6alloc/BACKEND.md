@@ -4726,6 +4726,78 @@ piece `#7` = b6, to memory b56, b63).
   cannot fire. Ours has `test byte [g],0x80`. It sits inside a 1,709-row register divergence (edi/esi
   against eax/[ebp-x]), so it is the re-fold-after-scheduling rule and not separable.
 
+### 61.4 The re-split cut tests liveness at markers, not registers; where a global's reload goes (w3 r16, 2026-12-03) **[traced]**
+
+**The cut (0x10723db6, read from the code and traced on double_cross split 2).** The splitter gives each
+web being split a bit (0x10723bc4: [web+0x10] = 1 << k; double_cross split 2: #9 #b #19 #23 #25 #39 #3b, the
+mask #19 = bit 4). It then walks every block backwards, keeping the live set of those bits:
+- a source use adds its bit to the live set;
+- a destination (a 0x163 reload, or a def) removes it;
+- at each kind-0x1b marker, the bits of the webs in the marker's web set ([marker+0x14], filtered at
+  0x10723e56/0x10723e64) are cut there (0x10723ef3).
+- No register is consulted. So "does edi count for a byte candidate" does not arise: a piece is cut at every
+  marker it is live across. Section 64's "a register is free over the stretch" summary should read: no marker
+  of the stretch carries the web.
+- The markers stand at statement boundaries in the starved regions; in double_cross they sit around the
+  `shl` and after the `test`.
+
+**double_cross split 2, the three mask blocks** (`sr` trace, walk order reversed to program order).
+- L280 and L290: `mov; mov; MARK{#3b,#19}; shl; MARK{#3b,#19}; test(use #19, upward exposed); MARK{#3b}; jcc`.
+  The mask is live across the markers around the shl, so the use is cut off alone (one reference). It goes
+  to memory, and the rewrite turns it into the temporary.
+- L197: `mov; mov; MARK{#3b}; shl; MARK{#3b}; RELOAD #19; test(use, not upward exposed); MARK; jcc`. The
+  reload sits after the markers, so the piece reload+use is never cut. It keeps web 7, and the test reads
+  memory.
+
+**Where the reload comes from.** Not from an edge or an entry load: 0x10717b24 walks each block forwards
+with the set of webs whose value is available, starting from [block+0x40]. A source use of a global
+candidate that is not available (0x10702317 fails at 0x10717d1f) gets a 0x163 inserted immediately before
+the using tuple (0x10711d85 called at 0x10717c2f, ebx = the use). In block 6 the mask is not available on
+entry, so the reload lands between the shl and the test.
+- The other reload sources: 0x10711a56 inserts edge reloads per predecessor edge (block 4's and block 7's
+  arm ends, the edge block d12b30 from block 5). It places a reload before a block's closing compare+jcc
+  (0x10713b52).
+- 0x10717912 places loop-preheader loads by block depth (+0x6c). Parameters get theirs in block 1; there is
+  no loop in double_cross.
+
+**Consequence for the image.** L197 needs the mask available on entry to block 6, so that the use is
+upward exposed and the reload lands somewhere a marker separates from the use. The alternative is that the
+mask is not a candidate there. Neither is visible in the image's code, which matches ours everywhere else.
+Spellings and declarations stay neutral (61.1-61.3, r16/h1-h4: operand order of is_human is canonicalised;
+the image's `test al,dl` at L246 is not a spelling). Open.
+
+**Where the markers come from.** The only 0x1b2 constructor is 0x10723afc. It is called from 0x10724e7c,
+which the colouring range walk calls (0x107159af at 0x10716355, color.c:3675/3886), and from 0x10724c87.
+The walk places a marker at a statement of the range it is walking. The marker's web set is the
+statement's operand webs plus the sets passed in ([esp+0x10], [esp+0x14] of 0x10724e7c). Registers
+therefore enter only through where the range walk puts markers: the statements where a register is
+already held. Section 64's register reading may be the net effect of that placement. The placement
+condition itself (0x107162a3-0x10716342) is not read yet.
+
+### 61.5 spot_all L897: x and y are cut out of the wrap code by the first re-split (w3 r16) **[traced; not solved]**
+
+- reginverse (W1's patched copy, r16/va):
+  - fe 1,122 rows; 364 pieces with image votes, 29 disagree.
+  - First register row: L494 `mov esi,1` against ours `mov edi,1`. That is a temporary, not a piece, so
+    it is no decision in itself.
+  - First differing decision: #112 local9e6#d0 (L938) takes edi; the image has it in esi. esi is held by
+    `?MapLongitude@@3HA#93` (margin 109) and tmp1153#17d (margin 29).
+- resplit `_x _y`, first re-split (after pass 1, tmp116f#185 takes ebx):
+  - The re-split starves 40 webs that only had ebx left, `_x#41` and `_y#46` among them.
+  - `_x#41` (refs b468-b654, live 468-654) keeps pieces 478-517 and 652-654. The four wrap-code defs
+    (b468-b473) and the on_map uses (b476/b477) go to memory.
+  - `_y#46` likewise loses b474-b475.
+  - The image keeps exactly that part in registers: x in esi from `lea esi,[eax+ecx]` / `mov esi,eax`,
+    and y in edi. It stores both to their homes after y's add (`mov [ebp-0xc],esi; mov [ebp-0x14],edi`).
+    So the image's first piece starts at the defs.
+- The cut falls between b477 and b478, a marker that carries x. That puts it in the range walk of a
+  candidate served in pass 1 whose range covers the on_map compares: `?MapLongitude@@3HA#93` (esi; refs
+  L927-L987, live through b529-b647) is the visible candidate.
+- y's home also differs (image [ebp-0x14], ours [ebp-0x10], which W4's notes give to stack_faction in the
+  image). This is a slot-membership difference on top of the register one.
+- Next: the marker placement rule in 0x107159af, then whether the MapLongitude/MapLatitude webs (the
+  on_map bounds; the image reads them as `cmp edi,[g]` operands) should be shorter in this loop.
+
 ## 62. Global CSE of `this + K`: what seeds it, what does not end it (w6, 2026-12-03) **[probes on the SP3 back end; compiled variants; the optimiser's code not read]**
 
 Question (BasePop::exec 0x00602600): the image keeps `&dialogs_` (`this+0x21d0`) in a register only
@@ -5008,10 +5080,66 @@ Copies or re-reads of diff_factor at L2407/L2409 (`df = diff_factor` before eith
 `x = x - ...`, `x = x + ...`, operand swap) stay at 9; one block-scoped form is 59. Copies are
 propagated before the weights, so they add no reference. Open.
 
+### 63.2 Candidate or scratch temporary: when a named local survives as a web (w6 round 11) **[probed: 27 controlled compiles, /O2 /Ob2]**
+
+A value is a colouring candidate when a web of a named symbol (local, parameter, inline local or
+inline return slot) or a global CSE temporary reaches the allocator. A value that only exists inside one
+expression tree is a single-def single-use temporary for regasg, which takes the round-robin scratch
+register (BACKEND 4). Named locals with exactly **one def and one use** are forward-substituted into
+their use before the allocator, and then they are temporaries too. The substitution is refused in these
+cases (`.opensmacx/work/w6/ct/p1..p27`, serving order from vc6trace):
+
+| local `t` | use | candidate? |
+|---|---|---|
+| `t = Tab[5].x` (memory read) | `G1 = t`, `G1 = t + f`, `r += Tab[6].a + t` | no (forwarded) |
+| memory read | under a condition (`if (c) G1 = t`): the use is in another block | no (forwarded) |
+| memory read | a call argument: `g1(t)`, `g(t, f)`, `g(f, t)`, `g(t, 5)`, `g(t + 1, f)`, `r += g(t, f)` | **yes** |
+| memory read | `G1 = t` after a call that lies between the def and the use | **yes** |
+| memory read | two uses | yes (not single-use) |
+| `t = f + 3` (arithmetic on a parameter), `t = f` | call argument | no (forwarded) |
+| `t = G1` (global read) | call argument | **yes** |
+| no local: `g1(Tab[5].x)` | | no |
+
+The rule: **a single-use local whose def reads memory is not moved into a call's argument list, or
+past a call**. Defs that do not read memory are moved anywhere. Inline functions follow the same rule
+after expansion:
+- `inline int f() { int v = Tab[5].x; return v; }` used as `g1(f())` leaves `v` a candidate;
+- the anonymous `return Tab[5].x;` does not.
+
+That is alpha.h's label_get (named `label_value`, then the `StringTable.get` argument: a candidate, which
+takes the lowest free register) against label_text (anonymous: a round-robin temporary).
+
+**Signature in a diff:** a piece with refs 2 (the read and one `push`), benefit about 4, served on a
+class-order tie, where the image's register is what the round-robin pointer would give. reginverse
+prints `TEMP SIGNATURE` for a named first decision of that shape. The source fix is to write the read
+at the argument, or through an inline without a named local. The local can also carry other effects
+(web count, so ids and frame-packing ties), and those have to be kept some other way.
+
+**Census (round 11).** `.opensmacx/work/w6/tsig/scan.py` covers the 110 non-exact functions (feall).
+For every `label_get` site it tries `label_text`, and for every single-use local initialised from a
+memory read it writes the read at its use; each variant is measured with fe. 43 functions had a
+variant, 179 of them label sites; the results are in `tsig/census.txt`.
+- **diplomacy_check 0x0053A980, 484 -> 425, kept.** `int difficulty = intense ? 5 : diff_level;
+  DiploScratchFA98 /= (difficulty + 3) ...` becomes the `?:` written in the divisor (ours 1919 -> 1922
+  instructions against 1925, jt 77 -> 75). feall `--base`: LOST 0, GAINED 0, this one MOVED.
+- **enemy_strategy `old_plan` (1580 -> 1576): rejected.** `region_base_plan[region]` is rewritten
+  between the read and the `bases_reset` test, so the local is semantics.
+- No `label_text` site improved (right_menu 0x104C: 219).
+- **can_terraform `soil_tech`: 73 in every form without the candidate.** That covers the read at the
+  argument, a dead or constant local, a `const` reference and a pointer local. The candidate itself is
+  what gives the image's frame homes and the faction_id piece in edi at L2286. With the read at the
+  argument, reginverse's first decision moves to `crop` (pass 11, image eax, held by base_id: margin 21).
+  So the image has the temporary *and* the downstream allocation of the web, which no local spelling
+  gives. Open.
 
 ## 64. The re-split cut, read from the pieces (w1 r6, 2026-12-03) **[traced: veh_draw volatile vs plain; splitter code not read]**
 
-`resplit.py LOG [NAME ..]` (or `reginverse.py UNIT ADDR --piece NAME [--log LOG]`) prints every re-split: the
+**Correction (w3 r16, §61.4):** the splitter (0x10723db6) does not look at registers. A piece is cut wherever a
+marker tuple (kind 0x1b) that carries the web lies inside its live stretch; registers enter only through where
+the colouring range walk places markers. Read "some register is free over the stretch" below as "no marker in
+the stretch carries the web".
+
+`resplit.py LOG [NAME ..]` (or `reginverse.py UNIT ADDR --resplit NAME [--log LOG]`) prints every re-split: the
 trigger (the candidate served last in the pass, its register), the neighbours it starved (its `nbone` list:
 the unserved neighbours that had only that register left), and for each web whose pieces appear in the next
 weight pass, the parent's references per block and live blocks, the pieces', and the references no piece
