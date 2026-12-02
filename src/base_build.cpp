@@ -2478,7 +2478,7 @@ L_4fd912:
     need = 0x10000;
     w = 0x100;
     // Jump table 0x500048 through the byte index table 0x5000d8. Bodies past 0x4fe99d are
-    // chunk 4's. Cases end in `break` (the end of the switch is L_4fef49, chunk 4); the
+    // chunk 4's. Cases end in `break` (the end of the switch is 0x4fef49, chunk 4); the
     // image's shared tails are VC6 tail merges of identical `break` arms, which keep the
     // later copy (fusion/quantum lab, the `| l_40` 0-arm at 0x4fec33).
     switch (fac_id) {
@@ -2981,7 +2981,9 @@ L_4fe99d:
                         (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 6 : 4,
                         12);
                 }
-                goto L_4fef49;
+                // Leaves the loop to the case's own `break` (the original's spelling: with a
+                // `goto` to a user label here, robotic's 0-arm does not host the shared tail).
+                break;
             }
         }
         break;
@@ -3037,10 +3039,9 @@ L_4fe99d:
         // The image materializes the condition (ebx = 1 / ebx = 0, then `or ebx, l_40`);
         // its 0-arm (0x4fec33) is the merged tail of the perimeter/tachyon cases too.
         bonus = (l_30 && l_c > 2) | l_40;
-        // The image's single shared 0-arm copy is this case's (0x4fec33); ours hosts it in the
-        // perimeter case (first in layout). A `goto L_4fef49` here only splits the tail onto a
-        // second label's list, leaving two copies (BACKEND 9.3c); the image's host needs this
-        // `break` to reach the switch end by threading, construct unknown.
+        // The image's single shared 0-arm copy is this case's (0x4fec33). It hosts only when the
+        // pressure-dome loop leaves by `break` and the switch end carries at most one user
+        // label (two or more, referenced or not, move the host to perimeter; BACKEND 9.3c).
         break;
 
     // The image places case 21's body before case 20's; the two are identical.
@@ -3134,13 +3135,6 @@ L_4fef0c:
         value = range((climactic_battle() ? 2 : 4) - l_154 - at_climax(l_8), 0, 4);
         break;
     }   // end of switch (fac_id)
-    // Cross-jump merge targets in the middle of a statement (see notes): a goto
-    // to one of these must already have completed its own statement.
-L_4feda1:
-L_4fef3e:
-L_4fef3f:
-L_4fef47:
-L_4fef49:
     {
         int lost = base_lose_minerals(BaseIDCurrentSelected, -fac_id);
         if (lost > 0

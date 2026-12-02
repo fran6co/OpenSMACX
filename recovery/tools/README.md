@@ -973,7 +973,11 @@ an explicit `--pfx` is only needed to pick another lane.
   length from registers), `JCC` (jcc-only: threading). Default input: the rung-4 functions of the 2026-12-02 census.
   Under 10 s on 8 lanes. 2026-12-02: 36 rung-4 sites (27 FALL, mostly run-length noise; 8 LIST, 6 of them in
   enemy_move; 1 INVERT = air_power), none in
-  rungs 2, 3, 6 and 7, and one in rung 5 (goody_box, FALL).
+  rungs 2, 3, 6 and 7, and one in rung 5 (goody_box, FALL). Round 4 checked the 8 LIST sites by hand: base_build's was
+  a source host choice (fixed, BACKEND 9.3c), order_veh's is 9.4 placement; of enemy_move's 6, two are alignment
+  shifts (identical adjacent blocks, same host on both sides) and four are allocation (the image's block starts with a
+  reload ours lacks, or an edge copy splits ours). Before spelling a LIST site, check that the image block's first
+  instruction is not a reload and that the copies are not neighbours.
 - `analysis/xjhostscan.py [unit ...] [--from TAILSCAN.json] [--json F]` cross-jump host screen (MATCHING_GUIDE 3.7
   "Cross-jump host", "Host orientation"): reads tailscan's HOST joins and classifies each by where the image's and our
   host copies sit among the predecessors in our source order: `ORDER` (a middle copy hosts on one side: by the last-copy

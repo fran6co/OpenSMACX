@@ -597,9 +597,20 @@ survives:
   0-arm `jcc`s pointing there. The 3-row gain came only from the robotic
   copy now having an aligned partner. The image's single robotic host
   needs the robotic tail's `jmp` to reach the switch end by threading
-  (prepended), on the same list. Which construct did that in the original
-  is open: an if/else around the statement changes the materialisation
-  (1992 rows, `mov ebx, l_40` form).
+  (prepended), on the same list. An if/else around the statement changes
+  the materialisation (1992 rows, `mov ebx, l_40` form).
+- Resolved 2026-12-02 (round 4), measured with xjrule and fe: two source
+  facts together give the image's single copy hosted by robotic (one
+  `xor ebx, ebx` row per image row, fe 2001 -> 1960 rows):
+  1. the pressure-dome case's secret-project loop leaves by `break` (out
+     of the `for`, onto the case's own `break`) instead of `goto L_4fef49`;
+  2. at most one user label stands at the switch end. With two or more
+     (`L_4feda1:` .. `L_4fef49:`, referenced or not) the host stays in the
+     perimeter case even with (1); with (1) alone or the labels alone
+     removed, the LIST site remains. The unreferenced labels were
+     reconstruction artefacts, so both changes are source fixes. The exact
+     list mechanism (which jump the extra labels move off the head) was
+     not traced.
 
 So the "host" is: the fall-through copy if there is one (a); otherwise the
 copy that is fallen into rather than jumped to; otherwise the copy of the
