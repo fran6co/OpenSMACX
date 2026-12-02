@@ -128,6 +128,7 @@
       "VC6_LIB",
       "ML_ROOT",
       "VC5_ROOT",
+      "VC5SP3_BIN",
       "VC6SP3_ROOT"
     ]
   },
@@ -169,6 +170,7 @@
       "ML_ROOT",
       "VC5_ROOT",
       "VC5_PREFIX",
+      "VC5SP3_BIN",
       "VC6SP3_ROOT"
     ]
   },

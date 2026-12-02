@@ -2,12 +2,12 @@
 # _SELFMOD kernels at 0x00664000), archived separately from Firaxis's
 # Jackal-side Caviar class (src/jackal/caviar.cpp, 0x00616AA0..0x00618E9E). The original was a
 # separately built library: its C translation units were compiled by Visual
-# C++ 5.0 (CL 11.00.7022) at /O2 /Ob1 - recovery/COMPILER_EVIDENCE.md, "Caviar
-# library compiler" - while the hand-written MASM modules are assembled by ML
+# C++ 5.0 SP3 (C1/C1XX/C2 from Visual Studio 97 SP3, CL 11.00.7022) at /O2
+# /Ob1 - recovery/COMPILER_EVIDENCE.md, "Caviar library compiler" - while the hand-written MASM modules are assembled by ML
 # 6.11d like the application's. The linker stays LINK 6.00.
 #
 # Each unit's compiler is a measured per-unit fact, selected by the wrapper's
-# explicit `--compiler=vc5` recipe option (recovery/environment/wine.py); the
+# explicit `--compiler=vc5sp3` recipe option (recovery/environment/wine.py); the
 # units without it stay VC6. Not every Caviar range ends in VC5's nop padding.
 # VC5 has no /GZ (D4002), so this directory's debug profile omits it.
 set(CMAKE_CXX_FLAGS_DEBUG "/Z7 /Ob0 /Od /Oy-")
@@ -49,7 +49,7 @@ set(CAVIAR_VC5_SOURCES
 # The library was built without automatic inlining (/Ob1): the image calls
 # small helpers out of line where /Ob2 would inline them. /Ob1 follows the
 # directory-wide /O2 /Ob2 profile, so it wins.
-set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
+set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
 # Native member-reference verification needs these owners' CodeView types.
 set_property(SOURCE caviar_scene.cpp caviar_raster.cpp caviar_loader.cpp

@@ -210,9 +210,10 @@ float __cdecl VOX_SetSceneTransform(
         (camera->bounds_.lead_[2] - camera->bounds_.lead_[1]);
 
     // The first two rows and the first two offset components take the
-    // projected scale; the third row is handled with the aspect below.
+    // projected scale (each written `cell * scale`, as the SMAC 1.5.2 Mac
+    // twin multiplies); the third row is handled with the aspect below.
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] =
-        CaviarSceneProjectionScratch.projected_scale_ * CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0];
+        CaviarSceneProjectionScratch.view_scene_matrix_.values[0][0] * CaviarSceneProjectionScratch.projected_scale_;
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] =
         CaviarSceneProjectionScratch.view_scene_matrix_.values[0][1] * CaviarSceneProjectionScratch.projected_scale_;
     CaviarSceneProjectionScratch.view_scene_matrix_.values[0][2] =
@@ -244,17 +245,19 @@ float __cdecl VOX_SetSceneTransform(
         CaviarSceneProjectionScratch.camera_offset_.values[2] - camera->bounds_.lead_[1];
 
     // 0x639972 tests the record's orientation bit. Both arms scale the third
-    // row and the depth offset by the aspect; the odd arm also negates all
-    // four, then each arm adds its own depth bound.
+    // row and the depth offset by the aspect, the odd arm by its negation (the
+    // SMAC 1.5.2 Mac twin's `fneg` then `fmuls`; written `-(x * aspect)`
+    // instead: 34 -> 23 fe rows the other way), then each arm adds its own
+    // depth bound.
     if ((record->setup_id_ & 1) != 0) {
         CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] =
-            -(CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] * CaviarSceneProjectionScratch.viewport_aspect_);
+            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][0] * -CaviarSceneProjectionScratch.viewport_aspect_;
         CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] =
-            -(CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] * CaviarSceneProjectionScratch.viewport_aspect_);
+            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][1] * -CaviarSceneProjectionScratch.viewport_aspect_;
         CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] =
-            -(CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] * CaviarSceneProjectionScratch.viewport_aspect_);
+            CaviarSceneProjectionScratch.view_scene_matrix_.values[2][2] * -CaviarSceneProjectionScratch.viewport_aspect_;
         CaviarSceneProjectionScratch.camera_offset_.values[2] =
-            -(CaviarSceneProjectionScratch.camera_offset_.values[2] * CaviarSceneProjectionScratch.viewport_aspect_);
+            CaviarSceneProjectionScratch.camera_offset_.values[2] * -CaviarSceneProjectionScratch.viewport_aspect_;
         CaviarSceneProjectionScratch.camera_offset_.values[2] =
             context->projection_offset_z_ + camera->bounds_.lead_[4] +
             CaviarSceneProjectionScratch.camera_offset_.values[2];
@@ -401,7 +404,7 @@ Purpose: Draw the scene. Refuses to re-enter, stages the record and the
          part to the record's per-object callback or, when the shadow byte on
          the state asks for it, draws the part and its shadow through the
          second view.
-// ORIGINAL: 0x00639E60 sub_639e60 0x00639E60-0x0063A279 FILE
+// ORIGINAL: 0x00639E60 sub_639e60 0x00639E60-0x0063A279 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned 0x00639FA9 seeds local ESP+0x10 with 1 and 0x00639FC9 clears it above the LOD cut. At 0x0063A1EC three outstanding matrix-multiply arguments make ESP+0x1C that same local; cleanup at 0x0063A1F0 removes 0x0C bytes, then 0x0063A1FB pushes the scalar as argument 5 to 0x0063F000 at 0x0063A23B.", "The main and shadow passes consume the same precomputed visibility, including shadow-only paths. Existing caller bounds checks and callback ordering are unchanged; the former bounds-pointer argument incorrectly forced the shadow low flag on."], "reason": "Pass the computed scalar LOD visibility to shadow rendering, not the address of the camera bounds."}
 // symbol    ?VOX_RenderScene@@YAXPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@H@Z
 // size      1049 bytes
@@ -586,7 +589,7 @@ void __cdecl VOX_RenderScene(VoxRenderRecord *record, CaviarSceneContext *contex
 
 // Native 0x63A280 traverses variable-size shapes through the typed shared
 // projection owner; original allocation capacities remain unproved.
-// ORIGINAL: 0x0063A280 sub_63a280 0x0063A280-0x0063A6F0
+// ORIGINAL: 0x0063A280 sub_63a280 0x0063A280-0x0063A6F0 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original identity/name/span and complete historical lesson run are transported from the matching seed record by match_recovery.source.", "The staged typed definition is uniquely found by match_recovery.source.reader.function_line and compiles in the coordinator's three-TU VC6 overlay.", "The emitted symbol is read from the coordinator's fresh native COFF observation log; it is not inferred from the C++ spelling.", "Caviar data access windows and initialization remain separate coordinator-owned object-mapping obligations; this transfer creates no allocation-bound or initializer claim."], "reason": "Rehome this complete pinned original identity from its generated seed file to the typed Caviar renderer owner; preserve the original span and seed lesson history without asserting BYTE_EXACT. The old FILE interpretation is converted to a function BODY because the new owner contains multiple original identities."}
 // symbol    ?VOX_GetSceneDirtyRect@@YAXPAUVoxRenderRecord@@PAUCaviarSceneContext@@PAUVoxCameraBlock@@H@Z
 // TRIED: __cdecl(int,int,int,int) direct transcription of the Ghidra decompile (per-item bbox accumulation via sub_6280e0/628150/ 6385d0/6282e0/627e20/63f5e0, two parallel min/max passes for two bbox slots at param_1+8 and param_1+0x20); diverges at insn #13, no-frame ESP-relative local layout not reproduced
@@ -717,7 +720,7 @@ Purpose: The engine's camera transform. Walks the renderer's instance table
          of all of them into the caller's two vectors. Caviar::render hands it
          the renderer's state block and the step index, and subtracts the
          resulting centre from the scene offset when bit 4 asks for it.
-// ORIGINAL: 0x0063A6F0 sub_63a6f0 0x0063A6F0-0x0063A9C9 FILE
+// ORIGINAL: 0x0063A6F0 sub_63a6f0 0x0063A6F0-0x0063A9C9 FILE BYTE_EXACT
 // symbol    ?VOX_GetSceneBoundBox@@YAXPAUVoxSceneState@@HPAUVOX_Vect@@1@Z
 //           (the image carries no name for this address; the fact records
 //           what this tree emits. `VoxSceneState` is a struct, so its pointer
@@ -750,16 +753,15 @@ Purpose: The engine's camera transform. Walks the renderer's instance table
 */
 void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
                                   VOX_Vect *position, VOX_Vect *extent) {
-    float y_axis_length;
     for (int index = 0; index < state->instance_count_; ++index) {
         VoxInstance &instance = state->instances_[index];
         CvrShape &shape = *state->instance_steps_[index].shape_;
         // C-style declarations at the top of the body, `axis` first: VC5
         // sorts a commutative x87 operand list by a key whose low half is the
-        // symbol's front-end id, so `axis` (and the function-scope
-        // y_axis_length) numbered before `part` is the operand kept on the
-        // stack (`fld part; fmul st(i)`, image 0x63A81E..) and both lengths
-        // keep an x87 register (vc5trace fp: 56 -> 43 fe rows).
+        // symbol's front-end id, so `axis` numbered before `part` is the
+        // operand kept on the stack (`fld part; fmul st(i)`, image
+        // 0x63A81E..). `axis` holds all three axis lengths in turn, as the
+        // SMAC 1.5.2 Mac twin's single f9 does (exact under VC5 SP3).
         float axis;
         VOX_Vect centre;
         VOX_Vect corner;
@@ -797,16 +799,14 @@ void __cdecl VOX_GetSceneBoundBox(VoxSceneState *state, int step,
         centre.values[0] = part.values[0][0] * axis;
         centre.values[1] = part.values[1][0] * axis;
         centre.values[2] = part.values[2][0] * axis;
-        y_axis_length = static_cast<float>(shape.axis_y_) * scale;
-        axis_y.values[0] = part.values[0][1] * y_axis_length;
-        axis_y.values[1] = part.values[1][1] * y_axis_length;
-        axis_y.values[2] = part.values[2][1] * y_axis_length;
-        // The image stores the z axis length over scale's own slot
-        // (0x0063A8C1) and multiplies from memory.
-        scale = static_cast<float>(shape.axis_z_) * scale;
-        axis_z.values[0] = part.values[0][2] * scale;
-        axis_z.values[1] = part.values[1][2] * scale;
-        axis_z.values[2] = part.values[2][2] * scale;
+        axis = static_cast<float>(shape.axis_y_) * scale;
+        axis_y.values[0] = part.values[0][1] * axis;
+        axis_y.values[1] = part.values[1][1] * axis;
+        axis_y.values[2] = part.values[2][1] * axis;
+        axis = static_cast<float>(shape.axis_z_) * scale;
+        axis_z.values[0] = part.values[0][2] * axis;
+        axis_z.values[1] = part.values[1][2] * axis;
+        axis_z.values[2] = part.values[2][2] * axis;
 
         vxs_get_box(&corner, &centre, &axis_y, &axis_z, &offset, &pivot);
 

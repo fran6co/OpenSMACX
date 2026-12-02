@@ -47,6 +47,15 @@ ML_ROOT = Path(os.environ.get("ML_ROOT", Path.home() / "opt" / "masm" / "6.11d")
 VC5_ROOT = Path(os.environ.get("VC5_ROOT", Path.home() / "opt" / "vc5"))
 VC5_PREFIX = Path(os.environ.get("VC5_PREFIX", VC5_ROOT / "wineprefix"))
 TOOLS["cl5"] = "CL.EXE"
+# More exactly, by the VC5 SP3 compiler (C1/C1XX/C2 from Visual Studio 97 SP3,
+# CL.EXE driver unchanged): its first list-scheduling pass leaves the image's
+# x87 order where RTM's fills the stack; see recovery/COMPILER_EVIDENCE.md,
+# "Caviar library compiler". Recipes carry `--compiler=vc5sp3`, which selects
+# the "cl5sp3" tool: the SP3 binaries under the VC5 Wine prefix. The binaries
+# sit beside RTM's in ~/opt/vc5/SP3BIN (pinned by ~/opt/vc5/PROVENANCE.md), so
+# this names that directory rather than a root with a BIN below it.
+VC5SP3_BIN = Path(os.environ.get("VC5SP3_BIN", VC5_ROOT / "SP3BIN"))
+TOOLS["cl5sp3"] = "CL.EXE"
 # Jackal (JACKAL.LIB) was compiled with the VC6 SP3 back end: the image's Rich
 # header has 66 C++ objects at build 8447 beside 126 at RTM 8168, and a paired
 # whole-tree screen (2026-11-21) lost no Jackal function under SP3 while the
@@ -55,8 +64,8 @@ TOOLS["cl5"] = "CL.EXE"
 # prefix. ~/opt/vc6sp3/PROVENANCE.md pins it.
 VC6SP3_ROOT = Path(os.environ.get("VC6SP3_ROOT", Path.home() / "opt" / "vc6sp3"))
 TOOLS["cl6sp3"] = "CL.EXE"
-COMPILER_OPTIONS = {"--compiler=vc5": "cl5", "--compiler=vc6sp3": "cl6sp3"}
-ROOT_VARIABLES = {"ml": "ML_ROOT", "cl5": "VC5_ROOT", "cl6sp3": "VC6SP3_ROOT"}
+COMPILER_OPTIONS = {"--compiler=vc5": "cl5", "--compiler=vc5sp3": "cl5sp3", "--compiler=vc6sp3": "cl6sp3"}
+ROOT_VARIABLES = {"ml": "ML_ROOT", "cl5": "VC5_ROOT", "cl5sp3": "VC5SP3_BIN", "cl6sp3": "VC6SP3_ROOT"}
 
 
 def tool_executable(tool: str) -> Path:
@@ -64,6 +73,8 @@ def tool_executable(tool: str) -> Path:
         return ML_ROOT / "bin" / TOOLS[tool]
     if tool == "cl6sp3":
         return VC6SP3_ROOT / "BIN" / TOOLS[tool]
+    if tool == "cl5sp3":
+        return VC5SP3_BIN / TOOLS[tool]
     return (VC5_ROOT if tool == "cl5" else VC6_ROOT) / "BIN" / TOOLS[tool]
 
 
@@ -322,7 +333,7 @@ def environment() -> dict:
     return dict(
         {key: value for key, value in os.environ.items() if key.upper() not in {"LINK", "_LINK_"}},
         LINK="", _LINK_="",
-        WINEPREFIX=str(VC5_PREFIX if ACTIVE_TOOL == "cl5" else VC6_PREFIX),
+        WINEPREFIX=str(VC5_PREFIX if ACTIVE_TOOL in ("cl5", "cl5sp3") else VC6_PREFIX),
         WINEDEBUG=os.environ.get("WINEDEBUG", "-all"),
         INCLUDE=";".join("Z:" + str(part).replace("/", "\\") for part in include),
         LIB=";".join("Z:" + str(part).replace("/", "\\") for part in library),

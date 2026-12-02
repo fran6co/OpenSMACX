@@ -91,10 +91,10 @@ def invocation(entry: CompilationEntry) -> list[str]:
             kept.append(word)
             continue
         if word.startswith("--compiler="):
-            # The unit's compiler is part of its recipe (VC5 for Caviar's
+            # The unit's compiler is part of its recipe (VC5 SP3 for Caviar's
             # library objects, the VC6 SP3 back end for Jackal's); the
             # wrapper validates the choice.
-            if word not in ("--compiler=vc5", "--compiler=vc6sp3"):
+            if word not in ("--compiler=vc5", "--compiler=vc5sp3", "--compiler=vc6sp3"):
                 raise ValueError("unsupported explicit compiler selection")
             kept.append(word)
             continue

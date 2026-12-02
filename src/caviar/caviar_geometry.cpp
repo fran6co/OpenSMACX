@@ -35,39 +35,45 @@
 // This helper uses x87 trig intrinsics, whereas the scene/light routines above
 // call the runtime. Restore their function policy after this local body.
 #pragma intrinsic(sin, cos)
-// ORIGINAL: 0x00627D00 ?caviar_apply_rotation@@YAXPBMPAUVOX_Matrix@@@Z 0x00627D00-0x00627E19
+// ORIGINAL: 0x00627D00 ?caviar_apply_rotation@@YAXPBMPAUVOX_Matrix@@@Z 0x00627D00-0x00627E19 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 // The image stores the nine entries through one walking pointer (`lea
 // eax,[edx+4]` then `add eax,4` steps, 0x00627D0F..), so the body writes
-// `*out++`. The sine/cosine declaration order was chosen by screening all
-// 720 orders against the image's x87 schedule (0.626 -> 0.673; re-screened
-// 2026-11-22 by fe rows, 103 -> 87; with the sz*sy / cz*sy naming
-// variants too, no order reaches the image's 0x14 frame); it is not
-// otherwise evidenced. Left: VC5 spills the shared cz*sy product to a frame
-// slot where the image keeps it on the FPU stack. Spelling the walk's start
-// `matrix->values[0]` (or `&matrix->values[0][0]`) flips VOX_MatVect
-// and VOX_VectAdd to MNEMONIC_ONLY; the cast keeps them exact.
+// `*out++`. Declaration order and products are the SMAC 1.5.2 Mac twin's
+// (VOX_GetMatrixFromRot): the six values in angle order (cx, sx, cy, sy, cz,
+// sz; the image's `fst` order too) and plain left-to-right triple products,
+// no named shared product. VC5 re-associates them by symbol key and forms
+// the two shared products itself (sz*sy, cz*sy). Byte-exact under the VC5 SP3
+// back end; under VC5 RTM the first scheduling pass reaches x87 depth 8
+// and no value stays on the FPU stack. Spelling the walk's start
+// `matrix->values[0]` (or `&matrix->values[0][0]`) flips VOX_MatVect and
+// VOX_VectAdd to MNEMONIC_ONLY; the cast keeps them exact.
 void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
-    float sz = (float)sin(angles[2]);
+    float cx = (float)cos(angles[0]);
     float sx = (float)sin(angles[0]);
     float cy = (float)cos(angles[1]);
-    float cx = (float)cos(angles[0]);
     float sy = (float)sin(angles[1]);
     float cz = (float)cos(angles[2]);
-    float sz_sy = sz * sy;
+    float sz = (float)sin(angles[2]);
     float *out = (float *)matrix;
 
-    *out++ = cy * cx;
-    *out++ = cx * sz_sy - cz * sx;
-    *out++ = cx * (cz * sy) + sz * sx;
-    *out++ = cy * sx;
-    *out++ = sx * sz_sy + cz * cx;
-    *out++ = sx * (cz * sy) - sz * cx;
+    *out++ = cx * cy;
+    *out++ = cx * sy * sz - sx * cz;
+    *out++ = cx * sy * cz + sx * sz;
+    *out++ = sx * cy;
+    *out++ = sx * sy * sz + cx * cz;
+    *out++ = sx * sy * cz - cx * sz;
     *out++ = -sy;
-    *out++ = sz * cy;
-    *out++ = cz * cy;
+    *out++ = cy * sz;
+    *out++ = cy * cz;
 }
 #pragma function(sin, cos)
+// WORKAROUND(decl): with the post-VOX_MatMult block below, the symbol count
+// VOX_MatMult and the later geometry functions need for their x87 operand
+// order (VC5 SP3 sweep of 0-23 functions x 0-3 variables, with and without
+// this one: all eleven functions exact only at 14-16 or 22-23 functions with
+// one or three variables, and only with this variable).
+extern int vox_rot_pad_0;
 
 // 0x00627E20. A 3x3 times a 3x3, 303 bytes - nine dot products over the same
 // rows the vector multiply walks.
@@ -80,9 +86,8 @@ void __cdecl caviar_apply_rotation(const float *angles, VOX_Matrix *matrix) {
 // rows with the plain formula); a variable as the second one gives the last
 // product's operand order too (2 -> 0; a 0-40 function x 0-7 variable sweep:
 // exact only with an odd variable count, e.g. one variable after 1-4
-// functions, in a period of 16 functions). The seven after the body restore the
-// state the later functions of the unit were tuned on. The original's real
-// declaration set before this body is unknown.
+// functions, in a period of 16 functions). The original's real declaration
+// set before this body is unknown.
 extern int vox_mm_pad_0(int);
 extern int vox_mm_pad_1;
 void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
@@ -101,30 +106,33 @@ void __cdecl VOX_MatMult(const float (*left)[3], const float (*right)[3],
     out[2][1] = left[2][0] * right[0][1] + left[2][1] * right[1][1] + left[2][2] * right[2][1];
     out[2][2] = left[2][0] * right[0][2] + left[2][1] * right[1][2] + left[2][2] * right[2][2];
 }
-// WORKAROUND(decl): see above; keeps the later functions exact.
-extern int vox_mm_pad_2(int);
-extern int vox_mm_pad_3(int);
-extern int vox_mm_pad_4(int);
-extern int vox_mm_pad_5(int);
-extern int vox_mm_pad_6(int);
-extern int vox_mm_pad_7(int);
-extern int vox_mm_pad_8;
+// WORKAROUND(decl): see above and vox_rot_pad_0 (15 functions, one variable).
+extern int vox_mm_pad_f0(int);
+extern int vox_mm_pad_f1(int);
+extern int vox_mm_pad_f2(int);
+extern int vox_mm_pad_f3(int);
+extern int vox_mm_pad_f4(int);
+extern int vox_mm_pad_f5(int);
+extern int vox_mm_pad_f6(int);
+extern int vox_mm_pad_f7(int);
+extern int vox_mm_pad_f8(int);
+extern int vox_mm_pad_f9(int);
+extern int vox_mm_pad_f10(int);
+extern int vox_mm_pad_f11(int);
+extern int vox_mm_pad_f12(int);
+extern int vox_mm_pad_f13(int);
+extern int vox_mm_pad_f14(int);
+extern int vox_mm_pad_v0;
 
-// The image reserves nine cofactor slots (sub esp,0x24), stores the
-// reciprocal in the dead `matrix` home and never writes cof[0][1] or
-// cof[0][2]. The outputs are written in cofactor order (out[j][i] from
-// cof[i][j], i.e. out column by column): out[1][0] and out[2][0] then follow
-// the reciprocal directly, VC5 forwards those two cofactors from the x87
-// stack and drops their stores. The stored set is then the image's exactly
-// (cof[0][0] at [esp], the other six at +0xC..+0x20, the reciprocal at +0x2C;
-// no input reloads after the first output store). Row-major output stores
-// every cofactor (or, with the two minors inlined, re-reads the input after
-// out[0] is written). 125 -> 139 fe rows; the rest is VC5's operand-order key
-// (0..63 declarations before it cycle 121/126/128/139) and the schedule.
+// The SMAC 1.5.2 Mac twin's shape (VOX_MatInvert): all nine cofactors, then
+// the reciprocal of the determinant, then row-major outputs with negated
+// cofactors (byte-exact under the VC5 SP3 back end). The image reserves the
+// nine cofactor slots (sub esp,0x24), stores the reciprocal in the dead
+// `matrix` home and keeps cof[0][1] and cof[0][2] on the x87 stack.
 // All cofactors are formed before any destination write. This preserves the
 // inverse's in-place/overlapping behavior, unlike the sequential multiply.
 // A zero determinant is not special-cased in the original arithmetic.
-// ORIGINAL: 0x00627F50 ?vox_matrix_inverse@@YAXPAY02$$CBMPAY02M@Z 0x00627F50-0x006280DF
+// ORIGINAL: 0x00627F50 ?vox_matrix_inverse@@YAXPAY02$$CBMPAY02M@Z 0x00627F50-0x006280DF BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original body, complete seed extent, and fresh VC6 symbol observation; recovery/tests/test_caviar_geometry.py checks original expression trees and bounded host behavior.", "Inverse snapshots cofactor inputs before stores and has no singular guard; cross preserves sequential overlapping writes; rotation uses scoped x87 intrinsics and reads all angles before stores. Numerical spill precision is not established by these structural bindings."], "reason": "Source-owned voxel geometry with typed matrix rows and original arithmetic/store ordering."}
 void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
     float cof[3][3];
@@ -132,70 +140,26 @@ void __cdecl vox_matrix_inverse(const float (*matrix)[3], float (*out)[3]) {
     cof[0][0] = matrix[1][1] * matrix[2][2] - matrix[1][2] * matrix[2][1];
     cof[0][1] = matrix[1][0] * matrix[2][2] - matrix[1][2] * matrix[2][0];
     cof[0][2] = matrix[1][0] * matrix[2][1] - matrix[1][1] * matrix[2][0];
-    reciprocal = 1.0f / (matrix[0][0] * cof[0][0] - matrix[0][1] * cof[0][1] + matrix[0][2] * cof[0][2]);
     cof[1][0] = matrix[0][1] * matrix[2][2] - matrix[0][2] * matrix[2][1];
     cof[1][1] = matrix[0][0] * matrix[2][2] - matrix[0][2] * matrix[2][0];
     cof[1][2] = matrix[0][0] * matrix[2][1] - matrix[0][1] * matrix[2][0];
     cof[2][0] = matrix[0][1] * matrix[1][2] - matrix[0][2] * matrix[1][1];
     cof[2][1] = matrix[0][0] * matrix[1][2] - matrix[0][2] * matrix[1][0];
     cof[2][2] = matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
-    // Output stores in the image's order (0x00627F50 stores out+0, +4, +8,
-    // +0xC, +0x14, +0x10, +0x18, +0x1C, +0x20); every input read is above
-    // them, so an aliased out sees the same values.
-    out[0][0] = reciprocal * cof[0][0];
-    out[0][1] = -(reciprocal * cof[1][0]);
-    out[0][2] = reciprocal * cof[2][0];
-    out[1][0] = -(reciprocal * cof[0][1]);
-    out[1][2] = -(reciprocal * cof[2][1]);
-    out[1][1] = reciprocal * cof[1][1];
-    out[2][0] = reciprocal * cof[0][2];
-    out[2][1] = -(reciprocal * cof[1][2]);
-    out[2][2] = reciprocal * cof[2][2];
+    reciprocal = 1.0f / (matrix[0][0] * cof[0][0] - matrix[0][1] * cof[0][1] + matrix[0][2] * cof[0][2]);
+    // Every input read is above the stores, so an aliased out sees the same
+    // values.
+    out[0][0] = cof[0][0] * reciprocal;
+    out[0][1] = -cof[1][0] * reciprocal;
+    out[0][2] = cof[2][0] * reciprocal;
+    out[1][0] = -cof[0][1] * reciprocal;
+    out[1][1] = cof[1][1] * reciprocal;
+    out[1][2] = -cof[2][1] * reciprocal;
+    out[2][0] = cof[0][2] * reciprocal;
+    out[2][1] = -cof[1][2] * reciprocal;
+    out[2][2] = cof[2][2] * reciprocal;
 }
 
-// WORKAROUND(decl): three unused declarations restore the front-end symbol
-// state VOX_VectAdd, VOX_MatVect and vox_cross_product need for
-// their x87 operand order after vox_matrix_inverse's cofactor array.
-// Re-tuned 2026-11-19 after caviar.h's `friend class StatusWin;` (fe sweep,
-// this block 0-23 x caviar_symbol_pad_ 0-7): all three exact only at
-// (1, 3-5), (3, 2-4), (17, 3-5) and (19, 2-4); 6 flips all three. After the
-// dead-declaration batch (this block 0-63 with caviar_symbol_pad_ at 4;
-// that block 0-63 at 3 fixes nothing): exact only at 34, 36, 50 and 52, so 34.
-// CANARY-PADS: extern vox_geometry_pad_
-extern float vox_geometry_pad_0;
-extern float vox_geometry_pad_1;
-extern float vox_geometry_pad_2;
-extern float vox_geometry_pad_3;
-extern float vox_geometry_pad_4;
-extern float vox_geometry_pad_5;
-extern float vox_geometry_pad_6;
-extern float vox_geometry_pad_7;
-extern float vox_geometry_pad_8;
-extern float vox_geometry_pad_9;
-extern float vox_geometry_pad_10;
-extern float vox_geometry_pad_11;
-extern float vox_geometry_pad_12;
-extern float vox_geometry_pad_13;
-extern float vox_geometry_pad_14;
-extern float vox_geometry_pad_15;
-extern float vox_geometry_pad_16;
-extern float vox_geometry_pad_17;
-extern float vox_geometry_pad_18;
-extern float vox_geometry_pad_19;
-extern float vox_geometry_pad_20;
-extern float vox_geometry_pad_21;
-extern float vox_geometry_pad_22;
-extern float vox_geometry_pad_23;
-extern float vox_geometry_pad_24;
-extern float vox_geometry_pad_25;
-extern float vox_geometry_pad_26;
-extern float vox_geometry_pad_27;
-extern float vox_geometry_pad_28;
-extern float vox_geometry_pad_29;
-extern float vox_geometry_pad_30;
-extern float vox_geometry_pad_31;
-extern float vox_geometry_pad_32;
-extern float vox_geometry_pad_33;
 
 // 0x006280E0. A 3x3 times a vector: three rows of three multiplies and a
 // store, 107 bytes, no calls of its own.

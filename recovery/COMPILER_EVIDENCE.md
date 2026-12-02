@@ -375,12 +375,52 @@ at /O2, not VC6. VC5 reproduces caviar_free_record 0x638430, vox_read_exact
 vox_matrix_vector_mul 0x6280E0 byte for byte, and VC6 cannot. VC5 objects
 carry no @comp.id, which fits the image Rich header's unmarked objects. The
 compiler binaries are installed at `~/opt/vc5` (pinned by its PROVENANCE.md),
-with a separate Wine prefix. RTM and SP3 give the same bytes on every sample
-tried; the wrapper uses RTM `BIN`. /G6 breaks the matches.
+with a separate Wine prefix. /G6 breaks the matches. RTM and SP3 give the
+same bytes on the early samples, but the x87-heavy bodies need SP3 (next
+paragraph), so the wrapper uses the SP3 binaries.
+
+VC5 SP3, not RTM (2026-12-02). Visual Studio 97 SP3's C1.DLL, C1XX.DLL and
+C2.EXE (`~/opt/vc5/SP3BIN`; CL.EXE and MSPDB50.DLL are RTM's) are pinned in
+`~/opt/vc5/PROVENANCE.md`:
+`7f12a4a889c5a0277f12c391ca462657dc81ef7be769faf629331bd117983d5d` C1.DLL,
+`e27df3bb9a37058c85dad3fb7d1ed30b9e52d38fb6c0f66c8fdba0a11111d3d9` C1XX.DLL and
+`e75aecaf4073b0817ffb638cae5fff636b2e2d1a090daabf8f68dbc954515fae` C2.EXE.
+How it was found:
+- In RTM's first list-scheduling pass (before register allocation) the x87
+  stack may fill to 8, and the image's order needs a smaller limit.
+  VOX_RenderScene 0x639E60 and VOX_GetSceneDirtyRect 0x63A280 hold the ninth
+  part load until the third product's store. caviar_apply_rotation 0x627D00
+  keeps sy and cz*sy on the FPU stack, which RTM's depth-8 schedule forbids.
+- A what-if in RTM's C2 (`analysis/vc5trace/whatif5.py`, two slots marked
+  occupied at every first-pass window start) makes 0x639E60 and 0x63A280
+  exact, and 8 exact x87 functions (0x63A9D0, 0x63AD60, 0x63AE20, 0x627E20,
+  0x6280E0, 0x628290, 0x6282E0, 0x628220) stay exact.
+- No source shape can cause that in RTM. The free-slot counter is reset once
+  per function, and the products window is the function's first first-pass
+  window. No option changes it either. With RTM, /G4, /G5, /GB, /QIfist,
+  /QIfdiv-, /QI0f and /Ox give the same results. /QIfdiv, /Op, /Og- and /Oy-
+  are worse, and /G6 is much worse.
+- SP3's C2 differs in this routine: the start-depth store is at RTM
+  0x45C62B and at SP3 0x463314, and the code around it is reorganised. With SP3, on unchanged source, 0x639E60 and
+  0x63A280 became exact and SetSceneTransform 0x6396A0 went 23 -> 17. No VC5
+  marker was lost (57 markers in geometry, scene, loader and raster: RTM 50
+  exact, SP3 52).
+- Under SP3 the SMAC 1.5.2 Mac twin's shapes then match:
+  - VOX_GetMatrixFromRot's declaration order and products (0x627D00);
+  - VOX_MatInvert's order (all cofactors, then the reciprocal, then negated
+    cofactors; 0x627F50);
+  - one `axis` variable for all three lengths (VOX_GetSceneBoundBox
+    0x63A6F0).
+  The result is 55 of 57 exact. Left: 0x6396A0 (4 rows, the 0x63976D
+  ecx/edx swap) and fill_delta_tab_ex 0x6404F0.
+The recipes carry `--compiler=vc5sp3`. The wrapper runs `$VC5SP3_BIN/CL.EXE`
+(default `$VC5_ROOT/SP3BIN`) under the same `$VC5_PREFIX`. `--compiler=vc5`
+(RTM) remains available for controls.
 
 Build domain (2026-11-07): `src/caviar/` is its own static library. A unit
-selects VC5 with the explicit `--compiler=vc5` recipe option. The wrapper
-removes the option and runs `$VC5_ROOT/BIN/CL.EXE` under `$VC5_PREFIX`. The SDK
+selects VC5 with an explicit recipe option (`--compiler=vc5`, since
+2026-12-02 `--compiler=vc5sp3`). The wrapper removes the option and runs
+`$VC5_ROOT/BIN/CL.EXE` (SP3: `$VC5SP3_BIN/CL.EXE`) under `$VC5_PREFIX`. The SDK
 headers stay VC6's, and LINK 6.00 and ML 6.11d are unchanged. The library gets
 no forced `/FI vc6_compat.h`, because VC5 keys `#pragma once` on the include
 spelling. The forced include would therefore expand twice in the
