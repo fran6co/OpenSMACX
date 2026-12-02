@@ -3752,7 +3752,7 @@ void Console::set_map_display() {
 /*
 Purpose: Edit one faction's four AI priority toggles through the checkbox
          popup, store the answer back and resync that faction's AI.
-// ORIGINAL: 0x00514F50 ?set_ai@Console@@QAEXH@Z 0x00514F50-0x0051500F FILE
+// ORIGINAL: 0x00514F50 ?set_ai@Console@@QAEXH@Z 0x00514F50-0x0051500F FILE BYTE_EXACT
 // TRIED (seed history): closest at 171/191 bytes (mnemonic similarity 0.80) -
 //        VC6 folds each field access into a `[eax*4+CONST]` SIB scale instead
 //        of materialising the full byte offset once, either spelling; not
@@ -3776,22 +3776,23 @@ inline void Console::set_ai(int faction_id) {
     popup_set_write_check_bit(3, PlayersData[faction_id].ai_power);
     // The pinned reads/writes at 96CDC0..96CDCC are the four named priority
     // fields at PlayersData + 0x3E0..0x3EC (VC6 CodeView offsets 992..1004).
-    int *growth = &PlayersData[faction_id].ai_growth;
-    int *tech = &PlayersData[faction_id].ai_tech;
-    int *wealth = &PlayersData[faction_id].ai_wealth;
-    int *power = &PlayersData[faction_id].ai_power;
     if (x_pop_short(ConsoleStrTechRandom, 1, (NullCallback)0) >= 0) {
-        // Mac readback, but not through popup_get_check_bit's int read: the
-        // image reads the state's low byte (0x514FC2 `mov cl, byte ptr`) and
-        // keeps each `and K; shr k`, the shape of a char test per field. A
-        // (char) read inside popup_get_check_bit loses governor, assemble
-        // and four editor_* dialogs (exact with the int read), so the char
-        // read is this site's own. Still open: the image loads the byte once
-        // and re-does `movsx` per use (MATCHING_GUIDE readback idiom).
-        *growth = ((char)PopupWriteCheckState & 1) ? 1 : 0;
-        *tech = ((char)PopupWriteCheckState & 2) ? 1 : 0;
-        *wealth = ((char)PopupWriteCheckState & 4) ? 1 : 0;
-        *power = ((char)PopupWriteCheckState & 8) ? 1 : 0;
+        // Readback: the image reads the state's low byte once into a register
+        // (0x514FC2 `mov cl, byte ptr`) and redoes `movsx; and K; shr k` per
+        // field, one value register in order. That is one int local set by an
+        // if/else per field and stored straight into the PlayersData field:
+        // the direct stores do not kill the enregistered global, and the
+        // branches keep each `(char)` test separate (a `?:` lets VC6 CSE the
+        // movsx; `int *` stores reload the byte per field).
+        int value;
+        if ((char)PopupWriteCheckState & 1) value = 1; else value = 0;
+        PlayersData[faction_id].ai_growth = value;
+        if ((char)PopupWriteCheckState & 2) value = 1; else value = 0;
+        PlayersData[faction_id].ai_tech = value;
+        if ((char)PopupWriteCheckState & 4) value = 1; else value = 0;
+        PlayersData[faction_id].ai_wealth = value;
+        if ((char)PopupWriteCheckState & 8) value = 1; else value = 0;
+        PlayersData[faction_id].ai_power = value;
         synch_ai(faction_id);
     }
 }
@@ -4594,7 +4595,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
 
     const int landmark_id = find_landmark(x_coord, y_coord, 1);
     if (landmark_id < 0) {
-// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64051 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A994 0x0068A9A1 $SG64056 0x00516490
         NetMsgPrimary.pop("LANDMARKNONE", 5000, 0, nullptr);
         return;
     }
@@ -4605,7 +4606,7 @@ void Console::erase_landmark(int x_coord, int y_coord) {
     }
 
     parse_says(0, MapLandmark[landmark_id].name, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64054 0x00516490
+// RECOVERY_LITERAL: v1 0x0068A9B0 0x0068A9BD $SG64059 0x00516490
     if (X_pop("LANDMARKKILL", nullptr) == 0) {
         return;
     }
@@ -5008,25 +5009,25 @@ void Console::use_time_bonus() {
     if (!IsMultiplayerNet) return;
     if ((GameDataStateStorage.fields_.net_turn_flags_ & 0x10) &&
         GameDataStateStorage.fields_.net_turn_faction_ != ConsoleGlobal.faction_id_) {
-// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64182 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA48 0x0068AA50 $SG64187 0x00517060
         NetMsgPrimary.pop("SIMULNO", 5000, 0, nullptr);
         return;
     }
     const int faction = ConsoleGlobal.faction_id_;
     if (PlayersData[faction].time_bonus_count <= 0) {
         parse_num(0, TimeControl[selection].refresh);
-// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64185 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA50 0x0068AA5E $SG64190 0x00517060
         NetMsgPrimary.pop("NOTIMEBONUSES", 5000, 0, nullptr);
         return;
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x800) {
-// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64187 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA60 0x0068AA6D $SG64192 0x00517060
         NetMsgPrimary.pop("NOBONUSATEND", 5000, 0, nullptr);
         return;
     }
     if ((GameDataStateStorage.fields_.game_state_ & 2) &&
         ((1u << faction_id_) & NetDaemonNet.primary_state_.trailing_words_[6])) {
-// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64189 0x00517060
+// RECOVERY_LITERAL: v1 0x0068AA70 0x0068AA7C $SG64194 0x00517060
         NetMsgPrimary.pop("NOBONUSDONE", 5000, 0, nullptr);
         return;
     }

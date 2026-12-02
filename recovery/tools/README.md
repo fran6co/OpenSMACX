@@ -346,7 +346,13 @@ an explicit `--pfx` is only needed to pick another lane.
   traced. Its functions `blocks`, `layout(B, flips)`, `image_keys`, `inversions` take an edited token stream, so a
   spelling can be screened by editing the walk or flipping a test's successor order (no compile); BACKEND 9.5 rounds
   7-8. It models the flow-graph pass only (the branch optimiser and 9.4 move blocks afterwards): confirm with a compile.
+  `place94(walk)` models 9.4 on a walk taken at rva 5877a.
   vc6trace's `:B` suffix walks the block list (`+0x6c` number, first label, `+0x68` loop) for checking the pull.
+- `analysis/gotoif.py <unit> <0xADDR> [--src ALT.cpp] [--lines LO,HI] [--pairs] [--lanes 10-17] [--write KEY]`
+  compile screen of goto spellings: every `if (c) goto L;` whose label follows at the same brace depth becomes
+  `if (!(c)) { .. } L:` (singly, or in pairs with --pairs), each variant is compiled on its own fe lane and scored
+  with jseq hunks and fe rows. Variants are kept under `.opensmacx/work/gotoif/`. rposim's flow-graph model cannot
+  replace it, because the branch optimiser and 9.4 act after that pass (BACKEND 9.5 round 9).
 - `analysis/ucmp.py <unit.cpp> ...` per-marker fe rows of HEAD's version of each unit against the worktree's:
   the markers a body edit moved in its own unit, before committing (about 1 s per unit).
 - `analysis/regmap.py <unit> <addr> [--src ALT.cpp] [--min N] [--ranges]` which callee-saved register holds

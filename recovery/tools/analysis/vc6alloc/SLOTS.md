@@ -460,3 +460,6 @@ go_to, further leads ruled out (w6 round 4):
   The image's mask and our mask are emitted by the same instructions (`lea ecx, [ebp-K]` for bitmask's `&mask`,
   `mov dl, [ebp-K]`); its slot choice needs every slot newer than `base_id`'s to be unusable at its turn, which
   neither liveness nor walk order in this source produces.
+
+**go_to is parked** (2026-12-02): open question, "a stack.c input the model doesn't capture" (the image's map needs
+an input that none of liveness, walk order, reference counts or membership in this source supplies).

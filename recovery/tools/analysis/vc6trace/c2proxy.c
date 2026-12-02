@@ -138,10 +138,10 @@ static void log_exprs(const char *s, CONTEXT *c) {
                     b = *(DWORD *)b;
                 }
                 lc('}'); }
-            else if (*s == 'J') { /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>
+            else if (*s == 'J' || *s == 'T') { /* :T also prints every other tuple as o<kind> */ /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>
                                  (unconditional/conditional, n = target label number), kind 0x0f as r, switch jumps
                                  (0x13) as S<tuple address>; stops at null */
-                DWORD t = v, k = 0; s++; lc('{');
+                DWORD t = v, k = 0; int full = *s == 'T'; s++; lc('{');
                 while (!ebad && t && k++ < 400000 && !IsBadReadPtr((void *)t, 0x24)) {
                     BYTE kind = ((BYTE *)t)[8]; DWORD sym = *(DWORD *)(t + 0x18), n = 0;
                     if (kind == 0x1a && sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) n = *(DWORD *)(sym + 0x28);
@@ -164,6 +164,7 @@ static void log_exprs(const char *s, CONTEXT *c) {
                             q = *(DWORD *)q;
                         }
                         lc(' '); }
+                    else if (full) { lc('o'); lx(kind); lc(' '); }
                     t = *(DWORD *)t;
                 }
                 lc('}'); }

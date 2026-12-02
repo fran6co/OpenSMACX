@@ -9221,18 +9221,18 @@ Layout
     reloads aligns them (not faithful); the CSE'd spellings (char local,
     `int v` local, direct `PlayersData[f].x =` stores) load once but add
     register copies and stay one phase off (71 rows against 60).
-  - That readback idiom is open in set_ai 0x00514F50 (11 rows) and
-    editor_personality 0x004DBEBD alike: the image loads PopupWriteCheckState
-    once (set_ai `mov cl, byte`; editor_personality `mov eax, dword`) and
-    re-does `movsx` per use with `and K; shr k` in source order. Every
-    spelling that loads once also lets VC6 CSE the `movsx` and canonicalise
-    to `shr k; and 1` (20 rows); pointer stores reload per use (ours, 11).
-    Measured on set_ai, none closer than ours: `char`/`signed char`/
-    `unsigned char`/`int` locals, `char &` / `char *` aliases, an inline
-    getter or `bit(c, k)` helper, direct or `PlayerData &`/`*` stores,
-    signed masks, `!= 0`, `volatile char` (15), `#pragma optimize` a/w/p/g.
-    editor_personality's own `const char low` spelling is one of these, so
-    there is no sibling spelling to transfer.
+  - Readback idiom (solved, w1 r4 2026-12-03): set_ai 0x00514F50 and
+    editor_personality 0x004DBD20 load PopupWriteCheckState once (set_ai
+    `mov cl, byte`; editor_personality `mov eax, dword`) and redo
+    `movsx; and K; shr k` per field in source order. The spelling is one int
+    local set by an if/else per bit, stored straight into the field:
+    `int value; if ((char)S & K) value = 1; else value = 0; P[f].x = value;`
+    (editor_personality adds the Mac's second conversion, `= value != 0`,
+    for its `test; setne`). The branches keep each `(char)S` test separate;
+    a `?:` (or any char/int local holding S) lets VC6 CSE the movsx into
+    `shr k; and 1`. `int *` stores reload the byte per field. The direct
+    field stores do not kill the load. set_ai's expansions move menu_proc
+    172 -> 140 and on_key_click 36 -> 12.
   - r48-g0 (2026-11-29): set_ai went back from popup_get_check_bit (13) to
     `((char)PopupWriteCheckState & K) ? 1 : 0` per field (11; on_key_click
     38 -> 37, menu_proc 176 -> 172): it gives the image's `and K; shr k`

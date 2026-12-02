@@ -453,6 +453,30 @@ int BaseWin::farm_get(int a1, int a2) {
     return -1;
 }
 
+// WORKAROUND(inline): queue_click's copy of delete_queue (0x00416FB0). The
+// image expands this code there (0x00409897), but charges it less /Ob2 budget
+// than the body below: with delete_queue itself queue_click's closing
+// ~PopMenu teardown has 12 budget left and calls ??_DStringList twice, where
+// the image expands the first (0x00409546: ~StringList called, HeapNew's
+// teardown inline). production pins delete_queue's own size (its closing
+// teardown must stay below 43). The original spelling or helper is unknown.
+static inline void queue_click_delete_queue(BaseWin *win, int index) {
+    if (index > BaseCurrent->queue_size) {
+        int selected = --win->selected_queue_slot_;
+        win->selected_queue_slot_ = selected <= 1 ? 1 : selected;
+        return;
+    }
+    for (int slot = index; slot < 9; ++slot)
+        BaseCurrent->queue_production_id[slot] = BaseCurrent->queue_production_id[slot + 1];
+    int count = --BaseCurrent->queue_size;
+    if (win->selected_queue_slot_ > count) {
+        int selected = count;
+        if (selected <= 1) selected = 1;
+        win->selected_queue_slot_ = selected;
+    }
+    win->draw_queue(1);
+}
+
 // queue_click (0x4097F5..) and production (0x417875..) expand this body
 // although both precede the out-of-line copy: the original body was visible
 // to them as an inline.
@@ -520,7 +544,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             case 2:
                 if (!prodPicker_.is_visible()
                     && NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
-                delete_queue(position);
+                queue_click_delete_queue(this, position);
                 if (!prodPicker_.is_visible()) NetDaemonNet.unlock_base(BaseIDCurrentSelected);
                 break;
             case 3:
@@ -975,12 +999,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62682 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62696 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62686 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62700 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1008,12 +1032,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62697 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62711 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62701 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62715 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1024,7 +1048,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62709 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62723 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4544,10 +4568,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64063 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64077 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64065 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64079 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4586,7 +4610,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64085 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64099 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -4922,7 +4946,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64242 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64256 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

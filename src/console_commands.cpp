@@ -4394,7 +4394,7 @@ void Console::editor_reset_tech() {
 // routines.  These dialogs stage their check states in Popup's shared
 // check-state word, then copy accepted values back to the selected faction.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004DBD20 ?editor_personality@Console@@QAEXXZ 0x004DBD20-0x004DBFA8
+// ORIGINAL: 0x004DBD20 ?editor_personality@Console@@QAEXXZ 0x004DBD20-0x004DBFA8 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/004dbd20.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 void Console::editor_personality() {
     const int faction = editor_who(ConsoleGlobal.faction_id_, 1);
@@ -4425,12 +4425,19 @@ void Console::editor_personality() {
 
     PlayersData[faction].flags &= ~0x03C00000u;
     PlayersData[faction].extension_words_[PD_FLAGS_EXT] &= ~0x20u;
-    // The image's `movsx; and; shr; test; setne` per store is still open
-    // (MATCHING_GUIDE readback idiom); the Mac's double conversion is this.
-    PlayersData[faction].ai_growth = popup_get_check_bit(0) != 0;
-    PlayersData[faction].ai_tech = popup_get_check_bit(1) != 0;
-    PlayersData[faction].ai_wealth = popup_get_check_bit(2) != 0;
-    PlayersData[faction].ai_power = popup_get_check_bit(3) != 0;
+    // Readback as in set_ai: one int local set by an if/else per bit, then
+    // the Mac's second conversion (`!= 0`) at the store. The image loads the
+    // state once (0x4DBEBD) and redoes `movsx; and; shr; test; setne` per
+    // field; a `?:` lets VC6 CSE the movsx.
+    int value;
+    if ((char)PopupWriteCheckState & 1) value = 1; else value = 0;
+    PlayersData[faction].ai_growth = value != 0;
+    if ((char)PopupWriteCheckState & 2) value = 1; else value = 0;
+    PlayersData[faction].ai_tech = value != 0;
+    if ((char)PopupWriteCheckState & 4) value = 1; else value = 0;
+    PlayersData[faction].ai_wealth = value != 0;
+    if ((char)PopupWriteCheckState & 8) value = 1; else value = 0;
+    PlayersData[faction].ai_power = value != 0;
     if (popup_get_check_bit(4) && !popup_get_check_bit(5)) {
         PlayersData[faction].ai_fight = 1;
     } else if (popup_get_check_bit(5) && !popup_get_check_bit(4)) {

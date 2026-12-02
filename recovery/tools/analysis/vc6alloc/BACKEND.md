@@ -848,6 +848,38 @@ goto functions.
   therefore necessary but not sufficient, and screens must be confirmed by a
   compile.
 
+**Round 9: what moves blocks after the flow-graph pass.** I hooked every abort
+check in main 0x10758287 with `:J` walks, on order_veh and 13 other functions.
+Label order changes at only two points; the walk at rva 5878d equals the
+listing's final label order:
+- 9.4 (rva 5877a -> 5878d), 1 to 19 breaks per function. `rposim.place94`
+  models it (move rules of 9.4 above; the copy rule moves no label). It
+  leaves 2 breaks in about 10000 labels.
+- The second branch-optimiser run (rva 58767 -> 5877a), 0 to 4 breaks per
+  function. It relocates single jump blocks (`L: jmp M`) through threading
+  and hoisting. This is not modelled.
+- Lowering and the first branch-optimiser run (rva 5165 -> 58767) add and
+  remove labels but never reorder them.
+A no-compile prediction of the final order would also need lowering and both
+branch-optimiser runs at tuple level, because 9.4 acts on their output.
+Screens therefore compile: `analysis/gotoif.py` converts goto spellings to
+structured ifs (singly and in pairs) and scores each compile with jseq and fe.
+- Why change 4 moves order_veh's 0x595131 tests. In HEAD, before the second
+  branch-optimiser run, four jump-only blocks `L: reload target_veh; jmp
+  L_59512c` sit in front of `L_59512c`, which itself starts with the same
+  reload. Line 706's `goto L_59512c` ends with that reload too. Hoisting keeps
+  the reload once, under the first of these labels (`L1064b`), and retargets
+  line 706's jump there. That label is preceded by a `jmp`, so 9.4's
+  sub-pass pulls `L1064b`..first `jmp` (the reload and the tests) up behind
+  line 706's jump. That gives the image's 0x59512c placement.
+- With change 4, `target_veh` is allocated differently and line 706's path
+  does not need the reload. Its jump keeps `L_59512c` as target. The tuple
+  before `L_59512c` is then a label, not a jump, so 9.4 moves nothing.
+- The placement is therefore decided by the allocator (whether `target_veh`
+  is reloaded on line 706's edge), not by the goto spelling. The gotoif
+  screen agrees: none of the 13 single and 78 paired goto/if conversions
+  from 780 to 1300 changes jseq's 12 hunks.
+
 ## 10. Instruction scheduler (schedmd.c), driver 0x10739fad **[A for the structure, B for the weights' meaning]**
 
 Runs with `/Og`, after the branch passes of section 9 and the peephole
@@ -4438,3 +4470,335 @@ rotsearch --whole --depth 2 tried 310 variants, none better. In order of the fir
 reginverse (r10 copy) prints the round-robin check: the number of temporaries and picks, whether the cursor
 carries across blocks, the conflict skips, and vc6trace's rotation reading of the first temporary off with the
 pick count since the last agreement.
+
+## 61. The re-fold after the load split, the scheduler's pairing, and two deleted-temporary questions (w3 r11-r12, 2026-12-03) **[traced; probes]**
+
+**Load split, observed** (section 46).
+- Hook `lsq 349d3 r` (eax = opcode, ebp = tuple, return = register number, 0 = none) logs every free-register
+  query of the load split. `r11/lsq.py LOG ASM SYM` maps the queries to listing offsets.
+- The split asks once per tuple whose opcode allows it, before it looks at the operands.
+- It then replaces at most one memory operand per operand list, the destination list first, then the source list.
+- A byte operand needs a register numbered 4 or lower; if the first answer is higher, the split asks again in
+  byte mode.
+- The new load (opcode 1) goes immediately before the instruction. The load and the instruction both get flag 4
+  at +9.
+
+**The scheduler clears flag 4 on anything it pairs** (0x1073BF95, the emit loop of the list scheduler,
+schedmd.c).
+- Per cycle, 0x1073C17B picks the group to issue: eax = count, members in the array at 0x1079F248.
+- When the group has two or more members, it clears flag 4 at +9 on every member (`and [tuple+9], 0xfb` at
+  0x1073C02E).
+- So a split load that issues in a U/V pair with any other instruction is no longer a split load as far as the
+  re-fold can tell. The same happens to an instruction that issues in a pair.
+- Watched on battle_report 0x421B50. The flag of the split load before `cmp eax, ecx` (L280) is still set after
+  every pass from the split to the scheduler. It is cleared by 0x10739FAD, the scheduler driver called at
+  0x107587EB, the last pass before the re-fold.
+
+**The re-fold 0x1073F526** (driver call 0x10758806, after the scheduler) walks the tuple list.
+- esi = an instruction; edi = [esi+0xc], the tuple emitted just before it.
+- Requirements, checked in order. Failing any of them keeps the load:
+  1. esi has flags 1 and 4.
+  2. esi's opcode is not mov. A mov has its own path at 0x1073F55E: a mov-to-mov copy merge.
+  3. edi has flag 4, its opcode is 1 (mov), and its destination operand has kind 1 (register).
+  4. 0x107334DE(list, reg) returns the first operand of kind 1 whose register number ([[op+0x18]+8]+0x1c)
+     equals reg. It is called twice:
+     - 0x1073F70B, on esi's **destination** list (+0x1c): a hit keeps the load. The instruction writes the
+       register, as in `inc`/`add r, ...` read-modify-write forms (`mov edi, [m]; inc edi; mov [m], edi`).
+     - 0x1073F723, on esi's **source** list (+0x18): a miss keeps the load, because the instruction does not
+       read the register. A `test` or `cmp` has both operands here.
+  5. The operand found must be the same register piece as the load's destination (symbol +0x1c). Otherwise the
+     load is kept. Example: `mov eax, [m]; test ah, 4`; the piece numbers are 0x15 and 1.
+  6. If esi is a mov, take the mov path (0x1077BC15).
+  7. If a further operand follows the one found, 0x1073F760 searches the rest of the source list for the same
+     register:
+     - Found: the register is read twice (`test r, r`). Take 0x1073F640, which turns `mov r, [m]; test r, r`
+       into `cmp [m], 0`. That needs opcode 0x33 (test), both operands the same symbol, and a load source of
+       kind 6 with no base and no index (+0x20, +0x24 zero); otherwise the load is kept. The conversion calls
+       0x10702130 / 0x10701BCD (constant 0) and sets the opcode to 0x2F (cmp).
+     - Not found: fold.
+  8. Fold (0x1073F776): 0x10702130 replaces the register operand with the load's memory operand, and
+     0x107020FE unlinks the load. When the register number is above 3 (ebx and up), a flag is set at [esp+0x10]
+     for the tail. The order of the operands in the list does not matter.
+- The whole rule: **a split load is folded back unless it issued paired, or the instruction writes the
+  register, or the instruction reads it twice or as another piece.**
+- The split exists to make a pairing possible. When the scheduler did not use the load in a pair, the re-fold
+  undoes it.
+- A load that came from the IL (a regasg or optimizer temporary) never has flag 4, so it is never folded.
+- Tools: `r12/rftrace.sh LANE UNIT ADDR TAG` (hooks), `r12/rfmap.py PREFIX SYM` (decision per candidate with
+  listing offset), `r12/schmap.py PREFIX SYM OFF` (scheduler cycles around one site),
+  `r12/schtrace.sh` (both).
+- reginverse (f) prints the same per diff row (`r12/reginverse.py`).
+
+**double_cross 0x50BCC0, site 1 (L197).**
+- Image: `mov eax,1; mov ecx,esi; shl eax,cl; mov cl,[human_mask]; test cl,al`. Ours: `... shl eax,cl; test [human_mask],al`.
+- Ours has a split load (ecx, as in the image) that issues alone, so the re-fold folds it:
+  - cycle 58: `mov eax,1` paired with `mov ecx,esi`;
+  - cycle 59: `shl` alone;
+  - cycle 60: the load alone;
+  - cycle 63: the test.
+- The load cannot pair with anything in that block. It must follow `shl eax,cl`, which reads cl, and `shl r,cl`
+  issues alone. So in the image the load was **not a split load**: it was an IL temporary.
+- The round-robin section of reginverse confirms this independently. Its first divergence is t277 at L198, where
+  the image's pointer is one step ahead. Inserting one round-robin temporary after t10d (`mov eax,1`, eax) gives
+  that temporary ecx, the image's `mov cl`. It also gives every following temporary the image's register:
+  - t277 edx;
+  - t116 eax;
+  - t285 ecx;
+  - t11a edx.
+  So the site-1 load and the L198-L200 register rows (about 16 of the 24 rows) are one fact: the image has a
+  regasg temporary for the mask at L197.
+- Ours already makes that temporary at L280 and L290 (t281, t27f, `mov cl,[m]; test al,cl`, test without flag 4).
+  It does not make one at L197 or at L246 (L246 is a split load, paired with `mov edx,1` and hoisted).
+- Delta runs on L280/L290 (r12/dd):
+  - Deleting the trailing `if (victim_id >= 0) cause_friction(victim_id, faction_id, -2);` turns both into split
+    loads (d5).
+  - Deleting the L273-276 block turns L246 into a folded test (d6).
+  - Other deletions are neutral.
+  - So whether the optimizer leaves the mask in a temporary depends on the code around the site, not on the
+    spelling of the test.
+- Spelling decks at L197, all neutral for the site (24 rows or worse):
+  - operand order, `1`/`1u`, `!= 0`, casts of either side, `>>` form (r12/dc);
+  - nested if, a redundant `victim_id <= 0`, reordered &&, `?:`, a separate if (r12/cx);
+  - probes p2/p3. In those probes the parameter is already in ecx, so the loads hoist and pair instead.
+- The optimizer step that creates the temporary is not yet identified. Next: trace which pass creates t281
+  (creation order and ids, BACKEND 59) and what the trailing `victim_id` test changes in it.
+
+**Census of the rule** (`r12/foldcen.py ROOT OUT`, `r12/foldpair.py`, fe over all non-exact markers of the
+current tree, lanes 22-25).
+- The census pairs rows where one side keeps `mov R,[m]; OP R,R2` and the other uses `OP [m],R2`. Hits filtered
+  to genuine fold differences (not read-modify-write):
+- Image keeps, ours folds (10 functions):
+  - double_cross test 0x50BE2B;
+  - battle_fight cmp 0x507CD3;
+  - MapWin::draw_map add 0x46A748;
+  - enemy_move cmp 0x56D53A and 0x575482;
+  - TutWin::tut_win cmp 0x4BE341;
+  - communicate cmp 0x552E6F;
+  - spot_all xor 0x5B6A96 and cmp 0x5B8926;
+  - BaseWin::draw_farm add 0x40F85C;
+  - order_veh cmp 0x596772;
+  - StatusWin::draw_status cmp 0x4B755A.
+- Ours keeps, image folds (8 functions):
+  - social_ai cmp 0x5B51A9;
+  - BattleWin::battle_report cmp 0x4220E8;
+  - prune_protos cmp 0x58010C;
+  - spot_all cmp 0x5B7D40 and 0x5B87C4, test 0x5B82D2;
+  - Console::give_hints add 0x512A83;
+  - order_veh cmp 0x5968F8;
+  - StatusWin::draw_status add 0x4B7271.
+- Traced (rfmap):
+  - battle_report, social_ai and order_veh keep the load because the scheduler paired it with the load before
+    it (`mov eax,[p1]; mov ecx,[p2]` in one cycle; flag 4 cleared).
+  - In the image the window's registers differ (battle_report: the first operand in esi, and it is the cmp's
+    own operand), so that pair did not form and the split load was folded.
+- These are scheduler/allocation consequences, not a missing source spelling. Every row of this kind sits next to
+  a register difference in the same window.
+- Fixing the register (the usual reginverse decision) is the lever. The fold follows from it.
+
+**join_session 0x62E540.** Between the two strcats ours makes no regasg pick at all; the image makes one, deleted
+later (no instruction).
+- Candidate mechanism: the else branch's dead first store (`session_name_ = mem_get(1); session_name_ = 0;`).
+  Ours removes it before register assignment. If the original kept it until after, its value temporary, with eax
+  unavailable, would make a round-robin pick and then disappear with the store.
+- Ten spellings of that branch tried: a named local, a reference, `*&`, `reinterpret_cast` stores of either
+  width, `nullptr`, a call statement without the store, memset. None moves it (2 rows; memset 12).
+- Five spellings of the password branch (r10) were also neutral.
+
+**game_data 0x5A6AC0.** The two hoisted pointers of the saved_queue_name copy (`lea [esi+0xf8]` to [ebp-0xc],
+`lea [edi+0xec]` to [ebp-0x1c]) come out in a different store order. In ours eax is in the first pointer's conflict
+set (no live temporary holds it); in the image it is free. The 2-D or computed-index loop forms cost 216 rows;
+dropping the brace block is neutral (5).
+
+### 61.1 Where double_cross's mask temporary comes from (w3 r13, 2026-12-03) **[traced]**
+
+**Spelling is not the cause.** The front end's IL is the same at every is_human site (`ildump`: `if !(is_human[inline]((u4)faction_id)) goto L`).
+- Open-coding a site instead of calling the inline is neutral (r13/oc).
+- Code-free expansions are neutral (r13/m2).
+- Shifting the symbol counter with extern declarations is neutral (r13/pad).
+- The mask is not in the expression hash at all: the value-number lookups of section 59.1 (W6) contain no byte-typed key.
+
+**The mask global is a register-allocation web.**
+- `sym2a2` in the trace is the symbol of the mask byte; its web is `#19` (it has another, `#7`).
+- `#19` references L197 (0x16b), L280 (0x508) and L290 (0x54d).
+- In weight pass 1 it has references in blocks 4, 6, 7, 49 and others, with `w -2` entries (definitions; most likely the calls), and is live through the blocks in between.
+- It is never served.
+
+**The rewrite after colouring decides memory against temporary** (0x10724868, called from 0x10723b3e, color.c). For every source operand that names a candidate symbol (operand kind 1, symbol kind 2, symbol flag +5 bit 2):
+1. 0x10711f2b(the symbol's web-id set at +0x20, the live set of the current block) returns the first web id present in both, or -1.
+2. If it finds a web id, the operand takes that web's colour. For an unserved web that is its home, the global itself: a memory operand. The load split and the re-fold (section 61) then handle it: L197 becomes `test [m], al`.
+3. If it returns -1, control goes to 0x10724959. With the operand's +0x11 bit 0x10 set (an upward-exposed use; set by the data-flow pass 0x10706523 at 0x10706A9F), it reaches 0x10724ce3.
+4. 0x10724ce3 asks 0x10714c90 whether the instruction can take the operand as memory in place. For this test it cannot (returns 0), so it calls 0x10701500, which makes `mov tmp, [home]` before the instruction and substitutes tmp. That tmp is the regasg temporary t281 (L280) and t27f (L290), so the code is `mov cl, [m]; test cl, al`.
+
+**What separates the sites.**
+- All three uses carry bit 0x10, so that bit is not what separates them.
+- At L197, 0x10711f2b finds a web of the mask in the block's live set. The pass never reaches 0x10724959 for that tuple, and the operand becomes plain memory in the third rewrite round.
+- At L280 and L290 it finds none (-1), so the pass makes the temporary.
+- The image's L197 needs the same -1: no web of the mask live in that block.
+
+**Context that moves it** (shlctx.py after `shl r,cl`: T = memory test, L = temporary load, ? = other).
+- Deleting the trailing `if (victim_id >= 0) cause_friction(...)` turns both L280 and L290 into memory uses (d5).
+- Any statement in that place keeps the temporaries: a different condition, a store, an unconditional call, another call (r13/tt).
+- An is_human test with a real body at the function start (dominating L197) turns L197 into L (m187). The image has no such earlier load (all its mask references: 0x50BE2B, 0x50C052, 0x50C1C5, 0x50C20A, 0x50C286).
+- The same test inside the first arm (not dominating) does not (r13/so).
+
+**Next.**
+- The block live set used by the rewrite (its builder; 0x10711f2b's second argument, [esp+0x1c] of 0x10724868).
+- Which web ids of `sym2a2` are live in L197's block and not in L280's, and how the trailing victim_id statement changes the webs.
+- Then a source shape that removes the mask's web from L197's block without an earlier load.
+
+
+## 62. Global CSE of `this + K`: what seeds it, what does not end it (w6, 2026-12-03) **[probes on the SP3 back end; compiled variants; the optimiser's code not read]**
+
+Question (BasePop::exec 0x00602600): the image keeps `&dialogs_` (`this+0x21d0`) in a register only
+inside the attach/show block (`lea edi, [esi+0x21d0]` at 0x602BC7) and reads `[esi+0x21d0]` everywhere
+before it; ours has one web (`tmp7c6`, ebp) from the count test at the top of the function to show().
+The globopt/globdf/globlopt code (P2\globopt.c 0x1070edeb, globdf.c 0x1070fc02, globlopt.c
+0x10746964..0x10763ce0) was located with `c2db.py files`. It was **not read**: the rules below are
+measured on probes (scratch `.opensmacx/work/w6/cse/`, `run.sh probe.cpp SYMBOL`, flags of a Jackal
+unit, `--sp3`). The probe class is `P { int pad[16]; D d; ... }` with
+`D : L, R`, `L, R : virtual G, virtual V`, and the BasePop shape: a test at the top, a call, branch
+arms, then `if (d.kind != -1) { [arm: vbase store]; d.f4 = ..; d.attach(..); d.show(0); }`.
+
+**What makes the address a function-wide web.** Two things, and both have to be present:
+1. An occurrence of the address node `this+K` on every path to the later uses, i.e. in a dominating
+   block. A **virtual-base access through the member** (`d.V::field`, `d.count()` with a V inline,
+   `d.L::`/`d.R::`/`this->d.` spellings) is one: its vbptr load keeps `this+K` as a node of its
+   own (`mov eax, [esi+K]; ...; [ecx+esi+K+off]`). A plain member read (`d.x`, folded to
+   `[esi+K+4]`) is not. The same vbase access only inside a branch arm does not seed it.
+2. A use of the address **as a value** after it: the attach/show receiver (`mov ecx, edi`). Without
+   one, every occurrence stays `[esi+K]`, with no web. In BasePop, deleting attach()+show() removes
+   tmp7c6 entirely.
+With both, the web is defined at the first dominating occurrence (`lea reg, [esi+K]` right next to the
+top vbptr load), and every later vbptr load in the function becomes `[reg]`, the branch arms too.
+Without the dominating occurrence (top test deleted, or a non-vbase test at the top) the web starts in
+the attach block: the image's shape exactly (BasePop variant p5: `lea edi, [esi+0x21d0]` at the
+image's place).
+
+**What does not end it** (each inserted between the top test and the attach block; the web stays
+function-wide): a direct call, a virtual call through `this`, a call taking `this` or `&d`
+(escapes), a loop (`for`, `while`), a store through a global pointer, a local with a destructor
+(an EH state) before or inside the attach block, 300 unrelated statements between, 100-1200
+statements before the top test. So no kill of an address node by memory, calls, EH or distance was
+found: an address `this+K` is available from its first dominating occurrence to the end of the
+function.
+
+**What copy propagation removes** (all give the function-wide web, the same code): a `D *p = &d` local,
+a `D &r = d` reference, an inline returning `this` or `D &` (`self()`, `acc_obj_probe`), an inline
+member doing attach+show, an inline P member holding the top test (`fix()`, `cnt()`, `dd()`), a
+`static_cast<V &>` / `(V *)&d` / `V *v = &d` conversion at the top (these add a null test and are
+worse). In BasePop: `this->dialogs_.`, `((Dialogs *)&dialogs_)->`, `dialogs_.Dialogs::`,
+`(&dialogs_)->`, `ListBox::`-qualified, `static_cast<ListBox &>`, `get_num_items()`, `entry_count_`
+direct, `!num()`, without the probe: all keep tmp7c6 in ebp (fe 178-192).
+
+**What this says about the original.** The image's code from the top test to attach is ours modulo
+registers (same calls, same stores, no loop around attach: the only back jumps in 0x602600..0x6037F5
+are at 0x60300F, 0x603357, 0x6037B7). By the probes, a dominating vbase read + a later value use is
+always one web, so the original lacks one of the two **in the IL**: either its count test is not a
+vbase access of `dialogs_` through `this` (the bytes are, so it would be an access whose base the
+optimiser does not see as `this+0x21d0`, which no spelling above produces), or its attach receiver is a
+value the optimiser does not equate with `this+0x21d0`. Neither was found. Next step: read globopt's
+availability (the bit-vector pass in globdf.c) for the case the probes do not cover: what makes two
+`ADD(this, K)` nodes different expressions (operand symbol, type, or the node kind of a vbase-adjust
+`this`).
+
+**Consequence chain in BasePop.** tmp7c6 is served in pass 3 (priority -55, benefit 22, ebp its only
+available register) over the whole function. In the image ebp is free until 0x602846, where the
+round-robin-exhausted `&sizing` temporary takes it (`lea ebp, [esp+0x24]`: eax/ecx/edx hold the three
+fields there), so ours' `lea ecx` for `&sizing`, the `const 0` in ebx at the top (`cmp ..., ebx` for
+`test`) and the late `edi`/`ebp` pieces all follow from the web, not from their own source.
+
+**polygon 0x00626620 (reading).** The min/max loop: the image loads `vertices[vertex].y` once into
+edi (induction pointer in ecx), compares it twice (`cmp edi, edx`, `cmp edi, ebx`) and copies it for
+the minimum (`mov edx, edi`), but **reloads** it for `maximum_y = ...` (`mov ebx, [ecx]`, 0x6266D1).
+Ours has y in ecx (induction pointer in edi) and `mov ebx, ecx`. So the image's second compare does use
+the shared value; only the assignment in the second arm does not. That is not a CSE-formation question
+(a kill between the compare and the assignment would kill the compare's use too, and the arm has none):
+most likely the y web's piece in the second arm not being served in the image, with the load put back
+into its use (not verified: an unserved address temporary took a frame slot in probe m1, so whether an
+unserved memory-read piece is reloaded instead is itself an open check). Spellings that leave
+fe at 9: a `const int y` local for the compares with memory reads in the arms, `Vert *const v`,
+`maximum_y < ...` (10); store order in the arm 34 (frame grows). Open, as a priority question for
+reginverse.
+
+### 62.1 The equivalence test, traced (w6 round 7) **[A for the lookup, traced on BasePop::exec and probes]**
+
+Two `this+K` nodes are "the same expression" when the expression hash (hash.c) gives them the same
+value record. The lookup is 0x1070d723 (n-ary entry 0x1070d6dc copies the operands into the array at
+0x10799620; binary 0x1070d752, unary 0x1070d901), bucket from 0x1070d31f, compare 0x1070d39c, new record
+0x1070d581 (stores the opcode at +4, the 16-bit type word at +8, a new kind-3 symbol at +0x10; that
+symbol's number is the `symNNN` / `tmpNNN` of the trace). The key is **(opcode, type word, operand
+records)**: for `this+K` it is opcode 0x16d (add), type word 0x1004 (a 4-byte pointer), operand 1 a
+symbol operand (word 0x14a, kind 2, the symbol record at +0x14), operand 2 a constant (word 0x146, kind
+7, value at +0xc). Hooks (RTM; SP3 = the RTM rva through c2match): `lk d72a - edi esi
+[10799620]:20 [10799624]:20` (SP3 0x6903; the array is at 0x10799620 in both), found `d742 - [eax+1c]`
+(SP3 0x691b), new `d750 - [[eax+10]+1c]` (SP3 0x6929). Scripts: `.opensmacx/work/w6/cse/vn.sh`, map
+`.opensmacx/work/w6/sp3_map_cse.json`.
+
+The table is **whole-function, in statement order, with no kill for this node**: in BasePop::exec all 22
+lookups of `ADD(this, 0x21d0)` (the top vbase access, the set_width/set_height arms, set_style_bits, the
+0x800000 arm, attach, show) return the same record, value 0x7c6 = tmp7c6 (one new, 21 found). The
+probe with the top test removed (local CSE, image-like) does the same: every `ADD(this, 64)` lookup
+returns one record (a2), the arm write's and the attach's alike. So the value equivalence does not
+differ between a local and a global CSE; **which occurrences share a register is decided afterwards
+by availability** (59: from the first occurrence that every path to the use passes). A different
+value arises only with a different operand: in BasePop `(vboff + this) + 0x21d0`, the vbase-adjusted
+receivers of set_width/set_height/show, are 0x7ec, 0x8de and 0xd81, one per distinct `vboff + this`
+temporary.
+
+**Source forms whose top node differs while the instructions stay the same: none found.** Every
+spelling below reaches the hash as `ADD(this, K)` with the parameter symbol `this` (copies are
+propagated before the hash pass), so it gets the same value and the CSE stays function-wide:
+member and base-class paths (`d.V::`, `d.L::`, `d.R::`, `d.count()` with a V inline,
+`static_cast<const D &>`, `((const P *)this)->d.`), const members and const references (`ccount()
+const`, `cd() const`, a V `cnt() const`), static helpers on `this` or on `d` (`scount(this)`,
+`dcount(d)`), pure vbptr loads (`*(int *)&d`, `((int **)&d)[0][2]`), and on the receiver side copies of
+`this` (`P *self = this`, an inline `me()` returning `this`, `dptr()`/`dref()`, static and free helpers
+taking `P *`, a P member doing attach+show). `static_cast<R &>`/`<const R &>` (the second base) adds a
+null test and a second address. Not a candidate either: the forms that change the operand (a
+displacement other than K, `((int *)&d)[1]` = `this+K+4`) change the instructions.
+
+What remains for BasePop: in the image's IL the top access and the attach receiver are not one
+`(0x16d, 0x1004, this, 0x21d0)` value, or one of them is absent at the top. The hash cannot tell
+spellings apart, so the difference has to be in the front end's tree (a different operand symbol for
+`this`: an inline whose `this` the front end does not hand over as a plain copy, or a node that is
+not an add). Next probe: log the operand symbol record for every `ADD(*, 0x21d0)` in a variant where
+the top access is inside an expanded inline of another class (a GraphicWin or Win member reached
+through `this`), and read the front end's IL (`vc6il/ildump.py`) for the top statement of BasePop.
+
+### 62.2 Inline `this`, the front end's IL, and why it is not a re-split (w6 round 8) **[probed]**
+
+**IL (vc6il/ildump.py).** BasePop::exec's top test is `(&*(tmp1)->+0 + *(tmp1)->+0->+8)->+188` with
+`tmp1 = acc_obj_probe[inline](&this->+8656)` (the WORKAROUND); without the probe it is
+`(&this->+8656.+0 + this->+8656.+0->+8)->+188`. The attach receiver is `this->+8656.+0.+0` (line 979)
+and show's is `(&this->+8656.+0 + this->+8656.+0->+4)->+0` (980). Both sides use the parameter `this`.
+
+**Inline `this` reaches the hash as `this`.** With the hooks of 59.1 (`vn.sh`), the operand-1 symbol of
+every `ADD(*, 64)` lookup is logged. It is the same symbol (c0 = P's `this`) for each of these top
+accesses:
+- an expanded member of the subobject class (`d.lcount()`, `d.L::lcount()`, `d.lself()->list_count`);
+- a base-class inline reached through `this` (`static_cast<P *>(gw())->d.` with `GW *gw() { return this; }`);
+- a static helper on `this` (`cnt(this)`);
+- an inline returning `D &` (`dd().`);
+- an inline whose local has two definitions (`me()`, `r = this; if (flags) r = this;`). This one gets a
+  new symbol number, but it is used by every lookup, the receiver included.
+Integer, `char *` and `unsigned` arithmetic (`(D *)((int)this + 64)`) is normalised by the front end.
+A local `D *pd = &d` or `D &rd = d` used as the receiver is propagated. In every case the CSE stays
+function-wide. So no inline in BasePop's class chain can give the top access a different operand.
+
+**Not a candidate count limit.** Adding 16 to 260 pure, distinct global CSEs (`ext(a * c_i)` before the
+top and after the attach) leaves `this+64` global. Under pressure it is spilled to a frame slot, not
+made local.
+
+**Not the re-split.** The image's shape suggests a re-split (BACKEND 47): single-reference top pieces
+dropped and the attach piece (b90: L976, 979, 980, three references) in edi. reginverse confirms that
+tmp7c6 (pass 3 -> ebp, image edi) is the first differing decision. But a split CSE web keeps its one
+definition at the first occurrence. Probe rs1 holds edi/ebx/ebp across a loop between the top and the
+attach: the value is **stored to a slot at the top and reloaded** (`mov edi, [slot]`) before the
+attach. The image has no slot and recomputes `lea edi, [esi+0x21d0]` in the attach block. Its value
+therefore has a definition in that block, so it is a CSE whose availability starts there: a local
+CSE, as 59 says. The open question stays where 59.1 left it: the image's top test and attach receiver
+are not one `(0x16d, 0x1004, this, 0x21d0)` value. No spelling produced this, the class-chain inlines
+included.
+
+Probes: `.opensmacx/work/w6/cse/{w1..w3,x1..x4,y1..y3,zz*,l1..l3,rs1}.cpp`, hash logs `v*.txt`;
+BasePop IL `.opensmacx/work/w6/bp_il.txt`, reginverse `.opensmacx/work/w6/bp_reginv.txt`.

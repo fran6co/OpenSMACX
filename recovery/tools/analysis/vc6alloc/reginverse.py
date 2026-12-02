@@ -30,7 +30,13 @@ Exact functions report `exact`; pieces without enough votes are skipped (--min-v
       image register. An (A) piece and a (B) symbol with the same register near each other are one decision
       the other way round: the image gave that register to the (B) symbol's web. Every web of that name is
       printed with its weight-pass priority and the margin against the (A) piece (the main vote skips these
-      rows because their shapes differ: call_council's votes/faction_count case)."""
+      rows because their shapes differ: call_council's votes/faction_count case).
+
+  (f) re-fold rows (r-w3 round 12, BACKEND 61): rows where one side keeps `mov R,[m]; OP R,R2` and the other
+      uses `OP [m],R2` (or the reverse). Per row of ours: whether ours went through the load split, how the
+      scheduler issued the load (alone or in a pair) and which re-fold check decided, and what the image's form
+      needs (a load issued in a pair, or an IL temporary that never was a split load; or, the other way round,
+      a split load issued alone)."""
 import sys, os, re, json, argparse, collections, types, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../../..'))
@@ -53,10 +59,109 @@ def trace(unit, addr, src, scratch):
     tag = 'ri_' + os.path.basename(unit).split('.')[0] + '_' + re.sub(r'\W', '', addr)[:24]
     import idsim
     extra = []
-    for h in idsim.HOOKS:
+    for h in idsim.HOOKS + REFOLD_HOOKS:
         n, rva, fl, ex = (h.split(' ', 3) + [''])[:4]; extra.append((n, int(rva, 16), fl, ex))
     text, stream, log = T.run_trace(a, scratch, work, src, tag, extra)
     return a, work, tag, text, log
+
+
+# BACKEND 61: the load split (0x107336BB) query, the scheduler's issue groups (0x1073C05E, eax = instructions
+# issued in this cycle; a group of 2+ clears flag 4 on its members), and the re-fold pass (0x1073F526): per
+# candidate (esi = instruction, edi = the tuple before it) the check outcomes.
+REFOLD_HOOKS = [
+    'lsq 349d3 r ecx edx',
+    'sch 3c05e - eax [[1079f248]+1c] [[1079f24c]+1c]',
+    'rfo 3f6c9 - esi edi [esi+4] [esi+9] [edi+4] [edi+9]',
+    'rfg 3f710 - eax esi edi', 'rfh 3f728 - eax esi edi', 'rfi 3f73a - eax [ebx+1c] esi edi',
+    'rfd 3f765 - eax esi edi', 'rfa 3f640 - esi edi', 'rfb 3f69f - esi edi', 'rfx 3f6a6 - esi edi',
+]
+
+
+def refold_events(log):
+    """-> (candidates {instruction tuple: dict}, issue groups {tuple: (cycle, n, partner)}, split set)"""
+    H = lambda v: int(v, 16) if v and v != '?' else 0
+    cand = {}; cur = None; grp = {}; split = set(); cyc = 0
+    for l in open(log, errors='replace'):
+        if not l.startswith('B ') and not l.startswith('R '): continue
+        p = l.split()
+        if len(p) < 3: continue
+        d = dict(x.split('=', 1) for x in p[3:] if '=' in x)
+        if p[0] == 'B' and p[1] == 'lsq': split.add(H(d.get('ebp')))
+        elif p[1] == 'sch':
+            n = H(d.get('eax')); a, b = H(d.get('[[1079f248]+1c]')), H(d.get('[[1079f24c]+1c]')); cyc += 1
+            if n >= 1: grp.setdefault(a, (cyc, n, b if n > 1 else 0))
+            if n >= 2: grp.setdefault(b, (cyc, n, a))
+        elif p[1] == 'rfo':
+            cur = dict(t=H(d['esi']), fl=H(d['[esi+9]']) & 0xff, ld=H(d['edi']), ldop=H(d['[edi+4]']), ldfl=H(d['[edi+9]']) & 0xff, ev={}); cand[cur['t']] = cur
+        elif cur is not None and p[1].startswith('rf'):
+            cur['ev'][p[1]] = d
+    return cand, grp, split
+
+
+def refold_verdict(c):
+    ev = c['ev']
+    if not (c['fl'] & 1 and c['fl'] & 4): return 'not a candidate (instruction flag 4 clear: no split here, or the scheduler paired the instruction)'
+    if 'rfx' in ev: return 'converted to cmp [m],0' if 'rfb' in ev else 'folded'
+    if 'rfg' not in ev: return 'kept: the tuple before is not a flagged split load (op %x, flags %x: an IL load, or the scheduler paired it)' % (c['ldop'], c['ldfl'])
+    if ev['rfg'].get('eax') != '0': return 'kept: the instruction writes the register'
+    if ev.get('rfh', {}).get('eax') == '0': return 'kept: the instruction does not read the register'
+    if 'rfi' in ev and ev['rfi'].get('eax') != ev['rfi'].get('[ebx+1c]'): return 'kept: the instruction reads another piece of the register'
+    if 'rfa' in ev: return 'kept: register read twice and the memory has a base/index'
+    return 'kept: ?'
+
+
+REG8 = r'(?:e?[abcd]x|[abcd][lh]|e?[sd]i|e?bp)'
+FOLDOPS = ('test', 'cmp', 'and', 'or', 'xor', 'add', 'sub', 'adc', 'sbb')
+
+
+def refold_rows(res, log, lines):
+    """(f): pair `mov R,[m]; OP R,R2` on one side with `OP [m],R2` on the other within a diff hunk."""
+    def kept(t, t2):
+        mi, oi = ops(t); m2, o2 = ops(t2)
+        if mi == 'mov' and len(oi) == 2 and re.fullmatch(REG8, oi[0]) and '[' in oi[1] and m2 in FOLDOPS and len(o2) == 2 \
+                and oi[0] in o2 and all(re.fullmatch(REG8, x) for x in o2) and o2[0] != o2[1]:
+            return m2, re.sub(REG8, 'R', oi[1])
+    def folded(t):
+        m, o = ops(t or '')
+        if m in FOLDOPS and len(o) == 2 and sum('[' in x for x in o) == 1 and sum(bool(re.fullmatch(REG8, x)) for x in o) == 1:
+            return m, re.sub(REG8, 'R', next(x for x in o if '[' in x))
+    rows = res['rows']; found = []
+    for side, other in ((1, 2), (2, 1)):
+        idx = [i for i, r in enumerate(rows) if r[side]]
+        for n in range(len(idx) - 1):
+            i, j = idx[n], idx[n + 1]
+            if rows[i][0] == '  ' and rows[j][0] == '  ': continue
+            k = kept(rows[i][side][1], rows[j][side][1])
+            if not k: continue
+            for q in range(max(0, i - 3), min(len(rows), i + 5)):
+                if rows[q][0] != '  ' and rows[q][other] and folded(rows[q][other][1]) == k:
+                    found.append((side, i, j, q)); break
+    if not found: return []
+    cand, grp, split = refold_events(log)
+    tmap = T.report.tmap; byoff = {w['off']: t for t, w in tmap.items() if w.get('off') is not None}
+    out = []
+    print('re-fold rows (BACKEND 61; image keeps a load where ours folds it, or the reverse):')
+    for side, i, j, q in found:
+        if side == 1:   # image keeps, ours folds: our instruction row q
+            off = rows[q][2][0]; t = byoff.get(off); c = cand.get(t)
+            g = grp.get(t)
+            print('  %x L%s image `%s; %s`, ours `%s`' % (off, lines.get(off, ('?',))[0], rows[i][1][1], rows[j][1][1], rows[q][2][1]))
+            print('    ours: %s; %s' % (refold_verdict(c) if c else 'no re-fold candidate record',
+                  'the split load before it issued alone' if c and grp.get(c['ld'], (0, 1))[1] == 1 else 'scheduler group of the load: %s' % (grp.get(c['ld']) if c else '?')))
+            print('    the image needs the load to survive: an IL temporary (no split; e.g. the value already in a temporary at')
+            print('    that point), or the split load issued in a pair (a free 2nd instruction it can pair with, not depending')
+            print('    on it), or the instruction itself issued in a pair (flag 4 cleared on the instruction).')
+            out.append(dict(off=off, kind='image keeps', verdict=refold_verdict(c) if c else None))
+        else:           # ours keeps, image folds: our load row i, instruction row j
+            off = rows[j][2][0]; t = byoff.get(off); c = cand.get(t)
+            ld = byoff.get(rows[i][2][0]); g = grp.get(ld)
+            print('  %x L%s ours `%s; %s`, image `%s`' % (off, lines.get(off, ('?',))[0], rows[i][2][1], rows[j][2][1], rows[q][1][1]))
+            print('    ours: %s; load %s; scheduler: %s' % (refold_verdict(c) if c else 'not a re-fold candidate (no flagged split before it)',
+                  'split at this instruction' if t in split else 'an IL temporary or a split elsewhere',
+                  ('issued in a pair (cycle %d) -> flag 4 cleared' % g[0]) if g and g[1] > 1 else 'issued alone'))
+            print('    the image needs: a split load (memory operand in the IL instruction) issued alone, adjacent to it')
+            out.append(dict(off=off, kind='ours keeps', verdict=refold_verdict(c) if c else None))
+    return out
 
 
 def weights(text):
@@ -263,7 +368,7 @@ def rr_check(temps, lines):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src')
     ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH', SCRATCH)); ap.add_argument('--lane')
-    ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N', help='re-serve the pass of the first decision with PIECE\'s priority changed by N (repeatable)')
+    ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N', help='re-serve the pass of the first decision with PIECE\'s priority changed by N (repeatable)')
     a = ap.parse_args()
     os.environ['VC6TRACE_LANE'] = a.lane or os.environ.get('VC6TRACE_LANE', '22')
     os.chdir(ROOT)
@@ -271,6 +376,7 @@ def main():
     from match_recovery.pe_coff import Coff
     ta, work, tag, text, log = trace(a.unit, a.addr, a.src, os.path.abspath(a.scratch))
     src = T.run_trace.src; sym = T.run_trace.name
+    if os.environ.get('REGINV_DUMP'): open(os.environ['REGINV_DUMP'], 'w').write(text)
     res = fe.evaluate(Coff(open('%s/%s.obj' % (work, tag), 'rb').read()), open(src, errors='replace').read(), int(a.addr, 16))
     out = {'addr': a.addr, 'unit': a.unit}
     if 'error' in res: print('fe:', res['error']); return
@@ -320,6 +426,25 @@ def main():
     if a.all:
         for v in verdicts:
             print('  %s %-30s ours %-4s image %-4s votes %s' % ('!!' if v in dis else '  ', v['s']['name'], v['ours'], v['img'], v['votes']))
+    if a.region:
+        lo_, hi_ = [int(x) for x in a.region.split('-')]
+        def blk_lines(ptr):
+            return {int(str(lines.get(tmap[t]['off'], ('?',))[0])) for t in blkt.get(ptr, ()) if t in tmap and tmap[t].get('off') is not None and str(lines.get(tmap[t]['off'], ('?',))[0]).isdigit()}
+        for i_, s_ in enumerate(served):
+            l = W.get(s_['name'], [])
+            if not l: continue
+            last = max(x[0] for x in l); l = [x for x in l if x[0] == last]
+            hit = sorted({ln for x in l for ln in blk_lines(x[2]) if lo_ <= ln <= hi_})
+            if hit:
+                print('REGION #%d %s lines %s' % (i_, row(s_), ','.join(map(str, hit))))
+    for pat in a.piece:
+        vv = {id(v['s']): v for v in verdicts}
+        for i_, s_ in enumerate(served):
+            if not re.search(pat, s_['name']): continue
+            v_ = vv.get(id(s_))
+            print('PIECE #%d %s  image %s' % (i_, row(s_), v_['votes'] if v_ else '-'))
+            print('    holders: %s' % '; '.join('%s: %s' % (r, ','.join(sorted(n))) for r, n in sorted(holders_of(s_).items())))
+            for l_ in terms(s_['name'], 400)[0]: print(l_.replace('; ', '\n          '))
     # the first row whose registers differ (shape equal): whose is it?
     cands_at = collections.defaultdict(list)
     for s_ in served:
@@ -449,6 +574,7 @@ def main():
                   ', '.join('%s %s->%s%s' % (n, b0.get(n), g[n], '' if n not in img else (' (image %s)' % img[n])) for n in moved[:8]) or 'none'))
             out['replays'].append(dict(delta=d, agree=ok, was=okb, moved=moved))
     out['cross'] = cross_shape(res, cands_at, '%s/%s.asm' % (work, tag), sym, lines, W, served, row, a.min_votes)
+    out['refold'] = refold_rows(res, log, lines)
     if a.json: json.dump(out, open(a.json, 'w'), indent=1, default=str)
 
 

@@ -1884,3 +1884,24 @@ round in the image. For each web of the (B) name it prints the weight-pass prior
 
 On call_council before the fix it reports `ebx` going to `_votes` instead of `_faction_count#3` (+7) and
 `#24` (+1). The fix itself is a named `other_votes` in `eligible`; see SLOTS.md.
+
+### namescan.py: the naming lever as a screen (w4 round 11, 2026-12-02)
+
+    FE_PFX_BASE=34 uv run python recovery/tools/analysis/vc6alloc/namescan.py src/UNIT.cpp 0xADDR OUTDIR
+
+This is the call_council lever made general. It names a call's result in front of its use, which adds a
+candidate to the use block and raises the pressure term of every variable referenced there.
+
+- It makes one variant per site: a plain hoist, or the nested-if form for `if (A && f() OP X)`. Each is
+  screened with fe. Details are in the docstring.
+- It rediscovers the round-10 lever on eligible's old text.
+- Round 11 over the census's first-decision functions found nothing: send_files, SocialWin::init,
+  call_council, can_terraform, tech_rate, naval_base, MapWin::right_menu, propose_proto and battle_compute.
+  None of them gets a row better.
+- By the margins it cannot:
+  - send_files `_source` (+11) shares every referenced block with `send_buffer`, with equal block costs, so a
+    pressure change in any of them moves both equally;
+  - SocialWin::init's 31 is `x`'s reference against `icon`'s live-through in the row clause (b24, A10). The
+    three spellings of the clause and of the `icon` declaration that compiled give 58-60 rows against 58
+    (r11/s1, s3, s4).
+- The other census entries are register-score choices, where pressure does not enter.

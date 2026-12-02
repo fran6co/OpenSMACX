@@ -151,6 +151,34 @@ def inversions(seq, key):
     return sum(1 for a, b in zip(ks, ks[1:]) if a > b)
 
 
+def place94(T):
+    """9.4 block placement (0x10738b9f) on a `:J` walk taken just before it (main.c abort check rva 5877a); returns
+    the walk after it (compare rva 5878d). Forward over the tuples, for each `jmp L`: the range runs from L to the
+    first unconditional jmp or return-like tuple. If the jmp is directly followed by a label (sub-pass 0x10738c6d):
+    L must lie later and the tuple before L must be a jmp or return; conditional jumps, switches and inner labels are
+    carried. Otherwise the range must not contain a label, conditional jump or switch, must not end in a jump to L,
+    and nothing may fall into L. The range is spliced in place of the jmp. The copy rule (blocks of 20 bytes or less
+    are cloned) is not modelled: it moves no label. Traced: 2 order breaks in ~10000 labels over 14 functions."""
+    T = list(T); term = lambda t: t[0] == 'j' or t == 'r'
+    i = 0
+    while i < len(T):
+        t = T[i]
+        if t[0] == 'j' and len(t) > 1 and 'L' + t[1:] in T:
+            p = T.index('L' + t[1:]); nxt = i + 1 < len(T) and T[i + 1][0] == 'L'
+            q = p + 1
+            while q < len(T) and not (term(T[q]) or (not nxt and T[q][0] in 'cSL')): q += 1
+            ok = False
+            if q < len(T) and p > 0 and term(T[p - 1]) and p != i + 1:
+                ok = p > i if nxt else (term(T[q]) and T[q] != t)
+            if ok:
+                rng = T[p:q + 1]; del T[p:q + 1]
+                if p < i: i -= len(rng)
+                del T[i]; T[i:i] = rng
+                continue
+        i += 1
+    return T
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = ['a 50b5 - [[[[M+ac380]+8]]+1c]:J', 'c 5165 - [[[[M+ac380]+8]]+1c]:J']
 
