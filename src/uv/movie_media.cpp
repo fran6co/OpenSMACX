@@ -1663,19 +1663,21 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
     do {
       *cursor += 0x1c;
       unsigned int header = *input;
-      input = input + 2;
       unsigned int hi = header >> 4;
+      input = input + 2;
       unsigned int lo = header & 0xf;
       int hi_b = media_decoder_lookup_b[hi];
-      int hi_a = media_decoder_lookup_a[hi];
+      // The dead byte count holds the left filter's first coefficient (its
+      // register web; a fresh local: 11 fe rows, this: 4).
+      count = media_decoder_lookup_a[hi];
+      int lo_a = media_decoder_lookup_a[lo];
       int lo_b = media_decoder_lookup_b[lo];
       int shift_hi = (input[-1] >> 4) + 8;
-      int lo_a = media_decoder_lookup_a[lo];
       int shift_lo = (input[-1] & 0xf) + 8;
       short *end = output + 0x38;
       while (output < end) {
         int sample_left = ((((int)((*input & 0xf0) << 0x18)) >> shift_hi) +
-                           hi_b * left_last + hi_a * left_prev + 0x80) >> 8;
+                           hi_b * left_last + count * left_prev + 0x80) >> 8;
         int sample_right = (((int)((unsigned int)*input << 0x1c) >> shift_lo) +
                             lo_b * right_last + lo_a * right_prev + 0x80) >> 8;
         if (sample_left < -0x8000) sample_left = -0x8000;
@@ -1687,7 +1689,7 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
         left_last = sample_left;
         right_last = sample_right;
         int next_left = ((((int)((input[1] & 0xf0) << 0x18)) >> shift_hi) +
-                         sample_left * hi_a + hi_b * left_prev + 0x80) >> 8;
+                         sample_left * count + hi_b * left_prev + 0x80) >> 8;
         int next_right = (((int)((unsigned int)input[1] << 0x1c) >> shift_lo) +
                           sample_right * lo_a + lo_b * right_prev + 0x80) >> 8;
         if (next_left < -0x8000) next_left = -0x8000;

@@ -260,3 +260,203 @@ kept/folded/gone split with source lines.
     the two interfere there.
   - `pick`'s two image homes may then be two allocator split pieces (kind 3 homes), not two source
     variables. roles.py cannot tell those apart.
+
+## Split pieces: which reload and write-back tuples a lost register adds to the count (r-w4 round 9, 2026-12-02)
+
+A variable v that the allocator splits has one memory home (a kind 3 home for a compiler temporary, or v's own
+local or parameter home) and register pieces. A piece P covers a set of blocks. In every block outside P, v
+lives in its home. stack.c (0x34af8) counts every operand that still names the home, and the allocator's
+pseudo tuples are counted too, including the ones dropped later. For one function, v's count is:
+
+    count(v) = (source references in blocks outside every piece: each load, store or address, read-modify-write = 2)
+             + (write-backs: one store after each definition inside P whose value reaches a block outside P)
+             + (edge reloads: one load at the end of each block outside P that flows into a join inside P
+                with v live; created in front of the block's end marker, in ascending piece id, BACKEND 22)
+             + (loads in front of a use for pieces left unserved: one per unserved web that is used)
+
+None of these depend on whether the load or store survives emission:
+
+- A reload placed right after a store of the same register to the same home is deleted later as redundant.
+  It is still counted.
+- Two reload blocks that cross-jumping merges each count.
+
+**So when P loses its register in one more block b** (b and its successors inside P, v live through b):
+
+- one edge reload is added per edge from b into P (+1 each);
+- one write-back is added if a definition inside P now reaches b and none did before (+1);
+- each use of v inside b becomes an ordinary memory reference (+1 each, +2 for a read-modify-write).
+
+When P gains b, the same terms are subtracted. A difference that keeps the instructions identical can only be
+a counted pseudo tuple that is later dropped. A reload is dropped only where the home was just stored from the
+same register: after a write-back, or after a source store that P does not cover.
+
+**battle_compute 0x00501DA0, traced (vc6trace `stkref` + `reload`; .opensmacx/work/w4/r9).**
+
+The loop `for (i = 0; i < 25; i++)` in the sensor block (lines 1376-1408) is strength-reduced. Its induction
+temporary sym1277 (i*4, the `syme` of earlier rounds) is the piece `tmp1277#2d` in ebx. Its home is a
+parameter slot, 12+[ebp] in ours.
+
+The piece starts at the loop header, so the pre-loop block (emission block 381) is outside it. It also loses ebx
+in the `whose_territory` arm (lines 1394-1397), where ebx holds `veh_id_def`'s piece. Count 5, all of them
+allocator-driven except the first:
+
+| # | block | tuple | line | kind | emitted |
+|---|---|---|---|---|---|
+| 1 | 381 | ca38f8 | 1379 | source `t = 0`; the destination stays in the home because P does not cover block 381 | `mov [ebp+0Ch], ebx` |
+| 2 | 381 | c9b9d8 | 1379 | edge reload at the end of block 381 into the loop-header join (reload event, return 0x11d57, piece #2d) | **dropped** (it follows store #1) |
+| 3 | 399 | e39428 | 1397 | edge reload, end of the `whose_territory` arm, false exit | `$L66178: mov ebx, [ebp+0Ch]` |
+| 4 | 405 | cb5490 | 1403 | edge reload, the same arm, `continue` exit | `$L66179: mov ebx, [ebp+0Ch]` |
+| 5 | latch | ce8df8 | 1379 | write-back after `add ebx, 4`; it is needed because the arm reads the home on the next iteration | `mov [ebp+0Ch], ebx` |
+
+`sensor_def` counts 6:
+
+- the source store `sensor_def = 0` (line 1378);
+- two halves for each `|=` at lines 1401 and 1403. Its webs `#19f` and `#171` there are unserved (benefit
+  <= 0). Each gets a load in front of its use (reload return 0x249e1) and stores its definition to the home.
+- one edge reload at the loop exit, `mov ebx, sensor_def`, for the served piece `#1a2` (ebx, line 1408).
+
+Every one of these 11 tuples is emitted the same way in the image; only the two homes are swapped.
+
+**The walk-order requirement, by the tie rule.** The order of the counted references for these two symbols is:
+
+    sensor_def 1, syme 1, syme 2, syme 3, sensor_def 2..5, syme 4, syme 5, sensor_def 6
+
+`sensor_def`'s last reference, the loop-exit reload, is the last of all 11. 0x35188 moves a symbol ahead only
+when its count becomes strictly greater, so **syme +1 is enough, wherever the extra reference sits**: syme then
+reaches 6 before `sensor_def` does, and `sensor_def` stays behind it. `sensor_def` −1 is not enough: it reaches 5
+before syme does. `sensor_def` −2 also works.
+
+`slotmodel.py inverse` reports only syme +2 because its count-change replay keeps the traced order on ties.
+With W6's rule, syme +1 is the minimal change.
+
+**Which register decision.**
+
+- `reginverse.py` finds no served piece whose image register differs: all of the function's voted pieces
+  agree, including `tmp1277#2d` (ebx) and `_sensor_def#1a2` (ebx).
+- By the rule above, the invisible +1 must be a dropped reload of the induction temporary. Only two points
+  in the loop can drop one: after the pre-loop store (already counted) and after the latch write-back.
+- So the image's piece would end before the back edge: a reload at the end of the latch into the header,
+  deleted because it follows the write-back.
+- "One block fewer inside the body" does not fit. Every block of the body that P could lose ends in a
+  reload that would be emitted, or turns a use into a memory operand.
+
+This decision is not yet reproduced: the five spellings of the arm, the `|=` and the loop increment screened
+in round 9 keep the instructions and the counts (`swaps.py --variants`, r9/v1-v4).
+
+**Round 10: an equivalent reading by interference.** Leave the counts as they are and add one interference,
+`sensor_def` against `combat_type`'s parameter home (+0x18). The slotmodel replay then gives exactly the image's
+homes: `sensor_def` +0xC, syme +0x18, nothing else moves.
+
+- In ours `combat_type`'s home is dead after line 1325 (its last memory reference, 0x01874).
+- The image would need a reference to `combat_type` while `sensor_def` is live but the loop temporary is not.
+  That means between `sensor_def = 0` and the loop, or after the loop up to line 1412, and it must leave no
+  instruction.
+- Two readings fit the image equally well:
+  - a dropped reload of the loop temporary after the latch write-back (syme +1);
+  - a counted but dropped `combat_type` reference in the sensor block (an interference).
+- Spellings that keep the instructions identical move neither: the loop variable named separately, the
+  operand order of `RadiusOffsetX[i] + x_def`, an explicit trailing `continue`, and the arm restructured
+  (r10/b1-b5; b1-b3 change the instructions).
+
+**call_council 0x0052C880.**
+
+- The suggested `alien_alive` +2 (with `symd` +1, 8 rows) is not a pseudo-tuple count. All counted references
+  of `alien_alive`, `rendered_count`, `selected_proposal`, `proposal`, sym55c (`symd`) and sym782 (`sym6`) are
+  emitted.
+- The residue is downstream of a register decision that shows in the code. `eligible()` is expanded four
+  times, at lines 1193, 1243, 1299 and 1305. At the last two, the image keeps `faction_count` in its home
+  (`mov [ebp-10h], 0` / `inc dword ptr [ebp-10h]` / `mov edx, [ebp-10h]`; fe rows 52d20e-52d38d) and `votes`
+  in ebx.
+- Ours gives ebx to `faction_count#3` (weight pass 3, priority −4, weight 16) and `faction_count#24` (pass 9,
+  priority −20, weight 32), and spills `votes` (`_votes$59476` / `_votes$59500`).
+- The image's homes therefore hold 2 x 4 more `faction_count` references and 2 x 2 fewer `votes` references.
+  No count change on the existing symbols can express that.
+- The margins, from the pass-1 weight terms:
+  - `_votes#2d` −10 against `_faction_count#3` −4: votes needs +7, or faction_count −7;
+  - `_votes#25` −20 against `_faction_count#24` −20: a tie, decided by the key.
+  - Either way, at the first two sites the image's `faction_count` web is unserved: it is re-split, and its
+    pieces `#27` and `#74` have weight −8 (`w -2 2 0d -2`, a reload and a write-back around the `inc`).
+- reginverse misses this decision: it votes only on rows of equal shape, and here a register row in the
+  image is a memory row in ours.
+- **Round 10, solved at the source (council.cpp `eligible`).** Naming the compared value,
+  `int other_votes = council_votes(i); if (other_votes > votes)`, gives the image's decision at both sites.
+  - `eligible` stays byte-exact, and no other function of council.cpp moves.
+  - call_council goes from 97 fe rows to 15. Its whole slot residue is gone, and its jump-table rows go from
+    42 to 0.
+  - How it works: `votes`' use block (the compare) gains one referenced candidate (`other_votes`), so its
+    pressure n_b goes from 2 to 3. That raises `votes`' pass-1 priority from −10 to −2 at site 3 and from
+    −20 to −4 at site 4.
+  - `faction_count` stays at −8 / −28 and is left unserved at all four sites, as in the image.
+  - The 15 rows left are two regasg round-robin picks (line 1290 `mov eax` against our `mov ecx`, and the
+    `rendered_count++` / `is_human` registers). `vc6trace --explain` puts the image's pointer one step behind
+    ours there. Spellings of lines 1259-1293 are neutral (r10/g1-g6, f1-f5).
+- `reginverse.py` now prints **cross-shape rows** (section e of its docstring): rows where one side has a
+  register and the other a frame slot. On the old source it names this decision directly: "the image gives
+  ebx to _votes where ours gives it to _faction_count#3", with the margins +7 (site 3) and +1 (site 4).
+
+**editor_natural 0x004E14D0.**
+
+- This one has a real first register decision (reginverse): `_x#2` takes edx where the image has edi.
+  `_tile_x#3a`, a re-split piece in pass 6, has edx in the image (margin 38 across passes).
+- The slot residue (`tile_x` and `tile_y` share -0x18 in the image but interfere in ours; `tile_x` has two
+  image homes) follows from that split, not from a count. Instructions differ (617 against 611).
+## Walk order: when the counting walk runs, and how it orders ties (w6 round 3, 2026-12-02)
+
+**When.** stack.c (main.c step 6, 0x10733a4a) runs after color.c and regasg.c and before the machine-dependent
+passes of step 7 (branch optimiser, cross-jumping, block placement 9.4, scheduler). Its counting walk
+(0x34af8) therefore runs over the block chain the flow-graph pass left: reverse postorder plus the loop pull
+(BACKEND 9.5), not the emitted layout. Traced in Console::go_to 0x004D61A0 (`.opensmacx/work/w6/slot/wl.py`,
+which prints each `stkref` with the source line and final offset of its tuple):
+- the references come in source-line order (2268, 2270, ... 2643, then the teardown) for this structured
+  function; the psi-gate `has_fac` at line 2350, which the image and ours emit after the `ret` (offset 0x9ff),
+  is walked at its source position, between lines 2344 and 2360;
+- the emission block numbers (`stkref` +0x10) are not monotone in the walk (107 before 104 in the `range`
+  switch, 184 before 181): the emitted layout is re-ordered after the count;
+- a `for` loop's latch (`i++`, the induction pointer) is walked after the last body block (go_to line 2577),
+  also when the body leaves through `continue` or through `goto` to a label before the closing brace (both
+  spellings traced: the loop pull keeps the latch at the loop's end).
+
+**Ties.** The walk-order list is kept sorted as the counts grow (0x35188): a symbol moves ahead only past
+symbols with a strictly smaller count. So among symbols of equal size and final count the order is the order
+in which each reached its final count, i.e. the order of their LAST counted references in the walk, not of
+their first references. Checked on go_to's traced order: `count` (last reference line 2580, walk index 204)
+before `sorting` (2598, index 210) although `sorting`'s first reference is at the function's top; `did_swap`
+(2460) before `region` (2488, folded) before `centre_x`, `centre_y` (2503, one `cursor_dist` with x read
+first); `syma` (the veh_moves `range` temporary, 2513) before `artifact` (2534) before `symc` (the main loop's
+`ids` pointer, latch 2577).
+
+**Consequence.** A tie between two symbols moves only if one's last reference moves across the other's in
+reverse postorder. In structured code that is source order, so a spelling that keeps the instructions can
+move a tie only where the source can reorder whole blocks without changing their emitted order (a `goto`
+target, 9.5), or by changing a count (class 1-3 above). A last reference that dominates the other's cannot
+be moved behind it: go_to's `if (!count)` dominates `sorting = button - 1`, so `sorting` before `count` (the
+image's order, see below) is not a walk-order change.
+
+**go_to 0x004D61A0 (open).** Replay 41 rows off (fe 116). Every permutation of the four tie groups
+(`.opensmacx/work/w6/slot/perm.py`, 51,840 orders, 26 s) leaves at best 8 rows: the 8 is `mask#21` (the
+psi-gate `has_fac` mask), which the image packs into `base_id`'s slot (-0x18) and ours into `centre_y`'s; ours
+interferes with neither, so it is not a walk-order effect. The 24 orders reaching 8 all need `sorting` before
+`count`, `artifact` after both `syma` and `symc`, and `centre_y` ahead of `region` and `centre_x`; the first
+contradicts dominance and the third the instruction order (x before y in every pair). So the image's counts
+differ from ours: single count changes with every tie permutation (`perm2.py`) give `syma` -1: 2 rows,
+`centre_x` +1: 5, `symc` -1: 6, `artifact` -1: 7. With `syma` = 3 every other tie keeps our own walk order
+except `sorting`/`count`, and the 2 rows left are `mask#21`; with our `count` before `sorting` it is 10.
+None has a carrier yet: the image emits the same three stores and one read of the `range` result that give
+ours `syma` = 4, and four go_to-local spellings of veh_moves' clamp (`?:` chains, guard returns, a named
+clamped value) all keep it at 4 (`r1`-`r5.cpp`; the named value is a different symbol, `_v` 4). Pairs of
+count changes do not do better (`syma` -1 with `count` -1: 5, with `sorting` -1: 10, with `centre_x` +1: 5).
+`goto next_base` for the main loop's eleven `continue`s leaves the walk unchanged (latch still last).
+
+go_to, further leads ruled out (w6 round 4):
+- `syma` = 3 through the veh_moves nesting: one level (`range` written at the call site), the result named
+  (`int moves = range(...); return moves;`, which renames the symbol to `_moves`, still 4), the argument named,
+  three levels (`go_to_moves2` -> `go_to_moves` -> `range`, or a wrapper over `veh_moves`) and a cast at the
+  use all keep the `range` result at 4 counted references (3 arm stores, 1 read). The BACKEND 58 return copy is
+  propagated away at every depth here, so no spelling of the helper moves a reference to another symbol.
+- Slot-count bonuses (an extra uncounted-in-ours member joining one or two slots, `slot/bonus.py`): best 24.
+- `mask#21` forced into `base_id`'s slot (extra interference with every newer free slot's members:
+  centre_y, centre_x, region, did_swap, symc, syma, count): 64 rows; with every tie permutation 12. `base_id`'s
+  slot then counts 10 and ties `id` (key 2500), so the membership alone does not give the image's map either.
+  The image's mask and our mask are emitted by the same instructions (`lea ecx, [ebp-K]` for bitmask's `&mask`,
+  `mov dl, [ebp-K]`); its slot choice needs every slot newer than `base_id`'s to be unusable at its turn, which
+  neither liveness nor walk order in this source produces.

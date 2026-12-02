@@ -119,15 +119,51 @@ static void log_exprs(const char *s, CONTEXT *c) {
         if (wk >= 0 && !ebad) set_watch(c, wk, v, wrw, !woff);
         if (*s == ':') {
             s++;
-            if (*s == 'J') { /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>
-                                 (unconditional/conditional, n = target label number), kind 0x0f as r; stops at null */
+            if (*s == 'B') { /* block-list walk of v's whole list (prev at +4, next at +0): per block "<+0x6c>.<first label after the
+                                 block tuple at +0x1c, or ->.<innermost loop +0x68, low 16 bits>"; stops at null */
+                DWORD b = v, k = 0; s++; lc('{');
+                while (b && k++ < 100000 && !IsBadReadPtr((void *)b, 8) && *(DWORD *)(b + 4)) b = *(DWORD *)(b + 4); /* rewind (prev at +4) */
+                k = 0;
+                while (!ebad && b && k++ < 100000 && !IsBadReadPtr((void *)b, 0x70)) {
+                    DWORD t = *(DWORD *)(b + 0x1c), n = 0, q = 0;
+                    while (t && q++ < 4 && !IsBadReadPtr((void *)t, 0x1c)) { /* +0x1c: the block's first tuple (kind
+                                                                                0x19), labels follow it */
+                        BYTE kk = ((BYTE *)t)[8];
+                        if (kk == 0x1a) { DWORD sym = *(DWORD *)(t + 0x18);
+                            if (sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) n = *(DWORD *)(sym + 0x28); break; }
+                        if (kk != 0x19 || t == *(DWORD *)(b + 0x20)) break;
+                        t = *(DWORD *)t; }
+                    lx((DWORD)(int)*(short *)(b + 0x6c) & 0xffff); lc('.'); if (n) lx(n); else lc('-'); lc('.');
+                    lx(*(DWORD *)(b + 0x68) & 0xffff); lc(' ');
+                    b = *(DWORD *)b;
+                }
+                lc('}'); }
+            else if (*s == 'J') { /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>
+                                 (unconditional/conditional, n = target label number), kind 0x0f as r, switch jumps
+                                 (0x13) as S<tuple address>; stops at null */
                 DWORD t = v, k = 0; s++; lc('{');
                 while (!ebad && t && k++ < 400000 && !IsBadReadPtr((void *)t, 0x24)) {
                     BYTE kind = ((BYTE *)t)[8]; DWORD sym = *(DWORD *)(t + 0x18), n = 0;
-                    if ((kind == 0x1a || kind == 0x11) && sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) n = *(DWORD *)(sym + 0x28);
+                    if (kind == 0x1a && sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) n = *(DWORD *)(sym + 0x28);
+                    if (kind == 0x11 && sym && !IsBadReadPtr((void *)(sym + 0x14), 4)) { DWORD ls_ = *(DWORD *)(sym + 0x14);
+                        if (ls_ && !IsBadReadPtr((void *)(ls_ + 0x28), 4)) n = *(DWORD *)(ls_ + 0x28); }
                     if (kind == 0x1a) { lc('L'); lx(n); lc(' '); }
                     else if (kind == 0x11) { lc(*(DWORD *)(t + 0x20) ? 'c' : 'j'); lx(n); lc(' '); }
                     else if (kind == 0x0f) { ls("r "); }
+                    else if (kind == 0x13) { /* S<default>/<case>,<case>..: label numbers; default from +0x20, the
+                                                case nodes from +0x24 (next at +0, label tuple at +0x14) */
+                        DWORD d = *(DWORD *)(t + 0x20), q = *(DWORD *)(t + 0x24), m = 0;
+                        ls("S");
+                        if (d && !IsBadReadPtr((void *)(d + 0x18), 4) && *(DWORD *)(d + 0x18) && !IsBadReadPtr((void *)(*(DWORD *)(d + 0x18) + 0x28), 4)) lx(*(DWORD *)(*(DWORD *)(d + 0x18) + 0x28));
+                        lc('/');
+                        while (q && m++ < 4096 && !IsBadReadPtr((void *)q, 0x18)) {
+                            DWORD lt = *(DWORD *)(q + 0x14);
+                            if (lt && !IsBadReadPtr((void *)(lt + 0x18), 4) && *(DWORD *)(lt + 0x18) && !IsBadReadPtr((void *)(*(DWORD *)(lt + 0x18) + 0x28), 4)) { lx(*(DWORD *)(*(DWORD *)(lt + 0x18) + 0x28));
+                                { int w; for (w = 1; w < 5; w++) { lc(':'); lx(*(DWORD *)(q + 4 * w)); } } /* raw case-node words +4..+0x10 */
+                                lc(','); }
+                            q = *(DWORD *)q;
+                        }
+                        lc(' '); }
                     t = *(DWORD *)t;
                 }
                 lc('}'); }

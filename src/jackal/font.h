@@ -85,13 +85,16 @@ class Font {
   // an explicit inter-line adjustment has been supplied.
   // Header inline: the image expands it in QuayleWin::init, MonuWin::init and
   // PickTech::draw_tech, and buffer.cpp emits the out-of-line copy (0x005E3650).
+  // One conditional return expression, not two return statements: expanded
+  // two levels deep (Buffer::write_vertical via text_line_height, 0x005DB4BA)
+  // the image computes both arms straight into the caller's variable; two
+  // returns leave a copy whose source stays live (BACKEND 58).
   int line_advance() const {
     const int adjustment = unk_1_;
-    if (adjustment >= 0) {
-      return static_cast<int>(static_cast<unsigned int>(height_)
-                              + static_cast<unsigned int>(adjustment));
-    }
-    return line_height_;
+    return adjustment >= 0
+        ? static_cast<int>(static_cast<unsigned int>(height_)
+                           + static_cast<unsigned int>(adjustment))
+        : line_height_;
   }
 
   // eventually make atomic for thread safety

@@ -1773,3 +1773,114 @@ console 0x514F50, faction 0x54DCF0, draw 0x5594F0, game 0x5A6AC0, net_class), to
   reading is the consequence). Copy coalescing, not priority.
 - enemy 0x565320: the image's edx is a temporary; ours is the named soil_tech (a frame workaround).
 - polygon 0x626620/0x626E10: the image reloads vertices[vertex].y (CSE), the pointer/value swap follows.
+
+
+## swaps.py: macro / helper / expansion choices as a slot lever (r-w4 round 6, 2026-12-02)
+
+    uv run python swaps.py S UNIT 0xADDR [--kinds wrap,max,tern,range,ifmax] [--jobs 5 --lane 34]
+
+The tool rewrites one site of one function at a time. Each rewrite is a source choice that SLOTS.md
+("Counted but not emitted") says can move counts without moving instructions:
+
+| Kind | Rewrite |
+|---|---|
+| `wrap` | `wrap_map_x` <-> `xrange` |
+| `max` | `v = max(v, e)` / `min` macro -> `if (v <= e) v = e;`, with `e` in a temporary unless it is a name or constant |
+| `tern` | one-line `v = c ? a : b` -> `if`/`else` |
+| `range` | `v = range(e, lo, hi)` -> written out as one store plus two conditional stores |
+| `ifmax` | `if (v < e) v = e;` -> `v = max(v, e);` |
+
+For each variant it runs `slotmodel.py inverse --src` and compares the function's listing with the
+unchanged source's, with frame operands, labels and `$T` temporaries masked. A variant is `identical`
+when only frame offsets moved. It is marked `KEEP` when it is identical and lowers membership pairs off,
+or keeps membership and lowers rows. Variants are written to `.opensmacx/work/w4/swaps/`.
+
+Rung-5 census, 19 VC6 functions (2026-12-02, wip 01ea0cafa8). Results are in
+`.opensmacx/work/w4/r6_swaps.txt` and `r6_swaps2.txt`.
+
+- **No KEEP.** Eight functions have no site of these kinds.
+- **base_terraform.** Swapping `wrap_map_x` for `xrange` at the survey and site scans (lines 4619 and
+  4829) leaves the instructions identical and moves only counts. Rows go 52 -> 97. So the image's counts
+  are those of the `?:` helper there, which confirms the current spelling.
+- **Expanded max at spot_all 589/592.** Writing either site out changes the instructions; see SLOTS.md.
+  At the six constant-argument sites the change is identical and neutral: `max(v, 2)` re-reads nothing
+  that is counted.
+- **The other identical variants are neutral.** base_terraform `wrap` at 4756, 5044, 5214 and 5365;
+  BaseWin 0x0040F0F0 at 2027; goody_box at 778 and 980; reports 0x00496E10 `tern`; base_production
+  `range` at 8287 and 8293 (identical once `$T` names are masked).
+- **Every other variant changes the instructions:** `range` written out, the one-line `tern`, and `wrap`
+  inside expressions.
+- **No pure "if greater, assign" statement in a rung-5 function stands alone.** Each also sets an index
+  or id beside the maximum, so `ifmax` has no site. The `if` sites that look like it (goody_box 1335
+  `count >= veh_cargo(...)`) would call twice under the macro.
+
+## Tie-order moves in slotmodel inverse (r-w4 round 7, 2026-12-02)
+
+Rule (w6, Console::go_to). Among symbols of one size and count, the walk order is the order in which each
+symbol reaches its final count. That is the order of their last counted references in stack.c's block
+order, because 0x35188 moves a symbol ahead only when its count becomes strictly greater.
+
+`inverse` now has a third mode beside the single and pair count changes: **tie-order moves**.
+- It repeatedly moves one local ahead of another local of the same size and count, taking the move that
+  lowers rows off the image most, and stops when no move helps.
+- For each move it prints the resulting rows and membership, plus both symbols' last counted references:
+  stack.c's block number, the source line of the last emitted tuple before it, and whether that tuple is
+  emitted.
+- A final `RESIDUE` line classifies the function as count, tie-order or membership.
+- go_to reproduces w6's three moves (41 -> 8 rows).
+
+Census over the 19 rung-5 functions plus base_build (`.opensmacx/work/w4/r7_summary.txt`):
+
+| Class | Functions |
+|---|---|
+| tie-order | daemon 0x00534400 (3 moves: 11 -> 0 rows, membership 62 -> 0); base_terraform (3 moves: 52 -> 25, membership 12 -> 6) |
+| count | base_production, goody_box, config_game, battle 0x00501DA0, BaseWin 0x00411240, call_council, console_commands 0x004E14D0 |
+| membership or mixed | BaseWin 0x0040E360, 0x0040C850, 0x0040F0F0; daemon 0x00532E00; reports 0x0049BCD0; MonuWin::on_redraw; base_build |
+| slot map exact (0 rows) | picktech, reports 0x00496E10 and 0x0049D540, console 0x005178C0, tut_win |
+
+- Mixed means tie moves and count changes help about equally.
+- base_build: the tie moves lower rows (429 -> 314) but raise membership (46 -> 70).
+- No needed move has both last references in one block, so none is a swap of two independent statements.
+  Most last references are loop tests in rotated loops, or statements after an inner loop. Whether they
+  come earlier depends on the block order (post-RPO, BACKEND 9.5).
+
+`swaps.py --variants a.cpp,b.cpp` screens hand-written variant sources the same way as the generated sites:
+instruction identity with frame operands masked, slot rows, and membership. Variant basenames must differ.
+
+Round 8 (r-w4, 2026-12-02): loop-shape and identical-instruction screens on the four functions closest to
+a matching slot map. No variant moves the slot map while keeping the instructions. Decks are in
+`.opensmacx/work/w4/r8/`.
+
+- **process_message 0x00534400.** Three tie-order moves give 0 rows.
+  - Five spellings of the SLOWPOKE inner loop keep the instructions identical but do not move the order:
+    post- vs pre-increment, a function-scope counter, `continue` instead of an `if` body, `while`, and
+    the outer counter's increment form. The order follows the flow graph, not these spellings.
+  - The third move (`project`, last reference in the case at line 4493, before `idx` in the case at line
+    4622) pairs two switch cases. Case blocks are laid out in source order, so the move depends on stack.c's
+    block order, which is the RPO question.
+- **battle_compute 0x00501DA0.** The 6 rows are one swap of two homes (+0xC and +0x18) between
+  `sensor_def` (6 counts) and `syme`, the memory piece of the split loop counter `i` in the sensor loop
+  (5 counts). The image's piece walks first: 2 more counted references with no instruction, from the
+  allocator's reload/write-back pseudo tuples. A block-scope `i`, a renamed counter or a hoisted
+  initialisation does not change it.
+- **editor_natural 0x004E14D0.** The image shares one home between the two scan loops' `tile_x` and
+  `tile_y`. Ours keeps `tile_x` (4 counts, 2 of them the folded `xrange` arm stores) and `tile_y` apart.
+  Best: `tile_x` +1 / `tile_y` −2 (5 -> 1 row). The `xrange` <-> `wrap_map_x` swaps change the
+  instructions (round 6).
+- **call_council.** `alien_alive` +2 with `symd` +1 gives 8 rows (from 23). `alien_alive` has no
+  reference without an instruction (4 counted, 4 listed). `|=` or `++` would carry +2 but change the
+  instructions.
+
+### reginverse cross-shape rows (w4 round 10, 2026-12-02)
+
+`reginverse.py` also prints rows of equal mnemonic where one side has a register and the other a frame slot
+(section e of its docstring). There are two classes:
+
+- **(A)** ours holds a served piece's register where the image reads memory;
+- **(B)** ours reads a frame symbol where the image holds a register.
+
+An (A) piece and a (B) symbol with the same register near each other are one decision, made the other way
+round in the image. For each web of the (B) name it prints the weight-pass priority and the margin.
+
+On call_council before the fix it reports `ebx` going to `_votes` instead of `_faction_count#3` (+7) and
+`#24` (+1). The fix itself is a named `other_votes` in `eligible`; see SLOTS.md.

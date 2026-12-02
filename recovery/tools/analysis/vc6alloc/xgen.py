@@ -45,20 +45,38 @@ os.chdir(_cwd)
 XGENS = ['cw', 'acc', 'opswap', 'incf', 'swrap', 'keepdecl']
 
 
+PROBE_TAG = ' // xgen-probe'
+
+
+def _probe_lines(t):
+    """the probe template definitions, one per line, minus those whose name the unit already defines (a landed
+    stand-in such as basewin's acc_val_probe or reports' cw_gt: a second definition does not compile)"""
+    out = []
+    for l in CW.PROBE.split('\n') + ['extern "C++" { template <class T> inline T &acc_obj_probe(T &o) { return o; } }',
+                                     'extern "C++" { template <class T> inline T acc_val_probe(const T &v) { return v; } }']:
+        n = re.search(r'(\w+)\s*\(', l[l.index('inline'):]).group(1)
+        if not re.search(r'inline[^\n;{]*\b%s\s*\(' % n, t):
+            out.append(l + PROBE_TAG)
+    return out
+
+
 def probe(t):
     """insert both probe sets after the last #include (once)"""
-    if 'cw_id(T v)' not in t:
-        t = CW.insert_probe(t)
-    if 'acc_obj_probe(T &o)' not in t:
-        L = t.split('\n')
-        inc = max([i for i, l in enumerate(L[:400]) if l.startswith('#include')] or [0])
-        L.insert(inc + 1, AO.PROBE)
-        t = '\n'.join(L)
-    return t
+    if PROBE_TAG in t:
+        return t
+    L = t.split('\n')
+    # the last file-scope #include: an include inside a data initializer (mapwin.cpp's `{` / `#include "x.inc"` /
+    # `};` tables) is preceded by an opening brace or a comma
+    inc = max([i for i, l in enumerate(L[:400]) if l.startswith('#include')
+               and not (i and L[i - 1].rstrip().endswith(('{', ',')))] or [0])
+    L[inc + 1:inc + 1] = _probe_lines(t)
+    return '\n'.join(L)
 
 
 def deprobe(t):
     """the text without the probe declarations `probe` inserted"""
+    if PROBE_TAG in t:
+        return '\n'.join(l for l in t.split('\n') if not l.endswith(PROBE_TAG))
     return t.replace(CW.PROBE + '\n', '', 1).replace(AO.PROBE + '\n', '', 1)
 
 

@@ -896,8 +896,12 @@ L_595083:
             }
         }
 L_59512c:
-        if (target_veh < 0)
-            goto L_596052;
+        // rposim (BACKEND 9.5): `if (c) goto L` reaches L only after the code that follows it, an if's
+        // closing label straight away. Opening this if (closed just above L_596052) is what makes
+        // L_596052's region, and L_597345 with it, finish before L_59724d in the DFS, as the image's
+        // 5971ce/597216/59724d/59729d/597345 order needs. It also moves the tests below out of line
+        // (jseq 0x595131-0x59519d): provisional, until a spelling fixes both.
+        if (target_veh >= 0) {
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (faction == owner)
                 goto L_596052;
@@ -1093,11 +1097,13 @@ L_595a92:
             // falls through to L_595be6
 L_595be6:
             GameDataStateStorage.fields_.vehicle_selection_follow_limit_ = veh_id;
-            if ((NetDaemonNet.action_mode_ & 2) == 0)
-                goto L_59729d;
+            // if/else (closed after the switch): the else arm, the image's 0x59729d, is laid after
+            // L_59724d's switch.
+            if ((NetDaemonNet.action_mode_ & 2) != 0) {
             if (owner != 0)
                 goto L_59724d;
-                if (get_triad(veh_id) != TRIAD_AIR) {
+            if (get_triad(veh_id) == TRIAD_AIR)
+                goto L_59724d;
                 if (Vehs[target_veh].proto_id == BSC_ALIEN_ARTIFACT)
                     goto L_59724d;
                 if (Vehs[target_veh].proto_id == BSC_FUNGAL_TOWER)
@@ -1114,11 +1120,10 @@ L_595be6:
                     int nearby_base = base_find(dest_x, dest_y, faction);
                     if ((NetDaemonNet.action_mode_ & 2) == 0)
                         goto L_59724d;
-                    if (Vehs[target_veh].order_auto_type == faction)
-                        goto L_597216;
+                    // closes at L_597216, so the agitated block is reached before L_5971ce (image order).
+                    if (Vehs[target_veh].order_auto_type != faction) {
                     if (nearby_base >= 0 && Bases[nearby_base].eco_damage != 0)
                         goto L_597216;
-                }
                 log_say("Precapture who, enemy", faction, target_veh, 0);
                 log_say("Precapture fac, proto",
                         PlayersData[faction].soc_effect_base.values_[SocialEffect::PLANET],
@@ -1186,12 +1191,13 @@ L_5971ce:
                     NetMsgPrimary.pop("WORMNOCAPTURE", 5000, 0, NULL);
                 log_say("No Capture", 0, 0, 0);
                 goto L_59724d;
+                    } // order_auto_type != faction
+                } // nearby_base
 
 L_597216:
                 log_say("Agitated", 0, 0, 0);
                 if (faction == ConsoleGlobal.faction_id_)
                     NetMsgPrimary.pop("WORMSAGITATED", 5000, 0, NULL);
-            }
 L_59724d:
             flag_6c = 1;
             switch (battle_fight(veh_id, direction, 0, 1, 0)) {
@@ -1210,10 +1216,11 @@ L_59724d:
                 selector = 0;
                 goto done;
             }
-
-L_59729d:
+            } else {
             selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
             goto done;
+            } // action_mode & 2
+        } // target_veh >= 0
 
 
 L_596052:

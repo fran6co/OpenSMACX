@@ -169,6 +169,62 @@ def carriers(log, asm, fsym):
     return res
 
 
+def lastrefs(log, asm, fsym):
+    """{symbol pointer: (block, line)} of each symbol's last counted reference in stack.c's walk (block order).
+    Among symbols of one size and count, the walk order is the order in which each reaches its final count,
+    i.e. the order of these last references (w6, Console::go_to: 0x35188 moves a symbol ahead only when its
+    count becomes strictly greater, so the earlier finisher stays ahead)."""
+    sys.path.insert(0, os.path.dirname(TRACE))
+    import vc6trace as V
+    ev = V.parse(log); lt = {}
+    lst = dict(lines=V.listing_lines(asm, fsym, lt), text=lt)
+    tmap, _ = V.emission(ev, lst)
+    last = 0; res = {}
+    for n, v in ev:
+        if n != 'stkref' or len(v) < 6:
+            continue
+        w = tmap.get(v[5])
+        if w is not None and w.get('off') is not None:
+            last = lst['lines'].get(w['off'], (0, ''))[0]
+        res[v[0]] = ((v[3] or 0) & 0xffff, last, w is not None)
+    return res
+
+
+def membership_off(d, imgoff):
+    ours_slot = {}
+    for i, sl in enumerate(d['slots']):
+        for m in sl['members']:
+            ours_slot[m] = i
+    return sum(1 for x, y in itertools.combinations(imgoff, 2)
+               if (imgoff[x] == imgoff[y]) != (ours_slot.get(x) == ours_slot.get(y) and d['offs'].get(x) == d['offs'].get(y)))
+
+
+def tie_moves(syms, kw, target, imgoff, steps=10):
+    """greedy: move one local before another of the same size and count (a tie-order change: no count moves),
+    taking the move that lowers rows off the image most; stop when no move helps"""
+    S_ = {s['idx']: s for s in syms}
+    cur = [s['idx'] for s in syms]
+    sc = score(replay(syms, order=cur, **kw), syms, target); out = []
+    for _ in range(steps):
+        best = None
+        loc = [i for i in cur if S_[i]['kind'] != 5]
+        for a in loc:
+            for b in loc:
+                if a == b or S_[a]['size'] != S_[b]['size'] or S_[a]['count'] != S_[b]['count'] or cur.index(a) < cur.index(b):
+                    continue
+                o = list(cur); o.remove(a); o.insert(o.index(b), a)
+                s2 = score(replay(syms, order=o, **kw), syms, target)
+                if best is None or s2 < best[0]:
+                    best = (s2, a, b, o)
+        if best is None or best[0] >= sc:
+            break
+        sc, a, b, cur = best
+        out.append((sc, a, b, membership_off(replay(syms, order=cur, **kw), imgoff)))
+        if sc == 0:
+            break
+    return out
+
+
 def carrier_line(nm, refs):
     c = collections.Counter(x[2] for x in refs)
     gone = ' '.join('L%d' % l for b, l, k in refs if k == 'gone')
@@ -556,6 +612,24 @@ def main():
         car = carriers(log, asm, fsym)
     except Exception as e:      # an older trace without the tuple field
         car = {}; print('carriers: %s' % e)
+    # third mode: tie-order moves (same counts, another order among equal (size, count))
+    tm = tie_moves(syms, kw, target, imgoff)
+    try:
+        lr = lastrefs(log, asm, fsym)
+    except Exception:
+        lr = {}
+    print('\ntie-order moves (same counts; walk order among equal size and count follows the last counted reference):')
+    for sc, a, b, mo in tm:
+        la, lb = lr.get(S_[a]['sym']), lr.get(S_[b]['sym'])
+        site = lambda t: 'last ref b%d after L%d%s' % (t[0], t[1], '' if t[2] else ' (tuple not emitted)') if t else 'last ref ?'
+        print('  %4d rows, membership %2d: move %s (%s) before %s (%s); count %d' % (
+            sc, mo, nm(a), site(la), nm(b), site(lb), S_[a]['count']))
+    best_c = min([best1[0][0]] + ([res2[0][0]] if res2 else [])) if best1 else base
+    best_t = tm[-1][0] if tm else base
+    mem_t = tm[-1][3] if tm else moff
+    kind = 'none' if base == 0 else 'tie-order' if best_t < best_c and best_t <= base // 2 else 'count' if best_c < base and best_c <= best_t else 'membership'
+    print('RESIDUE rows %d membership %d | best count change %d | tie-order %d after %d moves (membership %d) | class %s' % (
+        base, moff, best_c, best_t, len(tm), mem_t, kind))
     if car:
         named = []
         for _, ch in best1[:4] + res2[:6]:

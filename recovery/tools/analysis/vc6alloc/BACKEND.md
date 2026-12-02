@@ -784,6 +784,70 @@ GOTYOURPROBE block (line 1058), as ours does, but ours leads with L_59729d.
 The original nesting around 1040-1216 is still open. An RPO simulator over
 the source CFG, using this rule, would screen spellings without compiling.
 
+**Round 7: the simulator (`analysis/rposim.py`) and what it fixed.**
+- At this pass the front end's `if (c) goto L;` is still `jcc skip; jmp L;
+  skip:` (the `:J` walk shows `cX jL LX`). The jcc's target is the code after
+  the goto, so the DFS runs down everything that follows first and reaches `L`
+  only on the way back. Only a structured `if` whose closing label is `L`
+  (and the inner jumps of `&&`/`||`) jump to `L` directly and reach it first.
+- Model: one block per label (labels at one address are not merged), the DFS
+  above (switch: cases, then default), reverse postorder, then the natural-loop
+  pull: inner loops first, a loop's blocks close up in RPO order and the non-loop
+  blocks that lay inside its span follow its last block. It reproduces the walk
+  after the pass with 0 order breaks on order_veh, battle 0x506AF0 and the
+  byte-exact goto functions tried (colortables 0x423570, tutor 0x4BAF20 and
+  0x4BB380, faction 0x541100, multiwin 0x478BE0, main 0x45FB20, console
+  0x513B90, apopup 0x406380). probe 0x59F120 (9), enemy_move (7), faction
+  0x54FFD0 (14) and base_build (45) keep breaks: 0x10743d11 also compares
+  the blocks' +0x6c loop depth, which the model leaves out.
+- order_veh: the image's 5971ce, 597216, 59724d, 59729d, 597345 order needs four
+  changes together, each predicted by the simulator and then confirmed by the
+  compile: the `action_mode & 2` test as if/else (the else arm, 0x59729d, after
+  the switch); the triad test as `goto L_59724d` (as an if closing at L_59724d
+  it reached the switch first); the `order_auto_type` test as an if closing at
+  L_597216 (agitated reached before nocapture); and L_596052 reached before
+  L_59724d, which only `if (target_veh >= 0) { .. }` closing at L_596052 gave
+  among the one- and two-test flips from 780 to 1300. User labels are then in
+  image order and jseq drops from 14 to 12 hunks, but the last change moves the
+  0x595131-0x59519d tests out of line (fe 1441 -> 1870 rows; registers and
+  slots move too). The model also places the image's native-life block
+  (0x5951b0-0x595734) after the L_59512c tests, which no flip of its condition
+  chain reproduces without moving it behind the capture code.
+
+**Round 8: the loop pull, replayed exactly.** Hooking 0x10743d11 with a
+block-list walk (vc6trace `:B`) and replaying each call on the traced list
+reproduces 134 of 135 transitions in probe and all 151 in battle. Blocks are
+linked at +0 (next) and +4 (prev); +0x68 is the innermost loop (parent at
+loop+8, children at loop+4, siblings at loop+0); +0x6c is the block's RPO
+number (-1 for blocks created later). 0x107052d4 walks the loop tree
+children first. For each loop (skipped when loop+0x24 has bit 8), every run
+of non-member blocks between the loop's first and last member is cut out and
+reinserted after the last member, before the first later non-member block
+whose number is greater than the run's first block's. A -1 block takes the
+next numbered block's number. If no such block exists, the run goes right
+after the last member. The exit block is numbered after every other block and
+belongs to no loop, so in practice a run "with nowhere to go" lands at the
+end of the function.
+- Loops: a reducible loop (its header dominates every back-edge source) is the
+  natural loop. An irreducible one, such as probe's `L_59fb64` entered from
+  several gotos, is every block whose RPO number lies between the header's
+  and the last source's. This matched all 36 loops in probe.
+- Switch successors: with 4 or more cases, the DFS visits the case blocks in
+  descending label number, which lays them out in source order. With fewer
+  cases it visits them in case-value order. In both, the default comes last
+  and duplicate case targets are visited once.
+- A 0x0f tuple (`r`) is followed by the jump to the exit label; it does not
+  end a block.
+With these, rposim reproduces the traced order with 0 breaks on order_veh,
+battle, probe, enemy_move, communicate, base_build and the eight byte-exact
+goto functions.
+- The pass's order is not the final one. In HEAD's order_veh the native-life
+  block precedes the `L_59512c` tests at this stage, yet the final code has
+  the tests inline at 0x59512c, as in the image. The branch optimiser and 9.4
+  run afterwards, and they decide that placement. A flow-graph-stage match is
+  therefore necessary but not sufficient, and screens must be confirmed by a
+  compile.
+
 ## 10. Instruction scheduler (schedmd.c), driver 0x10739fad **[A for the structure, B for the weights' meaning]**
 
 Runs with `/Og`, after the branch passes of section 9 and the peephole
@@ -4197,3 +4261,180 @@ and so is the `jmp` count of a join (one falling block; a `jmp` for every other 
 high-id suffix of another). Which pieces exist is the whole allocator (priorities, passes,
 re-splits), so a script can explain a `+r` / `b:jmp` row from a trace, but not predict it from
 source without running the compiler.
+
+## 58. Inline return values: when the callee's result lands in the caller's variable (w3 r7, 2026-12-02) **[A: controlled compiles; image reading on write_vertical]**
+
+Control (`.opensmacx/work/w3/r7`, scratch cc.cpp, /Og /Ot /Gs /Gy /Ob2 /Oy-): `int adv = tlh();` where `tlh()` is an
+inline (`if (!f[0]) f[0] = D; return f[0]->adv();`) and `adv()` an inline with an if/else on a signed field,
+followed by a shrink loop whose strength-reduced start is `adv * n`.
+
+- `adv()` written with two `return` statements (or an `else return`, or one local assigned in both arms and
+  returned): the arms compute into one register R, `adv` is a copy of R in another register, and the
+  induction start reads R (`mov edi, eax; imul eax, esi`). The copy propagated R into the later use, so R
+  stays live past the copy and the two cannot share a register.
+- `adv()` written as one conditional expression (`return t >= 0 ? h + t : lh;`, with or without the local),
+  or the same body expanded one level (no `tlh()` wrapper), or a single-definition source: both arms compute
+  straight into `adv`'s register and the induction start copies it (`mov edi, esi; imul edi, edx`).
+
+Reading: with two levels of expansion, a multi-return callee leaves the outer return temporary as a copy of
+the inner one, and copy propagation then replaces the caller's variable by that temporary in the next use.
+A single return expression gives one definition at the join and no extra copy. So whether a nested inline's
+result coalesces into the caller's variable is decided by the callee's spelling, not by colouring priority.
+
+Applied: `Font::line_advance` (font.h) as one conditional expression. Across the 31 units that expand it
+(1446 functions, fe): write_vertical 0x5DB450 51 -> 25 rows (`advance` straight into ebx, `this` in ebp as in
+the image), sat_attack 0x4A0260 exact again, DesignWin::draw_vehicle 0x436090 3 rows (a count-sensitive
+canary: an id-ordered load swap), nothing else moved. The free helper `font_line_advance` (font_metrics.h)
+must keep its two returns: as a ternary it breaks BaseWin::draw_facilities (0 -> 203) and MapWin::draw_wars
+(0 -> 77), so the image has both spellings.
+
+Load reuse versus reload (polygon 0x626620/0x626E10, same session). The image compares the CSE'd
+`vertices[vertex].y` (edi) in both tests and reloads `[ecx]` in the second body, before the
+PolygonBottomVertex store. A store to the global before the read (an alias kill) gives the reload after the
+store instead (34 rows); a local `y` for the tests (P1, P2) is still merged (9 rows, unchanged). So the reload
+is not a kill in the front end. The image also coalesces the pointer with the parameter load (`add ecx, 4` in
+place) where ours takes a new register (`lea edi, [ecx + 4]`, tmp158, priority 12). Not resolved.
+
+Tree-wide screen of the rule (w3 r8, 2026-12-02). Every header inline with more than one `return` that can be
+written as one conditional expression was rewritten that way, one helper at a time, and fe'd on every unit
+that mentions it or includes a header that does (against a whole-tree baseline; a comment-only edit moves
+nothing). Rejected, each because functions that expand the helper get worse: ClassList::current_entry
+(26 exact lost), StringList::current_text, ClassList::current_id (game_data 5 -> 204), get_specialist
+(base_yield 0 -> 86), rnd, bounded_crt_random (world_riverbeds lost), range (19 lost), x_dist (14 lost),
+xrange (calculate_dimensions, xrange's own copy lost), get_alt_raw (gen_terrain_poly worse), and the guarded
+Buffer writers write_l x3, write_cent_l x3, write_right_l x2 (wrap x2 lost, draw_expenses 464 -> 730,
+draw_farm, draw_labs, gen_terrain_poly worse). Neutral (only counter canaries move): Sound::is_playing,
+MapWin::get_relative_alt_raw, write_right, write_cent x2. So the multi-return spellings are the image's for
+all of these; the rule is not a general lever. Not screened: helpers with an evidence comment for their
+two returns (base_who, anything_at, veh_who, site_at) and loop-bodied ones.
+
+The one keeper is a different mechanism. `Buffer::write_cent_text` (buffer.h) as
+`return text == 0 ? x : write_cent_l(text, x, y, width, strlen(text));` makes write_vertical 0x5DB450
+exact (25 -> 0: area in edi, y in esi, as in the image). The same single return with a named `length`
+local (assigned in a comma expression) changes nothing, and so does an if/else into one result variable. So
+what decides write_vertical is the inline's `length` local, not the number of returns: dropping it moves
+the operand-order tie of every function that expands write_cent_text twice by one frame symbol
+(MATCHING_GUIDE, function-local ties). draw_intel 0x4AC140, which was tuned to the local, then needs one
+more frame symbol (locpad: exact at +1 only); naming its `monitor_mode_ ? 0x4C : 0` inset as a local, as
+draw_sat does, restores it exactly. This is a counterexample to the guide's "locals of inline expansions
+count 0": a local initialised from a call inside an expanded inline did count here.
+
+
+## 59. Id-order serving ties: where a re-split piece's id comes from (w3 r9, 2026-12-02) **[traced; replayed]**
+
+A colouring decision between two candidates of equal priority and equal tie key in one worklist batch is
+decided by id: the batch is inserted in ascending id and an equal entry goes in front, so they leave the
+worklist in descending id (39.2). The winner is picked and takes the register; the loser is not picked at all
+(no `ipk` event), it is displaced and re-split or dropped. Constants all have tie key 0, so groups of constants
+with the same use pattern (rows of literal rectangle edges, table setters) tie routinely.
+
+Where the ids come from, after the sweep (21, 39), read from the idsim hooks of one trace (the replay of
+SocialWin::init 0x4B2740 reproduces every id):
+
+1. One free-id stack, last in first out. Every deletion pushes its id: the sweep, the dropped candidates,
+   the parents of a split, and the pieces deleted again while serving. Every creation pops one; an empty stack
+   gives the next fresh id.
+2. Pieces are created in runs. The creator at 0x243f3 walks the displaced set in ascending parent id (39.1).
+   The creators at 0x24b15 and 0x24be0 make the pieces of one re-split region in **tuple order**: the
+   candidate referenced first in the region pops first, so it gets the most recently freed id.
+3. Deletions also come in runs. The deleter at 0x23c90 walks a candidate set in ascending id, so a deletion
+   run pushes ascending ids, and a creation run that pops straight from it hands out **descending** ids. Then
+   the earlier tuple gets the larger id and wins every tie in that run. That is the "natural" order.
+4. Single deletions made while serving (a piece split again, a dropped re-split piece) sit on top of that run.
+   Each one shifts the alignment: the first pieces of the next creation run take these ids instead. When such an
+   id is smaller than the run's, the piece that takes it loses its tie to the next piece, which takes the run's
+   largest id.
+
+So a pair P, Q (P earlier in tuple order, created consecutively) is in P's favour exactly when the id freed more
+recently is the larger. A pad or one more or one fewer single-use constant renumbers everything consistently
+and does not flip such a pair (pairscan over pads 0..63, 64 added constants at the front and the back, and every
+swept constant removed: none flips SocialWin's). Only the event structure flips it: one piece fewer ahead of P in
+the creation run, or one fewer interleaved free between the deletion run and the creation run.
+
+SocialWin::init, the 0x143/0x145 pair (set_rect rows L2244-2257). Weight pass 31 inserts const 0x143 #60
+and const 0x145 #ee with priority 180 (90 x 2) and key 0 in one batch; #ee is served first and takes edi; the
+image has 0x143 in edi (0x4B2AAF). The pieces come from one tuple-order run (stream 560-565: 0xb1, 0x143, 0x145,
+0x1d7, 0x1d9, 4), which pops #69 #60 #ee #e3 #e2 #e1. #ee..#de were pushed by one ascending deletion run
+(stream 534-545), which alone would give 0x143 #ee and 0x145 #e3 (the image's order). On top of it sit #60
+(a const 4 piece deleted at 550) and #69 (a const 3 piece deleted at 559). Both come from a chain of const 3 and
+const 4 pieces split and dropped while serving (stream 546-559). Local flips: no 0xb1 piece in the run, or either
+of the two frees missing. Equivalent spellings of the rect sequence above the block (offset_rect width
+forms, constant 0xa5, operand orders) all fold to the same code (58 rows) and do not touch the chain; the
+const 3/4 pieces are not reached from source in this round.
+
+reginverse (r9 copy) prints every id-order tie among pieces that take a register: the members in serving
+order with their registers, and for the first decision's pair the creation run, the free-id stack before it
+(each id with the deletion that pushed it) and the local flips above. The trace carries the idsim hooks in the
+same compile.
+
+Census (rungs.py on the w3 tree, 35 functions whose first differing rung is 6, r9 reginverse on each).
+**None has a key-0 id-order tie as its first differing decision.**
+
+- **First decision named by votes (12):** 10 are register-score or order-inversion decisions (weights:
+  SocialWin::init's x/icon, polygon x2, naval_base, send_files, can_terraform, right_menu, movie_media, tech_rate,
+  propose_proto) and 2 are held registers (BasePop::exec, Console::upgrade).
+- **No piece disagrees by votes (23):**
+  - 8: the first register row is a round-robin temporary of the register-assignment pass (game_data, on_status,
+    veh_draw, double_cross, proposal_menu, set_ai, on_selected, join_session);
+  - 4: it is an operand with no candidate, i.e. an operand-order or multi-instruction row (base_production,
+    load_interface, fill, draw_sat);
+  - 7: candidate rows without enough votes;
+  - 4: there is no shape-equal register row.
+
+Competing key-0 ties (members of different symbols, at least one taking a register) occur in 6 of the 35. Only
+SocialWin's 0x143/0x145 pair touches a row that differs, and it is downstream of the first decision. Ties
+between pieces of one symbol are frequent but never compete, so the r9 reginverse does not list them.
+
+
+## 60. The round-robin cursor of regasg, checked on the census class (w3 r10, 2026-12-02) **[traced; replayed]**
+
+Section 4 holds, with two additions read from the traces of the eight rung-6 functions whose first register row is
+a round-robin temporary (game_data, ReportIF::on_status, veh_draw, double_cross, proposal_menu, Console::set_ai,
+MessageWin::on_selected, Net::join_session).
+
+**State.**
+- One cursor over eax, ecx, edx.
+- It is reset to eax at the start of the function **and at the start of each EH unwind funclet**. regasg walks
+  each funclet as its own unit, before the body: proposal_menu's four funclets each start at eax, and so does its
+  body after them.
+- Otherwise it is carried across blocks, in regasg's tuple walk. A replay that only follows each pick's
+  before/after pointer reproduces every temporary's starting pointer in all eight functions (8 to 293 temporaries
+  each); the only breaks are the funclet resets.
+- It is not reset per block or per statement. The per-block reset at 0x107ac2dc belongs to the load split of
+  section 46, a different pass whose list runs eax..ebx.
+
+**Pick.**
+- From the cursor, the first of eax, ecx, edx that no live temporary occupies and whose conflict set (a coloured
+  candidate over the temporary's life) does not hold this temporary. The cursor then moves to the register after
+  the one taken.
+- Skips over a register that is free but in conflict happen 0 to 35 times per function. They are the usual reason
+  the image and ours take different registers with the same cursor (game_data: eax is in conflict at the
+  L1061 `lea` in ours and not in the image).
+- Hinted temporaries (a copy from a physical register, a call result) and first-fit picks do not move the cursor.
+  Temporaries deleted after regasg moved it all the same.
+- esi, edi, ebx and ebp are never in the rotation: first fit only.
+
+**What decides the rotation in the eight.** None of the eight is a pure count shift that a name/dename rewrite fixes:
+rotsearch --whole --depth 2 tried 310 variants, none better. In order of the first difference:
+- **double_cross:** the image's extra pick is the section 46 load split at the is_human test (0x50BE2B
+  `mov cl, [human_mask]; test cl, al`). Ours keeps `test byte ptr [m], al` because no register is free at the
+  tuple. Every later temporary is one step off.
+- **Console::set_ai:** a shape difference first. The image loads the state byte once into cl and redoes
+  `movsx eax, cl` per field; ours reloads the byte per field, because the stores through `int *` may alias the
+  global. A char local, direct PlayersData stores, or both give one folded `movsx` instead (11 -> 20 rows).
+- **veh_draw:** a load order first. In both by_zoom subscripts the image loads the spilled `variation`
+  before the category row; there is also an earlier schedule row (`cmp esi, 0xc`). Three subscript spellings: no
+  move.
+- **game_data:** the hoisted `lea [esi + 0xf8]` (the saved_queue_name row) is defined in regasg's walk while
+  ours still holds the `planet_ecology` value in eax; in the image eax is free there. A tuple-order question, not
+  a count.
+- **join_session:** the image is one pick ahead between the two strcats (L1421, L1433). Ours makes no pick there,
+  and the image's listing shows no extra instruction, so the image's extra pick is a temporary deleted after
+  regasg. Five spellings of the password arm: no move.
+- **MessageWin::on_selected:** the receiver's load order in client_to_screen (README v8 round 3).
+- **ReportIF::on_status and proposal_menu:** no round-robin temporary differs; the first register row is a
+  first-fit temporary.
+
+reginverse (r10 copy) prints the round-robin check: the number of temporaries and picks, whether the cursor
+carries across blocks, the conflict skips, and vc6trace's rotation reading of the first temporary off with the
+pick count since the last agreement.

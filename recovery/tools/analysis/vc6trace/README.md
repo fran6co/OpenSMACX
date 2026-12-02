@@ -19,11 +19,16 @@ recipe (as fe.py does) plus `/FAsc`; the listing, object and raw log stay in `$S
 alternative source text of the unit, so a hypothesis can be checked without touching `src/`.
 `--hook "name rva flags exprs"` adds a breakpoint (script language in the header of `c2proxy.c`).
 An expression suffix `:J` walks the tuple list from the value. It prints label tuples as `L<n>` (n = the label
-symbol's number, 62038 for `$L_59724d$62038`), unconditional jumps as `j<n>`, conditional jumps as `c<n>` and
-return-like tuples as `r`. With `[[[[M+ac380]+8]]+1c]:J` (the current function's first tuple), a hook on
+symbol's number, 62038 for `$L_59724d$62038`), unconditional jumps as `j<n>`, conditional jumps as `c<n>`
+(n = the target label's number, read through the jump symbol's +0x14 label tuple), return-like tuples as `r` and
+switch jumps as `S<default>/<case>:<w1>:<w2>:<lo>:<hi>,..` (the default label from +0x20, the case nodes from
++0x24, with their raw words; words 3-4 are the case-value range). `:B` walks the whole block list of the block
+it is given (prev at +4, next at +0) as `<+0x6c RPO number>.<first label>.<+0x68 loop, low 16 bits>`; with a hook
+on 0x10743d11 (rva 43d11, `ecx` = the loop) it shows each loop-pull step. With `[[[[M+ac380]+8]]+1c]:J` (the current function's first tuple), a hook on
 each abort check in main.c (0x10758287) shows the layout between any two pipeline passes (round 6). The
 proxy has to be rebuilt with `build.sh` after an update.
-`.opensmacx/work/w2/tools/rpo.py LOG ASM HOOK1 HOOK2 [lo hi]` prints two such walks as source lines.
+`.opensmacx/work/w2/tools/rpo.py LOG ASM HOOK1 HOOK2 [lo hi]` prints two such walks as source lines;
+`analysis/rposim.py` models the flow-graph pass's order from such a walk (tools README).
 
 ## Modes
 

@@ -2130,7 +2130,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43406 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43403 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2677,7 +2677,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43570 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43567 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3508,13 +3508,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43855 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43852 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43857 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43858 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43854 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43855 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5106,11 +5106,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44352 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44349 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44354 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44351 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44356 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44353 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6906,7 +6906,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44990 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44987 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7474,11 +7474,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45189 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45186 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45191 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45188 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45193 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45190 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -9763,7 +9763,7 @@ Purpose: Write a vertical column of single-character centred lines: each
          character of the text becomes its own centred line, advancing by the
          font's line advance, which is first shrunk until the whole column
          fits the rectangle's height.
-// ORIGINAL: 0x005DB450 sub_5db450 0x005DB450-0x005DB571 FILE
+// ORIGINAL: 0x005DB450 sub_5db450 0x005DB450-0x005DB571 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original5DB469 saves receiver RECT20, the real Buffer rect1_ clip; the prior free scaffold saved RECT30 instead.", "Original5DB450 calls Buffer set_clip and centered length writer per character; Font metrics/default source are genuine owned members, with original clip restore and null-area behavior retained."], "reason": "Rehome the vertical text writer to its actual Buffer receiver and natural existing text/Font APIs."}
 // SUPERSEDED_BINDING_HISTORY: v1 {"evidence": ["Original5DB450..5DB571; retired seed git:da8a4b7f:src/unrecovered/005db450.cpp records the same identity and spans with its receiver-analysis TRIED note kept below.", "The receiver is a Buffer (rect1_ at +0x30, font1_ at +0x52C); the two public members used are set_clip and the five-int write_cent_l, and the default font comes from font.h's FontDefault at 0x009BB484. rect1_ and font1_ are spelled as documented offsets because this free function is not a member or friend of Buffer.", "The line-advance arithmetic (line_height_ when the font's unk_1_ is negative, height_ + unk_1_ otherwise, then shrunk against the font's own height_) is Font's private layout at +0xC/+0x10 with unk_1_ at +0, exactly as the seed measured."], "reason": "Coverage transcription of the vertical caption writer with an explicit Buffer receiver; the original is thiscall, so the free spelling notes the callee-pop divergence."}
 // symbol    ?write_vertical@Buffer@@QAEHPADPAUtagRECT@@@Z
@@ -9791,8 +9791,8 @@ int Buffer::write_vertical(char *text, RECT *area) {
         --advance;
     }
     // Image order: top (EDI), left (spilled), then right - left in ESI.
-    // Remaining gap: `this` takes EBX and `advance` EBP here (the image has
-    // this in EBP, advance in EBX and x in memory).
+    // area keeps EDI and y ESI as in the image only with write_cent_text's
+    // single return and no `length` local (buffer.h).
     int y = area->top;
     int x = area->left;
     int width = area->right - area->left;
@@ -10034,7 +10034,11 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
         top += text_line_height();
         wrap_flying(0, left, top, width);
     } else if (kind == 2) {
-        top = wrap_cent(strings->current_text(), left, top, width);
+        // The centred result is named before it becomes `top` (79 -> 16 fe
+        // rows: the image's slot map, frame-free; written in place it takes
+        // another register web).
+        int y = wrap_cent(strings->current_text(), left, top, width);
+        top = y;
         wrap_flying(0, left, top, width);
     } else {
         wrap_flying(strings->current_text(), left, top, width);

@@ -333,6 +333,20 @@ an explicit `--pfx` is only needed to pick another lane.
   Ranked by sdeck's structural key against BASE; --write applies a variant.
 - `analysis/jseq.py <unit> <src> <addr> [<lo> <hi>]` control-flow token diff (jcc/jmp/call/ret) of one function:
   both token counts and the first `SHOW` differing hunks. Equal counts and 0 hunks = rung 4 settled.
+- `analysis/rposim.py <unit> <0xADDR> [--src ALT.cpp] [--all]` / `--log TRACE.log --asm TRACE.asm --func NAME`
+  block-order model of BACKEND 9.5: traces the function (vc6trace, lane `VC6TRACE_LANE`, scratch `--scratch`) with a
+  `:J` walk before the flow-graph pass's relink (rva 50b5) and after its loop pull (rva 5165), rebuilds the blocks
+  (one block per label), runs the DFS (jump target before fall-through; switches: 4+ cases in descending label
+  order, fewer in case-value order, default last), reverse postorder, then the loop pull (inner loops first: a loop's blocks close up, the non-loop blocks that sat
+  among them go back after the loop, before the first later block with a higher RPO number: BACKEND 9.5 round 8).
+  Prints the model check (order breaks against the traced order: 0 on every traced function, including order_veh,
+  enemy_move, base_build, communicate, probe and battle) and the user labels (`L_xxxxxx`) out of image address order, each with the line of
+  the block it is first reached from in the DFS and whether by jump or fall-through. It also keys every label by
+  image address (fe's alignment, else a unique 6-instruction match) and prints the adjacent inversions, predicted and
+  traced. Its functions `blocks`, `layout(B, flips)`, `image_keys`, `inversions` take an edited token stream, so a
+  spelling can be screened by editing the walk or flipping a test's successor order (no compile); BACKEND 9.5 rounds
+  7-8. It models the flow-graph pass only (the branch optimiser and 9.4 move blocks afterwards): confirm with a compile.
+  vc6trace's `:B` suffix walks the block list (`+0x6c` number, first label, `+0x68` loop) for checking the pull.
 - `analysis/ucmp.py <unit.cpp> ...` per-marker fe rows of HEAD's version of each unit against the worktree's:
   the markers a body edit moved in its own unit, before committing (about 1 s per unit).
 - `analysis/regmap.py <unit> <addr> [--src ALT.cpp] [--min N] [--ranges]` which callee-saved register holds

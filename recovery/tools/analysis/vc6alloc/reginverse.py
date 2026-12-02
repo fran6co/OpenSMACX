@@ -23,7 +23,14 @@ VC6TRACE_LANE. Steps:
       register score (preferences, neighbours): that is printed instead.
 
 No replay of the colouring (the margins are exact for the first decision only; later decisions can move).
-Exact functions report `exact`; pieces without enough votes are skipped (--min-votes)."""
+Exact functions report `exact`; pieces without enough votes are skipped (--min-votes).
+
+  (e) cross-shape rows (r-w4 round 10): rows of equal mnemonic where one side has a register and the other a
+      frame slot at the same operand. (A) ours register of a served piece, image memory; (B) ours frame symbol,
+      image register. An (A) piece and a (B) symbol with the same register near each other are one decision
+      the other way round: the image gave that register to the (B) symbol's web. Every web of that name is
+      printed with its weight-pass priority and the margin against the (A) piece (the main vote skips these
+      rows because their shapes differ: call_council's votes/faction_count case)."""
 import sys, os, re, json, argparse, collections, types, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../../..'))
@@ -44,7 +51,11 @@ def trace(unit, addr, src, scratch):
     a = types.SimpleNamespace(file=None, unit=unit, func=addr, refs=False, sp3=False, flags='', src=src)
     work = scratch + '/trace'; os.makedirs(work, exist_ok=True)
     tag = 'ri_' + os.path.basename(unit).split('.')[0] + '_' + re.sub(r'\W', '', addr)[:24]
-    text, stream, log = T.run_trace(a, scratch, work, src, tag, [])
+    import idsim
+    extra = []
+    for h in idsim.HOOKS:
+        n, rva, fl, ex = (h.split(' ', 3) + [''])[:4]; extra.append((n, int(rva, 16), fl, ex))
+    text, stream, log = T.run_trace(a, scratch, work, src, tag, extra)
     return a, work, tag, text, log
 
 
@@ -124,6 +135,129 @@ def replay(served, npass, deltas):
         sc = scores_of(s_)
         got[s_['name']] = min(av, key=lambda r: (sc.get(r, 0), ALLREGS.index(r)))
     return got
+
+
+# ---- id-order ties (BACKEND 59) ------------------------------------------------------------------------------
+REGBIT = {1: 'eax', 2: 'ecx', 4: 'edx', 8: 'ebx', 16: 'esp', 32: 'ebp', 64: 'esi', 128: 'edi'}
+def id_ties(log):
+    """Every batch of the colouring worklist with two or more entries of equal priority (> 0) and equal tie key.
+    They leave the worklist in descending id. Returns (model, sid, ties); a tie = dict(prio, key, batch, members
+    = [(ent, picked, reg)] in serving order)."""
+    sys.path.insert(0, os.path.join(HERE, '../vc6trace')); import idsim
+    m = idsim.Model(log)
+    if not m.ents: return None, None, []
+    sid, _ = m.replay()
+    ev = idsim.events(log); cur = {}; gen = collections.Counter(); byk = {}
+    for e in m.ents: gen[e.tid] += 1; byk[(e.tid, gen[e.tid])] = e
+    gen = collections.Counter(); batches = collections.OrderedDict(); bno = 0; inrun = None; picked = set(); reg = {}
+    for name, v in ev:
+        if name == 'new': gen[v[0]] += 1; cur[v[0]] = byk.get((v[0], gen[v[0]]))
+        elif name == 'ins':
+            if inrun != v[4]: bno += 1; inrun = v[4]
+            e = cur.get(v[0])
+            if e is not None: batches.setdefault(bno, []).append((e, v[1], v[2]))
+            continue
+        elif name == 'pick':
+            e = cur.get(v[0])
+            if e is not None: picked.add(e.idx)
+        elif name == 'asg':
+            e = cur.get(v[0])
+            if e is not None and v[1]: reg[e.idx] = v[1]
+        if name in ('new', 'del', 'pick', 'pass', 'resplit'): inrun = None
+    ties = []
+    for b, lst in batches.items():
+        g = collections.defaultdict(list)
+        for e, pr, k in lst: g[(pr, k)].append(e)
+        for (pr, k), es in g.items():
+            if len(es) < 2 or pr <= 0 or pr >= 1 << 31: continue
+            es = sorted(set(es), key=lambda x: -x.tid)
+            ties.append(dict(prio=pr, key=k, batch=b, members=[(x, x.idx in picked, reg.get(x.idx, 0)) for x in es]))
+    return m, sid, ties
+
+def id_label(m, e):
+    if not hasattr(m, '_bysym'):
+        m._bysym = {}
+        for x in m.ents:
+            if x.sym is not None and x.sym not in m._bysym and x.kind in ('const', 'addr') and x.key not in (-1, None): m._bysym[x.sym] = x
+    b = m._bysym.get(e.sym)
+    if b is not None and b is not e: return '%s#%x' % (b.label(), e.tid)
+    return '%s#%x' % (e.label(), e.tid)
+
+def id_provenance(m, e):
+    """(stream index of e's creation, the creation run [ents], stack top-first before the run, the frees that
+    pushed those ids [(stream index, ent, id)])"""
+    st = []; run_start = None; prev = None
+    for i, (op, tid, x) in enumerate(m.stream):
+        if op == 'new' and (prev is None or prev[0] != 'new'): run_start = (i, [list(st)])
+        if op == 'del': st.append((tid, i, x))
+        else:
+            if st and st[-1][0] == tid: st.pop()
+        if op == 'new' and x is e:
+            j = run_start[0]; k = j
+            while k < len(m.stream) and m.stream[k][0] == 'new': k += 1
+            return i, [m.stream[t][2] for t in range(j, k)], run_start[1][0][::-1]
+        prev = (op, tid)
+    return None
+
+def explain_tie(m, a, b):
+    """a must be served before b (a's id must exceed b's). Print where both ids come from and the local flips."""
+    pa = id_provenance(m, a); pb = id_provenance(m, b)
+    o = []
+    if not pa or not pb: return ['    (creation not in the post-sweep stream: an id from the first numbering)']
+    for nm, x, p in (('needs the larger id', a, pa), ('now larger', b, pb)):
+        src = next(((i, y) for t, i, y in p[2] if t == x.tid), None) if False else None
+        o.append('    %-24s %s created at stream %d in a run of %d (%s)' % (nm, id_label(m, x), p[0], len(p[1]), ' '.join(id_label(m, y) for y in p[1][:8])))
+    if pa[1] is pb[1] or [y.idx for y in pa[1]] == [y.idx for y in pb[1]]:
+        run = pa[1]; stack = pa[2]
+        o.append('    same creation run; ids are popped from the free-id stack, top first (most recently freed first): %s' %
+                 ' '.join('#%x(%s@%d)' % (t, id_label(m, y).split('#')[0][-18:], i) for t, i, y in stack[:min(len(run) + 3, 12)]))
+        ia = [y.idx for y in run].index(a.idx); ib = [y.idx for y in run].index(b.idx)
+        def sim(run_, stack_):
+            ids = {}; st_ = [t for t, i, y in stack_]
+            for y in run_: ids[y.idx] = st_.pop(0) if st_ else None
+            return ids
+        flips = []
+        for k, y in enumerate(run[:max(ia, ib)]):
+            if y.idx in (a.idx, b.idx): continue
+            ids = sim([z for z in run if z is not y], stack)
+            if ids.get(a.idx) and ids.get(b.idx) and ids[a.idx] > ids[b.idx]: flips.append('one piece fewer before them in the run (%s)' % id_label(m, y))
+        for k, (t, i, y) in enumerate(stack[:max(ia, ib) + 1]):
+            ids = sim(run, stack[:k] + stack[k + 1:])
+            if ids.get(a.idx) and ids.get(b.idx) and ids[a.idx] > ids[b.idx]: flips.append('id #%x not free here (freed at stream %d by %s)' % (t, i, id_label(m, y)))
+        o.append('    local flips (same events otherwise): ' + ('; '.join(flips) if flips else 'none'))
+    return o
+
+def report_ties(m, sid, ties, focus=()):
+    out = []
+    for t in ties:
+        regd = [x for x in t['members'] if x[2]]
+        if not regd: continue
+        if len({x[0].sym for x in t['members']}) < 2: continue      # pieces of one symbol never compete
+        first = t['members'][0]
+        line = '  id-order tie: priority %d key %x (batch %d): %s' % (t['prio'], t['key'], t['batch'], ', '.join(
+            '%s%s%s' % (id_label(m, x), ' served' if pk else ' not served', ' -> ' + T.REGS.get(r, 'reg%d' % r) if r else '') for x, pk, r in t['members']))
+        out.append((t, line))
+    return out
+
+
+# ---- round-robin temporaries (BACKEND 4, 60) -----------------------------------------------------------------
+RR3 = ['eax', 'ecx', 'edx']
+def rr_check(temps, lines):
+    """Replay the pointer: one cursor per function, reset to eax at the start, carried across blocks in the
+    tuple walk; a round-robin pick leaves it on the register after the one taken; hint / first-fit picks and
+    temporaries deleted later leave it alone / still count. Returns (violations, per-temp predicted rows)."""
+    ptr = 0; bad = []; rows = []; blk = None
+    for t in temps:
+        p1 = t.get('ptr'); p2 = t.get('ptr2')
+        if p1 is not None and p1 != ptr: bad.append(('pointer', t, RR3[ptr] if ptr < 3 else ptr, t.get('p1')))
+        if t.get('path') == 'round robin':
+            busy = set((t.get('busy') or '').split())
+            pred = next((RR3[(ptr + k) % 3] for k in range(3) if RR3[(ptr + k) % 3] not in busy), None)
+            rows.append((t, RR3[ptr] if ptr < 3 else ptr, pred))
+            if pred != t.get('regn'): bad.append(('skip', t, pred, t.get('regn')))   # a conflict-set skip (a candidate is there)
+        if p2 is not None: ptr = p2
+        blk = t.get('blk')
+    return bad, rows
 
 
 def main():
@@ -258,6 +392,40 @@ def main():
                 if hth: print('      -> the holder loses %d if its range stops before live-through blocks of that weight (largest b%d A%d)' % (need, hth[0][1], hth[0][3]))
                 if hr: print('      -> or it drops uses: each use in b%d is worth %d' % (hr[0][1], 2 * hr[0][3]))
         out['first'] = f
+    # round robin (regasg): model check and the first temporary off
+    temps_ = list(getattr(T.report, 'temps', []))
+    if temps_:
+        bad_, rows_rr = rr_check(temps_, lines)
+        nrr = sum(1 for t in temps_ if t.get('path') == 'round robin')
+        print('round robin: %d temporaries, %d round-robin picks; pointer carried across blocks: %s; skips over a busy-free register (conflict set): %d' % (
+            len(temps_), nrr, 'yes' if not [b for b in bad_ if b[0] == 'pointer'] else 'NO (%d resets)' % len([b for b in bad_ if b[0] == 'pointer']), len([b for b in bad_ if b[0] == 'skip'])))
+        rot_ = T.rotation(res['rows'], lines)
+        print('\n'.join(rot_) if rot_ else 'round robin: no round-robin temporary differs from the image')
+        out['rr'] = dict(n=len(temps_), picks=nrr, resets=len([b for b in bad_ if b[0] == 'pointer']), skips=len([b for b in bad_ if b[0] == 'skip']), first=next((l for l in rot_ if l.startswith('  first divergence')), None) if rot_ else None)
+    # id-order ties (equal priority and tie key in one worklist batch: served in descending id)
+    try:
+        m_, sid_, ties_ = id_ties(log)
+    except Exception as ex:
+        m_, ties_ = None, []; print('  (id-order ties: %s)' % ex)
+    out['id_ties'] = []
+    if m_ is not None:
+        rows_ = report_ties(m_, sid_, ties_)
+        f_ = out.get('first') or {}
+        names_ = set([f_.get('piece')] + [h['name'] for h in f_.get('holders', []) + f_.get('inversions', [])]) - {None}
+        def tid_of(nm): return int(nm.rsplit('#', 1)[1], 16) if nm and '#' in nm else None
+        ftids = {tid_of(n) for n in names_}
+        print('id-order ties among pieces that take a register: %d' % len(rows_))
+        for t, line in rows_:
+            mine = any(x.tid in ftids for x, pk, r in t['members']) and any(x.tid in ftids for x, pk, r in t['members'][1:])
+            print(line + ('   <- the FIRST decision' if mine else ''))
+            out['id_ties'].append(dict(prio=t['prio'], key=t['key'], first=mine, members=[(id_label(m_, x), pk, r) for x, pk, r in t['members']]))
+            if mine or a.all:
+                x0 = t['members'][0][0]
+                for x1, pk, r in t['members'][1:]:
+                    print('    needs %s served before %s, i.e. its id > #%x:' % (id_label(m_, x1), id_label(m_, x0), x0.tid))
+                    print('\n'.join(explain_tie(m_, x1, x0)))
+        if f_ and any(h.get('need', 9) <= 1 and h.get('prio') == f_.get('prio') and (h.get('key') or 0) == (f_.get('key') or 0) for h in f_.get('holders', []) + f_.get('inversions', [])):
+            print('FIRST decision is an id-order tie (equal priority %d, equal key %x)' % (f_['prio'], f_.get('key') or 0)); f_['id_tie'] = True
     if a.replay or (dis and out.get('first')):
         f = out.get('first') or {}
         cands = []
@@ -280,7 +448,68 @@ def main():
             print('  %-40s agree %d of %d (was %d); moved: %s' % (' '.join('%s%+d' % kv for kv in d.items()), ok, len(img), okb,
                   ', '.join('%s %s->%s%s' % (n, b0.get(n), g[n], '' if n not in img else (' (image %s)' % img[n])) for n in moved[:8]) or 'none'))
             out['replays'].append(dict(delta=d, agree=ok, was=okb, moved=moved))
+    out['cross'] = cross_shape(res, cands_at, '%s/%s.asm' % (work, tag), sym, lines, W, served, row, a.min_votes)
     if a.json: json.dump(out, open(a.json, 'w'), indent=1, default=str)
+
+
+FRAME = re.compile(r'(?:dword|word|byte) ptr \[ebp [-+] 0x[0-9a-f]+\]|(?:dword|word|byte) ptr \[ebp\]')
+LFRAME = re.compile(r'(?:DWORD|WORD|BYTE) PTR (?:([-\d]+)\+)?(_?[A-Za-z_][\w]*)?(?:\$\d+)?(?:\+\d+)?\[ebp\]')
+
+
+def ops(t):
+    m, _, r = t.strip().partition(' ')
+    return m, [x.strip() for x in r.split(',')] if r.strip() else []
+
+
+def cross_shape(res, cands_at, asm, sym, lines, W, served, row, min_votes):
+    """Rows of equal mnemonic where one side names a register and the other a frame slot at the same operand:
+    (A) ours register R of a served piece, image memory -> the image left that piece's value in its home there;
+    (B) ours frame symbol, image register R -> the image kept that symbol's value in R there.
+    A piece of class A and a symbol of class B with the same register are one decision the other way round:
+    the image gave R to B's web, ours to A's piece. Votes on rows of different shape, which the main vote skips."""
+    ltext = {}; T.listing_lines(asm, sym, ltext)
+    A = collections.defaultdict(list); B = collections.defaultdict(list)
+    for k, o, c in res['rows']:
+        if k != '!!' or not (o and c): continue
+        mi, oi = ops(o[1]); mc, oc = ops(c[1])
+        if mi != mc or len(oi) != len(oc): continue
+        lo = ops(ltext.get(c[0], ''))[1]
+        for j in range(len(oi)):
+            ri = full(oi[j]) if oi[j] in T.FULL or oi[j] in REGS32 else None
+            rc = full(oc[j]) if oc[j] in T.FULL or oc[j] in REGS32 else None
+            if rc and FRAME.fullmatch(oi[j]):
+                for s_ in cands_at.get(c[0], []):
+                    if s_['out'] == rc: A[(s_['name'], rc)].append((c[0], oi[j]))
+            elif ri and FRAME.fullmatch(oc[j]):
+                m = LFRAME.search(lo[j]) if j < len(lo) else None
+                nm = (m.group(2) or ('frame %s' % m.group(1))) if m else oc[j]
+                B[(nm, ri)].append((c[0], oc[j]))
+    if not A and not B:
+        return []
+    print('cross-shape rows (register on one side, frame slot on the other; not counted in the votes above):')
+    for (n, r), w in sorted(A.items(), key=lambda x: x[1][0][0]):
+        print('  (A) %-26s ours %-4s image memory at %d rows (%s), e.g. %x L%s' % (n, r, len(w), sorted({x[1] for x in w})[0], w[0][0], lines.get(w[0][0], ('?',))[0]))
+    for (n, r), w in sorted(B.items(), key=lambda x: x[1][0][0]):
+        print('  (B) %-26s ours memory, image %-4s at %d rows, e.g. %x L%s' % (n, r, len(w), w[0][0], lines.get(w[0][0], ('?',))[0]))
+
+    def prio1(label):
+        l = W.get(label, [])
+        if not l: return None
+        p = min(x[0] for x in l); return sum(x[5] for x in l if x[0] == p), p
+    pairs = []
+    for (pa, r), wa in A.items():
+        for (sb, rb), wb in B.items():
+            if rb != r: continue
+            near = min(abs(x[0] - y[0]) for x in wa for y in wb)
+            if near > 0x200: continue
+            sp = next(s_ for s_ in served if s_['name'] == pa)
+            webs = sorted((lab, prio1(lab)) for lab in W if lab.split('#')[0] == sb and prio1(lab))
+            print('  decision: the image gives %s to %s where ours gives it to %s' % (r, sb, row(sp)))
+            for lab, (p, ps) in webs:
+                need = sp['c'].prio - p
+                print('    web %-18s weight pass %d priority %d -> needs %+d (or %s %+d; equal priority goes by the tie key)' % (lab, ps, p, need + 1, pa, -(need + 1)))
+            pairs.append(dict(piece=pa, reg=r, sym=sb, prio=sp['c'].prio, webs=[(lab, p) for lab, (p, ps) in webs]))
+    return pairs
 
 
 if __name__ == '__main__':

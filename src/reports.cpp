@@ -6102,9 +6102,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63375 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63390 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63401 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63372 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63387 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63398 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6356,27 +6356,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63516 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63517 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63518 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63527 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63528 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63531 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63540 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63541 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63544 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63572 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63573 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63574 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63577 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63579 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63583 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63584 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63588 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63513 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63514 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63515 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63524 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63525 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63528 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63537 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63538 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63541 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63569 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63570 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63571 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63574 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63575 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63576 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63579 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63580 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63586 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]
@@ -7925,9 +7925,10 @@ void ReportIF::close_score() {
 // symbol    ?draw_intel@ReportIF@@QAEXXZ
 // TRIED: full field-offset transcription off `self`, with the two embedded ListBox virtual-base dispatches done as explicit two-step vbtable-pointer/displacement reads (not flattened pointer arithmetic) and the vtable slot1 call retyped to take an int; compiles, MISMATCH #3 (early - likely the spy-flag bool-to-int store or the `test ecx,ecx` on a provably-nonzero fixed global getting folded away).
 void ReportIF::draw_intel() {
-    // One index, one ListBox pointer and no inset local: the order VC6 gives `right - left - inset`
-    // (0x004AC4D3 subtracts the inset first) follows the number of referenced locals of the function
-    // mod 8 (an array counts two). Three fewer than the earlier eight-local spelling is the image's order.
+    // The order VC6 gives `right - left - inset` (0x004AC4D3 subtracts the inset first) follows the
+    // number of frame symbols mod 8 (MATCHING_GUIDE, function-local ties). With Buffer::write_cent_text
+    // as one conditional return (no `length` local in its two expansions here) the inset local, as in
+    // draw_sat's panel setup, gives the image's order.
     int target = report_selection_;
     int i;
     int informed = (GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)
@@ -7979,9 +7980,10 @@ void ReportIF::draw_intel() {
     MainInterfaceGlobal.Buffer::set_clip(MainInterfaceGlobal.buffer_working_rect());
 
     MainInterfaceGlobal.Buffer::set_clip(&info_panel_rect_);
-    draw_x_ = (monitor_mode_ ? 0x4C : 0) + info_panel_rect_.left;
+    int inset = monitor_mode_ ? 0x4C : 0;
+    draw_x_ = info_panel_rect_.left + inset;
     draw_y_ = info_panel_rect_.top;
-    draw_width_ = rect_width(&info_panel_rect_) - (monitor_mode_ ? 0x4C : 0);
+    draw_width_ = rect_width(&info_panel_rect_) - inset;
     draw_height_ = rect_height(&info_panel_rect_);
     StringTemp[0] = 0;
     MainInterfaceGlobal.Buffer::set_font(font14_, font14_s2_, font14_s1_, 0);

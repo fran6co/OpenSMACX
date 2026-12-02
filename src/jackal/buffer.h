@@ -198,12 +198,13 @@ int write_multi_font_raw(char *text, int x, int y);
 int write_cent(char *text, int x, int y, int width);
 
 // Shared implementation of the guarded full-text centered operation.
+// One conditional return with the length passed straight through, no
+// `length` local: write_vertical (0x005DB450) is exact only so, and keeping
+// a named local in either spelling leaves its area/y register swap. The
+// local is a frame symbol of every caller that expands this (draw_intel's
+// operand tie, MATCHING_GUIDE function-local ties).
 int write_cent_text(char *text, int x, int y, int width) {
-    if (text == 0) {
-        return x;
-    }
-    int length = static_cast<int>(strlen(text));
-    return write_cent_l(text, x, y, width, length);
+    return text == 0 ? x : write_cent_l(text, x, y, width, static_cast<int>(strlen(text)));
 }
 
 // 005E3770; forwards a borrowed pointer returned by find_line_break_l.
