@@ -5439,7 +5439,7 @@ L_56ed87:
             best_dir = enemy_planet_buster(veh_id);
             x = Vehs[veh_id].x;
             y = Vehs[veh_id].y;
-            goto L_578b29;
+            goto L_578b26;
         }
         air_result = air_power(veh_id, home_dist, zoc_moved, &x, &y);
         if (air_result == -5)
@@ -5475,7 +5475,7 @@ L_56ed87:
         } else if (air_result >= 0) {
             best_dir = air_result;
         }
-        goto L_578b29;
+        goto L_578b26;
     }
 
 L_56ef2f:
@@ -8627,7 +8627,9 @@ L_578ae1:
 L_578b1c:
         Vehs[veh_id].move_to_ai_type = 'x';
 L_578b26:
-L_578b29:
+        // One join: the image's 0x578B29 entry is only the paths that already hold the vehicle
+        // offset in esi skipping its reload. A second user label stacked here (`L_578b29:`) moved
+        // the branch lists and placement (jseq hunks 30 -> 22 without it).
         if (best_dir < 0) {
 L_578b34:
             Vehs[veh_id].state &= ~0x10000;

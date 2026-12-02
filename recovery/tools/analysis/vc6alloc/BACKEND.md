@@ -611,6 +611,16 @@ survives:
      reconstruction artefacts, so both changes are source fixes. The exact
      list mechanism (which jump the extra labels move off the head) was
      not traced.
+- Same lesson elsewhere (round 5): enemy_move 0x0056B5B0 had
+  `L_578b26:` and `L_578b29:` stacked on the `best_dir < 0` join. In the
+  image they are two entries 3 bytes apart, the second skipping an esi
+  reload. Folding them into one label brings jmp to 262 (the image's) and
+  jseq hunks from 30 to 22 (fe 3970 -> 3753). One epilogue copy is lost
+  (ret 33 against 34): the shifted allocation makes the 56c9bf tail
+  identical to 0x56EF00's, and 9.3a merges them. Folding L_571384 into
+  L_57138d does not help (jseq 30). Console::menu_proc's four stacked
+  `*_done` labels are needed: folding them halves fe rows but cross-jumps
+  the toggles' tails (6 calls fewer), and the call multiset ranks first.
 
 So the "host" is: the fall-through copy if there is one (a); otherwise the
 copy that is fallen into rather than jumped to; otherwise the copy of the
@@ -647,6 +657,20 @@ terminator, or a block that jumps to itself, disqualifies):
   already follows L_597216's code. What put our switch block behind
   line 1766 before 9.4 is decided earlier (not by 9.2 or 9.4, both traced);
   it is the open part.
+  Round 5 (2026-12-02): the jump 9.4 acts on is blk 765, a `jmp
+  L_59724d` that ends L_597216's code. It exists through both
+  branch-optimiser runs: 9.3a tries it, and 9.3b pairs it with line 1188's.
+  So the switch already did not follow L_597216 when the first run began.
+  None of the other callers of the splice routine 0x10735280 fire in
+  order_veh (0x1073fe2f, 0x1075e071, 0x107796ac, 0x1074f6ac; hooked).
+  Without `/Og` the listing keeps source order. The reorder is therefore in
+  the `/Og` pipeline before the branch optimiser, which places goto-only
+  blocks (L_59729d, L_597216, L_5971ce) away from source order.
+  order_veh has no stacked user labels. These made it worse:
+  - agitated as an `else` of the capture test, either arm first: 1514 and
+    1734 rows, against 1441;
+  - an if/else around `action_mode & 2`: 1664 rows;
+  - swapping case 1 and default, or moving L_59729d: unchanged.
 - **Copy.** Otherwise, if the block's encoded length is at most 20 bytes
   (`/Ot`; 2 bytes with `/Os`), its tuples are cloned in place of the `jmp`.
   If the clone ends in an unconditional jump, that jump is processed next,

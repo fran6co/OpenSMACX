@@ -209,7 +209,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('units', nargs='*')
     ap.add_argument('--census', default=CENSUS)
-    ap.add_argument('--rung', type=int, default=4)
+    ap.add_argument('--rung', type=int, default=4, help='0: every rung')
     ap.add_argument('--addr')
     ap.add_argument('--src')
     ap.add_argument('--json')
@@ -220,7 +220,7 @@ def main():
         work[u] = [int(x, 16) for x in a.addr.split(',')]
     else:
         for x in json.load(open(a.census)):
-            if x.get('rung') != a.rung:
+            if x.get('rung') is None or (a.rung and x.get('rung') != a.rung):
                 continue
             if a.units and x['unit'] not in a.units and x['unit'][4:] not in a.units:
                 continue
