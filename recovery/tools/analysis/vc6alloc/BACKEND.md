@@ -499,7 +499,18 @@ Two tails merge only if they are instruction-for-instruction identical
    - 0x1071419a **(branch sense)**: `jcc L1; jmp L2; L1:` with nothing real
      between the `jmp` and `L1` becomes `jncc L2`, the `jmp` disappears. This
      is the only place a condition is inverted in this pass, and it needs
-     the label to follow the `jmp` directly;
+     the label to follow the `jmp` directly. Exactly: between the `jcc` and
+     the `jmp` there may be neither a label nor a real instruction, and
+     between the `jmp` and `L1` only labels (any real instruction stops it).
+     The sweep retries the `jcc` right after a 9.3a merge has reduced the
+     following `return x` copy to a bare `jmp`, so in the second run a
+     `if (c) return x;` whose copy merged into the fall-through copy is
+     inverted to `jncc shared` there and then (traced: air_power 0x005678C0,
+     the `return -3` at enemy.cpp:3172). A real instruction placed between
+     the `jmp` and `L1` blocks the retry: at enemy.cpp:3178 the `xor ecx, ecx`
+     that rebuilds the zero web on the `(mask & bit)`-false path sits there,
+     so that `return -3` keeps its `jmp` (and later receives the moved block,
+     9.4);
    - 0x1073cca8: a conditional jump to a label that starts with a
      conditional jump whose outcome is implied is retargeted, up to 4 hops;
    - second run only: 0x1073cdb9 **(hoisting)**: when the label is reached
@@ -554,6 +565,40 @@ survives.**
   jump+0x12 carries the size already merged into a jump so that a run
   shortened by an earlier merge still counts at its original length.
 
+**(c) What puts a jump at the head of the list** (traced on base_build
+0x004F81A0, label `$L_4feda1`, the switch end). The order of `L`'s list is
+the order of the 9.3b scan, so it decides which copy of a shared tail
+survives:
+
+- The lists are built by one walk over the function from the last tuple to
+  the first, so a label's original list is in **ascending layout order**
+  (the first jump in the function is the head). "Most recently created" in
+  (b) therefore means "first in layout" unless something re-added a jump.
+- 0x10703dca (retarget) removes a jump from its old label's list and
+  prepends it to the new one. It is used by jump threading (a `jmp` over an
+  `else` whose join is itself `jmp L` is re-pointed at `L`), by 9.3a/9.3b
+  re-pointing, and when **adjacent labels are unified**: the references of
+  the label that disappears are moved one by one, each prepended, onto the
+  surviving label. They all land ahead of every reference that targeted the
+  survivor directly.
+- So with N identical `x = ..; break;` tails in a switch, the copy that
+  survives 9.3b is the earliest one in layout among those that still target
+  the break label directly, unless one of them reaches the switch end
+  through another label at the same address (a `goto` to a user label
+  placed right after the switch, which is not the break label itself): that
+  one is moved to the head and becomes B, and the others merge into it.
+  The break label and the first label written after the switch are the same
+  label from the start, so only a `goto` to a second or later label at that
+  address changes the order.
+- base_build: the three `bonus = (cond) | l_40` tails (perimeter, tachyon,
+  robotic assembly plant) each end in `mov eax, l_40; or ebx, eax; jmp end`.
+  With three `break`s the perimeter copy (first in layout) is B and hosts
+  the shared `L63931`; the image hosts it in the robotic case (0x4FEC33).
+  Ending the robotic case with `goto L_4fef49;` (a later label at the
+  switch end) reproduces the image (rows 2001 -> 1998, the rest of the tail
+  then matches except the `l_40` slot). Ending both earlier cases with that
+  `goto` instead gives the identical output.
+
 So the "host" is: the fall-through copy if there is one (a); otherwise the
 copy that is fallen into rather than jumped to; otherwise the copy of the
 most recently created `jmp L`. A tail of 20 bytes or less that would cost a
@@ -570,13 +615,42 @@ terminator, or a block that jumps to itself, disqualifies):
 - **Move.** If the block has no inner label and the tuple before `L` is an
   unconditional jump (nothing falls into `L`), the block is unlinked and
   spliced in right after the `jmp`, and the `jmp` is deleted. The first
-  `jmp L` in layout order claims the block. A first sub-pass does the same
-  for a `jmp` that is directly followed by a label.
+  `jmp L` in layout order claims the block. A first sub-pass (0x10738c6d,
+  traced through the `pl1` hook) handles a `jmp L` that is directly followed
+  by a label, with looser rules: `L` must be **later** in the layout, the
+  tuple before `L` must be an unconditional jump or return-like terminator,
+  and the moved range runs from `L` to the first unconditional `jmp` or
+  return-like tuple. Inner labels and conditional jumps (a whole switch
+  dispatch, say) are carried along. The `jmp` is deleted, so the moved code
+  now falls through from the block that jumped to it, and what used to
+  follow the `jmp` (the label) comes after the moved range. Traced in
+  order_veh 0x005947C0: the range `L_59724d` (switch dispatch on
+  `battle_fight`, `je done`, `je case1`, default `selector = 0; jmp done`)
+  sat behind line 1766's `jmp L_598cb9` and was pulled up behind the
+  `jmp L_59724d` that ends L_597216's block, which was followed by label
+  `L_5971ce`. Result: `L_5971ce` lands after the default's `jmp done`, and
+  case 1, which was not part of the range, stays where it was, in front of
+  `L_598cb9`. In the image no move happens there because the switch block
+  already follows L_597216's code. What put our switch block behind
+  line 1766 before 9.4 is decided earlier (not by 9.2 or 9.4, both traced);
+  it is the open part.
 - **Copy.** Otherwise, if the block's encoded length is at most 20 bytes
   (`/Ot`; 2 bytes with `/Os`), its tuples are cloned in place of the `jmp`.
   If the clone ends in an unconditional jump, that jump is processed next,
   so short chains are duplicated in turn. This is where `jmp epilogue`
   becomes a copied `pop/ret` sequence.
+
+Which copy of a shared return receives a moved block: the first `jmp L`
+still present when 9.4 runs. A `jcc` that 9.2 inverted onto `L` no longer
+counts. In air_power the shared `mov eax, -3` block (`L65926`, the
+fall-through copy at the function's last `return -3`) is moved behind the
+`return -3` at enemy.cpp:3178, because the one at 3172 was already inverted
+to `jne L65926` (9.2, retry after 9.3a). The image keeps 3172's `jmp`, so
+there the block lands at 0x567E9E. The image's 3172 `jcc` must therefore
+have had something between it and its `jmp`, or between the `jmp` and its
+label, when the retry ran. Five source spellings of that `if` (local
+`state`, `else if`, single statement, `goto` to the final return from 3172
+or from 3178) leave our inversion in place. Open.
 
 The same threshold, 20 encoded bytes, governs both directions: 9.3b merges
 only above it, 9.4 duplicates only at or below it.
