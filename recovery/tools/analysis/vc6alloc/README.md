@@ -1714,3 +1714,62 @@ The tracer's `stkref` hook now logs the tuple, its block field and its kind. The
 
 The rule (which constructs count references that leave no instruction) is in SLOTS.md, "Counted but not
 emitted".
+## reginverse.py: the first colouring decision against the image, inverted (w3 r6, 2026-12-02)
+
+The register analogue of slotmodel's inverse, for one function:
+
+    uv run python recovery/tools/analysis/vc6alloc/reginverse.py UNIT 0xADDR [--src ALT.cpp] [--scratch S]
+        [--lane 22] [--min-votes 2] [--all] [--replay PIECE=+N ...] [--json OUT]
+
+S is a vc6trace scratch (default lane 22; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
+(about 3 s plus the unit's compile time), then:
+
+- (a) image register per piece: every candidate reference the tracer logs (refs/refd) is mapped through the
+  emission walk to our final offset and through fe's alignment to the image row. On rows of equal shape
+  (registers masked), the image register at the operand where ours has the piece's register is one vote; the
+  majority is the piece's image register (`--all` prints every piece with its votes).
+- (b) the serving order, priority, key, the registers available, holders (block and statement level) and
+  each piece's per-block weight terms with the block multiplier A (n_b x loop factor) and the source lines of
+  the block (refs add A x weight, live-through blocks subtract A).
+- (c) the first served piece whose image register differs. If the image's register was held, the holder
+  served before it and the margin (priority difference, +1 when the key tie goes the holder's way); if it was
+  free, the score chose (neighbour preferences printed) and the usual reading is an order inversion: a later
+  piece that overlaps this one has our register in the image; its margin is printed. Each margin comes with
+  the per-block terms that could pay it: one more use in block b (weight 2) is 2A_b, a range that stops
+  before a live-through block saves A_b.
+- (d) `replay`: the decision's weight pass (plus the pass of the piece it is compared with) re-served with the
+  margin applied, from the recorded availability, holders and scores; it prints how many voted pieces then
+  agree with the image and which pieces moved. It does not recompute neighbour scores or re-split; when the
+  unmodified replay does not reproduce our own colouring it says UNRELIABLE. A real check is `--src ALT.cpp`
+  (the whole tool on a variant).
+
+Also printed: the first register row (shape-equal rows only) with its owner (a candidate, a regasg temporary
+with its path, or nothing), and the first shape row: when a shape row (an extra copy, a reload, a spill
+store) precedes the first decision, the register reading is usually its consequence.
+
+Validation: byte-exact functions report `exact` with no disagreeing piece (prodpicker 0x494280, mapwin
+0x462960, base_territory, icons 0x450E30, Console::hold, diplowin 0x443DC0, social_set, social_upheaval).
+
+Run on the 34 rung-6 functions of the 2026-12-02 census plus the known cases (notes and outputs:
+.opensmacx/work/w3/r6). 24 of 40 traced functions have no disagreeing served piece (11 of them with the first
+register row on a non-candidate, 8 on a candidate with a single vote, 5 with no register row): their first register row
+belongs to a regasg temporary (round robin: messagewin, reports 0x4A41D0, aggression 0x50BCC0,
+console 0x514F50, faction 0x54DCF0, draw 0x5594F0, game 0x5A6AC0, net_class), to an operand order
+(base 0x4F07E0, faction), or follows a shape row. Readings with a replay that reproduces our colouring:
+- socwin SocialWin::init: x (275) is served before icon (245) and takes edi; the image has icon in edi, x in
+  ebx. x gains +20 from its reset in the row clause (block A10) where icon loses 10 live through it; the flip
+  needs 31 (key tie goes to x). Replay: both pieces then match. Moving the reset into the body only cuts it to
+  18 and costs elsewhere (60 rows); not found.
+- daemon NetDaemon::send_files: send_buffer (291) takes esi before source (280); every esi/edi piece of the
+  file loop is swapped against the image. Replay of +11 for source fixes send_buffer, source and member. No
+  spelling of the end/source/tail statements moved it (6 variants).
+- give_hints: tmpc3a (152) vs the wrapped x local (153): a margin of 1, but `this` (35 votes, esi against the
+  image's edi) is a score decision and a hoisted faction local is worse (847 rows).
+- social_ai: the inlined social_upheaval's change_count (148) vs diff_lvl (156), +9; the out-of-line copy is
+  byte-exact, so the difference is context, not its source.
+- write_vertical: the first decision is the inline return temporary of text_line_height (local12): the image
+  computes the advance straight into ebx; ours computes into ecx, copies to `advance` and reuses ecx for the
+  induction start `advance * length`, so the two interfere and are not coalesced (the "advance short by 16"
+  reading is the consequence). Copy coalescing, not priority.
+- enemy 0x565320: the image's edx is a temporary; ours is the named soil_tech (a frame workaround).
+- polygon 0x626620/0x626E10: the image reloads vertices[vertex].y (CSE), the pointer/value swap follows.

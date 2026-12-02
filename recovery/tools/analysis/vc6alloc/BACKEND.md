@@ -733,6 +733,57 @@ the candidates are the flow-graph passes 0x1070501b / 0x107055f4 (dominators
 follow from 9.2 item 3 (inversion only when the label follows the `jmp`) and
 9.4 (a block that is only jumped to is pulled up behind its first jump).
 
+### 9.5 Block order is set by the flow-graph pass: reverse postorder, jump target first **[A + traced]**
+
+The out-of-source-order goto blocks in order_veh come from neither the branch
+optimiser nor 9.4. Bisected with the `:J` tuple walk (vc6trace README) at each
+abort check of main.c:
+- The layout is source order up to `0x107050a3`, the flow-graph and loop pass
+  that main.c calls at 0x10758454, before the `/Og`-only global passes.
+- Inside it, `0x1072ac58` relinks the block chain. It takes blocks in the order
+  that `0x107040a9` (called through 0x1070490f, the unreachable-block sweep)
+  left in the function's +8 list.
+- 0x107040a9 is an iterative depth-first search from the entry block. It visits
+  each block's successor list in order and appends a block when it finishes,
+  so the list is postorder.
+- 0x1072ac58 prepends each block in turn, which makes the new chain reverse
+  postorder (RPO).
+- Measured on the if/else chains at orders.cpp 1160-1178, which keep their
+  order: a conditional block's successors are visited jump target first,
+  fall-through second.
+
+So RPO gives `B, fall-through part, jump-target part`. That is source order
+for every structured `if`/`else`/loop, but not for a `goto`:
+- `if (c) goto L;` is lowered (inferred from the traced order) as a `jcc` around a block holding `jmp L`. The
+  `jmp` block is the fall-through part, so `L`'s block, and the run of blocks
+  first reached from it, lands right after the `if`.
+- When several `if (c) goto L;` are chained, the depth-first search runs down
+  the chain's joins first. The goto that reaches `L` first is therefore the
+  last one in the chain, and `L` lands after the last of them.
+- Traced in order_veh: `L_59729d` lands right behind `L_595be6`'s test,
+  `L_597216` behind 1118, and `L_5971ce` behind the 1135-1139 tests.
+
+A later step of the same pass, `0x107052d4` (a recursive walk over the loop
+tree that calls 0x10743d11 per loop), then pulls loop blocks together:
+`L_596052`, inside the 498-1278 loop closed by `goto L_5949b3`, moved ahead of
+`L_59729d`. Only after that do the branch optimiser and 9.4 run, on this order
+(9.4's first sub-pass then acts on the `jmp L_59724d` that ends L_597216's
+block, 9.4 above).
+
+Consequence for goto-built reconstructions (enemy_move, base_build,
+order_veh, communicate): a label's block lands after the depth-first-first
+goto that reaches it, not where the source text puts it. The image's order is
+the RPO of the original's structured code. A goto spelling matches only when
+every target is first reached from the same place as in that structure.
+Tried for order_veh: one structured if/else nest for 1094-1216 (capture as a
+compound condition, nocapture and agitated as `else` arms, the
+`action_mode & 2` test as an outer if/else). That moves the whole group
+(nocapture, agitated, switch) too late, behind L_598cb9's region: 1733 rows,
+jseq hunks 18, against 1441 and 14. In the image the group follows the
+GOTYOURPROBE block (line 1058), as ours does, but ours leads with L_59729d.
+The original nesting around 1040-1216 is still open. An RPO simulator over
+the source CFG, using this rule, would screen spellings without compiling.
+
 ## 10. Instruction scheduler (schedmd.c), driver 0x10739fad **[A for the structure, B for the weights' meaning]**
 
 Runs with `/Og`, after the branch passes of section 9 and the peephole

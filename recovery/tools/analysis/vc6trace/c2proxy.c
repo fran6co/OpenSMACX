@@ -119,7 +119,19 @@ static void log_exprs(const char *s, CONTEXT *c) {
         if (wk >= 0 && !ebad) set_watch(c, wk, v, wrw, !woff);
         if (*s == ':') {
             s++;
-            if (*s == 's') { s++; lc('"'); if (!ebad && !IsBadStringPtrA((char *)v, 200)) { const char *q = (char *)v; int n = 0; while (*q && n++ < 200) lc(*q++); } lc('"'); }
+            if (*s == 'J') { /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>
+                                 (unconditional/conditional, n = target label number), kind 0x0f as r; stops at null */
+                DWORD t = v, k = 0; s++; lc('{');
+                while (!ebad && t && k++ < 400000 && !IsBadReadPtr((void *)t, 0x24)) {
+                    BYTE kind = ((BYTE *)t)[8]; DWORD sym = *(DWORD *)(t + 0x18), n = 0;
+                    if ((kind == 0x1a || kind == 0x11) && sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) n = *(DWORD *)(sym + 0x28);
+                    if (kind == 0x1a) { lc('L'); lx(n); lc(' '); }
+                    else if (kind == 0x11) { lc(*(DWORD *)(t + 0x20) ? 'c' : 'j'); lx(n); lc(' '); }
+                    else if (kind == 0x0f) { ls("r "); }
+                    t = *(DWORD *)t;
+                }
+                lc('}'); }
+            else if (*s == 's') { s++; lc('"'); if (!ebad && !IsBadStringPtrA((char *)v, 200)) { const char *q = (char *)v; int n = 0; while (*q && n++ < 200) lc(*q++); } lc('"'); }
             else { DWORD n = 0, i; while (ishex(*s)) { n = n * 16 + (*s <= '9' ? *s - '0' : *s - 'a' + 10); s++; }
                    lc('{'); if (!ebad && !IsBadReadPtr((void *)v, n)) for (i = 0; i < n; i++) { if (i && !(i & 3)) lc(' '); lx2(((BYTE *)v)[i]); } lc('}'); }
         }

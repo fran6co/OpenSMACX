@@ -18,6 +18,12 @@ It is a diagnostic: it changes no output (the object is the same file CL writes 
 recipe (as fe.py does) plus `/FAsc`; the listing, object and raw log stay in `$S/trace/`. `--src` traces an
 alternative source text of the unit, so a hypothesis can be checked without touching `src/`.
 `--hook "name rva flags exprs"` adds a breakpoint (script language in the header of `c2proxy.c`).
+An expression suffix `:J` walks the tuple list from the value. It prints label tuples as `L<n>` (n = the label
+symbol's number, 62038 for `$L_59724d$62038`), unconditional jumps as `j<n>`, conditional jumps as `c<n>` and
+return-like tuples as `r`. With `[[[[M+ac380]+8]]+1c]:J` (the current function's first tuple), a hook on
+each abort check in main.c (0x10758287) shows the layout between any two pipeline passes (round 6). The
+proxy has to be rebuilt with `build.sh` after an update.
+`.opensmacx/work/w2/tools/rpo.py LOG ASM HOOK1 HOOK2 [lo hi]` prints two such walks as source lines.
 
 ## Modes
 
