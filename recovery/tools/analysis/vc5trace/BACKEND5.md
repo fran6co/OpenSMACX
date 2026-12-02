@@ -510,3 +510,34 @@ What it says about fill_delta_tab_ex (281 rows, not fixed):
   temporaries (a conversion or another non-symbol load), not direct field-symbol candidates. No
   behaviour-identical int-to-int spelling that keeps such a node was found (the int casts tried all fold).
 - whatif5.py now takes the SP3 gate address when the scratch toolchain is SP3.
+
+### 11.5 fill_delta_tab_ex: field width and inline-helper checks (refuted)
+
+- Field width. Every access to the Z basis fields (0x9C0A4C/50/54) in the
+  whole image is a dword: set_transform stores them with `mov [..],eax`,
+  fill_delta_tab_ex is the only reader and loads them with
+  `mov reg,dword ptr` (Z0 7, Z1 1, Z2 4). No word or movsx access exists at
+  0x9C0A4E/52/56. The Mac twin (`fill_delta_tab_ex__Fv`, PEF code 0x89A0)
+  reads X/Y with `lha` and Z with `lwz` at +0xC/+0x10/+0x14. The fields are
+  32-bit; `short` is refuted.
+- Helper. The Mac twin has no `bl` in fill_delta_tab_ex: no out-of-line
+  helper, and its partial sums (Z0+Z1, (Z0+Z1)+Z2, Z0+Z2, Z1+Z2) are the
+  Mac compiler's own CSE, so they say nothing about a source helper.
+- Inline accessors, measured with the traced SP3 back end (rows / frame /
+  image spill pairs matched / load-count distance; current source is
+  281 / 0x34 / 16 / 16):
+  - `int z0() { return field; }` accessors, `<<8`: 281 / 0x34 / 16 / 16
+    (identical code: VC5 folds a one-expression inline back to the symbol);
+    `*256`: 255 / 0x30 / 14 / 9.
+  - accessor through a local or a pointer: 287-290 / 0x20 / 7 / 25 (every
+    field becomes one register-resident value; worse).
+  - `vox_z_cell(matrix, i, j, k)` with ±1/0 coefficients: 278 / 0x34 / 16 / 16
+    (same structure as the current source).
+  - `vox_z_cell(a, b, c)` returning `(a+b+c)<<8`: 266 / 0x38 / 14 / 10; with
+    a named local sum: 261 / 0x30 / 14 / 23.
+  None of these reproduces the image's register picture (Z1 in edi, Z0/Z2
+  reloaded, frame 0x34 with all 19 spill pairs). Only the behaviour-changing
+  `(short)` probe of 11.4 does, so the original's Z reads were CSE temps for
+  a reason not yet found (candidates left: a separate translation-time
+  temporary such as a different global's type, or ordering of the X/Y CSE
+  that shifts the colourer's served list).
