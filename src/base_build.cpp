@@ -679,9 +679,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         int veh = stack_fix(veh_at(Bases[base_id].x, Bases[base_id].y));
-        // The per-base garrison need lives in l_14's home ([ebp-0x14]), not in
-        // l_f0 (regionreuse: 2970 -> 2311 rows, rungs unchanged).
-        l_14 = garrison_check(base_id);
+        // The per-base garrison need shares l_f0's home ([ebp-0xf0]) with the
+        // selected base's garrison need below (roles.py).
+        l_f0 = garrison_check(base_id);
         l_c8 = defensive_check(base_id);
         l_5c = stack_check(veh, 11, 0x10000000, 0x10000000, l_8);
         int def;
@@ -721,11 +721,11 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                 def++;
             }
         }
-        if (def < l_14) {
+        if (def < l_f0) {
             // The image loads the production item once, before the l_5c test.
             int prod = Bases[base_id].queue_production_id[0];
-            if (l_5c || l_14 == l_c8) {
-                if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_14) {
+            if (l_5c || l_f0 == l_c8) {
+                if (prod >= 0 && VehPrototypes[prod].plan == 2 && ++def >= l_f0) {
                     continue;
                 }
             } else {

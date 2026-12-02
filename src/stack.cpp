@@ -489,6 +489,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
     int i;
     int x;
     int y;
+    // One faction home ([ebp-0x10]) for the stack owner and the site occupant (roles.py).
+    int stack_faction;
     if (!IsMultiplayerNet) {
         toggle = 1;
     }
@@ -781,7 +783,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         if (stack_id < 0) {
             continue;
         }
-        int stack_faction = Vehs[stack_id].faction_id; // [ebp-0x10]
+        stack_faction = Vehs[stack_id].faction_id; // [ebp-0x10]
         if (stack_faction == faction_id) {
             continue;
         }
@@ -914,8 +916,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
             }
         }
         // 5B7F77: [ebp-0x50] is the CSE temp x >> 1 for map_loc(x, y) below.
-        int occupant = anything_at(x, y);                   // [ebp-0x10]
-        if (occupant == faction_id) {                       // 5B7FB7
+        stack_faction = anything_at(x, y);                   // [ebp-0x10]
+        if (stack_faction == faction_id) {                       // 5B7FB7
             continue;
         }
         stack_id = stack_fix(veh_at(x, y));       // [ebp-0x2c]
@@ -946,8 +948,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     }
                     spot_stack(stack_id, faction_id); // 5B826B..5B8394 inlined
                     // A value test (!= 0, MATCHING_GUIDE 3.7): the arm is laid in place.
-                    if ((is_ocean(x, y) && occupant
-                        && !(PlayersData[faction_id].diplo_treaties[occupant] & DTREATY_TREATY)) != 0) {
+                    if ((is_ocean(x, y) && stack_faction
+                        && !(PlayersData[faction_id].diplo_treaties[stack_faction] & DTREATY_TREATY)) != 0) {
                         add_goal(faction_id, AI_GOAL_UNK_1, 2, x, y, -1);   // 5B83F5
                     }
                 }
@@ -960,35 +962,35 @@ void __cdecl spot_all(int veh_id, int toggle) {
             // ? 5B843D: one triad load kept in al; two get_triad() calls CSE'd
             && (get_triad(stack_id) == TRIAD_AIR
                 || low_terrain == (get_triad(stack_id) == TRIAD_SEA))) {
-            if (!(PlayersData[faction_id].diplo_treaties[occupant] & DTREATY_PACT)
+            if (!(PlayersData[faction_id].diplo_treaties[stack_faction] & DTREATY_PACT)
                 && toggle) {
                 wake_stack(stack_id);                 // 5B84A0 (call)
             }
             if (base_who(x0, y0) < 0) {                     // 5B84A8 ([ebp-0x54] = x0 >> 1)
-                spot_stack(veh_id, occupant);               // 5B84DE..5B863D inlined
+                spot_stack(veh_id, stack_faction);               // 5B84DE..5B863D inlined
             }
-            if (!is_ocean(x, y) && occupant
-                && !(PlayersData[occupant].diplo_treaties[faction_id] & DTREATY_TREATY)) {
-                add_goal(occupant, AI_GOAL_UNK_1, 2, x0, y0, -1);   // 5B869B
+            if (!is_ocean(x, y) && stack_faction
+                && !(PlayersData[stack_faction].diplo_treaties[faction_id] & DTREATY_TREATY)) {
+                add_goal(stack_faction, AI_GOAL_UNK_1, 2, x0, y0, -1);   // 5B869B
             }
         }
         // 5B86A6: a base's owner sees the moving unit.
-        // [ebp-0x30] is reused here as the CSE byte offset of PlayersData[occupant]
+        // [ebp-0x30] is reused here as the CSE byte offset of PlayersData[stack_faction]
         // and [ebp-0x48] as the CSE of its flags & PFLAG_MAP_REVEALED (reread by
         // the inlined spot_tile's dirty arm at 5B8812).
         if (v_30 >= 0
-            && is_known(x0, y0, occupant)
+            && is_known(x0, y0, stack_faction)
             && !leave
             // ? 5B8744: region compared as bytes (cmp dl, al), tile0 on the left
             && (low_terrain != is_ocean(x, y)
                 || region_at(x0, y0) == region_at(x, y))) {
-            spot_stack(veh_id, occupant);                   // 5B8764..5B88B6 inlined
+            spot_stack(veh_id, stack_faction);                   // 5B8764..5B88B6 inlined
             if (get_triad(veh_id) == TRIAD_LAND             // 5B88BD: recomputed, not [ebp-0x3c]
                 && region_at(x0, y0) == region_at(x, y)     // ? 5B891D byte compare
-                && x == PlayersData[occupant].x_target
-                && y == PlayersData[occupant].y_target) {
+                && x == PlayersData[stack_faction].x_target
+                && y == PlayersData[stack_faction].y_target) {
                 // ? 5B8938: y_target is stored before x_target (chained assignment).
-                PlayersData[occupant].x_target = PlayersData[occupant].y_target = -1;
+                PlayersData[stack_faction].x_target = PlayersData[stack_faction].y_target = -1;
                 for (int v = veh_at(x, y); v >= 0; v = Vehs[v].next_veh_id_stack) {   // register
                     if (Vehs[v].state & VSTATE_TARGET_ASSIGNED) {
                         Vehs[v].state |= VSTATE_TARGET_ASSIGNED | VSTATE_MARAUDER;
@@ -996,10 +998,10 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 }
             }
             if (VehPrototypes[Vehs[veh_id].proto_id].plan == PLAN_INFO_WARFARE
-                && !(PlayersData[faction_id].diplo_treaties[occupant] & DTREATY_PACT)) {
-                add_goal(occupant, AI_GOAL_ATTACK, 2, x0, y0, -1);   // 5B89CC
-                add_goal(occupant, AI_GOAL_DEFEND, 1, x0, y0, -1);
-                add_goal(occupant, AI_GOAL_SCOUT, 1, x0, y0, -1);
+                && !(PlayersData[faction_id].diplo_treaties[stack_faction] & DTREATY_PACT)) {
+                add_goal(stack_faction, AI_GOAL_ATTACK, 2, x0, y0, -1);   // 5B89CC
+                add_goal(stack_faction, AI_GOAL_DEFEND, 1, x0, y0, -1);
+                add_goal(stack_faction, AI_GOAL_SCOUT, 1, x0, y0, -1);
             }
         }
     }
