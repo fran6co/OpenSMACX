@@ -196,6 +196,7 @@ static inline void veh_draw_mono(Sprite *sprite, Buffer *buffer, int transparent
 int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, int zoom, int flags, int frame) {
     RECT rect;
     char label[4];
+    int variation = 0;
 
     if (flags & 1) {
         veh_id = pick_top_veh(veh_id);
@@ -261,11 +262,13 @@ int __cdecl veh_draw(Buffer * buffer, int veh_id, int screen_x, int screen_y, in
     }
 
     // Separate stores per arm (0x5597D4..0x5597F2): not one `||` test.
-    // WORKAROUND(volatile): the image keeps variation in its frame slot only
-    // (a store in each arm, a reload at each use: 0x5597CB..0x559816,
-    // 0x55982F, 0x55986F); the construct that makes it memory-resident is
-    // unknown.
-    volatile int variation = 0;
+    // The reset, not a declaration: variation is declared at the top. Its
+    // symbol number then sorts below the `category * 144` temporary, so the
+    // optimiser keeps (&Chassis + category * 144) + variation, with
+    // category * 144 as the shared value (`[ecx+eax+78]` at 0x55983A,
+    // 0x559874, 0x559A7C) instead of (&Chassis + variation) + category * 144.
+    // The dead top store is removed.
+    variation = 0;
     if (category == 12) {
         variation = morale;
     }

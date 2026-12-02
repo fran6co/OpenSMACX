@@ -4,6 +4,7 @@ colouring decision (in serving order) whose register differs from the image's, a
 priority terms (BACKEND 3.2 weights, 16 passes, 21 tie key) that would flip it, as source facts.
 
     uv run python reginverse.py UNIT 0xADDR [--src ALT.cpp] [--scratch S] [--lane N] [--min-votes 2] [--all] [--json OUT]
+    uv run python reginverse.py UNIT 0xADDR [--src ALT.cpp] --resplit NAME [--resplit NAME2] [--log LOG]   re-split view (resplit.py, BACKEND 64)
 
 S is a vc6trace scratch directory (build.sh; default the w3 scratch); the lane comes from --lane or
 VC6TRACE_LANE. Steps:
@@ -363,18 +364,94 @@ def rr_check(temps, lines):
         if p2 is not None: ptr = p2
         blk = t.get('blk')
     return bad, rows
+NBRE = re.compile(r'(\S+) (has only|wants) (\w+) \+(?:100\*)?(\d+)')
+
+
+def blocks_of(W, name, npass):
+    """blocks (numbers) of a piece's range in the latest weight pass <= npass: referenced and live-through"""
+    l = [x for x in W.get(name, []) if x[0] <= npass]
+    if not l: return set()
+    last = max(x[0] for x in l)
+    return {x[1] for x in l if x[0] == last}
+
+
+def score_explain(s, ours, img, served, W):
+    """BACKEND 3.4 / 63: why the score picked `ours` over the free `img`. The score of a register is the sum of
+    (a) +count for each undecided neighbour's copy preference for it, (b) +100 x benefit for each undecided
+    neighbour (benefit > 0) left with that register only (the last-register guard), (c) -count for each own
+    copy preference. The pick is the lowest score, ties in the order eax ecx edx esi edi ebx ebp. For each term
+    that raises `img` (or lowers `ours`), print what removes it: a guard term goes when the neighbour is decided
+    before this piece (its set emptied by a piece served earlier that takes `img` inside its range) or keeps a
+    second register; a preference term goes with the copy behind it."""
+    sc = scores_of(s); si, so = sc.get(img, 0), sc.get(ours, 0)
+    before = ALLREGS.index(img) < ALLREGS.index(ours)
+    need = (so - si) if before else (so - si - 1)  # img wins when score[img] <= need-adjusted score[ours]
+    print('  score: %s=%d %s=%d (%s comes %s %s in the class order): %s needs its score lowered by %d, or %s raised by %d' % (
+        img, si, ours, so, img, 'before' if before else 'after', ours, img, max(0, -need), ours, max(0, -need)))
+    terms_img = []; terms_ours = []
+    for m in NBRE.finditer(' ; '.join(s.get('nb', []))):
+        n, kind, r, val = m.group(1), m.group(2), m.group(3), int(m.group(4))
+        amt = 100 * val if kind == 'has only' else val
+        if r == img: terms_img.append((n, kind, amt, val))
+        if r == ours: terms_ours.append((n, kind, amt, val))
+    own = dict(re.findall(r'(\w+):(-?\d+)', s.get('own', '') or ''))
+    if img in own: print('    own copy preference for %s: -%s' % (img, own[img]))
+    if ours in own: print('    own copy preference for %s: -%s (a copy to/from a piece in %s)' % (ours, own[ours], ours))
+    res = []
+    idx = {x['name']: i for i, x in enumerate(served)}; me = idx.get(s['name'], 0)
+    for n, kind, amt, val in sorted(terms_img, key=lambda t: -t[2]):
+        print('    %s %s %s: +%d on %s%s' % (n, kind, img, amt, img, '' if kind == 'wants' else ' (last-register guard, benefit %d)' % val))
+        e = dict(neighbour=n, kind=kind, amount=amt, removers=[])
+        if kind == 'has only':
+            nb = blocks_of(W, n, s['npass'])
+            # pieces served after this one in ours that take img inside the neighbour's range: served first, they
+            # would empty its set (it is decided and drops out of the score)
+            later = [h for h in served[me + 1:] if h['out'] == img and blocks_of(W, h['name'], h['npass']) & nb]
+            mine = blocks_of(W, s['name'], s['npass'])
+            for h in later[:4]:
+                hb = blocks_of(W, h['name'], h['npass']); d = s['c'].prio - h['c'].prio + (1 if (h['c'].key or 0) < (s['c'].key or 0) else 0)
+                clash = bool(hb & mine)
+                print('      remover: %s (pass %d priority %d, %s, blocks shared with %s: %s) needs +%d priority over %s%s' % (
+                    h['name'], h['npass'], h['c'].prio, h['out'], n, ' '.join('b%d' % b for b in sorted(hb & nb)[:6]), max(d, 0), s['name'],
+                    '' if not clash else ' [but it overlaps %s too: %s would then be held, not free]' % (s['name'], img)))
+                e['removers'].append(dict(name=h['name'], prio=h['c'].prio, need=max(d, 0), overlaps_piece=clash))
+            if not later: print('      no piece served later takes %s inside %s\'s range: the guard goes only if %s keeps a second register or loses its benefit' % (img, n, n))
+        res.append(e)
+    for n, kind, amt, val in terms_ours:
+        print('    %s %s %s: +%d on %s (lowers the image register\'s relative cost)' % (n, kind, ours, amt, ours))
+    if not terms_img and not terms_ours and img not in own and ours not in own:
+        print('    no score term on either register: the class order decided. The image needs one: an own copy preference for %s'
+              ' (a copy between this piece and a piece already in %s), an undecided neighbour wanting %s (a copy to or from a'
+              ' piece in %s, e.g. a call result or return value), or %s held over this range' % (img, img, ours, ours, ours))
+    # pieces served after this one that take `ours` inside its range: served first, they hold it (the pick moves)
+    mine = blocks_of(W, s['name'], s['npass'])
+    hold = [h for h in served[me + 1:] if h['out'] == ours and blocks_of(W, h['name'], h['npass']) & mine]
+    for h in hold[:4]:
+        d = s['c'].prio - h['c'].prio + (1 if (h['c'].key or 0) < (s['c'].key or 0) else 0)
+        print('    holder if served first: %s (pass %d priority %d, %s, shared blocks %s) needs +%d priority over %s' % (
+            h['name'], h['npass'], h['c'].prio, h['out'], ' '.join('b%d' % b for b in sorted(blocks_of(W, h['name'], h['npass']) & mine)[:6]), max(d, 0), s['name']))
+    return res
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src')
     ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH', SCRATCH)); ap.add_argument('--lane')
     ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N', help='re-serve the pass of the first decision with PIECE\'s priority changed by N (repeatable)')
+    ap.add_argument('--resplit', action='append', default=None, metavar='NAME', help='re-split view (resplit.py, BACKEND 64): pieces before/after each re-split of the webs whose label contains NAME (repeatable; "" = every web), then stop')
+    ap.add_argument('--log', help='with --resplit: read this vc6trace log instead of tracing')
     a = ap.parse_args()
+    if a.resplit is not None:
+        import resplit
+        want = [w for w in a.resplit if w]
+        if a.log:
+            print(resplit.view(a.log, want)); return
     os.environ['VC6TRACE_LANE'] = a.lane or os.environ.get('VC6TRACE_LANE', '22')
     os.chdir(ROOT)
     import fe
     from match_recovery.pe_coff import Coff
     ta, work, tag, text, log = trace(a.unit, a.addr, a.src, os.path.abspath(a.scratch))
+    if a.resplit is not None:
+        print(resplit.view(log, want)); return
     src = T.run_trace.src; sym = T.run_trace.name
     if os.environ.get('REGINV_DUMP'): open(os.environ['REGINV_DUMP'], 'w').write(text)
     res = fe.evaluate(Coff(open('%s/%s.obj' % (work, tag), 'rb').read()), open(src, errors='replace').read(), int(a.addr, 16))
@@ -481,6 +558,7 @@ def main():
         if img in av:
             print('  %s was available: the register score chose %s (own preferences [%s]; scores via neighbours: %s)' % (img, v['ours'], s.get('own', ''), '; '.join(s.get('nb', [])[:6]) or 'none'))
             f['cause'] = 'score'
+            f['score'] = score_explain(s, v['ours'], img, served, W)
             # the usual reading: in the image a piece served AFTER this one in ours took our register first (an
             # order inversion), so this piece found it held and scored the image's register lowest
             def ov(h): return s['name'] in ' '.join(h.get('sconf', {}).get(v['ours'], {})) or s['name'] in h.get('blocked', '')

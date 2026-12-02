@@ -4647,6 +4647,85 @@ dropping the brace block is neutral (5).
 - Then a source shape that removes the mask's web from L197's block without an earlier load.
 
 
+### 61.2 The rewrite's live set and where double_cross's L197 piece comes from (w3 r14, 2026-12-03) **[traced; not solved]**
+
+**The live set.** The rewrite after colouring (0x10724868) starts each block with a copy of the block's
+live-in web set ([block+0x40], copied at 0x107248c8 by 0x10702b67). Each kind-0x1b marker tuple it passes
+(the piece start points the splitter 0x10723db6 inserts) adds the web-id sets ([piece+0x20]) of the pieces
+listed at marker+0x18, at 0x1072491d via 0x10702b18. 0x10711f2b intersects that set with the operand symbol's
+web set (sparse bitset nodes: +0 base, +4 next, +8 bits).
+- double_cross: the mask symbol's web set is {7}. L197's block (cfbd94) has {1,7}, so the lookup finds 7,
+  giving memory. The L280 and L290 blocks have {1,3,4}, so the lookup returns -1 and a temporary is made.
+
+**The pieces (vc6trace weight passes; `w -2` = the 0x163 reload tuple of a global candidate).**
+- Pass 1: one web, sym2a2#19.
+  - 0x163 reloads in block 4 (end of the first arm), block 6 (L197's own block), block 7 (end of the second
+    arm), edge d12b30, block 49 and edge d12bc0.
+  - Uses in blocks 6 (L197), 56 (L280) and 63 (L290).
+- After `_victim_id#38` takes edx (pass 2), the re-split keeps only the block-6 piece, #7: 0x163 plus the
+  use, 2 references. The L280 and L290 pieces have one reference each and are dropped, so they get no web
+  and become the temporary.
+- d5 (trailing `if (victim_id >= 0) cause_friction(...)` deleted): the re-split also keeps an L280 piece
+  #12 (references in block 49, two edges and block 56). That use becomes the piece's dropped load,
+  `mov al,[m]` at the piece start, so L280 is no longer the temporary. This is how the trailing statement
+  acts: it decides whether the L280 piece keeps more than one reference.
+- So the image's L197 needs the block-6 piece to have a single reference: no 0x163 in front of the use
+  inside the piece.
+  - The entry range's 0x163 sits in block 6 because that is the first block where every path reaches a mask
+    use before a call. Blocks 1-5 all have the path through the first arm's calls.
+  - The splitter's marker walk (0x10723db6, 0x1b markers with per-statement sets) suggests that the cut can
+    fall inside a block. Not confirmed.
+
+**Neutral (fe, diff 24 unchanged, L197 still `test [m],al`).** Declaring the mask as a standalone byte
+global, a byte array element (`[0]` and `*`), or a separate struct (r14/g1-g5).
+
+**Next.**
+- Trace 0x10723db6's cuts for #19 (which marker or statement separates pieces, and which registers are held
+  there) to see whether a statement-level cut between block 6's 0x163 and the test is possible.
+- Otherwise, find the source shape that moves the entry 0x163 out of block 6 without an earlier use.
+
+### 61.3 double_cross L197 under the re-split model (w3 r15, 2026-12-03) **[traced; not solved]**
+
+Tuple order in L197's block (cfbd94), read from the splitter's backward walk (0x10723db6, hooks
+`sb 23dd1 - ecx [ecx+8]`, `st 23fa3 - edi [edi+4]`, `sx 23b3e`; r15/blkseq.py prints program order per split).
+
+**Split 1.** `mov eax,1; mov ecx,esi; shl; RELOAD(0x163); test`. The reload of #19's entry range sits right
+before the test, after the shl, where ecx is free again.
+
+**Split 2** (after pass 2, `_victim_id#38` takes edx; resplit.py: parent `sym2a2#19` refs b6, b56, b63,
+piece `#7` = b6, to memory b56, b63).
+- The piece gets a new reload at the block start: `RELOAD; mov; mov; MARK; shl; MARK; RELOAD; test`.
+- From split 3 on, block 6 is `RELOAD; MARK; mov; mov; shl; test`. The marker after the block-start reload
+  carries web 7 into the rewrite's live set, so the test reads memory.
+- In the L280 and L290 blocks the split puts markers around the shl and the test, and the rewrite's
+  temporary (`mov cl,[m]`) appears in front of the test from split 3 on.
+
+**Registers over the piece (block 6, pass 2).**
+- `_victim_id#38` (edx) is live through blocks 5 and 6. Both builds jump from blocks 5 and 6 to after the
+  join's `mov edx,[ebp+0x10]` (image: 0x50BE1C/0x50BE33 -> 0x50BEDE).
+- ebx holds partner_id and esi holds faction_id. eax and ecx are busy at statement level (`1 << f`, cl).
+- So the only register free over the whole stretch, from the reload to the test, is edi, which has no byte
+  form.
+- If the stretch rule (section 64) ignores the byte class, edi is what keeps the piece in our build. The
+  image's L197 would then need edi held over block 6. No image instruction shows a candidate there: edi is
+  defined at 0x50BE39 in the second arm and at 0x50BF0E after the join.
+
+**Neutral** (fe diff 24, L197 still `test [m],al`).
+- `else { if (...) }` nesting of the second arm (p1).
+- `is_human(f) != 0` (p2).
+- `(1 << f) & mask` (p4).
+- `mask >> f & 1` changes the code (p3, `shr al,cl; test al,1`; 187 rows).
+
+**The other census sites are not this rule.**
+- **spot_all L897** (0x5B7D40/0x5B7D54). The image keeps x and y in esi and edi, so `cmp edi,[g]` and
+  `cmp esi,[g]` take the global as their one memory operand. Ours keeps x and y in slots ([ebp-0xc],
+  [ebp-0x10]), so the compare already has a memory operand and the global goes through a temporary. The
+  fix is upstream, x and y's allocation (the 0x5B7D1B `lea esi,[eax+ecx]` wrap code).
+- **battle_fight L3256** (0x5083EC). The image's `mov bl,[g]` is a split load (byte register 3) that the
+  scheduler separates from its `test bl,0x80` with the `[ebp+0x1c]` store, so the re-fold (section 61)
+  cannot fire. Ours has `test byte [g],0x80`. It sits inside a 1,709-row register divergence (edi/esi
+  against eax/[ebp-x]), so it is the re-fold-after-scheduling rule and not separable.
+
 ## 62. Global CSE of `this + K`: what seeds it, what does not end it (w6, 2026-12-03) **[probes on the SP3 back end; compiled variants; the optimiser's code not read]**
 
 Question (BasePop::exec 0x00602600): the image keeps `&dialogs_` (`this+0x21d0`) in a register only
@@ -4802,3 +4881,181 @@ included.
 
 Probes: `.opensmacx/work/w6/cse/{w1..w3,x1..x4,y1..y3,zz*,l1..l3,rs1}.cpp`, hash logs `v*.txt`;
 BasePop IL `.opensmacx/work/w6/bp_il.txt`, reginverse `.opensmacx/work/w6/bp_reginv.txt`.
+
+
+## 63. Score decisions in source terms (w6 round 9) **[rule A (3.4, re-read on traces); levers open]**
+
+W4's census marks these first decisions as *score* choices: the image's register was free, and the
+register score picked another one. Examples are aggression, mapwin, movie_media, tech, veh, enemy and
+polygon. The pick is 0x10716715 (3.4), and the trace's `scores` column is its 9-dword table. In source
+terms the rule is:
+
+    score[r] = sum over undecided neighbours n (benefit > 0, still in this piece's conflict set):
+                   + count   for each copy preference of n for r      ("n wants r +count")
+                   + 100 * benefit(n)   if r is the ONLY register n has left ("n has only r +100*b")
+             - count for each own copy preference of this piece for r
+    pick = lowest score among the available registers; ties go to eax ecx edx esi edi ebx ebp
+
+- **Weight.** The weight in the guard term is the neighbour's *benefit* (the unscaled sum of its
+  reference weights), not its priority. A neighbour with negative priority still counts. Example:
+  tech_rate's `tech_stagnation`, priority -8, benefit 10, gives +1000.
+- **How a neighbour is narrowed to one register.** The registers it cannot take:
+  - registers held by pieces already served over its blocks;
+  - eax/edx when an `idiv`, a one-operand `imul` or a call clobbers them inside its range;
+  - ecx under a shift count.
+- **So every 100-scale score term is an ordering question about a third piece.** The guard disappears
+  when the neighbour is *decided* before this piece. That happens when a piece served earlier takes the
+  neighbour's last register inside the neighbour's range (BACKEND 3.5 commit: the set empties, the
+  neighbour is marked decided and leaves the conflict set), or when the neighbour keeps a second
+  register.
+- **Small terms.** Copy preferences (±1 to ±3) come from copies to or from pieces already coloured,
+  `x = eax` after a call or return, and `ecx = x` for a shift count or `this`.
+
+**reginverse now explains score decisions** (`score:` block under FIRST differing decision). It prints:
+- the two scores and what the image's register needs (lowered by n, or ours raised by n, with the
+  class-order tie);
+- each term by neighbour;
+- for each last-register guard on the image's register, the **removers**: pieces served later in ours
+  that take that register inside the neighbour's range (block sets from the weight terms), and the
+  priority each needs over this piece to be served first. A remover that also overlaps this piece is
+  flagged, because it would then make the register held, not free;
+- when no term exists (a pure class-order tie), what kind of term the image must have had, and the
+  pieces served later that would hold our register over this range if served first.
+
+**tech_rate 0x005BE6B0 (fe 9), traced.** The product `diff_factor * MapAreaSqRoot` is tmp1dd (b54, A6,
+priority 60, benefit 10). It takes esi with scores eax=2, ecx=1000; the image has ecx. The 1000 comes
+from `_tech_stagnation#10`:
+- Its range runs b30..b54: the `& RULES_TECH_STAGNATION` store and the final test.
+- It has only ecx left. eax/edx are clobbered by the idiv/imul in its range; esi is held by locale#1a
+  (b30-33), edi by tmp156 (b30) and ebx by player_factor.
+
+The removers reginverse names:
+- `_diff_factor#c` (ecx over b30-35 and b36-50, priority 47, pass 2): it needs **+14 over tmp1dd**.
+  Served first, it takes ecx, `tech_stagnation` becomes decided, and tmp1dd scores ecx 0 and takes it.
+  That is the image (diff_factor#c is ecx in the image as well).
+- tmp17c#2c: needs +21.
+
+Equivalently, tmp1dd needs -14. Its priority is n_b × 10 in b54, and n_b = 6 there:
+- tmp1dd itself;
+- diff_factor#11 (the imul operand);
+- tmp1d9;
+- the cost def;
+- tech_stagnation's test;
+- `const 0`.
+
+With n_b ≤ 4 (b54 split between the cost def and the test), it would drop to 40 < 47.
+
+Spellings tried, all fe 9:
+- product order `MapAreaSqRoot * diff_factor`;
+- no `cost` (diff_factor reused);
+- `!= 0`;
+- `cost = cost + cost / 2`;
+- the cost computed through an inline (`tr_cost`) or an identity inline at three positions: an inline
+  expansion adds no block boundary, so n_b stays 6;
+- `cost * 3 / 2` (17).
+
+Open: what gives diff_factor#c +14 (one more weight-2 use in b36, A10, would) or splits b54.
+
+**propose_proto 0x00580860 (fe 8).** tmp3a2 is the `VehPrototypes[slot].ability_flags` load at the
+compatibility test (L2003, blocks 54-55, priority 48, pass 3). Its scores are eax=0, ecx=0 with no term
+on either, so the class order gave eax; the image has ecx. The image therefore had a term ours lacks: an
+own copy preference for ecx, an undecided neighbour wanting eax, or eax held over b54-55. reginverse
+finds no piece served later in ours that holds eax there. Separately, the image compares
+`(field & ability_flags)` against the field (`cmp and, field`). Writing the test as
+`(VehPrototypes[slot].ability_flags & ability_flags) == VehPrototypes[slot].ability_flags` gives the
+image's operand order (fe 9: the same rows, only the register naming left). That is the structural
+form, kept in the scratch copy `.opensmacx/work/w6/pp/sw1.cpp`.
+
+### 63.1 The score class, read with the score block (w6 round 10)
+
+reginverse's score block, run on W3's r9 census (`.opensmacx/work/w6/sc/<addr>.txt`):
+
+| function | piece (ours -> image) | score terms | kind | remover / margin |
+|---|---|---|---|---|
+| tech_rate 0x005BE6B0 | tmp1dd esi -> ecx | ecx +1000 (`tech_stagnation` has only ecx, benefit 10) | guard | `_diff_factor#c` +14 (or tmp1dd -14) |
+| propose_proto 0x00580860 | tmp3a2 eax -> ecx | none | class-order tie | no holder of eax over b54-55 in ours |
+| can_terraform 0x00565320 | `soil_tech` eax -> edx | none | tie, 2-ref piece (benefit 4) | the image register is the round-robin pick |
+| MapWin::right_menu 0x0046C0D0 | `label_value` (label_get) eax -> edx | none | tie, 2-ref piece | a shape row (round robin at L5324) comes first |
+| naval_base 0x0050E3C0 | `i` eax -> ecx | none | tie, benefit 0 | a round-robin divergence (L1265) comes first |
+| NetDaemon::send_files 0x0052ED40 | send_buffer esi -> edi | none | tie, order inversion | `_source` +11 (W4: shares every block at equal cost) |
+| socwin 0x004B2740 | `_x` edi -> ebx | none | tie, order inversion | `_icon` +31 (pass 26 against 23, after a re-split) |
+| polygon 0x00626620 / 0x00626E10 | y load ecx -> edi | none on ecx/edi; esi +1200 (`buffer`) | tie, order inversion | induction pointer tmp158 +48 |
+| movie_media 0x005CDD10 | none | | | 0 disagreeing pieces now (fe 4) |
+
+**The census is mostly ties, not scores.**
+- Only tech_rate has a nonzero term on the image's register.
+- Every other entry is a zero-term tie (the class order decided) plus one of two things:
+  - **An order inversion.** A piece served later in ours holds the image's register; that is a priority
+    margin, which the existing inversion lines already report.
+  - **A 2-reference piece whose image register is the regasg round-robin pick** (can_terraform's
+    `soil_tech`, right_menu's `label_value`). In the image that value behaves like an anonymous
+    temporary, not a candidate. That is the label_get/label_text distinction in alpha.h.
+- The source fix for these was already tested and does not work:
+  - right_menu: `label_text` at 0x104C gives fe 219, and at both 0xDFC and 0x104C gives 157, against 150;
+  - can_terraform: the plain argument gives fe 73, because the frame homes swap (the reason the local
+    is there); an identity inline around the load gives 14, unchanged.
+
+**tech_rate, round 10.** The b54 split is impossible: the image schedules the `tech_stagnation` load
+(`mov eax, [ebp-0x10]`) between the two imuls, so the load and the product share a block in the image
+too. Every control-flow shape of the tail is worse or neutral:
+- early return in either arm: 19;
+- `cost` assigned in both arms: 17;
+- `?:` into cost: 9;
+- `+= ?:`: 12;
+- `&& cost`: 11;
+- `* 3 / 2`: 17.
+Copies or re-reads of diff_factor at L2407/L2409 (`df = diff_factor` before either statement,
+`x = x - ...`, `x = x + ...`, operand swap) stay at 9; one block-scoped form is 59. Copies are
+propagated before the weights, so they add no reference. Open.
+
+
+## 64. The re-split cut, read from the pieces (w1 r6, 2026-12-03) **[traced: veh_draw volatile vs plain; splitter code not read]**
+
+`resplit.py LOG [NAME ..]` (or `reginverse.py UNIT ADDR --piece NAME [--log LOG]`) prints every re-split: the
+trigger (the candidate served last in the pass, its register), the neighbours it starved (its `nbone` list:
+the unserved neighbours that had only that register left), and for each web whose pieces appear in the next
+weight pass, the parent's references per block and live blocks, the pieces', and the references no piece
+carries (they become memory operands).
+
+**What a re-split splits.** The webs cut at a re-split are the trigger's starved neighbours: the webs whose
+only remaining register (the intersection over their whole range) was the one the trigger took. veh_draw,
+after pass 6 (`_buffer` takes edi): the volatile build starves `_x _y _category _morale _veh_id
+?MapWinCaptionScale#42 const 16 const 1 _faction tmp404 _no_sprite _zoom` and pieces of exactly those appear
+in pass 7 (with the MapWinCaptionDivisor web that shares the Scale range). A web that sits out a pass
+(displaced, no weights) and is served unchanged later is not cut: the plain build's Scale web #43 is served
+whole in pass 9 (ecx).
+
+**How it is cut (read from the pieces; consistent with every web of the two traces, not proved from the
+code).** A piece is a stretch of the parent's range over which some register is free throughout; the cut
+falls where no register is left, at statement level, not per block:
+- Scale#42 (refs b56 b57 b59 b60 b74 b75, live 55-75): edi was its only register over 55-75; once `_buffer`
+  holds edi from b64, the pieces are 55-60 (edi still free there) and 74-75 (eax/ecx/edx free after the
+  scale tests). Nothing in 61-73 references it, so that stretch is no piece.
+- a reference at a statement where every register is held goes to memory even inside a piece's block span:
+  `_category` (refs .. b56 | b65 b66 b68 | b95 | b226) gives pieces 34-56, 65-68 (the b66 use, where `_buffer`
+  and `_sprite` are live at the statement, becomes memory) and b95; MapWinCaptionDivisor#47 keeps 15-26 but
+  sends b23 to memory.
+- a piece is trimmed to its references (no piece over a reference-free stretch), and a piece can hold one
+  reference (`_x#c0` b59) or be a lone use; whether it survives is decided when it is served (benefit, 59's
+  dropped re-split pieces), not at the cut.
+
+**veh_draw: the cut that covers 55-60 in the volatile build and not in the plain one.** The difference is
+upstream of the re-split, in the common subexpression of the two by_zoom subscripts:
+- volatile `variation` (= the image's shape): the CSE temporary is `category * 144` alone (tmp46e, `lea; shl`,
+  b56 `dudu`, b59 `u`, 5 references), served in pass 4 in ecx over 56-59. With eax (tmp98, 57-59; tmp305,
+  60-62), esi/ebx (`_screen_y`/`_screen_x`, 59-73) and edx (the idivs) taken, edi is the Scale web's only
+  register over 55-75; `_buffer` takes it, the web is starved and cut into 55-60 / 74-75.
+- plain `int variation`: CSE folds `category * 144 + variation` into one temporary (tmp48f, b56 `du`, b59
+  `u`, 3 references), too light to be served by pass 6; ecx stays free over 55-75, the Scale web is not
+  starved and `variation#1c` (range 42-95, only edi left) is cut instead: piece 42-56 (seven arm stores and
+  the b56 subscript), b66 and b95 to memory. That piece has benefit 2 (each arm block `w 2d -2` cancels,
+  the b56 use adds 2) and takes edx in pass 7: every later decision moves (150 rows).
+So the image needs `variation` read from memory at each subscript before CSE runs (a reload per use, the
+sum not common), and still scheduled freely (the image's `cmp esi, 0xc` sits above the arm stores, which a
+volatile store forbids). Measured on the plain build, none gives the image's CSE: all 24 subscript
+associativity pairs (`a[v]`, `*(v + a)`, `*(a + v)`, `v[a]`) 150 rows each (VC6 canonicalises them);
+`&variation` through a local pointer, `(void)&variation`, a one-element array or struct (resolved or
+scalarised: 150); `&variation` passed to an out-of-line call (a probe only) still CSEs the sum (147).
+search.py's best plain-int variant writes by_zoom out at the x subscript (46 rows): the table read is
+duplicated into both arms and variation is enregistered (ecx), so it is not the image's mechanism either.
+Open: what made `variation` a non-CSE memory operand in the original without volatile's scheduling barrier.
