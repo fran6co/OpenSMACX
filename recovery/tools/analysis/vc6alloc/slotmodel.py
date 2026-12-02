@@ -278,7 +278,7 @@ def listing_rows(asm, sym):
     return ins
 
 
-def image_offsets(fe, asm, sym):
+def image_offsets(fe, asm, sym, loffs=None):
     """per listing operand name (`_name$63112`, or `-48+[ebp]` for an unnamed one, keyed '@-48'): Counter of
     image offsets on fe-aligned rows with the same mnemonic, and the source lines"""
     ins = listing_rows(asm, sym)
@@ -299,7 +299,9 @@ def image_offsets(fe, asm, sym):
             nm = re.findall(r'(\$?\w+\$\d*)\[ebp|(-\d+)\+\[ebp\]', t)
             if len(nm) == 1:
                 k = nm[0][0] or '@' + nm[0][1]
-                img[k][ia] += 1; lines[k].add(ln)
+                ib = int(rb[0][1], 0) * (-1 if rb[0][0] == '-' else 1)
+                home = (loffs or {}).get(k, int(nm[0][1]) if nm[0][1] else ib)
+                img[k][ia - (ib - home)] += 1; lines[k].add(ln)   # a field access: the image's base of the symbol
     return img, lines
 
 
@@ -396,7 +398,8 @@ def main():
             ok += not bad and tot == d['total']
         print('reproduced %d of %d' % (ok, len(addrs)))
         return
-    out, asm, log = run_trace(a.S, a.unit, a.addr, a.src)
+    tag = (os.path.splitext(os.path.basename(a.src))[0] + '_' + a.addr) if a.src else None
+    out, asm, log = run_trace(a.S, a.unit, a.addr, a.src, tag)
     P = parse_log(log); syms = P['syms']; kw = opts(P); d = replay(syms, **kw)
     show(d, syms)
     n, bad = compare_ours(P, d)
@@ -412,7 +415,8 @@ def main():
                            (['--src', a.src] if a.src else []), capture_output=True, text=True, cwd=ROOT)
         open(fe, 'w').write(r.stdout)
     fsym = re.search(r'^FE \S+ (\S+)', open(fe).read(), re.M).group(1)
-    img, lines = image_offsets(fe, asm, fsym)
+    print(re.search(r'^FE .*', open(fe).read(), re.M).group(0))
+    img, lines = image_offsets(fe, asm, fsym, listing_offsets(asm, fsym))
     homes = param_homes(asm, fsym)
     _replay = replay
 
@@ -450,6 +454,9 @@ def main():
         sx, sy = S_[x], S_[y]
         if imgoff[x] != imgoff[y] and ours_slot.get(x) == ours_slot.get(y) and sx['size'] == sy['size']:
             print('  image separates %s (%d) and %s (%d); ours shares them' % (nm(x), imgoff[x], nm(y), imgoff[y]))
+    moff = sum(1 for x, y in itertools.combinations(imgoff, 2)
+               if (imgoff[x] == imgoff[y]) != (ours_slot.get(x) == ours_slot.get(y) and d['offs'].get(x) == d['offs'].get(y)))
+    print('membership pairs off: %d (of %d bound symbols)' % (moff, len(imgoff)))
     cand = [s for s in syms if s['kind'] != 5]
     res = []
     rng = [r for r in range(-a.max_delta, a.max_delta + 1) if r]
