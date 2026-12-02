@@ -110,3 +110,76 @@ greater). The two rejection tests can be logged with extra hooks (raw log, `trac
 walk entry). draw_status 0x004B6570: `col` (blocks b272 b289) is walked before `item_y` (b275 b290), takes
 a2's dead home at once and never meets the local slots; `item_y` then interferes with it and joins
 `col_L715`'s slot. The image has the reverse: `item_y` in a2's home, `col` with `col_L715`.
+
+## The whole assignment, read end to end (r-w4, 2026-12-02; C2 0x26a52..0x27126, 0x171d, 0x1767)
+
+Everything below was read from the code (static disassembly of 0x26a52, 0x26f9c, 0x171d, 0x1767, 0x2317,
+0x11ecd) and is reproduced exactly by `slotmodel.py` (below) on 113 of 113 functions tried. It replaces the
+partial statements above and in BACKEND 5/11 where they differ (the undo condition, alignment, where a smaller
+member sits, what a reference count is).
+
+**Inputs.** The memory symbols of the function (kind 3 = compiler temporary or split-piece home, 4 = local,
+5 = parameter), each with a size (+0x20), a reference count (+0x34), a dense index (+0x38) and an interference
+set (the sparse bit set `[0x1079f204][index]`; nodes {base, next, 32 bits}). A symbol whose flag byte +6 has
+bit 4 gets an "interferes with every symbol" set before packing (it always opens its own slot).
+
+**What a reference is.** stack.c runs after color.c and regasg.c, on tuples whose candidate operands are
+already registers. A reference is one operand of one tuple that still names the symbol in memory: a load, a
+store, an address (`lea`, `&x`), each half of a read-modify-write (`x += 3` is a load and a store: 2). No loop
+weighting. A variable that the allocator kept in registers everywhere has no frame symbol and no count (probe
+p1: `x`, `z`, `t` absent); a split variable counts only its memory pieces; the allocator's own reload (0x163)
+and write-back (0x164) pseudo tuples count, also the ones dropped at emission. The walk is before the second
+branch optimiser and the late peepholes, so tail copies that cross-jumping merges each count. Consequence:
+counts are partly downstream of register allocation. In draw_farm `_x` counts 15 with 10 listing references;
+in draw_labs one temporary slot counts 16 with 2 surviving instructions. A register-rung difference changes
+counts; the image's slot order can therefore name a register difference (an extra spill) rather than a source
+reference.
+
+**Walk order.** Size ascending, then count descending, then first reference (0x35188: a symbol moves ahead
+only when its count becomes strictly greater). Parameters are in the same list.
+
+**Packing (0x26a52).** Record = 20 bytes {member set, interference union, size, count, home}.
+
+1. Every parameter opens a home slot first (size rounded up to 4, home = its positive offset, count 0).
+2. Every other symbol, in walk order:
+   - unless the function flags (+0x34) have 0x40 or 0x600000, it tries the parameter homes, oldest first: it
+     joins the first whose size is >= its own (no growth) and that does not interfere (the symbol is not in
+     the slot's union set, and the slot's members are not in the symbol's set);
+   - else the local slots, newest first: joins the first with `size <= 2 * slot size` that does not
+     interfere; the slot grows to the symbol's size if larger (frame total grows by the difference) and the
+     symbol's count is added to the slot's count;
+   - else it opens a local slot (size = symbol size, not rounded; count = symbol count).
+3. Frame total = sum of local slot sizes (parameter homes not included).
+4. Only on the esp-frame path (second argument of 0x26a52 nonzero, the same switch that hands offsets out
+   last slot first): if any parameter home was shared and the total is >= 0x70, all slots are dropped and the
+   locals are packed again without parameter homes. Our /Oy- ebp frames never undo: the 26 validated exact
+   functions with a shared home and a total >= 0x70 keep the sharing (positive offsets in the image).
+5. Total > 0x80 (strictly): the local slots (parameter homes excluded) are re-sorted by
+   `count * 1000 / size` with the unstable quicksort of 0x10750f58 (first section of this file). Sum of
+   member counts, size = the grown slot size. Total <= 0x80: creation order stands (draw_farm, 0x6C).
+6. Offsets, ebp frame: slots in order, from the frame cursor (0, or -12 for a function with an EH
+   registration record, logged as `[0x107ac104]`): cursor -= slot size, then aligned down by the slot size
+   class (1 byte: none, 2 bytes: 2, else 4; 8-byte slots are only 4-aligned). A member smaller than its slot
+   sits at the slot's HIGH end: `slot offset + slot size - member size`, aligned the same way.
+
+**Join rule, as a source rule.** Two locals share a slot only if neither interferes with the other's slot
+(all its members), and which slot a symbol meets first is set by the walk order: the newest compatible slot,
+i.e. the most recently opened one, wins. So the slot a dead variable's home goes to depends on counts of
+every symbol walked before it, not only on its own liveness. A parameter home goes to the first symbol of
+the walk that fits and does not interfere (BACKEND 5's "parameter homes first").
+
+**Tool: slotmodel.py.** `trace` replays a traced function (vc6trace.py plus four hooks: interference sets at
+0x26af0/0x26b2c, total and cursor at 0x26c60, the sort call at 0x26d36, flags at 0x26ab0) and checks the replay
+against the compiler's own offsets. `check` does that for a list. `inverse` aligns our listing names
+(`_name$NNNNN`, unnamed `-K+[ebp]`) to the image offsets on fe rows, reports image-shared pairs that interfere
+in ours (a live range must change) and image-separated pairs ours shares, and searches one and two count
+changes (any symbol, temporaries included) that make the replay produce the image's offsets.
+
+    S=<vc6trace scratch>; VC6TRACE_LANE=<lane> FE_PFX_BASE=<lane>
+    uv run python slotmodel.py check   $S src/reports.cpp 0x004A1140,0x004A08E0
+    uv run python slotmodel.py inverse $S src/battle.cpp 0x00501DA0
+
+Validation: 92 byte-exact functions with frames >= 0x70 (all units with ebp frames, sorted and unsorted, with
+shared parameter homes, EH frames) and the 21 traceable rung-5 functions: membership, offsets and totals
+reproduced for every local (113/113). Not modelled: the esp-frame offset path (descending, alignment from
+0x27126); SP3/VC5 units (the hooks are RTM addresses).

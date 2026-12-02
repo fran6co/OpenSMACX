@@ -1624,3 +1624,24 @@ fe-exact marker kept. So a result in a CANARY-PADS unit is checked without probe
   candidate): flat on encrypt_read (4), Win::update_screen (2), Video::decode_frame (4), sub_5cae80 (6),
   wants_prototype (25), tech_rate (9), sub_5cdd10 (11), TexHeap::configure (9), write_vertical (51). Stopped
   in gouraud; on_key_click, write_strings(_height), Buffer::line and draw_pie were not reached.
+
+## slotmodel.py: the frame-slot assignment replayed and inverted (r-w4, 2026-12-02)
+
+SLOTS.md "The whole assignment, read end to end" states the rule; slotmodel.py replays it from a vc6trace
+dump (extra hooks log every memory symbol's interference set, the frame total and cursor, the function flags
+and the sort call) and checks the replay against the compiler's own offsets. Reproduced exactly on 92
+byte-exact functions with frames >= 0x70 and on the 21 traceable rung-5 functions (membership, offsets,
+totals). `inverse` binds our listing names to the image's offsets on fe rows and searches one/two count
+changes; it also names image-shared pairs that interfere in ours (live range must change).
+
+Rung-5 census (1aad04e6e0), replay rows off the image -> best one/two count changes (rows off after):
+the best changes are mostly on compiler temporaries (sym*: spill homes, induction temporaries), i.e. counts
+the register allocator decides, not source references: draw_labs sym28+2 (118 -> 100), battle_compute
+syme+2 (6 -> 0; every emitted instruction already agrees, so the image counts two tuples that are deleted
+after stack.c), call_council symd-1 + votes+3 (23 -> 0), draw_supported sym1+1, goody_box sym14-1, config_game
+syma+2, draw_ops sym19-1. Named-only leads: process_message next_faction (both loops) -1 (11 -> 3),
+draw_energy the two `odd` +2 (112 -> 66), editor_natural tile_y-1 (5 -> 2), draw_nutrients/draw_production
+(no count change below 60/90: membership). draw_tech, tut_win, ReportWin::on_left_click, Console::on_key_click:
+every bound named row already at the image's offset (their rung-5 rows are unbound temporaries / mnemonic
+differences). base_terraform: three image-shared pairs interfere in ours (best_region/rain_sum, i/tile, two
+temporaries), so membership (live ranges) first.

@@ -125,7 +125,8 @@ code (a deleted copy, or a tuple freed and reused, which the opcode check catche
   not moved (inner label, or the tuple before L falls into it), and where the block now starts.
 - **scheduler issue order**: per window, cycle, original position, load flag, height, priority, final place.
 6. **Stack references / packing walk / slot membership**: the per-symbol reference counts stack.c uses (every
-   tuple reference of a symbol that has a frame home, register references included, counted before
+   tuple operand that still names the symbol in memory after register assignment, the allocator's reload/
+   write-back tuples included, register references NOT included (vc6alloc/SLOTS.md 2026-12-02), counted before
    cross-jumping, by block), the walk order (size ascending, count descending, first reference), and each
    slot with its members (`*` opens the slot; a later symbol joins the newest slot it does not interfere
    with) and offset.

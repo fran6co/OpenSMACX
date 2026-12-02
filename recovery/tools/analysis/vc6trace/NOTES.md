@@ -101,7 +101,8 @@ Static addresses are in `../vc6alloc/BACKEND.md` (the sibling's map). Confirmed 
 - **Frame packing order** (BACKEND 5): confirmed. The list at 0x9F220 is kept by 0x35188 sorted by size
   ascending, then count (symbol+0x34) descending, then first reference. The count is taken by the walk
   0x34af8 (call sites 0x34b5d for source operands, 0x34bff for destinations): one per tuple operand naming
-  a symbol of kind 3, 4 or 5, **whether or not that reference ended up in a register**, and before the
+  a symbol of kind 3, 4 or 5, (correction 2026-12-02, vc6alloc/SLOTS.md: only operands still in memory after register assignment count; a fully
+  enregistered local has no count at all, probe p1), and before the
   second branch-optimiser run, so definitions that cross-jumping later merges each count. A symbol joins a
   slot at 0x26ff6 (local slots scanned newest to oldest) or 0x26c05 (parameter home), or opens one at
   0x27088. Only kind-4 members pass through the offset stores at 0x26df1 / 0x26e8e.

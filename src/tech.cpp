@@ -2093,13 +2093,13 @@ BOOL __cdecl wants_prototype(int proto_id, int faction_id) {
         } else {
             // The image calls armor_val for the CANDIDATE first (0x5BE229, its index live in edx
             // from the loop increment) and continues on `candidate < proto` (0x5BE24A jl). The
-            // bare comparison in either operand order calls proto_id first, and its proto_id
-            // reload heads the loop (an entry jmp the image lacks). Naming the candidate's
-            // value gives the image's call order and loop shape (25 -> 24 rows); open: the
-            // name takes ebx where the image spills the result to [ebp-0xc] (frame 0xc vs 8)
-            // and keeps faction_id in ebx.
-            int armor_cmp = armor_val(proto_id_cmp, faction_id);
-            if (armor_cmp < armor_val(proto_id, faction_id)) {
+            // first result is an expression temporary split around the second call (edx, stored
+            // to [ebp-0xc], reloaded into ecx) and faction_id keeps ebx: that is the bare
+            // comparison (frame 0xc, the image's call/spill/reload rows 0x5BE229..0x5BE245).
+            // A named `armor_cmp` local gives the call order but takes ebx (frame 8). Open: the
+            // bare comparison calls proto_id first in either operand order, so proto_id's
+            // piece is live at the loop head (reload + entry jmp the image lacks).
+            if (armor_val(proto_id_cmp, faction_id) < armor_val(proto_id, faction_id)) {
                 continue;
             }
         }

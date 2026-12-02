@@ -372,6 +372,11 @@ With `/Og` (and no frame-layout restriction) 0x10733a4a calls 0x10733ac7:
 
 Without `/Og` the simple layout 0x10753c98 is used instead.
 
+Superseded in detail by SLOTS.md, "The whole assignment, read end to end" (2026-12-02): a reference is a
+memory operand after register assignment (no register references, allocator spill tuples included), the
+local-slot size test is `symbol size <= 2 * slot size`, the parameter-home undo happens only on the esp-frame
+path, and `slotmodel.py` replays the whole packing from a trace.
+
 ## 6. Inline expansion (/Ob) **[B]**
 
 The expander is 0x1072d288 (recursive), called once per function from
@@ -645,8 +650,8 @@ cursor at 0x107ac104 **down** by the aligned size and returns the new
   slot gets the **lowest** address, nearest `esp`.
 
 Either way the small, most-used slots get the shortest displacements.
-Symbols sharing a slot share its offset (a smaller one is placed at the low
-end of the slot). When the packed frame exceeds 0x80 bytes, 0x10750f58
+Symbols sharing a slot share its offset (a smaller one is placed at the HIGH
+end of the slot, SLOTS.md 2026-12-02). When the packed frame exceeds 0x80 bytes, 0x10750f58
 reorders the slots first (not read); when it exceeds 0x70 bytes and
 parameter-slot sharing happened, sharing with parameter home slots is undone
 and packing is redone among locals only.
@@ -3879,3 +3884,99 @@ height() for update_cursor's cursor sprite: 13 -> 21.
   Validation on the parents of today's Mac-shape fixes and leads for the current list: scratch r54/tool.
 - 2026-12-02 (s4): cfgshape function level (dominator loops, totals, call depth/order, regions between common
   calls) and SHAPE RANK; validation and calibration in the README entry.
+
+## 57. Edge reloads: where a reload goes, and when a join costs a `jmp` (w3, 2026-12-02) **[A for 0x10711a56; B for 0x1072561a; traced on enemy_strategy; image readings]**
+
+This closes the "reload placement" item of sections 7, 12 and 16. A split range ends up as pieces
+(section 16: a marker stops every candidate it names; the next reference starts a child). There
+are exactly two ways a piece gets its value from the home, and the tracer's `reload` hook
+(0x11d85, return address in the first column) tells them apart on every compile:
+
+- **First-use reload** (return 0x249e1, inside the rebuild 0x10724868): a piece that begins inside
+  a block, after a marker, is loaded immediately in front of its first referencing tuple.
+- **Edge reload** (returns 0x11d13 and 0x11d57, inside 0x10711a56): a piece that is live into a
+  join block B but not held at the end of a predecessor P. 0x10711a56 takes B, walks B's
+  predecessor edges in list order, and for each P forms the set of B's live-in pieces that P does
+  not deliver (B's live-in set combined with P's out set). An empty set costs nothing. Otherwise:
+  1. **P has a single successor** (it falls or jumps only to B) and no block flag 0x1000000: the
+     loads go at the **end of P**, in front of its end tuple, one per piece in **ascending id**.
+     This is the arm-tail reload of section 22.
+  2. **P has two successors** (a conditional branch: a critical edge): a **new block** is put on
+     the edge (0x10713cd3 copies B's live sets into it) and the loads go there, ascending id. When
+     a later critical-edge predecessor of the same B needs **exactly the same set** (0x10702a92,
+     read as set equality [B]) its branch is **retargeted** to the block already made (0x10703dca /
+     0x10703f48) instead of getting another one. A different set makes another edge block.
+
+  Constants and hoisted addresses go through the same routine with the flag argument clear
+  (0x11d13: the "load" is the value itself, from the table at 0x1079d85c).
+
+Trace of enemy_strategy 0x00561080 (current source, hooks on 0x11b2b new edge block and 0x11c64
+retarget): 198 edge blocks made, 110 critical-edge predecessors retargeted to an existing one.
+
+**Where an edge block lands, and the extra `jmp`.** In every case read below the edge block sits
+directly in front of its join and falls into B (observed, not read in 9.4). Only one block can fall into B;
+every other edge block of B ends in `jmp B` unless the cross-jumper (9.3) merges its tail into the
+falling one. The loads are in ascending piece id, so two reload sets share a tail only when the
+smaller set is the **highest-id suffix** of the larger. Image readings:
+
+- setup_player 0x005B0E00, score loop: `mov ecx,[ebp-0x20]` (the cached `MapIsFlat & 1`) at
+  0x5B1834 is an edge block on the latch -> body edge (the latch is the rotated `cmp; jl`, two
+  successors); the preheader holds ecx and jumps past it (0x5B1832). That is the "loop entry jmp"
+  of rung 4 `+r`: a piece live into the loop body that the latch does not deliver, with a
+  conditional latch. The bounds reload `mov edx,[MapLongitudeBounds]` at 0x5B1917 is case 1 (the
+  `++score` block has one successor). Ours has no MapLongitudeBounds piece over the loop: the
+  bounds symbol (`sym301`, a MapStorage member) is split into many pieces over the function and the
+  one in the loop gets eax only inside the `>=` arm (pass 46), so neither reload exists.
+- enemy_strategy 0x00561080, L680-688: image 0x5622BE `mov edx,[plan]` is the edge block on the
+  `v_2c == TRIAD_SEA` miss (critical edge) into the AIR test block; plan's piece is live into that
+  block, so the AIR misses into the `plan == 7` join need {edi, ebx} (0x5622F2) and {ebx}
+  (0x5622F5): the second is the high-id suffix of the first, the tails merge, no `jmp`. Ours
+  starts plan's piece at its first use inside the AIR arm (first-use reload, 0x124C), so the
+  misses need {edi, ebx, plan} and {ebx}: `mov edx,[plan]` is the last load of the larger set,
+  the tails cannot merge, and the {ebx} block keeps `jmp` (0x127E). The lever is therefore not the
+  test spelling but which piece of `plan` is live into the AIR test block (or, failing that, plan's
+  piece id sorting below edi's and ebx's).
+- wants_prototype 0x005BE100: the bare `armor_val(cmp) < armor_val(proto)` gives the image's frame
+  (0xC: the first result is a temporary split around the second call: edx, stored to [ebp-0xc],
+  reloaded into ecx at 0x5BE23F, faction_id reloaded into ebx at 0x5BE242 as an arm-tail load).
+  The calls still come in the other order (proto first in both operand orders), so proto_id's
+  piece is live at the loop head: edge block on the conditional latch, the entry `jmp` again.
+
+- diplomacy_check 0x0053A980, base loop (L2187, first layout row 0x53AE18): ours has the same
+  latch edge block (`mov edi,[ebp-0x14]` base_id, `mov ebx,[ebp+0xc]` faction, entered past by a
+  `jmp` at +0x49A); the image keeps neither in a register at the loop head: base_id is a first-use
+  load after the has_fac helper call (0x53AE2D) and ebx carries the facility mask byte. Same class:
+  the base_id / faction pieces over the loop body must lose to the body's own candidates.
+
+- enemy_move 0x0056B5B0, L4966 (validation site from the giants lane): image 0x56D62E `mov ebx,[ebp-0xc]`
+  is an edge block on the conditional latch (`jl 0x56D62E` at 0x56D69B), entered past by the
+  preheader's `jmp 0x56D631` (0x56D62C) because the preheader already holds ebx. The body reuses ebx
+  for an address temporary (`lea ebx,[ecx+ecx*2]`, 0x56D63D), so the latch does not deliver the
+  faction piece. The rule fits: the image's `+r` row is a piece live into the body whose
+  register the body takes over. The other sites from that list (enemy_move L5280/L7955, base_build L382,
+  order_veh L629, battle_fight L3178, communicate L8688, spot_all L544, probe 0x5A1742) were not read.
+
+**Which ranges get markers (a).** Two sources, both before any of the above: the saturation walk of
+section 16 (lowest-priority uncoloured candidates referenced at a tuple where the class is full),
+and 0x1072561a for a candidate that ends with no register **[B]**: it walks the candidate's blocks
+first to last; in each block that has the candidate live in and live out, it adds the candidate's id
+to the marker that ends the block (an existing kind-0x1b tuple, else 0x10724c87 makes one) and
+flags the block 0x40000. So a dropped piece is cut at block ends, and the next piece's
+reload is then either a first-use load (the next reference is inside a block) or an edge load
+(the next piece is live into a join).
+
+**Which register a reloaded piece takes (c).** Nothing special: a piece is an ordinary candidate
+(it inherits only the tie key, section 21) and is coloured by 3.3/3.4. The 0x163 load is a copy
+from memory, so it records no copy preference; the register is the lowest score among those free
+over the piece's blocks. In Buffer::copy (SP3) arm 4's failure-tail copy takes eax/edi because
+the constant-0 piece (edx, `xor edx,edx` at the arm's failure tests) is still live through that
+copy (`cmp eax,edx` / `cmp edi,edx` where the shared copy has `test`), so it is not identical to the
+shared tail and only its call part cross-jumps. Six identity-inline placements around arm 4's
+get_data calls (the arm-5 WORKAROUND) were all worse (31-118 rows against 10).
+
+**Predictive?** For a given set of pieces, yes: placement (end of a single-successor predecessor,
+edge block for a conditional one, shared when the sets are equal, ascending id inside) is fixed,
+and so is the `jmp` count of a join (one falling block; a `jmp` for every other set that is not a
+high-id suffix of another). Which pieces exist is the whole allocator (priorities, passes,
+re-splits), so a script can explain a `+r` / `b:jmp` row from a trace, but not predict it from
+source without running the compiler.
