@@ -1975,6 +1975,8 @@ L_4fbd3d:
 L_4fc68d:
         break;
     }
+// L_4fc68f is required: replacing its 18 `goto L_4fc68f;` with `break;` costs fe 2680 -> 2902
+// rows (w3 r38; the switch-end label set also decides the tail hosts, BACKEND 9.3c).
 L_4fc68f:
     // Prototypes: compare with the faction's best active designs.
     if (l_14 >= 64 && !(VehPrototypes[l_14].flags & 4)) {

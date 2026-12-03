@@ -844,7 +844,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
         if (runtime->descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK)
           return;
         pitch = (DWORD)locked.lPitch;
-        surface = alternate = (BYTE *)locked.lpSurface;
+        alternate = surface = (BYTE *)locked.lpSurface;  // 0x005CCDD6: [ebp-0xc] first
       }
       break;
     case 2:
@@ -1666,10 +1666,11 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
       unsigned int hi = header >> 4;
       input = input + 2;
       unsigned int lo = header & 0xf;
-      int hi_b = media_decoder_lookup_b[hi];
       // The dead byte count holds the left filter's first coefficient (its
-      // register web; a fresh local: 11 fe rows, this: 4).
+      // register web; a fresh local: 11 fe rows, this: 2). Table a is read
+      // first, as in sub_5cdb90 (the image stores it first, edx).
       count = media_decoder_lookup_a[hi];
+      int hi_b = media_decoder_lookup_b[hi];
       int lo_a = media_decoder_lookup_a[lo];
       int lo_b = media_decoder_lookup_b[lo];
       int shift_hi = (input[-1] >> 4) + 8;
@@ -2379,59 +2380,66 @@ finish_worker:
 // symbol    _sub_5cae80
 // kind      game
 // TRIED: 0x005CB050's scaffolded prototype takes only one fastcall param, but the real callee reads its object from EDX (`mov esi, edx` at its own entry) with ECX dead - called here through an explicit fastcall(LPSTR, int*) function-pointer cast rather than by name, since a second extern "C" declaration for the same symbol conflicts. The four thiscall callees (sub_5ce340/sub_5cbe30/sub_5cb220/sub_5ce450/ sub_5cc710) are similarly unreachable by name (VC6 C4234 on a free __thiscall) and go through the Dummy member-function- pointer trick. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the calloc/zero preamble).
-// TRIED: 0.994 left: the image's free path falls into the shared `return 0`
-//        exit block; VC6 here duplicates it (xor before the pops). Nested
-//        if/else, goto-done and an inverted init test measured no better.
+// NOTE (2026-12-03): one `result` with a single return (nested if/else)
+//        puts the shared `return 0` exit right after the free path, as the
+//        image does (0x005CAECC; the 0x005CAE97 je now lands there). Left:
+//        VC6 keeps result in ebp (`xor ebp,ebp`, `mov eax,ebp` where the
+//        image has `xor eax,eax`), and the descriptor, thread and background
+//        tests still branch to the trailing epilogue. Before: the free path
+//        had its own epilogue copy (0.994). An int result is identical.
 extern "C" MediaDescriptor *__cdecl sub_5cae80(
     LPSTR filename, HWND window, MediaDescriptor *descriptor) {
+  MediaDescriptor *result = 0;
   MediaRuntime *runtime = (MediaRuntime *)calloc(1, 0x660);
-  if (runtime == 0) return 0;
-  memset(runtime, 0, 0x660); // native body explicitly repeats calloc zeroing
-  runtime->descriptor = descriptor;
-  descriptor->window = window;
-  if (MediaRuntime::initialize_stream(filename, runtime) != 0) {
-    free(runtime);
-    return 0;
-  }
-  descriptor->runtime = runtime;
-  setup_sound_device(runtime);
-  sub_5cbe30(runtime);
-  InterlockedExchange(&runtime->descriptor->state, 0);
-  if (descriptor == 0) return 0; // native check follows earlier dereferences
-
-  descriptor->runtime->protocol_gate = 1; // before either sync or async branch
-  if ((descriptor->flags & 0x00010000) != 0) {
-    uintptr_t thread = _beginthread(sub_5caab0, 0, descriptor);
-    descriptor->beginthread_result = (DWORD)thread;
-    if (thread == (uintptr_t)-1) return 0; // native path does not free runtime
-    LONG *state = &descriptor->state;
-    if (InterlockedExchange(state, 1) != 2) {
-      do {
-        Sleep(20);
-      } while (InterlockedExchange(state, 1) != 2);
+  if (runtime != 0) {
+    memset(runtime, 0, 0x660); // native body explicitly repeats calloc zeroing
+    runtime->descriptor = descriptor;
+    descriptor->window = window;
+    if (MediaRuntime::initialize_stream(filename, runtime) != 0) {
+      free(runtime);
+    } else {
+      descriptor->runtime = runtime;
+      setup_sound_device(runtime);
+      sub_5cbe30(runtime);
+      InterlockedExchange(&runtime->descriptor->state, 0);
+      if (descriptor != 0) { // native check follows earlier dereferences
+        descriptor->runtime->protocol_gate = 1;
+        if ((descriptor->flags & 0x00010000) != 0) {
+          uintptr_t thread = _beginthread(sub_5caab0, 0, descriptor);
+          descriptor->beginthread_result = (DWORD)thread;
+          if (thread != (uintptr_t)-1) { // native failure does not free runtime
+            LONG *state = &descriptor->state;
+            if (InterlockedExchange(state, 1) != 2) {
+              do {
+                Sleep(20);
+              } while (InterlockedExchange(state, 1) != 2);
+            }
+            InterlockedExchange(state, 2);
+            result = descriptor;
+          }
+        } else {
+          // Synchronous playback. The image reads the background flag through
+          // the runtime's descriptor before the play loop (0x005CAF5B), inlines
+          // sub_5cae00, and ends a background caller's thread like sub_5caab0.
+          runtime = descriptor->runtime;
+          DWORD background_flag = runtime->descriptor->flags & 0x00010000;
+          sub_5cb220(descriptor);
+          if (runtime->protocol_gate != 0) {
+            MediaRuntime *r = descriptor->runtime;
+            r->descriptor->elapsed_ticks = r->end_ticks - r->start_ticks;
+            r->sub_5cae00();
+            r->release_session_interfaces();
+            r->sub_5cc710();
+            InterlockedExchange(&r->descriptor->state, 6);
+            InterlockedExchange((LONG *)&r->descriptor->runtime, 0);
+            free(r);
+          }
+          if (background_flag != 0) _endthread();
+        }
+      }
     }
-    InterlockedExchange(state, 2);
-    return descriptor;
   }
-
-  // Synchronous playback. The image reads the background flag through the
-  // runtime's descriptor before the play loop (0x005CAF5B), inlines
-  // sub_5cae00, and ends a background caller's thread like sub_5caab0.
-  runtime = descriptor->runtime;
-  DWORD background_flag = runtime->descriptor->flags & 0x00010000;
-  sub_5cb220(descriptor);
-  if (runtime->protocol_gate != 0) {
-    MediaRuntime *r = descriptor->runtime;
-    r->descriptor->elapsed_ticks = r->end_ticks - r->start_ticks;
-    r->sub_5cae00();
-    r->release_session_interfaces();
-    r->sub_5cc710();
-    InterlockedExchange(&r->descriptor->state, 6);
-    InterlockedExchange((LONG *)&r->descriptor->runtime, 0);
-    free(r);
-  }
-  if (background_flag != 0) _endthread();
-  return 0;
+  return result;
 }
 
 // ORIGINAL: 0x005CB610 sub_5cb610 0x005CB610-0x005CB652 BYTE_EXACT

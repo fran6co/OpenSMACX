@@ -529,3 +529,75 @@ The two last classes also overlap the third: battle_compute and process_message 
   - `project` (case 0x4D00, last reference L4493, b506) before `idx` (case 0x2213, L4622, b229).
   - The walk visits the case bodies in block order, which is not source order. So `project` +1, or a walk
     position for case 0x4D00 ahead of 0x2213, would be needed. That is 11 of its 70 fe rows.
+## esp frames: homes, direction, and the two census cases (w6 r19, 2026-12-03)
+
+**Reading esp homes: `esphome.py FE_ALL`.**
+- In a frame-pointer-omitted function, a home is `[esp + K]`, and K moves with every push, pop and esp
+  adjustment in front of the instruction.
+- `esphome.py` walks both columns of an fe `--all` diff and tracks the esp depth on each side:
+  - push and pop: +4 and -4;
+  - `sub esp,N` and `add esp,N`;
+  - the first `sub esp,N` defines F = 0;
+  - an epilogue (the run of pop / `add esp` before a `ret`) is undone at the `ret`, so code after an early
+    return keeps the body's depth.
+- Each `[esp+K]` becomes F = K - depth.
+- Our homes are then paired with the image's by majority vote on rows of equal shape, as smap.py does for ebp
+  frames.
+- It reports the home map, plus every *swap* (two values trading homes) or *move* on the differing rows.
+- Known gap: a callee-saved push inside the first arm of an `if` (sub_5cdd10's `push ebx` after `jle`) can
+  leave one path 4 off. That shows as a constant shift over a range of rows.
+
+**Direction.** The esp path hands the slots the same packing as an ebp frame (same walk, same joins, same >0x80
+density re-sort). It differs in two places:
+- Offsets ascend from the bottom of the frame in slot order. The first slot gets the lowest `[esp+K]`; an ebp
+  frame hands them out downwards from ebp.
+- The parameter-home undo of step 4 (a shared home with a total >= 0x70) exists only on this path.
+
+Checked on fade_to's traced slots: `_this` (slot 0, density 1000) is lowest at F 0x10, then `syme5`, then `_t0`,
+then the two 4-byte address temporaries, then the two 1024-byte copies. So the ebp census rule carries over
+with the direction mirrored; no other esp variant is needed.
+
+**fade_to 0x5FF930 (fe 4) and sub_5cdd10 0x5CDD10 (fe 4).** The vote finds the same home set on both sides in
+both functions. Only two values trade homes.
+
+*sub_5cdd10: not a packing difference.*
+- The two coefficient table loads (`lookup_a[hi]` into the reused `count`, `lookup_b[hi]` into `hi_b`) were
+  read in the other order. The image loads table a first, as the byte-exact sibling sub_5cdb90 does.
+- Swapping the two statements fixes both stores (4 -> 2). feall --base on the unit: LOST 0, GAINED 0, MOVED
+  sub_5cdd10 4 -> 2. `recover measure` says SHAPE_EXACT.
+- The 2 rows left are the commutative order of `count * left_prev`:
+  - The image loads `count` first. With the operand list sorted by descending key and loaded in list order
+    (BACKEND 32), that means `count`'s number is above `left_prev`'s.
+  - A reused first parameter is number 8 (parameters are numbered last to first), and `left_prev` is a local,
+    9 or more. So ours loads `left_prev` first.
+  - The image's order needs the coefficient to be a fresh local mentioned after `left_prev`, as sub_5cdb90's
+    `coefficient_b` is.
+  - Every fresh-local spelling gives `count` ebx for the whole function. The `push ebx` moves to the top, which
+    costs 36-57 rows: a fresh local declared in the loop or at the top, `0 < count`, `>= 1`, decimal divisors,
+    a signed sum.
+  - The 119 mention orders of the five state locals do not reach 2 (best 6).
+
+*fade_to: a real slot difference, decided by the walk tie.*
+- The two blue-channel address temporaries (`&selfCopy - entries`, `&otherCopy - entries`, two references
+  each) have equal density, and the re-sort keeps their walk order.
+- The walk orders ties by last reference (section above). Each temporary's last reference is its load in the
+  loop, so the temporary loaded first gets the lower home.
+- The load order is the commutative order of `selfCopy[k].peBlue * weight + otherCopy[k].peBlue * frame`, the
+  same fact as the `imul` pair at 0x5FFA58. So the 4 rows are one fact: ours evaluates the `other` product
+  first.
+- Neutral (4):
+  - all 8 operand and term orders of the blue line;
+  - array declaration order;
+  - a declaration interleaved with the memcpys;
+  - no-code mentions `(void)otherCopy;`, `(void)selfCopy;`, `(void)frame;`.
+- Worse:
+
+  | Change | fe |
+  |---|---|
+  | memcpy order swapped | 22 |
+  | channel orders | 10-118 |
+  | `weight` declared before `frame` | 14-16 |
+  | `weight` mentioned first | 8; it moves the arrays and the red/green products, but not blue |
+
+- The product keys are hashes of tuples whose operands are loop-optimiser temporaries. Which product sorts
+  first follows those temporaries' creation, not a source spelling found here.

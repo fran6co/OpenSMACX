@@ -61,7 +61,7 @@ TutWin TutorialWindow;
 // Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
-// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55522 0x004BA220
+// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55518 0x004BA220
 /*
 Purpose: Build the interface's text colours: load text.pcx into a scratch
          buffer, publish its palette as the process palette, then sample the
@@ -652,23 +652,23 @@ void TutWin::tour6() {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55763 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55712 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55737 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55752 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55707 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55727 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55701 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55732 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55757 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55769 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55760 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55742 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55771 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55766 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55722 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55747 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55717 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55759 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55708 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55733 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55748 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55703 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55723 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55697 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55728 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55753 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55765 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55756 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55738 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55767 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55762 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55718 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55743 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55713 0x004BAF20
 // ORIGINAL: 0x004BAF20 ?tour7@TutWin@@QAEXXZ 0x004BAF20-0x004BB373 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004baf20.cpp", "image:0x004baf20; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 void TutWin::tour7() {
@@ -1083,7 +1083,7 @@ void TutWin::tour1() {
     // tutor.txt names this final OK-button card independently of the emitted
     // literal. Its pinned NUL-terminated storage is 68790C..687913; the final
     // original do_base gate must succeed before the farm view is restored.
-    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55961 0x004BB7A0
+    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55957 0x004BB7A0
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }
@@ -1281,12 +1281,13 @@ void TutWin::tour() {
     int y;
     Map *tile;
     int index;
-    // the forest site x reuses cursor_x, dead after the terraformer step (rolesplit, round 54)
+    // The forest site x is its own variable (image home -0x20, 0x004BCBC8..0x004BDBE2); the
+    // terraformer cursor x is reused as the forest ring counter instead (one home, -0x34, frame 0x118).
+    int site_x;
     int site_y;
     int fungus;
     int fungus_x;
     int fungus_y;
-    int ring;
     int wettest;
     int lower;
     int one_rock_x;
@@ -1457,7 +1458,7 @@ void TutWin::tour() {
     wet_x = -1;
     dry_x = -1;
     site_y = -1;
-    cursor_x = -1;
+    site_x = -1;
     wettest = -1;
     hottest = -1;
     one_rock_score = -1;
@@ -1473,7 +1474,7 @@ void TutWin::tour() {
         temp_score[index] = -1;
         rain_kind[index] = -1;
     }
-    for (ring = 0; ring < 2; ring++) {
+    for (cursor_x = 0; cursor_x < 2; cursor_x++) {
         for (index = 1; index < 21; index++) {
             x = xrange(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]
                               + RadiusOffsetX[index]);
@@ -1571,7 +1572,7 @@ void TutWin::tour() {
                     }
                 } else if (rocks == 0x40) {
                     score = yield + score * 8;
-                    if (score > one_rock_score && (!ring || one_rock_x < 0)) {
+                    if (score > one_rock_score && (!cursor_x || one_rock_x < 0)) {
                         one_rock_x = x;
                         one_rock_score = score;
                         one_rock_y = y;
@@ -1668,7 +1669,7 @@ void TutWin::tour() {
                 int site = world_site(x, y, 0);
                 if (site > site_score) {
                     site_score = site;
-                    cursor_x = x;
+                    site_x = x;
                     site_y = y;
                 }
             }
@@ -1731,22 +1732,22 @@ void TutWin::tour() {
     if (flat_x >= 0 && !tut_map("TOURFLAT", flat_x, flat_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (cursor_x <= 0) {
-        cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    if (site_x <= 0) {
+        site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
     }
-    if (!tut_map("TOURFOREST", cursor_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURFOREST", site_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (!tut_map("TOURREVIEW", cursor_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURREVIEW", site_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
-    if (!tut_map("TOURADVANCED", cursor_x, site_y, -1, 0, 2, -1, -1)) {
+    if (!tut_map("TOURADVANCED", site_x, site_y, -1, 0, 2, -1, -1)) {
         goto tour_cleanup;
     }
     reset();
     tour_running_ = 0;
-    tut_map("TOURFORMDONE", cursor_x, site_y, -1, 0, 2, -1, -1);
+    tut_map("TOURFORMDONE", site_x, site_y, -1, 0, 2, -1, -1);
 tour_cleanup:
     desktop_update();
     tour_running_ = 0;

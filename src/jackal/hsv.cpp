@@ -280,7 +280,7 @@ int __cdecl cd_check() {
             root_path[0]++;
         }
         if (find_handle != INVALID_HANDLE_VALUE) {
-            goto found;
+            break;
         }
         if (pop_caption_title("jackal",
                               "FILEFIND_NOCD", 0x10040,

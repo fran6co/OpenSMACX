@@ -6601,7 +6601,7 @@ void __cdecl Win::update_screen(RECT *area, Win *window) {
                 }
             }
             if (i == WinZOrderCount) {
-                goto done;
+                return;
             }
         } else if (WinBackBuffer == 0) {
             if (area != 0) {
@@ -6645,7 +6645,6 @@ void __cdecl Win::update_screen(RECT *area, Win *window) {
             }
         }
     }
-done:;
 }
 
 // ===== homed from src/recovered/units/005f5d10.cpp =====
@@ -9330,7 +9329,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51986 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51984 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

@@ -381,7 +381,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             strcat_space(buf);
             paren_on(buf);
             if (Weapon[idx].offense_rating < 0) {
-                strcat(buf, label_text(0x310 / 4));
+                // label_get, as in the 0x200 arm: the image loads the label into eax
+                // and jumps (0x0044BD86) into that arm's StringTable::get/strcat
+                // tail; label_text leaves it in ecx and keeps a second copy.
+                strcat(buf, label_get(0x310 / 4));
             } else if (Weapon[idx].mode < 3) {
                 _itoa(Weapon[idx].offense_rating, numbuf, 10);
                 strcat(buf, numbuf);
@@ -412,8 +415,8 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    // label_text here and for the weapon's 0x310 label: the image holds both label values as
-                    // anonymous temporaries (inverse.py: the named local's pick gives eax, the image ecx / edx).
+                    // label_text here: the image holds the label value as an
+                    // anonymous temporary (inverse.py: the named local's pick gives eax, the image ecx / edx).
                     char *s = label_text(0x128 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
@@ -1066,7 +1069,7 @@ Status: Complete
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54743 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54739 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

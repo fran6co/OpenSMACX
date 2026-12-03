@@ -3955,6 +3955,11 @@ void ReportWin::draw_projects() {
 // ORIGINAL: 0x0049F350 ?draw_sat@ReportWin@@QAEXXZ 0x0049F350-0x0049FE1E
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0049f350.cpp", "source:src/reportwin.h", "source:src/reportif.h", "image:original ReportWin instructions, callbacks and lifecycle evidence"], "reason": "Recover this report-window operation in its genuine owner using typed members, natural subobject lifetimes and shared source-owned state; retained catalogue identity and spans remain distinct from current emitted symbols."}
 // The image calls sqrt out of line here (0x49FC32, 0x49FC69).
+// RECOVERY_LITERAL: v1 0x006870DC 0x006870DE $SG62550 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E0 0x006870E2 $SG62551 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E4 0x006870E6 $SG62593 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870E8 0x006870F6 $SG62602 0x0049F350
+// RECOVERY_LITERAL: v1 0x006870F8 0x00687106 $SG62603 0x0049F350
 void ReportWin::draw_sat() {
     const int faction_id = ReportIfGlobal.report_faction_id_;
     int orbital_tech = 0;
@@ -4132,8 +4137,10 @@ void ReportWin::draw_sat() {
             phase_x[satellite_index_] = angle * 6.28f;
             phase_y[satellite_index_] = (offset + angle) * 6.28f;
         }
+        // A double add: the image loads the acceleration before the spilled
+        // phase (0x0049FCDB); a float add puts the spill first.
         satellite_x_[satellite_index_] = static_cast<float>(
-            cos(satellite_acceleration_[satellite_index_] + phase_x[satellite_index_])
+            cos(static_cast<double>(satellite_acceleration_[satellite_index_]) + phase_x[satellite_index_])
             * radius_x[satellite_index_]);
         satellite_y_[satellite_index_] = static_cast<float>(
             sin(satellite_acceleration_[satellite_index_] + phase_y[satellite_index_])
@@ -4143,8 +4150,12 @@ void ReportWin::draw_sat() {
         satellite_dy_[satellite_index_] = static_cast<float>(
             cos(satellite_acceleration_[satellite_index_] + phase_y[satellite_index_])
             * satellite_acceleration_[satellite_index_] * radius_y[satellite_index_]);
-        satellite_acceleration_[satellite_index_] = satellite_acceleration_[satellite_index_]
-            * satellite_speed_ * satellite_acceleration_[satellite_index_];
+        {
+            // A named copy: the image multiplies by the speed before squaring
+            // (0x0049FDB3); the repeated member read lets VC6 square first.
+            const float acceleration = satellite_acceleration_[satellite_index_];
+            satellite_acceleration_[satellite_index_] = acceleration * satellite_speed_ * acceleration;
+        }
         satellite_live_[satellite_index_] = satellite_index_ < satellite_total_;
         ++satellite_index_;
     } while (satellite_index_ < 16);
@@ -6106,9 +6117,9 @@ int ReportIF::on_iface_dialog_item_back_draw(::GraphicWin *, int, int, RECT *) {
 // The three log_say texts are this handler's own copies in the pinned image
 // (0x687280, 0x687298, 0x6872B8; on_left_click keeps a separate EDBC copy at
 // 0x686F04). The image's advanced-governor text ends in "set".
-// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63379 0x004A6330
-// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63394 0x004A6330
-// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63405 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687280 0x00687295 $SG63377 0x004A6330
+// RECOVERY_LITERAL: v1 0x00687298 0x006872B5 $SG63392 0x004A6330
+// RECOVERY_LITERAL: v1 0x006872B8 0x006872CC $SG63403 0x004A6330
 // symbol    ?on_iface_button_clicked@ReportIF@@UAEXH@Z
 void ReportIF::on_iface_button_clicked(int button) {
     int row;
@@ -6360,27 +6371,27 @@ void ReportIF::on_iface_group_clicked(int group, int, int item) {
 // RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x004A7000
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63520 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63521 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63522 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63531 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63532 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63535 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63544 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63545 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63548 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63576 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63577 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63578 0x004A7000
-// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63581 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63582 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63583 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63586 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63587 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63588 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63591 0x004A7000
-// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63592 0x004A7000
-// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63593 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872CC 0x006872CE $SG63518 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D0 0x006872D2 $SG63519 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D4 0x006872D6 $SG63520 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872D8 0x006872DA $SG63529 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872DC 0x006872DE $SG63530 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E0 0x006872E2 $SG63533 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E4 0x006872E6 $SG63542 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872E8 0x006872EA $SG63543 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872EC 0x006872EE $SG63546 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F0 0x006872F2 $SG63574 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F4 0x006872F6 $SG63575 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872F8 0x006872FA $SG63576 0x004A7000
+// RECOVERY_LITERAL: v1 0x006872FC 0x006872FE $SG63579 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687300 0x00687302 $SG63580 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687304 0x00687306 $SG63581 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687308 0x0068730A $SG63584 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068730C 0x0068730E $SG63585 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687310 0x00687312 $SG63586 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687314 0x00687316 $SG63589 0x004A7000
+// RECOVERY_LITERAL: v1 0x00687318 0x0068731A $SG63590 0x004A7000
+// RECOVERY_LITERAL: v1 0x0068731C 0x0068731E $SG63591 0x004A7000
 void ReportIF::draw_labs() {
     char lab_text[80];   // [ebp-0xC8]
     char text[80];       // [ebp-0x78]

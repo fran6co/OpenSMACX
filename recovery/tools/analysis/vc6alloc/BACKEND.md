@@ -4345,6 +4345,32 @@ smaller set is the **highest-id suffix** of the larger. Image readings:
 Open: which cut gives `const 0#be` its edge reload in ours, and what ends veh_id's esi piece before b9 in the
 image.
 
+**Shape-first census, six functions (w3 r33).** In five of the six, the first shape row is a consequence of
+register choice, not a spelling difference:
+- draw_tech (234):
+  - The image serves const 0 in ebx from the entry (`xor ebx,ebx`, `cmp eax,ebx`, `push ebx`). Ours gives
+    ebx to `_rect#49` in pass 2 (priority 86, 13 refs), and every const-0 piece ends unserved (benefit <= 0).
+  - The image keeps rect as a temporary in ecx (`mov ecx,[ebp+0xc]`, `add edx,[ecx+4]` folded).
+  - One real source-order row: the image (and the Mac twin) stores page_x_ before page_pen_y_. That order
+    is now written (237 rows, from 234), and the stores line up.
+- menu_proc (140): ours has an extra `xor edi,edi` (a served const-0 piece) at 0x51C23B, which the image
+  lacks.
+- world_rivers (102): const 0 is in esi in the image and in edx in ours, and the global is in edi in ours,
+  so the first block's loads reorder.
+- tut_win (67):
+  - Ours serves `_y#13` (edi) and `_x#6` (ebx, pass 5). The image keeps x and y in their homes ([ebp+0x10],
+    [ebp+0x14]); the arm-1 store of arrow_origin_y_ is cross-jumped into arm 2's.
+  - The image gives ebx to a late flags piece (L2138), and ours has none.
+  - The cmp at L2113 is folded in ours (`cmp [ebp+0x10],ecx`); the image loads first (re-fold row).
+- sub_5d35b0 (99): the image homes only the edx parameter ([ebp-0x10]) and keeps ecx in ebx. Ours homes
+  both (edi, esi).
+- NetSessionPickerWin::initialize (58):
+  - A load-schedule difference: ours issues the caption load at +0x8D, ahead of the client_width/height
+    stores. The image stores first, loads the global, then loads caption between the pushes.
+  - Reordering the four stores around the margin computations is worse (58 to 64-93).
+Several of these are the const-0 class seen in Console::upgrade (the image serves const 0 where ours leaves
+it at benefit <= 0, or the reverse).
+
 - diplomacy_check 0x0053A980, base loop (L2187, first layout row 0x53AE18): ours has the same
   latch edge block (`mov edi,[ebp-0x14]` base_id, `mov ebx,[ebp+0xc]` faction, entered past by a
   `jmp` at +0x49A); the image keeps neither in a register at the loop head: base_id is a first-use
@@ -5897,3 +5923,583 @@ moves. So a replacement for this stand-in has to spend the budget while creating
 
 Tools: `.opensmacx/work/w1/r10/scan2.py` (image census), `oursite.py` (image vs ours per function),
 `tnp.sh`/`ptn.py` (tempnum pairs plus fe for variants, one lane or several), `win.py` (shift windows).
+## 66. The first shape row of the 35 shape-first functions, and the map_loc `imul` form (w6 round 16, 2026-12-03) **[fe rows; feall --all header variants; probes]**
+
+**Census.** In 35 of the 57 functions whose calls, frame, layout and slots already match (w4 r24), a shape row
+comes before the first register row. Each first shape row, grouped by kind:
+
+| kind | n | functions |
+|---|---|---|
+| instruction order only (same instructions, scheduled or reloaded elsewhere) | 12 | draw_commerce, draw_pie, farm_click, pulldown_update, encrypt_read, update_screen, sub_5cae80, init(Caviar), editor_edit_veh, fill(GraphicWin), initialize(NetSessionPicker), draw_sat(ReportIF) |
+| zero or constant kept in a register on one side (`xor r,r; cmp x,r` or `mov r,imm` against `test x,x` or an immediate) | 7 | configure(TexHeap), menu_proc, world_rivers, draw_tech, upgrade, init(SocialWin), exec(BasePop) |
+| copy or reload placement (the image copies through an extra register, or reloads into another one) | 6 | decode_frame, draw_pop, tut_win, sub_5d35b0, draw_ops(ReportWin), terraform(Console) |
+| pointer step form: `add ecx,4; mov edi,[ecx]` against `lea edi,[ecx+4]; mov ecx,[edi]` | 2 | polygon, polygon_dest |
+| lea chain destination | 1 | vehdraw_draw (section 49) |
+| load fold or re-fold | 1 | double_cross (61.4) |
+| compare form: `cmp [m],reg` against `mov reg,[m]; xor reg,[m]` | 1 | propose_proto |
+| a different member read (a stored value forwarded against a reload of another field) | 1 | draw_ops(ReportIF) |
+| commutative operand order: imul | 1 | random_events |
+| commutative operand order: x87 `fld; fadd` | 1 | draw_sat(ReportWin) |
+| esp-frame slot order (FPO functions, which the ebp slot census does not cover) | 2 | fade_to, sub_5cdd10 |
+
+The largest group after plain instruction order is register constants (7). They are `const 0`/`const N` webs that one side serves and the other
+does not, so they are allocation decisions, not code selection.
+
+**The map_loc `imul` form is not one rule.** The five functions W3 named split into two mechanisms:
+- **Commutative key (section 32/36).** In random_events the product's operand list is sorted by key, and the
+  larger key is loaded second. The image's `mov eax, edx; imul eax, [MapLongitude]` needs MapLongitude's key
+  (n = 0x7d1, key 0xFA20) above the y temporary's ((n mod 1024) * 64), so that temporary's number mod 1024 is
+  below 1001 in the image and at or above it in ours. That is a count of symbols created before the site
+  (36.2), not a spelling.
+  - Probes `.opensmacx/work/w6/r16/p/p1-p3.cpp`: parameters, locals, global fields and inline-on_map CSE
+    temporaries all give ours' form while MapLongitude is numbered early.
+- **MapLongitude as a candidate or a memory operand.** In enemy_move and spot_all the image holds MapLongitude
+  in a register and ours reads memory (`imul eax, ecx` against `imul eax, [m]`), or the reverse (spot_all, 61.5).
+  diplomacy_check's `imul edi` against `imul [m]` is the same choice for a scratch global. Both are allocation:
+  whether the global's web is served.
+
+**Header variants of map_loc** (feall --all against the same tree, 5,549 functions):
+
+| variant | LOST | GAINED | MOVED |
+|---|---|---|---|
+| `MapTiles + (...)` | 0 | 0 | 0 |
+| `&MapTiles[y * MapLongitude + (x >> 1)]` | 0 | 0 | 0 |
+| a named `index` local | 17 | 2 | 15 |
+| `unsigned int MapLongitude`, `(int)` cast in map_loc | 14 | 3 | 9 |
+| a `#define` map_loc | — | — | — |
+
+- The two spelling variants are neutral, as the sort predicts.
+- The named local moves enemy_move from 4004 to 3858, but loses 17 functions.
+- The `#define` was measured with fe only: random_events 30 -> 97, diplomacy_check 425 -> 463, can_terraform
+  14 -> 482.
+- None is a fix for the class.
+
+## 67. Spelling-shaped and order-only rows of the shape census, traced (w6 r17, 2026-12-03) **[fe decks; vc6sched schedtrace/apply on four units]**
+
+Follows the shape census (section 66). Decks are in `.opensmacx/work/w6/r17/{pg,pp,dc,er,us,pu}` and the scheduler
+corpus is in `r17/corpus`. Every count below is the function's fe row count; the current source is the baseline.
+
+**polygon 0x626620 (9): `add ecx,4; mov edi,[ecx]` against `lea edi,[ecx+4]; mov ecx,[edi]`.** This is not a
+step form.
+- The walk is the loop optimizer's strength-reduced induction `&vertices[0].y`.
+- The image keeps it in the register that `vertices` was loaded into (ecx), and y in edi.
+- Ours puts the induction in a new register (lea) and y in ecx.
+- Six spellings were tried:
+
+  | Spelling | fe |
+  |---|---|
+  | `Vert *v` with `++v` in the for step | 9 |
+  | `v++` at the end of the body | 11 |
+  | `int *py`, `py += 2` | 81 |
+  | `const int y` local | 9 |
+  | max arm with its statements swapped | 34 |
+  | `maximum_y <` with operands flipped | 10 |
+
+- The same induction/y register swap remains when the image's y reload at 0x6266D1 is forced with a volatile read
+  (33, and the swap is still there).
+- So the step form and the reload are two separate allocator facts. polygon_dest shares the shape and was not
+  decked separately.
+
+**propose_proto 0x580860 (8).**
+- Image: `mov ecx,[ebp+0x18]; cmp [edi+K],ecx`. The parameter is in a register and the field is the memory
+  operand.
+- Every `==` spelling gives `mov ecx,[field]; cmp ecx,[param]`, a split load of the field, and rotates about 90
+  later rows:
+
+  | Spelling | fe |
+  |---|---|
+  | `==` with either operand order | 94-95 |
+  | either side cast int/uint32_t | 94-95 |
+  | through a `const uint32_t` local copy | 94-95 |
+  | `!(a != b)` | 94-95 |
+  | `+ 0` | 94-95 |
+
+- Every xor or difference spelling keeps 8: `^` with either order, `(...) == 0`, `a - b`, `- b == 0`, and the
+  local copy.
+- The rotation is the round-robin shift of section 61 (double_cross site 1). The xor form makes one IL temporary;
+  `==` makes none, because a split load is not a temporary.
+- So the image has `==` with the parameter in an IL (regasg) temporary at this site. Its form and register count
+  match one temporary. That is the double_cross class: whether the optimizer leaves the operand in a temporary
+  depends on the code around the site, not on the spelling.
+- The WORKAROUND(type) note at the site should read "temporary class (61)", not "operand types".
+
+**draw_commerce 0x410870 (2): a position tie in the loop preheader.**
+- The four stores have equal priority: h2, no load.
+- Ours: `partner`, `row_y`, then the three loop-optimizer induction inits (`-0x28` PlayersData row, `-0x34` Players
+  row, `-0x10` slot*4).
+- Image: `partner`, `-0x28`, `-0x34`, `row_y`, `-0x10`. So the image's `row_y` init tuple sits between the
+  induction inits.
+- Neutral (2):
+  - `row_y` declared or initialised separately, before or after `partner`;
+  - an explicit `slot` loop variable in any for-init order;
+  - `partner + -1`.
+- Worse:
+  - `row_y` as a plain local before the loop: 151;
+  - `report.top` as the cursor: 257.
+- The source form that makes the optimizer emit the `row_y` init after two of the inductions is not found.
+
+**update_screen 0x5F7320 (2): a position tie between the two RECT stores.**
+- Ours: `top` (pos 3), then `left` (pos 6), both h2 at cycle 5 after the NP `test ebp,ebp`. The image stores
+  `left` first.
+- Writing `left` first swaps the X/Y registers. The register plan follows the first mention, which is Y's load at
+  pos 1.
+- Tried and worse:
+
+  | Spelling | fe |
+  |---|---|
+  | aggregate initialiser | 22 |
+  | x/y locals | 13 |
+  | nested assignments | 60-69 |
+  | `right`/`bottom` from the stored fields | 64-67 |
+  | `set_rect` (right-to-left arguments: Y loaded first, left stored first) | 28 |
+  | `set_rectangle_dimensions` | 30 |
+
+- `set_rect` also drops the `mov edx,ebx`/`mov esi,edi` copies. Those copies are part of the image's shape.
+
+**pulldown_update 0x5F9F60 (3): a lead-load tie (section 22, the vc6sched README).**
+- After `soft_update(&row)` four h2 loads open the window. Ours: `$T46987` (the inline `offset_rect` dy temporary
+  that holds `base.top`), then `base.bottom`, `base.left`, `old_selected`. The image loads the two `base` pieces
+  first.
+- So in the image that temporary's candidate id is above the base pieces' ids.
+- Template spellings tried:
+
+  | Spelling | fe |
+  |---|---|
+  | offset before expand | 68 |
+  | top/bottom folded into the initialiser | 180 |
+  | field-by-field init | 3 |
+  | open-coded `top +=` / `bottom +=` | 186 |
+
+**encrypt_read 0x5A67B0 (4): a multi swap (the vc6sched apply class).**
+- Cycle 1 issues `mov al,[esi+1]` (pos 8, load flag, priority 65536+5*8192) before `inc dl` (pos 2, h10,
+  priority 10*8192). The load flag decides. The image issues `inc dl` first.
+- The image also issues the `key2` store last (after `mov cl,[esi-1]` and the second `inc esi`). Ours issues it
+  in cycle 3 next to the `key1` store.
+- No single input change gives both:
+  - `inc dl`, `dec cl` and `inc esi` carry flag (kind 4) edges in tuple order, which match the image;
+  - the `[esi+1]` load is the soft-edge fold over the first `inc esi`, as in the image.
+- Neutral (4):
+  - `++`/`+=`/`--` forms;
+  - key declaration order;
+  - `char` keys;
+  - six pointer-step forms (`src++[-1]`, `*(src - 1)`, a separate `src++`).
+- Worse (7-11): moving `key2 = key2 + 1` after the loads, and interleaving the key updates with the loads.
+- The image needs the `[esi+1]` load to be not ready at cycle 1 (held behind its soft predecessor) and the `key2`
+  store to be ready later. Neither comes from a source order tried here.
+
+None of these changes is kept. All four order-only cases are position or candidate-id ties among tuples created by
+the optimizer (induction inits, inline temporaries, a soft-folded load), not statement order.
+
+### 67.1 Addendum (w6 r18): the pulldown_update and update_screen ties are not inline-declaration questions
+
+**pulldown_update.** The four loads after `soft_update(&row)` are the edge reloads at block 106 of the vc6trace
+dump. They come out in ascending web id:
+
+| Web | What it holds | Id |
+|---|---|---|
+| `symfc` | `$T46987`, the inline `offset_rect` dy temporary that carries `base.top` | #6 |
+| `syma` | `base.bottom` | #35 |
+| `sym5` | `base.left` | #4b |
+| `_old_selected` | the parameter | #4c |
+
+- These ids come from the late re-split (the "later deletions and creations" line).
+  - It deletes the webs in ascending old id, and `symfc`'s old id is #4f, almost the last.
+  - It then re-creates them in the same order, each popping the id stack, so the stack hands back ids in
+    descending order.
+  - So a web with a late old id gets a low new id.
+- The image's order (`base.bottom`, `base.left`, `$T`, `old_selected`) needs `symfc` re-created right after
+  `_old_selected`. That means its first web id has to fall between the parameters and the `base` pieces (#a-#b).
+  Its id is assigned late in the image as well.
+- No `offset_rect` declaration moves it. With a file-local stand-in, all of these stay at the baseline 3 rows:
+  - parameter order (dy, dx);
+  - by-reference RECT;
+  - `const int &` arguments (186);
+  - dx/dy read into locals, in either order;
+  - body store order, in two variants;
+  - `long` parameters with written-out sums.
+- `expand_rect` variants also stay at 3: body order, a void return, and the padding sum in either order or
+  written as `-a - b`.
+- Template forms:
+
+  | Form | fe |
+  |---|---|
+  | `RECT row` declared first | 3 |
+  | nested calls | 3 |
+  | field-by-field init | 3 |
+  | `RECT row = base` | 7 |
+  | a `border` local | 67-74 |
+
+**update_screen.**
+- `set_rect` stand-ins all give 28 and never keep the `mov edx,ebx` / `mov esi,edi` copies. Tried:
+  - a by-value body;
+  - locals in the body;
+  - `RECT &`;
+  - `const int &` arguments;
+  - a `RECT *` return;
+  - each of those with both argument operand orders.
+- Worse: a RECT temporary copied whole (51), x/y/w/h forms (30).
+- The full deck of 24 store orders times 2 operand orders for `right` and 2 for `bottom` (96 variants) gives 2
+  only for the current order (top, left, right, bottom).
+- `WinFlipSpriteX`/`Y` as a POINT, an anonymous struct or an `int[2]` gives 13-14.
+
+## 68. When a const-0 piece pays for itself (w3 r34, 2026-12-03) **[traced: upgrade, draw_tech, menu_proc, world_rivers; 7 probes; the image readings by hand]**
+
+### 68.1 The rule
+
+A constant piece is served when it is reached in its pass, a register is free over its range, and its
+**benefit is > 0**. For constant 0 the benefit is
+
+    benefit = sum over the piece's references of w * 2^depth
+      w = +1  a store of 0 into memory (`mov [m], 0`: a global, a field, an address-taken or EH-state
+              local, a byte store too)
+      w =  0  a pushed argument (opcode 13), any compare with 0 (opcode 47: `cmp r, 0`, `cmp [m], 0`,
+              `==` and `!=` alike), a copy into a register candidate (`i = 0` for a register loop counter)
+      w = -1  the piece's entry load (pseudo 0x163, opcode 355), and each edge reload at a join
+              (a 65535 edge block, 57)
+
+Over the five r30-r33 corpora (2263 constant pieces served or refused), benefit equals this sum in 2238.
+The 25 others are off by one (their extra reference was not read). The weights
+by opcode across all const-0 references in those corpora:
+
+| opcode | kind | weight seen |
+|---|---|---|
+| 1 | store / copy | +1 into memory, 0 into a register candidate |
+| 13 | push | 0 (9522 references, no exception) |
+| 47 | compare | 0 (14605 references, no exception) |
+| 45, 50 | other register-operand uses | 0 |
+| 355 | entry load or edge reload | -1 |
+
+So **only memory stores of 0 pay**, and every piece pays 1 for its load and 1 for each edge reload. A
+const-0 piece needs at least two zero stores per load or reload. Pushes and compares, however many,
+never pay. This is why a zero region with only `push 0` arguments always stays as immediates.
+
+Two conditions come on top of the benefit:
+
+1. **Reached before the cut.** A whole-function const-0 web has a large negative priority: its refs
+   weigh 0, so it collects only the live-through charges (draw_tech `const 0#8a` -119, menu_proc
+   `const 0#1e` -119, upgrade `const 0#be` -167 at pass 19). When it shares its only free register
+   with a variable, it loses. The range walk (16) then cuts it at the variable's saturation points,
+   and those references go to memory, i.e. become immediates.
+2. **Not given back (23).** A register that holds nothing but constants is rewritten to immediates
+   when its total is <= 2. So a const-0 piece with benefit 1 or 2 survives only when its register
+   also holds a variable or a temporary somewhere in the function. All four image cases below do.
+
+### 68.2 Worked example: Console::upgrade 0x4D06C0
+
+Ours, `const 0#be` at its last weighing (pass 16):
+
+| block | reference | weight |
+|---|---|---|
+| b1 | entry load | -1 |
+| b1 | `mov [ebp-4], 0` (L3, the EH state after `Popup popup`) | +1 |
+| b1 | `cmp veh_id, 0` (L4) | 0 |
+| b5, b13, b17 | compares (L10, L27, L36) | 0 |
+| b8, b10, b16 | pushes (`pop(..., 0, nullptr)`, L10, L22, L27) | 0 |
+| b9 | `count = 0` (L14, `[ebp-0x28]`) | +1 |
+| edge 65535 | reload after the ability loop | -1 |
+| b23 | pushes (`parse_says(0, ...)`, `popup.start`, L45-46) | 0 |
+
+The sum is 0, so the piece is not served (pass 17). Two passes later edi goes to `const -1`.
+
+In the image the piece is the same up to L36: `xor edi, edi` at 0x4D06F3, the two stores at 0x4D06F7
+and 0x4D0847, six pushes, and four compares, including `cmp [VehPrototypes...], edi` at 0x4D0A52. It
+ends there: at 0x4D0A6D the loop counter `i` takes edi (`xor edi, edi` ... `inc edi`), and
+`parse_says(0, ...)` after the loop pushes an immediate 0 (0x4D0ADB). The image therefore has no edge
+reload, its benefit is 2 - 1 = +1, and edi is not given back because `i` lives in it.
+
+**Where the reload comes from.** In ours the piece skips the loop blocks: `i` holds edi there, and the
+piece's live set at pass 19 is 9-10, 12, 17, 23. The piece continues into b23 over the
+`if (ability_flags)` false edge b17 -> b23. On the loop-exit edge into the same join, the value is
+not in edi, so 0x1072561a puts a reload there. The re-split view shows the cut as
+`single(10724e4a) b23`, i.e. the single-web caller that marks the reload sites (61.6, 57).
+
+So the edge reload exists whenever a piece is live on both sides of a region whose register is
+taken, and the region has a bypass edge to the join. A cut that ends the piece before the region (the
+image) turns the later references into a new piece. That piece's pushes give it benefit -1, so its
+references become immediates. Upgrade's direction is therefore decided by where the cut falls, not by
+the weights. Which pass places the image's cut was not found in this round.
+
+### 68.3 The four functions
+
+| function | image | ours | rule's reading |
+|---|---|---|---|
+| upgrade 0x4D06C0 | served, edi: 2 stores - load = +1; edi also holds `i` | unserved: 2 stores - load - edge reload = 0 | both predicted. The difference is the piece crossing the ability loop by its bypass edge (68.2). |
+| draw_tech 0x484C60 | served, ebx, 0x484C82-0x484F0C: stores `[ebp-0x18]` and `page_state_` (0x484CA4), 5 pushes, 2 compares = +1; ebx then holds a temporary (0x484F0C) | unserved, immediates everywhere | both predicted. In ours the whole web `const 0#8a` (benefit 54, priority -119) and `_rect#49` (priority 86) both have only ebx after pass 1. rect wins at pass 2, and the range walk cuts the zero web over b1-b56, with all head references to memory. The single-block remainders (`#46` b1 and `#41` b3: one store each) weigh 0. In the image, rect never holds a callee-saved register (it is reloaded from `[ebp+0xc]` at 0x484F44, 0x484F63 and 0x48519F), so the cause is rect's web, not the constant. |
+| menu_proc 0x51BC70 | edi holds 0 in the first switch's arms, but the second switch (after 0x51C238) pushes immediate 0 six times | `const 0#1e` served in edi (pass 4, benefit 7 = 10 stores - entry load - 2 edge reloads). One reload is the extra `xor edi, edi` at 0x5CB. | both predicted. In ours the second switch's region joins the piece through a reload that costs 1 and gains nothing (pushes only). The rest pays enough (+8) to carry it. In the image the region is outside the piece: on its own it would be load-only (-1), so its pushes stay immediates. The lea-edi arm (0x51C196-0x51C22A) holds edi in both. |
+| world_rivers 0x5C38B0 | served, esi: stores `[ebp-0x54]`, `[ebp-0x28]` = +1; esi later holds a temporary | served (`const 0#17`, pass 4, benefit 1), but in edx | same direction. The register differs because in the image the leading global load occupies edx (0x5C38B9), while ours puts it in edi. That is upstream of the constant. |
+
+The rule predicts served or unserved correctly in all four, from the pieces as they stand. Where image
+and ours disagree (upgrade, draw_tech, menu_proc), the weights agree with the image. The difference is
+**which blocks the piece contains**: a cut, or a competing variable winning the only free register.
+No zero spelling changes that.
+
+### 68.4 Source-side levers on the zero store count (probes, `/O2` probe flags)
+
+| spelling | effect on the const-0 web |
+|---|---|
+| `= 0`, `= FALSE`, `= false`, `= NULL`, `(char *)0`, `nullptr` | the same constant 0: one pseudo symbol per value (15, step 2). A pointer zero and a byte store share it: probe `G1 = 0; g(0, (char *)0, a); ... B1 = 0; G3 = 0;` gives one `const 0#1` with weights -1 1 0 0 1 0 0 1 1. **No lever.** |
+| a field or global store `x = 0` | +1 |
+| an address-taken local `int x = 0; k(&x);` | +1 (the store goes to the slot) |
+| a register local `int x = 0` / a loop counter `i = 0` | 0 (a copy into a candidate; it becomes `xor` when the constant is not served) |
+| `R r = {0};` (four ints) | +1 for the first member only; the rest is cleared without the constant |
+| an inline setter `s.set(0)` that stores its argument | +1, the same as the expanded store. A zero passed as an argument to an out-of-line call is a push: 0. |
+| `if (g == 0)`, `if (g != 0)`, `if (!p)` | 0 |
+| a local with a destructor | the EH state store `[ebp-4] = 0` after its construction is +1 (upgrade b1). Moving the construction moves that +1. |
+| a default argument of 0 | a push: 0 |
+
+So, within one region, the only changes that move a zero piece's benefit are the number of memory
+stores of 0, an object construction that adds an EH-state 0 store, and turning a store into a pushed
+argument or the reverse (an inline expansion against a call). Each one also changes the instruction
+text, so none is free in a byte-matched function.
+
+### 68.5 What is open
+
+- Upgrade: which pass places the image's cut before the ability loop. The pieces before pass 19 reuse
+  ids across passes, so the lineage is ambiguous in the re-split view (`r32/up_rs.txt`).
+  `const 0#44` at pass 19 shows `single(10724e4a) b23` as the reload site.
+- draw_tech: why the image's rect web is weaker than ours (`_rect#49`, 13 references, benefit 22).
+  That is the shape row to chase there, not the constant.
+- menu_proc: the cut at the 0x51C238 join that the image has and ours does not.
+
+None of the four flips through a zero spelling. Each flip needs a change to a cut or to a competing
+variable.
+
+### 68.6 The upstream causes, first pass (w3 r35)
+
+**draw_tech's rect.** Rect is not read more often in ours. Both read it 13 times: 5 at the head
+(right, left, left, top, bottom), 6 in the `item_count_ > 8` wrap arm, 1 in the icon arm and 1 in the
+dead `veh_draw` arm. Both also reuse its home `[ebp+0xc]` after the last use: the image reads it at
+0x4852CF, while ours reuses the slot for `fake_vehicle` at 0x628. What differs is who holds ebx:
+
+- **Image:** const 0 (0x484C82-0x484F0C), then `category` (`mov ebx, eax` at 0x484F0C,
+  `push ebx` into `mandate_color`), then `metric` (`mov ebx, [ebp-0x10]` at 0x485222, `lea eax,
+  [ebx+ebx*4+0x50]`).
+- **Ours:** `_rect#49` holds ebx from pass 2 (priority 86). Of the rivals listed with only ebx,
+  `_metric#50` has priority 51 and the const-0 web -119; category and metric stay in memory.
+
+Pass 1 has an exact tie: `_rect#5f` and `local389#17` both have priority 72. The larger key wins,
+so `local389#17` (key 1ca) is served before rect (key 15), and its range walk triggers the re-split
+before rect is reached. So the image needs rect's web to be weaker than metric's and category's,
+or cut before pass 2. More references are not the explanation.
+
+One image detail does point at source: in the wrap arm the image loads `rect->top` *first* and keeps
+it in the slot `[ebp-0x10]`, reading it back twice (0x484F63-0x484F87). The arguments are evaluated
+right to left, so a CSE temporary would be loaded after right and left. Loading top first suggests
+a separate statement such as `int top = rect->top;`. Tested variants:
+
+| variant | rows (base 237) | result |
+|---|---|---|
+| top as a statement after `wrapped_height` | 253 | rect stays in ebx; top is served in ecx, not in a slot |
+| top as a statement before it | 283 | — |
+| the `acc_val_probe` stand-in removed | 290 | — |
+
+Not landed. The slot only appears once rect loses ebx, so this idea goes with the rect fix, not
+before it.
+
+**upgrade's bypass edge.** These spellings give the same 24 rows, so they are neutral:
+- the loop init (`int i; for (i = 0; ...)`);
+- the guard (`ability_flags != 0`);
+- the loop test (`MaxAbilityNum > i`).
+
+Moving `count = 0` is not image-evidenced. The image stores it at 0x4D0847, inside the `is_human`
+arm before `lock_veh`, and ours stores it in the same place (0x19B); its other uses are far later.
+The edge reload therefore comes from the pass order (`i` takes edi at passes 12-13, before the zero
+piece is rebuilt), not from a spelling near the loop.
+
+### 68.7 Two leads closed (w3 r36)
+
+**draw_tech's pass-1 tie is not count-sensitive.** I swept 0..1023 dummy declarations ahead of
+draw_tech (full compiles, `FE_SLIM=0`); all 1024 counts give the same 237 rows. That fits the candidate record table: the tie
+key (+0x40) is the ordinal of the defining tuple in the per-function liveness walk, not a symbol
+number. `local389#17` (key 0x1ca) is an argument local of the `draw_tech_icon_mono` expansion at
+L104 (n_b 12, weights 2+2+2). Even if rect won the tie it would not match the image: rect has only
+ebx in pass 1, so serving it first gives it ebx a pass earlier. The image needs rect's web weaker than
+`metric` and `category`, not reordered.
+
+**menu_proc's join reload comes from the goto-label workaround.** Replacing the four
+`goto *_done` with `break` gives 32 rows. All of them are the three cross-jumped toggle tails; the
+join keeps no `xor edi, edi` and the second switch pushes immediate 0, as in the image. So the labels'
+empty blocks at the join make the zero piece continue with an edge reload (68.3), which accounts for
+the other 108 rows of the labelled version.
+
+The labels stay. With `break` the call multiset loses three `prefs_save`/`draw_map` pairs, and
+calls rank above registers. The original's construct must keep the four 16-byte tails apart without
+putting blocks in front of the join (MATCHING_GUIDE, "What stops a jumper-into-jumper cross-jump").
+
+No effect (rows):
+- a trailing `return;` in the four inline toggles: still merged, 32;
+- a single shared label: 171;
+- one empty statement per label: 140;
+- the label order reversed: 140;
+- `if ((state & 0x40) != 0) { switch }` in place of the early return: 146;
+- dropping `default: return;`: 140.
+
+The image has one more `draw_map(1)` arm (0x51C557: `push 1; xor [..], 0x40000; call draw_map;
+add esp, 4`). Its tail does not share the toggles' suffix, so it cannot split the host (blocker 3).
+
+### 68.8 What stops a jumper-into-jumper cross-jump: census and the size rule (w3 r37)
+
+**Census.** `tails.py` walks every function whose source carries a BYTE_EXACT claim (5467 markers).
+For each pair of sites ending at the same `jmp T`, fall-through into T, or `ret N`, it reports the
+identical instruction suffix (mnemonic and absolute operands) of 16 bytes or more. `classify.py`
+sorts the pairs:
+
+| class | pairs |
+|---|---|
+| return epilogues (not 9.3b) | 411 |
+| return epilogues with a jump target inside the run | 80 |
+| return epilogues with an EH-state store | 38 |
+| `jmp` tails, no obvious blocker | 30 |
+| fall-through copies | 7 |
+| EH-state store | 3 |
+| jump target inside the run | 2 |
+
+The 30 `jmp` pairs with no obvious blocker are in:
+- `DesignWin::select_special` (six 28-byte tails);
+- `MapWin::editor`;
+- `Console::use_ability`;
+- `vehdraw_scoot_start`;
+- `GraphicWin::on_paint`;
+- `get_mouse_window_recurse`;
+- `Dialogs::pass_dialog_focus` (its jumps are tail calls into another function, so it is out of scope).
+
+**The rule, traced.** Final byte counts in the image do not predict the merge. I traced
+select_special, our exact source: its six tails are refused with **r = 20** at merge time, although
+the final run is 28 bytes, so the run is evidently not measured on the final bytes (the counting routine,
+0x107352ae, was not read). Probes calibrate r. Four `A = c; f(x); g(1); break;` tails give:
+
+| zero argument | r |
+|---|---|
+| `push 0` (immediate) | 22 |
+| `push reg` | 21 |
+
+Both are the run's final bytes plus 5 for the `jmp`. So, for two fallen-into tails (9.3b case 3):
+- merge iff `r + max(cA, cB) > 20`, i.e. a final run of 16 bytes or more merges, matching the
+  measured 15/16 limit in MATCHING_GUIDE.
+- **A merge cascades:** it sets B's counter to s + cB, so the next pair against the same B is tested
+  at r + 21 or more and always merges. In menu_proc's `break` variant the sequence is 21, 42, 84. One
+  refused first pair does not protect the others; every pair must be at 20 or less on its own.
+
+**menu_proc's toggles under this rule.** With `break`, each toggle tail at merge time is
+`mov [AlphaIniPrefs.x], reg; push edi; call prefs_save; push 1; call draw_map; add esp, 8; jmp`:
+- The store differs per copy (field or register), so the run is
+  `push edi .. add esp, 8` = 16 + 5 = **21**, one over the limit.
+- The image's final order (`push edi` before the store) would make the run 15 + 5 = 20, refused.
+  But that order is produced by the scheduler, which runs after cross-jumping: in the merged variant
+  the host keeps the store first (0x836, 0x83C).
+- The store cannot come after the push at IL level either. The standalone exact toggles
+  (0x515640) store before calling prefs_save, which reads the prefs.
+
+So in the original these tails could not have been compared as `break` copies against one label.
+What remains is the guide's blocker 1 (distinct jump targets, as our labels give) or blocker 3 (an
+earlier merge that splits the host). The labels stay. Their join-reload cost (68.7) is the open part.
+
+Of the census sites only select_special was traced; the other six functions are untested against the rule.
+
+### 68.9 Goto separators across the tree (w3 r38)
+
+`r38/sep.py` lists every `goto L;` whose label stands where the plain construct would land:
+- right after the innermost enclosing switch, so the goto is a `break`;
+- right after the innermost enclosing loop, also a `break`;
+- at the end of the function, so the goto is a `return`.
+
+It found 34 gotos under 13 labels; `r38/try.py` compiled each label's replacement. Results:
+
+| label | function | fe before -> after | outcome |
+|---|---|---|---|
+| `searchDone` (2), `clear_auto_order`, `finish_turn` (2 of 7) | console.cpp ready_search, veh_turn, human_turn | exact -> exact | **replaced**; unit check: no claim lost |
+| `found` (1 of 2) | jackal/hsv.cpp cd_check | exact -> exact | **replaced**; unit check: no claim lost |
+| `done` | jackal/window.cpp Win::update_screen | 2 -> 2 rows, identical code | **replaced**; unit check: no claim lost |
+| `next_project` (3) | reports.cpp draw_projects | 16 -> 16, identical code | **reverted**: the count canary ReportIf::on_iface_button_clicked 0x4A6330 goes REFUSED |
+| `communicate_popup_destructor` | faction.cpp communicate | 1138 -> 1138, identical | **reverted**: buy_council_vote, battle_plans and make_a_proposal regress in the unit check |
+| `shared_return` | console_commands.cpp corner_the_market | 2 -> 2, but a register tie flips | not applied (count canary) |
+| `L_4fc68f` (18) | base_build | 2680 -> 2902 | **required**; tagged in source |
+| `flatten_done`, `grid_done`, `base_grid_done`, `base_names_done` | menu_proc | 140 -> 151/153 | **required**; tagged with the merge-time run 21 (68.8) |
+
+None of the replaced gotos was a tail separator: they were literal transcriptions of loop exits. The
+only real separators found are menu_proc's four labels and base_build's switch-end label. Both
+are required, so no menu_proc-style join reload disappears elsewhere.
+
+The two reverted sites are count-sensitive. Replacing a `goto` that still compiles to identical code
+in its own function moves a register tie in another function of the same unit. So `goto` and label
+spellings belong to the unit's counter levers (36), and their cleanup goes with the canary re-tune.
+
+Data: `.opensmacx/work/w3/r34/`, `r35/` (variants, `pad1024.txt`), `r36/` (menu_proc variants m1-m9), `r38/` (sep.py, try.py, unit checks), `r37/` (tails.py, classify.py, tails_16*.json, traces, probes in p/) (`dt_trace.txt`, `mp_trace.txt`, `wr_trace.txt`, `dt_rs.txt`, probes in
+`p/`, `zuse.py` image counter); upgrade from `r32/corp` and `r32/up_rs.txt`.
+
+## 69. Copy and reload placement: Console::terraform, BaseWin::draw_pop, ReportWin::draw_ops (w6 r20, 2026-12-03) **[fe decks; vc6trace --explain]**
+
+Decks: `.opensmacx/work/w6/r20/{tf,dp,do}`.
+
+**BaseWin::draw_pop 0x414B40: 13 -> 6, kept.**
+- The image's first misplaced copy is `mov ecx,eax` after the specialist sum. The value then lives in ecx:
+  - the `specialist` store `[ebp-0x10]` is written from ecx;
+  - the inline `get_specialist` parameter `i` is in ecx (`and ecx,7; shl; sar ebx,cl`, with `mov eax,ecx` for
+    `i >> 3`).
+- Ours coalesced the sum, `specialist` and `i` into eax. It then copied twice (`mov edx,eax; mov ecx,eax`).
+- Passing the expression itself to `get_specialist`, with `specialist = <same expr>` kept for the `spot1_.add`
+  argument, makes it a CSE temporary. That temporary is coalesced with `i` in ecx, and the store comes from ecx.
+- The kept change does this in both loops. feall: LOST 0, MOVED 13 -> 6. The 16 spellings of the two
+  expressions (sum orders) all give 6.
+- Other forms were worse:
+
+  | Form | fe |
+  |---|---|
+  | named local first | 120 |
+  | `index` local | 89 |
+  | call before the assignment | 91 |
+  | assignment inside the call | 13 |
+  | first loop only | 84 |
+
+- `get_specialist` body variants (a file-local stand-in) were 13-55: the `best_specialist` test inverted,
+  locals for the word or the shift, `?:`, a single return.
+- The 6 rows left are one commutative key:
+  - The image forms the sum in eax (the `spec_total - pop` temporary) and copies it to ecx.
+  - Ours forms it in ecx, the register of `i`'s load temporary (`add ecx,eax`).
+  - So in ours the load temporary has the larger key. Temporary keys are `(n mod 1024) * 64`, so this is a
+    temporary-count shift (36.2), not a spelling.
+  - `vc6trace --explain` agrees: the image's round-robin pointer is one temporary ahead from t19c onwards,
+    which is the extra copy.
+
+**ReportWin::draw_ops 0x49D540 (35): the same `get_specialist` expansion, a register choice, not a reload
+placement.**
+- First differing row: the image loads `BaseCurrent` into ecx straight after the `spot_.add` call. Ours loads it
+  into eax after the `this` -> `Buffer*` conversion (`lea eax,[esi+0x444]; and ebx,eax`).
+- The scheduler window (`--explain`) shows that ours cannot hoist the load: eax is still read by the
+  conversion's `and`. The image can, because it served `BaseCurrent` with ecx.
+- The rest follows from that. With ecx taken, the image keeps `i` in eax and spills the shift count
+  (`mov [ebp-0x14],eax` ... `mov ecx,[ebp-0x14]`). Ours puts `i` in ecx (`_specialist#49`, pass 26) and
+  needs no spill.
+- In ours, `BaseCurrent#61` is served in pass 8 (priority 372) with eax, ecx and edx all free; eax wins on score
+  and then order.
+- So the image's `BaseCurrent` candidate has a worse eax score, or a range that overlaps an eax holder. That is
+  allocator input, not a statement order.
+- Tried and worse:
+
+  | Form | fe |
+  |---|---|
+  | index named first | 104 |
+  | `Sprite *` local | 105 |
+  | `Buffer *dest = this` | 35 (neutral) |
+
+  The named index renumbers the function's temporaries and moves rows elsewhere.
+- Both specialist loops (0x49E465 and 0x49E6D9) have the same 15-row shape.
+
+**Console::terraform 0x4D3470 (2): not a bounds read.**
+- The current residual is still section 53's lower-land arm: `add eax,-3` (lea form, result symbol != level,
+  served eax) against `sub eax,3`.
+- This is a copy-coalesce question. The image's result symbol coalesces with `level` (eax), not with the
+  `3 - level` temporary (ecx).
+- Tried:
+
+  | Form | fe |
+  |---|---|
+  | `ABS` macro through a separate result | 11 |
+  | inline abs helpers (they spend the /Ob2 budget) | 213-237 |
+  | `<0`-first ternaries | 11 |
+  | if/else forms | 42 |
+  | `depth = 3 - level; if (depth < 0) depth = ...` | 11 |
+  | `level - 3` first | 35 |
+  | `level = ABS(3 - level)` | 2, the same as now |
+
+- With a separate result, ours coalesces it with the temporary (`jns; lea ecx,[eax-3]`).

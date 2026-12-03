@@ -409,15 +409,15 @@ int __cdecl encrypt_write(void *data, unsigned int size, unsigned int count,
     return result;
 }
 
-// ORIGINAL: 0x005A67B0 ?encrypt_read@@YAHPAXIIPAUFILE@@@Z 0x005A67B0-0x005A6886 FILE
+// ORIGINAL: 0x005A67B0 ?encrypt_read@@YAHPAXIIPAUFILE@@@Z 0x005A67B0-0x005A6886 FILE BYTE_EXACT
 // symbol    ?encrypt_read@@YAHPAXIIPAU_iobuf@@@Z
 // this tree's FILE is struct _iobuf, so the tag differs from the image's
 // working copy - scaffold materialised by --work
-// NOTE: mirrors encrypt_write. The pre-increment read (`*++src`, `src[-1]`,
-//        `src++`) gives the image's two `inc esi`; keys set in the for-init keep
-//        both key loads at the loop top; `byte ^= key` gives byte1 ecx. Left: the
-//        scheduler issues the byte2 load before `inc dl` and stores key2 before
-//        the byte1 load (image: inc dl first, key2 store last).
+// NOTE: mirrors encrypt_write. Reading byte1 first (`*src`, then `*++src`,
+//        `src++`) gives the image's two `inc esi` and its schedule (inc dl
+//        before the byte2 load, key2 store after the byte1 load); keys set in
+//        the for-init keep both key loads at the loop top; `byte ^= key` gives
+//        byte1 ecx.
 // size      214 bytes
 // prototype int (__cdecl ?encrypt_read@@YAHPAXIIPAUFILE@@@Z)(void* buffer, unsigned int block, unsigned int count, FILE* file)
 // callers   3   call targets   3
@@ -447,8 +447,8 @@ int __cdecl encrypt_read(void *data, unsigned int size, unsigned int count,
     for (i = padded / 2, key1 = 0x80, key2 = 0x80; i != 0; --i) {
         key2 = key2 + 1;
         key1 = key1 - 1;
+        unsigned char byte1 = *src;
         unsigned char byte2 = *++src;
-        unsigned char byte1 = src[-1];
         src++;
         if (byte2 != 0) {
             if (byte2 ^ key2) {
