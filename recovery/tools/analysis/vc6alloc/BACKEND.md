@@ -9438,6 +9438,87 @@ partition or a neighbouring web's priority), not a variable-identity one.
   - The three non-identical spellings add a block (650) but keep the cross-jump. Open: what keeps the
     image's two returns apart (a different return expression or block for the first one).
 
+### 84.47 communicate's shared tails keep the earliest copy in the image; BOTHFRIEND's ternary (w3 r114, 2026-12-03) **[measured: image bytes and jump sources at the four store-tail sites, a 1-line store-order change, a 2-variant goto deck, a 5-variant call-form deck, rungs `--blocks`]**
+
+- **The store tail is shared by four sites, and the image keeps the earliest copy.**
+  - Sites in layout order:
+    - A: the first F7D4 arm, L8454.
+    - A': the second F7D4 arm, L8490.
+    - B: the FA38 site, L8529.
+    - C: the F7C8 site, L8566.
+  - Image:
+    - A holds the code at 0x552321: `FA8C=F7D4; F7D4=0`, then the tail `eax=1; F7E8=0; [-0x20]=1; FA4C=0; [-0x34]=1; jmp` at 0x552331.
+    - A' jumps from 0x5524E5 to 0x552321 after its diplo_unlock call.
+    - B (0x55276B) and C (0x5529EA) store their own `FA8C=X; X=0` and jump to 0x552331.
+  - Ours:
+    - The tail is kept at C, the last copy (+0x2A22), and A jumps forward to it.
+    - B stores `F7E8` itself and joins one instruction later (+0x2A28).
+    - C's stores come out as F7E8, eax=1, FA4C, [-0x1c], [-0x34].
+- **B's source order differs from the image.** The image's B stores `FA38=0` and then `FA8C`, and joins at
+  the tail's `F7E8=0`. Our source writes `F7E8 = 0` before `FA38 = 0`.
+  - Swapping the two lines (`FA8C = FA38; FA38 = 0; F7E8 = 0;`) matches the image's B. All four sites are
+    then textually identical, and the tail at C comes out in the image's order (`eax=1; F7E8; [-0x1c];
+    FA4C; [-0x34]`).
+  - But ours then merges A whole into A' (A jumps to +0x2507). Blocks go 1375/1375 to 1375/1373 and fe 1050
+    to 1067. Our compiler keeps the later copy of identical tails; the image keeps the earliest.
+  - Not landed. It is offered as `r114_candidate.patch`: correct at B, worse on the block count.
+- **Gotos into A** (later sites jumping back to labels in A) give the jumps the image's direction. But the
+  extra statements move the /Ob2 budget: log_say 48 to 49, message_data and others change, so rung 2.
+  - goto_all: fe 1569, blocks 1377. goto_bc: fe 1572, blocks 1376.
+  - This cannot be judged until communicate's budget stand-in (`communicate_budget_probe`) is re-tuned
+    for it. Open.
+- **BOTHFRIEND (L8726).** X_pops is a plain out-of-line `__cdecl` (`const char *label, int, Sprite *,
+  callback`), and the ternary sits directly in its argument list without casts.
+  - Same select form: the positive ternary, `== 0`, and the result in a local (1051).
+  - if/else with two X_pops calls gives jmp 173/173 and fe 959. But it is a second X_pops call (77
+    against 76), so it is wrong at rung 2.
+  - The image's pushes come before the test, which only a ternary evaluated last gives. Our VC6 evaluates
+    this ternary before the other arguments. Open.
+- **rungs `--blocks`** prints every block-alignment difference under each rung-4 line (was the scratch
+  `blkdiff.py`).
+
+### 84.48 communicate: BOTHFRIEND is two X_pops calls merged by VC6; the image keeps the earliest tail copy (w3 r115, 2026-12-03) **[measured: `probes/ternarg` (14 ternary, 5 inline, 3 two-call and 3 tail variants), 4 BOTHFRIEND decks in communicate, two probe-count sweeps (31 and 23 counts), the A/A' join with a sweep, image and our code at 0x552305-0x5524E5]**
+
+- **A against A' (with the r114 B swap).**
+  - In the image, A and A' differ before 0x552321 and nowhere after it:
+    - A ends `push ebx x3; push <r>; call; add esp,0x10; mov ecx,<r>; call`.
+    - A' ends `push 0; push 0x8000008; push F7D4; push edi; call net_treaty_on; add esp; call diplo_unlock`.
+    - Ours compiles both preambles the same as the image.
+  - A' jumps to A's `FA8C=F7D4` store (0x552321). The stores are identical, and the image merges them.
+  - So A and A' are not distinct in the image. What differs is the **direction**: the image keeps the earliest
+    copy (A), and B and C also jump back into it (0x552331). Ours keeps the latest copy (A' with the swap,
+    C without it), and leaves B and C unmerged after the swap. Two image entry boundaries are missing:
+    1375 against 1373.
+  - The probe `tail3`/`tail4` (three or four sites with the same stores and a shared `goto cont`) shows VC6
+    keeping the **earliest** copy: later sites jump back, and the A' analogue jumps into A at the shared
+    call. Keeping the earliest copy is ordinary VC6 behaviour. Something specific to communicate makes
+    ours keep the latest; this is not found yet.
+  - Moving the stores after the F7D4 if/else (one copy in the source) shifts the /Ob2 budget (net_treaty_on
+    22 against 23). Re-tuned (5+2 or 6+0 probes) it keeps the calls but still gives 1373 and fe 1457-1566.
+    Not kept.
+- **BOTHFRIEND: a ternary argument never gives the image's form.**
+  - `probes/ternarg`: every ternary (each argument position; constant, global, address, function,
+    function-variable, parameter and computed neighbours) and every inline helper (ternary,
+    if-return, a variable) selects the literal into a register first (`mov eax,A; jcc; mov eax,B`) and
+    then pushes everything.
+  - Two calls in an if/else that differ only in the literal (`two_if`, `two_v`) give one merged call, with
+    the identical leading pushes hoisted above the test and one literal push per arm. Arms that each end in
+    their own `goto` (`two_go`) are not merged: that was r114's 77-call ifelse2.
+- **BOTHFRIEND in communicate.**
+  - An if/else that assigns the call result to a local, with the portrait read before the test into a
+    local: all three pushes are hoisted exactly as at 0x5531CC-0x5531E2. The local costs `cmp eax,ebx`
+    where the image has `test eax,eax`.
+  - The full body duplicated in both arms (`if (flags & 0x80) { if (!X_pops(ALIEN..)) goto cont; body }
+    else { if (!X_pops(PLAIN..)) goto cont; body }`), the portrait read inline, and the budget stand-in at
+    five probes without probe4: calls match, fe 1050 to 935, jmp 173/173, `test eax,eax` and the pushes as
+    the image. Blocks are 1375/1376, from one difference: ours keeps the later arm (PLAIN, inline, ALIEN
+    `push; jmp`), and the image keeps the earlier arm (ALIEN) with PLAIN as a `push; jmp` stub after the
+    site body (0x553265).
+  - It is the same direction difference as A/A'. The negated arm order changes nothing. A goto-structured
+    form (`goto plain` before ALIEN, PLAIN after the body) makes VC6 place PLAIN after the test (959).
+  - Not landed. The duplicated-body form with probes 5+0 is in w3/r115 scratch (`faction_dup_p5.cpp`).
+    The open fact is what makes VC6 keep the earliest copy here, as it does in the probes.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

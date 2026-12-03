@@ -725,6 +725,10 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     break;
   }
 
+  // OPEN (0x5CC9F3): the image stores [esi+0x14] before [esi+0x18]. Writing
+  // left_14 first matches those bytes, but zero then lives in ebx for top_18's
+  // later reads and the two imul rows at 0x5CCEDE/0x5CCFF0 read [esi+0x18]
+  // from memory (fe 190 -> 196, masked registers 62 -> 67), so it stays unlanded.
   runtime->output_rect_top_18 = 0;
   runtime->output_rect_left_14 = 0;
   runtime->output_rect_extent_0c = runtime->descriptor->output_width_64;
@@ -832,6 +836,14 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     switch (runtime->queue_record_kind) {
     case 1:
       if ((runtime->descriptor->flags & 0x400) != 0) {
+        // OPEN (w6b r25, first layout row 0x5CCD82): the image's surface_18 arm ends in
+        // `jmp 0x5CCDA0`, the join after the surface_14 Lock. Ours has 9.4 copy that join
+        // (17 bytes, under the 20-byte limit) into the arm. The image join is instruction-identical
+        // to case 4's tail (0x5CCDCD) but is neither merged with it nor copied, so it differed
+        // at tuple level when 9.3/9.4 ran. Every spelling that makes the tails identical (`alternate =
+        // surface =` here, copies written into both arms, a `break` in the arm) cross-jumps the
+        // Lock calls too (indirect calls 22 -> 20/21). Neutral: else-block, an hr temporary, pitch
+        // first.
         if ((runtime->descriptor->flags & 0x08000000) != 0) {
           if (runtime->descriptor->surface_18->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK)
             return;

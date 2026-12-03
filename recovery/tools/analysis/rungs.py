@@ -250,7 +250,13 @@ def layout_split(LI, LO, tails):
     KI = [(b['kind'], b['calls']) for b in BI]
     KO = [(b['kind'], b['calls']) for b in BO]
     first = None
-    for t, i1, i2, j1, j2 in difflib.SequenceMatcher(None, KI, KO, autojunk=False).get_opcodes():
+    ops = difflib.SequenceMatcher(None, KI, KO, autojunk=False).get_opcodes()
+    # every place the block sequences stop aligning (not only the first): image blocks and our blocks as
+    # offset:kind+instructions, so one-instruction reload blocks (allocation) read apart from merged tails
+    alld = [[t, [[BI[i]['off'], BI[i]['kind'], BI[i]['n']] for i in range(i1, i2)],
+             [[BO[j]['off'], BO[j]['kind'], BO[j]['n']] for j in range(j1, j2)],
+             BI[min(i1, len(BI) - 1)]['off'], BO[min(j1, len(BO) - 1)]['off']] for t, i1, i2, j1, j2 in ops if t != 'equal']
+    for t, i1, i2, j1, j2 in ops:
         if t != 'equal':
             first = [BI[min(i1, len(BI) - 1)]['off'], BO[min(j1, len(BO) - 1)]['off'],
                      {'insert': 'ours+%d' % (j2 - j1), 'delete': 'img+%d' % (i2 - i1),
@@ -281,7 +287,7 @@ def layout_split(LI, LO, tails):
     elif li[4] != lo_[4]:
         sub += '+r'
     return dict(sub=sub, first=first, loops=[li, lo_], heads=[sorted(hi_), sorted(ho_)], jcc=[ci[0], co[0]], jmp=[ci[1], co[1]],
-                sw=[ci[2], co[2]])
+                sw=[ci[2], co[2]], diffs=alld[:40])
 
 
 def slotkey(m):
@@ -460,6 +466,11 @@ def detail(r):
             # (an allocation fact: a register held over the loop and reloaded after each latch) reads as such
             s += ' heads img %s | ours %s' % (','.join('0x%X:%s' % (r['lo'] + o, c) for o, c in l['heads'][0]) or '-',
                                               ','.join('+0x%x:%s' % (o, c) for o, c in l['heads'][1]) or '-')
+        if BLOCKS and l.get('diffs'):
+            for t, bi, bo, ai, ao in l['diffs']:
+                s += '\n      %-7s img 0x%X %s | ours +0x%x %s' % (
+                    t, r['lo'] + ai, ' '.join('%s%d' % (k_, n) for _, k_, n in bi) or '-', ao,
+                    ' '.join('%s%d' % (k_, n) for _, k_, n in bo) or '-')
         return s
     if k == 5:
         s = r['slots']
@@ -502,10 +513,11 @@ def table(rs, title, out):
 
 
 WANT = set()
+BLOCKS = False
 
 
 def main():
-    global WANT
+    global WANT, BLOCKS
     ap = argparse.ArgumentParser()
     ap.add_argument('units', nargs='*')
     ap.add_argument('--addr')
@@ -514,9 +526,11 @@ def main():
     ap.add_argument('--pfx-base', type=int, default=int(os.environ.get('FE_PFX_BASE', '21')))
     ap.add_argument('--top', type=int, default=8)
     ap.add_argument('--md', action='store_true')
+    ap.add_argument('--blocks', action='store_true', help='rung 4: list every block-alignment difference under the line')
     ap.add_argument('--worker')
     ap.add_argument('--pfx')
     a = ap.parse_args()
+    BLOCKS = a.blocks
     if a.addr:
         WANT = {int(x, 16) for x in a.addr.split(',')}
     if a.worker:

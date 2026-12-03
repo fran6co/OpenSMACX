@@ -5651,6 +5651,11 @@ int Console::on_key_click(int a1, int a2) {
                     if (ConsoleGlobal.cursor_active_ == 0) {
                         set_move(0);
                     } else {
+                        // OPEN (w6b r24, all 18 rows): the image's const-1 piece here covers only the
+                        // two stores (push 1 is an immediate, survey_mode_ is reloaded into eax).
+                        // Ours (`const 1#20`) also covers the arm's push, because pass 11 does not
+                        // cut b228; the three other expansions are cut there and match. Parked for
+                        // W1's multi-pass replay.
                         reset_turn_view();
                         focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
                               ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],

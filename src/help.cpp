@@ -375,6 +375,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             } else {
                 strcat(buf, "^");
             }
+            // OPEN (w6b r24, 5 rows): a round-robin tie. At this lea the image's pointer is one step
+            // behind ours (eax, ours ecx). A temporary deleted since L369 differs. Neutral: the label
+            // and table_text spellings here and at the earlier sites, inverted arms, the
+            // construct_id argument forms. Parked for W1's replay.
             DatalinkMain.construct_id(idbuf, 6,
                                                                   idx);
             char *link = table_text(Weapon[idx].name);

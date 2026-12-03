@@ -668,11 +668,17 @@ an explicit `--pfx` is only needed to pick another lane.
   back edges by dominance, `jmp`-closed back edges, entry by a jump to the test), `+r` loop-head reloads only (skipped by the entry, or a
   reload-only header that some latches re-enter just above the real one, merged into it: battle_fight, r51); each
   line ends with the first block where the block sequences stop aligning (image address, our offset, our source line).
+  `--blocks` lists every place the block sequences stop aligning under each rung-4 line (`delete`/`insert`/`replace`,
+  image address and our offset, each block as kind+instruction count), so one-instruction reload blocks (allocation)
+  read apart from merged or split tails (w3 r113/r114, was `blkdiff.py`).
   The `loops` column reads [headers, back edges, jmp-closed back edges, entries by a jump to the test, head reloads].
   When the last two differ, the line adds `heads img ... | ours ...`, which lists each classified head per side:
   `reload` (a load-only header just above the real one), `entry-reload` (the entry jumps over a load-only head) and
   `entry-test`. A head reload is a register held over the loop and reloaded after each latch, which is an allocation
   fact and not a missing loop (diplomacy_check: ours `+0x49f:entry-reload` at L2171, w3 r110/r111).
+- `analysis/probes/ternarg/run.py [name ...]` a two-literal choice passed as a call argument (ternary in each argument
+  position with constant, global, address, function and computed neighbours; inline helpers; one call per if/else arm)
+  and identical store tails at three or four sites (w3 r115, BACKEND 84.48).
 - `analysis/probes/looptest/run.py [name ...]` loop-test probes (guard + bottom test, top test with `jmp` back, no guard)
   and `analysis/probes/switchlower/run.py [name ...]` switch lowering by case count and span (subtract chain, direct
   table, byte index table, tree): MATCHING_GUIDE 3.7 "Loop tests" and "Switch lowering".

@@ -572,7 +572,7 @@ def xjsec(ev, tmap, labs, lst):
         elif name == 'xjb' and cur: cur['del'] = v[0]; cur['run'] = v[2]
         elif name == 'xjr' and cur: cur['res'] = v[0]; cur = None
         elif name == 'xfa': fcur = dict(j=v[0], lab=v[1], blk=(v[2] or 0) & 0xffff)
-        elif name == 'xfe' and fcur: fcur['n'] = v[0]; fcur['ops'] = (v[5], v[6])
+        elif name == 'xfe' and fcur: fcur['n'] = v[0]; fcur['ops'] = (v[5], v[6]); fcur['stop'] = (v[1], v[2])
         elif name == 'xja' and fcur: fcur['merged'] = True; falls.append(fcur); fcur = None
         elif name == 'xfa' and fcur is None: pass
     def pk(k, op): return ('jmp' if op == 0x10 else 'jcc') if k == 0x11 else KINDS.get(k, 'k%x' % (k or 0))
@@ -592,9 +592,13 @@ def xjsec(ev, tmap, labs, lst):
                 elif p['res']: why = 'MERGED: A\'s run is a whole block (preceded by %s), A\'s copy deleted, B\'s survives; %s' % (pk(p['ka'], p['opa']), pre)
                 else: why = 'refused (%s)' % pre
             out.append(hdr); out.append('      ' + why + ('; surviving run starts %s; A side before the run: %s' % (where(p.get('run'), tmap, lst), where(p.get('pa'), tmap, lst)) if p['res'] else ''))
+            # the comparison stopped here: the first tuple pair (walking back from the jumps) that 0x1073d20d
+            # found different, or the run's start; same instructions on both sides mean a tuple-level difference
+            if n is not None and n > 0 and not p['res']:
+                out.append('      compared back to: A %s | B %s' % (where(p.get('pa'), tmap, lst), where(p.get('pb'), tmap, lst)))
     if falls:
         out.append('\n== cross-jump against the fall-through copy (BACKEND 9.3a; the fall-through copy always survives), merges ==')
-        for f in falls: out.append('  jmp blk %d -> L%s: %d instruction(s) merged into the code that falls into L%s (now %s)' % (f['blk'], f['lab'], f.get('n') or 0, f['lab'], '@%x' % labs[f['lab']] if f['lab'] in labs else '?'))
+        for f in falls: out.append('  jmp blk %d -> L%s: %d instruction(s) merged into the code that falls into L%s (now %s); compared back to: jump side %s | fall-through side %s' % (f['blk'], f['lab'], f.get('n') or 0, f['lab'], '@%x' % labs[f['lab']] if f['lab'] in labs else '?', where((f.get('stop') or (None, None))[0], tmap, lst), where((f.get('stop') or (None, None))[1], tmap, lst)))
     xjsec.pairs = pairs
     out += xjchain(pairs, tmap, lst)
     lt = []; hoist = []; cur = None

@@ -131,8 +131,11 @@ code (a deleted copy, or a tuple freed and reused, which the opcode check catche
   the size test `s > 20`. **Size counters**: the replay of the word at jump+0x12 (`s = r + max(cA, cB)`,
   r = run bytes with the jump; a merge sets cB to `(s + cB) mod 65536`). Merging into one B doubles cB at
   every step and the word wraps, so whether a late, short run (a `return K` copy) merges depends on the
-  number of merges before it, not on its own size.
-- **cross-jump against the fall-through copy** (9.3a): the merges.
+  number of merges before it, not on its own size. A compared pair that did not merge also prints
+  `compared back to: A <insn> | B <insn>`: the instruction pair, walking back from the two jumps, where the
+  comparison stopped (the first that differ). If both are the same instruction, the difference is in
+  the tuple, not in the instruction text.
+- **cross-jump against the fall-through copy** (9.3a): the merges, each with the pair where its comparison stopped.
 - **block placement** (9.4): per qualifying `jmp`, move or copy (with the size test) and the reason it was
   not moved (inner label, or the tuple before L falls into it), and where the block now starts.
 - **scheduler issue order**: per window, cycle, original position, load flag, height, priority, final place.
