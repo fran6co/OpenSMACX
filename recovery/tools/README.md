@@ -654,6 +654,10 @@ an explicit `--pfx` is only needed to pick another lane.
   (r) a field adjusted through a local copy, directly (`f = g(f)`) or through `T &r = f` (the double_cross clamp,
   MATCHING_GUIDE 3.7). The ranking key starts with the named callee difference (analysis/callees.py), so a
   variant that fixes which callee is called ranks above one that only fixes the call count.
+- `analysis/census.py run [--rungs RUNGS.json] [--lanes 34,..] [--out DIR] [--only A,..] [--no-avail]` / `report` (w4c r93) the model stack over
+  every non-exact function of a rungs.py report (xjmodel --inverse, slotpack need, vc6sched apply, reginverse, deltasearch incl. a
+  spilled-value target, availtrace + gates; one lane per job): the first structural requirement in source terms, classed a source
+  fact / predictor-blocked / model gap / tool failure; summary.md + detail/<addr>.md under .opensmacx/work/census/models/.
 - `analysis/rungs.py [unit ...] [--addr A,..] [--out DIR] [--md] [--top K]` rung-ladder census (75 s tree-wide with
   FE_JOBS=5): for every function that is not fe-exact, the first differing rung in the AGENTS.md order (1 EH FuncInfo,
   2 named call multiset, 3 frame size/kind, 4 block count / return tails / block-order signature / prologue-save class,

@@ -15,7 +15,9 @@ Deltas (one unit of cost each), all on our traced pieces:
                     neighbour is decided first, does not exist yet, or no longer overlaps
   unfix  i R        R no longer excluded over the whole piece: the image piece does not cross the call / fixed tuple
   block  i R        R (our pick) unavailable: the image holds a value there the trace does not have (a new candidate)
-  serve  i B        an unserved piece given benefit +B and served over its weight-pass range (--target only)
+  serve  i B        an unserved piece given benefit +B and served over its weight-pass range (--target only); for such a
+                    target also `drop` of its starver (a re-split trigger holding the target register at or after its
+                    worklist), alone and together with the serve (w4c r93)
 prio/drop/pass are passmodel.served_pieces(tr, **edits) inputs (dprio, dben, dpass; State.edits); the others
 change the replay's conflict / base / note inputs for one run and are restored after.
 
@@ -50,6 +52,7 @@ sys.path.insert(0, H)
 import truth
 import inverse
 import passmodel
+import cutgate
 
 ORDER = inverse.ORDER
 
@@ -181,6 +184,23 @@ def run(F, st, extra=None):
         F.base[i].discard(r)
     try:
         reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=st.dpass)
+        if getattr(F, 'cuts', None):
+            # the pressure cut's gate on this replay's order (cutgate): restore the registers whose cuts no longer
+            # apply and replay again, until the set is stable
+            extra = set(st.serve)   # pieces the trace left unserved count only once a serve delta serves them
+            seen = set()
+            for _ in range(4):
+                lift = cutgate.lifted(F, reg, order, extra)
+                key = tuple(sorted((k, tuple(sorted(v))) for k, v in lift.items()))
+                if not lift or key in seen:
+                    break
+                seen.add(key)
+                for k, regs in lift.items():
+                    if k not in saved_base:
+                        saved_base[k] = F.base[k]
+                    F.base[k] = set(saved_base[k] or ()) | regs
+                reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=st.dpass)
+                F.last_lift = lift
     finally:
         for i, b in saved_base.items():
             F.base[i] = b
@@ -242,9 +262,24 @@ def moves(F, st, tgt, reg, order, nfirst=3):
     for i in tgt:
         if not S[i]['reg'] and i not in st.serve and reg.get(i) != tgt[i]:
             out.add(('serve', i, 1 - S[i]['benefit']))
+            # the starver (w4c r93, W2b r80): a re-split trigger at or after the unserved piece's weight pass that took
+            # the target register; with its benefit <= 0 it is not served, so it neither holds the register nor ends
+            # its pass (synch: const 6#43 -> edi ends worklist 9 and starves this; unserved, header ends it instead)
+            for j, t in enumerate(S):
+                if (t['split'] and t['reg'] == tgt[i] and t['npass'] >= S[i]['npass'] and t['benefit'] > 0
+                        and j not in st.drop and j not in tgt):
+                    out.add(('drop', j, None))
+                    # with the serve in one step: neither alone moves a target (the starver dropped leaves the piece
+                    # unserved; the piece served alone still meets the starver's register)
+                    out.add(('starve', (j, i), 1 - S[i]['benefit']))
     for i in dis:
         R = tgt.get(i)
-        if F.base[i] is not None and R not in F.base[i] and (i, R) not in st.unfix:
+        cut = [c for c in getattr(F, 'cuts', {}).get(i, ()) if R in c.regs]
+        if cut:
+            # R was cut by the byte-register pressure count (BACKEND 95.1, --avail): the routes that lift the gate
+            # (the counted holder decided after the piece, or one more live candidate) instead of `unfix`
+            out |= cutgate.moves(F, st, i, R, reg, order, eff, passof)
+        elif F.base[i] is not None and R not in F.base[i] and (i, R) not in st.unfix:
             # the image register is excluded from the whole piece (a call, a fixed-register tuple, a byte use)
             out.add(('unfix', i, R))
         # the pick took a register before the image's in class order or by score: something the trace lacks holds it
@@ -291,7 +326,7 @@ def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
                 if time.time() - t0 > budget:
                     stopped = 'budget'
                     break
-                r = ev(st.with_(kind, i, v))
+                r = ev(st.with_('drop', i[0], None).with_('serve', i[1], v) if kind == 'starve' else st.with_(kind, i, v))
                 # progress: more targets, or the first disagreement later in the serving order at a small loss
                 # (a decision fixed whose consequences a later delta repairs)
                 if r[0] > ag or (r[0] >= ag - slack and r[4] > fi):
@@ -716,6 +751,63 @@ def load_fn(d, sym):
     return hits[0]
 
 
+def unserved_piece(F, spec):
+    """a target label the serving order lacks -> a synthetic unserved piece dict (served-piece format), or None.
+    spec is a block-state label (name#id, e.g. a re-split piece that was starved) or NAME@LO-HI: the piece of
+    symbol NAME (label prefix NAME#) whose weight-pass blocks overlap blocks LO..HI most (latest pass on ties), or
+    NAME@LLO-HI: the same over the blocks that carry source lines LO..HI (LINE_OFF calibrated first)."""
+    want = None
+    if re.search(r'@L?\d+(-\d+)?$', spec):   # NAME@LO-HI / NAME@LLO-HI (labels such as ?MapTiles@@3HA#8a carry '@' too)
+        name, rng = spec.rsplit('@', 1)
+        byline = rng.startswith('L')
+        lo, _, hi = rng.lstrip('L').partition('-')
+        lo, hi = int(lo), int(hi or lo)
+        if byline:
+            # NAME@LLO-HI: source lines (listing lines, the traced line + the calibrated offset)
+            want = lambda bl: {b['num'] for b in bl if any(lo <= ln + LINE_OFF[0] <= hi for ln in b['lines'])}
+        else:
+            want = lambda bl: {b['num'] for b in bl if lo <= b['num'] <= hi}
+        match = lambda l: l.split('#')[0] == name
+    else:
+        match = lambda l: l == spec
+    best = None
+    for q, bl in F.passes.items():
+        labs = {l for b in bl for l in list(b['R']) + list(b['L']) if match(l)}
+        for l in labs:
+            nums = {b['num'] for b in bl if l in b['R'] or l in b['L']} - {65535}
+            # NAME@LO-HI: the closest block set (overlap over union, against the blocks of LO..HI that exist in this
+            # weight pass: block numbers are not contiguous within a pass), then the later pass
+            wq = want(bl) if want else None
+            ov = len(nums & wq) if want else len(nums)
+            if want and (not ov or not wq):
+                continue
+            k = (ov / float(len(nums | wq)) if want else ov, q)
+            if best is None or k > best[0]:
+                best = (k, l, q, nums)
+    if best is None:
+        return None
+    _, lab, q, nums = best
+    bl = [b for b in F.passes[q] if lab in b['R'] or lab in b['L']]
+    ben = sum(b['ben'].get(lab, 0) for b in bl)
+    lines = sorted({ln for b in F.tr['blocks'] if b['npass'] == q for x in b['refs'].get(lab, ()) if len(x) > 3
+                    for ln in [x[3]] if ln is not None})
+    nm = lab.split('#')[0]
+    # its worklist: the last one before the next weight pass that carries a piece of the same symbol (the re-split
+    # that starved it ends that worklist: synch _this#51, weight pass 2, starved at the pass-9 re-split, #55 in 10)
+    later = sorted(p for p, pb in F.passes.items() if p > q and any(l.split('#')[0] == nm for b in pb for l in list(b['R']) + list(b['L'])))
+    wl = later[0] - 1 if later else max([s['npass'] for s in F.S] + [q])
+    kind = 'const' if nm.startswith('const') else 'tmp' if re.match(r'(tmp|sym|local)[0-9a-f]+$', nm) else 'var'
+    return dict(ptr=None, label=lab, name=nm, kind=kind, prio=F.base_prio.get((q, lab), 0), benefit=min(0, ben),
+                refs=sum(len(b['refs'].get(lab, ())) for b in F.tr['blocks'] if b['npass'] == q), key=0, reg=None,
+                out='skip', avail=[], own={}, score={}, nb=[], split=None, npass=wl, wpass=q, num=None, mblocks=[], mrecs=[],
+                lines=[(ln, 0) for ln in lines], synthetic=True)
+
+
+def span_of(F, s):
+    nums = sorted({b['num'] for b in F.passes[s.get('wpass', s['npass'])] if s['label'] in b['R'] or s['label'] in b['L']} - {65535})
+    return 'b%d-b%d (%d)' % (nums[0], nums[-1], len(nums)) if nums else '-'
+
+
 def cmd_solve(a):
     addr = int(a.addr, 16)
     f = None
@@ -728,6 +820,52 @@ def cmd_solve(a):
     (unit, sym), tr = load_fn(a.trace, f['sym'])
     F = passmodel.PFn(tr)
     LINE_OFF[0] = line_offset(f, tr)
+    # targets on pieces the serve loop never reached (starved or displaced by a re-split): synthesize them from the
+    # weight-pass block states, then rebuild the replay with them as unserved pieces (w4c r93)
+    synth = []
+    for k, x in enumerate(a.target):
+        lab, r = x.split('=')
+        if lab.startswith('@') or lab in F.lab2i:
+            continue
+        got = unserved_piece(F, lab)
+        if got is None:
+            sys.exit('deltasearch: no piece %s (not served, and no weight-pass block state carries it)' % lab)
+        a.target[k] = '%s=%s' % (got['label'], r)
+        if got['label'] not in F.lab2i and got['label'] not in {s['label'] for s in synth}:
+            synth.append(got)
+    if synth:
+        tr = dict(tr, served=list(tr['served']) + synth)
+        F = passmodel.PFn(tr)
+        for i, s in enumerate(F.S):
+            if s.get('synthetic'):
+                # a register candidate over its weight-pass range: every register but ebp (its fixed exclusions are not
+                # traced), in conflict with each served piece busy in those blocks (as the serve delta does)
+                F.base[i] = set(inverse.ORDER) - {'ebp'}
+                for j in range(len(F.S)):
+                    if j != i and F.S[j]['reg'] and F.mb[j] & F.mb[i]:
+                        F.conf[i].add(j)
+                        F.conf[j].add(i)
+        for s in synth:
+            print('  target %s: not served in the trace; added as an unserved piece (weight pass %d, worklist %d, prio %d, '
+                  'benefit %d, blocks %s)' % (s['label'], s['wpass'], s['npass'], s['prio'], s['benefit'], span_of(F, s)))
+    if a.avail:
+        cs = cutgate.load(a.avail, F, LINE_OFF[0])
+        # the demand route's candidates: live at a cut tuple but never in the serving order -> unserved pieces
+        more = [p for p in (unserved_piece(F, l) for l in cutgate.demand_labels(F)) if p is not None and p['label'] not in F.lab2i]
+        if more:
+            synth_idx = [k for k, x in enumerate(F.S) if x.get('synthetic')]
+            tr = dict(tr, served=list(F.S) + more)
+            F = passmodel.PFn(tr)
+            for k, x in enumerate(F.S):
+                if x.get('synthetic'):
+                    F.base[k] = set(inverse.ORDER) - {'ebp'}
+                    for j in range(len(F.S)):
+                        if j != k and F.S[j]['reg'] and F.mb[j] & F.mb[k]:
+                            F.conf[k].add(j)
+                            F.conf[j].add(k)
+            cs = cutgate.load(a.avail, F, LINE_OFF[0])
+            print('  demand-route candidates added as unserved pieces: %s' % ', '.join(p['label'] for p in more))
+        print('  byte-pressure cuts (--avail): %d pieces, %d tuples' % (len(cs), sum(len(v) for v in cs.values())))
     tt = inverse.targets(f, tr)
     if not tt:
         sys.exit('deltasearch: no image targets')
@@ -737,8 +875,18 @@ def cmd_solve(a):
         i = int(lab[1:]) if lab.startswith('@') else F.lab2i.get(lab)
         if i is None:
             sys.exit('deltasearch: no piece %s' % lab)
-        tgt[i] = r
+        tgt[i] = None if r in ('mem', 'none') else r   # =mem: the image keeps the piece out of registers (w7 r2)
     res = search(F, tgt, a.beam, a.depth, a.budget)
+    if getattr(F, 'cuts', None):
+        reg, order = run(F, res['best'][1])
+        pos = {j: p for p, j in enumerate(order)}
+        extra = set(res['best'][1].serve)
+        for i, cs in sorted(F.cuts.items()):
+            for c in cs:
+                cnt, dem, ap = cutgate.state_of(F, c, i, reg, pos, extra)
+                if not ap:
+                    print('  GATE %s: the cut at line %s (block %s, %s) no longer applies: count %s -> %s, demand %s -> %s of %s' % (
+                        F.S[i]['label'], c.line, c.block, ','.join(sorted(c.regs)), c.count, cnt, c.demand, dem, c.nregs))
     print(report(F, tgt, res, '%s %s %s: fe rows %s; %d targets left out (replay misses them unchanged)' % (
         a.addr, unit, sym[:60], f['diff'], len(bad))))
     if a.json:
@@ -808,9 +956,13 @@ def main():
     c.add_argument('--line-offset', type=int, default=0, help='added to traced lines in the report (traces of some units carry '
                    'function-relative lines: the function\'s first line - 1; solve calibrates it on the listing)')
     c.add_argument('--src', nargs=2, metavar=('BEFORE.cpp', 'AFTER.cpp'), help='the two sources: map traced lines through their diff')
+    s.add_argument('--avail', metavar='LOG', help='a kept availtrace log of the same source: model the byte-register pressure '
+                   'cut and its gate (BACKEND 95.1, cutgate.py) instead of holding the cut registers fixed')
     s.add_argument('--target', action='append', default=[], metavar='LABEL=REG',
                    help='add a target the image votes cannot give (a constant the image keeps in a register): '
-                        'LABEL is a served label (name#id) or @index; an unserved piece gets the serve delta')
+                        'LABEL is a label (name#id, served or not: a piece the serve loop never reached is taken from '
+                        'the weight-pass block states), @index, NAME@LO-HI (the NAME# piece closest to blocks LO..HI) or '
+                        'NAME@LLO-HI (closest to the blocks of source lines LO..HI); an unserved piece gets the serve delta; REG mem (or none): the image keeps the piece out of registers (w7)')
     for p in (s, c):
         p.add_argument('--beam', type=int, default=16)
         p.add_argument('--depth', type=int, default=8)

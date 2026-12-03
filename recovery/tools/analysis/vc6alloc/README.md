@@ -2035,6 +2035,26 @@ deltas that makes `passmodel.PFn.simulate` give the image's registers. The targe
 delta back as a source-level cause. TRACE_DIR comes from `tracecorpus.py` and CORPUS_DIR from `corpus.py`.
 `--target` adds a piece the votes cannot reach, such as a constant the image keeps in a register.
 
+`--target` (w4c r93) also takes pieces the serve loop never reached (a value spilled in ours, enregistered in the image): `name#id` from
+the weight-pass block states, `NAME@LO-HI` (the NAME# piece closest to blocks LO..HI) or `NAME@LLO-HI` (closest to the blocks of source lines
+LO..HI); the piece is added as unserved, in the worklist before the next weight pass that carries its symbol (where the re-split
+starved it), with a whole-class base, and the serve delta sizes its route. For such a target the search also tries the starver: a
+re-split trigger of that worklist or later holding the target register is dropped (benefit <= 0: it neither holds the register nor
+ends its pass), alone and together with the serve. synch (W2b r78 / r80 tc_u1-u3, `_this@L3460-3700=edi`, --depth 10): 75/75 with
+`drop const 6#43` + `serve _this#51` + three blocks, the route W2b's compiles prove (e1-e3: const 6 unserved, this in edi).
+
+`--avail LOG` (w4c r93, cutgate.py) models the byte-register pressure cut and its gate (BACKEND 95.1) in the replay instead of holding
+the cut registers fixed: from a kept availtrace log of the same source, a cut on a piece applies while demand' < regs and count' >= 3,
+where count' drops for each counted byte holder the replay decides after the piece and demand' rises for each piece the replay serves
+that the trace did not (serve deltas, --target pieces, and candidates live at the cut block that never reached the serving order,
+added as unserved pieces). The search then proposes those routes (holder later / piece first; serve a live candidate) in place of
+`unfix`. world_rivers with `--target sym22#84=edi`: 70/70 with serve sym22#84 (MapTiles), no unfix (GATE sym24#41 at L2863: demand
+5 -> 6 of 6). control_turn: sym167's `unfix ecx` is replaced by the demand route (serving a candidate live at b59, e.g. _faction#81,
+lifts the cut and sym167 takes ecx; bound-before-walker alone gives it eax); the best set is 48/49 and still has `unfix tmp765 eax` (a
+call exclusion across set_center, not a cut) and `block tmp7c1 ecx`. Candidates live at a cut block that never reached the serving
+order are added as unserved pieces; they count towards demand only once a serve delta serves them. `--target LABEL=mem` (w7) asks
+for a piece kept out of registers.
+
 `deltasearch.py check BEFORE_DIR AFTER_DIR SYM [--src B.cpp A.cpp] [--line-offset N]` is the calibration mode.
 It uses AFTER's registers as targets on BEFORE's trace.
 
