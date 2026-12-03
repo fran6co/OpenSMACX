@@ -100,6 +100,8 @@ def emission(ev, lst):
 def windows(ev, tmap, lst):
     wins = []; cur = None
     for name, v in ev:
+        # a record whose stack operands were unreadable arrives short: pad it (vc6trace schedsec, w3 r119)
+        if len(v) < 12: v = list(v) + [None] * (12 - len(v))
         if name == 'swin':
             cur = dict(nodes=[], edges=[], rules=[], hg={}); wins.append(cur)
         elif cur is None: continue

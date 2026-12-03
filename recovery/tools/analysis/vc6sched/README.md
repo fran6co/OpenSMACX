@@ -56,6 +56,12 @@ order (position), the dependence graph, height `h = 1 + max(h(succ) + latency)`,
 
 ## Accuracy (exact corpus: 3,381 functions with scheduled windows, 761 held out; ours == image)
 
+**Update (w3 r119, 2026-12-03, BACKEND 97):** today's tree, after the schedsec / schedtrace fixes for short
+records and the fe-census symbol fix below, gives 3,901 exact functions with windows (854 held out). replay_g5 with
+`/G6` handled: train 23,914/23,915 windows, 2,792/2,793 functions; held-out 6,386/6,386, 757/757; issue cycles
+0.9999 / 1.0. The one miss is `icons.cpp` load_palette: the EH epilogue's `jmp ___CxxFrameHandler` sorts first by
+offset (emission mapping, not a schedule decision). The table below is the earlier run.
+
 RTM units (123) and SP3/Jackal units (67, same back end at other addresses: `SP3` map in schedtrace.py; needs the
 traced SP3 copy at `<scratch>/sp3`, build it as the vc6trace README says). Independent pairs = two emitted
 instructions of a window with no path of hard edges between them.
@@ -73,8 +79,14 @@ instructions of a window with no path of hard edges between them.
 | **replay_g5** | train | | **0.99978** | **0.99939** (19,652/19,664) | **0.9983** (2,382/2,386) |
 | **replay_g5** | held-out | | **1.0000** | **1.0000** (5,349/5,349) | **1.0000** (667/667) |
 
-Issue cycles agree for 99.89 % (train) / 100 % (held-out) of nodes. Every remaining miss is in
-`src/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6` (another machine model; the replay is `/G5` only).
+Issue cycles agree for 99.89 % (train) / 100 % (held-out) of nodes. Every remaining miss was in
+`src/uv/movie_media_decoder_g6.cpp`, the one unit compiled `/G6`. **`/G6` (r119):** the same cycle loop with the
+second issue slot refused (one instruction per cycle; the traced `ld` term is negative there, -1 above -2, which the
+traced `prio` already carries). `model.G5.for_unit(unit)` returns that model for a unit whose compile_commands entry
+has `/G6`; evaluate.py and apply.py select it per unit. All 25 windows of the three exact `/G6` functions (11 with
+independent pairs) reproduce; a width-1 list schedule without the cycle loop gets 23/25.
+**Symbols:** fe's census (`feall.json`) cuts symbols at 40 characters; data.corpus now falls back to that prefix
+(772 symbols, ~485 exact functions, and draw_pie / update_screen among the non-exact ones were dropped before).
 The model has no fitted parameters (the tables come from the traced compile). Its rules were read from C2.DLL and
 debugged on mismatching windows of both splits, so the held-out column is a consistency check, not a blind test
 (the one learned variant, a pairing table from co-issue counts, was fitted on the training split only). Development steps (RTM train pairwise): pairing table learned from
@@ -141,6 +153,23 @@ Findings:
   vc6trace README did not; the other two were not tried).
 - The VC5 case (fill_delta_tab_ex 0x006404F0) is out of scope here: VC5's scheduler has its own replay
   (`../vc5trace/sched5.py`).
+
+## The rung-7 functions (w3 r119: w2b r67 census, apply.py on today's tree, BACKEND 97)
+
+Eleven functions whose only remaining rung is the instruction order. Six have order windows; five have none
+(their fe rows are registers or operands, not order): draw_ops, draw_farm, terraform, sub_5cdd10, TexHeap::configure.
+
+| function | window | class | the scheduler needs | source candidate |
+| --- | --- | --- | --- | --- |
+| BaseWin::draw_commerce 0x410870 | 26 | position tie (induction order) | `row_y`'s for-init store after the two induction-pointer inits (pos, or an edge) | none: six row_y/partner declaration orders and `slot`/pointer spellings are equal or worse (row_y first: rung 6). The IV inits are placed by the loop optimiser, not by a statement |
+| Win::update_screen 0x5F7320 | 22 | position tie | the `left` store before `top` (the stores sink to the IntersectRect call) | none new: the order follows the field candidates' creation order, which also picks the registers (24 store orders already decked, comment in window.cpp) |
+| Buffer::draw_pie 0x5DEFE0 | 27 | dependence / reload order | `this`'s join reload 2 lower in height: its kind-1 edge to `push 7` comes from sitting just before it in tuple order | the reload id order (W2b reloadmodel, PARKED r67 in buffer.cpp) |
+| PullDown::pulldown_update 0x5F9F60 | 24 | lead-load tie | the template reload of `top` after `left` (pos) | the reload id order (PARKED w2b r47) |
+| Console::upgrade 0x4D06C0 | 36 | registers + order | text differs first: the order follows the register choice | none (register rung) |
+| Caviar::init 0x616DE0 | 5 | multi | no single change; VC5 unit | `../vc5trace/sched5.py` |
+
+So none of the rung-7 windows is a free statement move: two are the loop optimiser's or the field candidates'
+creation order, two are W2b's reload id order, one follows a register choice.
 
 ## Caveats
 

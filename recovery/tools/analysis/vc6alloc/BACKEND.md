@@ -10577,3 +10577,41 @@ max(byte registers used [esp+24], defined [esp+34]). At exactly 3, or with flag 
   - The delta to size is demand +1 at the opcode-1 tuple: a candidate live across lines 4461-4471 (control_turn) or
     2862-2867 (world_rivers) that ours drops as a negative-benefit piece. Ours has no such piece. Which value it is in
     control_turn is open: the image's edi across those blocks.
+
+## 97. The scheduler replay covers /G6 and today's tree; the rung-7 windows classified (w3 r119, 2026-12-03) **[traced: vc6sched schedtrace over 190 units (RTM + SP3), lanes 22-25; evaluate.py / apply.py; fe screens of draw_commerce; no new disassembly]**
+
+**Trace fixes.** A scheduler hook record whose stack operands were unreadable arrives short (call_off_vendetta
+0x54BEC0). vc6trace.py `schedsec` now pads short `slat`/`shgt`/`siss`/`sedge` records to 10 fields and takes a
+short `sedgn` as no edge (the event loop's first line, and the `sedgn` branch); schedtrace.py `windows()` pads every
+record to 12 fields. Before, the IndexError killed one lane's thread and its remaining units: the exact corpus
+went from 2,705 to 3,416 functions. fe's census cuts symbols at 40 characters; data.corpus falls back to that
+prefix (3,416 -> 3,901 exact functions; draw_pie and update_screen were missing from the non-exact set).
+
+**/G6.** movie_media_decoder_g6.cpp is the one `/G6` unit. Its traces show one instruction per cycle and a
+negative load term (`ld` -1 above -2 at equal height; the traced `prio` carries it). The `/G5` cycle loop with the
+second issue slot refused reproduces all 25 windows of its three exact functions; a width-1 list schedule without
+the cycle loop gets 23/25. `model.G5.for_unit(unit)` selects it from compile_commands.
+
+**Accuracy now** (3,901 exact functions, 854 held out): train 23,914/23,915 windows, 2,792/2,793 functions;
+held-out 6,386/6,386 and 757/757; issue cycles 0.9999 / 1.0. The miss is load_palette (icons.cpp): the EH
+epilogue's `jmp ___CxxFrameHandler` sorts first by offset, an emission-mapping artifact.
+
+**The 11 rung-7 functions (w2b r67 census).** Five have no order window (draw_ops, draw_farm, terraform,
+sub_5cdd10, TexHeap::configure): their rows are operands or registers. The six windows:
+- draw_commerce 0x410870 (position tie, induction order). The image stores the for-init `row_y = report.top` after
+  the two induction-pointer inits (Players, PlayersData), ours before them; the slot IV's `0` is last in both.
+  Six declaration orders of row_y/partner, no `slot`, and a Player pointer: equal (fe 2) or worse (row_y first:
+  rung 6, fe 151). The inits are placed by the loop optimiser, so the requirement is its insertion order, not a
+  statement.
+- update_screen 0x5F7320 (position tie). The image stores `rectangle.left` before `top` where the field stores sink
+  to the IntersectRect call. Their order is the field candidates' creation order, which also picks ebx/edi; the 24
+  store orders in window.cpp's comment cover the statement side.
+- draw_pie 0x5DEFE0 (dependence). `this`'s join reload has height 9 against 8 for area / dc because a kind-1
+  (lat 1) edge links it to the `push 7` right after it in tuple order. Height 7 or lower, or an edge from either
+  other reload, gives the image's area, dc, this. That is the reload id order (W2b reloadmodel; PARKED r67).
+- pulldown_update 0x5F9F60 (lead-load tie): the template reload order, W2b's PARKED r47.
+- Console::upgrade 0x4D06C0 (window 36): the text differs first; the order follows the register choice.
+- Caviar::init 0x616DE0: no single change; VC5 (sched5.py).
+
+No rung-7 window is a statement move: two need the loop optimiser's or the field candidates' creation order, two
+the reload id order, one a register choice.

@@ -18,10 +18,12 @@ def main():
     fns = list(data.corpus(a.cdir, a.feall, 'exact'))
     M = model.G5(data.ptab(a.cdir))
     preds = collections.OrderedDict([('position', model.p_position), ('priority', model.p_priority), ('list', model.p_list),
-                                     ('replay-nopair', lambda n: model.p_replay(n, None)), ('g5', lambda n: [i for i, c, u in model.replay_g5(n, M)])])
+                                     ('replay-nopair', lambda n: model.p_replay(n, None)), ('g5', lambda n: [i for i, c, u in model.replay_g5(n, MU[0])])])
+    MU = [M]
     st = {(p, h): collections.Counter() for p in preds for h in (0, 1)}
     issue_eq = collections.Counter(); bad = []
     for u, s, info, ws in fns:
+        MU[0] = M.for_unit(u)
         h = int(data.heldout(u)); fok = {p: True for p in preds}; any_pair = False
         for w in ws:
             nodes = w['nodes']; em = [x['i'] for x in sorted(nodes, key=lambda x: x['seq']) if x['off'] is not None]
@@ -39,7 +41,7 @@ def main():
                     fok[p] = False
                     if p == 'g5' and len(bad) < 100000: bad.append((u, s, w, o, truth))
             if True:
-                rc = model.replay_g5(nodes, M); c = st[('g5', h)]
+                rc = model.replay_g5(nodes, MU[0]); c = st[('g5', h)]
                 c['cyc_n'] += len(rc); c['cyc_ok'] += sum(nodes[i]['cyc'] == cy for i, cy, u in rc)
                 c['wcyc'] += 1; c['wcyc_ok'] += all(nodes[i]['cyc'] == cy for i, cy, u in rc)
         if any_pair:

@@ -732,9 +732,12 @@ def edge_res(v):
 def schedsec(ev, tmap, lst):
     out = []; wins = []; cur = None; noswin = not any(n == 'swin' for n, v in ev); edges = []; ecur = None; hcur = None; hts = []
     for name, v in ev:
+        # records whose stack operands were unreadable arrive short (call_off_vendetta 0x54BEC0): pad them
+        if name in ('slat', 'shgt', 'siss', 'sedge') and len(v) < 10: v = list(v) + [None] * (10 - len(v))
         if name == 'swin': cur = []; wins.append(cur); ecur = []; edges.append(ecur); hcur = dict(n={}, e=[]); hts.append(hcur)
         elif name == 'sedge' and ecur is not None: ecur.append((v[0], v[1], v[2] or 0, v[3], edge_res(v)))
-        elif name == 'sedgn' and ecur is not None and SP3_RET.get(v[3], v[3]) != 0x3b23c: ecur.append((v[0], v[1], v[2] or 0, v[3], ''))
+        # a short record (the hook's stack operands unreadable: call_off_vendetta 0x54BEC0) is no edge
+        elif name == 'sedgn' and ecur is not None and len(v) > 3 and SP3_RET.get(v[3], v[3]) != 0x3b23c: ecur.append((v[0], v[1], v[2] or 0, v[3], ''))
         elif name == 'slat' and hcur is not None: hcur['e'].append((v[0], v[2], (v[3] or 0) & 0xffff, v[4] or 0))
         elif name == 'shgt' and hcur is not None: hcur['n'][v[0]] = dict(h=(v[1] or 0) & 0xffff, pos=(v[2] or 0) & 0xffff, t=v[3], lat=(v[4] or 0) & 0xff)
         elif name == 'siss' and noswin:

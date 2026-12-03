@@ -6,8 +6,9 @@ Predictors (each returns the predicted emission order of a prepared window's nod
   list       dependence-respecting list schedule, one instruction per step, highest priority ready first
   replay     approximate cycle loop: two instructions per cycle, no pairing or unit limits (a baseline)
   replay_g5  the exact /G5 cycle loop read from C2.DLL (0x1073bf95 / 0x1073c17b / 0x1073c3e5 / 0x1073c59c): unit
-             occupancy, U/V pairing classes per opcode, soft (folded) edges; see README"""
-import json, os, collections
+             occupancy, U/V pairing classes per opcode, soft (folded) edges; see README. For a /G6 unit use
+             G5.for_unit(unit): the same loop with the second slot refused"""
+import json, os, re, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -72,6 +73,15 @@ class G5:
         u = bytes.fromhex(ptab[2].replace(' ', ''))
         s.limit = [int.from_bytes(u[i * 12:i * 12 + 2], 'little') for i in range(len(u) // 12)]
 
+    def for_unit(s, unit):
+        """the machine model the unit is compiled for: /G6 units issue one instruction per cycle (no second slot;
+        w3 r119: the /G5 replay with pairing refused reproduces every window of the exact /G6 functions)"""
+        if unit not in g6_units():
+            return s
+        import copy
+        m = copy.copy(s); m.pair = lambda a, b: False; m.g6 = True
+        return m
+
     def pcls(s, op): return s.tab[op][2] if op is not None and op < len(s.tab) else 0x300
 
     def occ(s, op): return s.tab[op][1] if op is not None and op < len(s.tab) else 0
@@ -83,6 +93,26 @@ class G5:
         if b.get('t') is None: return False
         if (a.get('tw') or 0) & 0xf000 == 0x4000: return s.pcls(a['op']) == 0x102 and b['op'] == 0x5f
         return s.pcls(a['op']) in (0, 0x100) and s.pcls(b['op']) in (0, 0x200)
+
+
+_G6 = None
+
+
+def g6_units():
+    """units compiled /G6 (compile_commands.json): movie_media_decoder_g6.cpp"""
+    global _G6
+    if _G6 is None:
+        _G6 = set()
+        p = os.path.join(os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX'), 'build/compile_commands.json')
+        try:
+            for c in json.load(open(p)):
+                cmd = c.get('command') or ' '.join(c.get('arguments', []))
+                if re.search(r'[/-]G6\b', cmd):
+                    f = os.path.relpath(c['file'], os.path.dirname(os.path.dirname(p)))
+                    _G6.add(f)
+        except OSError:
+            pass
+    return _G6
 
 
 def replay_g5(nodes, m, pairfn=None, keyfn=key, log=None):

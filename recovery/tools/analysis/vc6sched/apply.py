@@ -206,7 +206,7 @@ def main():
     ap.add_argument('--src', help='with one --unit: trace and measure this alternative source of the unit instead (needs --tracer)')
     ap.add_argument('--tracer', help='the traced toolchain scratch (vc6trace/build.sh)')
     a = ap.parse_args()
-    M = model.G5(data.ptab(a.cdir)); addrs = set(x.upper().replace('0X', '') for x in a.addr.split(',')) if a.addr else None
+    M0 = M = model.G5(data.ptab(a.cdir)); addrs = set(x.upper().replace('0X', '') for x in a.addr.split(',')) if a.addr else None
     cdir = a.cdir
     if a.src:
         import schedtrace as T
@@ -221,6 +221,7 @@ def main():
         if res is None or 'rows' not in res: print('%s %s: %s' % (info['addr'], s, err or res)); continue
         rows = res['rows']; pos_of = {r[2][0]: k for k, r in enumerate(rows) if r[2] is not None}
         frec = dict(addr=info['addr'], sym=s, unit=u, diff=res['diff'], windows=[])
+        M = M0.for_unit(u)
         for wi, w in enumerate(ws):
             nodes = w['nodes']
             if [i for i, c, uu in model.replay_g5(nodes, M)] != sorted(range(len(nodes)), key=lambda i: nodes[i]['seq']): tot['replay-miss'] += 1

@@ -85,6 +85,7 @@ def corpus(cdir, feall, want='exact'):
         d = loadj(path); u = d['unit']
         for sym, ws in d['funcs'].items():
             info = fe.get((u, sym))
+            if info is None: info = fe.get((u, sym[:40]))   # fe's census cuts symbols at 40 characters (772 of them)
             if info is None: continue
             if want == 'exact' and not info['exact']: continue
             if want == 'nonexact' and info['exact']: continue
