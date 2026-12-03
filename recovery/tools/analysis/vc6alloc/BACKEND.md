@@ -11220,3 +11220,23 @@ apart).
 - Open: what cuts the piece at the join in the original. Leads: the join's region partition, i.e. a register held
   across the join in the original by a value ours lacks, or the goto labels (the current WORKAROUND), which change
   the join's predecessor blocks.
+
+### 101.3 A key fact is a slot's count, not a symbol's: 101.1 corrected (w7 r2)
+
+slotpack's key facts are per slot. The count is the sum of the slot members' counts, and the fact is labelled with
+the slot's first member. `need --refs` now prints the slot's members and the slot-level change first, then every
+member's references. Readings of 101.1 that change:
+
+- **draw_expenses.** `_energy_cost` shares its slot with the spill homes sym25-sym28 (slot count 10, needs 11-12:
+  +1, not +9). `_mineral_cost`'s slot is {_mineral_cost, sym21-sym23} (8, needs 5). sym1b's is {sym1b-sym1f, _left}
+  (12, needs 4-5). `_span` and `_nutrient_cons` are alone (7, need 11). So the facts mix spill homes and named locals,
+  and the spill homes follow the register rung (101.1's conclusion stands for them only).
+- **draw_nutrients.** `_row`'s slot is {_row, _height, _top} (7, needs 5). The `top` local's two references are that
+  difference. Dropping `top` (r1 decks n_TL / n_LT) does remove them, but it also changes membership: 2 more
+  inversions on the slot rung. `_cell` is alone (22, needs 20).
+- **draw_production 0x40E360.** `_cell_height`'s slot is {_cell_height, _display} (9, needs 6). The one membership
+  move (`_display` with `_columns`, as in the image) gives `_columns` 5 + 4 = 9 (needs 7-11) and leaves `_cell_height`
+  at 5 (needs 6). So the move is the main fact. Its walk fact is `_cell_height` after `_display`: count 5 -> <= 4, one
+  of its two folded `cell_height < 8` references (b41, b53) gone. The drawing-arm restructurings tried (hfirst,
+  braced: 83 / 246 rows) do not do it. `_max_cell_index` (6, needs 4-5) is W2b's register lead (it is served in the
+  image).

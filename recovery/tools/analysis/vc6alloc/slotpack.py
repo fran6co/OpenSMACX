@@ -380,8 +380,22 @@ def cmd_need(a):
         left, _ = walk_search(syms, kw, imgoff)
         res['walk_left'] = left
     if a.refs is not None:
-        want = set(a.refs.split(',')) if a.refs else ({x[0] for x in res['keyfix']} | {x[0] for x in res['moves']})
-        need = {x[0]: (x[6], x[7]) for x in res['keyfix']}
+        N = names(syms)
+        # a key fact is a slot's count, the sum of its members' counts: list every member of that slot
+        mates = {}
+        for sl in d['slots']:
+            mem = [N[m] for m in sl['members']]
+            for nm in mem:
+                mates[nm] = mem
+        want = set(a.refs.split(',')) if a.refs else {x[0] for x in res['moves']}
+        need = {}
+        for x in res['keyfix']:
+            if a.refs and x[0] not in want:
+                continue
+            mem = mates.get(x[0], [x[0]])
+            want |= set(mem)
+            print('slot of %s: members %s, slot count %d; the key fact needs %+d (slot count %d..%d)' % (
+                x[0], ', '.join(mem), x[1], x[6] - x[1], x[6], x[7]))
         print()
         print_refs(syms, ref_view(log, asm, fsym, syms), want, need)
     if a.json:
