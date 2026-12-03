@@ -6652,3 +6652,249 @@ The image loads first (0x521B1C) and then stores to `Bases+7[edi]`. With `Bases[
 the store no longer blocks the load: 30 -> 28 rows with no spend (control unit: LOST 0), and with the r21
 spend the function is masked BYTE_EXACT, 3651/3651 instructions. The strict verdict is REFUSED for 81 unbound
 `$SG` literal relocations (RECOVERY_LITERAL), which is a separate obligation.
+
+### 70.2 No unit pad replaces the spend; random_events lands byte-exact with it (w6 r23, 2026-12-03) **[measured: padsweep (padany.py, full compiles) at 0, 1, 16, 32, 64, 256, 512, 951, 1024, 1500 pads; recover measure; check-matches --unit]**
+
+Function-declaration pads placed ahead of random_events leave it at 28 rows at every count tested. That fits
+section 36: the symbol counter restarts for every function, so a pad moves only unit-level counters (the
+`$SG` literal numbers, web ids that follow them). MapLongitude's per-function memory-symbol number, which the
+spend moves, is not one of them. So the two spend chains stay, together with the case-19 `Bases[]` store,
+and random_events is strictly **BYTE_EXACT** (`recover measure`).
+
+The spend adds front-end symbols ahead of the rest of control.cpp, so 40 existing `RECOVERY_LITERAL` lines
+in later functions went stale (`$SG` renumbering). `recover rebind-literals --write` re-identified all 40
+(unique content or a consistent shift). random_events had no bindings, and rebind-literals only rewrites
+existing lines, so its 78 own `$SG` literals (81 relocations) were added as v1 lines with
+`literal_writer.write_literal_bytes`. Each was read from the pushed operand at the same body offset (the
+body is masked-exact) and checked byte-for-byte through its terminator, for 0x0068B084..0x0068B499. A second
+`rebind-literals --write` then set the symbol numbers to the configured compile, which differs from fe's
+by about 3. Control unit: check-matches --unit gives 45/45 claims verified, 0 regressed and 1 free
+(random_events); feall LOST 0. random_events joins the count-sensitive canaries: a change in the function's
+own temporary count before the site moves it.
+
+## 71. Why ReportWin::draw_sat is refused strictly: unbound floats, then unqualified CRT math entries (w6 r24, 2026-12-03) **[measure with a linked worktree build; strict evidence dict dumped through a temporary hook; package code read]**
+
+draw_sat 0x0049F350 is masked BYTE_EXACT (775/775). It owns switch data (`RECOVERY_ASSOCIATED`), so `measure`
+takes the strict associated-owner route, and every relocation must be bound (as for vehdraw_scoot_start,
+436f59d2c0). The refusal shows only as "strict selected evidence result: unknown". In a worktree without a
+linked build it is "observed link map/image/inputs is missing" instead; `cmake --build build` with the lane's
+`VC6_PREFIX` provides the link.
+
+The function's unresolved references were 13 relocations:
+- **Six floating constants** (`__real@4@4001c8f5...` 6.28f, `__real@8@bffc8...` -0.125, `__real@8@3ffc8...` 0.125,
+  `__real@4@3ffb8...` 0.0625f, `__real@4@4008af...` 700.0f, `__real@8@3fff8...` 1.0) at 0x0066D8BC..0x0066D8E0.
+  Fixed: six `RECOVERY_LITERAL: v2 merged` lines, read from the operands at the same body offsets and
+  byte-checked. The five `$SG` lines and the unit's ` ` (`??_C@_01FCOA`, bound at line ~6369) were already right.
+- **`_sqrt` x2, `_sin` x2, `_cos` x2: not fixable in source.** The vc6-runtime component anchors `_sin`/`_cos`/`_sqrt`
+  (sin.obj/cos.obj/sqrt.obj section 1, offset 0x14), but those code sections stay `unknown` (bytes and
+  references), so their entries are not callable link targets. Every other relocation in them passes; the
+  unknown ones are undefined *data* externals from other members:
+  - `___fastflag`: fpinit.obj `.bss` (all three);
+  - `__indefinite` and `__piby2`: 87disp.obj `.data` section 2;
+  - `__DEFAULT_CW_in_mem` and `__pi_by_2_to_61`: common.obj `.rdata` section 3 (sin/cos).
+
+  `component_binary._code_section_targets` resolves an undefined external only through a qualified
+  `data_starts` row, and `component_data_starts` supports only `bss` and `common` kinds. The 87disp and
+  common.obj sections are already bound as `data_sections` (both pass), but their symbols are used only for
+  relocations inside the same member. So `___fastflag` can be added as a `bss` data start in
+  `recovery/components/vc6-runtime.recovery.h`. The four initialised-data symbols need a package
+  change: let an undefined external resolve to a symbol defined in a passing `data_sections` binding of
+  another member, with the same uniqueness and ordinary-symbol checks as `data_starts`. Until then no function
+  that owns switch data and calls sin/cos/sqrt can be recorded strictly.
+
+**Resolved (w6 r25).** Two changes made draw_sat BYTE_EXACT under strict `recover measure`:
+- `___fastflag` was added as a `bss` data start: fpinit.obj `.bss` section 2, offset 0, size 8, original
+  0x009C04F0. All six DIR32 operands in sin/cos/sqrt (addend 0) read that address.
+- The package change is in `component_binary._data_section_symbol_targets`. An ordinary undefined external
+  (storage 2, type 0, no auxiliary, DIR32-only references from code) now resolves to an external anchor of a
+  passing `data_sections` binding in another member. The resolution requires all of these:
+  - exactly one anchoring binding;
+  - one ordinary record at the anchor offset;
+  - one archive provider, which must be the bound member;
+  - no weak, import or alias route (the provider scan now shared with `data_starts` as `archive_providers`);
+  - no other declared namespace claiming the name;
+  - no function, import or absolute choice for the name.
+
+  The report gains `data_section_symbols` rows.
+
+With these changes sin, cos, sqrt and atan now pass in the component report, while pow (`__infinity`) and
+acos (`_NAME_`, static) stay unknown. Among the switch-data owners, draw_sat is the only one that calls any of
+these entries.
+
+## 72. write_strings_height: a const-0 web that the image serves whole and ours loses to the loop (w1 r23-r25, 2026-12-03) **[traced: vc6trace dump and --explain; image read by hand; 9 fe probes]**
+
+Buffer::write_strings_height 0x005DAD70 has 26 calls against the image's 25.
+- In the image, the payload==3 arm of the first if-chain merges its `wrap_height_flying(nullptr, width)` call into the else arm's fall-through copy (9.3a, `push edi; jmp 0x5DAF24`). The payload==2 arm merges the same way.
+- Ours merges only the payload==2 arm.
+- The cause is a join reload, not the 9.3b size rule. The copy the else arm falls into ends with `mov ebp,[esp+width]`, the join reload of `_width#17`, which holds ebp across the outer loop. The payload==3 arm loads that ebp in its middle, so its final instruction is the call, the two copies differ in their last instruction, and nothing matches.
+- So the call rung comes down to a register decision.
+  - The image keeps constant 0 in edi for the whole function. Only the inlined wrap_height loop is cut out: there edi holds the text pointer, and 0x5DAE61 and 0x5DAE88 store immediates.
+  - In the image, payload is in ebp and width is reloaded from its slot at each use.
+
+**The two sides agree on references.** Statement by statement, both have the same const-0 references with the same §68.1 weights:
+- the same zero stores: `current_position_` in seek_pos; `total_height = 0`; four in each inlined `wrap_height_flying(.., width)` of the first chain; the wrap_height locals;
+- the same compares and pushes;
+- in the outer loop: six compares and two `push 0`, all weight 0.
+
+Ours writes `mov eax,[m]; test eax,eax` where the image writes `cmp [m],edi`. That is a consequence of the register, not a different IL: our first block emits `cmp [ebx+8],ebp` from the same inline once 0 is in a register. `strings` is ebx on both sides, with the same references.
+
+Local spellings in place of the header leave the call count one over the image and the payload==3 tail unmerged:
+- `current_flags` open-coded in the loop: 129 rows;
+- `next_text` open-coded: 158;
+- both: 156;
+- base: 119.
+
+Spellings of the function body change nothing either:
+- `total_height = wrap_height(..)` (the Mac form) gives 122;
+- `total_height += flush(); return total_height;` gives 119;
+- moving the declarations first gives 119 or 133.
+
+**The decision, ours (pass by pass).**
+1. **Pass 1** serves, in order: `_this#4` esi (371), `localf#e` edi (91, the inlined wrap_height loop's text pointer, blocks 22-28), `tmp19d#1e` eax, `_len#10` eax, `_next#11` edi, then `_strings#6` ebx (59), which triggers a re-split. `const 0#1` stands at 25 and is not reached.
+2. **Pass 2** serves `localb#b` ebp (51, wrap_height's width, blocks 22-24). This re-split cuts the const-0 web into `#1d` (the payload==2 arm around the inlined loop), `#1c` (the rest of the function, the outer loop included) and `#2`.
+3. **Pass 3** weighing of `#1c`:
+   - The first chain pays: block 17 (+4, the payload==3 arm's stores), block 34 (+4, the else arm's stores). It peaks at 24 just before the loop.
+   - The outer loop (depth 1, factor 2) then charges live-through in the nine blocks with no zero reference (39 41 45 47 50 52 54 55 56: -40). It ends at **-16**.
+4. **Pass 3** serving, in this order:
+   - `const 0#1d` ecx (42);
+   - `_payload#8` edi (24, the loop's payload);
+   - `_payload#7` edi (17, available edi ebp). Its ebp score is 2700 (`_total_height#9` has only ebp, +100*20; `const 0#1c` has only ebp, +100*7), so it takes edi.
+   - `_width#17` ebp (9; benefit 12 from its loop pushes, blocks 17 30 34..56), which triggers a re-split.
+   - `#1c` (-16) is never reached. The re-split cuts it into `#3`, `#5` and `#f`.
+5. **Pass 4.** `const 0#3` (26, function entry and the first chain) has only ebp left: edi is held by `_payload#7`, blocks 7 onwards. The loop part stays unserved, so it becomes immediates or `test`.
+
+**Solved (w1 r26): the inlinee's parameter copy.** `reginverse --all` names the first differing decision. It is not pass 3 but `const 0#1d` (pass 3, ecx), where the image votes edi 5 of 6. In the image, edi is const 0 through the arm-2 piece as well: `cmp eax,edi` at 0x5DAE48, the stores at 0x5DAE50, and 0x5DAEC0 after the inner loop.
+
+What starved it is `localf#e`, the expanded wrap_height's `text` parameter.
+- Its copy `mov edi,eax` sits in b22, at the expansion's entry, before the null test. So `localf#e` holds edi from b22.
+- The pass-2 re-split cuts `const 0#1` at b1, b22 and b26 (single markers, RTM return 0x1072597b), b28 (0x10725810) and b29-30 (0x10725c44). That separates `#1d` from `#1c`, and `#1d` finds edi held.
+- In the image the copy is at 0x5DAE5C, after the null test and the stores. That is where a separate local stands: `char *line = text;` after `field_14_ = field_10_;` and before `int total = 0;`.
+  - This is exactly the Mac twin's order (0x225D8C `addi r29,r4,0`, then `li r28,0`).
+  - With that local, `text` is never assigned, so the inliner substitutes the argument temporary for it and emits no entry copy.
+- The Mac also shows a test-first `while (line != 0)` (0x225D94 `b` to the bottom test).
+- With the local, the body exceeds /Ob2's per-callee auto-inline cap (MATCHING_GUIDE 2.1) unless the increment is spelled `field_18_++` (`field_18_ = field_18_ + 1` stays a call: 216 instructions). With `++`, wrap_height 0x5DC360 and write_strings_height 0x5DAD70 are both BYTE_EXACT (`recover measure`).
+- A probe with `inline` on the definition, which lifts the cap, already gave 0 rows before the cap spelling was found. buffer.cpp feall: 1 gained, 0 lost, 0 moved.
+
+**Rule (for reginverse/resplit).** When an expanded callee assigns to a parameter, VC6 copies the argument into a fresh parameter web at the expansion's entry, ahead of the callee's guard clauses. That web is then live (and held) across the guard and every statement before the loop. A callee that walks a separate local copy has no entry copy: the guard tests the caller's temporary, and the local's web starts at its declaration. The register therefore stays free for other pieces (here const 0) up to that point. When an image holds a callee's walk pointer only from mid-body (a `mov r,eax` after the guard and the first stores), look for a local copy of the parameter in the callee.
+
+**Tree-wide pass (w1 r27).** Method:
+- A source scan lists the functions that assign to one of their own parameters: 311 functions, 8 of them in headers.
+- For each, `r27/maccopy.py` looks in the Mac twin for a copy (`mr rX,rP` / `addi rX,rP,0`) of a still-unwritten argument register that comes after the first conditional branch. CodeWarrior saves the other parameters at entry, so one parameter moved late marks a separate local.
+
+Twins with a late copy: Buffer::wrap_height, wrap_cent(char*,x,y,w), wrap_height_flying(char*), wrap_flying(char*), plus wrap(char*,x,y,w) and wrap_cent(char*,RECT*), which already walk a local.
+- wrap_cent(x,y,w) with `char *line = text;` and a test-first while: in write_strings 0x5DB040 the copy moves after the resets (0x5DB139), as in the image.
+- With it, write_strings' first-chain `int y = wrap_cent(..); top = y;` stand-in is no longer needed. `top = wrap_cent(..)` written directly is BYTE_EXACT, at 318 instructions, where it was 16 rows off before.
+- wrap_height_flying and wrap_flying take the local with no byte change (they are called out of line).
+- buffer.cpp feall: 1 gained, 0 lost, 0 moved.
+
+The header inlines that assign to a parameter show no late copy in their twins (seek_pos keeps the argument in r31 and adds into it; BasePop::string advances r4), so they stay as they are.
+
+## 73. When /Og deletes an inlined sign guard under a dominating test (w3 r49, 2026-12-03) **[probes: 46 synthetic functions, project flags; spot_all variants; the optimiser's code not read]**
+
+Probe: `.opensmacx/work/w3/r49/gp.py` (ib.compile_asm, the game's `/Og /Ot /Gs /Gy /Ob2 /Oy-`). Each inline
+guard's negative arm calls `mk(K)`, so a deleted guard is a missing `push K; call mk`.
+
+### 73.1 The rule
+
+VC6 deletes an inlined `id >= 0` / `id < 0` guard only when a test of the same variable dominates it **in the
+optimiser's flow graph**:
+- **A plain `if (a >= 0) { ... }` (or `if (a < 0) return;`) deletes every later guard on `a`** under it,
+  whatever their form: early return, `&&`, ternary, value-returning, after a call, after an unrelated test
+  (8 of 8).
+- **The loop test of a `for`/`while (cond)` loop is not such a test.** The front end rotates the loop into an
+  entry guard plus a bottom test, so no single test dominates the body. A guard in the body survives in
+  every form once anything comes before it: an unrelated test, a call, or a second inline (14 of 14).
+  - A loop variable that is a `short`, the parameter itself, a copy (`int w = v`, propagated back), or a
+    `veh_down`-style ternary step does not change this.
+- **The only loop cases that delete a guard:**
+  - The guard is the first thing in the body, in the loop test's own sense: `if (id >= 0) {..} else ..`
+    or `id >= 0 ? .. : ..`. The loop's back-edge `jge` threads straight past it (`lp_ge`, `lp_tern`).
+  - The opposite sense (`if (id < 0) return;`, `id < 0 ? -1 : ..`) or an `&&` guard stays, even when it
+    comes first.
+- **`while (1) { if (v < 0) break; ... }` keeps the test at the top.** The loop stays `jmp`-closed (not
+  rotated), the break test dominates the body, and every guard goes (`wh1_*`, `wh_brk2`).
+  - `for (;;) { if (v < 0) break; ... }` and `for (v = ..; ; ..) { if (v < 0) break; ..}` are rotated
+    like an ordinary `for`, and the guards stay (`fe_brk2`, `lp_brk`). The two infinite-loop spellings
+    are therefore not equivalent.
+- **An explicit `if (v >= 0)` written first in a rotated loop body deletes the inline guards under it**
+  (`lp_inif`). The explicit test itself stays: as a leftover `jl` at the entry in the probe, and in the body
+  in spot_all.
+- **A variable defined once per iteration (`int w = ga[k]; if (w >= 0) ...`) behaves like the plain `if`**
+  (`sd_if`, `sd_lt`): its guards all go.
+
+### 73.2 spot_all (0x5B6260, L683 loop)
+
+The image's loop is rotated (entry `test eax,eax; mov esi,eax; jl`, bottom `test esi,esi; jge`), yet both
+inlined guards are gone (spot_stack's `veh_id >= 0` and veh_top's `veh_id < 0`), with the owner test before
+them. By 73.1, a rotated loop with that body keeps both guards, and our compile does.
+
+| spelling | guards | jcc / jmp (img 475 / 35) | rows |
+|---|---|---|---|
+| base `for`, also every loop-test spelling, `for (;;)` + break, while(cond), no owner local, short v | kept | 477 / 35 | 1122 |
+| `while (1) { if (v < 0) break; ... }` | gone | 474 / 37 (`jmp`-closed loop, veh_top's -1 path threaded into the test) | 1137 |
+| `int top = veh_top(veh_id); int v = top; while (1) { if (v < 0) break; ... }` | gone; the body from 0x5B6E27 to the latch matches the image row for row, registers included | 474 / 37 | 1117 |
+| `if (v >= 0 && owner != faction_id)` | gone, the explicit test stays in the body | 476 / 35 | 1113 |
+| `if (v >= 0) { owner test }` | gone, explicit test stays | 476 / 35 | 1191 |
+| `veh_down` step (the Mac twin) | kept, plus veh_down's test | 478 / 35 | 1126 |
+
+None gives the image's shape: a rotated loop, no test in the body, no guards.
+- The `while (1)` form deletes the guards but stays `jmp`-closed. The image's bottom `jge` would need block
+  placement to copy the top test (BACKEND 9.4 copy), which our compile does not do here.
+- The explicit-test forms leave a test the image lacks. The Mac twin (`.spot_all__Fii` 0x1CC648) has no body
+  test either, so they are not evidence-backed.
+
+The `top` / `v` while(1) row is the closest. Two jumps remain:
+- Its latch is `movsx esi,..; jmp test`, where the image copies the test (`test esi,esi; jge body`).
+- veh_top's `-1` path is `or eax,-1; jmp join`, where the image threads it straight to the exit (`jl`).
+- In the image the entry test is `test eax,eax; mov esi,eax; jl`: the test comes before the copy into `v`. So
+  the image's top test is itself a copy, and the original top block was duplicated at both the entry and the
+  latch. Ours keeps one top block, which the climb falls into.
+- `veh_stack_top` in place of veh_top changes nothing.
+
+Resolved in 73.3. Was open: a source that the optimiser sees with a dominating `v` test, and that the back end then lays out
+rotated. Candidates not yet tried: a `while (1)` whose top block is small enough for the 9.4 copy (the
+veh_top result tested before the copy to `v`, as the image's `test eax,eax; mov esi,eax` suggests), and a
+`goto` loop. Data: `.opensmacx/work/w3/r49/` (`gp.py`, `d_sa.py`, `d_sa2.py`, `v/`).
+
+### 73.3 Rotating a guard-free loop: the test written twice, not a 9.4 copy (2026-12-03)
+
+Probe `.opensmacx/work/w3/r50/gp.py` (R_* and T*_vt* rows), plus spot_all decks `d_l.py` and `d_m.py`.
+
+- **9.4 never copies a loop top.** The top block of `while (1) { if (v < 0) break; ... }` is `test; jl exit`.
+  It ends in a conditional jump, and 9.4 refuses such blocks whatever their size (9.4: "a conditional jump
+  ... as terminator ... disqualifies"). So no change to block size, to the latch's `movsx` reload, to
+  whether the top is fallen into, or to the register holding `v` can turn the `jmp` latch into a `jge`.
+  Every while(1)/goto-top probe stays `jmp`-closed.
+- **A bottom test written in the source rotates the loop.** If the loop also has its own bottom test, the
+  latch becomes `test; jge body` and the first test is placed once at the entry, ahead of the preheader.
+  That bottom test can be `do { if (v < 0) break; ... } while (v >= 0);` or a while(1) ending in a second
+  `if (v < 0) break;`. The leading `if (v < 0) break;` still dominates the body, so the guards are still
+  deleted (73.1). Plain `do { ... } while (v >= 0)` behind an `if (v >= 0)` also rotates, but it keeps the
+  guards: its first body statement is not a test.
+- **Threading veh_top's -1 into the exit needs two things.** The join of the inline's -1 path must be
+  directly followed by the entry test, and that test must be on the inline's return value itself.
+  - In the while(1)+trailing-break form, the loop setup (`mov ebx, b`) lands between the join and the test.
+  - With `int top = veh_top(..); int v = top;`, the test is on `v` after the copy (`mov esi,eax; test esi,esi`).
+  - Either one leaves `or eax,-1; jmp join`.
+  - With one variable, `int v = veh_top(..); do { if (v < 0) break; ... } while (v >= 0);`, the entry is
+    `test eax,eax; mov esi,eax; jl` and the -1 path is a single `jl exit`. This is the image.
+
+spot_all results (img 475 / 35):
+
+| spelling | jcc / jmp | rows |
+|---|---|---|
+| base `for` | 477 / 35 | 1122 |
+| 73.2's `top`/`v` while(1) | 474 / 37 | 1117 |
+| same + trailing `if (v < 0) break;` | 475 / 36 (latch fixed, -1 path not threaded) | 1115 |
+| `top`/`v` do/while | 475 / 36 | 1097 |
+| `int v = veh_top(..); do { if (v < 0) break; ... } while (v >= 0);` | **475 / 35** | **1087** |
+| same in while(1) + trailing break, one variable | 475 / 36 | 1115 |
+| `for` with a leading `if (v < 0) break;` | 475 / 35, guards gone | 1127 |
+
+- The do/while row is applied in src/stack.cpp. From 0x5B6DED to 0x5B6EDC its jumps and registers match the
+  image. The only differences left in that range are stack-slot offsets (the `[ebp-0x20]` against
+  `[ebp-0x1c]` family), which belong to frame layout, not to this loop.
+- The remaining jseq hunks (an extra `jmp` at +3a5, and 0x5B88B8's `jmp` that we lack) are in other parts of
+  spot_all and were already in the base.
+- The `for` row with the leading break reaches the same counts, but its body keeps the explicit test the
+  Mac twin lacks, and it has 40 more rows.

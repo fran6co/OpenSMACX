@@ -415,8 +415,11 @@ int __cdecl steal_energy(int base_id) {
 // capture_base 0x0050C510 included, exact at 19, 36, 41-42, 45, 52 and 54-56; so 52.
 // After double_cross's byte `human` local (w3 r28), whole-unit fe sweep of this block: every fe-exact marker,
 // capture_base 0x0050C510 included, exact at 0-1, 5, 16-17, 24-26, 31, 50, 61; so 1.
+// After 316f67f4ce (map.h/dialog.h batch), whole-unit fe sweep of this block: every fe-exact marker,
+// capture_base 0x0050C510 included, exact at 2, 5-6, 15, 17-18, 25-26, 31, 51 and 62; so 2.
 // CANARY-PADS: function CaptureBaseDeclFnPad
 void CaptureBaseDeclFnPad0();
+void CaptureBaseDeclFnPad1();
 
 // WORKAROUND(inline): identity inline level around the HALTPROJECT facility
 // id (found by the vc6alloc search, cw probe); the original helper at this

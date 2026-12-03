@@ -3662,6 +3662,13 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 src = reinterpret_cast<char *>(header->index * 0x800);
                 length = 0x800;
             }
+            // NOTE(stand-in, cleanup pass): the Mac twin has ONE `i = total - 1`
+            // store after the if (synch__9NetDaemonFsiiiPcis cbe88-cbeb4); this
+            // copy in both arms came from the tailcopy sweep (a64339adda, 384 ->
+            // 254 rows) and VC6 cross-jumps it back to one store. Restoring the
+            // single store (2026-12-03) costs `this` its register (slot -4,
+            // 30 refs) and 256 -> 390 rows: the original's count source for
+            // i/total is still unidentified.
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
                 i = total - 1;

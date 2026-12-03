@@ -6105,15 +6105,17 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   compressed += 0x14;
   movie_media_frame_bit_count = 0x20;
   movie_media_frame_bit_accumulator = accumulator;
-  const int first_factor =
-      movie_media_decoder_static_storage.transform_product_words[0] << 15;
   movie_media_frame_bit_cursor = compressed;
   movie_media_decoder_process_storage.selected_record_mode_3364 = record_mode;
   int32_t *const scale_source = movie_media_decoder_tables.scale_source_words;
   int32_t *const scale_output =
       movie_media_decoder_tables.decoded_coefficient_scale_words;
+  // The first factor is the inline's argument, not a named local: the image
+  // loads it after the reader stores and homes it in the asm operand's slot
+  // (0x5D383C..0x5D3850).
   scale_output[0] = media_fixed_mul(
-      first_factor, movie_media_decoder_tables.scale_source_words[0]);
+      movie_media_decoder_static_storage.transform_product_words[0] << 15,
+      movie_media_decoder_tables.scale_source_words[0]);
   for (int k = 1; k < 64; ++k) {
     scale_output[k] = media_fixed_mul(
         movie_media_decoder_static_storage.transform_product_words[k] * bias
@@ -6134,11 +6136,18 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
                  reinterpret_cast<BYTE *>(selected + half), width);
     }
   }
+  // WORKAROUND(decl): a separate row cursor. Stepping `selected` itself makes
+  // it the hottest pointer: VC6 gives it edi, pushes the runtime out of ebx and
+  // homes both register parameters. The image keeps runtime in ebx, homes only
+  // `compressed` ([ebp-0x10]) and reads the plane from [ebp-4] in both loops
+  // (0x5D38E3, 0x5D3925), with the pitch in edi (0x5D3920): one stepped
+  // variable that stays in memory, which no spelling here reproduces yet.
+  unsigned int *source_row = selected;
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
-    sub_5d2761(selected, reinterpret_cast<unsigned int *>(destination),
+    sub_5d2761(source_row, reinterpret_cast<unsigned int *>(destination),
                runtime->descriptor->output_width_64 >> 1);
     destination += output_pitch;
-    selected += runtime->descriptor->output_width_64 >> 1;
+    source_row += runtime->descriptor->output_width_64 >> 1;
   }
 
   if (record_kind != 7) {

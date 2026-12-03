@@ -1390,7 +1390,9 @@ search:
         PlayersData[faction].extension_words_[PD_PASSWORD_HASH] = 0;
         GameDataStateStorage.fields_.lock_masks_.alive_mask_ &= ~(1 << faction);
         uint32_t ranked_last = GameDataStateStorage.fields_.faction_rankings_[7];
-        duplicate = faction == static_cast<int>(ranked_last)
+        // The surviving top-ranked faction is its own variable (image home -0x10,
+        // 0x5B232E/0x5B2374/0x5B2599), not the duplicate-name counter (-0xc).
+        int top_faction = faction == static_cast<int>(ranked_last)
             ? static_cast<int>(GameDataStateStorage.fields_.faction_rankings_[6])
             : static_cast<int>(ranked_last);
         int survivors = 0, partners = 0;
@@ -1402,7 +1404,7 @@ search:
                 --survivors;
                 continue;
             }
-            if (survivor != duplicate && (PlayersData[survivor].diplo_treaties[duplicate] & 1)
+            if (survivor != top_faction && (PlayersData[survivor].diplo_treaties[top_faction] & 1)
                 && (GameDataStateStorage.fields_.game_rules_ & 0x1000) && partners < 2) ++partners;
         }
         if (faction == ConsoleGlobal.faction_id_) {
@@ -1427,7 +1429,7 @@ search:
             if (partners) {
                 popp(ScriptPopupFile, "CONQCOOP", 0, "conq_sm.pcx", 0);
                 if (!EndgameExitReason) EndgameExitReason = 5;
-            } else if (duplicate == ConsoleGlobal.faction_id_) {
+            } else if (top_faction == ConsoleGlobal.faction_id_) {
                 popp(ScriptPopupFile, "CONQSING", 0, "conq_sm.pcx", 0);
                 if (!EndgameExitReason) EndgameExitReason = 4;
             }

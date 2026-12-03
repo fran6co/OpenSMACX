@@ -5540,6 +5540,10 @@ inline int Buffer::wrap_cent(char *text, int x_coord, int y_coord, int width,
 // calls     0x005DC410 0x005DD020 0x006453E0
 
 
+// Walks its own `line` copy, taken after the two resets, in a test-first
+// while (Mac 0x227C20 `mr r29,r4`, 0x227C24 `b` to the bottom test).
+// Expanded into write_strings the copy then follows the stores (0x5DB139)
+// instead of preceding the null test (BACKEND 72).
 int Buffer::wrap_cent(char * text, int x_coord, int y_coord, int width) {
     if (text == 0) {
         return y_coord;
@@ -5547,18 +5551,19 @@ int Buffer::wrap_cent(char * text, int x_coord, int y_coord, int width) {
 
     BufferStrHeight = 0;
     field_18_ = 0;
+    char *line = text;
 
-    do {
-        char *next = find_line_break(text, width);
+    while (line != 0) {
+        char *next = find_line_break(line, width);
         if (next != 0) {
-            write_cent_l(text, x_coord, y_coord, width, next - text);
+            write_cent_l(line, x_coord, y_coord, width, next - line);
         } else {
-            write_cent(text, x_coord, y_coord, width);
+            write_cent(line, x_coord, y_coord, width);
         }
         ++field_18_;
         y_coord += text_line_height();
-        text = next;
-    } while (text != 0);
+        line = next;
+    }
     return y_coord;
 }
 
@@ -5747,6 +5752,13 @@ int Buffer::wrap_cent(Font *font_override, char *text, int x_coord, int y_coord,
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x006453E0
 
+// The walk uses its own `line` pointer, copied after the field_14_ reset and
+// before `total` (Mac 0x225D8C `addi r29,r4,0` ahead of `li r28,0`), with a
+// test-first while (Mac 0x225D94 `b` to the bottom test). Expanded into
+// write_strings_height, the copy then lands after the null test and the
+// stores (0x5DAE5C), so constant 0 keeps edi there and the payload==3 tail
+// merges. `field_18_++`: written out as `field_18_ = field_18_ + 1` with
+// the copy, the body is over /Ob2's auto-inline cap and stays a call.
 
 int Buffer::wrap_height(char * text, int width) {
         if (text == 0) {
@@ -5755,20 +5767,21 @@ int Buffer::wrap_height(char * text, int width) {
     field_18_ = 0;
     BufferStrHeight = 0;
     field_14_ = field_10_;
+    char *line = text;
     int total = 0;
-    do {
-        int len = strlen(text);
+    while (line != 0) {
+        int len = strlen(line);
         int lineWidth = width;
-        char *next = find_line_break_l(text, &lineWidth, len);
+        char *next = find_line_break_l(line, &lineWidth, len);
         BufferStrHeight = 0;
         total += text_line_height();
-        text = next;
-        field_18_ = field_18_ + 1;
+        line = next;
+        field_18_++;
         if (field_14_ != 0) {
             width -= field_14_;
             field_14_ = 0;
         }
-    } while (text != 0);
+    }
     return total;
 }
 
@@ -5811,6 +5824,8 @@ int Buffer::wrap_height_flying_flush() {
 // calls     0x005DC410 0x005DC7C0 0x006453E0
 
 
+// `line` copies the text after the font default, as the Mac moves r4 there
+// (0x22820C `mr r26,r4`) while it saves `this` at entry (BACKEND 72).
 int Buffer::wrap_height_flying(char *text) {
     if (BufferFlyingWidth == 0) {
         return 0;
@@ -5821,13 +5836,14 @@ int Buffer::wrap_height_flying(char *text) {
     if (fonts_[0] == 0) {
         fonts_[0] = FontDefault;
     }
+    char *line = text;
     if (*text == '\0') {
         return BufferFlyingY;
     }
-    while (text != 0) {
-        int length = static_cast<int>(strlen(text));
+    while (line != 0) {
+        int length = static_cast<int>(strlen(line));
         int remaining = BufferFlyingWidth - BufferStrHeight;
-        char *next = find_line_break_l(text, &remaining, length);
+        char *next = find_line_break_l(line, &remaining, length);
         if (next == 0) {
             break;
         }
@@ -5839,7 +5855,7 @@ int Buffer::wrap_height_flying(char *text) {
             BufferFlyingWidth = BufferFlyingWidth - field_14_;
             field_14_ = 0;
         }
-        text = next;
+        line = next;
     }
     BufferStrHeight += text_width(const_cast<char *>(BufferMeasureSpace));
     return BufferFlyingY;
@@ -5942,6 +5958,8 @@ int Buffer::wrap_flying_flush() {
 // flags     hidden;sp_ready;purged_ok
 // calls     0x005DC410 0x005DC7C0 0x005DCAE0 0x006453E0 0x00645470 0x00645930
 
+// `line` copies the text after the null test (Mac 0x2284E0 `mr r22,r4`;
+// `this` is saved at entry), as in wrap_height_flying (BACKEND 72).
 int Buffer::wrap_flying(char *text) {
     if (BufferFlyingWidth == 0) {
         return 0;
@@ -5949,6 +5967,7 @@ int Buffer::wrap_flying(char *text) {
     if (text == 0) {
         return BufferFlyingY;
     }
+    char *line = text;
     if (*text == 0) {
         return BufferFlyingY;
     }
@@ -5959,19 +5978,19 @@ int Buffer::wrap_flying(char *text) {
         }
         char *next;
         if (BufferStrHeight < BufferFlyingWidth) {
-            int length = static_cast<int>(strlen(text));
+            int length = static_cast<int>(strlen(line));
             int avail = BufferFlyingWidth - BufferStrHeight;
-            next = find_line_break_l(text, &avail, length);
+            next = find_line_break_l(line, &avail, length);
         } else {
-            next = text;
+            next = line;
         }
         if (next == 0) {
             break;
         }
         // Append the line's run to the pending flying text and draw it.
         char *end = BufferFlyingText + strlen(BufferFlyingText);
-        memcpy(end, text, next - text);
-        end[next - text] = 0;
+        memcpy(end, line, next - line);
+        end[next - line] = 0;
         write_multi_font_raw(BufferFlyingText, BufferFlyingX, BufferFlyingY);
         BufferFlyingText[0] = 0;
         BufferStrHeight = 0;
@@ -5982,9 +6001,9 @@ int Buffer::wrap_flying(char *text) {
             BufferFlyingX = BufferFlyingX + field_14_;
             field_14_ = 0;
         }
-        text = next;
+        line = next;
     }
-    strcat(BufferFlyingText, text);
+    strcat(BufferFlyingText, line);
     return BufferFlyingY;
 }
 
@@ -6909,7 +6928,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44987 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44991 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7477,11 +7496,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45186 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45190 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45188 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45192 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45190 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45194 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -7594,7 +7613,7 @@ int Buffer::copy(Buffer *destination, int src_x, int src_y, int src_w,
 // header still names `field_C_`.
 
 
-// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE
+// ORIGINAL: 0x005DAD70 ?write_strings_height@Buffer@@QAEHPAUStringList@@HH@Z 0x005DAD70-0x005DB03E FILE BYTE_EXACT
 // compile_context src/jackal/buffer.cpp
 // symbol    ?write_strings_height@Buffer@@QAEHPAVStringList@@HH@Z
 //           The image spells the list `PAUStringList@@`; this tree declares
@@ -9358,7 +9377,7 @@ void Buffer::select_text_slot(int requested) {
     markup_pending_ = 0;
 }
 
-// ORIGINAL: 0x005DB040 ?write_strings@Buffer@@QAEHPAUStringList@@HHHH@Z 0x005DB040-0x005DB3F6 FILE
+// ORIGINAL: 0x005DB040 ?write_strings@Buffer@@QAEHPAUStringList@@HHHH@Z 0x005DB040-0x005DB3F6 FILE BYTE_EXACT
 // compile_context src/jackal/buffer.cpp
 // symbol    ?write_strings@Buffer@@QAEHPAVStringList@@HHHH@Z
 // Deleted seed provenance: git:4014c7f4:src/recovered/005e3730.cpp
@@ -9964,8 +9983,9 @@ Status: Complete
 // line in its plain-text arm (0x005DB3B6) once the budget is spent.
 // write_strings_height needs no budget probe since the round-36 ClassList
 // header inlines: without one its loop expands current_flags and current_id
-// around six out-of-line current_entry calls as the image does (call
-// multiset 25/26; only the shared wrap_height_flying tail is left, 3 vs 2).
+// around six out-of-line current_entry calls as the image does. The
+// payload==3 arm's wrap_height_flying tail merges into the else arm's call
+// once wrap_height walks its own `line` copy (see there).
 
 int Buffer::write_strings_height(StringList *strings, int width, int flags) {
     if (strings == 0) {
@@ -10037,11 +10057,7 @@ int Buffer::write_strings(StringList *strings, int left, int top, int width,
         top += text_line_height();
         wrap_flying(0, left, top, width);
     } else if (kind == 2) {
-        // The centred result is named before it becomes `top` (79 -> 16 fe
-        // rows: the image's slot map, frame-free; written in place it takes
-        // another register web).
-        int y = wrap_cent(strings->current_text(), left, top, width);
-        top = y;
+        top = wrap_cent(strings->current_text(), left, top, width);
         wrap_flying(0, left, top, width);
     } else {
         wrap_flying(strings->current_text(), left, top, width);

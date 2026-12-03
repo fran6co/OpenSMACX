@@ -455,6 +455,13 @@ target, 9.5), or by changing a count (class 1-3 above). A last reference that do
 be moved behind it: go_to's `if (!count)` dominates `sorting = button - 1`, so `sorting` before `count` (the
 image's order, see below) is not a walk-order change.
 
+**Declaration position and lexical scope are not inputs (measured negative, w4 round 31).** Neither the
+walk order nor the packing reads where a local is declared: setup_player 0x005B0E00 with `top_faction`
+declared in its block and the same variable declared at function scope gives an identical traced slot table
+(every member, count and offset; `.opensmacx/work/w4/r30/sp_v1.txt` against `sp_v2.txt`). A local's slot moves
+only through its counts, its last-reference position in the walk, or its interference set, so declaration
+placement is not a lever for slot order.
+
 **go_to 0x004D61A0 (open).** Replay 41 rows off (fe 116). Every permutation of the four tie groups
 (`.opensmacx/work/w6/slot/perm.py`, 51,840 orders, 26 s) leaves at best 8 rows: the 8 is `mask#21` (the
 psi-gate `has_fac` mask), which the image packs into `base_id`'s slot (-0x18) and ours into `centre_y`'s; ours

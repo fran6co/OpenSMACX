@@ -680,12 +680,21 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
         radius_tier = max(radius_tier, sensor ? 3 : 2);
     }
-    for (int v = veh_top(veh_id); v >= 0; v = Vehs[v].next_veh_id_stack) {
+    // A bottom-tested loop whose first statement repeats the test: the
+    // image closes it with test/jge (0x5B6EDC) and threads veh_top's -1
+    // straight to the exit (0x5B6DF2), with no sign guards in the body.
+    // A for/while(cond) form keeps the guards (BACKEND 73); while (1) with
+    // the break leaves them out but closes with movsx/jmp, since the
+    // test/jl top block ends in a jcc and is never copied (BACKEND 9.4).
+    int v = veh_top(veh_id);
+    do {
+        if (v < 0) break;
         int owner = Vehs[v].faction_id;
         if (owner != faction_id) {
             spot_stack(v, owner);
         }
-    }
+        v = Vehs[v].next_veh_id_stack;
+    } while (v >= 0);
     // spot_all first contact loop, image 0x5B6EE2 (i = 0) .. 0x5B7CEC (inc/test).
     // Shared names per CONTEXT.md. Block locals:
     //   [ebp-0x30] base_id             base_at(x, y)

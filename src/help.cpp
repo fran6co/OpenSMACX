@@ -363,7 +363,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = label_get(0x124 / 4);
+                    // label_text, as in the armor section: the image's label value is an
+                    // anonymous round-robin temporary (0x44BC97; label_get's named
+                    // local is first-fit and leaves the rotation one step behind).
+                    char *s = label_text(0x124 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {

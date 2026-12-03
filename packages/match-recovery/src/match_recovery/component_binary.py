@@ -214,7 +214,7 @@ def _source_function_bases(manifest, objects, function_rows):
 
 
 def _code_section_targets(manifest, objects, section_bases, function_rows, import_rows, absolute_rows,
-                         data_start_rows=(), code_entry_addresses=None):
+                         data_start_rows=(), code_entry_addresses=None, data_symbol_targets=None):
     data_starts = {row["symbol"]: row for row in data_start_rows
                    if row.get("start_identity") == Result.PASS
                    and row.get("scoped_reference_target") is True}
@@ -286,6 +286,18 @@ def _code_section_targets(manifest, objects, section_bases, function_rows, impor
             elif symbol.section == 0 and symbol.value == 0 and symbol.storage == 2:
                 choices = function_addresses.get(symbol.name, []) + import_addresses.get(symbol.name, [])
                 choices += absolute_values.get(symbol.name, [])
+                address = (data_symbol_targets or {}).get(symbol.name)
+                if address is not None:
+                    # An external defined in another member's qualified data
+                    # section: only an ordinary undefined record whose every
+                    # code reference is DIR32 may use it, and never when any
+                    # function, import or absolute binding also claims the name.
+                    ordinary = symbol.type == 0 and index not in obj.auxiliary
+                    data_references = all(kind == 6 for section in obj.sections if section.flags & 0x20
+                                          for _, target, kind in section.relocations if target == index)
+                    if ordinary and data_references and not choices:
+                        targets[str(index)] = address
+                    continue
                 # Entry anchors add only scoped code-reference targets.  They
                 # never shadow an existing function, import or absolute binding,
                 # and only a unique ordinary undefined function can consume one.
@@ -300,6 +312,63 @@ def _code_section_targets(manifest, objects, section_bases, function_rows, impor
                     targets[str(index)] = choices[0]
         targets_by_member[unit] = targets
     return targets_by_member
+
+
+def _data_section_symbol_targets(manifest, objects, data_rows, archive_data):
+    """External data symbols defined in a passing ``data_sections`` binding.
+
+    Each name must be anchored as external (storage 2) in exactly one passing
+    binding, be one ordinary non-function COFF record at that anchor, have
+    exactly one ordinary provider in the complete archive inventory (the
+    bound member) and no weak, import or alias route, and must not be claimed
+    by any other declared namespace. Anything else is left unresolved.
+    """
+    from .component_data_starts import archive_providers
+    from .coff_inventory import inventory_archive
+    if archive_data is None or not manifest.data_sections:
+        return {}, []
+    inventory = inventory_archive(archive_data)
+    blocked = ({item.symbol for item in manifest.absolute_symbols}
+               | {item.symbol for item in manifest.data_starts}
+               | {binding.symbol for binding in manifest.bindings}
+               | {anchor.name for section in manifest.code_sections for anchor in section.entries})
+    passing = {(row["unit"], row["section"]) for row in data_rows if row.get("result") == Result.PASS}
+    anchored = {}
+    for item in manifest.data_sections:
+        for anchor in item.symbols:
+            if anchor.storage == 2:
+                anchored.setdefault(anchor.name, []).append((item, anchor))
+    targets, rows = {}, []
+    for name, owners in sorted(anchored.items()):
+        row = {"symbol": name, "result": Result.UNKNOWN, "address": None}
+        try:
+            if len(owners) != 1:
+                raise ValueError("external data symbol is anchored in more than one data section")
+            item, anchor = owners[0]
+            row["unit"] = item.unit
+            if name in blocked:
+                raise ValueError("external data symbol is claimed by another declared namespace")
+            if (item.unit, item.section) not in passing:
+                raise ValueError("defining data section binding does not pass")
+            if inventory["result"] != Result.PASS:
+                raise ValueError("incomplete archive symbol inventory cannot prove provider uniqueness")
+            declarations, blockers = archive_providers(inventory, name)
+            if blockers or len(declarations) != 1:
+                raise ValueError("external data symbol requires one unambiguous ordinary archive provider")
+            if declarations[0]["member"] != item.unit or declarations[0]["occurrence"] != 0:
+                raise ValueError("external data provider differs from the bound member")
+            obj = objects.get(item.unit)
+            named = [symbol for symbol in obj.symbols.values() if symbol.name == name] if obj else []
+            if (len(named) != 1 or named[0].storage != 2 or named[0].type != 0
+                    or named[0].index in obj.auxiliary or named[0].section != item.section
+                    or named[0].value != anchor.offset):
+                raise ValueError("external data symbol is not one ordinary record at its anchor")
+            targets[name] = item.span.start + anchor.offset
+            row.update(result=Result.PASS, address=f"0x{targets[name]:08X}")
+        except ValueError as error:
+            row["reason"] = str(error)
+        rows.append(row)
+    return targets, rows
 
 
 def _qualified_code_entries(manifest, rows, archive_result, declared_imports=(), import_rows=()):
@@ -357,7 +426,7 @@ def _qualified_code_entries(manifest, rows, archive_result, declared_imports=(),
 
 def _verify_code_section_references(manifest, objects, image, rows, bases, function_rows,
                                     import_rows, absolute_rows, archive_result, data_start_rows=(),
-                                    declared_imports=()):
+                                    declared_imports=(), data_symbol_targets=None):
     # Compute a bounded fixed point. Every round reads the prior round's
     # immutable results, so manifest/archive order cannot bootstrap a cycle.
     # Recreate rows from preflight each time to withdraw any seed that ceases
@@ -371,7 +440,7 @@ def _verify_code_section_references(manifest, objects, image, rows, bases, funct
         current = copy.deepcopy(preflight)
         targets_by_member = _code_section_targets(
             manifest, objects, bases, function_rows, import_rows, absolute_rows,
-            data_start_rows, code_entries)
+            data_start_rows, code_entries, data_symbol_targets)
         for item, row in zip(manifest.code_sections, current, strict=True):
             obj = objects.get(item.unit)
             if obj is None or row.get("boundary") != Result.PASS or row.get("bytes") == Result.FAIL:
@@ -543,10 +612,12 @@ def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_dat
         if key in qualified_bases and qualified_bases[key] != base:
             raise ValueError("conflicting original placement of a COFF section")
         qualified_bases[key] = base
+    data_symbol_targets, data_symbol_rows = _data_section_symbol_targets(
+        manifest, objects, data_rows, archive_data if archive_result == Result.PASS else None)
     code_rows = _verify_code_section_references(manifest, objects, image, code_rows,
                                                 qualified_bases, rows, checked_imports,
                                                 absolute_rows, archive_result, start_rows,
-                                                import_bindings)
+                                                import_bindings, data_symbol_targets)
     outcomes = ({row["result"] for row in rows} | {archive_result}
                 | {row["result"] for row in absolute_rows} | {row["result"] for row in data_rows}
                 | {row["result"] for row in code_rows}
@@ -580,6 +651,8 @@ def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_dat
                             "unbound external functions, static data and undeclared imports remain unresolved",
                             "full-section external data anchors publish only named starts, not extents, linked selection, allocation or lifetime",
                             "this report does not publish targets into application acceptance"]}
+    if data_symbol_rows:
+        report["data_section_symbols"] = data_symbol_rows
     if manifest.data_starts:
         report.update(data_starts=start_rows, data_start_inventory=start_inventory,
                       data_start_counts=dict(sorted(Counter(row["result"] for row in start_rows).items())))

@@ -1271,6 +1271,8 @@ int __cdecl base_init(int faction_id, int x, int y) {
 // 9-12, 15 and 24 (base_kill 2-5 rows elsewhere), so 11.
 // After 1c8dc191ac (map.h), the same sweep: every fe-exact marker and base_kill exact at 35 only (2-5 rows
 // elsewhere), so 35.
+// After 316f67f4ce (map.h/dialog.h batch), the same sweep: every fe-exact marker and base_kill exact at
+// 10-12, 15-18 and 21 (2-5 rows elsewhere), so 21.
 // CANARY-PADS: function BaseKillDeclFnPad
 void BaseKillDeclFnPad0();
 void BaseKillDeclFnPad1();
@@ -1293,20 +1295,6 @@ void BaseKillDeclFnPad17();
 void BaseKillDeclFnPad18();
 void BaseKillDeclFnPad19();
 void BaseKillDeclFnPad20();
-void BaseKillDeclFnPad21();
-void BaseKillDeclFnPad22();
-void BaseKillDeclFnPad23();
-void BaseKillDeclFnPad24();
-void BaseKillDeclFnPad25();
-void BaseKillDeclFnPad26();
-void BaseKillDeclFnPad27();
-void BaseKillDeclFnPad28();
-void BaseKillDeclFnPad29();
-void BaseKillDeclFnPad30();
-void BaseKillDeclFnPad31();
-void BaseKillDeclFnPad32();
-void BaseKillDeclFnPad33();
-void BaseKillDeclFnPad34();
 // ORIGINAL: 0x004E5250 ?base_kill@@YAXH@Z 0x004E5250-0x004E5A58 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e5250.cpp: canonical identity, original spans and retained seed history", "source:src/base.h: real Base storage and lifecycle contracts", "source:recovery/tasks/base-lifecycle-owner-closure.json: bounded coordinator authorization"], "reason": "The original base destruction operation belongs to the Base owner and repairs real faction/project/base/vehicle references and count/selection state rather than forwarding into the original executable."}
 // TRIED: full line-by-line transcription landed (MISMATCH #3, prologue push/mov divergence); stack-slot reuse across phases not replicated (used per-phase named locals instead), and the two adjustor-thunk virtual calls (vtable[1] read as delta, then slot0 on the adjusted `this`) route through VCall with a manually computed adjusted receiver rather than the shim alone.
@@ -8587,7 +8575,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65451 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65437 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

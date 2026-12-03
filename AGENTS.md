@@ -94,7 +94,8 @@ PrefWin::init 0x0048D840, world_volcano 0x005C6DB0, load_box_sprites
 0x00453A70, action_airdrop 0x004CC360, sat_attack 0x004A0260, planet_busting
 0x00500B60, base_energy 0x004EB560, territory 0x0055EB80, load_vehicles 0x00454270, battle_plans 0x0054B1C0,
 DesignWin::draw_vehicle 0x00436090, vehdraw_construct_chassis 0x004C2470,
-veh_pick 0x0048D0D0, interceptor 0x00506650, enemy_move 0x0056B5B0 (and the large swings of
+veh_pick 0x0048D0D0, interceptor 0x00506650, enemy_move 0x0056B5B0, propose_attack 0x00545E80,
+base_kill 0x004E5250, Palette fade_to 0x005FF930, random_events 0x0051F2E0 (and the large swings of
 custom_planet and Console::upgrade). A header batch may land with them listed as lost;
 they are re-tuned once after the header batch, against the final headers.
 

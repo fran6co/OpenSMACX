@@ -1163,6 +1163,21 @@
 //       },
 //       "symbol": "___unguarded_readlc_active",
 //       "unit": "build/intel/mt_obj/setlocal.obj"
+//     },
+//     {
+//       "evidence": "Complete pinned archive inventory: fpinit.obj is the unique ordinary provider of external ___fastflag, offset 0 of its 8-byte .bss section 2. The six DIR32 operands for ___fastflag in the bound sin.obj, cos.obj and sqrt.obj contributions (0x006463D0+0x3C/+0x91, 0x00646480+0x3C/+0x91, 0x00646530+0x40/+0x9D; COFF addend 0) all read 0x009C04F0 in the pinned image. This identifies the data START only; no extent, content or lifetime is asserted.",
+//       "kind": "bss",
+//       "offset": 0,
+//       "origin": {
+//         "address": 10224880,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".bss",
+//       "section_size": 8,
+//       "symbol": "___fastflag",
+//       "unit": "../build/intel/mt_obj/fpinit.obj"
 //     }
 //   ],
 //   "kind": "toolchain_component",

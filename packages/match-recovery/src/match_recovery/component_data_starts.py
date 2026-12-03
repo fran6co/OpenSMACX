@@ -5,6 +5,37 @@ from .components import ToolchainBssDataStart
 from .model import Result
 
 
+def archive_providers(inventory, name):
+    """Every archive definition of external data ``name`` and every record that
+    would route it elsewhere (nonordinary undefined declarations, weak fallbacks,
+    imports, linker aliases). A data point is unambiguous only with exactly one
+    definition and no blocker."""
+    from .common_allocation import _tokens
+    declarations, blockers = [], []
+    for member in inventory["members"]:
+        identity = {key: member[key] for key in ("member", "occurrence", "sha256")}
+        for symbol in member["symbols"]:
+            if symbol["name"] == name:
+                if symbol["declaration"] == "undefined":
+                    if symbol["type"] != 0 or symbol["auxiliary_size"]:
+                        blockers.append({**identity, "reason": "nonordinary data declaration"})
+                elif symbol["storage"] in (2, 105):
+                    declarations.append({**identity, **symbol})
+            if symbol["declaration"] == "weak" and symbol.get("fallback") == name:
+                blockers.append({**identity, "reason": "weak fallback names the data start"})
+        for imported in member["imports"]:
+            if name in (imported["symbol"], "__imp_" + imported["symbol"]):
+                blockers.append({**identity, "reason": "import conflicts with the data start"})
+        # Linker aliases are not ordinary undefined-data routing. Keep
+        # them visible even in otherwise neutral machine-zero members.
+        for directive in member["directives"]:
+            for token in _tokens(directive["text"]):
+                key, _, value = token.lstrip("/-").partition(":")
+                if key.lower() == "alternatename" and name in value.split("="):
+                    blockers.append({**identity, "reason": "linker alias names the data start"})
+    return declarations, blockers
+
+
 def verify_data_starts(manifest, objects, image, archive_data, errors):
     """Freshly inventory every physical member; unsupported competitors refuse.
 
@@ -34,29 +65,7 @@ def verify_data_starts(manifest, objects, image, archive_data, errors):
                 raise ValueError("archive pin did not pass")
             if inventory["result"] != Result.PASS:
                 raise ValueError("incomplete archive symbol inventory cannot prove provider uniqueness")
-            declarations, blockers = [], []
-            for member in inventory["members"]:
-                identity = {key: member[key] for key in ("member", "occurrence", "sha256")}
-                for symbol in member["symbols"]:
-                    if symbol["name"] == item.symbol:
-                        if symbol["declaration"] == "undefined":
-                            if symbol["type"] != 0 or symbol["auxiliary_size"]:
-                                blockers.append({**identity, "reason": "nonordinary data declaration"})
-                        elif symbol["storage"] in (2, 105):
-                            declarations.append({**identity, **symbol})
-                    if symbol["declaration"] == "weak" and symbol.get("fallback") == item.symbol:
-                        blockers.append({**identity, "reason": "weak fallback names the data start"})
-                for imported in member["imports"]:
-                    if item.symbol in (imported["symbol"], "__imp_" + imported["symbol"]):
-                        blockers.append({**identity, "reason": "import conflicts with the data start"})
-                # Linker aliases are not ordinary undefined-data routing. Keep
-                # them visible even in otherwise neutral machine-zero members.
-                from .common_allocation import _tokens
-                for directive in member["directives"]:
-                    for token in _tokens(directive["text"]):
-                        key, _, value = token.lstrip("/-").partition(":")
-                        if key.lower() == "alternatename" and item.symbol in value.split("="):
-                            blockers.append({**identity, "reason": "linker alias names the data start"})
+            declarations, blockers = archive_providers(inventory, item.symbol)
             row["declarations"] = declarations
             row["blockers"] = blockers
             if blockers or len(declarations) != 1:
