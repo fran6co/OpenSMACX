@@ -3465,7 +3465,6 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     if (!IsMultiplayerNet) return;
 
     header = reinterpret_cast<SyncHeaderPrefix *>(packet);
-    size = 8;
     switch (opcode) {
     case 0x00:
         if (!outgoing && primary_state_.trailing_words_[1] >= 0) {
@@ -3689,11 +3688,16 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     case 0x1002:
         size = 0xA9C;
         break;
-    default:
-        size = a2;
-        break;
     case 0x09:
     case 0x0C:
+        // Only these two arms set size = 8. An opcode with no case leaves size
+        // uninitialised (bug for bug): the Mac twin's out-of-range branches reach
+        // the chunk split with r27 unset (synch__9NetDaemonFsiiiPcis cb5c4/cb5d4
+        // -> cbc4c), and its only `li r27, 8` are these arms (cb8a0, cb8b8). The
+        // image reads size's home at that join (0x533349 `mov esi,[ebp+0xc]`;
+        // the home is shared with a2), and the `mov esi, 8` at 0x532E2A is the
+        // constant 8 kept in size's register (w2d r90, BACKEND 90.21).
+        size = 8;
         break;
     }
 

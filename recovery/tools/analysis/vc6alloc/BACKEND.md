@@ -10536,6 +10536,29 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Or a second definition of a2 that separates the default arm's web. The image's slot sharing (length in a2's home during the loop) shows that a2's home is dead in the loop, which is consistent with both.
   - In parallel, the loss of `this` in e5 is the 90.13 margin again. Any fix of the default arm must also keep the pass-9 trigger at tmp600.
 
+### 90.21 Round 90: synch's default arm reads an uninitialised size; a local copy of a2 is folded; the Mac twin names the fact (w2d r90, 2026-12-03) **[traced: tracecorpus `served` and fe (FE_SLIM=0) on 4 probes (lanes 10-13); rungs.py on daemon.cpp (lanes 10-17); Mac twin synch__9NetDaemonFsiiiPcis (w2c r82 mac.txt)]**
+
+- **Shape (a), two variables, is folded by copy propagation.** All 64 uses of a2 in synch were renamed to a local `id`, and the default arm kept `size = a2;`.
+  - f1 initialises `int id = a2;` at the declaration. f2 assigns `id = a2;` after the `IsMultiplayerNet` return.
+  - Both give 314 rows, and the trace has no `_id` web: a2#19 is still one web (prio 461, ebx, pass-1 trigger). this#55 and the pass-9 trigger tmp600#92 (prio 8, edi) are unchanged.
+- **Shape (b), a field holding a2, is ruled out by the address.** The load at 0x533349 is from `[ebp+0xc]`, a stack slot, not from a base register or a global.
+- **The Mac twin answers it: size is not initialised on the default path.**
+  - In the twin, size is r27. The first switch's out-of-range branches (`b 0xcbc4c` at cb5c4, cb5d4, cb65c, ...) jump to the chunk split (cbc4c `srawi r0, r27, 0xb`) without setting r27.
+  - The twin's only `li r27, 8` are cb8a0 and cb8b8, the arms for opcodes 0x09/0x0C. No instruction copies a2 (r15) into r27.
+  - So the original has no `size = 8;` above the switch and no `default:` arm. Cases 0x09/0x0C set `size = 8`, and any other opcode leaves size uninitialised.
+  - VC6 reads an uninitialised variable from its home on that path. The image's home for size is a2's +0xc, so the image's default load is that read: by accident, it returns a2.
+  - The image's `mov esi, 8` at 0x532E2A is the constant-8 web held in size's register, as 90.9 noted ("the constant 8 in esi").
+- **Probe g1** (= the candidate patch): no `size = 8;` above the switch, no `default:`, and `case 0x09: case 0x0C: size = 8; break;`. g2 (an explicit empty `default: break;`) is identical.
+  - 310 rows (313 before). The prologue now matches: `mov ecx,[ebp+0x1c]` is back after `mov edx`/`mov ebx`, and the `ja` row is aligned.
+  - The default arm becomes `mov esi,[ebp+8]`. Ours homes size in opcode's +8; the image uses a2's +0xc. That is a slot-packing fact now visible in the bytes.
+  - rungs.py on daemon.cpp: synch stays at rung 5 (frame 0x7c, 38/38 slots), and slots with changed reference counts go from 20 to 22. process_message and send_files are unchanged, and no claims are broken.
+  - The extra slot reference is a remainder store (`mov [ebp-0x30],edx` at our 0x566), next to the existing loop-head load from -0x30. The image has remainder at -0x10.
+  - Allocation is unchanged: a2#19 prio 450 (ebx, pass-1 trigger); size#34 prio 327 (esi, pass 2, blocks from b9); pass 9: total#41 esi, i#56 ecx, remainder#57 edx, tmp600#98 edi (the trigger); this#55 (prio 84, b1-b99) at pass 10 in edi.
+- **Next facts.**
+  1. size's home: image +0xc (shared with a2) against ours +8 (shared with opcode). slotpack `need` / `ties` on g1.
+  2. The new remainder store to -0x30.
+  3. The loop-head decisions of 90.17-90.20, which this change does not move.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
