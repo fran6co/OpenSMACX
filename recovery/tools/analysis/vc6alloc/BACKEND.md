@@ -15539,6 +15539,56 @@ Applied to b248:
 
 Nothing lands in C++.
 
+### 102.30 Round 4 (W3n): the b248 -> b253 reload group is made at pass 9 and never again; plan's piece takes the 10th pop of a descending free-stack run, so its id is the highest of the three, and no count shift reaches the image's order (w3n r1, 2026-12-04, open) **[traced: w3n/r1/idt.py (default `new`/`del`/`pick`/`assign`/`resplit`/`drop` hooks plus `sx` 0x23b3e, `er` 0x11d2c, `ipar` 0x243f6) on enemy.cpp 0x561080 (lane 25, RTM: enemy.cpp has no `--compiler` flag, so the earlier "SP3" notes on these traces mean RTM addresses; `l25/trace/w3n_id1.id.pkl`); idsim trace (`l25/trace/w3n_ids.log`, filtered to idsim's hooks) and Model.replay what-ifs (w3n/r1/is1.py, is2.py); free-stack and creation-order algebra (a6.py, a7.py, a9.py); read: RTM C2.DLL 0x107243c9-0x10724411 (the piece creator) and 0x10711907 (record allocation); no compile of a variant]**
+
+**Step 1: the group, labelled at its own pass.**
+- Every edge reload into b253 is made at the pass-9 re-split (trigger `localffe#119`): the P=65535 group (b248's
+  edge block) and the P=247 group. Later passes make one more (pass 57, `const 7` from b245). Pieces re-split
+  later keep their reload tuples (the rebuild remaps the operands), so the reload order in the edge block is the
+  pass-9 id order.
+- In the P=65535 group the pieces that end with a register are `#11` tmp16c0 (the PlayersData row offset,
+  `[ebp-0x1c]`, edi), `#a5` tmp17ca (the Vehs row offset, `[ebp-0x10]`, ebx) and `#194` `_plan`. So the edge
+  block is edi, ebx, edx, as in ours. The P=247 group has `#a5` before `#194` too: ours' b247 tail `mov ebx;
+  mov edx`, the image's `mov edx; ... mov ebx` (§102.29 called that a scheduling difference; it is the same id fact).
+- The image needs id(plan) < id(tmp16c0) < id(tmp17ca) in both groups.
+
+**Step 2: where the ids come from.** All three are made by the pass-9 creator (0x243f3), which walks the visit set
+in ascending parent id: `_plan#80` (first generation, never split before) is the 10th parent, `tmp17ca#18e`
+(first generation) the 28th, `tmp16c0#280` (a pass-7 piece) the 43rd. The free stack at that point (112 ids,
+traced pop by pop, no mismatch over the whole function) is, in pop order: 5 drops (17f 17b 109 ce ca), then the
+pass-8 deletion run (2ad .. e, ascending when pushed), then an older run (c5 .. 7), then 264 22a ... So the pops
+are descending and the earlier parent gets the larger id: plan #194 > tmp17ca #a5 > tmp16c0 #11.
+
+**Step 3: no component keeps the parent id.** 0x107243e3-0x10724411 calls 0x10711907 for every unassigned
+component, copies the parent's +0x40 and links the parent (+0x14). 0x10711907 pops the free list at
+[0x107ae038] (the record keeps its old id at +0x1c) or allocates a record with the next fresh id
+([0x1079d74c]++). The parent is deleted after the rebuild (its id goes on the stack). So "the b248 component keeps
+#80" cannot happen.
+
+**Step 4: what would give plan the lowest id.**
+- idsim: the replay reproduces the three ids (0x194, 0xa5, 0x11). Pads 0-63, each swept constant dropped, one or
+  two added single-use constants (all 64 x 64 values, front or back) and every pair of dropped constants: none
+  gives plan < tmp16c0 < tmp17ca. Plan's id is above both in every variant.
+- Stack algebra on the pass-9 run: with the parents in their order, plan needs a pop at least 13 places later
+  (more single deletions on top of the stack) with the other two offsets changed as well; no shift of 1-3 events
+  does it.
+- Moving one parent in the creation order: only plan moves it, and only to a parent id in (0x174, 0x182) or
+  above 0x280. Moving tmp17ca or tmp16c0 never does.
+- So the image needs one of:
+  - (H1) plan's web re-pieced before pass 9, so that its pass-9 parent has an id in one of those ranges. In ours
+    `_plan#80` keeps ebx until `localffe#119` takes it; it is not in any earlier visit set (resplit `displaced`
+    records of `w3k_es.pw.pkl`);
+  - (H2) tmp16c0 and tmp17ca not starved at pass 9 (each has only ebx left when `localffe#119` takes it), so their
+    b253 reloads are added by a later re-split, after plan's.
+  Both are allocation-history differences before pass 9, not a count of deleted temporaries. A declared local
+  always gets a first-generation id below every compiler temporary (webs are numbered by symbol number), so no
+  spelling of the `plan` local moves its parent above 0x174.
+
+**Tools.** w3n/r1: idt.py (the id-history trace), a1-a9.py (labelling, history, stack replay, the shift and
+parent-move searches), is1.py / is2.py (idsim what-ifs on the target triple).
+
+Nothing lands in C++.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
