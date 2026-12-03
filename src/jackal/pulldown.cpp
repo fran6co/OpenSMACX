@@ -1242,15 +1242,23 @@ int PullDown::get_selected() {
     return (items_[selected_].flags & 2U) ? -1 : selected_;
 }
 
-// ORIGINAL: 0x005F9F60 ?pulldown_update@PullDown@@QAEXHH@Z 0x005F9F60-0x005FA6AB
+// ORIGINAL: 0x005F9F60 ?pulldown_update@PullDown@@QAEXHH@Z 0x005F9F60-0x005FA6AB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005f9f60.cpp", "image:terranx_original.exe:0x005F9F60", "Native row flags and old/new redraw asymmetry, callback modes and padding reloads; mnemonic metrics use Font internal_leading at+14. UNK1 resets members after clearing items and closing; outside hover forwards screen coordinates to Menu.", "recovery/tasks/interface-contract-report-closure.json four-method owner closure"], "reason": "Recover the bounded original in its genuine PullDown owner using actual members, owned callbacks and Buffer/GraphicWin behavior. Retain seed and historical obligations; this binding grants no current match or runtime claim."}
 // TRIED: mechanical Ghidra-shape transcription, with the four scalar "rect-ish" locals (left/top/right/bottom passed as &local_20) promoted to a real RECT so fill/write_l/write_right_l/ soft_update get valid contiguous storage instead of relying on adjacent-local layout; fill() moved from Buffer to GraphicWin (real receiver is `this`, not the Buffer at self+0x444). Original prologue is frameless (`sub esp,0x38; push ebx...`); not chased to byte-exact given size (1867 bytes).
 void PullDown::pulldown_update(int old_selected, int new_selected) {
   // Row template: the full client width at the first row, inset once by
   // border + text padding (neg eax at 0x005F9F8B), then copied per row.
+  // WORKAROUND(decl): the image's join after the first row reloads the
+  // template's top (frame slot 0x20, apart from base's) after base.bottom and
+  // base.left, so the web holding it is numbered before base's fields
+  // (BACKEND 102.3): a local first referenced ahead of the brace initialiser.
+  // The Mac twin keeps base.top in the struct; the name and the dead `= 0`
+  // are not evidenced.
+  int border = 0;
   RECT base = {0, 0, pixel_width(), text_line_height()};
   expand_rect(&base, -(PullDownTextPadding + PullDownBorderPadding), 0);
-  offset_rect(&base, 0, PullDownBorderPadding);
+  border = PullDownBorderPadding;
+  offset_rect(&base, 0, border);
   RECT row;
   // One set of locals serves both rows: the image gives the count, flags and
   // item pointers the same frame slots in each half, and the Mac reads the
@@ -1354,13 +1362,6 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     }
   }
 
-  // PARKED (w2b r47): fe 3, a schedule row. After the first half's
-  // soft_update (0x5FA330) the image loads the second row's template
-  // values bottom, left, then top ([esp+0x44], [esp+0x38], [esp+0x20]);
-  // ours loads top first. reginverse (SP3): no piece and no round-robin
-  // temporary disagree. Field-by-field copies, in any order (one order
-  // gives fe 5), and moving `row = base` before the count loop (fe
-  // 204-321) do not reorder them.
   if (new_selected != -1 && new_selected != old_selected) {
     visible_before = 0;
     for (int index = 0; index < new_selected; ++index) {
