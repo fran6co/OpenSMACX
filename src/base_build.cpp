@@ -123,6 +123,9 @@ int __cdecl base_claimed(int x, int y, int site1_free, int site2_free,
 static inline int base_build_budget_probe_small(int x) {
     return x;
 }
+// The arm content is also a value-number-count stand-in (BACKEND 65.1).
+// Measured (w1 r12): two or three assigning arms 2680 fe rows, one 2902,
+// none 2904 (emptying arms changes the charge here).
 static inline int base_build_budget_probe(int x) {
     if (x == 0) x = 1;
     else if (x == 1) x = 3;

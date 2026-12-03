@@ -496,6 +496,8 @@ static inline void queue_click_delete_queue(BaseWin *win, int index) {
 // expands the rest; no count/position of free, charged or caller-size
 // spend reaches it without moving an earlier site. The original's two
 // sites are not identified.
+// The arm content is also a value-number-count stand-in (BACKEND 65.1);
+// `{}` or the assignment: 8 fe rows either way (w1 r12).
 static inline int queue_click_budget_probe(int x) { if (x == 0) x = 1; return x; }
 void BaseWin::queue_click(int row, int x, int y, int right) {
     PopMenu menu;
@@ -765,6 +767,9 @@ void BaseWin::farm_click(int x, int y, int) {
 // it (one long chain is itself refused and spends nothing). No natural
 // spelling found yet.
 static int pop_click_probe_sink;
+// The arm content is also a value-number-count stand-in (BACKEND 65.1).
+// Measured (w1 r12): emptying any arm (`{}`) changes the charge here too,
+// 174 -> 180 fe rows.
 static inline void pop_click_budget_probe(int x) {
     if (x == 5) pop_click_probe_sink = 1;
     if (x == 6) pop_click_probe_sink = 2;

@@ -4475,6 +4475,28 @@ As in section 21, the lever was a web or constant set elsewhere in the function,
 So in the original, the region's veh_id web is dropped or split before pass 28: its benefit there is <= 0, or its
 range is cut at L_597345. The source fact behind that is not found yet.
 
+**Round 22 (w2).**
+- The `chosen` path is the image's spelling. The image stores `[ebp+8]` after `js` and indexes `Vehs` through the
+  popup result in eax. Five respellings were tried: no `chosen`, the two statements swapped, `Vehs[veh_id]`, an
+  inverted test, and a different `goto` placement. They give 1870 to 1898 rows, and none changes the L_597345
+  region. The redefinition is not the lever.
+- Pads 1..63 and 100, 1000 give fe 1868-1874 and the same jump sequence everywhere. The region is not id-order class.
+- Re-split view (`reginverse --resplit _veh_id`): piece #2b6 comes from the pass-15 cut. It joins the L1233
+  `stack_check` use (b339, +16) to the L1300-L1359 uses through the L1245-1253 blocks. Its benefit of 14 is
+  less than b339's +16, so without that use the piece would be <= 0 and unserved, which is the image's shape.
+- Probe, not a fix: `stack_check(dbg_pad_, ..)` at L1233 removes ours' `mov edi,[ebp+8]` at L_597345, and later
+  uses load veh_id locally. faction still takes ebx. So b339 ties the piece. The image does load veh_id into
+  edx there, as a lone use. The source fact that separates b339 from the later uses is still open.
+- Block layout (rung 4, fixed): the image sends `!is_human(faction)` by `je` at 597532 to an out-of-line store
+  at 59762f, between the GOTOGOODY body and `if (!veh_moves)`. Writing that arm as `goto clear_order` to a
+  labelled block placed there gives the image's layout: both jump hunks are gone, and fe goes from 1870 to 1866.
+  The block needs an `if (0)` holder. A plain `goto` over the block lets VC6 put it back inline (1870), and a
+  label inside the GOTOGOODY body merges the two stores (2001).
+- probe `i` slot: `slotmodel inverse` gives the identical slot table before and after the two-statement `cost`
+  fix. That table is 184 rows and 131 membership pairs off; the class is tie-order, and the best pair count
+  change still leaves 88 rows. So the new `cost` web did not move the slot walk. `i` (ours -32, image -28) is
+  one row of a function-wide slot-map difference.
+
 ## 58. Inline return values: when the callee's result lands in the caller's variable (w3 r7, 2026-12-02) **[A: controlled compiles; image reading on write_vertical]**
 
 Control (`.opensmacx/work/w3/r7`, scratch cc.cpp, /Og /Ot /Gs /Gy /Ob2 /Oy-): `int adv = tlh();` where `tlh()` is an
@@ -5615,6 +5637,38 @@ duplicated into both arms and variation is enregistered (ecx), so it is not the 
 Open: what made `variation` a non-CSE memory operand in the original without volatile's scheduling barrier.
 Answered in 65: nothing did. The CSE difference is the grouping of the address sum, and the lever is where
 `variation` is first used.
+
+### 64.1 veh_draw's last 3 rows: parked (w4 r13-r20, 2026-12-03) **[traced; parked]**
+
+After 17aa4a16a6, veh_draw 0x005594F0 differs only at 0x5599B0: the image loads `ConsoleGlobal.faction_id_` into
+edx and `faction` into ecx (`cmp ecx, edx`); ours has the registers the other way round. The same pair at L343
+(0x559A18) matches.
+- **What the loads are.** They are not count-sensitive: block, top-of-unit, before-marker and before-each-include
+  pads, and pads with N distinct constants, are flat over 0..63. They are not load-split loads either (the
+  0x107336bb pass splits at most one operand per list; hooked, it makes no split here). They are not regasg
+  temporaries. They are the reloads of two served pieces in pass 16:
+
+  | Piece | Priority | Gets | Range |
+  |---|---|---|---|
+  | `sym24#3c` (the global; weighted in pass 1) | 6 | ecx | b80-83 plus b88 |
+  | `_faction#bb` (weighted in pass 7) | 5 | edx | b80-83 plus b88 |
+
+  The image's votes for both pieces come from L343. At L332 the image has its own pieces in the opposite order.
+- **Never starved.** The re-split cuts only webs that are starved at that re-split. `sym24` is starved at none: over
+  b80-83 and b88, pass 6 holds only edi (`_buffer`). The decoded region sets (W3's hooks; elements are register
+  numbers 1 eax, 2 ecx, 3 edx, 4 ebx, 7 esi, 8 edi) are:
+  - b76-83: {edi}, region 2;
+  - b84: {eax ecx edx edi}, opens region 3 (a call block);
+  - b88: {edi}, region 2 again.
+
+  So no region, walk or single-web marker can cut it. `_faction` is cut by the pass-6 region markers at b84-89, which
+  leaves one piece over both compares.
+- **No second candidate.** None of these splits the global into two candidates; all give identical code (3 rows):
+  an inline accessor or inline predicate at L332, L343 or both; `(&ConsoleGlobal)->`; `!(a != b)`; a const or plain
+  local copy in any scope; operand order; `faction` declared at the top or non-const. Every one resolves to one
+  address candidate or is copy-propagated.
+- **Parked.** It needs evidence of a different access path in the original, or a starving holder over b80-88 that
+  leaves no trace in the final code.
 
 ## 65. Address-sum regrouping: the base pairs with the higher-numbered addend (w1 r7-r8, 2026-12-03) **[traced: expression-hash lookups (62.1 hooks) on veh_draw and 15 probes; the reassociation code not read]**
 

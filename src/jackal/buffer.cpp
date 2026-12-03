@@ -397,6 +397,9 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
 // no-argument get_data (0x005E3373 at 0x005DF39A) out of line, with a 0x58
 // frame; without this spend ours also expands get_data and its DDSURFACEDESC
 // (frame 0xC4). The original spelling that spent this budget is unknown.
+// The arm content is also a value-number-count stand-in (BACKEND 65.1).
+// Measured (w1 r12): an even number of assigning arms (the rest `{}`)
+// gives 10 fe rows, an odd number 12; the charge is the same.
 static inline void draw_pie_budget_probe(int x) {
     if (x == 0) x = 1;
     if (x == 1) x = 4;

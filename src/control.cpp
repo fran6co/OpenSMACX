@@ -4153,6 +4153,10 @@ static inline int control_turn_spend(int k) { if (k == 1) k = 2; return k; }
 // image calls ~RadioButton (0x00528CB9). Its own charge (not its count) is
 // the lever: 34 or fewer one-line ifs change nothing, 38-100 give all seven
 // teardowns the image's split, 115 make the closing ~Dialogs a call.
+// The arm content is also a value-number-count stand-in (BACKEND 65.1): it
+// sets how many numbers the function creates, not the charge. Measured
+// (w1 r12): 0..64 assigning arms (the rest `{}`) all give 127 fe rows, so no
+// key-order site of control_turn depends on it.
 static inline int control_turn_closing_spend(int x)
 {
     if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10;
