@@ -309,7 +309,7 @@ BOOL __cdecl is_land_near(int x, int y) {
 Purpose: Interpolate the rendered altitude detail at one point of a tile's
          terrain polygon, so that the map renderer can slope the tile towards
          its neighbours and break the contour at the water's edge.
-// ORIGINAL: 0x00462190 ?alt_get_ocean_detail@@YAHHHHH@Z 0x00462190-0x00462699
+// ORIGINAL: 0x00462190 ?alt_get_ocean_detail@@YAHHHHH@Z 0x00462190-0x00462699 BYTE_EXACT
 // LEVER: call_diff --all flagged this body as making 1 call the image does not
 //        (`0 vs 1 - MORE`) - `alt_shore_detail`'s switch has a jump table, which VC6's
 //        automatic /Ob2 inlining did not fold at all four call sites without an explicit
@@ -415,24 +415,21 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     }
     int detail;
     // Centre first, then an else-if chain, as in the Mac twin
-    // (alt_get_ocean_detail 0x13C428 `cmpwi r6,0; bne`). Layout hunks 3 -> 2.
-    // VC6 still copies the shore test into the centre arm, reusing the arm's
-    // map index; the image's centre block jumps into the shared test at
-    // 0x462498 and recomputes it (open).
-    // PARKED (w2b r37): these keep the copy (fe 133): the shore test nested
-    // in an else, or behind an inline alt_is_water(x, y) helper. The Mac twin
-    // has the same chain (`cmpwi r6,2; bne` after the join).
+    // (alt_get_ocean_detail 0x13C428 `cmpwi r6,0; bne`).
     if (point == 0) {
         detail = map_loc(x, y)->contour;
     } else if (point & 1) {
         // An edge midpoint: this tile averaged with the one across that edge.
         int x_edge = wrap_x_in_place(x + VehMoveDeltaX[(point + corner * 2 + 3) & 7]);
         int y_edge = y + VehMoveDeltaY[(point + corner * 2 + 3) & 7];
-        int sum = range(map_loc(x, y)->contour, 0, 79);
+        // The pair sums in `detail` itself (ebx at 0x46226B-0x4622B7). A separate
+        // `sum` local takes esi there instead, and VC6 then copies the shore
+        // test into the centre arm, where the image jumps to 0x462498 (133 rows).
+        detail = range(map_loc(x, y)->contour, 0, 79);
         if (on_map(x_edge, y_edge)) {
-            sum += range(map_loc(x_edge, y_edge)->contour, 0, 79);
+            detail += range(map_loc(x_edge, y_edge)->contour, 0, 79);
         }
-        detail = sum >> 1;
+        detail >>= 1;
     } else {
         // The corner itself: the four tiles that meet there.
         detail = 0;
@@ -5168,37 +5165,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62535 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62534 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62537 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62536 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62539 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62538 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62541 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62540 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62543 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62542 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62545 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62544 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62547 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62546 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5981,11 +5978,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62889 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62888 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62908 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62907 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

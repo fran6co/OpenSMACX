@@ -12451,6 +12451,31 @@ The resplit records name the pieces that displace and then cut ours:
 
 Nothing landed. passmodel replay is unchanged (4525/4528).
 
+### 100.17 The fresh census's small G1 rows: readings unchanged since §100.11, block-edit predictions give no lever (w1f r111, 2026-12-03) **[fresh census on main's tree (`.opensmacx/work/census/models`, 21:15); r105 traces + corpora (mapwin.cpp and stack.cpp identical to main's); `r105/py/sweep.py` + whychain; `r109/py/pred.py` with block edits (E: `nb:` / `w:`) scored on inverse.targets; no compiles]**
+
+The four first readings in the fresh census are the same as in §100.11 (r105), piece labels included. mapwin.cpp and stack.cpp are unchanged since then, so the r105 traces were reused. Per §100.15's note, each hypothesis was sized as a block edit, not a bare dprio.
+
+- **pixel_to_tile** (`apart local13#14 / sym23#15`, b26-27, L7536). **Single (a tie)**, no lever.
+  - `local13#14` ties pass 4's trigger `_left#e` at 52/52 and loses on key (91 < 113), so it is served at pass 5 as its own trigger. `sym23#15` is 1 above pass 9's trigger. whychain: b26 is not visited at splits 3, 4, 6 or 8.
+  - Every block edit that flips the tie loses targets:
+    - n_b +1 in b23, b24, b26 or b28: 15 -> 10 of 23;
+    - one more local13 reference in b24: 11;
+    - `_left` n_b -1 in b29: 10;
+    - one `_left` reference fewer in b29: 11.
+  - §100.11's 8 spellings changed nothing.
+- **draw_map** (`prio tmp36e#50 -12`). **Multi** (§100.11: b7 needs ebx/edi, no holder).
+  - One reference fewer in b16 (-12) or in b12 (-10): 60 of 70 targets, unchanged. The edit moves no pass end.
+- **diplomacy_check** (`apart _near_y#42 / tmpfb7#ef`, b107-111). **Multi**: gaps of 32-87, unchanged since §100.11. Not re-probed.
+- **spot_all** (`pass tmpe9b#fc`). **Single** (a 4-point gap), no lever.
+  - `tmpe9b#fc` = 60, all from b19 (n_b 14 × 4) and b20 (2 × 2). The pass-6 trigger `_x#14a` is 56 and wins ties on key (2256 > 135), so 56 is enough: n_b 13 in b19.
+  - Block edits:
+    - b19 n_b -1: 238 -> 236 of 253;
+    - one tmpe9b reference fewer in b19: 236;
+    - `_x` n_b +1 in b508: 235.
+  - None reaches tmpe9b's own target, ebx. §100.11's 6 spellings changed nothing.
+
+Nothing landed. passmodel is unchanged (replay 4525/4528).
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -13185,6 +13210,55 @@ on those units gives 23 order windows in 8 functions. Per function, the first wi
 So after the fix, the SP3 order-first set is update_screen (two facts), draw_pie (id order) and Caviar::init
 (multi). None has a single fact a source edit can supply. Data: `.opensmacx/work/w7g/r15/` (corpus/,
 apply_sp3.json, feall_sp3.json, t/ traces of every spelling, dp*.out).
+
+### 101.18 Round 16: the four SP3 census rows not yet worked this session; no lands (w7g r16) **[census detail (.opensmacx/work/census/models, main's tree); vc6trace serving dump of NetSessionPickerWin::initialize (SP3, lane 8); fe decks w7g/r16 ns/sc.py (8 spellings, 3 markers), ex/ex.py (7 spellings, 2 markers), lanes 6-9/23/24]**
+
+Built on main's working tree with §101.17 present (batch 204).
+
+- **Win::update_cursor 0x5F1820 (12 rows).** The census row is still class c / G2, "tmp2f5#32 eax->edx". Re-read
+  with the fixed window and text mapping:
+  - The function has no EH funclet and no 0x162 x87 tuple, so §101.14's two mapping fixes do not touch it.
+  - The fe rows are unchanged: the `on_nc_hittest` call setup at 0x5F1B10 and the UnionRect argument pushes at
+    0x5F1B4F.
+  - §101.9's reading stands. tmp2f5 is the hit-test result, the census target is a mis-vote, and the case is G4:
+    the `&rect` lea is a global candidate in the image.
+  - No new probe. uc1-uc8 (120 spellings) cover the sprite-path forms.
+- **NetSessionPickerWin::initialize 0x63BF10 (28 rows).** The first decision is unchanged:
+  - tmp33c#3e (the scale_client_width(200) product, `lea [ecx+ecx*4]`) is served in pass 2 at priority 150
+    (key 0x99) and takes eax by class order. The image has it in edx, so the magic-constant load can be hoisted
+    above `push 0`.
+  - The two holders that could take eax first, `_dy#18` (key 0x63) and tmp26b#1f, are pass-3 pieces in the
+    trace. So they need more than the source note's +1: they need to exist in pass 2 as well.
+  - New screen: the two scale inline bodies, used for the inline only and for both. Spellings: signed plain,
+    a named int product, the unsigned product inlined, factor first.
+  - Every spelling keeps initialize at 28. The out-of-line scale_client_width and scale_client_height
+    (0x63BEB0, 0x63BEE0) stay exact. So the inline's named `product` is not the candidate's source.
+  - Reading: a register fact (G6). The scheduler order follows from it (§102.3).
+- **BasePop::calculate_dimensions 0x603800 (133 rows).** fe's first register row is earlier than the census pick:
+  - At 0x603920 the image's `xor ebp,ebp` is const 0 in ebp (ours ebx). With const 0 in ebp, the image compares
+    `unit_ids_.num()` from memory (`cmp [esi+0x2190],ebp`), and top_extra's `= 0` is const 0's register itself
+    (no second `xor`).
+  - The census pick (`_sprite#2` ecx->ebx, needs `_scale#e` +1 or sprite -1 over b15) is part of the same
+    triple. It is w3 r87's parked fact (BACKEND 84.18/84.19): const 0 in ebp, sprite in ebx and scale in ecx.
+  - No new spelling. The source's PARKED list (num locals, ternaries, `> 0`, `+=`, rereads) covers the b15/b16
+    forms the census suggests.
+- **BasePop::exec 0x602600 (178 rows).** The first shape row (0x602638, L811) is the `lea ebp,[esi+0x21d0]` web
+  (tmp7c6#a5, &dialogs_) and the `xor ebx,ebx` zero that comes with it. The image has neither:
+  - it reads `[esi+0x21d0]` and `[edx+esi+0x229c]` directly;
+  - it stores 0 with an immediate;
+  - its &dialogs_ web (edi) appears only at L990-996.
+
+  So the census's round-robin and register readings (the tcd0 pointer, tmp7c6 ebp->edi with a +115 margin) are
+  consequences of this presence fact. Screened at L811: `dialogs_.item_list_` unqualified, `dialogs_.Dialog::`,
+  a `Dialog &` cast, `(&dialogs_)->`, `this->dialogs()`, `!x` and `0 == x`.
+  - Neutral: `!x`, `0 == x`, `this->` (178).
+  - Worse: the direct and qualified forms (184), the cast (192).
+  - calculate_dimensions is unchanged (133) in all of them.
+  - The open question in the source note stands: which reference the original's entry block lacks.
+
+**Status.** All four rows keep their readings. None has a single source fact in reach: initialize and
+calculate_dimensions are priority/register facts, exec is a candidate-presence fact at L811, and update_cursor is
+the G4 lea. Data: `.opensmacx/work/w7g/r16/` (ns.txt, ns/, ex/).
 
 ## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
 
@@ -14316,3 +14390,16 @@ All fe counts are on main's working tree at the start of the round. They are the
   - After the fix, named differences are 0 for do_join (29/29), session_picker_dialog (101/101) and Console::terraform (206/206). terraform's census row (ClassList<StringStruct> destructor 1/2, remove_all 3/2) no longer shows. It is fe rung 7 now, 2 rows.
 - **No source change.** Nothing on the list needed one; menu_proc stays parked as instructed.
 - **Use:** re-run the census's rung-2 class on main's tree before scheduling these rows. rungs.py computes the call rung only for functions that are not fe-exact, and fe masks call targets, so callees.py is the check for an fe-exact function.
+
+### 105.2 The census provenance stamp; the r107 census read a week-old rungs report (w2h r113, 2026-12-03) **[measured: rungs.py over the whole tree (lanes 10-18) and census.py run (lanes 10-18) on main 4fd6a0d732; the r107 census's inputs]**
+
+- **Why r107 was stale.** census.py's default `--rungs` is the checkout's `build/recovery/rungs/rungs.json`. On main that file was from 2026-11-26 07:26 (use_ability diff 6). The census takes the non-exact set and the rung-2 call multisets from that file, so the 12-03 census described the 11-26 tree. Its six rung-2 class-a rows (§105) were all exact on main.
+- **Fix (038bcaaf0c).**
+  - `treestamp.py` stamps a tree: the git rev, a dirty sha1 (`git diff HEAD` and untracked files under src/ and CMakeLists.txt), a tools hash (recorded only), and a **content** sha1 over every src/ file's name and bytes. A worker checkout synced from main by copying files has main's content stamp.
+  - rungs.py writes `rungs.meta.json` beside rungs.json.
+  - census.py `run` refuses a rungs report whose meta is missing or whose content stamp differs from the tree it compiles. `--allow-stale` overrides that and writes STALE into summary.md.
+  - summary.md opens with a "Source tree / Rungs report" line, and `provenance.json` keeps both stamps.
+- **The rerun** (`.opensmacx/work/census/models`; the r107 copy is `models.r107`), main 4fd6a0d732, content 38e8373ba1:
+  - rungs.py: 5586 markers, 5468 fe-exact, 82 not exact, 36 unmeasured (EH funclets and .asm parts). The only broken claims are the two declared image patches.
+  - census: a 17, b 11, c 46, d 1, - 7. No rung-2 call rows are left.
+- **Rule:** run rungs.py on the tree first. The census now refuses anything else, so a refusal means "re-run rungs.py", not "pass --allow-stale".
