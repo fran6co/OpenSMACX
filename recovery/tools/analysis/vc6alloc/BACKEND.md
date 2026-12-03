@@ -16931,6 +16931,28 @@ Inline levers that did not pay (fe rows):
 - A named `Map *const tiles = MapTiles` used by the loop's tile index (and the pre-loop bits): 200 / 198. VC6 copy-propagates the global into each use, so the loop still loads MapTiles itself.
 - So the image's edi is not a copy that source can name. It is VC6 carrying its own pre-loop load, and every spelling above re-forms that load inside the loop.
 
+### 106.18 Round 129: draw_map's old_x edi piece is the horizontal arm only, and its register is a tie decided by MapLongitudeBounds' arm piece; the unowned single-fact census rows are all owned, parked or multi-fact (w2o r129, 2026-12-04) **[traced: pwlog.py trace + check + blame on mapwin.cpp 0x46A550 (lane 13, `l13/trace/w2o_dm.pw.pkl`; check 4/5 placer calls); the r128 tracecorpus + corpus (`w2n/r128/mw/`) and tracecorpus of four variants (lanes 15-18, `w2o/r129/{fw,t_b_top,t_b_outer}`); `deltasearch.py solve --lift-auto` with `--target _old_x#59=edi --target tmp37d#64=ebx`; replays with `pass`/`prio` states (`w2o/r129/py/rp.py`); fe decks `w2o/r129/gen1-gen5.py` (17 spellings), lanes 10-18; image listing 0x46A5BA-0x46A6E0 with absolute operands (img.py); no src change lands]**
+
+**draw_map 0x46A550 (206 rows): not solved; the first fact is re-read.**
+- Correction to 106.17 ("edi over b5-b61"). The image holds old_x in edi only over the horizontal arm (b5-b17, 0x46A5C0-0x46A672). At 0x46A682 edi becomes view_origin_y. At L1960 (b45) old_x is reloaded from [ebp-0x10] into ebx (0x46A840), as ours does from [ebp-8]. b57-b61 read it from memory in both. dx (edi from 0x46A8AC) does not meet the arm piece, so there is no conflict to explain.
+- Ours: at the altitude_y re-split (worklist 1) old_x#e is already cut into b5 / b7-b17 (`_old_x#59`) / b45 (`#55`, ebx, as the image) / b57-b61. So the cut is not the gap. `_old_x#59` (worklist 3, priority 87) has avail {edx, edi, ebx} and no score terms, and the tie takes edx. The image's edi follows if edx is already taken over b7-b17 when #59 is decided.
+- The image's edx there is MapLongitudeBounds (`sym21`, 0x46A621 `mov edx,[0x949870]`, hoisted to the arm head), and then rect.right in all four leaves (`lea edx,[edx+edi+2]` ...). Ours serves that arm piece `sym21#2f` (b11/13/16) last, in worklist 16 with ebx. The `diff` temporary is ebx in the image and edi in ours. The clip-copy address (0x46A5DD `lea edx`) is a regasg temporary that tried edx first and found old_x there (`tries edx conf, eax conf, ecx ok`). So the clip-copy rows, the arm rows and the slot-free register rows of b5-b28 are all one cascade.
+- Replay (rp.py): `pass sym21#2f` -> worklist 1 or 2, or worklist 3 with priority above 87, gives `_old_x#59` edi, `sym21#2f` edx, `tmp38d#68` ebx: 60 -> 62/70, and nothing else changes. This is the one-fact reading. 104.21's 5-delta set contains it as its `pass sym21#2f`.
+- The piece is cut from `sym21#26` (b13-b27: the arm plus both inlined wraps) only at re-split 12. The arm and wrap uses form one web because no store or call kills the global between them. The image reloads MLB into ebx in both arms of the first wrap (0x46A69A, 0x46A6A5), as ours does.
+- Probes, all no better:
+  - the clip copy through `const RECT &`/`*` and field-wise (5 spellings): 206; the field-wise forms only move the first load into the address mode;
+  - a named `bounds` local at the arm head, at the else head, per leaf, or before `old_x == view_origin_x_` (int or const): 206-208. VC6 copy-propagates it into sym21 (traced: still `sym21#30`/`#1a`, worklist 16-17); before the test it takes edi;
+  - scalar `left`/`right` (and `top`/`bottom`) with field stores or `set_rect`: 206-223. The adjust then forwards without the image's reload after the copy, so `*damage = rect` is right;
+  - control: a different global in the arm (MapLatitudeBounds) is not even a candidate (no hoisted load): 210. So a separate small web alone is not what the image has.
+- Open: what makes MLB's arm piece a candidate decided before worklist 3: a cut of sym21's web between b16 and b18 at re-split 1 or 2 (a region marker for a web the trigger does not starve), or more uses in the arm. Not the old_x/altitude_y weight gap (19), and not the 107.15 n_b lever at L1960 (b45 is already right in the image).
+
+**Task 2: unowned census rows with a single `block`/`apart` fact** (census.json and the r125 deltasearch runs, re-measured with fe on main's tree):
+- exact since: draw_supported, draw_production, editor_edit_veh;
+- owned or in W7l's sweep: prune_protos, consider_designs, editor_natural (a 1-point gap, `_y#56` 14 against `_place#29` 13);
+- parked twice in the source: GraphicWin::fill 0x5D5350 (22; `apart _table#9 localf#b`: the image has no box candidates, `(b - t) + t - 1` unfolded);
+- multi-fact on inspection: sub_5d35b0 0x5D35B0 (33: also a runtime `or al,6` constant and a slot row), draw_expenses 0x412AA0 (420), tour (200), draw_tech (237), tut_win (67).
+- None was a fresh single fact. Not probed further.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
