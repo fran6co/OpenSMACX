@@ -16656,6 +16656,58 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
     then free for const 0 before the call and edi for `&dialogs_` after it.
 - give_hints was not reached.
 
+### 104.30 Round 125: calculate_dimensions' const-0 cut at the call is a region-rule consequence of two register facts; give_hints' first layout difference is the `this`/cursor_x swap (w4n r125, 2026-12-04) **[traced: tracecorpus of main's basepop.cpp and console.cpp (lane 34, `w4n/r125/tr`, `trc`), pwlog `runs`/`blame` at calculate_dimensions' pass-4 re-split, the marker-step hooks (w3k mk2.py) through the RTM back end (`VC6TRACE_BUILD=rtm`; basepop is an SP3 unit and those hooks have no SP3 address; the RTM trace serves the same 119 pieces in the same registers and worklists as the SP3 one) with a region what-if (`w4n/r125/wif.py`); tracecorpus of four variants (`tr_swap`, `tr_g8`, `tr_n8`, `tr_m2`); passmodel PFn.simulate what-ifs (`sim.py`, `ghsim.py`); corpus + `deltasearch.py solve` of give_hints; rungs.py and image/object disassembly of give_hints; fe decks `w4n/r125/d1-d3` (14 spellings, lanes 34-38); no src change lands]**
+
+- **calculate_dimensions 0x603800: the post-call compares have the same IL as the pre-call ones.**
+  - `if (result)`, `if (external_window_)`, both, and `if ((result = ...) != 0)` give the base code (fe 133,
+    15 `cmp .., ebx` rows each; deck d1). The image's `test edx,edx` inside `laid_out_width()` and ours `test edx,edx`
+    at +0x3E5 come from the same inline. So test against cmp is only whether a const-0 piece covers the block.
+- **What cuts the const-0 web at the call.** pwlog `runs` at the pass-4 re-split (trigger tmp545#63) gives ours
+  `const 0#5e` the piece b5-15,18-32,34-38,42-43,52, which runs across the call (b32). At that re-split the region
+  partition has region 1 holding {eax, ecx, edx, esi, ebp} up to b31; b32 holds {eax, ecx, edx, esi, ebp}, so its
+  free set {ebx, edi} is not inside region 1's held set, and b32 joins region 1. There is no marker.
+  - Region what-if (`wif.py`, the rule replays the traced partition exactly): with ebx held at b14-b15 (the image's
+    `sprite` in ebx) and edi held at b32 (the image's `&dialogs_` in edi), b32's free set {ebx, ebp} lies inside
+    region 1's held set. b32 then opens a new region, which adds markers `end b31` and `start b32`: the const-0 web
+    is cut at the call block. Either fact alone gives no cut.
+  - So the const-0 range is not a fact of its own. It follows from `_sprite#2 -> ebx` (pass 1) and
+    `tmp505 -> edi` (worklist 3-4). There is no spelling of the post-call tests to look for.
+- **The pass-1 facts, replayed.** `PFn.simulate`: the image's sprite ebx / scale ecx / divide edi needs sprite
+  decided after both scale and divide, and scale before divide. Sprite -1..-10 alone gives divide ecx, scale edi.
+  Scale +1 alone gives sprite edi. Sprite -1 together with a scale tie key above divide's gives exactly the image.
+  - **Key.** Declaring `scale` before `divide` swaps their tie keys (traced: scale 164, divide 163, `tr_swap`).
+    On its own it gives fe 136 (scale edi, divide ebx).
+  - **Sprite -1** needs one more candidate in b15 or b16, where sprite is only live through (§84.18). A mechanism
+    probe (`const int t = margin_top_; field_30C4_ = t + (t >> 31);` in b16, together with the key swap) traces the
+    image's pass 1: scale ecx (30, key 169), divide edi, sprite ebx (30). The const-0 piece is then `const 0#74`
+    over b5-38, still across the call, served edi.
+  - In that probe `&dialogs_` (tmp50a#62, worklist 4, priority 1) still takes ebp. Its edi score is 900: the
+    neighbour note `one const 0#70 edi 9` (the parent const-0 web has only edi left). So the third fact is that
+    tmp505 is decided with edi free of that note. deltasearch's target is the worklist-3 piece (tmp505#58), which
+    is never reached.
+  - No code-neutral b15/b16 candidate was found. `int16_t` and `uint8_t` copies of `button_gap_` or of
+    `unit_ids_.num()` (d3) are propagated or folded: sprite stays at 31, and the code changes (fe 145-161).
+  - **Status:** parked. Three facts remain: the sprite -1 candidate, the scale/divide declaration order (lands only
+    with the first), and tmp505 deciding edi. The const-0 cut at the call follows from them.
+- **give_hints 0x511BB0 (466 rows; rung 4: 370 blocks against our 372).**
+  - **The layout rows are register consequences.** Ours keeps `MapWinTable[0]` (the inlined `tile_in_view`
+    receiver) in eax. That needs the reload block at +0xEB8/+0xEBA (`jmp; mov eax,[MapWinTable]`) on the
+    `jle` path. The image keeps it in esi and does not reload it.
+  - Our expansion uses edi as a scratch register, so every `continue` after it goes to the edi-reload latch
+    (+0xF6C). The image's continues go to 0x512B17, past its reload at 0x512B14. That is the image's extra
+    `jmp 0x512B17` at 0x512B12. The other `b:tgt` rows are of this kind.
+  - **Root: `this` and cursor_x are swapped from the entry.** The image has this edi (`mov edi,ecx`), cursor_x
+    esi and cursor_y ebx. Ours has this esi and cursor_x edi.
+    - Ours serves `_this#f9` (worklist 3, priority 279, b1-b162) first, from {esi, edi, ebx}.
+    - edi costs it 4000 through the note `one _cursor_y#111 edi 40`: the cursor_y piece has only edi left,
+      because pass 1-2 pieces (`_x#4`, `tmpc38#cb`) hold ebx over its range.
+  - `deltasearch solve` (7 deltas, depth stop) reaches 170/185, with `pass`/`apart` facts and four
+    `block _y/_owner edi` facts in later regions. Those regions are where the image's this holds edi. It leaves
+    `_this#f9 esi->edi` and `_cursor_x#d5 edi->esi` unresolved, and so does dropping the cursor_y note in the
+    replay.
+  - **Status:** not started at source level. The first fact is why the image's cursor_y web keeps ebx, which
+    lets `this` take edi in worklist 3.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
