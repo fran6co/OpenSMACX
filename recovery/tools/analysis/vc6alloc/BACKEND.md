@@ -11199,3 +11199,24 @@ apart).
 - **draw_expenses 0x412AA0.** The facts are register facts. `_energy_cost` needs 2 -> 11, `_mineral_cost` 2 -> 5,
   `_nutrient_cons` and `_span` 7 -> 11, `_energy` 11 -> 6. The image keeps different values in memory, so the slot
   rung follows the register rung here (census class b, `_mineral_cost` / tmpb0 apart).
+
+### 101.2 menu_proc: the join's `xor edi,edi` is const 0#26's piece crossing into the second switch (w7 r2) **[fe decks r2/mz.py, mz2.py; deltasearch with a `=mem` target; xjmodel --inverse with the block-target fix]**
+
+- 133 of menu_proc's 140 rows are jumps into the join 0x51C23B, which ours reaches 2 bytes later. The other 7 are
+  one instruction ours inserts at the join (`xor edi,edi`) and the second switch's six `push 0` sites (show(0),
+  change(0), load_proc(1, 0), editor_paints(0), editor_natural(0), MapWin::editor(.., 0)), which ours emits as `push edi`.
+- The xor is const 0#26's entry load at the join. That piece (pass 4, prio -119, benefit 7, 90 references, edi) covers
+  the first switch's `push edi` zeros and the six second-switch zeros. In the image the first switch keeps an edi zero
+  and the second has immediates, so the image's piece stops before the join.
+- Diagnostic (not faithful): with all six second-switch zeros replaced by a non-zero literal, the xor disappears and
+  menu_proc drops to 6 rows (those six pushes). Any five of the six keep the piece and the xor. So the source fact is
+  that none of the six zeros joins the first switch's const-0 piece in the original.
+- Typed spellings of the six zeros are all 140 rows: FALSE, false, NULL, 0L, 0u, (char)0, (short)0 and !1, together
+  and one site at a time. Every callee takes `int`, so the front end folds them all to one int 0.
+- deltasearch (`--target 'const 0#26=mem'`, a memory target added to W4c's copy for this run) proposes no move.
+  Splitting one piece at a region boundary is outside step 1; it needs the region cut (§88) at the join.
+- xjmodel `--inverse` read the uniform 2-byte target shift as about 40 cross-jump refusals. With the block-target
+  comparison (vc6trace README) one line is left (0x51D14D, the push 0 / push edi register row).
+- Open: what cuts the piece at the join in the original. Leads: the join's region partition, i.e. a register held
+  across the join in the original by a value ours lacks, or the goto labels (the current WORKAROUND), which change
+  the join's predecessor blocks.

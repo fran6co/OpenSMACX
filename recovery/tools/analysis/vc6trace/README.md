@@ -564,6 +564,11 @@ against the compiler's own outcome, and reads the image's layout back into the d
 (`VC6TRACE_LANE` as for vc6trace.py; `XJ_REUSE=1` re-reads the last log instead of compiling.) RTM units only:
 the new hooks have no SP3/VC5 mapping yet.
 
+`--inverse` compares jump targets by block (w7 r2): an image target and ours agree when ours is the image target's
+aligned partner or a run of ours-only rows ending at it. So one instruction ours inserts at a block head (menu_proc's
+`xor edi,edi` at the join 0x51C23B) no longer reads as a cross-jump refusal at every jump into that block (menu_proc:
+40 such lines -> 1).
+
 **Inputs.** Four hooks: 0x1073d0c1 (9.3b, one call per label per sweep: the label's reference list in list order,
 each jump with 0x30 tuples before it, `:R`), 0x1073d4a3 (9.3a: 0x30 tuples before the jmp and before its label,
 `:P`), 0x10738d87 (9.4: the target block forward, `:F`, and the tuples before the label), and the two size sums

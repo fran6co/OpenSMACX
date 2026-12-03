@@ -458,6 +458,20 @@ def inverse(ev, tmap, lst, obj, srcpath, addr):
                 return O[n + 1] if n is not None and n + 1 < len(O) else None
         return None
     isjmp = lambda o: o is not None and o[1].split()[0] == 'jmp'
+    def same_target(it, ct):
+        """the image jump target it (image offset) and ours ct (our offset) are the same block: ct is it's aligned
+        partner, or ct starts a run of ours-only rows that ends at that partner (instructions ours inserts at the
+        block head, e.g. a reload, shift every jump into the block; w7 r2)"""
+        if it is None or ct is None: return False
+        p = o2c.get(it)
+        if p == ct: return True
+        i = cidx.get(ct)
+        if i is None or p is None: return False
+        for k, oo, cc in res['rows'][i:]:
+            if cc is None: continue
+            if cc[0] == p: return True
+            if oo is not None: return False
+        return False
     seen = set()
     for c in cs:
         if c['kind'] != '94' or not c['blk']: continue
@@ -506,14 +520,14 @@ def inverse(ev, tmap, lst, obj, srcpath, addr):
                     out.append((lo + im[0], 'image %x `%s`: ours deletes the tail before this jmp (line %s) and jumps into the copy before line %s (9.3b, %s). '
                         'The image keeps a copy here: the pair was refused there (run bytes + counter <= 20 and no whole block), or the roles were the other way '
                         '(this jump was the list head B, or the other run was a whole block, so the other copy was deleted).' % (lo + im[0], im[1], ln(oa), ln(ob) if ob is not None else '?', r['why'])))
-                elif isjmp(im) and im[3] is not None and row and row[2][3] is not None and o2c.get(im[3]) != row[2][3]:
+                elif isjmp(im) and im[3] is not None and row and row[2][3] is not None and not same_target(im[3], row[2][3]):
                     seen.add(oa)
                     out.append((lo + im[0], 'image %x `%s`: both merge here but to different hosts: ours keeps the copy before line %s (%s). The image\'s host is %s. '
                         'The kept copy is list head B (the most recently added reference: in descending layout order for references made by the reader, '
                         'a retargeted jump goes first) unless the other run is a whole block.' % (lo + im[0], im[1], ln(ob) if ob is not None else '?', r['why'],
                         '%x' % (lo + im[3]) if im[3] is not None else '?')))
             elif r['n'] and r.get('s') is not None:
-                if isjmp(im) and row and row[0] in ('!>', '!!'):
+                if isjmp(im) and row and row[0] in ('!>', '!!') and not same_target(im[3], row[2][3]):
                     seen.add(oa)
                     out.append((lo + im[0], 'image %x `%s`: the image cross-jumps here; ours refuses the pair with line %s (%s, run of %d). '
                         'The image needs s > 20: %d more estimated bytes in the identical run, or a counter from an earlier merge into the same jump.' %
