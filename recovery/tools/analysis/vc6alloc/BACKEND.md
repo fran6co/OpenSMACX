@@ -16410,6 +16410,43 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
 - **Tool:** w4m/tools/ct.py is now vc6trace/hooktrace.py (one traced compile with only the hooks of a hook file).
 - **Disk:** the marker-trace log was read into its .pkl and deleted; deck variant sources were deleted.
 
+### 104.27 Round 122: update_cursor's last piece is a round-robin step, not a served piece; calculate_dimensions' `block _sprite edi` is the const-0x400 web, and the open fact is const 0 in ebp (w4m r122, 2026-12-04) **[traced: fresh tracecorpus + corpus of jackal/window.cpp (lanes 36/37, w4m/r122/win), its `temps` (regasg round-robin records) for update_cursor; W7l's deltasearch of calculate_dimensions (w7l/r2/units/jackal__basepop); fe --all of both functions and three variants; fe decks w4m/r122/d1-d4 (24 spellings, lanes 34-38); no src change lands]**
+
+- **Win::update_cursor 0x5F1820 (12 rows).** deltasearch leaves `tmp2f5#32 eax->edx`.
+  - tmp2f5#32 is the switch index (line 5543: `add eax,2; cmp eax,0x13; jmp [eax*4]`). It is eax in both listings.
+    Its edx target is a vote taken from the vtable load on the same source line. It is not a fact.
+  - The real difference is regasg's round-robin pointer at the hit-test call (0x5F1B10). Ours assigns the
+    vtable load, then y, then x: eax, ecx, edx (pointer eax). The image gives edx, eax, ecx (pointer edx).
+  - The last round-robin temporary before it in emission order is the `lea edx,[esp+0x30]` of `&rect` for
+    UnionRect (L5654, temp 785). It moves the pointer edx -> eax. The image's identical instruction must not
+    move it: it is a served piece or a hinted temporary there (w1 r59's reading), or two more round-robin
+    temporaries sit between. The rows before 0x5F1B10 are all equal, so the fact is internal.
+  - Probes (d1-d3, 19 spellings):
+    - `UnionRect(&WinDirtyRect, make_rect(&rect, ...), &WinDirtyRect)` with three share probes gives the image's
+      call (16 rows, every arm matches). But make_rect's stores move before the pushes; the image sinks the
+      bottom store past them, and the statement form does too.
+    - With two share probes the nested form gives 38; with none, one or four it gives 168-201.
+    - A `static` prevFlag adds tail temporaries and also gives the image's call (13 rows). It adds data and code,
+      so it is not the original. It confirms the mechanism.
+    - Neutral (12): a `RECT *` local from make_rect or from `&rect`, a const cast, `BOOL result`, a reordered tail
+      or a new tail local.
+    - Worse: rect declared in the arm (25), x/y passed to make_rect (30), chained tail stores (47).
+  - **Status:** still parked at 12 rows. The fact is "the `&rect` address is not a round-robin temporary",
+    and no plain spelling found here gives it without moving the stores.
+- **calculate_dimensions 0x603800 (133 rows).**
+  - `block _sprite#2 edi`: over b14-b17 (L3639-3660) the image holds the const 0x400 web in edi. It is
+    `mov edi,0x400` at 0x603924, live into the sprite arm until `divide` takes edi at 0x603A0B. The arm reloads
+    it at 0x603A31, and the else arm keeps it. It is no new source value; ours has the same reload (`mov edi,0x400`
+    at +0x22F). Only the trace's cut of that piece leaves edi free for `_sprite`.
+  - In the image the arm's registers are: sprite ebx, scale ecx, divide edi, and top_extra ebp, which shares ebp
+    with const 0. There is no `xor` for top_extra: `cmp [esi+0x2190],ebp; je` keeps 0. So the open fact is
+    `const 0#5e None->ebp` (worklist 4, priority -147, never reached). With const 0 in ebp, top_extra's
+    `= 0` coalesces into it.
+  - Probes (d4, 6 spellings): declaring sprite before `left` or between `left` and the stores, scale before
+    top_extra, top_extra after the scale/divide locals, and both together: 136-164, none better.
+  - **Status:** parked as w3 r87 left it. The const-0 order fact is the next target.
+- give_hints was not reached.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
