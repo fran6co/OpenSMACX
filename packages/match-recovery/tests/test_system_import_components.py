@@ -192,7 +192,9 @@ def test_original_marker_routes_through_component_backend_without_product_compil
     assert checked["verified"] == 0 and check_row["verdict"] == "UNRESOLVED"
     assert check_row["dependency_verification"]["result"] == "pass"
     before = (tmp_path / "src/system.recovery.h").read_bytes()
-    with pytest.raises(ValueError, match="not a configured translation unit"):
-        record(tmp_path, ["_OriginalTime"], image=Path("original/input.exe"),
-               in_file="src/system.recovery.h")
+    # The thunk route proves the archive record, never an emitted body, so
+    # recording reaches the verifier and stays unresolved without writing.
+    code, recorded = record(tmp_path, ["_OriginalTime"], image=Path("original/input.exe"),
+                            in_file="src/system.recovery.h")
+    assert code == 3 and recorded["updated"] == [] and len(recorded["unresolved"]) == 1
     assert (tmp_path / "src/system.recovery.h").read_bytes() == before

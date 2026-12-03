@@ -17,7 +17,8 @@ from .model import digest, require_text
 from .records import parse_json_value, read_json
 from .source import read_file
 from .source.model import Mode
-from .source.asm import resolve_fragment_pairs, shared_spans
+from .source.asm import AsmComparison, resolve_fragment_pairs, shared_spans
+from .source.model import Tier
 from .body_attribution import compare_unit_with_attribution
 from .source.recording import record_claims, with_attached_fragments
 from .source_history import git
@@ -113,8 +114,25 @@ def record(root: Path, targets, *, image: Path, in_file: str | None = None,
     selected = with_attached_fragments(selected, records)
     if any(row.mode is Mode.UNBOUND for row in selected):
         raise ValueError("cannot record an UNBOUND mapping; it has no emitted body to measure")
+    # A verified component companion (vendor library binding) is measured by
+    # its existing component binary verifier, exactly as `recover measure`
+    # does; only an exact pinned-origin binding qualifies. System-import
+    # thunks never measure exact through that route.
+    component_selected = {}
     if any(row.path.suffix not in settings.unit_extensions for row in selected):
-        raise ValueError("selected mapping host is not a configured translation unit")
+        from .component_original_routing import exact_component_record_bindings
+        from .model import Origin
+        from .source_inventory import source_snapshot
+        owners = exact_component_record_bindings(source_snapshot(root, allow_empty=True))
+        pin = image_pin(root, settings.source)
+        for row in selected:
+            if row.path.suffix in settings.unit_extensions:
+                continue
+            relative = row.path.relative_to(root).as_posix()
+            owner = owners.get((relative, Origin(pin, settings.source.address_space, row.address).entity_id))
+            if owner is None or row.function_fragment is not None:
+                raise ValueError("selected mapping host is not a configured translation unit")
+            component_selected[(row.path, row.line)] = (row, owner)
     arguments = ()
     if arguments_path is not None:
         values = parse_json_value(arguments_path.read_bytes())
@@ -145,6 +163,8 @@ def record(root: Path, targets, *, image: Path, in_file: str | None = None,
             raise ValueError("fragment parent/child ownership is ambiguous or conflicts with a component")
     groups = {}
     for row in selected:
+        if (row.path, row.line) in component_selected:
+            continue
         unit_path = compilation_context(root, row, settings)
         if unit_path.suffix not in settings.unit_extensions:
             raise ValueError("selected mapping context is not a configured translation unit")
@@ -167,7 +187,23 @@ def record(root: Path, targets, *, image: Path, in_file: str | None = None,
         from .source_permute import run_units
         measurements.extend(run_units(_unit, work, root=root, profile=settings.compiler_profile,
                                       jobs=jobs, slots=slots))
-        return [row for unit in measurements for row in unit.results]
+        rows = [row for unit in measurements for row in unit.results]
+        if component_selected:
+            from .component_original_routing import component_claim_result, component_function_observations
+            observed, checks = component_function_observations(
+                root, image, {key: owner for key, (_row, owner) in component_selected.items()})
+            for row, (component_id, _manifest, binding) in component_selected.values():
+                observation = observed.get(binding.origin.entity_id)
+                _result, verdict = component_claim_result(observation)
+                if verdict == "BYTE_EXACT":
+                    rows.append((row, AsmComparison(verdict=Tier.BYTE_EXACT)))
+                elif verdict == "MISMATCH":
+                    rows.append((row, AsmComparison(verdict=Tier.MISMATCH)))
+                else:
+                    rows.append((row, (observation or {}).get("reason") or next(
+                        (item.get("reason") for item in checks if item.get("component") == component_id),
+                        None) or "component verifier did not establish an exact binding"))
+        return rows
 
     publication = record_claims(selected, measure=measure, validate=validate, staging_directory=staging)
     def location(row):
@@ -183,7 +219,8 @@ def record(root: Path, targets, *, image: Path, in_file: str | None = None,
     return publication.exit_code, {
         "schema_version": 1, "operation": "record", "exit_code": publication.exit_code,
         "result": "pass" if publication.exit_code == 0 else "fail" if publication.exit_code == 1 else "unknown",
-        "verification": "historical_masked_bytes_only", "ready_for_collection": False,
+        "verification": ("source_masked_bytes_and_component_binary" if component_selected
+                         else "historical_masked_bytes_only"), "ready_for_collection": False,
         "selected": len(selected), "measured": measured,
         "image_patched": [row["address"] for row in measured if row.get("image_patches")],
         "unresolved": [{**location(row), "diagnostic": why} for row, why in publication.unresolved],

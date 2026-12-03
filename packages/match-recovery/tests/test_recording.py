@@ -511,3 +511,54 @@ def test_no_demotion_or_saved_verdict_input_in_the_cli(project):
         main(["record", "_f", "--root", str(project), "--image", "original/input.exe", "--demote"])
     assert error.value.code == 2
     assert not calls(project)
+
+
+COMPONENT = ("// ORIGINAL: 0x00401001 _h 0x00401001-0x00401004 FILE\n"
+             "// ORIGINAL: 0x00401000 _g 0x00401000-0x00401001 FILE\n")
+
+
+def component_project(project, monkeypatch, verdicts):
+    """Bind engine/vendor.recovery.hpp as a verified component companion."""
+    from types import SimpleNamespace
+    from match_recovery import component_original_routing as routing
+    from match_recovery.model import Origin
+    from match_recovery.source_inventory import image_pin
+    from match_recovery.measurement import Measurement
+    (project / "engine/family.cc").write_text(FIRST)
+    (project / "engine/vendor.recovery.hpp").write_text(COMPONENT)
+    commit(project, "Add a component companion")
+    settings = Measurement.read(project)
+    pin = image_pin(project, settings.source)
+    owners, exact_entity = {}, Origin(pin, settings.source.address_space, 0x00401001).entity_id
+    for address in (0x00401000, 0x00401001):
+        entity = Origin(pin, settings.source.address_space, address).entity_id
+        owners[("engine/vendor.recovery.hpp", entity)] = (
+            "vendor", object(), SimpleNamespace(origin=SimpleNamespace(entity_id=entity)))
+    monkeypatch.setattr(routing, "exact_component_record_bindings", lambda snapshot: owners)
+
+    def observe(root, image, selected):
+        return ({binding.origin.entity_id: verdicts[binding.origin.entity_id == exact_entity]
+                 for _id, _manifest, binding in selected.values()}, [])
+    monkeypatch.setattr(routing, "component_function_observations", observe)
+    return project / "engine/vendor.recovery.hpp"
+
+
+def test_component_companion_banks_only_verifier_exact_rows(project, monkeypatch):
+    from match_recovery.model import Result
+    exact = {"bytes": Result.PASS, "boundary": Result.PASS, "references": Result.PASS}
+    miss = {**exact, "bytes": Result.FAIL}
+    host = component_project(project, monkeypatch, {True: exact, False: miss})
+    code, report = run(project, "0x00401001", "0x00401000", in_file="engine/vendor.recovery.hpp")
+    assert code == 1 and report["changed_files"] == ["engine/vendor.recovery.hpp"]
+    assert [(row.address, row.byte_exact) for row in read_file(host)] == [(0x00401001, True), (0x00401000, False)]
+    assert calls(project) == []
+
+
+def test_unbound_non_unit_host_still_refuses(project, monkeypatch):
+    host = component_project(project, monkeypatch, {True: None, False: None})
+    monkeypatch.setattr("match_recovery.component_original_routing.exact_component_record_bindings",
+                        lambda snapshot: {})
+    before = host.read_bytes()
+    with pytest.raises(ValueError, match="not a configured translation unit"):
+        run(project, "0x00401001")
+    assert host.read_bytes() == before

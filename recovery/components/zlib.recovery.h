@@ -11,7 +11,7 @@ Purpose: zlib 1.0.2's adler32 - the rolling checksum deflate and inflate
          unrolled inner loop.
 
 // Historical source-role note: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x00640A80 sub_640a80 0x00640A80-0x00640BAE FILE
+// ORIGINAL: 0x00640A80 sub_640a80 0x00640A80-0x00640BAE FILE BYTE_EXACT
 // symbol    _adler32
 // Historical emitted symbol: _sub_640a80
 // TRIED: `if(len!=0){do}while` (jbe->je); ternary `len>0x15b0?0x15b0:len`
@@ -39,7 +39,7 @@ Purpose: Drain a decompressor's ring buffer into a stream: copy up to the
          runs on the wrap.
 
 // Historical source-role note: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x00644930 sub_644930 0x00644930-0x00644A62 FILE
+// ORIGINAL: 0x00644930 sub_644930 0x00644930-0x00644A62 FILE BYTE_EXACT
 // symbol    _inflate_flush
 // Historical emitted symbol: _sub_644930
 // TRIED: 3 stack args (IDA agrees), no receiver - ring-buffer flush; landed
@@ -117,7 +117,7 @@ Purpose: Append a 16-bit value to a byte stream, most significant byte first.
          and are left alone rather than papered over.
 
 // Historical source-role note: SCAFFOLD Transitional leaf collection, not completed genuine owner recovery; preserve body evidence during owner migration.
-// ORIGINAL: 0x0063D420 _putShortMSB 0x0063D420-0x0063D44F
+// ORIGINAL: 0x0063D420 _putShortMSB 0x0063D420-0x0063D44F BYTE_EXACT
 // Historical emitted symbol: ?leaf_0063d420_redirect@@YAXPAXI@Z
 // CORRECTED from sub_63d420
 //   zlib 1.0.2 deflate.c, 47 bytes, byte-exact from upstream
@@ -233,7 +233,7 @@ Historical lesson below refers to a retired src/recovered seed, not a live input
 // Dependency inputs are unmodified; this companion owns its recovery metadata.
 /*
 Purpose: Flush complete bytes from the deflate bit accumulator, retaining fewer than eight bits.
-// ORIGINAL: 0x00642960 _bi_flush 0x00642960-0x006429EB FILE
+// ORIGINAL: 0x00642960 _bi_flush 0x00642960-0x006429EB FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -241,7 +241,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Flush the deflate bit accumulator and finish on a byte boundary.
-// ORIGINAL: 0x006429F0 _bi_windup 0x006429F0-0x00642A6C FILE
+// ORIGINAL: 0x006429F0 _bi_windup 0x006429F0-0x00642A6C FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -249,7 +249,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Align and copy a stored deflate block, optionally emitting its length and complement.
-// ORIGINAL: 0x00642A70 _copy_block 0x00642A70-0x00642B07 FILE
+// ORIGINAL: 0x00642A70 _copy_block 0x00642A70-0x00642B07 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -257,7 +257,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Validate and allocate a configured deflate stream before resetting its state.
-// ORIGINAL: 0x0063CF30 _deflateInit2_ 0x0063CF30-0x0063D11C FILE
+// ORIGINAL: 0x0063CF30 _deflateInit2_ 0x0063CF30-0x0063D11C FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -265,7 +265,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Reset a deflate stream while retaining its allocated compression storage.
-// ORIGINAL: 0x0063D120 _deflateReset 0x0063D120-0x0063D193 FILE
+// ORIGINAL: 0x0063D120 _deflateReset 0x0063D120-0x0063D193 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -305,7 +305,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Reset dynamic Huffman frequencies and seed the end-of-block symbol.
-// ORIGINAL: 0x00640E50 _init_block 0x00640E50-0x00640EB6 FILE
+// ORIGINAL: 0x00640E50 _init_block 0x00640E50-0x00640EB6 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -313,7 +313,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Generate canonical Huffman codes and reverse their transmitted bit order.
-// ORIGINAL: 0x00640EC0 _gen_codes 0x00640EC0-0x00640F33 FILE
+// ORIGINAL: 0x00640EC0 _gen_codes 0x00640EC0-0x00640F33 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -321,7 +321,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Emit a stored-block header and copy its uncompressed bytes.
-// ORIGINAL: 0x00640F40 __tr_stored_block 0x00640F40-0x00640FF3 FILE
+// ORIGINAL: 0x00640F40 __tr_stored_block 0x00640F40-0x00640FF3 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -336,35 +336,35 @@ no application substitute body or current measurement claim is recorded here.
 */
 
 /*
-// ORIGINAL: 0x0063D6F0 _fill_window 0x0063D6F0-0x0063D812 FILE
+// ORIGINAL: 0x0063D6F0 _fill_window 0x0063D6F0-0x0063D812 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063D820 _read_buf 0x0063D820-0x0063D891 FILE
+// ORIGINAL: 0x0063D820 _read_buf 0x0063D820-0x0063D891 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063D8A0 _deflate_fast 0x0063D8A0-0x0063DACF FILE
+// ORIGINAL: 0x0063D8A0 _deflate_fast 0x0063D8A0-0x0063DACF FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063DAD0 _longest_match 0x0063DAD0-0x0063DC3F FILE
+// ORIGINAL: 0x0063DAD0 _longest_match 0x0063DAD0-0x0063DC3F FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063DC40 _deflate_slow 0x0063DC40-0x0063DF33 FILE
+// ORIGINAL: 0x0063DC40 _deflate_slow 0x0063DC40-0x0063DF33 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -378,21 +378,21 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x006414B0 _build_tree 0x006414B0-0x006416E3 FILE
+// ORIGINAL: 0x006414B0 _build_tree 0x006414B0-0x006416E3 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x006416F0 _pqdownheap 0x006416F0-0x006417C1 FILE
+// ORIGINAL: 0x006416F0 _pqdownheap 0x006416F0-0x006417C1 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x006417D0 _gen_bitlen 0x006417D0-0x006419F1 FILE
+// ORIGINAL: 0x006417D0 _gen_bitlen 0x006417D0-0x006419F1 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -406,7 +406,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00641A70 _scan_tree 0x00641A70-0x00641B57 FILE
+// ORIGINAL: 0x00641A70 _scan_tree 0x00641A70-0x00641B57 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -420,7 +420,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00641DD0 _send_tree 0x00641DD0-0x00642345 FILE
+// ORIGINAL: 0x00641DD0 _send_tree 0x00641DD0-0x00642345 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -441,7 +441,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x006428C0 _set_data_type 0x006428C0-0x00642934 FILE
+// ORIGINAL: 0x006428C0 _set_data_type 0x006428C0-0x00642934 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -451,77 +451,77 @@ This source correspondence has no new matching claim.
 // These are verification obligations, not claims of current matching.
 // Dependency inputs are unmodified; this companion owns its recovery metadata.
 /*
-// ORIGINAL: 0x00642B10 _inflate_blocks_reset 0x00642B10-0x00642BA2 FILE
+// ORIGINAL: 0x00642B10 _inflate_blocks_reset 0x00642B10-0x00642BA2 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infblock.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00642BB0 _inflate_blocks_new 0x00642BB0-0x00642C1E FILE
+// ORIGINAL: 0x00642BB0 _inflate_blocks_new 0x00642BB0-0x00642C1E FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infblock.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00643950 _inflate_blocks_free 0x00643950-0x00643981 FILE
+// ORIGINAL: 0x00643950 _inflate_blocks_free 0x00643950-0x00643981 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infblock.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00644140 _inflate_codes_new 0x00644140-0x00644179 FILE
+// ORIGINAL: 0x00644140 _inflate_codes_new 0x00644140-0x00644179 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infcodes.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00644910 _inflate_codes_free 0x00644910-0x00644924 FILE
+// ORIGINAL: 0x00644910 _inflate_codes_free 0x00644910-0x00644924 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infcodes.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00644A70 _inflate_fast 0x00644A70-0x00644DB2 FILE
+// ORIGINAL: 0x00644A70 _inflate_fast 0x00644A70-0x00644DB2 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inffast.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063DF40 _inflateReset 0x0063DF40-0x0063DF84 FILE
+// ORIGINAL: 0x0063DF40 _inflateReset 0x0063DF40-0x0063DF84 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x0063DFE0 _inflateInit2_ 0x0063DFE0-0x0063E0EE FILE
+// ORIGINAL: 0x0063DFE0 _inflateInit2_ 0x0063DFE0-0x0063E0EE FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inflate.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00643990 _inflate_trees_bits 0x00643990-0x006439E5 FILE
+// ORIGINAL: 0x00643990 _inflate_trees_bits 0x00643990-0x006439E5 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x006439F0 _huft_build 0x006439F0-0x00643EA1 FILE
+// ORIGINAL: 0x006439F0 _huft_build 0x006439F0-0x00643EA1 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00643EB0 _inflate_trees_dynamic 0x00643EB0-0x00643F98 FILE
+// ORIGINAL: 0x00643EB0 _inflate_trees_dynamic 0x00643EB0-0x00643F98 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -535,7 +535,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00644100 _inflate_trees_free 0x00644100-0x0064413F FILE
+// ORIGINAL: 0x00644100 _inflate_trees_free 0x00644100-0x0064413F FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -616,7 +616,7 @@ Purpose: Deflate one buffer in a single shot: build the z_stream over the
          dry deflate answers Z_BUF_ERROR; any other non-stream-end answer
          comes back as itself.
 
-// ORIGINAL: 0x00634280 sub_634280 0x00634280-0x00634326 FILE
+// ORIGINAL: 0x00634280 sub_634280 0x00634280-0x00634326 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:fead284e13c4cac2dacc71d8ecff3b70b78f329e:src/unrecovered/00634280.cpp", "Historical seed spelling sub_634280; current source mapping sub_634280; emitted symbol ?sub_634280@@YAHPAEPAK0I@Z."], "reason": "Retain the original function mapping on its compiled C++ owner. Superseded seed retired after owner review; original spans, existing claims and useful seed findings remain in source. This cleanup grants no new match or acceptance claim."}
 // TRIED: `if (dr == 1) { ...; return deflateEnd(); } else {...}` flipped je/jne against the original (0.78 sim); the `if (dr != 1) cleanup ... success falls through` polarity matched (0.95 sim); the remaining diff was the duplicated epilogue the compiler did not share between the two returns.
 // TRIED: `if (dr == 1) { ...; return deflateEnd_real(); } else {...}` flipped je/jne against the original (0.78 sim). `if (dr != 1) {cleanup path} ...; success path falls through` matches polarity (0.95 sim); the remaining diff is a duplicated epilogue the compiler didn't share between the two returns.

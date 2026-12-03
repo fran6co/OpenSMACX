@@ -304,7 +304,7 @@ def test_component_route_never_invents_a_missing_member_or_symbol(component_rout
     assert component_claim_result(row) == ("unknown", "UNRESOLVED")
 
 
-def test_recording_does_not_route_component_header_through_measurement(component_route_project):
+def test_recording_banks_a_component_header_through_its_verifier(component_route_project):
     from match_recovery.recording import record
 
     root = component_route_project
@@ -323,10 +323,12 @@ def test_recording_does_not_route_component_header_through_measurement(component
     git(root, "add", ".gitignore")
     git(root, "add", "recovery/project.json")
     git(root, "commit", "-m", "Configure ignored recording staging")
-    with pytest.raises(ValueError, match="selected mapping host is not a configured translation unit"):
-        record(root, ("_f",), image=Path("original/input.exe"))
-    assert component.read_bytes() == before
-    assert not (root / "build/recovery/publications").exists()
+    code, report = record(root, ("_f",), image=Path("original/input.exe"))
+    assert code == 0 and report["compile_attempts"] == 0
+    assert [(row["path"], row["verdict"]) for row in report["measured"]] == [
+        ("engine/runtime.recovery.h", "BYTE_EXACT")]
+    assert report["verification"] == "source_masked_bytes_and_component_binary"
+    assert component.read_bytes() == before  # already claimed: a lossless no-op
 
 
 def test_vendor_manifest_route_requires_a_physical_function_in_its_named_unit(component_route_project):
