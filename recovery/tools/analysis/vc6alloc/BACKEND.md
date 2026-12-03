@@ -12476,6 +12476,89 @@ The four first readings in the fresh census are the same as in §100.11 (r105), 
 
 Nothing landed. passmodel is unchanged (replay 4525/4528).
 
+### 100.18 Round 112: pixel_to_tile's whole-function `block _tile_x#26 ecx` is x_pixel decided after tile_x; no source fact found (w1g r112, 2026-12-03) **[r105 trace + corpus of mapwin.cpp (identical to main's); deltasearch solve `--depth 10 --budget 600`, and with `--target _x_pixel#1=ecx`; hand states replayed through `deltasearch.run` (`r112/py/st.py`); pass-2 block records of the trace; whychain; Mac twin read (macdis.py); fe decks `r112/d1`-`d8` (49 spellings, lanes 0-5); `r109/py/rung1.py`; no new traces]**
+
+Base: main's working tree with §100.17. pixel_to_tile is 112 fe rows at rung 4 (47 image blocks against 48).
+
+**1. The full solution.** `--depth 10` reaches 23/23 with 10 deltas: `prio sym23#7 +43`, `pass local11#12 ->9`, four `apart` pairs, and `block` on `_tile_x#26 ecx`, `_column#9 ecx`, `tmp163#2d eax` and `tmp15b#2a eax`. The 6-delta 22/23 set of W1f's round is its core. It is not a smaller or cleaner set.
+
+**2. What the image keeps in ecx** (fe `--all`):
+- x_pixel is in ecx from 0x46305A to its last head use at 0x463107. y_pixel is in ebx from 0x46306B to 0x4630EB, and row then takes ebx. tile_pixel_width is in esi at b5.
+- tile_x is in esi from b6 to b38: the flat arm `mov esi,eax` (0x4630CA) and the loop-head reload 0x4631AF. The corner code (b22-b35) uses only eax, ecx and edx.
+- Ours has the same shape with registers swapped. x_pixel is in esi. y_pixel is in eax over b2-b4 and is then reloaded. tile_pixel_width is in ebx, and tile_x is in ecx.
+- So the "value in ecx" over b6-b12 is x_pixel. Over b22-b28 it is the left corner's argument `local13#14`, which follows from the swap.
+- The rung-4 layout rows come from the same swap. Our flat arm is emptied, so its `je` is inverted, and the right corner has a join copy.
+
+**3. The block delta is one serve-order fact.**
+- The replay with `_x_pixel#1` moved into worklist 2 at +12 (decided before `_tile_x#26`) gives 17/24. That is the same score, with the same register on every piece, as `block _tile_x#26 ecx` alone (target `_x_pixel#1=ecx` added).
+- Order of picks:
+  - x_pixel takes ecx, because `tmp15b#1f` has only esi left (its `one` note).
+  - tile_x then has only esi.
+  - local11, the left corner and column move as in the image.
+- whychain does not apply. This is a block delta, and splits 1-2 do not visit b6 or b12.
+
+**4. Why our trace cannot decide x_pixel first** (pass-2 block records):
+- `_tile_x#26` = 61, of which +60 comes from its two loop references: b37 16×2 and b38 14×2 at depth 1.
+- At pass 2, x_pixel is `_x_pixel#22`, covering b1-b34 (up to `x_pixel -= left`). Its priority is about -2, because the 21 live-through blocks b13-b33 cost 62.
+- The 50-point head piece `_x_pixel#1` (b1-b12) exists only because tile_x's own split cuts x_pixel at b12.
+- tile_x's pick (available ecx and esi) has a single note, `tmpec#1b`'s eax preference. No neighbour has ecx as its last register or prefers ecx, and tile_x has no own preference for esi. ecx therefore wins on class order.
+- So the image needs either a cut of x_pixel at b12 before pass 2, or an ecx cost at tile_x's pick. Each would need a candidate that the trace does not have.
+
+**5. Probes** (fe rows, base 112; frame 0x18 unless noted):
+
+| Probe | Rows |
+|---|---|
+| upper/lower arm spellings, 16 (`column = tile_x + 1; tile_x = column`, `column++`, `tile_x = column - 1`, statement order) | 112-126 |
+| corner wrap helpers, all 9 pairs of wrap_map_x / wrap_x_in_place / xrange | 112-117 |
+| xrange for the first wrap | 109 |
+| operand orders of the tile/row expressions, declaration placement (11) | 112 |
+| Mac-twin form: the wrap result is the column and the tile is formed from it (5) | 128-131, frame 0x14 |
+| a separate loop tile variable (4) | 120-133, frame 0x14 |
+| head copies `const int x = x_pixel` / `y = y_pixel` (4) | 112 |
+| a separate `x_rel` for the loop | 121 |
+
+- `column = tile_x + 1; tile_x = column;` reproduces the image's upper-arm shape (`lea eax,[esi+1]` ... `mov esi,eax`). But column then stays in a register and its home goes (frame 0x14, rung 3).
+- xrange for the first wrap gives 47/47 blocks, but its arms keep the result in a register (no [ebp-4] stores; rung 4 `c`). Not landed.
+
+**Leaf: multi.** x_pixel has to be cut at b12 before tile_x's pick, and no source shape tried gives that. Nothing landed. passmodel and the tools are unchanged.
+
+**spot_all** (0x5B6260; deltasearch `--depth 10 --budget 400` on the r105 trace; stack.cpp is identical to main's): 6 deltas reach 243/253, and the search stops at its depth limit. The set is `pass tmpeb5#47 ->12`, `apart tmp14cb#1f8 / _stack_faction#41`, `apart tmp10c5#154 / _stack_id#3b`, `block _faction_id#a edi` and `block tmp15a6#203 edx`. Not worked further; the brief made it conditional on a pixel_to_tile land.
+
+### 100.19 Round 113: the census's four unowned rows, traced and read; no layout lever (w1g r113, 2026-12-03) **[rungs.py on social, enemy, faction and uv/movie_media (main's tree, lanes 0-3, `r113/rungs`); census.py `--only` + `--rerun-known` on the four functions (fresh tracecorpus + corpus, xjmodel, reginverse, deltasearch, availtrace; lanes 0-5, `r113/census`); deltasearch `--depth 10` on the census traces; reginverse `--resplit ""` + whychain (lanes 2-4, `r113/{sa,ap,cm}.*`); fe decks `r113/s5d1`-`s5d3` (18 spellings) with a rungs.py record each; whole-unit fe of movie_media.cpp (FE_SLIM=0, 41 markers)]**
+
+All four are non-exact on main and at rung 4. KNOWN marked them `-` (W3, W6b), so the census skipped them; they now have a class.
+
+| function | rows | layout | census class / first reading | deltasearch `--depth 10` |
+|---|---|---|---|---|
+| social_ai 0x5B4790 | 179 | b:jmp, 349 against 348 blocks (L781) | **c** (G2 model ceiling). Register: `_diff_lvl#7a` eax vs edx (L879; the class order decides, with `_change_count#79` 9 points short). Layout: 9.3b refuses the L781 pair, because the run is 18 bytes and needs more than 20. | 0 deltas, 111/114. With `--target _wealth_val#14=mem --target _power_val#de=mem`: 113/116 with `drop _wealth_val#14`, or `block _wealth_val#14 edi` over b243-b296 (L773-875). |
+| sub_5cc940 0x5CC940 | 190 | c, first 0x5CCD82 (L853) | **a** (layout). The image keeps the surface_18 arm's `jmp` to the Lock join 0x5CCDA0; ours copies the 17-byte join (9.4, at most 20 bytes). The image needs at least 4 more estimated bytes at 9.4, or the jmp must not be a candidate. | 65/65 agree; nothing to move |
+| air_power 0x5678C0 | 753 | a, return tails (653 against 649 blocks, L3129) | **c** (G1 step 2). `apart _dist#b5 / _cost#b6` over b484-b493 (L3604-3623). | 2 deltas, 382/391: that apart, and `block locale52#16d ebx` (L3813-3814) or `pass locale52#16d ->39` |
+| communicate 0x54FFD0 | 938 | c, first L8123 | **c** (G2 model ceiling). xjmodel: ours deletes the tail before L8271's jmp and jumps into L8313's copy (9.3b, s 24 > 20); the image keeps a copy there. | 0 deltas, 358/365 |
+
+**whychain.**
+- air_power: `_cost` at b484 at the splits of passes 1 and 4 (triggers `_y#9b`, `_score#75`): b484 is not visited, so it is not a cut. The reading is a conflict: `_dist#b5` (pass 1, ecx) and `_cost#b6` (pass 5, edi), both over b484-b493. In the image they are apart, so dist would take edi.
+  - The source is `int cost = dist;` (L3604) with `best = dist` and `dist = 0` later in the same block. So in ours, dist stays live across cost's range.
+  - Not located further in the image listing.
+- social_ai: `_wealth_val#14` is pass 21's split trigger (priority -84, benefit 12) in edi over the talent and police sections. The image reads wealth_val and power_val from memory at each test (`mov edx,[ebp+0x14]`, 0x5B513F/0x5B5166). The reading is `drop` (benefit 12 -> 0), not a cut, so whychain does not apply.
+  - This is the same holder as w1 r69's open note: the L781 jmp is the edge block that reloads the flag.
+  - The cross-jump needs those two tests to load the parameter into the same scratch register, as the image does, which brings the 9.3b run above 20 bytes.
+- sub_5cc940 and communicate have no register delta to walk.
+
+**sub_5cc940 probes** (rows; rung from a rungs.py record of each):
+- Every spelling of the 0x08000000 join with the image's store order ([ebp-0xc] first) that is tuple-identical to case 1's else tail or case 4's tail cross-jumps the Lock calls. That is rung 2 (indirect calls 22 -> 21; 202-205 rows): `alternate = surface = ..`, the pitch-first forms, a block local, two casts.
+- `surface = ..; pitch = ..; alternate = surface;` keeps the three tails apart and gives the image's store order (0x5CCDA9 / 0x5CCDAC): 190 -> 188 rows, rung 4 c unchanged (the 9.4 copy remains). Six more forms of that order (cast and `+ 0` copies, a `break`): 188.
+- `goto` forms of the two Lock arms and an `hr` temporary: 188 or 190. `if (Lock == DD_OK) goto` loses a jmp (rung 4 a).
+- Whole-unit fe of movie_media.cpp with the 188 form: only sub_5cc940 moves; 38 of 41 markers stay exact.
+- Not landed: no rung moves. It is in `r113/r113_s5_storeorder.patch` in case the coordinator wants the byte-level order.
+
+Leaves:
+- social_ai: multi (a parameter piece served at -84 on its benefit).
+- sub_5cc940: a 9.4 copy decision with no source lever found.
+- air_power: G1 step 2.
+- communicate: model ceiling.
+
+Nothing landed. passmodel and the tools are unchanged.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -13861,6 +13944,201 @@ draw_production 83, goody_box 94, sub_5d3980 76, config_game 63).
   - None reaches rung 4c or better. Read: the F7/F8 report direction (the case-8 tail group's list) is a second
     order fact that the stacked label drags the wrong way. So the label alone is not shown to be original.
 
+### 102.13 Round 21: editor_edit_veh's register row follows a redefinition of `rank` (w3g r21, 2026-12-03) **[fe decks w3g/r21 ev1.py (10), ev2.py (8), ev3.py (2) on lane 22; rungs.py on console_commands.cpp, base and `decs`]**
+
+**Console::editor_edit_veh 0x4DDA50 (11 rows, rung 6; census G3, tmp9d9#1c).**
+- In the first morale loop the image loads the flags into ecx (`mov cx`), copies them into eax for the rank and
+  builds `lea edx,[eax*8-8]; and ecx,0xffffffe7; or edx,ecx`. Ours swaps the roles: flags in eax, rank in ecx.
+  So our mask is `and al,0xe7`, because eax has a byte form. The second loop already matches the image.
+- These spellings stay at 11 (or 12): swapped `or` operands; `(rank - 1) * 8` and `<< 3`; masks `0xFFE7` and
+  `0xFFFFFFE7`; `rank == 0` (`<= 0` gives 12); no cast; a non-const `rank`; a `bits` local; and one
+  function-scope `rank` shared by both loops.
+- **Only a redefinition of `rank` gives the image's registers:** `rank--;` before the store, then `rank * 8`
+  (either operand order, or `<< 3`). That variant is fe 4: flags go to ecx, rank to eax, and the mask is
+  `and ecx`, as in the image. But it emits `dec eax` + `lea edx,[eax*8]` where the image has one
+  `lea edx,[eax*8-8]`. rungs.py still puts it at rung 6, with 2 rows left after masking registers (1 in base).
+  No other function in the unit moves.
+- Reading: rank's web needs a second definition (or a second value) to get these registers, but the image's
+  arithmetic is the folded `rank*8 - 8`. So `rank--` is not the original. The fact to find is a second
+  definition that is folded back into the `lea`. Not landed.
+
+### 102.14 Round 22: editor_edit_veh needs a rank reference that leaves no code; battle_compute's slot swap is an allocation outcome; go_to and consider_designs re-read (w3h r22, 2026-12-03) **[fe decks w3h/r22 e1-e16.py (about 110 spellings), b1.py (5), g1.py (5), c1.py (4) on lanes 22/25; reginverse `--piece/--region` on editor_edit_veh (base, `or0`, `r8f`, `flv`) and consider_designs; census.py `--only 0x004D61A0` re-run on the current tools (lane 22); slotpack need `--refs` on battle_compute; Mac twin (maccalldiff `--dis`) of editor_edit_veh]**
+
+**Console::editor_edit_veh 0x4DDA50 (11 rows, rung 6).** reginverse names the decision. In the base,
+`_rank#74` (b68 +64, b69 +16) and the flags temporary `tmp9d9#1c` (b68 +32, b69 +48) both have priority 80. The
+tie key goes to the temporary (key 184 > 180, larger key first), so it takes eax. The image also needs the result
+of the `lea` in edx, so the round-robin pointer must be one step further on than ours at line 5069 (a deleted
+temporary since line 5048). Loop 2 needs the same pointer step: its `lea [eax*8+8]` result is eax in the image
+and edx in ours.
+- **Every spelling that gives the image's registers adds a rank reference.** It also moves the round-robin
+  pointer, and both loops' registers become right:
+  - `if (!rank || rank < 0)` (fe 2). reginverse: rank 88 (an extra use in a split block, A4) and the flags
+    temporary 76; no voted piece disagrees. The extra `test eax,eax; jl` stays.
+    `rank > 3`, `rank >= 4`, `(rank & ~3)` and `(unsigned)rank > 3` give the same 2 rows.
+  - `rank &= 3;` before the store (fe 2): an `and eax,3` remains.
+  - `(rank & 3) * 8 - 8` in the store (fe 2), the same.
+  - `const bool done = !rank; if (done) break;` (fe 3): `sete dl; test dl,dl; jne`.
+  - `rank < 1`, `1 > rank`, `!(rank >= 1)`, unsigned `< 1` (fe 6): `cmp eax,1; jl/jb`.
+  - `rank--` / `--rank` / `rank = rank - 1` before `rank * 8` (fe 4): `dec eax; lea [eax*8]`.
+- **Spellings that compile to the base (11):** the Mac twin's two statements (`flags &= ~0x18; flags |= (rank -
+  1) << 3`, both loops); a `flags` local (int or int16_t); unsigned, long and cast ranks; `rank = rank * 8 - 8`,
+  `(rank - 1) * 8`, `<< 3`, `rank *= 8`, `rank -= 1; rank *= 8`, `rank <<= 3` after `rank--`; the rank assigned
+  in the `if` or in the `while` condition (`!= 0`, plain); `== false`, `!(rank != 0)`, `!rank || !rank`;
+  `!rank && selected`, `!rank || !selected`; a named next rank; an inline setter
+  `veh_set_rank_w(id, rank - 1)`; dead stores after the store (`rank = 0`, `rank++`); `rank = rank`, `-= 0`,
+  `*= 1`, `|= 0`; `rank + rank`, `rank * 4 * 2` and similar (the front end folds them); `morale` reused as the
+  rank.
+- **Worse:** `rank <= 0`, unsigned `<= 0` and `(rank = ...) > 0` in the `while` condition (12, `jle`); the
+  `if (rank > 0) store; else break;` form (116, layout); 8-bit or 16-bit ranks (8-17); `if (!rank--)`
+  (10); `--rank < 0` (13); `% 4` (15); the morale clamp written as Mac's `if (morale < 0) ... else if (> 6)` (16);
+  a conditional-expression rank and a second `if (!rank) break` (40-144, layout).
+- The Mac twin (`rlwinm.` record form, then `addi r0,r4,-1; slwi r0,r0,3`) has the plain `if (!rank) break;`
+  and two-statement store. The source the image needs is the same plus one reference of rank in b68/b69 that
+  later leaves no code (a compare or copy deleted after regasg, or a peephole fold), together with one
+  round-robin temporary. No spelling of that kind found. Not landed.
+
+**battle_compute 0x00501DA0 (13 rows, rung 5).** Yes, the slot row is a register-allocation outcome, as
+draw_supported's was. SLOTS.md "battle_compute, traced" (w4 r9-r23) already shows this. The two spilled values,
+`sensor_def` (count 6) and the strength-reduced loop temporary `syme` (sym1277, i*4, count 5), trade the dead
+parameter homes +0xC (`veh_id_def`) and +0x18 (`combat_type`). The walk takes the higher count first, and its
+first fit is +0x18. All 11 counted tuples emit the same in the image. The image needs syme +1, a dropped edge
+reload of the induction piece (or `sensor_def` interfering with `combat_type`'s home), and that is decided by
+the re-split region boundary in the loop. slotpack need `--refs` reproduces those counts on the current tree.
+Four more spellings of the `|= 2` tail (`<= 1` continue, `!(> 1)` continue, `continue` inside or after the arm)
+compile to the base (13). Parked as before.
+
+**Console::go_to 0x004D61A0 (103 rows).** The census stack was re-run on the current tools (vc6trace text
+mapping with zero-size tuples and `text$x` funclets fixed). Every reading is unchanged: G3 `_subject#56`
+priority -1 at lines 2374-2377, and xjmodel's first layout decision at 4d7274 (s = 11 <= 20 against line 2542).
+So the EH text fix does not move this function. Spellings of the fake-vehicle block: a `Veh *` local is 118, a
+named `fake` id is 464-481, and stores reordered are 106. None reaches the decision.
+
+**consider_designs 0x00581260 (125 rows).** The census's first decision (`_arty_weapon#20` at #312) comes late.
+The first rows (0x5815B5-0x581800, L2378-2453, the upgrade loop over the faction's prototypes) are a
+cross-shape decision that reginverse's section (e) prints. The image serves `[ebp-0x28]` (read as `reactor_power`:
+it is the `imul` operand at L2404/L2421) in edx over the loop, with edge reloads of it and `reactor` at the loop head
+(0x5815DA). It also tests `new_weapon` from memory. Ours serves `new_weapon#1dd` in edx and multiplies from
+memory. 9.4 also places a `lea ecx,[ebx+1]; jmp` block between the preheader and the head, so the preheader
+ends in `jmp`. A named `proto_id` (int or const) for `faction_id * 64 + i` compiles to the base (125); a
+`VehPrototype *` changes everything (1085). Next step: find `reactor_power`'s web in this loop. `--region 2378-2382` lists only `_reactor#b` (ebx) and
+`_new_weapon#1dd` (edx); `--piece _reactor_power` finds only `#f0` (L2579, unserved). So the loop's
+`reactor_power` uses are not one candidate in ours, and that is a G3 "value the trace lacks" again.
+
+### 102.15 Round 23: consider_designs' `reactor_power` is a candidate, cut out of the upgrade loop by pass 7's region markers; veh_draw's hoisted constants come in on the b81 and b82 edges (w3h r23, 2026-12-03) **[traced: reginverse with REGINV_DUMP (vc6trace report) and `--resplit _reactor_power` on consider_designs (lane 25, log .opensmacx/work/vc6trace/l25/trace/ri_veh_0x00581260.log); fe decks w3h/r23 c2.py (7), vd1.py (2), vd2.py (6) on lanes 22/25; §101.9/§101.10 re-read]**
+
+**consider_designs 0x00581260 (125 rows).**
+- The question was why `reactor_power` has no register candidate in the L2378 upgrade loop. It does have one. It
+  is a plain local (`int reactor_power = 2 << reactor;` at L2311, home -0x28 in both). It is not address-taken, not a
+  global or field, not volatile and not a CSE temporary. Its web `_reactor_power#18` carries all 8 references:
+  b20 (def), b72 (L2404 `imul`), b80 (L2421 `imul`), b188/b195 (L2578-2584) and b364 (L2722).
+- The re-splits (`resplit _reactor_power`):
+  - Passes 1, 2 and 4 cut it at region and walk markers (pieces #18b, #10, #1ec). It always keeps b72 and b80, with
+    live ranges 20-67, 70-72, 80, 103-...
+  - **Pass 7**: the trigger is `_reactor#b -> ebx`, which starves `_reactor_power#1ec` (ebx was its only register).
+    The region partition is r1 b20-61, r2 b62, r3 b63-68/70-71/87/89, r4 b73-78, r5 b81-85, r6 b103-306, ... Its
+    region markers cut the web at b20, b60-62, b71-72, b80, b103, and more. The only pieces made are #1ba (b188-195)
+    and #1c1 (b363-364). **b72 and b80 each fall between two cuts, and their references go to memory**: the
+    `imul eax, [ebp-0x28]` in ours.
+- The image keeps a piece over the loop in edx. It is reloaded with `reactor` (ebx) at the loop head (0x5815C0 and
+  0x5815DA) and serves both `imul eax, edx`. So in the image, pass 7's region partition (or an earlier one) puts b72
+  and b80 in one region with the loop head. In ours, `reactor`'s piece holds ebx across the loop with no reload at
+  the head. The open fact is that region partition (BACKEND 61.6/75.4), and it is behind `_reactor#b`'s serving.
+- A copy cannot express it. `const int power = reactor_power;` or `int power = ...`, before the loop or in it,
+  compiles identical (125): the copy coalesces. `2 << reactor` recomputed there is worse (161).
+- Next: `reginverse --resplit _reactor` on this log. Compare `_reactor#b`'s range with the image's loop-head
+  reload, to see whether a reactor piece that starts at the loop head would place the region boundary the image
+  needs.
+
+**veh_draw 0x005594F0 (3 rows: `mov edx,[global]; mov ecx,[ebp-0xc]` against ours `ecx`/`edx` at L330).** This
+is §101.9's +2 (faction #bb, pass 7, against sym24#3c, pass 1), read against §101.10's rule:
+- J = b83 (`exhausted = 0; if (IsMultiplayerNet)`). Its forward edges are b80 -> b83 (`faction != global` false),
+  b81 -> b83 (`plan == 11` false) and b82 -> b83 (`game_state_ & 0x80` true). N = b80 for all three.
+- **The edge that brings const 11 in is b81 -> b83.** 11 is available out of b81, and it is live into b83 through
+  L401's `order_auto_type == 11` (b192).
+- **The edge that brings const 128 in is b82 -> b83.** It is live into b83 through L415's `game_state_ & 0x80`
+  (b199).
+- Both are loaded at b80's compare. That is b80's pass-1 n_b 4, and sym24's 2-point margin.
+- The live-in depends only on those later uses and on the CFG at J, not on spelling. W7d's 13 type spellings and
+  these 6 are all neutral: `11 == x` and `!(x != 11)` at L401, `(state & 0x80) == 0` at L415, and `11 == plan`
+  at L331 (all 3). `x - 11 == 0` changes the code (28, 62).
+- The image has the same CFG and the same later `cmp byte ..,0xb` and `test byte ..,0x80`, so it has the same
+  two hoisted loads. Route (a) stays closed.
+- Swapping only the L330 operands (`faction != ConsoleGlobal.faction_id_`) gives 4 (§101.9: faction-first at
+  every site gives 6). The L330 rows are the sym24/faction register tie, not the operand order.
+- Left: route (b) or (c) of §101.9, or a pass-7 key/birth fact for faction. Parked.
+
+### 102.16 Round 24: consider_designs' loop-head reloads are allocator edge reloads, not a source re-read; deltasearch has no loop piece to target (w3h r24, 2026-12-03) **[traced: reginverse `--resplit _reactor` on the r23 log (lane 25); deltasearch solve on the census veh.cpp trace with `--target _reactor_power#1ec=edx` and `#10=edx`; fe deck w3h/r24 c3.py (3) on lanes 22/25]**
+
+**`reactor`'s pieces (`--resplit _reactor`).**
+- The web `_reactor#35` (60 references) is cut at passes 1 and 2 (#182, then #15 plus the b90/b95 pieces).
+- At pass 3 (trigger `_next#90 -> ebx`) it is cut at the region markers b60, 62, 69, 79, 86, 88 and 103. The loop's
+  piece is born there: `_reactor#b`, references b69 b72 b79 b80 b86 b88, live 62-88. It starts at b62, the
+  preheader (ours loads `ebx,[ebp-8]` there, as the image does at 0x5815B7). It is pass 7's trigger: it takes ebx
+  and starves `_reactor_power#1ec`, whose region markers then put b72 and b80 to memory (§102.15).
+- The image's second loads (0x5815DA `mov edx,[ebp-0x28]; mov ebx,[ebp-8]`) form a block that the preheader's
+  `jmp` skips. The head is 0x5815E0 (`test byte [esi+0xb],1`). So they are the latch -> head edge reloads of two
+  pieces that cover the loop body but not the back edge. They read the two variables' own homes (-8, -0x28), so
+  there is no other variable, field or getter behind them.
+- The coordinator's source routes (a store to `reactor` in the loop, a call that kills it, a re-read through a
+  field or getter) would each show in the image's loop as a store, a call or a different load. None is there. The
+  reload is an allocator outcome: a region boundary on the back edge, for `reactor` and for `reactor_power`.
+
+**deltasearch.** Targeting `_reactor_power#1ec=edx` or `#10=edx` adds the target as an unserved piece over the
+whole web (b20-b364, about 311 blocks, priority about -1065/-1098). The best set is still 260/261: only
+`block _reactor#1fe esi` at L2740, and the target is left. Its alternatives are pass moves (`#1ec -> 8` or `-> 6`,
+`#10 -> 5`) that gain nothing. The model has no loop-only `reactor_power` piece to serve, so there is no cheaper
+set over the loop. Testing "a reactor piece that starts at the loop head" needs a re-split that our trace never
+makes, and this is the step-2 gap of passmodel (region partitions, BACKEND 75.4/92).
+
+**Probes (c3.py):** `const int reactor_power` gives 125 (identical). Computing `reactor_power` just before the
+upgrade block (declared there, or assigned there) gives 163: the image computes `2 << reactor` at the top, as
+ours does.
+
+Parked: the loop region partition (pass 3/7) is the blocker.
+
+### 102.17 Round 25: consider_designs' loop partition under the region rule, and why one input change cannot give the image's `reactor_power` piece (w3h r25, 2026-12-03) **[traced: the r23 log (lane 25, region hooks) with `passmodel.py regions --dump 2,6` on the census veh.cpp trace; what-if re-runs of the pass-7 partition with other served sets (w3h/r25/whatif.py); passmodel replay on the w1 r93 corpus]**
+
+**The step-2 rule already reproduces both cuts.** `passmodel.region_rule` with `held_model` gives 5864/5870
+region decisions on consider_designs (5870/5870 with the traced held sets). Both partitions that matter are
+exact (0 decisions differ). The new `--dump K` option of `passmodel.py regions` prints a partition's modelled
+regions. Replay is unchanged at 4525/4528 (295/296 functions).
+- Pass 3 (index 2, trigger `_next#90` ebx, b510-515): r1 b1-62, **r2 b63-89 + the latch pseudo**, r3 b103-509, ...
+  The loop head b63 opens r2 because r1 already holds every register that b63 has free. `_reactor#15`'s markers at
+  b60/62 cut out the loop piece `_reactor#b` (b69-b88, live 62-88). It is served in ebx at pass 7.
+- Pass 7 (index 6, trigger `_reactor#b`): r3 b63-68/70-71/87/89 (the head and the switch), r4 b73-78, r5 b81-85,
+  and **no region for b69, 72, 79, 80, 86, 88**. All six registers are held there:
+  - b72 (L2404) and b80 (L2421): tmp21f3/tmp21e2 eax, `_limit#4e` eax, `_offense#4d`/`#50` ecx, edx fixed
+    (cdq/idiv), `_reactor#b` ebx, tmp17c2 esi, faction_id edi;
+  - b69/79/86/88: the call blocks.
+  `_reactor_power#1ec` (starved: ebx was its last register since pass 3) gets one group per block there, so b72
+  and b80 go to memory.
+
+**Why `reactor_power` is not starved earlier.** From pass 3 on it has only ebx left (the serve notes say "has only
+ebx"). But neither the pass-3 trigger (`_next#90`, b510-515, outside its range 20-364) nor the pass-4 one
+(`_alt_chassis#8c` esi) interferes with it in ebx. The image's slot map rules out a longer range: [ebp-0x28] is
+reused right after the L2722 `idiv` (0x582743).
+
+**What-if (whatif.py: pass-7 partition re-run with the served set changed, fixed parts of the held sets kept).**
+- The traced set reproduces the trace exactly.
+- `_reactor#b` served at the head of pass 5 (+25 priority, ahead of `_offense#50`): b72 opens r4 and b80 opens r5.
+- At the head of pass 6 or 7 (+5): b72 is in r4, b80 has no region.
+- **In no order do b72 or b80 join the head's region.** b72's only free register is ecx (eax tmp21f3, edx
+  idiv, ebx reactor, esi, edi). The head region already holds ecx through b64's fixed `shl eax,cl` (the
+  `1 << faction_id` obsolete-factions test, `mov ecx,edi; shl eax,cl` in the image too). So the region rule
+  cannot make a loop piece that holds both b72 and b80 with the head, whatever the serving order.
+
+**The image's piece shape points to the other placer.** The image keeps `reactor_power` in edx from the latch
+reload (0x5815DA) up to each `imul eax,edx` (0x58167F, 0x5816EE), just before the `cdq; idiv` that takes edx.
+That is a cut inside the block, at the statement where the web runs out of registers: the per-web placer
+(0x1072561a/0x1072588b, §75.4-75.5). It also explains the reload at the head (an edge reload) and not in the
+preheader alone. The per-web placer runs only when the re-split's visit set has fewer than 3 webs; ours has 8 at
+pass 7. So the image's history differs in which re-split starves `reactor_power` and how many webs it starves
+with it: several allocation facts, not one input. passmodel's `cut` models only the region rule, and that is
+where to extend it if this is taken up again (§92 "Open").
+
+**Verdict: consider_designs needs several facts.** The probes so far (rounds 22-24: copies, a named
+`proto_id`, the declaration's position) are all at 125 or worse. Parked.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -14375,6 +14653,106 @@ All fe counts are on main's working tree at the start of the round. They are the
   - The three reload temporaries at 0x9cb-0x9df (ours eax, image edx) follow after this, in the `rocks == 0x40` arm. They are downstream of the same block, not a separate round-robin fact.
   - Not probed: no spelling short of §100.14's open carried-load fact reaches it.
 
+### 104.11 Round 106: the four G4 rows W4g did not reach; on_key_click's focus site is a candidate fact, draw_energy's extra pick is the volatile workaround itself (w4h r106, 2026-12-03) **[traced: vc6trace `--explain` and full dumps of on_key_click (main and the `fid` variant), on_status, can_terraform, draw_energy (lanes 34-37); rungs.py's per-function record on variants (w4h/tools/rv.py); fe decks w4h/r106 (okc d1 8, d2 9, d3 7; ons p1 179 and p2 240 statement orders; de d1 3 spellings); no src change lands]**
+
+All counts are fe rows on main's working tree at the start of the round: on_key_click 12, on_status 13, can_terraform 14, draw_energy 85. All four stay at rung 6.
+
+- **Console::on_key_click 0x5178C0 (12): two sites. The first has a spelling; the second is a global-allocator preference.**
+  - Site 1, L5662 (`focus(x[idx], focus_y, faction_id_)`). The pre-schedule order is the idx load (eax, a candidate), the y load (focus_y, candidate ecx), the faction_id_ load t1eda (rr edx), its push, the y push, then the x load t1edb (rr; ours eax, image edx). Under §104 the image needs one pick fewer before t1edb.
+  - A local copy of the faction id, `int fid = faction_id_; focus(x[idx], focus_y, fid);`, makes the faction load a candidate instead of a pick. t1edb then takes edx, and the two register rows go (12 -> 10, still rung 6, layout and slots unchanged: rv.py). Not landed: it is no rung change on its own, and the local is a guess, not evidence.
+  - Other spellings of the site: an `x` local instead of `focus_y` (13), both locals in either order (12-13), an `idx` local (12-18), all inline (18), `this->` history arrays (29).
+  - Site 2, L6420 (`raw = a2; mode = raw & 0x20000; key = raw`): 3 register rows plus the 7 `!>` rows (every map_keys jump lands on the differing first instruction). The load is piece `_a2#1d0` (pass 26, priority 28), with own preference eax:2 from its copy partner `_key#e7` (eax, pass 17, priority 58). `_raw#c3` gets edx only at pass 31 (priority -24, live through the whole switch). The image's `mov edx,[a2]; mov ecx,edx; mov eax,edx` is the load in raw's register with key as the copy. That needs raw served before a2#1d0 with a preference that beats key's, or eax held over a2#1d0's range.
+  - 16 spellings change nothing (all 10 with fid): the declaration order of raw, mode and key; non-const raw; key taken from a2; key as a ternary or assigned in both arms; the switch on a ternary with no key local. VC6 copy-propagates every form to the same pieces. Parked as a priority / preference fact. With site 1, it is the whole remaining difference.
+- **ReportIF::on_status 0x4A41D0 (13): t16fa needs first fit.**
+  - t16fa (L5499, the panel.right load for rect_width) is a round-robin temporary in ours (edx). The image's edi is outside the eax/ecx/edx rotation, so in the image eax, ecx and edx are all held or in conflict at its definition.
+  - ecx holds panel.left (candidate) and edx would hold frame.left (`lea edx,[ecx+0x4b]`, ours eax). The only eax holder the image shows is the centre's second panel.right read (`mov eax,[right]` at 0x4A43C4). That read is scheduled before the frame.left store, so it is defined in the IL before t16fa, while the centre's `cdq`/`sar` come after the frame.right store.
+  - No statement order gives that. All 179 orders of the six statements (StringTemp, top, bottom, left, right, volatile centre) and 240 orders with a `width` local are worse or equal (best 13 = main).
+  - Reading: the centre's second read is a plain load that the scheduler moves freely in the image. The WORKAROUND(volatile) pins it after the frame stores, and a plain read is CSE'd. Multi-fact: what keeps two panel.right loads without volatile. The second hunk (0x4A5C28, the `add edi,0xb4c` / `[ebp-8]` store order) is a scheduler row.
+- **can_terraform 0x565320 (14): unchanged from 104 / 104.1.** `--explain` again puts the divergence at t50c, one pick ahead from the soil_tech load (`_soil_tech#3c`, candidate eax, pass 1). It must be a round-robin temporary (edx), but removing the local breaks block 210's n_b (frame homes, rung 5). Not re-screened.
+- **ReportWin::draw_energy 0x49BCD0 (85): the extra pick is the volatile `odd` workaround.**
+  - Ours, from the last agreement on: t858 (deleted, eax), t2ed (deleted, ecx), t2e1 (`mov edx,edi`, the `maint & 1` temporary, edx), t84e (itoa buffer lea, eax), t2f2 (hint, no move), t84d (strcat buffer lea, ecx).
+  - Drop t2e1 and the rule gives t84e edx and t84d eax, then t84c ecx, t84b edx, t79f eax, t7f4 ecx: the image's registers at every one of those sites. In the image, `maint & 1` (`mov eax,edi; and eax,1; mov [ebp-4],eax`, reloaded at the test) is a served candidate piece of `odd` with a memory home, not a temporary.
+  - The `volatile int odd` stand-in makes the `and` a temporary, and that is the pick. A plain `int` / `unsigned` / `BOOL` odd gives 288: the test is rematerialised as `test byte [maint],1`, and maint loses edi.
+  - Multi-fact, as the site's note says: maint in edi together with odd not propagated into its test. The register rotation is downstream of it, not a separate round-robin fact.
+- **For the census.** on_key_click and on_status move out of G4: the first because its regasg site has a one-local spelling and its remaining site is the global allocator's (copy preference), the second because the image's pick is first fit with all three rotation registers held (an IL-order fact behind a volatile stand-in). draw_energy's G4 row is caused by its own WORKAROUND(volatile).
+
+### 104.12 Round 107: on_key_click's L6420 load needs four model deltas, not a spelling; the G11 tails re-read, none moves (w4h r107, 2026-12-03) **[traced: tracecorpus + corpus of console.cpp on the `fid` variant of 104.11 (lanes 34-35, w4h/r107/tr, corpus); `deltasearch.py solve --target`; vc6trace full dump and `--explain` of Console::upgrade (lane 36); fe decks w4h/r107 (okc d1 4, d2 7; tf d1-d4 30; df d1-d2 14; up d1 6; fc d1 9, d2 5, d3 119 spellings), lanes 34-38; no src change lands]**
+
+- **Console::on_key_click 0x5178C0, site 2 (L6420; 10 rows with `fid`).**
+  - On the `fid` variant's own trace the replay agrees on 259 of 260 targets; the one miss is `_a2#1d0` (eax -> edx). `deltasearch --target _a2#1d0=edx` (and with `_raw#c3=edx` added) needs a 4-delta set:
+    - `prio _a2#1d0` -33, so it is served after raw (priority 28 -> -5). The only reading that keeps the gain when realized: the piece's range extended back through the switch's blocks b555-626 (L6248-6402).
+    - `pass _a2#1d0` 26 -> 30: its web is cut at the re-split that ends worklist 26 (trigger `_new_y#ea`).
+    - `apart _a2#1d0 / _raw#c3` over b635-b636 (L6420-6425).
+    - `block _a2#1d0 eax` over the same two blocks.
+  - Read together: in the image the load is raw's own piece. It is served after key took eax, with ecx held by `_mode#15`, so it gets edx, and the copies go to mode (ecx) and key (eax). In ours the load is a separate a2 piece that coalesces toward key.
+  - Not a statement spelling. Neutral (10 rows with `fid`): raw as non-const, assigned apart from its declaration (block scope or function scope), read through `*&a2`, `unsigned` / `uint32_t` raw, `unsigned` mode, and a dead local before raw. Changes, all at least as bad:
+    - masking a2 itself (`if (mode) a2 &= ~0x30000; switch (a2)`) adds the a2 store (12 rows);
+    - an `unsigned` key changes the switch compares (12 rows).
+  - Parked: the realized reading points at a2's web reaching L6420 from the `switch (a2)` region (the `goto map_keys` arms and the fallthrough). That is a web / region fact, not a local form.
+- **G11 tails** (census class c, operand order / instruction selection), smallest first:
+  - **Console::terraform 0x4D3470 (2).** The ABS arm at 0x4D48AA is `add eax,-3` (ours `sub eax,3`). The arm is dead code: level < 3 there, so 3 - level >= 1.
+    - Every negation spelling folds to SUB (9: `* -1`, `-1 *`, `0 -`, `level + -3`, `-3 + level`, `-(-level + 3)` ...).
+    - `ABS(level - 3)` and its ternaries give 18 rows. `> 0` / `< 0` tests give 3 (a `test; jle` pair, still `sub`). Index forms give 11-15 rows.
+    - Reading: `add r,-imm` is the shape of an ADD tree or a converted lea, which no NEG / SUB source yields. Parked as an instruction-selection fact.
+  - **BaseWin::draw_farm 0x40F0F0 (2).** `lea eax,[ecx+ecx]; add eax,eax` for the span. All 14 spellings fold to `lea eax,[ecx*4]`: `h*2 + h*2`, `(h+h)*2`, `(h+h)+(h+h)`, `h*2*2`, shifts, `span *= 2`, `span += span`. Spellings that move the expression into the cursor statement give 65-71 rows, and `tile_w + tile_w` gives 115. Unchanged from w4 r62.
+  - **Console::upgrade 0x4D06C0 (2).** L837 `!is_human(faction_id)`.
+    - Ours: the mask byte is round-robin temporary td2a (edx), and the CSE'd `1 << faction_id` byte (slot -0x14) is read into al.
+    - The image has the slot in dl and the mask in al, and the next temporaries (td38 eax, td2b ecx) agree. Under §104 that means the slot read is the pick (edx, pointer -> eax), and the mask is not a pick.
+    - So it is the class swap of double_cross (§104.3/104.4) in reverse: which of the two byte values is a temporary.
+    - Neutral (6): a `faction_bit` local at all three sites in both operand orders, raw `(1 << f) & mask` at one or two sites, `== 0`, `!= 0`.
+  - **BaseWin::farm_click 0x40A1D0 (7).** The energy term's multiply order: the image has `ry * pop * (wealth + tech + 2)`, ours multiplies by the sum first.
+    - Neutral: 9 operand and parenthesis orders, 4 of 5 local spellings (a local for the sum or the product, a cast), and all 119 other declaration orders of `fight, growth, tech, wealth, power` (all 7).
+    - Worse: a local for the yield alone (8 rows), and the sum as a local before the divisor (203 rows).
+    - The §79 key does not follow the declaration order or the source order here. Parked.
+  - **base_production 0x4F07E0 (5)** and **sub_5cdd10 0x5CDD10 (2):** not re-probed. Their source notes already name the §79 temporary-number bands, which need 76-837 more temporaries (base_production) or a fresh local that costs ebx (sub_5cdd10).
+
+### 104.13 Round 108: battle_fight and order_veh, deep deltasearch on fresh traces; order_veh's long value is `owner` in edi, battle_fight's first layout row is an edge reload of the attacker's Vehs offset (w4h r108, 2026-12-03) **[traced: tracecorpus + corpus of battle.cpp and orders.cpp on main's tree (lanes 34-37, w4h/r108/{bf,ov}); `deltasearch.py solve --depth 10 --beam 24` (900 s budget; plus a `--target` run on order_veh); vc6trace dumps of both (lanes 37-38); rungs.py records (w4h/tools/rv.py); fe --all; fe deck w4h/r108/ov/d (5 spellings); no src change lands]**
+
+Both functions are rung 4 on main's tree:
+- battle_fight: 1107 image blocks against our 1104, jcc 679/676, jmp 166/168. The first difference is an image-only one-instruction fall block at +2538 (0x5074DA).
+- order_veh: 1193 against 1210, jmp 133/134. The first difference is at +671/674 (0x594A5F), where ours has an extra `jmp` and a fall block. Most of the 23 later differences are single ours-only fall blocks.
+
+In both functions these blocks are edge reloads, so the layout rung follows from which values the image keeps in registers.
+
+- **order_veh 0x5947C0 (1726).**
+  - Deltasearch gets 414/440 targets with 4-5 deltas (408 unchanged). The one long-range delta is `block tmp1d70#1a2 edi` over 22 blocks (b35-b56, L578-633). tmp1d70 is the `Bases[base_id]` offset (ours edi, image ebx), so the image holds a different value in edi over the whole alien-artifact arm.
+  - The image listing names that value: **owner**.
+    - `or edi,-1; mov [ebp-0x1c],edi` (0x594934/0x594942, L551) keeps it in edi, while ours stores esi to [ebp-0x20] and drops it.
+    - The image's edi then survives the artifact arm's calls (edi is callee-saved). It is clobbered only for the facility index at L587 (`neg eax; mov edi,eax`, 0x594B69) and reloaded into edi at once (`mov edi,[ebp-0x1c]`, 0x594B73).
+    - owner's next use is L688, so the image's owner piece runs from L551 to past L633 with no uses in between.
+  - The first ours-only `jmp` (0x594A5F) is the other long value from W1's r69-r71 OPEN note: faction in ebx from L537 through has_treaty (L568). Ours reloads it from [ebp+0x10] on an edge block.
+  - A `--target _faction@L537-568=ebx` run resolves to `_faction#358`: the whole faction web, not served in ours (worklist 56, priority 52, benefit -122, 62 blocks b4-b1216). The model cannot serve it, so the best set stays at 414/442.
+  - Probes:
+    - owner as one nested ternary: 1729;
+    - `owner = -1` first, then the two arms: 1895;
+    - `faction_bit` moved before owner: 1884;
+    - `faction_bit` moved before region: 1729;
+    - `faction_bit` after the `L_5949b3` label: 1726, neutral.
+  - Reading: two long register values, faction (ebx, L537-568) and owner (edi, L551-688), are absent in ours. They need the faction web served (benefit > 0, against its spill to mode's slot) and owner's first piece not cut at its store. That is the "one early statement" shape. No statement form found; it joins W1's multi-fact.
+- **battle_fight 0x506AF0 (1729).**
+  - Deltasearch: 392/410 unchanged, best 394/410 with 2 deltas (`apart tmp1a92/tmp20aa` and `block tmp1a92 eax`, b360-b365, L3334-3335), then no gain within 1738 states. It finds no long-range block delta.
+  - The first layout row is at L2941-2943, the join after the `att_faction != 0 && proto_id` arm (moves / add_bat).
+    - The image's one-instruction block `mov edi,[ebp-4]` at 0x5074DA reloads the attacker's `Vehs[veh_id]` offset only on the edge from that arm, where edi was taken by the label pointer (`mov edi,eax`, 0x507495). On the other path the offset stays live in edi.
+    - Ours reloads it (`mov edi,[ebp-0xc]`) inside the join block on every path.
+    - At the same site the image compares `mode` from memory (`cmp [ebp+0x18],1`); ours loads it into eax first.
+  - So the image's Vehs-offset piece covers L2929-2943 in edi. Ours cuts it before the join.
+  - Not probed further: the frame slots also differ (-4 against -0xc; rung 5 is open behind rung 4).
+- **For the next round:**
+  - order_veh: build the faction web's serve gate (why benefit -122: its spill to [ebp+0x10] and the reload count) before any spelling.
+  - battle_fight: run `deltasearch --target` for the Vehs-offset piece at L2929-2943 = edi.
+
+### 104.14 Round 109 (partial): order_veh's `_faction#358` is a late call-crossing remnant; battle_fight's edi value at L2943 is a stack temporary (w4h r109, 2026-12-03, open) **[traced: the r108 tracecorpus pickles of orders.cpp and battle.cpp (w4h/r108/{ov,bf}/tr): weight-pass block references and served pieces; vc6trace dump slot membership of battle_fight; `deltasearch --target` (refused); no compile, no fe deck]**
+
+- **order_veh 0x5947C0, `_faction#358` (benefit -122).** In weight pass 56 it is referenced in 97 blocks:
+  - 2 definitions and 4 uses in total. Their trace lines are +90, +108, +1691 and +1706 from the function's first line (446): the L537 definition, the L554 `faction_bit`, and two uses near L2137-2152.
+  - 67 references of weight -2 on call tuples (op 355/356), one per call block the web is live across.
+  - So the benefit is 12 from the uses minus 134 from crossing calls. Nothing is charged for the [ebp+0x10] home itself: the cost is the 67 calls the whole-function remnant spans.
+  - Ours serves shorter faction pieces in earlier passes: 33 served `_faction#` labels in 26 worklists. At L537 (block 90) there are, among others, `_faction#42` (ecx, pass 51, priority 132) and `_faction#1c8` (ebx, pass 52, priority 5). #358 is what is left after those cuts, so it is not the piece the image keeps over L537-568.
+  - Open, and the next step: replay the region step (`passmodel.py regions`, Predict.regions/cut) to see which cut gives the image a single ebx piece over L537-568 (through has_treaty), against ours (ecx at entry, stored at once, edge reloads). `regions` needs a re-split log (reginverse `--resplit`), which is not yet made for this function.
+- **battle_fight 0x506AF0, the Vehs-offset value at L2929-2943.** Ours reloads it as `mov edi,[ebp-0xc]` at L2944. Slot -12 holds `sym13e0` (kind 4, a stack temporary; 8 instances #37-#39c) and `_old_def_faction`.
+  - `deltasearch --target 'sym13e0@L2929-2943=edi'` is refused: kind-4 temporaries are not weight-pass candidates.
+  - So the register piece the image keeps in edi on the arm-skipping path is the CSE candidate that sym13e0 spills. Its label still has to be read from the serving order (an edi piece whose blocks cover b-L2929..L2943) before the target run.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
@@ -14403,3 +14781,209 @@ All fe counts are on main's working tree at the start of the round. They are the
   - rungs.py: 5586 markers, 5468 fe-exact, 82 not exact, 36 unmeasured (EH funclets and .asm parts). The only broken claims are the two declared image patches.
   - census: a 17, b 11, c 46, d 1, - 7. No rung-2 call rows are left.
 - **Rule:** run rungs.py on the tree first. The census now refuses anything else, so a refusal means "re-run rungs.py", not "pass --allow-stale".
+
+## 106. Class-b layout rows (w2i r114, 2026-12-03) **[traced: reginverse `--resplit ""` collections on main's tree for basewin, setup and mapwin (lanes 10-12; `.opensmacx/work/w2i/r114/{de,sp,ao}.log`, `.collect.pkl`), with the census tracecorpus pickles (`.opensmacx/work/census/models/units/`); shapeinv; whychain / `py/sweep.py`; passmodel predict_with; fe decks (lanes 10-18, 26 spellings); rungs.py per function and whole-unit on mapwin.cpp; no disassembly]**
+
+These are the three class-b rung-4 rows of the 2026-12-03 census (summary.md), taken in order: shapeinv, then whychain to the leaf, then probe.
+
+**alt_get_ocean_detail 0x462190: 133 -> 0 rows (fe-exact). Landed** (`w2i/r114/r114_ao.patch`, batch 205):
+- The source fact: the edge-midpoint arm sums in `detail` itself (`detail = range(..); if (on_map) detail += range(..); detail >>= 1;`), not in an `int sum` local.
+  - With the local, `_sum#10` is served in worklist 1 (priority 5, esi). The census need was "decided in worklist 4, not 1" (gap 34 under the trigger `_i#1a`).
+  - With `detail`, the arm's value becomes a `detail` web. That web runs to the join, as in the image (ebx at 0x46226B-0x4622B7, spilled to [ebp-4]). The layout follows: the centre arm jumps to the shared shore test at 0x462498, and VC6 no longer copies the test into the arm.
+- Neutral spellings (all 133 rows): `int sum; sum = ..`, `sum >>= 1; detail = sum`, `sum = sum + ..`.
+- Whole-unit rungs on mapwin.cpp: fe-exact 105 -> 106 of 109 markers. 0 canaries, 0 broken claims.
+- **Lesson:** when a whychain/gap reading says a piece is served a whole worklist too early, try deleting the local that the census names. If the value can live in a variable that is already defined in the sibling arms, the web joins across the arms and its weight changes; no priority spelling of the local does that.
+
+**BaseWin::draw_expenses 0x412AA0 (442 rows): a multi-fact. Parked.**
+- The layout row (jmp 71/70, first at 0x412C8F) is ABS(energy) of the `total` line (L3172).
+  - In the image, `energy` holds esi over b6-b24. So tmpa8 (the ABS result) gets no register: each arm stores [ebp-0x6c], and the `neg` arm is placed out of line after the else-if block (0x412CB6).
+  - Ours has no `energy` piece there. The arms reload energy from memory, and cross-jumping hoists the common `mov esi,[ebp-0x50]` / `mov [ebp-0x70],esi`, which leaves the in-line `jge; neg`.
+- Chain: at pass 15 (trigger `_energy_cost#fd` -> ebx), `_energy#116` and `_nutrient#f6` are starved with no free register, and they are cut at b6/b7/b8/b15/b24. whychain: b7 opens region 2 (no predecessor region).
+  - The holders over b6-b17 are `_count#152` (ecx, priority 70), `_mineral_cost#11c` (edx, 70), `_energy_cost#fd` (ebx, 62), tmp7a7 and `_mineral_cons#13b` (esi in b6), and BaseCurrent (eax in b6).
+  - The image instead has energy in esi, nutrient in ebx, mineral in eax and mineral_cost in ecx. count and energy_cost are memory there.
+- So three webs must change rank: count and energy_cost below energy and nutrient. Predict: count -30 moves mineral_cost to ecx (as in the image) but nothing else; count and energy_cost both -30 give energy ebx (image esi). Not a single fact.
+- Screened, 22 spellings, none moves the row:
+  - load order of the nine BaseCurrent fields: 442 or worse;
+  - operand order of the three cost sums: identical code, because the front end canonicalises them;
+  - `total`'s argument order or nesting, `max` inlined into `unit`, the inner max in `v`, `total` in `v`: 442 to 3405;
+  - a separate nutrient-cost local instead of reusing `count`: 443;
+  - surplus or cost fields read from BaseCurrent inside `total`: 442 or 728.
+- Open: the costs' b6 weight comes from their read-modify-write definitions (three references in b6, nb 16). The surpluses get two each. A source form that weighs energy or nutrient up in b6, or ends count's piece before L3241's `v = count`, is untried.
+
+**setup_player 0x5B0E00 (256 rows): a multi-fact; still parked (w2b r39/r55).**
+- The layout row is the image's entry-reload head at the offset2 loop (0x5B1834). The image hoists MapLongitudeBounds into edx in the preheader (0x5B1821) and keeps it over the wrap (b151-b158). Ours makes the bounds piece `sym321#1b2` only in b157-158 (ecx, pass 48), loaded at first use (+0xa3d).
+- whychain (pass 47, trigger tmp18a4#169 -> edi): b157 joins region 2 because no served piece holds edx there. The only edx holder the image has there is the bounds piece itself, so the cut depends on the piece it should produce.
+  - `sym321`'s web is starved at split 47 and cut at b152/b154/b156/b158 (the region boundaries).
+  - Its edx score is blocked by `_y#110`'s last-register guard (+2000; the remover `_y#6d` needs +22, as in census and r55).
+  - This is a region partition plus a score guard: two facts.
+- Screened: ry before rx in the loop (270 rows); rx/ry declared outside the loop, `y = rnd(..) + margin`, `(y & 1) != 0` (256 rows each).
+
+### 106.2 draw_expenses: the cost-reference lead predicted; no source form found (w2i r115, 2026-12-03) **[passmodel predict_with through `w2i/r115/py/pred.py` (W1f's r109 harness on the census traces + the r114 `de` collection); no new compiles for this lead]**
+
+- The edits work only on labels of the pieces as served. Pass-1 labels (`_count#2e`, ...) map to no delta. A `w:` edit must name the later piece (`_count#152`, `_energy_cost#fd`, `_mineral_cost#11c`).
+- `w:6:_count#152:-2,w:6:_energy_cost#fd:-2` (one reference fewer each in b6) gives the image's registers: `_energy#116` esi, `_nutrient#f6` ebx, `_mineral_cost#11c` ecx, `tmpb0#34` edx (the census need). That is 158 -> 159 of 159 targets on tmpb0.
+  - `_count#152` alone moves only mineral_cost (ecx) and energy (ebx).
+  - Adding the same -2 on `_mineral_cost#11c` breaks the gain (energy edx, count ebx).
+- So the fact is precise: count and energy_cost, but not mineral_cost, must have one reference fewer in b6.
+  - All three are read-modify-write sums today (def, use, def), so removing one reference means a definition by copy, or the add in another block.
+  - §106's 22 spellings and r114's cost spellings (operand order, `+=`, fields for locals) compile to identical code. No natural spelling separates count/energy_cost from mineral_cost, so nothing was compiled for this lead. Parked with the predicted target.
+
+### 106.3 ReportWin::draw_labs 0x498B30 (517 rows, G9): the first fact is a const-0 piece over the datalink test (w2i r115) **[fe decks (7 spellings, lanes 10-18); census traces]**
+
+- The first difference is not the slot named in the census (sym19) but row 0x498B61. Ours has `xor edi,edi; cmp eax,edi`; the image has `test eax,eax`.
+  - Ours serves `const 0#a0` (pass 19, priority 76, benefit 3, edi) over b1-b2: the datalink compare plus the four `header = 0` stores.
+  - In the image, `width` (the Datalink clip width) takes edi, and the header zeros use a short eax piece (`xor eax,eax` at 0x498BD1).
+  - Ours gives `_width#e` eax (pass 14, first free, no score).
+- Header spellings (chained `=`, a `zero` local, `datalink != 0`): identical code, 517 rows.
+- Deleting the `width` local (three spellings): 517 -> 514 rows, and the `test eax,eax` matches. But VC6 no longer CSEs the width for bar.right, which the image does (`add edi,-6`): ours recomputes `sub eax,edi; sub eax,6`. Not landed; the width web must keep its CSE.
+- Open: the image's const-0 piece in b2 alone, served before width. That needs its b2 piece ahead of width (priority 160): a multi-fact with the slot rows.
+
+### 106.4 probe 0x59F120 (588 rows, G2): `cost`'s web loses esi to the bonus-loop pointer, which avoids ecx for a last-register guard (w2i r115) **[census traces; fe]**
+
+- The layout row (0x5A1B1B, the PROBE social-effect switch, L1030-1045) follows `cost`. The image keeps `cost` in esi over the switch arms (`mov eax,esi; cdq; ...`, `add esi,esi`); ours has `_cost#da` in memory over b335-374.
+- In b340-372 only `tmp2837#28c` holds esi in ours. That is the faction-bonus loop's pointer, L1020-1022: image ecx (`lea ecx,[eax+..]`, `add ecx,4`).
+  - It avoids ecx because `tmp1f0b#1f` (the `Players[faction_tgt]` offset CSE, L1012-1055, ecx, pass 47, priority 28) can only take ecx: a +3200 guard.
+  - In the image that offset is reloaded from its home [ebp-0x1c] at the MINDIMMUNITY/IMMUNITY messages (0x5A1B46). So the image has no long ecx piece of it there.
+- The chain end is the CSE's piece over b339-365, from a front-end CSE across L1012/L1015/L1055. The remover needs +69. No source probe yet: the reads are the same `Players[faction_tgt]` member reads on both sides. Next, try a form that ends the CSE at L1015: the message's `adj_name_faction` read, or the rule_flags test through another expression.
+
+### 106.5 probe's `Players[faction_tgt]` CSE end, and draw_expenses' helper idea (w2i r116, 2026-12-03) **[resplit trace of probe (lane 10, `w2i/r115/pb.*`); passmodel predict_with (`w2i/r115/py/pred.py`, env R/TAG/SHOW); fe decks (lanes 11-16, 13 spellings); rungs.py per function]**
+
+**probe 0x59F120:**
+- The predictor cannot reach the fact.
+  - Dropping tmp1f0b#1f's L1055 reference (`w:365:-2`), or L1055 and L1015 together, does not serve `_cost#da` at all, and tmp2837#28c stays esi (348-361 of 369 targets).
+  - A priority edit (`tmp1f0b#1f:-80`) keeps tmp2837 in esi too.
+  - The guard comes from tmp1f0b's range, which only reaches ecx. Priority and weight edits do not shorten a range: the G2 ceiling.
+- Compiled spellings (rows; base 588, rung 4 at L1025):
+  - `(Players + faction_tgt)->adj_name_faction` or `+ 0` at L1055: 588, identical code.
+  - `Player &target = Players[faction_tgt];` for L1012/L1015 only: 599.
+  - The same reference also used at L1055 (`r4`): 535 rows with the image's instruction count (7466). But rung 2 now differs: the accomplice loop's parse_set is expanded (image 1 call, ours 0). The reference shrinks the caller, which moves the /Ob2 stop past it (the probe_size_pad stand-in, MATCHING_GUIDE 2.8 rule 7).
+  - With 1-6 extra pad blocks, the call is back and the rows are 530-573, but the loop counts drop (23.26.5.2.2 against the image's 24.27.6.3.2) and the switch still reads `cost` from [ebp-0x10].
+- So ending the CSE does not give `cost` esi. Not landed.
+- Next, a source form that makes `cost` itself one web over b335-374, with no esi holder in the bonus loop. The loop pointer tmp2837 is compiler-made, so the lever is the order or form of the RULE_PROBECOST loop. Not yet tried.
+
+**draw_expenses:** the source notes and MATCHING_GUIDE name no helper for the costs; the Mac twin listing was not found in the work tree.
+- An inline `expense_sum(a, b)` for count and energy_cost (and for all three) compiles to identical code (442 rows): /Ob2 folds the returned sum into the same read-add.
+- Parked with §106.2's predicted target.
+
+## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
+
+The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
+leaf with a margin that no probed spelling pays. Line numbers are main's.
+
+| function | rows | first fact (leaf) | other facts | status |
+| --- | --- | --- | --- | --- |
+| ReportWin::on_left_click 0x496E10 | 29 | entry: `_selected#25` (pass-8 trigger, prio 26, own esi 5) takes esi before `_id#1a` (the `id = selected` copy web, pass 9, prio 24) | loop: `_id#21` (prio 225, served first) holds esi over the base_id loop; const 0 at b63 | multi-fact |
+| TutWin::tut_win 0x4BDFE0 | 67 | x, y must be dropped (memory); volatile stores reproduce it (58-62 rows) | then the flags piece starts at b54 (image b58) and const 0 at b52-53 (image: in draw_arrow): two `single` placer leaves | multi-fact |
+| base_terraform 0x4ECBF0 | 89 | slot rung = only `i` at -0x10 (27 vs 26 refs: ours' reload at L4622). b56 opens region 2 at the pass-11 split, so `_i#19` is cut between b49 and b56 | rocky/rain (esi/edi swap, margin 2); 18 `kept` and 30 `regs` rows elsewhere | serve-order leaf, 8 points |
+| PickTech::draw_tech 0x484C60 | 237 | const 0#8a (85 refs) is starved by `_rect#49` (pass 2, prio 86, ebx); the image has the entry zero in ebx and rect in ecx loads | `_adjustment#57` ecx/edx; category/metric (101.5) | multi-fact (W1 r53 parked note) |
+
+### 107.1 ReportWin::on_left_click (29 rows): three independent facts
+
+- **Entry (L1020-1022).** shapeinv reads the first hunk as `copy`: the image loads `selected` into eax, compares eax,
+  copies it to esi (`id`) and computes `lea esi,[eax-0x400]`. Ours loads straight into esi. In the trace both
+  `_selected#25` (L1020-1022, blocks 17-18) and `_id#1a` (the `id = selected` web used only on the `< 1024` path,
+  L1020, 1093, 1099) get esi: `_selected#25` is served first (pass 8, prio 26, trigger of pass 8) with an own esi
+  preference of 5 (the copy to `_id#21`). If `_id#1a` (prio 24) were served first in esi, the overlap at b17 leaves
+  `_selected` the class order's eax: the image. Fact: `_id#1a` +3 (or `_selected#25` -3). No spelling found:
+  `const int sel`, `id -= 1024`, `if ((id = selected) >= 1024)`, a declaration initialiser give 29; a ternary gives
+  the image's eax/esi pair but a second compare (47); `id = selected` moved into the else-if condition: 47.
+- **Loop (L1072-1077).** The image's `mov eax,esi; cmp edi,eax; mov [ebp+0xc],eax` and the loop-bottom reload are a
+  re-split piece transition of id's web (esi piece | eax preheader piece | memory), so id's web is unserved at
+  some re-split. `_id#21` has prio 225 (37 refs, blocks 18-57) and is served first in pass 1, so no re-split precedes
+  it. A copy bound (`const int last = id`, `y = id`) is removed by copy propagation before allocation: the traced
+  variant has no `_last` web in the loop (fe 29). So the loop needs a smaller id web in the original, not a copy.
+  The image's `mov ecx,[eax]; or ecx,edx; mov [eax],ecx` follows the bound's reload placement (75.14); a word
+  local, word+bit locals, a word pointer, a value local and a `Base *` local are all 29-30.
+- **const 0 (L1095).** The image pushes immediates for `pop_click(.., 0, 0, 0)` (b63) but keeps edi = 0 at the
+  `selected >= 0` test (b59). whychain at the pass-1 split: b63 joins region 1 through b61/b62; a boundary needs edi
+  held in region 1 before b63 is visited, or in b63 (only `const 0#1b` itself, pass 16). Not walked further.
+
+### 107.2 TutWin::tut_win (67 rows): x, y in memory reproduced with volatile stores; two placer leaves remain
+
+- The pass-5 trigger `_x#6 -> ebx` starves the late flags piece `_flags#3f`; `_y#13` (pass 4, prio 16) takes edi
+  over the range where the image has const 0. Both x and y must be dropped (101.5's deltasearch).
+- New: the drop is reproduced by writing only the recomputed values through `*(volatile int *)&x` / `&y`:
+
+  | spelling | rows | slots changed |
+  | --- | --- | --- |
+  | main | 67 | 6 |
+  | volatile stores in place (`vst`) | 61 | 4 (y's re-read is CSE'd into ebx and pushed from it) |
+  | `vst` + volatile reads at set_loc | 62 | - |
+  | `new_y` temporary, volatile store, member from the temporary (`tmp`) | 62 | 2 |
+  | member from a chained volatile store, arm 2 recomputed (`chain`) | 58 | 4 |
+  | volatile parameters (101.6) | 71 | - |
+
+  All stay rung 5. With `tmp`, the only slot rows left are flags at +0x1C (7 vs 8) and one more: our flags piece now
+  takes ebx at b54 (`popup_flags_ = flags`, L2151) where the image reloads at b58 (`flags == 0`), and const 0 starts
+  at the arrow_x test (b52-53) where the image's starts inside draw_arrow.
+- whychain on the `tmp` trace (pass 1): `_flags` at b56 and `const 0` at b53 are both `single` markers (the per-web
+  placer of a starved web, 61.6/75.5): a leaf. Not landed: a volatile stand-in that does not change the rung, with
+  two placer facts behind it.
+
+### 107.3 base_terraform (89 rows): the slot rung is one reload of `i`; its cut is a region-1 serve-order leaf
+
+- slotpack need (main): 87 of 89 bound, 0 moves; one count difference: -0x10 `i` 26 vs 27, ours' reload at L4622
+  (`mov eax,[ebp-0x10]` before `RadiusOffsetY[i]`). The image keeps i in edx across both reads and BaseCurrent in esi
+  (`[esi]`, `[esi+2]`). Fixing this one reload clears rung 5.
+- Trace: the i web `_i#4c` (refs b47, b49, b56, b67, b94) is starved at the pass-10 split (`_y#56 -> ebx`); at the
+  pass-11 split (`_x#17 -> edi`) its piece `_i#19` is cut at region markers b49-50, 52, 54-65 and b49/b56 go to memory.
+  `?BaseCurrent#42` (pass 45, blocks 49-56) then takes edx, and the i load becomes a round-robin temporary in eax.
+- whychain (`_i#19`, b50/b52/b54, pass 11): b56 (L4622) opens region 2 because region 1 (b1-55) already holds all of
+  b56's free registers {eax, ecx, edx, esi} (b56 itself holds ebx `_y#56` and edi `_x#17`):
+  - eax: local415#c3 (wrap_map_x's local, pass 3, prio 140, L4621);
+  - ecx: tmp11df#18c (pass 5, 120) and `_wealth#39` (pass 8, 80), L4555-4573;
+  - edx: tmp11dc#18b (pass 3, 140) and local417#c5 (pass 6, 108), L4573;
+  - esi: `?BaseCurrent#61` (pass 10, prio 67, L4546-4579), the only esi holder.
+  The cheapest route: `?BaseCurrent#61` not held at the pass-11 split, which needs it served after `_y#56` (the pass-10
+  trigger, prio 60): BaseCurrent#61 -8 or `_y#56` +8. Its refs are b1 (L4546), b2 (L4552), b10 (L4570, 4573),
+  b15 (L4575), b22 (L4577), b23 (L4579). No spelling probed yet; PFn.simulate cannot test it (no re-split).
+- Elsewhere: rocky/rain (L4775-4803) is an esi/edi order inversion, margin 2 (`_rain#88` +2: one more use in b145,
+  A30; or `_rocky#89` ending before b156). The image computes `climate & ~0x1F` once (`mov ebx,eax; and ebx,-32;
+  cmp ebx,0x60; mov [ebp-0xb0],ebx; jge`): the compare reads `altitude` (signed). Writing `if (altitude <
+  ALT_BIT_SHORE_LINE` gives that hunk but adds a count to altitude and re-sorts the whole frame (fe 757; slotpack
+  lists 25 other-home facts), so it needs a compensating count; `(climate & ~0x1F)` gives `jae` (90).
+
+### 107.4 PickTech::draw_tech (237 rows): the entry zero
+
+- shapeinv's first hunk is `const`: the image has `xor ebx,ebx` at entry and uses ebx for every early zero (the
+  `tech < 0` test, `[ebp-0x18]`, `page_state_`, the pushes), and loads rect into ecx at each use. Ours serves
+  `_rect#49` in ebx (pass 2, prio 86, blocks 3-50) and uses immediates.
+- Trace: the pass-1 trigger `local389#1d -> ecx` starves const 0#1, const 1, const 8, metric, tech and rect (all
+  ebx). In pass 2 `_rect#49` outranks `const 0#8a` (85 refs) and takes ebx; const 0#8a is then cut to memory at
+  the pass-2 split. deltasearch's only other disagreement is `_adjustment#57` ecx/edx (L305).
+- This is the source's PARKED note (W1 r53: `&rect`/`&tech` probes give the entry zero; the ranking fact is open),
+  followed by 101.5's category/metric/rect rows. Multi-fact; not probed further.
+
+### 107.5 Round 18: the two single facts as weight arithmetic; no spelling pays them (w7h r18) **[per-block `upd` records of the r17 traces; tracecorpus of two base_terraform variants (lanes 6-7, `w7h/r18/bt/tr_*`); fe decks `w7h/r18/bt/d1-d2.py` (6 spellings), `w7h/r18/olc/d1.py` (4), lanes 6-9/23/24, with the image/ours count of the fact's slot]**
+
+Priority = sum over referenced blocks of n_b x 2^depth x (reference costs) minus n_b x 2^depth per live-through block
+(n_b = distinct candidates referenced in the block; BACKEND table row 4). A priority tie goes to the larger key: that is
+what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2 over rocky 144/key 2eb).
+
+- **base_terraform, `?BaseCurrent#61` (67) against the pass-10 trigger `_y#56` (60).**
+  - BaseCurrent#61:
+    - references: b1 (N15, L4546) +30, b2 (N7, L4552 governor) +14, b10 (N10, L4570 + L4573, cost 4) +40, b15 (N5, L4575) +10, b22 and b23 (N1, the two `state` RMWs, cost 4 each) +8;
+    - live-through: b3-9, b11-14 and b16-21, -27.
+    - The web ends at the `state` stores because a store through `Base *` kills the global's value. So it cannot be lengthened, and dropping the b22/b23 references nets +4.
+  - `_y#56`: references +260, live-through -200. The survey loop's blocks carry 2^depth = 2, and the vector_dist/radius_move blocks b80-89 carry 4.
+  - Routes:
+    - BaseCurrent#61 at most 59: -8. Its key 12 is smaller, so a tie loses to y.
+    - `_y#56` up to 67: +7. One more distinct candidate in b86 (L4670) or b87 (L4676, N5, 2^2, cost 2) gives +8 by itself.
+  - Probes, all fe 89 with `i` still 27 vs 26 (none moves the fact):
+    - `Base *base = BaseCurrent` at the top, and `pop_size` written inline: both traced, priority 67/60 unchanged (copy propagation and CSE give the same webs);
+    - `Base *base = &Bases[b]` in the inner loop: copy-propagated, same code;
+    - `pop_size` read in b1: 128 rows;
+    - the direct out-of-line `vector_dist(x_dist(..), abs(..))`: 751 rows.
+  - Open: a spelling that adds a distinct candidate in b86/b87, or removes 8 from BaseCurrent#61, and emits the same instructions.
+- **on_left_click, `_id#1a` (24) against `_selected#25` (26).**
+  - `_id#1a` = 2·N17 + 2·N60 + 2·N64 - N59 = 10 + 8 + 8 - 2.
+  - `_selected#25` = 4·N17 + 2·N18 = 20 + 6.
+  - Keys: `_selected` 107, `_id` 106, so `_id` must be strictly higher.
+  - b17's five candidates are `_selected#25`, `_id#1a`, and the entry markers (op 355, cost -1) of `const 31`, `const -1` and `const 1024`, whose webs start at b17 as the nearest common dominator of their uses on both paths.
+  - Routes: N17 down by 2 (20 against 18), or N60 and N64 each +1 (28 against 26).
+  - Probes, all with the entry hunk unchanged:
+    - `selected > -1` at L1092: 31 rows;
+    - `selected > 1023`: 30;
+    - `id > 1023`: 34;
+    - the pop_click ternary as a `position` local: 36.
+  - Open: which constant's entry marker the original does not place at b17. Removing `const -1` would need the `< 1024` path's -1 uses (pop_click's `: -1`, lock_base's -1, -1) to come from another web.

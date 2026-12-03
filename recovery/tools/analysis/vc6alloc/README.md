@@ -1984,6 +1984,8 @@ resplit.py log (reginverse `--resplit ''`) with the rule of BACKEND 88, once fro
 and once from modelled ones. On spot_all:
 - traced held sets: 4617/4622 decisions;
 - modelled held sets: 4610/4622 decisions.
+`--dump K[,K]` prints those partitions (pass index = weight pass - 1) as modelled regions, with the number of
+decisions that differ from the trace (w3h r25; consider_designs passes 3 and 7 exact).
 
 resplit's `gf` hook now logs each block's first four predecessor records, and `gx` logs the tried
 predecessor. Both are needed because the predecessor lists change between passes: a re-split inserts

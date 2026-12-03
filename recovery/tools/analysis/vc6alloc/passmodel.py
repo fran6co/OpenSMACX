@@ -326,6 +326,18 @@ def cmd_regions(a):
                 shown += 1; print('  pass %d %s: first differing block b%d traced %s model %s' % ((k, trig) + bad))
     print('region decisions: traced held %s, modelled held %s' % (
         truth.pct(c['traced_ok'], c['traced_ok'] + c['traced_bad']), truth.pct(c['model_ok'], c['model_ok'] + c['model_bad'])))
+    for k, trig, steps in parts:   # --dump K: one partition's modelled regions as block spans (w3h r25)
+        if k not in a.dump: continue
+        import resplit
+        cls = steps[0]['held'] | steps[0]['free']
+        regs = collections.defaultdict(list); bad = 0; tm = {}
+        for st, d in region_rule(steps, cls, hm(trig, cls), preds):
+            td = st.get('dec')
+            bad += not ((d is None and td is None) or (d and td and d[0] == td[0] and tm.setdefault(td[1], d[1]) == d[1]))
+            regs[d[1] if d else None].append(st['num'])
+        print('pass index %d (trigger %s): %d blocks, %d decisions differ from the trace' % (k, trig, len(steps), bad))
+        for r, bs in regs.items():
+            print('  %s: %s' % ('r%d' % r if r else 'no region', resplit.rng(sorted(set(bs)))))
 
 
 # ------------------------------------------------------------------ step 2b: the visit set (BACKEND 91)
@@ -1623,7 +1635,7 @@ def main():
     sp = ap.add_subparsers(dest='cmd')
     r = sp.add_parser('replay'); r.add_argument('trace'); r.add_argument('--only'); r.add_argument('--show', type=int, default=10)
     d = sp.add_parser('dump'); d.add_argument('trace'); d.add_argument('sym'); d.add_argument('--what', choices=('pieces', 'memory'), default='pieces')
-    g = sp.add_parser('regions'); g.add_argument('trace'); g.add_argument('sym'); g.add_argument('log'); g.add_argument('--show', type=int, default=8)
+    g = sp.add_parser('regions'); g.add_argument('trace'); g.add_argument('sym'); g.add_argument('log'); g.add_argument('--show', type=int, default=8); g.add_argument('--dump', type=lambda s: {int(x) for x in s.split(',')}, default=set(), help='K[,K]: print these partitions (pass index = weight pass - 1) as modelled regions')
     q = sp.add_parser('predict', help='registers of a literal-only candidate from the base trace, no compile')
     q.add_argument('unit'); q.add_argument('addr'); q.add_argument('cand')
     q.add_argument('--trace', required=True, help='tracecorpus pickle (or its directory) of the base source')

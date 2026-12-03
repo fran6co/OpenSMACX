@@ -755,12 +755,13 @@ void __cdecl time_warp() {
             if (Players[faction_id].rule_flags & RFLAG_AQUATIC) {
                 if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_SEA)
                     continue;
-                v_1c = 0;
             } else if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad != TRIAD_LAND) {
                 continue;
-            } else {
-                v_1c = 0;
             }
+            // One store after the triad test: the two arm stores cross-jump to the
+            // same code, but VC6's packer still counts both, and the extra count
+            // walks v_1c ahead of the Bases[base_id] spill home (slotpack need).
+            v_1c = 0;
             for (int dir = 0; dir < 8; ++dir) {
                 int tx = wrap_map_x(VehMoveDeltaX[dir] + Vehs[veh_id].x);
                 int ty = VehMoveDeltaY[dir] + Vehs[veh_id].y;
