@@ -9981,6 +9981,64 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   re-created by one more re-split), not the counter.
 - Lane note: slotmodel traces on lanes 10 and 11 fail at once ("trace failed"); lane 12 works.
 
+### 90.4 Round 73: synch's `_remainder` count comes from the loop-top registers; prune_protos' join pieces by generation (w2b r73, 2026-12-03) **[traced: slotpack need/ties (lanes 10, 13-16), availtrace on synch (lane 10), rungs.py on 4 probes, fe (FE_SLIM=0) on 8 probes, reginverse --resplit _rid _m and tracecorpus on veh.cpp (lanes 10-11)]**
+
+- **Lanes.** The slotmodel trace failures on lanes 10 and 11 (90.3) had one cause: lanes 10, 11 and 13-18 had no
+  traced toolchain. Only l12 had one. Each lane now has `vc6t` and `sp3/vc6t`, built with vc6trace's build.sh.
+  In the SP3 copies, INCLUDE, LIB, CRT, ATL and MFC are relinked to ~/opt/vc6 and the RTM proxy `C2.DLL` is
+  used. The proxy was rebuilt from the current c2proxy.c on all nine lanes. Traces now run on lanes 10-18.
+- **synch 0x532E00, the counted reference that `_remainder` is missing.**
+  - `slotpack need` on the pad-44 source finds 2 membership moves and 6 walk inversions. Its walk search says
+    that `_remainder` with count 4 -> >= 5 leaves no inversion.
+  - The image has six references to remainder's home [ebp-0x10]:
+    - a store;
+    - the two edge-block loads at the loop top (0x533382 and 0x53338A, into edi);
+    - the test (0x5333A8, esi);
+    - one reload in each arm of `if (total == 1)` (0x5333B4 and 0x5333C0, eax).
+  - Ours has four. The test's load stays in ecx through both arms (`_remainder#4b -> ecx, avail [ecx]`,
+    pass 12), so the image's per-arm reloads are the missing reference.
+- **The source spelling is not the lever.** Moving `length = remainder` into both arms (both statement orders)
+  gives 310 and 312 rows. `need` then counts `_remainder` 2, not 5: 3 moves and 11 inversions. The per-arm reloads
+  are an allocation result. In the image:
+  - edi holds remainder at the loop top, then `total - 1` (`lea edi,[eax-1]`);
+  - header has no register there (`mov ecx,[ebp-8]` at each use).
+
+  In ours, header#7c takes edi at pass 9 with avail [edi], and remainder gets ecx/edx at pass 12.
+- **`total - 1` CSE (the w1 r45-r47 parked point), measured on the slot rung.**
+  - The image recomputes `total - 1` at the 0x12, 0x14 and chunk_done tests (`mov eax,[ebp-4]; dec eax` at
+    0x533C54, 0x533C70 and 0x533C84). Ours keeps one CSE temporary (sym8, slot -0x14) from L3706 to chunk_done.
+  - u2 (`total - 1u` at the 0x12 and 0x14 tests only):
+    - stays at rung 5, with 273 rows against 256;
+    - masked register rows drop from 134 to 125;
+    - `need` finds 2 moves and 2 inversions (from 6), and header -8, total -4 and i -12 now equal the image's
+      homes;
+    - the remaining inversions are `_y`/`_this` against `_remainder`, which still needs count >= 5;
+    - the chunk_done CSE still stores the temporary, now at -0x20.
+  - u3 (all three tests): 411 rows and rung 4. The layout breaks at the first block mismatch, image 0x5333D1 (the
+    `mov esi,ecx` arm): 282 blocks against the image's 281, `4b:tgt`.
+  - u1 (chunk_done only): 266 rows; `need` finds 5 moves and 10 inversions.
+  - ua (`1u` on the five uses at L3706-L3745): 343 rows.
+  - Reading: no test of the image's code stores a `total - 1` temporary to the frame. u2 is the only probe that
+    keeps the layout and moves the slots toward the image, but `1u` is a type stand-in. The original's CSE
+    breaker for these tests is still unidentified. It must also stop the CSE at chunk_done without breaking
+    the layout, which u3 does not achieve. Not landed.
+- **prune_protos 0x57F4B0, the generations of the plan join's pieces** (`reginverse --resplit _rid --resplit
+  _m`, current source).
+  - rid: #33 -> #74 (pass 7, walk cut b230) -> #1d (pass 12, walk cut b193/197) -> pass 16 region cut into
+    #95 (b141-144), #97 (b157), #c1 (b199-215) and #c7 (b272); b255/b291 go to memory. Then pass 17 makes
+    #f2 (b199), and the rest goes to memory.
+  - m: #30 -> #40 (pass 12) -> pass 16 into #c (b200-221), #d (b230) and #f (b271); b148-159, b249 and b285 go
+    to memory. Then pass 17 makes #f6 (b200-201) and #f7 (b208-220).
+  - The epoch-12 pieces that load in the join's edge blocks (rid#1d, m#40, faction_id#35, tmp7ec#4,
+    tmp8ed#33) are all cut again at pass 16. The pass-16 trigger is `_processed#6f -> ebx`, which starves rid,
+    m, faction_id, tmp7ec and tmp8ed in ebx. Pass 17 cuts only the b199-b221 pieces. Its trigger is
+    `tmp7ec#47 -> edi`, which starves `_m#c` and `_faction_id#30`.
+  - For parity, one edge block's loads must come from a pass-16 or pass-17 child, the other's from epoch 12.
+    That means a child that keeps its register across exactly one of the two edges. The pass-17 cut points
+    (walk b202/204) are the closest candidates.
+  - No source edit was tried this round. passmodel's Predict covers literal-only edits, and prune_protos has
+    no literal whose change preserves behaviour at these blocks. Open.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
