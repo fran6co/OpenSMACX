@@ -15589,6 +15589,38 @@ parent-move searches), is1.py / is2.py (idsim what-ifs on the target triple).
 
 Nothing lands in C++.
 
+### 102.31 Round 5 (W3n): H2 read. The row offsets lose esi at passes 3-4 and edi at pass 7, to webs that hold the same registers in the image; only the serve order could leave them a register at pass 9 (w3n r2, 2026-12-04, open) **[traced: w3n/r1/rmt.py (hook `rm` 0x16a19 in 0x107169c9: each displaced web's remaining-register set after the trigger's register is removed, with the trigger; plus `new`/`del`/`pick`/`assign`/`sx`) on enemy.cpp 0x561080 (lane 25, RTM, `l25/trace/w3n_rm1.id.pkl`), read with w3n/r1/c1.py; the trigger's register numbers are C2's (1 eax, 2 ecx, 3 edx, 4 ebx, 7 esi, 8 edi), checked against pwlog's `out` of localffd, localffe and tmp2463; block ranges from `w3k_es.pw.pkl` (b4.py); fe `--all` of main's tree (lane 22); no compile of a variant]**
+
+**Who takes the row offsets' callee-saved registers before pass 9.**
+
+| web | esi | edi | ebx |
+|---|---|---|---|
+| tmp17ca#18e (Vehs row offset, first generation, b71-b272) | pass 3: tmp2463, tmp23bc; pass 4: local10a0, `_base_id#90`, localffb | pass 7: localffd | pass 9: localffe#119 (the split) |
+| tmp16c0#280 (PlayersData row offset, made at pass 7) | already gone from its pass-7 parent (tmp16c0#18f lost esi at passes 3-4 to the same webs) | pass 7: localffd | pass 9: localffe#119 |
+
+- eax, ecx and edx go to other triggers early on (both webs cross calls).
+- localffb, localffd, local10a0 (b212-b223) and localffe are the parameters and locals of an inline expansion in
+  the `plan == 9` base loop, before b246. By position and registers this is the four-argument `vector_dist`
+  (x_dist in edi; the abs results in ebx and esi). tmp2463 and tmp23bc are in b123-b131.
+
+**Against the image.** fe over the base loop (ours 0xf40-0x10ca, image 0x561fba-0x562138): the vector_dist
+expansion holds edi (the x_dist result), ebx and esi in the image exactly as in ours. So the webs that take the row
+offsets' edi and ebx hold the same registers in the image. Under H2 they would have to be served in another order
+(edi's taker after `localffe#119`), not given other registers.
+- The region has two register differences:
+  - `Bases[home_id]`: the row offset and the state word swap esi and edi (ours `lea esi; mov edi,[esi*4+..]`,
+    image `lea edi; mov esi,[edi*4+..]`, 0x561FD7);
+  - vector_dist's `(y_distance + x_distance)` sum goes into esi (x_distance's register) in the image and into eax
+    (y_distance's) in ours (0x562100).
+  Neither is a taker of a row-offset register in the table above. Their effect on pass order was not traced.
+- So H2 needs a change in the pass order of the esi/edi takers, which the image's code does not show directly.
+  H1 is the other route (§102.30).
+
+**Tools.** w3n/r1: rmt.py (the trace), c1.py (removals per web), b2-b4.py (pwlog displaced records, serves and
+block ranges).
+
+Nothing lands in C++.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
