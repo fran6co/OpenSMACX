@@ -2108,3 +2108,42 @@ No found delta matches a traced per-piece delta in direction. A piece-level matc
   - The image's esi zero is ours `const 0#63`: esi, pass 40, line 3172, the `xor esi,esi` at 0x507EA9.
   - The image extends that piece to the clamp. That is a split question (no cut between 3172 and 3192) for
     step 2, not a priority.
+
+## slotpack.py: the frame layout, calibrated, and what the slot-rung functions need (w3 r116, 2026-12-03)
+
+    uv run python slotpack.py corpus [--n N] [--seed K] [--min-bytes 256] [--list F] [--lanes 22,23,24,25] [--out J]
+    uv run python slotpack.py need UNIT 0xADDR [--src ALT.cpp] [--lane 25] [--json J]
+    uv run python slotpack.py symset TRACE.pkl.. [--sym S] [--show N]
+    uv run python slotpack.py replay J.json | diff A.json B.json
+
+This promotes W1's r91 frame-packer replays (pk2 and pk3). The rule itself is `slotmodel.replay` (SLOTS.md);
+slotpack adds a calibration, a comparison with the image, and the first prediction step from the allocation.
+
+- **`corpus`** traces BYTE_EXACT functions (span >= `--min-bytes`; Caviar and uv units are left out). It runs
+  one function per lane at a time, replays each, and checks every local's offset and the frame total against
+  the compiler's own.
+  - A trace that fails is retried once.
+  - When vc6trace's report crashes after the raw log is written, the raw log is used. This happens with an
+    IndexError in `schedsec` on call_off_vendetta 0x54BEC0.
+  - Jackal (SP3) units need `<scratch>/sp3/vc6t` on every lane (see vc6trace's README, "SP3").
+- **`need`** binds the image's homes on fe rows (slotmodel's `bind`), then matches our slots to the image's one
+  to one by shared members. It reports:
+  - **membership moves:** a symbol whose image home is not its slot's partner. The reason is either
+    `interferes with X`, meaning a live range must get shorter, or `packing`.
+  - **order inversions.** Frames up to 0x80 are laid out in creation order. Larger frames are sorted by
+    count*1000/size.
+    - For sorted frames, the **key facts** are the slots off the longest image-ordered run, each with the
+      count range that puts its key between its image neighbours.
+    - The key facts are then applied and the frame is re-sorted. Remaining inversions among equal keys come
+      from the quicksort's pivot, which follows creation order.
+  - **walk facts:** a greedy search over the walk order, scoring membership moves first and inversions
+    second. Each step names the symbol, the symbols it jumps over, and the count that puts it there.
+  - **frame:** our total against the lowest bound image home.
+- **`symset`** works on tracecorpus pickles from r94 on, using passmodel's `memory_symbols`. It predicts which
+  candidates the packer walks:
+  - a candidate with no pieces;
+  - a candidate with a piece that is not in a register;
+  - a candidate whose last pass references a block that none of its register pieces covers.
+
+  It scores the prediction against the traced walk. Spill homes `sym<hex>` are filed under `tmp<hex>`. Join
+  with slotmodel's `sintf` dump by walk position, because the two number `sym` differently.

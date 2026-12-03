@@ -9819,3 +9819,48 @@ with the image's two sequences.
 load reaches the code iff its piece's final fate is a register (join with passmodel's `served_pieces()` on
 (id, epoch); needs a tracecorpus trace of the same compile). R4, the edge/first-use choice from the
 piece ranges, which comes from the region partition of section 88.
+
+## 93. The frame layout predicted: packer replay calibrated, image layouts of the slot-rung functions, symbol set from the allocation (w3 r116, 2026-12-03) **[traced: slotmodel hooks on BYTE_EXACT functions (lanes 22-25), fe binding of the 16 rung-5 functions of the w2b r67 census, tracecorpus statwin/goals/monument with passmodel.memory_symbols (w1 r94)]**
+
+- **Replay calibration (our compiles).**
+  - `slotpack.py corpus` reproduces every traced BYTE_EXACT function so far: membership, every local's offset
+    and the total. That is 189/189 of the >= 0x100-byte corpus when this was written (the first 120
+    are the seed-7 sample, run twice). 46 of those frames are over 0x80 (quicksorted).
+  - The 14 failures in the first pass were tool problems:
+    - lane 25 had no traced toolchain (built with build.sh);
+    - its SP3 copy was missing (relinked as vc6trace's README says);
+    - vc6trace's report crashed in `schedsec` on call_off_vendetta 0x54BEC0 after the raw log was complete.
+- **The 16 slot-rung functions against the image's homes (`need`).**
+  - The frame size equals the image's in all 16.
+  - **Seven have no membership move and no order inversion among the bound symbols:** on_left_click,
+    base_terraform, process_message, battle_compute, MonuWin::on_redraw, tut_win and draw_tech. Their rung-5
+    rows come from unbound temporaries, from symbols with two image homes (base_terraform: sym30/sym25
+    swap -204/-96, a role split), or from mnemonic rows. They are not packing facts.
+  - **Order only (sorted frames):**
+    - draw_supported: 30 inversions. `_i` 4 -> 5..6 and `_convoy_yield` 3 -> 5..6. The rest are equal-key
+      pivot ties; five walk steps leave 3.
+    - draw_nutrients: 5 inversions. `_cell` (16 bytes) 22 -> 20 and `_row` 7 -> 5, then ties
+      (`_this`/`_rows`, `_cell`/`_row_rect`, 1 left).
+  - **Membership and order:**
+    - draw_production: 1 move and 22 inversions. Keys: `_columns` 5 -> 7..11, `_cell_height` 9 -> 6,
+      `_max_cell_index` 6 -> 4..5.
+    - draw_status: 2 moves (`_col`/`_alt` swap partners sym12/sym13) and 3 inversions. One walk fact gives
+      0/0: `_alt` before `_col` (count 7 -> >= 9, or `_col` 9 -> <= 6).
+    - draw_labs: 2 moves (sym19, `_id`). No single walk move removes them, so they are interference, not
+      order.
+    - config_game: 9 moves and 16 inversions, almost all among temporaries (sym8-sym11). Greedy reaches 4
+      moves.
+    - goody_box: 10 moves. Five walk steps give 0/0, but they need large count changes (`_value` 12 -> <= 4),
+      so the image's walk is more likely a different symbol set than a count drift.
+    - uv 0x5D35B0: 1 move. `_selected` before `_index` (count 4 -> >= 9) gives 0/0.
+    - uv 0x5D3980: 5 moves. Four steps give 0/0.
+- **Symbol set from the allocation (`symset`).** This is the first step towards a layout without the packer
+  trace. A candidate is in the packer's walk when it has no pieces, has a piece not in a register, or
+  references a block in its last pass that none of its register pieces covers.
+  - Agreement is 2090 of 2229 candidates on statwin, goals and monument; without the 144 homes that have no
+    candidate it is 1946/2085.
+  - The misses are mostly candidates whose pieces cover every referencing block but are walked anyway:
+    38 parameters, 56 locals and 19 temporaries. The parameters' incoming home reference is the likely
+    cause for those; for the rest, the busy blocks (`mblocks`) undercount where a piece is live.
+  - The next step is reference-level coverage (each counted stack reference against the piece live at that
+    tuple). Counts and interference then follow from the same coverage.

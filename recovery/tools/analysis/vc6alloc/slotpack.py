@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""slotpack.py: VC6's frame layout (which symbols share a home, slot order, frame size) from the packer's inputs,
+calibrated against our own compiles, and the facts a function's image layout needs (w3 r116; SLOTS.md,
+slotmodel.py; W1's r91 pk2/pk3 replays promoted).
+
+    slotpack.py replay J.json                       layout from a slotmodel trace dump (slotmodel.py trace --json J)
+    slotpack.py diff A.json B.json                  packer inputs that differ between two dumps of one function:
+                                                    symbols only on one side, counts, interference pairs
+    slotpack.py corpus [--n N] [--seed K] [--units U,..] [--min-bytes 256] [--list F] [--lanes ..] [--out F.json]
+                                                    trace N BYTE_EXACT functions (one per lane at a time) and check
+                                                    the replay against the compiler's own offsets and frame total
+    slotpack.py need UNIT 0xADDR [--src ALT.cpp] [--lane 25] [--json J]
+                                                    our layout against the image homes (slotmodel's fe binding):
+                                                    membership moves, order inversions with the key/walk facts that
+                                                    remove them, frame size
+    slotpack.py symset TRACE.pkl.. [--sym S]        the packer's symbol set predicted from the allocation
+                                                    (passmodel.memory_symbols on tracecorpus pickles) against the walk
+
+The replay (slotmodel.replay) takes stack.c's memory symbols: size, reference count, kind (5 = parameter),
+the flag-4 "interferes with everything" bit and the interference set the packer reads.  `replay` and `diff`
+work on a dump, so they run in milliseconds; `corpus` and `need` trace (about 13 s per function, VC6TRACE_LANE
+is set from --lanes / --lane).
+
+What the inputs are, in allocator terms (the step that makes this independent of the packer trace): a memory
+symbol is a named local, parameter or compiler temporary that keeps at least one counted stack reference after
+register allocation, i.e. a web with a piece that is not served (passmodel: "not served"), an address-taken or
+volatile local, a spill home (sym*: a temporary whose piece lost its register) or an EH/aggregate local.  Its
+count is the number of stack references stack.c counts (deleted tuples included: slotmodel.carriers), and its
+interference set is the overlap of those symbols' live ranges on the post-allocation tuples.  `diff` is the
+tool for that step: compare a dump of ours with a dump of a variant, or with the counts slotmodel inverse
+derives from the image.
+"""
+import sys, os, re, json, random, subprocess, collections, argparse, itertools
+from concurrent.futures import ThreadPoolExecutor
+
+H = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, H)
+import slotmodel as SM
+
+ROOT = os.path.abspath(os.path.join(H, '../../../..'))
+MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
+SKIP_UNITS = ('src/jackal/caviar', 'src/caviar/', 'src/uv/')   # VC5 / separately built units
+
+
+def load(path):
+    J = json.load(open(path))
+    S = J['syms']
+    for s in S:
+        s['intf'] = set(s['intf'])
+    return S, J
+
+
+def names(S):
+    """index -> name, with ~k for the k-th symbol of a repeated name (occurrence order by index)"""
+    c = collections.Counter(); N = {}
+    for s in sorted(S, key=lambda s: s['idx']):
+        c[s['name']] += 1
+        N[s['idx']] = s['name'] + ('' if c[s['name']] == 1 else '~%d' % c[s['name']])
+    return N
+
+
+def layout(S, **kw):
+    d = SM.replay(S, **kw)
+    N = names(S)
+    slots = [dict(off=sl.get('off', 'param'), size=sl.get('size'), count=sl.get('count'),
+                  members=[N[m] for m in sl['members']]) for sl in d['slots']]
+    return d, slots
+
+
+def cmd_replay(a):
+    S, J = load(a.json)
+    d, slots = layout(S)
+    print('total 0x%x frame 0x%x slots %d (parameters %d) sorted=%s undone=%s' % (
+        d['total'], d['frame'], len(slots) - d['np'], d['np'], d['sorted'], d['undone']))
+    for sl in slots:
+        print('  %-7s size %-5s count %-4s %s' % (sl['off'], sl['size'], sl['count'], ' '.join(sl['members'])))
+    tot = J.get('totals')
+    if tot:
+        print('traced total 0x%x: %s' % (tot[-1][0], 'equal' if tot[-1][0] == d['total'] else 'DIFFERS'))
+
+
+def pairs(S, N):
+    P = set()
+    for s in S:
+        for t in s['intf']:
+            if t in N and N[t] != N[s['idx']]:
+                P.add(tuple(sorted((N[s['idx']], N[t]))))
+    return P
+
+
+def cmd_diff(a):
+    Sa, _ = load(a.a); Sb, _ = load(a.b)
+    Na, Nb = names(Sa), names(Sb)
+    ka = {Na[s['idx']]: s for s in Sa}; kb = {Nb[s['idx']]: s for s in Sb}
+    print('only in A:', sorted(set(ka) - set(kb)))
+    print('only in B:', sorted(set(kb) - set(ka)))
+    for k in sorted(set(ka) & set(kb)):
+        x, y = ka[k], kb[k]
+        diffs = [f for f in ('size', 'count', 'kind', 'flag4') if x.get(f) != y.get(f)]
+        if diffs:
+            print('  %-24s %s' % (k, ' '.join('%s %s->%s' % (f, x.get(f), y.get(f)) for f in diffs)))
+    Pa, Pb = pairs(Sa, Na), pairs(Sb, Nb)
+    common = set(ka) & set(kb)
+    print('interference only in A:', sorted(p for p in Pa - Pb if all(x in common for x in p)))
+    print('interference only in B:', sorted(p for p in Pb - Pa if all(x in common for x in p)))
+    da, sa = layout(Sa); db, sb = layout(Sb)
+    mem = lambda sl: {tuple(sorted(x['members'])) for x in sl}
+    print('layout: A total 0x%x, B total 0x%x; slots only in A %s; only in B %s' % (
+        da['total'], db['total'], sorted(mem(sa) - mem(sb))[:12], sorted(mem(sb) - mem(sa))[:12]))
+
+
+def exact_markers(units=None, min_bytes=0):
+    out = []
+    for dp, dn, fn in os.walk(os.path.join(ROOT, 'src')):
+        for f in fn:
+            if not f.endswith('.cpp'):
+                continue
+            p = os.path.join(dp, f); u = os.path.relpath(p, ROOT)
+            if u.startswith(SKIP_UNITS) or (units and u not in units):
+                continue
+            for m in re.finditer(r'// ORIGINAL: 0x([0-9A-F]{8}) (\S+) 0x([0-9A-Fa-f]+)-0x([0-9A-Fa-f]+)([^\n]*)',
+                                 open(p, encoding='latin-1').read()):
+                if 'BYTE_EXACT' in m.group(5) and int(m.group(4), 16) - int(m.group(3), 16) >= min_bytes:
+                    out.append((u, '0x' + m.group(1), m.group(2)))
+    return sorted(out)
+
+
+def check_one(job):
+    lane, (unit, addr, sym) = job
+    S = os.path.join(MAIN, '.opensmacx/work/vc6trace/l%d' % lane)
+    env = dict(os.environ, VC6TRACE_LANE=str(lane))
+    cmd = ['uv', 'run', 'python', SM.TRACE, S, unit, addr] + sum((['--hook', h] for h in SM.hooks()), [])
+    err = ''
+    import time
+    t0 = time.time()
+    tag = '%s/trace/%s_%s' % (S, os.path.splitext(os.path.basename(unit))[0], addr)
+    for attempt in range(2):   # a failed trace is retried once (it has failed under load and passed alone)
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(SM.TRACE), env=env, timeout=900)
+        except subprocess.TimeoutExpired:
+            return dict(unit=unit, addr=addr, sym=sym, error='timeout')
+        out = r.stdout
+        m = re.search(r'listing: (\S+)\s+raw log: (\S+)', out)
+        if m:
+            break
+        # vc6trace's report can fail after the raw log is complete (an IndexError in schedsec on
+        # call_off_vendetta): the packer events are in the log, so use it
+        if os.path.exists(tag + '.log') and os.path.getmtime(tag + '.log') >= t0 and 'Traceback' in r.stderr:
+            m = type('M', (), {'group': staticmethod(lambda k: (None, tag + '.asm', tag + '.log')[k])})()
+            break
+        err = (out[-200:] + ' | ' + r.stderr[-300:]).replace('\n', ' ')
+    if not m:
+        return dict(unit=unit, addr=addr, sym=sym, error='trace failed: ' + err)
+    P = SM.parse_log(m.group(2))
+    if not P['syms']:
+        return dict(unit=unit, addr=addr, sym=sym, nsyms=0, ok=True, note='no memory symbols')
+    kw = SM.opts(P); d = SM.replay(P['syms'], **kw)
+    n, bad = SM.compare_ours(P, d)
+    tot = P['totals'][-1][0] if P['totals'] else None
+    return dict(unit=unit, addr=addr, sym=sym, nsyms=len(P['syms']), checked=n, bad=[str(b) for b in bad[:6]],
+                total=tot, ptotal=d['total'], sorted=d['sorted'], undone=d['undone'],
+                params=sum(1 for s in P['syms'] if s['kind'] == 5), flags=P['flags'],
+                ok=not bad and tot == d['total'])
+
+
+def cmd_corpus(a):
+    units = set(a.units.split(',')) if a.units else None
+    allm = exact_markers(units, a.min_bytes)
+    random.Random(a.seed).shuffle(allm)
+    sel = allm[:a.n]
+    if a.list:   # 'unit addr' lines (a previous run's failures)
+        want = {tuple(l.split()[:2]) for l in open(a.list) if l.strip()}
+        sel = [m for m in exact_markers(None, 0) if (m[0], m[1]) in want]
+    lanes = [int(x) for x in a.lanes.split(',')]
+    res = []
+    # one function per lane at a time: a lane's scratch directory is not shared
+    with ThreadPoolExecutor(len(lanes)) as ex:
+        for k in range(0, len(sel), len(lanes)):
+            batch = list(zip(lanes, sel[k:k + len(lanes)]))
+            for r in ex.map(check_one, batch):
+                res.append(r)
+                flag = 'ERR ' + r['error'][:80] if 'error' in r else ('ok  ' if r['ok'] else 'MISS')
+                print('%s %s %s %-40s syms %s total %s/%s %s' % (
+                    flag, r['unit'], r['addr'], r['sym'][:40], r.get('nsyms'), r.get('total'), r.get('ptotal'),
+                    r.get('bad', '')), flush=True)
+    good = [r for r in res if 'error' not in r]
+    ok = sum(1 for r in good if r['ok'])
+    big = [r for r in good if (r.get('total') or 0) > 0x80]
+    print('reproduced %d of %d traced (%d errors); frames > 0x80: %d of %d; with parameter homes shared: %s' % (
+        ok, len(good), len(res) - len(good), sum(1 for r in big if r['ok']), len(big),
+        sum(1 for r in good if r.get('undone'))))
+    if a.out:
+        json.dump(res, open(a.out, 'w'), indent=1)
+
+
+def compare_layout(syms, d, imgoff, out=print):
+    """our replayed layout `d` against image homes {idx: offset}: slots matched one to one by shared members
+    (greedy, largest overlap first), then
+      membership  symbols whose image home is not the home of their slot's partner, with the reason:
+                  'interferes' (the image puts it with a symbol it interferes with in ours: a live range to
+                  shorten), else 'packing' (it would fit: walk order, size or count)
+      order       for frames <= 0x80 the slots are laid out in creation order (the walk order of each slot's
+                  first member); above, by count*1000/size: the partner pairs whose order differs
+      size        our total against the span of the bound image homes
+    -> dict(moves, order, frame)"""
+    N = names(syms); Sx = {s['idx']: s for s in syms}
+    ours = {i: o for i, o in d['offs'].items() if isinstance(o, int)}
+    slot_of = {}
+    for k, sl in enumerate(d['slots'][d['np']:]):
+        for m in sl['members']:
+            slot_of[m] = k
+    oslots = collections.defaultdict(set); islots = collections.defaultdict(set)
+    for i, o in imgoff.items():
+        if i in slot_of:
+            oslots[slot_of[i]].add(i); islots[o].add(i)
+    ov = sorted(((len(oslots[k] & islots[o]), k, o) for k in oslots for o in islots), reverse=True)
+    pk, po = {}, {}
+    for n, k, o in ov:
+        if n and k not in pk and o not in po:
+            pk[k] = o; po[o] = k
+    moves = []
+    for i, o in sorted(imgoff.items(), key=lambda t: -t[1]):
+        if i not in slot_of or pk.get(slot_of[i]) == o:
+            continue
+        mates = islots[o] - {i}
+        bad = sorted(N[j] for j in mates if j in Sx[i]['intf'])
+        moves.append((N[i], ours.get(i), sorted(N[j] for j in oslots[slot_of[i]] - {i}), o, sorted(N[j] for j in mates),
+                      'interferes with ' + ','.join(bad) if bad else 'packing'))
+    out('membership: %d of %d bound symbols in the partner slot; %d moves' % (
+        len(imgoff) - len(moves), len(imgoff), len(moves)))
+    for nm, oo, om, io, im, why in moves:
+        out('  %-20s ours %-6s with %-34s image %-6s with %-34s %s' % (
+            nm, oo, ','.join(om)[:34], io, ','.join(im)[:34], why))
+    locs = d['slots'][d['np']:]
+    inv = []
+    for k1, k2 in itertools.combinations(sorted(pk), 2):
+        if (locs[k1]['off'] - locs[k2]['off']) * (pk[k1] - pk[k2]) < 0:
+            inv.append((k1, k2))
+    lab = lambda k: N[locs[k]['members'][0]]
+    rule = 'count*1000/size (sorted)' if d['sorted'] else 'creation order (walk order of the first member)'
+    out('order (%s): %d of %d partner pairs inverted' % (rule, len(inv), len(pk) * (len(pk) - 1) // 2))
+    for k1, k2 in inv[:12]:
+        s1, s2 = locs[k1], locs[k2]
+        out('  %-20s ours %-6s image %-6s key %-5d | %-20s ours %-6s image %-6s key %d' % (
+            lab(k1), s1['off'], pk[k1], s1['count'] * 1000 // max(s1['size'], 1),
+            lab(k2), s2['off'], pk[k2], s2['count'] * 1000 // max(s2['size'], 1)))
+    keyfix = []
+    if d['sorted'] and inv:
+        # the image's order of the partner slots (nearest ebp first) must be descending in count*1000/size; the
+        # slots off the longest non-increasing run are the ones whose count must change, each into the key
+        # interval its image neighbours on that run leave (equal keys: quicksort is unstable, the pivot decides)
+        seq = sorted(pk, key=lambda k: -pk[k])
+        key = lambda k: locs[k]['count'] * 1000 // max(locs[k]['size'], 1)
+        best = [1] * len(seq); prev = [-1] * len(seq)
+        for j in range(len(seq)):
+            for i in range(j):
+                if key(seq[i]) >= key(seq[j]) and best[i] + 1 > best[j]:
+                    best[j] = best[i] + 1; prev[j] = i
+        j = max(range(len(seq)), key=lambda j: best[j]); run = set()
+        while j >= 0:
+            run.add(seq[j]); j = prev[j]
+        for p, k in enumerate(seq):
+            if k in run:
+                continue
+            hi = next((key(seq[q]) for q in range(p - 1, -1, -1) if seq[q] in run), None)
+            lo_k = next((key(seq[q]) for q in range(p + 1, len(seq)) if seq[q] in run), 0)
+            sz = locs[k]['size']
+            cmin = -(-lo_k * sz // 1000); cmax = ((hi + 1) * sz - 1) // 1000 if hi is not None else None
+            keyfix.append((lab(k), locs[k]['count'], sz, key(k), lo_k, hi, cmin, cmax))
+        out('  key facts: %d slots off the image order (count needed so count*1000/size falls between its image '
+            'neighbours):' % len(keyfix))
+        for nm, c, sz, k, lo_k, hi, cmin, cmax in keyfix:
+            out('    %-20s count %-3d size %-4d key %-5d -> key in [%d, %s]: count %d..%s' % (
+                nm, c, sz, k, lo_k, hi if hi is not None else 'inf', cmin, cmax if cmax is not None else 'inf'))
+    lo = min(imgoff.values()) if imgoff else 0
+    out('frame: ours total 0x%x (lowest slot %s); lowest bound image home %s' % (
+        d['total'], min(ours.values()) if ours else None, lo))
+    return dict(moves=moves, order=inv, keyfix=keyfix, frame=(d['total'], lo))
+
+
+def nmoves(syms, d, imgoff):
+    """membership moves first, then order inversions"""
+    r = compare_layout(syms, d, imgoff, out=lambda *x: None)
+    return len(r['moves']) * 10000 + len(r['order'])
+
+
+def walk_search(syms, kw, imgoff, steps=12, out=print):
+    """greedy over the walk order: move one local (same size) to another position, keep the move that leaves the
+    fewest membership moves; each kept step is a walk-order fact, printed with the count that gives it
+    (the walk is size ascending, count descending, earlier last reference first)"""
+    N = names(syms); Sx = {s['idx']: s for s in syms}
+    cur = [s['idx'] for s in syms]
+    best_n = nmoves(syms, SM.replay(syms, order=cur, **kw), imgoff)
+    fmt = lambda n: '%d moves, %d inversions' % divmod(n, 10000)
+    out('walk-order search: %s with the traced walk' % fmt(best_n))
+    for _ in range(steps):
+        best = None
+        loc = [i for i in cur if Sx[i]['kind'] != 5]
+        for x in loc:
+            for y in loc:
+                if x == y or Sx[x]['size'] != Sx[y]['size']:
+                    continue
+                o = list(cur); o.remove(x); o.insert(o.index(y), x)
+                n = nmoves(syms, SM.replay(syms, order=o, **kw), imgoff)
+                if best is None or n < best[0]:
+                    best = (n, x, y, o)
+        if best is None or best[0] >= best_n:
+            break
+        prev = cur
+        best_n, x, y, cur = best
+        # the symbols x jumps over, and the count x needs to sit there (walk: count descending, ties by the
+        # earlier last reference)
+        p0, p1 = prev.index(x), cur.index(x)
+        over = prev[p1:p0] if p1 < p0 else prev[p0 + 1:p1 + 1]
+        cs = [Sx[z]['count'] for z in over]; cx = Sx[x]['count']
+        if p1 < p0:
+            need = max(cs); how = 'earlier: count %d -> %s' % (cx, '%d (tie: the earlier last reference)' % need
+                                                                if cx >= need else '>= %d' % need)
+        else:
+            need = min(cs); how = 'later: count %d -> %s' % (cx, '%d (tie: the later last reference)' % need
+                                                              if cx <= need else '<= %d' % need)
+        out('  %s %s, past %s: %s left' % (N[x], how, ','.join(N[z] for z in over)[:60], fmt(best_n)))
+        if best_n == 0:
+            break
+    return best_n, cur
+
+
+def cmd_need(a):
+    """trace our function on one lane, bind the image homes on fe rows (slotmodel), compare the layouts"""
+    S = os.path.join(MAIN, '.opensmacx/work/vc6trace/l%d' % a.lane)
+    os.environ['VC6TRACE_LANE'] = str(a.lane)
+    out, asm, log = SM.run_trace(S, a.unit, a.addr, a.src)
+    P = SM.parse_log(log); syms = P['syms']; kw = SM.opts(P); d = SM.replay(syms, **kw)
+    fe = log.replace('.log', '.fe')
+    r = subprocess.run(['uv', 'run', 'python', os.path.join(ROOT, 'recovery/tools/fe.py'), a.unit, a.addr, '--all'] +
+                       (['--src', a.src] if a.src else []), capture_output=True, text=True, cwd=ROOT,
+                       env=dict(os.environ, FE_PFX_BASE=str(a.lane), FE_JOBS='1'))
+    open(fe, 'w').write(r.stdout)
+    fsym = re.search(r'^FE \S+ (\S+)', r.stdout, re.M).group(1)
+    procs = [m.group(1) for m in re.finditer(r'^(\S+)\s+PROC', open(asm, errors='replace').read(), re.M)]
+    full = [p for p in procs if p.startswith(fsym)]
+    if fsym not in procs and len(full) == 1:
+        fsym = full[0]
+    lo_ = SM.listing_offsets(asm, fsym)
+    img, lines = SM.image_offsets(fe, asm, fsym, lo_)
+    target, _ = SM.bind(img, lines, lo_, syms, d, SM.symlines(log, asm, fsym))
+    imgoff = {k: v.most_common(1)[0][0] for k, v in target.items()}
+    two = {k: dict(v) for k, v in target.items() if len(v) > 1}
+    print('%s %s: %d memory symbols, %d bound to an image home%s' % (
+        a.unit, a.addr, len(syms), len(imgoff), ('; two image homes: %s' % {names(syms)[k]: v for k, v in two.items()})
+        if two else ''))
+    res = compare_layout(syms, d, imgoff)
+    if res['keyfix']:
+        # apply each key fact at its lowest count (on the slot's first member, walk order kept) and re-sort
+        N = names(syms); byname = {v: k for k, v in N.items()}
+        cnt = {byname[nm]: next(x['count'] for x in syms if x['idx'] == byname[nm]) + (cmin - c)
+               for nm, c, sz, k, lo_k, hi, cmin, cmax in res['keyfix']}
+        syms2 = [dict(x, count=cnt.get(x['idx'], x['count'])) for x in syms]
+        d2 = SM.replay(syms2, order=[x['idx'] for x in syms], **kw)
+        r2 = compare_layout(syms2, d2, imgoff, out=lambda *x: None)
+        print('with the key facts applied (walk kept): %d inversions left%s' % (
+            len(r2['order']), ' (equal keys: the quicksort pivot order)' if r2['order'] and not r2['keyfix'] else ''))
+        res['after_keys'] = len(r2['order'])
+        if r2['order'] and not res['moves']:
+            print('pre-sort slot order (the pivot order of equal keys follows creation order):')
+            left, _ = walk_search(syms2, kw, imgoff)
+            res['walk_left'] = left
+    if res['moves']:
+        print()
+        left, _ = walk_search(syms, kw, imgoff)
+        res['walk_left'] = left
+    if a.json:
+        json.dump(dict(unit=a.unit, addr=a.addr, nsyms=len(syms), bound=len(imgoff), two=len(two),
+                       moves=res['moves'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted']),
+                  open(a.json, 'w'))
+
+
+def Sx_idx(N, name):
+    for i, n in N.items():
+        if n == name:
+            return i
+
+
+def symset(tr):
+    """the packer's symbol set predicted from the allocation (passmodel.memory_symbols): a candidate is a memory
+    symbol when it has no pieces (address-taken, aggregate, never weighted), when one of its pieces is not in a
+    register, or when its last pass references a block that no register piece of it covers.
+    -> {name: (predicted, in the traced walk, kind, reason)}; constants and globals are left out"""
+    import passmodel as PM
+    M = PM.memory_symbols(tr)
+    refb = collections.defaultdict(set)
+    for x in tr['blocks']:
+        R = x['refs']
+        for lab, rs in (R.items() if isinstance(R, dict) else R):
+            if any(r[2] != 355 for r in rs):   # 355: the boundary note, not a reference
+                refb[(x['npass'], lab.split('#')[0])].add(x['num'])
+    out = {}
+    for n, d in M.items():
+        if d['kind'] == 'const' or n.startswith(('?', '__imp')):
+            continue
+        regp = [p for p in d['pieces'] if p['fate'] in PM.ORDER]
+        if not d['pieces']:
+            pred, why = True, 'no pieces'
+        else:
+            np_ = max(p['epoch'] for p in d['pieces']) + 1
+            cov = set().union(*[set(p['mblocks']) for p in regp]) if regp else set()
+            unc = (refb.get((np_, n)) or set()) - cov
+            pred = bool(unc) or len(regp) < len(d['pieces'])
+            why = 'uncovered blocks %s' % sorted(unc)[:4] if unc else ('a piece not in a register' if pred else 'covered')
+        out[n] = (pred, bool(d['walk']), d['kind'], why)
+    return out
+
+
+def cmd_symset(a):
+    import pickle
+    C = collections.Counter(); bad = []
+    for f in a.pkl:
+        T = pickle.load(open(f, 'rb'))
+        for fn, tr in T.items():
+            if a.sym and a.sym not in fn or not tr.get('served'):
+                continue
+            for n, (p, w, k, why) in symset(tr).items():
+                C[(k, p, w)] += 1
+                if p != w:
+                    bad.append((fn, n, k, p, w, why))
+    ok = sum(v for (k, p, w), v in C.items() if p == w)
+    print('memory symbols predicted from the allocation: %d of %d candidates agree with the traced walk' % (ok, sum(C.values())))
+    for (k, p, w), v in sorted(C.items(), key=str):
+        print('  %-6s predicted %-5s traced %-5s %d' % (k, p, w, v))
+    for fn, n, k, p, w, why in bad[:a.show]:
+        print('  miss %-40s %-20s %-6s predicted %s traced %s (%s)' % (fn[:40], n, k, p, w, why))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sp = ap.add_subparsers(dest='cmd', required=True)
+    p = sp.add_parser('replay'); p.add_argument('json')
+    p = sp.add_parser('diff'); p.add_argument('a'); p.add_argument('b')
+    p = sp.add_parser('corpus'); p.add_argument('--n', type=int, default=40); p.add_argument('--seed', type=int, default=1)
+    p.add_argument('--units'); p.add_argument('--lanes', default='22,23,24,25'); p.add_argument('--out')
+    p.add_argument('--min-bytes', type=int, default=0x100); p.add_argument('--list')
+    p = sp.add_parser('need'); p.add_argument('unit'); p.add_argument('addr')
+    p.add_argument('--src'); p.add_argument('--lane', type=int, default=25); p.add_argument('--json')
+    p = sp.add_parser('symset'); p.add_argument('pkl', nargs='+'); p.add_argument('--sym'); p.add_argument('--show', type=int, default=20)
+    a = ap.parse_args()
+    dict(replay=cmd_replay, diff=cmd_diff, corpus=cmd_corpus, need=cmd_need, symset=cmd_symset)[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()
