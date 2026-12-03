@@ -2019,3 +2019,92 @@ The step after passmodel: given the pieces, where each reload is placed and whic
   seen as emitted: `emitted` is a lower bound.
 - Joining with passmodel: a load's piece is `(id, epoch)` with the first `served_pieces()` entry of that id
   whose epoch is at or after the load's. Its `fate` says whether the load can reach the code (R3, next step).
+
+## deltasearch.py: passmodel's replay inverted over the whole function (w4 r86, 2026-12-03)
+
+`deltasearch.py solve TRACE_DIR CORPUS_DIR ADDR [--target LABEL=REG]` searches for the smallest set of per-piece
+deltas that makes `passmodel.PFn.simulate` give the image's registers. The targets come from
+`inverse.targets`, which uses fe rows and matched webs, and they cover the whole function. It then reads each
+delta back as a source-level cause. TRACE_DIR comes from `tracecorpus.py` and CORPUS_DIR from `corpus.py`.
+`--target` adds a piece the votes cannot reach, such as a constant the image keeps in a register.
+
+`deltasearch.py check BEFORE_DIR AFTER_DIR SYM [--src B.cpp A.cpp] [--line-offset N]` is the calibration mode.
+It uses AFTER's registers as targets on BEFORE's trace.
+
+**Delta kinds** (one unit of cost each). The docstring has the full definitions.
+- prio ±N
+- drop
+- pass P (the worklist: the split point)
+- apart i j (a conflict removed: a range boundary)
+- unnote (a neighbour note dropped from a pick)
+- unfix R (the image register is outside the piece's base: its range does not cross the call or fixed tuple)
+- block R (our pick is held by a value the trace lacks)
+- serve +B
+
+prio, drop and pass are exactly `served_pieces(tr, **edits)` inputs (`State.edits`, and `edits` in `--json`).
+The other kinds change the replay's conflict, base or note inputs for one run.
+
+**Reading a delta as a source cause.**
+- prio +N: "k more weight-2 refs in blocks X-Y (depth, A = n_b f_b, lines)", ranked by A, or "the range
+  starts or ends later, off live-through blocks worth N". prio -N: the mirror image.
+- Each prio reading is replayed as an inverse.py block edit, with the n_b cross terms included, and marked
+  `keeps` when the gain survives.
+- apart, unfix and block give the overlap or range blocks and their source lines. pass names the re-split trigger.
+- solve calibrates traced lines to source lines on our listing (as `truth.match_side` does). Traces of some
+  units carry function-relative lines.
+
+**Calibration** (r86; base and candidate traced with the same pads; scratch .opensmacx/work/w4/r86).
+
+The model ceiling comes first. Replaying BEFORE with the traced input deltas (priority, benefit and worklist
+of every aligned piece, from AFTER) reproduces none of AFTER's changed registers:
+
+| function | BEFORE -> AFTER | replay agrees, unchanged | with the traced deltas |
+|---|---|---|---|
+| base_build | before/after r82 | 761/799 | 761 |
+| spot_all | r18 vs C_R | 361/366 | 361 |
+| order_veh | main vs r90 facility candidate | 546/569 | 536 |
+
+Each change acts through pass ends and pieces: new re-split triggers (C_R adds pass ends at 26/27 that starve
+const 5, const 1 and _y0), new candidates (`fac_id`, `facility`) and the conflicts and notes that follow. Step 1
+holds all of those fixed (BACKEND 87, step 2). So calibration can only score where the search points:
+
+- spot_all: 363/366. The one delta is the const 0 piece cut at the re-split ending worklist 25. C_R's edit is
+  the const 0 initializers (now 5).
+- base_build: 767/799 with 5 deltas. The first two are apart pairs (_weight/_lost, tmp2ff1/_weight) over lines
+  3277-3311, inside the secret-project loop that r82 edited (lines 3248-3269 and 3391-3395).
+- order_veh: 555/569 with 8 deltas. The first is tmp1d70 apart from `_text` over lines 595-607, the statements
+  right after the candidate's cost block (586-591).
+
+No found delta matches a traced per-piece delta in direction. A piece-level match needs step 2.
+
+**Alignment between two compiles** (`align`):
+- Traced lines are not identity: a header inline's tuple line differs between compiles. order_veh's
+  `_veh_id#10e` has lines 1001.. in one compile and 150.. in the other.
+- inverse.align, which matches on lines, paired re-split pieces across worklists and invented 25 register
+  changes in spot_all.
+- `align` therefore matches the serving sequence in order first, on (class, worklist, priority, served), with
+  difflib. It does a second pass without the worklist number, because one inserted pass renumbers the rest.
+  Only then does it fall back to class plus line overlap.
+
+**The queue** (main 8a96debae4 src; solve, under 1 s to 41 s each):
+- **world_rivers 0x5C38B0** (69/69 with 2 deltas). MapArea's piece `sym24` must be apart from
+  `const 0x800000` over lines 3057-3059 (the `visible[0] & 0x800000` loop) and unfix edx. Ours keeps one piece
+  over the whole function (lines 2854-3066), so edx is excluded there. The image loads MapArea for that loop
+  into edx: a short piece, not the hoisted web.
+- **control_turn 0x5275B0** (49/49 with 3 deltas).
+  - Unfix eax for tmp765 (lines 4463-4468) and ecx for sym167 (lines 4469-4470), in the base and vehicle
+    search loops around `set_center` / `set_cursor`. The image's pieces do not cross those calls: shorter
+    ranges, re-read after the call, not hoisted (r85's hoisted bound).
+  - Block ecx for tmp7c1 (lines 4530-4538): the image holds another value in ecx there.
+- **social_ai 0x5B4790** (112/113).
+  - `_rank_factor` must be decided after the re-split that ends worklist 21 (trigger `_wealth_val`).
+  - tmp4e4 (the `PlayersData[faction_id]` base) loses ecx over lines 810-818 (planet_weight): the image has a
+    value in ecx there that ours lacks.
+- **battle_fight 0x506AF0** (393/407). tmp1a92 is apart from tmp20aa at line 3334 (`spared`) and eax is
+  blocked there.
+- **battle_fight's esi zero.**
+  - It is not reachable as a serve. The clamp's zero (line 3192) is the unserved pieces const 0#2f4 and
+    const 0#67, with benefit -1 and -2. The pieces' weight-pass ranges are one or two blocks.
+  - The image's esi zero is ours `const 0#63`: esi, pass 40, line 3172, the `xor esi,esi` at 0x507EA9.
+  - The image extends that piece to the clamp. That is a split question (no cut between 3172 and 3192) for
+    step 2, not a priority.

@@ -1,0 +1,829 @@
+#!/usr/bin/env python3
+"""deltasearch.py: the inverse of passmodel's replay (w4 r86; README "deltasearch.py").
+
+Given one function's trace (tracecorpus.py) and target registers for its served pieces, search the smallest set of
+per-piece deltas that makes passmodel's whole-function replay (PFn.simulate) give every target, then read each delta
+back as a source-level cause on the piece's own blocks.
+
+Deltas (one unit of cost each), all on our traced pieces:
+  prio   i +N/-N    the piece's weight-pass priority (refs x loop weight; BACKEND 3.2) moved past one neighbour
+  drop   i          benefit -> <= 0: the piece is not served (uses against spill cost; BACKEND 3.1)
+  pass   i P        decided in worklist P instead of its own: the web is cut at the re-split that ends the earlier
+                    worklist (P later), or is whole before it (P earlier)
+  apart  i j        a conflict removed: the two ranges no longer overlap (a range boundary between them)
+  unnote i who      one neighbour note (a 'one' last-register or 'pref' term) no longer counts at i's pick: the
+                    neighbour is decided first, does not exist yet, or no longer overlaps
+  unfix  i R        R no longer excluded over the whole piece: the image piece does not cross the call / fixed tuple
+  block  i R        R (our pick) unavailable: the image holds a value there the trace does not have (a new candidate)
+  serve  i B        an unserved piece given benefit +B and served over its weight-pass range (--target only)
+prio/drop/pass are passmodel.served_pieces(tr, **edits) inputs (dprio, dben, dpass; State.edits); the others
+change the replay's conflict / base / note inputs for one run and are restored after.
+
+Targets:
+  solve TRACE_DIR CORPUS_DIR ADDR       the image's registers (inverse.targets: fe rows, matched webs)
+  check BEFORE_DIR AFTER_DIR SYM        calibration: AFTER's own registers as targets on BEFORE's trace (pieces
+                                        aligned in serving order, see align), and the deltas found compared with
+                                        the traced input deltas between the two
+Targets the replay already misses on unchanged inputs are left out (the model's error, not the image's).
+
+Search: from the replay's serving order, the first disagreements (inverse.involved: holders of the image register,
+pieces the image gives a register the pick preferred, the neighbour that takes a register from a preference) give
+pairs "A above B"; each pair proposes prio deltas on either side sized to the current effective gap (key tie
+included), a pass move when the two sit in different worklists, a drop of the holder or apart from it; each
+disagreeing piece also proposes unfix (image register outside its base), block (our register) and unnote (notes
+on the image register). A beam keeps states that gain targets, or move the first disagreement later at a loss of
+at most 3 (--depth, --beam, --budget); the reported set is the smallest (then least magnitude, worklist moves
+weighted 16 each) at the best agreement, pruned of deltas it does not need. The pairs are re-derived from each
+state's replay, so later decisions are reached ("the whole function, not just the first decision").
+
+Source reading (per delta of the best set): priority +N -> blocks where the piece is referenced, ranked by
+A = n_b f_b, as "k more weight-2 refs in blocks X-Y (depth d, lines ..)", or "range ends before live-through
+blocks worth N"; -N -> "k fewer refs in block b" or "range extended through blocks worth N"; drop -> the blocks
+whose uses carry its benefit; pass -> the re-split serve that ends the earlier worklist; apart -> the blocks and
+lines where the two overlap; unfix/block -> the piece's range blocks and lines. Each priority reading is
+then realized as an inverse.py block edit (n_b cross terms included) and replayed with the rest of the set; the
+report says whether the realized edit keeps the gain. It is a screen: a source spelling must still produce it.
+"""
+import sys, os, re, json, math, time, pickle, argparse, collections
+H = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, H)
+import truth
+import inverse
+import passmodel
+
+ORDER = inverse.ORDER
+
+
+# ------------------------------------------------------------------------------------------------ state
+class State:
+    """a set of per-piece deltas: prio {i: d}, drop {i}, dpass {i: P}, apart {(i, j)}, unnote {(i, who)},
+    unfix {(i, R)} (R no longer excluded from i's range), block {(i, R)} (R taken from i by a value the trace lacks)"""
+    __slots__ = ('prio', 'drop', 'dpass', 'apart', 'unnote', 'unfix', 'block', 'serve')
+
+    def __init__(self, prio=None, drop=None, dpass=None, apart=None, unnote=None, unfix=None, block=None, serve=None):
+        self.prio = dict(prio or {})
+        self.drop = set(drop or ())
+        self.dpass = dict(dpass or {})
+        self.apart = set(apart or ())
+        self.unnote = set(unnote or ())
+        self.unfix = set(unfix or ())
+        self.block = set(block or ())
+        self.serve = dict(serve or {})
+
+    def copy(self):
+        return State(self.prio, self.drop, self.dpass, self.apart, self.unnote, self.unfix, self.block, self.serve)
+
+    def key(self):
+        return (tuple(sorted(self.prio.items())), tuple(sorted(self.drop)), tuple(sorted(self.dpass.items())),
+                tuple(sorted(self.apart)), tuple(sorted(self.unnote)), tuple(sorted(self.unfix)), tuple(sorted(self.block)),
+                tuple(sorted(self.serve.items())))
+
+    def with_(self, kind, i, v=None):
+        s = self.copy()
+        if kind == 'prio':
+            s.prio[i] = s.prio.get(i, 0) + v
+            if s.prio[i] == 0:
+                del s.prio[i]
+        elif kind == 'drop':
+            s.drop.add(i)
+        elif kind == 'pass':
+            s.dpass[i] = v
+        elif kind == 'apart':
+            s.apart.add((min(i, v), max(i, v)))
+        elif kind == 'unnote':
+            s.unnote.add((i, v))
+        elif kind == 'unfix':
+            s.unfix.add((i, v))
+        elif kind == 'block':
+            s.block.add((i, v))
+        elif kind == 'serve':
+            s.serve[i] = v
+        return s
+
+    def without(self, kind, i, v=None):
+        s = self.copy()
+        if kind == 'prio':
+            del s.prio[i]
+        elif kind == 'drop':
+            s.drop.discard(i)
+        elif kind == 'pass':
+            del s.dpass[i]
+        elif kind == 'apart':
+            s.apart.discard((i, v))
+        elif kind == 'unnote':
+            s.unnote.discard((i, v))
+        elif kind == 'unfix':
+            s.unfix.discard((i, v))
+        elif kind == 'serve':
+            del s.serve[i]
+        else:
+            s.block.discard((i, v))
+        return s
+
+    def cost(self):
+        return len(self.prio) + len(self.drop) + len(self.dpass) + len(self.apart) + len(self.unnote) + len(self.unfix) + len(self.block) + len(self.serve)
+
+    def mag(self):
+        return sum(abs(v) for v in self.prio.values())
+
+    def items(self):
+        return [('prio', i, d) for i, d in sorted(self.prio.items())] + [('drop', i, None) for i in sorted(self.drop)] + \
+               [('pass', i, p) for i, p in sorted(self.dpass.items())] + [('apart', i, j) for i, j in sorted(self.apart)] + \
+               [('unnote', i, w) for i, w in sorted(self.unnote)] + [('unfix', i, r) for i, r in sorted(self.unfix)] + \
+               [('block', i, r) for i, r in sorted(self.block)] + [('serve', i, b) for i, b in sorted(self.serve.items())]
+
+    def edits(self, F):
+        """the state as passmodel.served_pieces(tr, **edits) keyword arguments (prio, benefit, worklist deltas;
+        apart/unnote are not simulate inputs and are listed separately)"""
+        return dict(dprio=dict(self.prio), dben={i: -F.S[i]['benefit'] for i in self.drop}, dpass=dict(self.dpass))
+
+
+def run(F, st, extra=None):
+    """replay with the state's deltas (extra: (dprio, dben) added from a realized block edit). apart removes a
+    conflict pair for the replay; unnote removes one neighbour note from a piece's pick (both restored after)"""
+    S = F.S
+    dprio = dict(st.prio)
+    dben = {i: -S[i]['benefit'] for i in st.drop}
+    if extra:
+        for i, d in extra[0].items():
+            dprio[i] = dprio.get(i, 0) + d
+        for i, d in extra[1].items():
+            dben[i] = dben.get(i, 0) + d
+    saved_nb = {}
+    for i, j in st.apart:
+        F.conf[i].discard(j)
+        F.conf[j].discard(i)
+    for i, who in st.unnote:
+        if i not in saved_nb:
+            saved_nb[i] = S[i]['nb']
+        S[i]['nb'] = [x for x in S[i]['nb'] if x[1] != who]
+    saved_base = {}
+    saved_srv = {}
+    for i, b in st.serve.items():
+        # an unserved piece given benefit > 0: served over its weight-pass range, against every served piece whose
+        # register is busy there; base = every register but ebp (its fixed exclusions are not traced)
+        rng = F.label_range(S[i]['label'], F.q[i]) if F.q[i] is not None else set(S[i]['mblocks'])
+        saved_srv[i] = (S[i]['reg'], F.base[i], F.mb[i], set(F.conf[i]))
+        S[i]['reg'] = 'new'
+        F.base[i] = set(ORDER) - {'ebp'}
+        F.mb[i] = set(rng)
+        for j in range(len(S)):
+            if j != i and S[j]['reg'] and F.mb[j] & F.mb[i]:
+                F.conf[i].add(j)
+                F.conf[j].add(i)
+    for i, r in list(st.unfix) + list(st.block):
+        if i not in saved_base:
+            saved_base[i] = F.base[i]
+            F.base[i] = set(F.base[i] or ())
+    for i, r in st.unfix:
+        F.base[i].add(r)
+    for i, r in st.block:
+        F.base[i].discard(r)
+    try:
+        reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=st.dpass)
+    finally:
+        for i, b in saved_base.items():
+            F.base[i] = b
+        for i, (r0, b0, m0, c0) in saved_srv.items():
+            for j in F.conf[i] - c0:
+                F.conf[j].discard(i)
+            S[i]['reg'], F.base[i], F.mb[i], F.conf[i] = r0, b0, m0, c0
+        for i, j in st.apart:
+            F.conf[i].add(j)
+            F.conf[j].add(i)
+        for i, nb in saved_nb.items():
+            S[i]['nb'] = nb
+    return reg, order
+
+
+def agree(tgt, reg):
+    return sum(1 for i, r in tgt.items() if reg.get(i) == r)
+
+
+def first(tgt, reg, order):
+    """position in the serving order of the first target the replay misses"""
+    return next((p for p, i in enumerate(order) if i in tgt and reg.get(i) != tgt[i]), len(order))
+
+
+# ------------------------------------------------------------------------------------------------ moves
+def eff(F, st, i):
+    return F.S[i]['prio'] + st.prio.get(i, 0)
+
+
+def passof(F, st, i):
+    return st.dpass.get(i, F.S[i]['npass'])
+
+
+def moves(F, st, tgt, reg, order, nfirst=3):
+    """candidate single deltas from the first disagreements of this state's replay"""
+    S = F.S
+    dis, inv, pairs = inverse.involved(F, tgt, reg, order, nfirst)
+    out = set()
+    passes = sorted({s['npass'] for s in S})
+    for a, b, rel, why in pairs:
+        if a in st.drop or b in st.drop:
+            continue
+        pa, pb = passof(F, st, a), passof(F, st, b)
+        if pa == pb:
+            gap = eff(F, st, b) - eff(F, st, a)
+            need = gap + (0 if S[a]['key'] > S[b]['key'] else 1)
+            if need > 0:
+                out.add(('prio', a, need))
+                out.add(('prio', b, -need))
+        elif pa > pb:
+            # a is decided in a later worklist: a range boundary (a whole earlier), or b cut later
+            out.add(('pass', a, pb))
+            out.add(('pass', b, pa))
+        if why.startswith('holds') and S[b]['reg'] and S[b]['benefit'] > 0:
+            out.add(('drop', b, None))
+            # or the two no longer overlap: a range boundary between them
+            if (min(a, b), max(a, b)) not in st.apart and F.mb[a] & F.mb[b]:
+                out.add(('apart', a, b))
+    for i in tgt:
+        if not S[i]['reg'] and i not in st.serve and reg.get(i) != tgt[i]:
+            out.add(('serve', i, 1 - S[i]['benefit']))
+    for i in dis:
+        R = tgt.get(i)
+        if F.base[i] is not None and R not in F.base[i] and (i, R) not in st.unfix:
+            # the image register is excluded from the whole piece (a call, a fixed-register tuple, a byte use)
+            out.add(('unfix', i, R))
+        # the pick took a register before the image's in class order or by score: something the trace lacks holds it
+        r0 = reg.get(i)
+        if r0 and r0 != R and (i, r0) not in st.block:
+            out.add(('block', i, r0))
+        # neighbour notes that make the image's register dear for this pick
+        for kind, who, r, v in S[i]['nb']:
+            if r == tgt.get(i) and (i, who) not in st.unnote:
+                out.add(('unnote', i, who))
+    for i in dis:
+        p = passof(F, st, i)
+        k = passes.index(S[i]['npass']) if S[i]['npass'] in passes else None
+        if k is not None:
+            for kk in (k - 1, k + 1):
+                if 0 <= kk < len(passes) and passes[kk] != p:
+                    out.add(('pass', i, passes[kk]))
+    return sorted(out, key=repr)
+
+
+def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
+    t0 = time.time()
+    seen = {}
+
+    def ev(st):
+        k = st.key()
+        if k not in seen:
+            reg, order = run(F, st)
+            seen[k] = (agree(tgt, reg), st, reg, order, first(tgt, reg, order))
+        return seen[k]
+    wl = sorted({x['npass'] for x in F.S})
+    wi = {p: k for k, p in enumerate(wl)}
+    # magnitude: priority units, and 16 per worklist a piece is moved (a near split point before a far one)
+    magf = lambda st: st.mag() + 16 * sum(abs(wi[p] - wi[F.S[i]['npass']]) for i, p in st.dpass.items())
+    rank = lambda r: (-r[0], -r[4], r[1].cost(), magf(r[1]))
+    root = ev(State())
+    best = root
+    frontier = [root]
+    stopped = 'depth'
+    for d in range(depth):
+        nxt = []
+        for ag, st, reg, order, fi in frontier:
+            for kind, i, v in moves(F, st, tgt, reg, order, nfirst):
+                if time.time() - t0 > budget:
+                    stopped = 'budget'
+                    break
+                r = ev(st.with_(kind, i, v))
+                # progress: more targets, or the first disagreement later in the serving order at a small loss
+                # (a decision fixed whose consequences a later delta repairs)
+                if r[0] > ag or (r[0] >= ag - slack and r[4] > fi):
+                    nxt.append(r)
+            if stopped == 'budget':
+                break
+        if not nxt:
+            stopped = 'no move gains' if stopped != 'budget' else stopped
+            break
+        uniq = {}
+        for r in sorted(nxt, key=rank):
+            uniq.setdefault(r[1].key(), r)
+        frontier = list(uniq.values())[:beam]
+        if rank(frontier[0]) < rank(best):
+            best = frontier[0]
+        if best[0] == len(tgt) or stopped == 'budget':
+            stopped = 'all targets' if best[0] == len(tgt) else stopped
+            break
+    # the smallest set for the best agreement (the beam's own order prefers progress in the serving order)
+    bkey = lambda r: (-r[0], r[1].cost(), magf(r[1]), -r[4])
+    best = min(seen.values(), key=bkey)
+    # prune: drop deltas the best set does not need
+    st = best[1]
+    changed = True
+    while changed:
+        changed = False
+        for kind, i, v in st.items():
+            s2 = st.without(kind, i, v)
+            if ev(s2)[0] >= best[0] and ev(s2)[4] >= best[4]:
+                st = s2
+                best = ev(s2)
+                changed = True
+                break
+    alts = []
+    for r in sorted(seen.values(), key=bkey):
+        if r[0] > root[0] and r[1].key() != best[1].key():
+            alts.append(r)
+        if len(alts) >= 4:
+            break
+    return dict(root=root, best=best, alts=alts, nstates=len(seen), seconds=time.time() - t0, stopped=stopped)
+
+
+# ------------------------------------------------------------------------------------------------ source reading
+def pass_blocks(F, i):
+    q = F.q[i]
+    if q is None:
+        return []
+    return F.passes[q]
+
+
+def groups(bl, pick):
+    """consecutive blocks (in the pass's block order) of equal depth satisfying pick -> [(blocks)]"""
+    out = []
+    cur = []
+    for b in bl:
+        if pick(b) and (not cur or cur[-1]['depth'] == b['depth']):
+            cur.append(b)
+        else:
+            if cur:
+                out.append(cur)
+            cur = [b] if pick(b) else []
+    if cur:
+        out.append(cur)
+    return out
+
+
+LINE_OFF = [0]   # traced line + LINE_OFF = source line (solve: calibrated on our listing as truth.match_side does)
+
+
+def line_offset(f, tr):
+    import binmodel
+    X = binmodel.extract(f, 'ours')
+    if X is None or not X['code'].lines:
+        return 0
+    allL = set(X['code'].lines.values())
+    first = min(allL)
+    S = tr['served']
+    best = max([0] + list(range(first - 8, first + 3)), key=lambda d: sum(1 for s in S if s['reg'] for l, _ in s['lines'] if l + d in allL))
+    return best
+
+
+def lines_of(bs):
+    ls = sorted({l + LINE_OFF[0] for b in bs for l in b['lines']})
+    if not ls:
+        return '-'
+    return '%d-%d' % (ls[0], ls[-1]) if ls[0] != ls[-1] else str(ls[0])
+
+
+def span(bs):
+    return 'b%d' % bs[0]['num'] if len(bs) == 1 else 'b%d-%d' % (bs[0]['num'], bs[-1]['num'])
+
+
+def read_prio(F, i, d, cap=4):
+    """-> list of (text, block edit for inverse.apply_edits)"""
+    S = F.S
+    lab = S[i]['label']
+    bl = [b for b in pass_blocks(F, i) if b['num'] != 65535]
+    out = []
+    if not bl:
+        return [('weight pass of the piece not found (q None): no block reading', None)]
+    if d > 0:
+        refd = groups(bl, lambda b: lab in b['R'])
+        refd.sort(key=lambda g: -max(b['nb'] * b['f'] for b in g))
+        for g in refd[:cap]:
+            b = max(g, key=lambda b: b['nb'] * b['f'])
+            A = b['nb'] * b['f']
+            k = int(math.ceil(d / (2.0 * A)))
+            out.append(('+%d weighted: %d more ref%s (weight 2) in %s (depth %d, A %d, lines %s)' % (
+                d, k, '' if k == 1 else 's', span(g), b['depth'], A, lines_of(g)), ('w', b['num'], lab, 2 * k)))
+        # a shorter range: live-through blocks at either end of the piece's range, accumulated until worth d
+        idx = [k for k, b in enumerate(bl) if lab in b['R'] or lab in b['L']]
+        if idx:
+            for side, seq in (('start', bl[min(idx):max(idx) + 1]), ('end', list(reversed(bl[min(idx):max(idx) + 1])))):
+                acc = 0
+                st = []
+                for b in seq:
+                    if lab in b['R']:
+                        break
+                    st.append(b)
+                    acc += b['nb'] * b['f']
+                    if acc >= d:
+                        break
+                if st and acc >= d:
+                    st = sorted(st, key=lambda b: b['num'])
+                    out.append(('+%d weighted: the range starts/ends later at its %s, off live-through %s (worth %d, lines %s)' % (
+                        d, side, span(st), acc, lines_of(st)), [('drop_L', b['num'], lab) for b in st]))
+    else:
+        n = -d
+        refd = [b for b in bl if lab in b['R']]
+        refd.sort(key=lambda b: -(b['nb'] * b['f']))
+        for b in refd[:cap]:
+            A = b['nb'] * b['f']
+            k = int(math.ceil(n / (2.0 * A)))
+            can = b['R'][lab] // 2
+            out.append(('%d weighted: %d fewer ref%s in b%d (depth %d, A %d, lines %s%s)' % (
+                d, k, '' if k == 1 else 's', b['num'], b['depth'], A, lines_of([b]),
+                '' if k < can else '; it has only %d: the block drops out of the range' % can), ('w', b['num'], lab, -2 * k) if k < can else ('drop', b['num'], lab)))
+        nums = [b['num'] for b in bl]
+        idx = [k for k, b in enumerate(bl) if lab in b['R'] or lab in b['L']]
+        if idx:
+            for side, seq in (('before', list(reversed(bl[:min(idx)]))), ('after', bl[max(idx) + 1:])):
+                acc = 0
+                st = []
+                for b in seq:
+                    st.append(b)
+                    acc += b['nb'] * b['f']
+                    if acc >= n:
+                        break
+                if st and acc >= n:
+                    st = sorted(st, key=lambda b: b['num'])
+                    out.append(('%d weighted: the range extended %s through %s (worth %d, lines %s)' % (
+                        d, side, span(st), acc, lines_of(st)), [('span', b['num'], lab) for b in st]))
+    return out
+
+
+def read_drop(F, i):
+    S = F.S
+    lab = S[i]['label']
+    bl = [b for b in pass_blocks(F, i) if lab in b.get('ben', {})]
+    bl.sort(key=lambda b: -b['ben'][lab])
+    parts = ['b%d %+d (depth %d, lines %s)' % (b['num'], b['ben'][lab], b['depth'], lines_of([b])) for b in bl[:5]]
+    return 'benefit %d -> <= 0: fewer uses or a dearer spill; its uses: %s' % (S[i]['benefit'], '; '.join(parts) or '-')
+
+
+def read_pass(F, i, p):
+    S = F.S
+    q0 = S[i]['npass']
+    if p > q0:
+        trig = [s for s in S if s['npass'] == q0 and s['split']]
+        return 'decided in worklist %d, not %d: the piece forms at the re-split that ends worklist %d (trigger %s): its web is cut there, ' \
+               'so a range boundary (a later first use or an earlier last use) at that point' % (p, q0, q0, trig[0]['label'] if trig else '?')
+    trig = [s for s in S if p <= s['npass'] < q0 and s['split']]
+    return 'decided in worklist %d, not %d: the web is not cut by the re-split%s before it (whole earlier): its range must not reach ' \
+           'the blocks starved there' % (p, q0, (' at ' + ', '.join(t['label'] for t in trig[:3])) if trig else '')
+
+
+def read_apart(F, i, j):
+    S = F.S
+    ov = sorted(F.mb[i] & F.mb[j])
+    bs = [F.block_info(n) for n in ov]
+    bs = [b for b in bs if b is not None]
+    deep = max((b['depth'] for b in bs), default=0)
+    return 'and %s (%s) no longer overlap: the image keeps them apart over blocks %s (%d blocks, max depth %d, lines %s); ' \
+           'a range boundary there (one ends, or starts, outside those blocks; a re-split cut between them)' % (
+               S[j]['label'], S[j]['reg'], ','.join('b%d' % n for n in ov[:8]) + (' ..' if len(ov) > 8 else ''), len(ov), deep, lines_of(bs))
+
+
+def read_serve(F, i, b):
+    S = F.S
+    lab = S[i]['label']
+    bl = [x for x in pass_blocks(F, i) if x['num'] != 65535 and (lab in x['R'] or lab in x['L'])]
+    deep = sorted(bl, key=lambda x: -x['f'])[:4]
+    return 'unserved (benefit %d) -> served: benefit +%d, i.e. uses worth %d more (a use costs its weight x f_b; a constant ' \
+           'use 1 x f_b) or a cheaper reload; cheapest in its deepest blocks: %s' % (
+               S[i]['benefit'], b, b, '; '.join('b%d f %d (depth %d, lines %s)' % (x['num'], x['f'], x['depth'], lines_of([x])) for x in deep) or '-')
+
+
+def read_fix(F, i, r, unfix):
+    S = F.S
+    bs = [F.block_info(n) for n in sorted(F.mb[i])]
+    bs = [b for b in bs if b is not None]
+    rng = '%d blocks (b%d-b%d, max depth %d, lines %s)' % (len(bs), bs[0]['num'], bs[-1]['num'], max(b['depth'] for b in bs), lines_of(bs)) if bs else '-'
+    if unfix:
+        return '%s is excluded over the whole piece in ours (%s; traced available %s): the image piece does not cross ' \
+               'the tuple that fixes it (a call for eax/ecx/edx, a shift count, a divide, a byte operand): a shorter range ' \
+               'or a cut before that tuple. Range: %s' % (r, 'not in its base set', ' '.join(S[i]['avail']), rng)
+    return '%s (ours) is not available to it in the image: a value the trace does not have (a new candidate: a named ' \
+           'local, a value kept live, an unfolded temporary) or a fixed-register use holds %s over its range: %s' % (r, r, rng)
+
+
+def read_unnote(F, i, who):
+    S = F.S
+    notes = [(k, r, v) for k, w, r, v in S[i]['nb'] if w == who]
+    j = F.lab2i.get(who)
+    where = ''
+    if j is not None:
+        where = ' (%s: worklist %d, priority %d, traced %s)' % (who, S[j]['npass'], S[j]['prio'], S[j]['reg'])
+    return 'loses the neighbour note %s%s at this pick: %s; the neighbour is decided before it (an earlier pass end, ' \
+           'or a re-split cut makes it a later piece that does not exist yet) or it no longer overlaps' % (
+               who, where, ', '.join('%s %s %+d' % (k, r, v * (100 if k == 'one' else 1)) for k, r, v in notes))
+
+
+def realize(F, st, tgt, i, edit):
+    """replace the abstract prio delta of i by a block edit; -> agree"""
+    if edit is None:
+        return None
+    s2 = st.copy()
+    s2.prio.pop(i, None)
+    edits = edit if isinstance(edit, list) else [edit]
+    E = []
+    for e in edits:
+        if e[0] == 'drop_L':
+            # the piece no longer live through the block: realized as the block leaving its range (gone from L)
+            E.append(('gone_L', e[1], e[2]))
+        else:
+            E.append(e)
+    plain = [e for e in E if e[0] != 'gone_L']
+    dp, keys, dben, dpass, gone, newc = inverse.apply_edits(F, plain)
+    if any(e[0] == 'gone_L' for e in E):
+        EE = {}
+        for e in E:
+            if e[0] == 'gone_L':
+                EE[('gone', e[1], e[2])] = 1
+        P = F.prio_all(EE)
+        for j, s in enumerate(F.S):
+            q = F.q[j]
+            if q is None:
+                continue
+            dd = P.get((q, s['label']), 0) - F.base_prio.get((q, s['label']), 0)
+            if dd:
+                dp[j] = dp.get(j, 0) + dd
+    reg, order = run(F, s2, (dp, dben))
+    return agree(tgt, reg)
+
+
+# ------------------------------------------------------------------------------------------------ report
+def report(F, tgt, res, head, realize_on=True):
+    S = F.S
+    out = [head]
+    ag0, st0, reg0, order0, _ = res['root']
+    ag, st, reg, order, _ = res['best']
+    out.append('  targets %d; replay agrees on %d unchanged; best set %d deltas -> %d/%d (%d states, %.0fs, stop: %s)' % (
+        len(tgt), ag0, st.cost(), ag, len(tgt), res['nstates'], res['seconds'], res['stopped']))
+    dis = [i for i in order0 if i in tgt and reg0.get(i) != tgt[i]]
+    out.append('  disagree unchanged (serving order): %s' % ', '.join('%s %s->%s' % (S[i]['label'], reg0.get(i), tgt[i]) for i in dis[:12]))
+    for kind, i, v in st.items():
+        s = S[i]
+        if kind == 'prio':
+            out.append('  DELTA prio %-22s %+d (pass %d priority %d -> %d, benefit %d)' % (s['label'], v, s['npass'], s['prio'], s['prio'] + v, s['benefit']))
+            for txt, edit in read_prio(F, i, v):
+                r = realize(F, st, tgt, i, edit) if realize_on else None
+                out.append('      %s%s' % (txt, '' if r is None else '  [realized: %d/%d%s]' % (r, len(tgt), ' keeps' if r >= ag else '')))
+        elif kind == 'drop':
+            out.append('  DELTA drop %-22s %s' % (s['label'], read_drop(F, i)))
+        elif kind == 'pass':
+            out.append('  DELTA pass %-22s %s' % (s['label'], read_pass(F, i, v)))
+        elif kind == 'apart':
+            out.append('  DELTA apart %-21s %s' % (s['label'], read_apart(F, i, v)))
+        elif kind == 'unnote':
+            out.append('  DELTA unnote %-20s %s' % (s['label'], read_unnote(F, i, v)))
+        elif kind == 'unfix':
+            out.append('  DELTA unfix %-21s %s' % (s['label'], read_fix(F, i, v, True)))
+        elif kind == 'serve':
+            out.append('  DELTA serve %-21s %s' % (s['label'], read_serve(F, i, v)))
+        else:
+            out.append('  DELTA block %-21s %s' % (s['label'], read_fix(F, i, v, False)))
+    still = [i for i in order if i in tgt and reg.get(i) != tgt[i]]
+    if still:
+        out.append('  left: %s' % ', '.join('%s %s->%s' % (S[i]['label'], reg.get(i), tgt[i]) for i in still[:10]))
+    for a in res['alts']:
+        out.append('  alt %d/%d: %s' % (a[0], len(tgt), fmt(F, a[1])))
+    return '\n'.join(out)
+
+
+def fmt(F, st):
+    S = F.S
+    def one(k, i, v):
+        if v is None:
+            return '%s %s' % (k, S[i]['label'])
+        if k == 'prio':
+            return '%s %s %+d' % (k, S[i]['label'], v)
+        if k == 'pass':
+            return '%s %s ->%d' % (k, S[i]['label'], v)
+        if k == 'apart':
+            return 'apart %s / %s' % (S[i]['label'], S[v]['label'])
+        if k == 'serve':
+            return 'serve %s +%d' % (S[i]['label'], v)
+        if k in ('unfix', 'block'):
+            return '%s %s %s' % (k, S[i]['label'], v)
+        return 'unnote %s <- %s' % (S[i]['label'], v)
+    return '; '.join(one(k, i, v) for k, i, v in st.items())
+
+
+def as_json(F, tgt, res):
+    S = F.S
+    ag, st, reg, order, _ = res['best']
+    ed = st.edits(F)
+    return dict(targets=len(tgt), agree0=res['root'][0], agree=ag,
+                deltas=[dict(kind=k, piece=S[i]['label'], id=S[i]['num'], epoch=S[i]['npass'] - 1,
+                             value=(S[v]['label'] if k == 'apart' else v)) for k, i, v in st.items()],
+                edits={k: {str(i): x for i, x in d.items()} for k, d in ed.items()},
+                left=[S[i]['label'] for i in order if i in tgt and reg.get(i) != tgt[i]])
+
+
+def line_map(before, after):
+    """source line numbers of BEFORE -> AFTER through difflib's equal blocks (the traced lines are file lines)"""
+    import difflib
+    a = open(before, encoding='latin-1').read().split('\n')
+    b = open(after, encoding='latin-1').read().split('\n')
+    m = {}
+    for x, y, n in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(n):
+            m[x + k + 1] = y + k + 1
+    return m
+
+
+def align(SA, SB, lmap=None):
+    """served pieces of two traces of one function. inverse.align matches by name class and reference lines only,
+    so the pieces of one re-split web (same lines) pair across worklists (spot_all r18/C_R: const 0 pass 25 with
+    pass 38). Here: first the serving sequence itself (same class, lines, worklist and priority, in order), then
+    by class with overlapping lines (Jaccard >= 0.3), nearest worklist, serving position and priority, cheapest
+    first. lines: mapped through lmap (line_map of the two sources) when given, else the best global shift."""
+    cls = lambda s: truth.cand_key(s)[0]
+    if lmap is not None:
+        d = 0
+        LA = lambda s: tuple(sorted({lmap[l] for l, _ in s.get('lines', []) if l in lmap}))
+    else:
+        LA = None
+    L = lambda s: tuple(sorted({l for l, _ in s.get('lines', [])}))
+    if LA is None:
+        best = None
+        keys = {(cls(t), L(t)) for t in SB}
+        for d in range(-8, 9):
+            n = sum(1 for s in SA if (cls(s), tuple(x + d for x in L(s))) in keys)
+            if best is None or n > best[0]:
+                best = (n, d)
+        d = best[1]
+        LA = lambda s: tuple(x + d for x in L(s))
+    bycls = collections.defaultdict(list)
+    for j, t in enumerate(SB):
+        bycls[cls(t)].append(j)
+    pos = lambda S, i: i / float(max(1, len(S)))
+    cand = []
+    for i, s in enumerate(SA):
+        la = set(LA(s))
+        for j in bycls.get(cls(s), ()):
+            t = SB[j]
+            if bool(s['reg']) != bool(t['reg']):
+                continue
+            lb = set(L(t))
+            jac = len(la & lb) / float(len(la | lb)) if (la or lb) else 1.0
+            # overlapping lines, or the same worklist and priority out of order (lines are not reliable alone)
+            if jac < 0.3 and not (s['npass'] == t['npass'] and s['prio'] == t['prio']):
+                continue
+            cost = (4 * abs(s['npass'] - t['npass']) + 2 * (s['prio'] != t['prio']) + (s['key'] != t['key'])
+                    + 10 * abs(pos(SA, i) - pos(SB, j)) + 6 * (1 - jac))
+            cand.append((cost, i, j))
+    m = {}
+    used = set()
+    # first the serving sequence itself: an in-order alignment (difflib) of (class, worklist, priority, served)
+    # sequences; traced lines are not used here (a tuple's line can be a header inline's: order_veh's _veh_id#10e
+    # has lines 1001.. in one compile and 150.. in the other)
+    import difflib
+    sig = lambda s: (cls(s), s['npass'], s['prio'], bool(s['reg']))
+    sm = difflib.SequenceMatcher(None, [sig(x) for x in SA], [sig(x) for x in SB], autojunk=False)
+    for x, y, n in sm.get_matching_blocks():
+        for k in range(n):
+            m[x + k] = y + k
+            used.add(y + k)
+    # then the rest in order without the worklist number (a pass inserted early renumbers every later one)
+    ra = [i for i in range(len(SA)) if i not in m]
+    rb = [j for j in range(len(SB)) if j not in used]
+    sig2 = lambda s: (cls(s), s['prio'], bool(s['reg']))
+    sm = difflib.SequenceMatcher(None, [sig2(SA[i]) for i in ra], [sig2(SB[j]) for j in rb], autojunk=False)
+    for x, y, n in sm.get_matching_blocks():
+        for k in range(n):
+            m[ra[x + k]] = rb[y + k]
+            used.add(rb[y + k])
+    for c, i, j in sorted(cand):
+        if i in m or j in used:
+            continue
+        m[i] = j
+        used.add(j)
+    return m
+
+
+def clean_targets(F, tgt):
+    reg0 = F.simulate()
+    bad = [i for i in tgt if reg0.get(i) != F.S[i]['reg']]
+    return {i: r for i, r in tgt.items() if i not in bad and F.S[i]['reg']}, bad
+
+
+# ------------------------------------------------------------------------------------------------ commands
+def load_fn(d, sym):
+    T = truth.load_trace(d)
+    hits = [(k, f) for k, f in T.items() if sym in k[1]]
+    if not hits:
+        sys.exit('deltasearch: no traced function matching %s in %s' % (sym, d))
+    if len(hits) > 1:
+        ex = [h for h in hits if h[0][1] == sym]
+        hits = ex or sorted(hits, key=lambda h: len(h[0][1]))
+    return hits[0]
+
+
+def cmd_solve(a):
+    addr = int(a.addr, 16)
+    f = None
+    for unit, ad, g in truth.corpus_iter(a.corpus, False):
+        if ad == addr:
+            f = g
+            break
+    if f is None:
+        sys.exit('deltasearch: %s not in the corpus (or exact)' % a.addr)
+    (unit, sym), tr = load_fn(a.trace, f['sym'])
+    F = passmodel.PFn(tr)
+    LINE_OFF[0] = line_offset(f, tr)
+    tt = inverse.targets(f, tr)
+    if not tt:
+        sys.exit('deltasearch: no image targets')
+    tgt, bad = clean_targets(F, tt[0])
+    for x in a.target:
+        lab, r = x.split('=')
+        i = int(lab[1:]) if lab.startswith('@') else F.lab2i.get(lab)
+        if i is None:
+            sys.exit('deltasearch: no piece %s' % lab)
+        tgt[i] = r
+    res = search(F, tgt, a.beam, a.depth, a.budget)
+    print(report(F, tgt, res, '%s %s %s: fe rows %s; %d targets left out (replay misses them unchanged)' % (
+        a.addr, unit, sym[:60], f['diff'], len(bad))))
+    if a.json:
+        json.dump(as_json(F, tgt, res), open(a.json, 'w'), indent=1)
+
+
+def cmd_check(a):
+    LINE_OFF[0] = a.line_offset
+    (ua, sym), A = load_fn(a.before, a.sym)
+    (ub, _), B = load_fn(a.after, sym)
+    FA, FB = passmodel.PFn(A), passmodel.PFn(B)
+    m = align(FA.S, FB.S, line_map(*a.src) if a.src else None)
+    tgt = {i: FB.S[j]['reg'] for i, j in m.items() if FA.S[i]['reg'] and FB.S[j]['reg']}
+    tgt, bad = clean_targets(FA, tgt)
+    ch = {i for i in tgt if FA.S[i]['reg'] != tgt[i]}
+    true = {}
+    for i, j in m.items():
+        sa, sb = FA.S[i], FB.S[j]
+        if sb['prio'] != sa['prio']:
+            true[('prio', i)] = sb['prio'] - sa['prio']
+        if sa['benefit'] > 0 and sb['benefit'] <= 0:
+            true[('drop', i)] = True
+    # worklist moves, B's worklist numbers mapped onto A's through the aligned pieces (most common)
+    pmap = collections.defaultdict(collections.Counter)
+    for i, j in m.items():
+        pmap[FB.S[j]['npass']][FA.S[i]['npass']] += 1
+    pm = {pb: c.most_common(1)[0][0] for pb, c in pmap.items()}
+    for i, j in m.items():
+        p = pm[FB.S[j]['npass']]
+        if p != FA.S[i]['npass']:
+            true[('pass', i)] = p
+    print('%s: %d aligned of %d / %d; %d targets (%d change register), %d left out' % (sym[:60], len(m), len(FA.S), len(FB.S), len(tgt), len(ch), len(bad)))
+    print('  traced worklist moves: %s' % ', '.join('%s %d->%d' % (FA.S[k[1]]['label'], FA.S[k[1]]['npass'], v) for k, v in true.items() if k[0] == 'pass'))
+    print('  traced input deltas: %d pieces change priority (largest: %s)' % (
+        sum(1 for k in true if k[0] == 'prio'),
+        ', '.join('%s %+d' % (FA.S[k[1]]['label'], v) for k, v in sorted(((k, v) for k, v in true.items() if k[0] == 'prio'), key=lambda kv: -abs(kv[1]))[:8])))
+    res = search(FA, tgt, a.beam, a.depth, a.budget)
+    print(report(FA, tgt, res, '  search on BEFORE with AFTER\'s registers:'))
+    ag, st, reg, order, _ = res['best']
+    hit = 0
+    for kind, i, v in st.items():
+        t = true.get((kind, i))
+        if kind == 'pass':
+            same = t is not None and (t > FA.S[i]['npass']) == (v > FA.S[i]['npass'])
+        else:
+            same = t is not None and (kind != 'prio' or (t > 0) == (v > 0))
+        hit += same
+        print('    found %s %s %s; traced %s%s' % (kind, FA.S[i]['label'], v, t, '  SAME DIRECTION' if same else ''))
+    print('  found deltas on a piece the change really moved, in its direction: %d of %d' % (hit, st.cost()))
+    if a.json:
+        d = as_json(FA, tgt, res)
+        d['true_hits'] = hit
+        json.dump(d, open(a.json, 'w'), indent=1)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sp = ap.add_subparsers(dest='cmd')
+    s = sp.add_parser('solve')
+    s.add_argument('trace')
+    s.add_argument('corpus')
+    s.add_argument('addr')
+    c = sp.add_parser('check')
+    c.add_argument('before')
+    c.add_argument('after')
+    c.add_argument('sym')
+    c.add_argument('--line-offset', type=int, default=0, help='added to traced lines in the report (traces of some units carry '
+                   'function-relative lines: the function\'s first line - 1; solve calibrates it on the listing)')
+    c.add_argument('--src', nargs=2, metavar=('BEFORE.cpp', 'AFTER.cpp'), help='the two sources: map traced lines through their diff')
+    s.add_argument('--target', action='append', default=[], metavar='LABEL=REG',
+                   help='add a target the image votes cannot give (a constant the image keeps in a register): '
+                        'LABEL is a served label (name#id) or @index; an unserved piece gets the serve delta')
+    for p in (s, c):
+        p.add_argument('--beam', type=int, default=16)
+        p.add_argument('--depth', type=int, default=8)
+        p.add_argument('--budget', type=float, default=120.0, help='seconds')
+        p.add_argument('--json')
+    a = ap.parse_args()
+    if a.cmd == 'solve':
+        cmd_solve(a)
+    elif a.cmd == 'check':
+        cmd_check(a)
+    else:
+        ap.print_help()
+
+
+if __name__ == '__main__':
+    main()
