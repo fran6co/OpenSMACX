@@ -8515,6 +8515,94 @@ walk's exit path ends with `mov ebx,[y]` (an edge reload) and the continue jumps
 - Screens (r81/deck_wr.py, deck_wr2.py): the riverbed test as an enclosing `if`, as two `continue`s,
   and x/y at function scope in four orders compile to the base code. Not resolved; the MapTiles global
   piece is the next lead.
+- r82 follow-up: MapTiles (`sym22#40`) is a candidate in ours too. Its pass-1 piece `#84` joins the
+  loop-head uses (b9, b12) to the marking loop's `tile = MapTiles` (b119, b126) through the latch b131,
+  so it is live through b119-131 and ranks -94; the image's edi piece starts at the head, with a reload on
+  the back edge (0x5C3920 is the `jl` target). y shows the same thing (the latch reloads it). In both, the
+  image keeps the latch b131 out of the loop-head pieces, and ours does not: at pass 1 every block of
+  r2 has ebx free (the trigger's register), so b131 joins r2. Spellings of the source tile in b15
+  (`cur_x/cur_y`, a `Map *` local, reusing `tile`) compile to the base code; the Mac twin reads MapTiles
+  (`lwz r4,0xa9c(r30)`) at each use and strength-reduces x, so it gives no local. Still open.
+
+**84.14 editor_edit_veh 0x004DDA50: argument loads through named locals (w3 r82).** The image loads
+draw_tile's arguments y then x into eax and ecx (0x4DDD6D/0x4DDD74, again at 0x4DE211) before `push 1`.
+Through `update_then_redraw_vehicle_editor_tile(const Veh &)` with `draw_tile(vehicle.x, vehicle.y, 1)`,
+both loads are round-robin temporaries (edx, eax in ours), and the cursor moves two steps at each of the
+two sites. Named locals `int y = vehicle.y; int x = vehicle.x;` make them candidates (first fit, eax then
+ecx), which is the image, and the downstream round-robin picks follow (fe 101 -> 29). Declared x then y the
+loads come out x first (fe 37); one local only is worse (102/105); a by-id or by-pointer parameter
+changes nothing. This is §83's rule (an inline's named local is a candidate, an argument expression is a
+temporary) applied to argument evaluation order.
+Remaining (29 rows): the loop-1 rank/flags tie (`_rank#2c` against the flags temporary `tmp9b9#43`, both 80;
+the image serves rank first), one round-robin step at L5038 (the image is one ahead since L5020, with no
+visible temporary between), the morale_id/edi swap at L5005, and the loop-1 reload layout (image reloads
+vehicle_id at the loop head every iteration). Rank and clamp spellings (r82/deck_ev3.py, deck_ev4.py)
+change nothing. Canary: Console::corner_the_market 0x004E2000 loses 2 rows (listed counter canary).
+
+**84.15 editor_edit_veh: loop 1's per-iteration reload and the rank tie (w3 r83, open).**
+- **What the image does.** In the morale loops (L5030-5047; blocks b65 `test ebx,ebx; je`, b66 empty
+  preheader, b67 head with the morale_alien call, b68 rank test, b69 latch, b70 `cmp ebx,6`, b71 empty,
+  b72-74 loop 2), the image's vehicle_id piece is b67, b68 and b70-74. The latch b69 is outside it, so the
+  head reloads vehicle_id on every iteration (0x4DDF23 is the back-edge target). b65's `je` reaches b70
+  through its own reload (0x4DDF5B), and loop 2 has no reload.
+- **What ours does.** At the pass-4 re-split (`_selected#b` -> ebx) the partition is r3 = b60-66, r4 = b67-75.
+  r4 holds {eax ecx edx ebx esi} and never edi. The latch b69 has edi free, and r4 does not hold it, so b69
+  joins r4. vehicle_id is cut at markers b64-66 and b70 into `#3e` (b66-69, loaded in the preheader) and
+  `#56` (b71-74, loaded after the `jg`).
+- **What the image needs.** b69 must not join b67's region at the re-split that cuts vehicle_id, so that
+  b67's predecessors (b66, b69) are both foreign. That gives a single marker at b67's start and the
+  first-use load at the head. b70 must also stay in b67's region. At pass 4 nothing in r4 holds edi, so the
+  first-predecessor rule cannot exclude b69. The cut must therefore come from a later re-split, when edi is
+  held in r4 (ours serves loop 2's piece `#56` edi at pass 6), with the parent still uncut over b67-74.
+- **Loop shapes** (r83/deck_l1.py): a `for (;;)` with a `break` test (110 blocks), `if (selected) while`
+  (adds a morale_alien call), the rank test in the loop condition (fe 32) and a goto loop (base code). None
+  gives 108.
+- **The rank/flags tie.** `_rank#2c` and the flags temporary `tmp9b9#43` both have priority 80. The flags
+  load is the earlier tuple, so its tie key is larger (0x17d against 0x179, §85/§21), and it is served first
+  and takes eax. Loop 2 already gets the image's assignment (rank eax, flags ecx). A mechanism probe that
+  changes the code (`rank = (..) - 1; if (rank < 0) break;`, which gives `dec eax; js` and `lea edx,[eax*8]`)
+  serves rank first and gets the image's registers in loop 1 (flags ecx, rank eax, result edx). So one more
+  unit of priority for rank flips the tie. These spellings compile to the base code (r83/deck_rk.py): a
+  two-step rank, a named `int` or `int16_t` flags local, and `(flags & 0x18) >> 3`. They change neither the
+  key nor the priority.
+
+**84.16 editor_edit_veh parked; the Mac twin's morale loops (w3 r84).** `.editor_edit_veh__7ConsoleFi`
+0xAD2AC-0xAD340: the Mac computes `!selected` once before loop 1 (`cntlzw` into r16), keeps
+&Vehs[id].flags in r15, and the body is `lha; rlwinm. r4 (rank); beq; rlwinm (flags & ~0x18); extsh;
+addi r4,-1 / +1; slwi 3; or; sth`. The `extsh` of the masked flags before the `or` fits two statements on
+the int16 field, `flags &= ~0x18; flags |= (rank -/+ 1) << 3;`. On x86 that spelling, with `<< 3`, `* 8` or
+`rank * 8 - 8`, compiles to the base code (r84/deck_rmw.py). So do copies of rank (`lower = rank - 1`,
+`bits = ..`, r84/deck_cp.py): VC6 propagates them before allocation, so they add no reference to rank. No
+same-code spelling found that gives rank the +1. Parked with a source note at loop 1.
+
+**84.17 BasePop::calculate_dimensions 0x00603800 (SP3 back end; w3 r84, open).** fe 132; the layout is equal
+(151/68/37). The first register row is L3595's const 0 (image ebp, ours ebx). The first differing decision is
+`_sprite#2` (pass 1, 31) against `_scale#e` (30): the image serves scale first, which puts scale in ecx and
+sprite in ebx (0x603A05 `[ebx+0x18]`). Ours serves sprite first, into ecx. The round-robin cursor of ours is
+one step ahead from L3625. Order evidence: the image's else arm stores `picture_inset_x_` before `_y`
+(0x603A3E/0x603A44), so the source is `x = 0; y = 0;`, not `y = 0; x = y;`. That spelling fixes those two rows,
+but it flips six unrelated load pairs later (`lea ecx,[esi+edx+0x21d0]` / `mov edx,[esi+edx+0x222c]`),
+taking fe from 132 to 145, so it is not applied. The image loads `caller_sprite_` first in that block
+(0x6039CB, before both margins); declaring `sprite` first reorders the code and gives fe 160 (r84/deck_cd.py).
+
+**84.18 calculate_dimensions: the sprite/scale tie and the address-operand flips (w3 r85).** The store-order
+fix (`picture_inset_x_ = 0; picture_inset_y_ = 0;`, 84.17) is applied: fe 132 -> 145. Nothing else in
+basepop.cpp moves.
+- **Pass-1 terms.** `_sprite#2` = b17 A5 x (2+2) + b14 A4 x (2+2) - b15 A3 - b16 A2 = 31. `_scale#e` = b17 A5 x
+  (2+2+2) = 30. The candidate counts are b14 {this, left, sprite, const 0}, b15 {const 0, top_extra, this},
+  b16 {this, top_extra} and b17 {this, divide, scale, sprite, top_extra}. At equal priority scale wins on the
+  tie key (0xa3 over 0x85, §85 ordering), which gives the image's assignment (scale ecx, sprite ebx). So the
+  image needs sprite -1: one more candidate in b15 or b16 (W1's rule, through the live-through term), or a
+  b17/b14 term one smaller.
+- **Screens.** Named locals in b17 (an `inset_x`/`inset_y`/`width`/`pad` local, or `width`/`height` from
+  the sprite), a `count` local or `picture_enabled()` in b15's test, and a `gap` local in b16 all compile
+  to the base code (fe 145); VC6 propagates such copies before the weights are taken. The ternary and
+  if/else forms of top_extra add a jump (152 blocks). Decks are r85/deck_b17.py and deck_b15.py.
+- **The six "load pair" rows** are the base/index order inside address operands (`[esi+edx+0x21d0]` in the
+  image, `[edx+esi+0x21d0]` in ours, at 0x603B60/0x603B81/0x603BC1/0x603C27/0x603C68/0x603D3C), plus `test
+  edx,edx` against our `cmp edx,ebx` (ours keeps const 0 in ebx there). The store-order change flipped them,
+  and nothing else in the operands changed, which fits an operand-key order that depends on the temporary
+  numbers (§79). They should move again with the next numbering change; not chased.
 
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 

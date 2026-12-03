@@ -226,6 +226,8 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                         minimum_vertex = vertex;
                     }
                     // Parked (w1 r41-42): the image re-reads y here (0x006266D1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
+                    // PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie; the y piece's ecx is a class-order
+                    // pick that follows this re-read (the pointer in edi, `lea` for `add ecx, 4`).
                     if (vertices[vertex].y > maximum_y) {
                         maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;
@@ -645,6 +647,8 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                         minimum_vertex = vertex;
                     }
                     // Parked (w1 r41-42): the image re-reads y here (0x00626EC1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
+                    // PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie; the y piece's ecx is a class-order
+                    // pick that follows this re-read (the pointer in edi, `lea` for `add ecx, 4`).
                     if (vertices[vertex].y > maximum_y) {
                         maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;

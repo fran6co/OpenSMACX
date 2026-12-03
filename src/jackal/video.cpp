@@ -654,6 +654,10 @@ void Video::read_frame_process() {
 // WORKAROUND(inline): twin of Buffer::copy(Buffer *, RECT *) (buffer.cpp,
 // out of line there); decode_frame's image (0x637A37..0x637A64) expands it,
 // loading top before left and copying the parameters through ebp.
+// PARKED (w2b r33, SP3 trace): no register decision disagrees and no BACKEND 85
+// id tie; the two `mov ebp` copies (0x637A49, 0x637A4D) are a re-split shape
+// (BACKEND 75.4). No locals, left first, width/height locals and a two-level
+// twin all stay at 4 or worse.
 static inline int video_copy_rect(Buffer *source, Buffer *buffer, RECT *rect) {
   const int top = rect->top;
   const int left = rect->left;

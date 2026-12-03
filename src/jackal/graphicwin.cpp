@@ -612,6 +612,11 @@ int GraphicWin::fill(RECT *area, int color) {
         // `left + (width - 1)`, and the aggregate restores the image's frame
         // and prologue (ebp saved up front). Open: the image keeps
         // `(b - t) + t - 1` (0x005D53FE); this form gives `(t - t) + b - 1`.
+        // PARKED (w2b r33, SP3 trace): no register decision disagrees and no
+        // BACKEND 85 id tie; the residue is shape only (copy's argument
+        // schedule at 0x005D53CE and this fold). Helper operand orders,
+        // `x + w - 1` inside the helper, unsigned/short widths, direct box
+        // stores, set_rect and no-box forms all fold to `r - 1` or stay at 22.
         RECT box;
         set_rectangle_dimensions(&box, area->left, area->top,
                                  rect_width(area) - 1, rect_height(area) - 1);

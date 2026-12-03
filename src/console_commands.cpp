@@ -4890,7 +4890,12 @@ static void append_decimal(char *output, int value) {
 
 static void update_then_redraw_vehicle_editor_tile(const Veh &vehicle) {
     ConsoleGlobal.update_data(0);
-    draw_tile(vehicle.x, vehicle.y, 1);
+    // Named y then x: the image reads y into eax, then x into ecx, before the
+    // pushes (0x004DDD6D, 0x004DE211); the arguments written at the call take
+    // round-robin picks and land in edx/eax (fe 101 -> 29, BACKEND 84.14).
+    int y = vehicle.y;
+    int x = vehicle.x;
+    draw_tile(x, y, 1);
 }
 
 
@@ -5027,6 +5032,9 @@ void Console::editor_edit_veh(int vehicle_id) {
         }
         Vehs[vehicle_id].morale = static_cast<uint8_t>(morale);
         if (!Vehs[vehicle_id].faction_id) {
+            // PARKED (w3 r82-r84, BACKEND 84.14-84.16): the image serves rank before the
+            // flags temporary here (tie at 80, key 0x17d over 0x179) and reloads vehicle_id
+            // at the loop head; no same-code spelling found.
             while (selected && selected < morale_alien(vehicle_id, 0)) {
                 const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
                 if (!rank) {

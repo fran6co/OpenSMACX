@@ -780,6 +780,10 @@ static inline void basepop_button_font(FlatButton *button, Font *font1,
     button->redraw();
 }
 
+// PARKED (w2b r33, SP3 trace): no BACKEND 85 id tie. The first differing
+// decision is the &dialogs_ address piece (esi+0x21d0, ours ebp from 0x602638),
+// which the image does not keep in a register; it would need +115 priority over
+// _style to take edi as the image does at 0x5dc. Priority/ref count, not a tie.
 int BasePop::exec(int flags, int (__cdecl *callback)()) {
     // THE MAY-SHOW GATE. BasePop's own slot is `mov eax, 1 / ret`, so a plain
     // popup always passes and only a derived family can refuse.
@@ -792,6 +796,16 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
 
     // No items: no tab. More than one sprite and no external window: the
     // sprite-picker kind, the 8 Dialogs::calculate_dimensions switches on.
+    // PARKED (w2b r34, SP3 trace): our entry zero (ebx, 0x3E-0x198) is not a
+    // spelling of a zero reference. It is const 0#a, a piece cut by the re-split
+    // after weight pass 3, which starts when the &dialogs_ address (tmp7c6, ebp)
+    // takes ebp. Its benefit is 1 (+2 stores, -1 entry). The image has no
+    // &dialogs_ web before attach/show (edi at 0x602BFC). Removing this
+    // item_list_ test removes both the address web and the ebx zero (the zero
+    // moves to ebp). These keep both: !x, <= 0, < 1, entry_count_, ListBox::,
+    // reference or pointer binds, a count local. Qualified-field set_width and
+    // set_height (instead of set_field_2C/30) and BorderSizing spellings keep
+    // them too. Open: which reference the original's entry block lacks.
     if (acc_obj_probe(dialogs_).Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
@@ -3639,8 +3653,9 @@ int BasePop::calculate_dimensions() {
                       top_extra;
         picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
+        // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44).
+        picture_inset_x_ = 0;
         picture_inset_y_ = 0;
-        picture_inset_x_ = picture_inset_y_;
     }
 
     // The row pitch comes from the first button font's height, read whether
