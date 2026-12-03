@@ -284,3 +284,14 @@ def test_complete_tree_compiler_mutations_are_refused_without_restoring(compiler
     with pytest.raises(ValueError, match="inputs changed"):
         Compiler(root).materialize(root / "code/old.cc", ("code",), {"code/old.cc": b"old"}, (), ())
     if damage == "changed": assert (root / "code/unit.cc").read_bytes() == b"newer"
+
+
+def test_transient_host_failure_matches_only_the_wine_host_crash():
+    from match_recovery.compiler import transient_host_failure
+
+    crash = ("VC6 compilation failed: exit 3; object missing; reproducibility preprocessing "
+             "failed: stderr tail: wine: Unhandled page fault on write access to 00000004 at "
+             "address 78852874 (thread 00c4), starting debugger...")
+    assert transient_host_failure({"error": crash})
+    assert not transient_host_failure({"error": "error C2065: 'x' : undeclared identifier"})
+    assert not transient_host_failure({})

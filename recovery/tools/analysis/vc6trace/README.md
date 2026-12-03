@@ -704,6 +704,10 @@ after 81 tuples (0x3a727: `cmp esi,0x50`), whichever comes first; Caviar::init's
 Hooks 0x3a71e (after the skipped 0x1b5 marker; = SP3 0x38267) and 0x3a767 (the return, eax = the last tuple;
 = SP3 0x382b0) are mapped in `SP3_EXTRA` for `--hook` use, e.g. `--hook "swt 3a71e - ecx:T"` and
 `--hook "swe 3a767 - eax [eax+4] [eax+8]"`.
+**zcensus.py (w7f r13)** lists, per unit, every tuple each scheduler window walks (hook 0x3a72e, SP3 0x38277:
+kind, opcode, index), whether it became a node, and its emitted size, and sums the tuples that count toward the
+81 cap but emit no bytes: `ZCENSUS_LANES=6,7 uv run python zcensus.py OUT.json [unit ...]` (default: every SP3
+unit, ~8 s on six lanes), then `uv run python zcensus.py --summary OUT.json`. BACKEND 101.15 has the census.
 
 Readings with the graph (r121e):
 - **NetWin::pick_map 0x0047D300** (24 -> 0, exact): the size formed in the memcpy call (a named size or source

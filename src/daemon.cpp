@@ -4006,9 +4006,11 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             message->opcode = opcode;
             message->faction = ConsoleGlobal.faction_id_;
             message->sequence = deletion_list_.sequence_bits();
-            message->argument_4 = a4;
+            // a2, a3, a4 in this order: the image's loads and stores at
+            // 0x533AB7-0x533AD2 (w2h r109, BACKEND 90.40)
             message->argument_2 = a2;
             message->argument_3 = a3;
+            message->argument_4 = a4;
             message->index = static_cast<int16_t>(i);
             if (size) memcpy(message + 1, src, size);
             send_message(reinterpret_cast<char *>(message), packet_length, 0);
@@ -4079,19 +4081,17 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             memcpy(src, payload, size);
         }
-        // WORKAROUND(type): the image recomputes `total - 1` at these three tests
-        // (`mov eax,[ebp-4]; dec eax` at 0x533C54/0x533C70/0x533C84) instead of
-        // reusing the loop-top value; only an unsigned-typed `total - 1` here stops
-        // VC6's CSE (BACKEND 90.5-90.6: `+ -1`, int wrappers, casts to long/short
-        // fold back). total itself is int (jle/jl, signed division); the original's
-        // unsigned operand (helper, macro or constant) is unidentified.
+        // The image recomputes `total - 1` at these three tests (`mov eax,[ebp-4];
+        // dec eax` at 0x533C54/0x533C70/0x533C84). The plain int spelling now does
+        // the same (w2h r109, BACKEND 90.40; already so after w2g r106), so the
+        // unsigned `total - 1u` stand-in of BACKEND 90.5-90.6 is gone.
         if (opcode == 0x12) {
-            if (header->index == total - 1u) rebuild_vehicle_bits();
+            if (header->index == total - 1) rebuild_vehicle_bits();
         } else if (opcode == 0x14) {
-            if (header->index == total - 1u) rebuild_base_bits();
+            if (header->index == total - 1) rebuild_base_bits();
         }
     chunk_done:
-        if (header->index == total - 1u) {
+        if (header->index == total - 1) {
             switch (opcode) {
             case 0x80: {
                 RulesTechnology *stage = NetDaemonRulesSyncStaging.technology;
@@ -4496,8 +4496,12 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
                 NetDaemonNet.file_index_records_[packet->timestamp_].chunk_count =
                     (packet->faction_ + 0x800) / 0x800;
             }
+            // A named payload pointer: as a candidate it takes no round-robin pick,
+            // so the destination sum is picked into edx and the payload into eax,
+            // as at image 0x534BAB-0x534BC1 (w2h r110, BACKEND 90.41).
+            char *payload = message + 0x20;
             memcpy(NetDaemonFileTransferReceiveBuffer + (packet->sequence_ << 11),
-                   message + 0x20, message_size - 0x20);
+                   payload, message_size - 0x20);
             if (packet->sequence_ == 0) {
                 parse_says(0, NetDaemonNet.file_index_records_[packet->timestamp_].filename,
                            -1, -1);

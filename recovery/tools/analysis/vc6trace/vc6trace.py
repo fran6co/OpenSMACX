@@ -147,7 +147,9 @@ SP3_EXTRA = {0x251e5: 0x3fa53, 0x25345: 0x3fbb3, 0x2536b: 0x3fbd9, 0x25311: 0x3f
              0x3f640: 0x3bf0f, 0x3f69f: 0x3bf6e, 0x3f6a6: 0x3bf75, 0x3c05e: 0x39628,
              # scheduler window function 0x3a715 = 0x3825e (BACKEND 31, same body): after the skipped 0x1b5 marker, and
              # its return (eax = the window's last tuple) (w7f r12)
-             0x3a71e: 0x38267, 0x3a767: 0x382b0}
+             0x3a71e: 0x38267, 0x3a767: 0x382b0,
+             # the window walk's per-tuple test (eax = tuple, esi = index in the window; w7f r13)
+             0x3a72e: 0x38277}
 SP3_EXPR = {0x3ffd1: '[esp+18] esi edi [esi+8] [edi+8] [esi+10] [edi+10] [esi+4] [edi+4]'}   # matched count at [esp+0x18] in SP3
 def sp3_table():
     path = os.environ.get('VC6TRACE_SP3_MAP') or HERE + '/sp3_map.json'

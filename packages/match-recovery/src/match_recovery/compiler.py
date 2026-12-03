@@ -20,6 +20,17 @@ from .records import read_json
 from .source_replica import replica_roots, replica_snapshot, snapshot_digest, validate_tree
 from .toolchain import snapshot as toolchain_snapshot
 
+# Wine occasionally crashes the compiler host process itself ("Unhandled page
+# fault ... starting debugger") under load, in unrelated units on unchanged
+# inputs; a rerun of the same request succeeds. Only that host crash is
+# retried; compiler diagnostics and every other failure are returned as is.
+TRANSIENT_HOST_RETRIES = 2
+_TRANSIENT_HOST_FAILURE = re.compile(r"wine: Unhandled page fault on \w+ access")
+
+
+def transient_host_failure(output) -> bool:
+    return bool(_TRANSIENT_HOST_FAILURE.search(str(output.get("error", ""))))
+
 
 @dataclass(frozen=True)
 class CompilationRequest:
@@ -233,15 +244,18 @@ class Compiler:
             request.update(schema_version=4, overrides=overrides)
         if tree is not None:
             request.update(schema_version=5, tree=tree)
-        try:
-            code, output = invoke(self.command, self.root, "", request)
-        except subprocess.SubprocessError as error:
-            raise ValueError("compiler command did not complete") from error
-        finally:
-            if self.snapshot() != self.initial:
-                raise ValueError("compiler inputs changed during compilation")
-            if (source.read_bytes() if source.is_file() else None) != original:
-                raise ValueError("compiler source changed during compilation")
+        for attempt in range(TRANSIENT_HOST_RETRIES + 1):
+            try:
+                code, output = invoke(self.command, self.root, "", request)
+            except subprocess.SubprocessError as error:
+                raise ValueError("compiler command did not complete") from error
+            finally:
+                if self.snapshot() != self.initial:
+                    raise ValueError("compiler inputs changed during compilation")
+                if (source.read_bytes() if source.is_file() else None) != original:
+                    raise ValueError("compiler source changed during compilation")
+            if code == 0 or not transient_host_failure(output):
+                break
         if code != 0:
             raise ValueError("compiler command failed: " + str(output.get("error", "no diagnostic"))[:2000])
         if set(output) != {"object_base64"} or not isinstance(output["object_base64"], str):
