@@ -17305,6 +17305,29 @@ Inline levers that did not pay (fe rows):
 - At worklist 6 the MapLongitudeBounds loop piece `sym2e#26` is priority 12, equal to y, but benefit -6 (skip). The image serves it in ebx over loop 1, with the same 4 uses as ours. So the second fact is that piece's benefit, the world_rivers MapTiles picture (84.13/84.21). It is not an n_b lever.
 - offset_x is decided at pass 3 in eax and does not change emitted code. The rows come from y (ebx). So the candidate that the coordinator asked for already exists. The blocker is sym2e's benefit, and y's early piece moving off ecx.
 
+### 106.22 Round 133: the three global pieces (editor_natural, draw_map, world_rivers) carry C2's ordinary costs; each loses on its range, and no global-specific rule exists (w2p r133, 2026-12-04) **[fresh tracecorpus + corpus of mapwin.cpp and world.cpp (lanes 14-17, `w2p/r133/{mw,wo}/`), the r132 offset_x trace of console_commands.cpp (`w2p/r132/ccox/`); per-term sums `w2p/r132/terms.py` (traced `blocks[].upd` and `refs`); deltasearch `--lift-auto` (editor_natural with `--target sym2e#51=ebx --target _y#2a=mem`); no compile deck, no passmodel change]**
+
+**Correction to 106.21.** The skipped `sym2e#26` (benefit -6) is the fresh-water loop's MapLongitudeBounds piece (b33-b40: two uses at +2 x factor against three boundary loads at -2). It is not the search-loop piece. The search-loop piece is `sym2e#51` (weight pass 4, b56-b69, benefit +10). It is never reached: an order fact, not a benefit fact.
+
+**Terms (priority = sum of A x cost over use blocks, minus A per live-through block; benefit = sum of reference weight x factor):**
+
+| piece | uses | live-through | priority | benefit | fact (deltasearch) |
+| --- | --- | --- | --- | --- | --- |
+| editor_natural `sym2e#51` (pass 4) | +40 (b59-61, b66 at cost 2; hoist b56 and the b65535 edge at cost 0) | -38 (b57 A12, b63 A6, five blocks A4) | 2 | 10 | order: y (12) ends worklist 6 first; short by 11; 40/41 with that one delta |
+| draw_map `sym21#26` (pass 1) | +50 | -31 | 19 | 14 | pass: the arm piece `sym21#2f` (13, b11-16) must be decided in worklist 2, not 16; the web is not cut before the wraps |
+| world_rivers `sym24#41` (pass 1) | +158 | -113 | 45 | 4 | apart from `const 0x800000` over b127-b130 (L3057-3059) + unfix edx: the image piece is the loop only; 70/70 |
+
+- The priorities computed from the traced terms equal the traced priorities: 2, 13 (the #2f piece), 45. The trace reads C2's own per-reference costs. A global's use costs 2 and its hoisted load 0 in priority and -2 in benefit, exactly as for a local. So step 2 of the round (a larger absolute-address cost or a different reload cost for globals) is ruled out by the measured inputs. No passmodel rule changes the three outcomes, and none was added.
+- The shared shape is the range, not the costs. Each global web is one hoisted load that no store or call kills, so it is live through many blocks: -38, -31 and -113. Each image piece is shorter:
+  - editor_natural: the loop body, reloaded at the latch (0x4E19A0);
+  - draw_map: the horizontal arm only;
+  - world_rivers: the 3057-3059 loop.
+- What would have to differ:
+  - editor_natural: b57 counted as a use block instead of live-through gives +36 (2 -> 38, above y's 12); the piece starting after b58 gives +16 (18). The image does load MapLongitudeBounds in b57, at 0x4E191B next to the flag load. But in ours that load would be the piece's start after a cut, so it is the outcome, unless the source reads the bound at the top of xrange's body.
+  - draw_map: a cut of the web between b16 and b18 (106.19 found no single region input).
+  - world_rivers: a cut before the 3057 loop.
+- The offset_x lever (106.21) costs the MapLongitudeBounds piece 2 (b57's A goes 10 -> 12, live-through). So the n_b lever and the global-range fact pull against each other in editor_natural.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
