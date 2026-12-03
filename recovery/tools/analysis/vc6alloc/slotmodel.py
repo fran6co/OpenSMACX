@@ -433,7 +433,59 @@ def image_offsets(fe, asm, sym, loffs=None):
                 ib = int(rb[0][1], 0) * (-1 if rb[0][0] == '-' else 1)
                 home = (loffs or {}).get(k, int(nm[0][1]) if nm[0][1] else ib)
                 img[k][ia - (ib - home)] += 1; lines[k].add(ln)   # a field access: the image's base of the symbol
+                ma = re.match(r'\s*([0-9a-f]+)\s', a)
+                if ma:
+                    ROWS[k].append((int(ma.group(1), 16), ia - (ib - home), ln))
     return img, lines
+
+
+ROWS = collections.defaultdict(list)    # listing name -> [(image address, image home, our line)] of its fe-aligned rows
+
+
+def fe_stack_rows(fe):
+    """[(image address, image offset, our side text)] of every image row naming one [ebp +- n] operand"""
+    out = []
+    for l in open(fe):
+        if '|' not in l:
+            continue
+        a, b = l[2:].split('|', 1)
+        ra = re.findall(r'ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]', a); ma = re.match(r'\s*([0-9a-f]+)\s', a)
+        if len(ra) == 1 and ma:
+            out.append((int(ma.group(1), 16), int(ra[0][1], 0) * (-1 if ra[0][0] == '-' else 1), b.strip()))
+    return out
+
+
+def two_homes(fe, names, nm_of):
+    """One of our symbols voted to two image homes: a split (the homes serve disjoint image address runs) or
+    an image-only memory variable (the homes interleave, so both are live at once; the minority home is another
+    variable that the image keeps in memory where ours keeps it in a register, and the diff alignment paired
+    its rows with ours).  w1 r82: control_turn's sym0 (-0x24/-0x2C) is the second kind."""
+    rows = fe_stack_rows(fe)
+    for i, ks in names.items():
+        rs = sorted(r[:2] for k in ks for r in ROWS.get(k, ()) if r[3:4] in ((), (i,)))
+        homes = collections.Counter(h for _, h in rs)
+        if len(homes) < 2:
+            continue
+        major = homes.most_common(1)[0][0]
+        lo, hi = rs[0][0], rs[-1][0]
+        # judge on every image reference of the voted homes inside the symbol's window, not only the aligned
+        # rows: the alignment pairs few rows, which made control_turn's interleaved homes look disjoint
+        seq = [o for a, o, _ in rows if lo <= a <= hi and o in homes]
+        runs = [h for j, h in enumerate(seq) if j == 0 or seq[j - 1] != h]
+        if len(runs) == len(homes):
+            print('  %s: SPLIT candidate, homes in disjoint image runs %s' % (nm_of(i), ', '.join(
+                '%d @%x-%x' % (h, min(a for a, x in rs if x == h), max(a for a, x in rs if x == h)) for h in runs)))
+            continue
+        for h in homes:
+            if h == major:
+                continue
+            own = [(a, t) for a, o, t in rows if o == h and lo <= a <= hi]
+            reg = [(a, t) for a, t in own if not re.search(r'ebp [-+]', t)]
+            print('  %s: INTERLEAVED %d/%d in %x-%x -> image keeps another variable in memory at %d (%d image refs there,'
+                  ' %d where ours has no frame operand: ours holds it in a register)' % (
+                      nm_of(i), major, h, lo, hi, h, len(own), len(reg)))
+            for a, t in reg[:4]:
+                print('      %x  ours: %s' % (a, t or '(nothing)'))
 
 
 def listing_offsets(asm, sym):
@@ -506,6 +558,20 @@ def bind(img, lines, loffs, syms, d, slines=None):
             base = k.split('$')[0]; off = loffs.get(k)
             c = by.get((base, off), [])
         if not c:
+            continue
+        if len(c) > 1 and slines and k.startswith('@') and ROWS.get(k):
+            # an unnamed operand names our slot, not a symbol: two compiler temporaries packed into one slot
+            # share its `-32+[ebp]` key.  Give each aligned row to the member whose counted references include
+            # its listing line.  Binding the whole key to the first member made config_game's sym8, syma, symb
+            # and symc each look like one temporary with two image homes (w1 r82): the second home belonged
+            # to the slot's other temporary.
+            sp = {s['idx']: s['sym'] for s in syms}
+            for j, (adr, h, ln) in enumerate(ROWS[k]):
+                hit = [x for x in c if ln in slines.get(sp[x], ())]
+                x = hit[0] if len(hit) == 1 else None
+                ROWS[k][j] = (adr, h, ln, x)
+                if x is not None:
+                    target.setdefault(x, collections.Counter())[h] += 1; tl.setdefault(x, set()).add(ln)
             continue
         if len(c) > 1 and slines and not k.startswith('@'):
             sp = {s['idx']: s['sym'] for s in syms}
@@ -618,6 +684,19 @@ def main():
             print('  %-24s ours %-6s image %s%s' % (nm(s['idx']), po, dict(t.most_common()), flag))
     base = score(d, syms, target)
     print('replay rows off the image: %d' % base)
+    lo_ = listing_offsets(asm, fsym)
+    names = collections.defaultdict(list)
+    for k in img:
+        for s in syms:
+            if (not k.startswith('@') and s['name'] == k.split('$')[0] and d['offs'].get(s['idx']) == lo_.get(k)) or (
+                    k.startswith('@') and s['name'].startswith('sym') and d['offs'].get(s['idx']) == int(k[1:])):
+                names[s['idx']].append(k)
+                if not k.startswith('@'):
+                    break
+    multi = {i: ks for i, ks in names.items() if len(target.get(i, ())) > 1}
+    if multi:
+        print('\ntwo image homes:')
+        two_homes(fe, multi, nm)
     imgoff = {k: v.most_common(1)[0][0] for k, v in target.items()}
     by_io = collections.defaultdict(list)
     for k, o in imgoff.items():

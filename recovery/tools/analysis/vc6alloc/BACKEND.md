@@ -6396,6 +6396,21 @@ earlier merge that splits the host). The labels stay. Their join-reload cost (68
 
 Of the census sites only select_special was traced; the other six functions are untested against the rule.
 
+**Threading folds construct exits into one list before 9.3b (w6b r8-r9, traced).** An inline
+expansion's exit `jmp` (label `$L71527` in the trace; its tuple carries the caller's closing-brace
+line) is retargeted by jump threading onto the label of the `goto`/`break` that follows it, and
+prepended there (9.3b(c)). In menu_proc's single-label variant the grid, base_grid and base_names tails
+reach `done`'s list that way and pair with flatten's direct `jmp`: s = 21, 42, 84, all merged (counters
+start at 0, so no pair is refused). The same happens to every construct exit that threads to one
+address:
+- a `do { toggle(); } while (0); break;`, a `for (;;) { toggle(); break; } break;`, a nested
+  `switch (0) { default: toggle(); } break;` and an `if (command) { toggle(); } break;` all merge the
+  three tails (31-39 rows, calls rung lost);
+- `return;` at the end of each case puts the four tails on the epilogue's list together, and they
+  merge there too (36).
+Only source labels that are distinct jump targets survive to 9.3b on separate lists. Two empty
+labels at one address count as distinct; jump threading does not fold them together.
+
 ### 68.9 Goto separators across the tree (w3 r38)
 
 `r38/sep.py` lists every `goto L;` whose label stands where the plain construct would land:
@@ -8927,6 +8942,72 @@ basepop.cpp moves.
   pair of §84.29 and §84.30.
 - **Not reached:** prune_protos LOOP-N (17/16: the first rows are a pointer temporary in eax against esi
   at 0x57FD67) and enemy_move's LOOP-IV (a counter canary).
+
+### 84.34 prune_protos' rid offset and enemy_move's radius counter: two register reads, no spelling (w3 r101, 2026-12-03, open) **[measured: fe on 25 spellings (r101/deck_pp1.py, deck_pp2.py, deck_em1.py, deck_em2.py); reginverse --region/--piece/--resplit; ACX Mac twin read]**
+
+- **prune_protos 0x57F4B0, 0x57FD67** (39 rows). The rid offset `rid * 0x34` of the obsolete test (L1683) is the
+  web tmpf83, one block (b144), 4 references, pass 24, priority 48. Its register is free in the image and
+  here alike (avail eax..ebx); ours takes esi through an own copy preference (score esi -1, eax 0: the dying
+  rid piece #95 in esi), the image takes eax. The image therefore has no copy preference to rid's esi there,
+  or a neighbour in eax served earlier. The loop-wide CSE web of the same offset (tmp7d0, home [ebp-0xc]) is
+  never served; the line-1684 flags test reads it through `mov eax, esi` (ours) or directly in eax (image).
+  Neutral (same object): the two tests as `||`, as `else if`, as a nested `&&`, `!= 0` / `== 0` forms, rid at
+  function scope. Worse: rid's `<` arm first (48), the rid ternary (142), a `VehPrototype &` (44), a byte
+  mask cast (162). The ternary m (`k % 64 + (k < 64 ? 0 : f * 64)`, as in the completion walk) matches the
+  block and jmp counts (306/38) but the Mac twin writes the upgrade walk with `if` (0x10D58C `blt`), and
+  it costs 58 rows: not kept. The macstruct LOOP-N (17/16) is rungs' extra jmp block at 0x5801D9 (the
+  parked pass-12 walk marker, 84.10-84.12), not a loop.
+- **enemy_move 0x56B5B0, 0x56C263** (the fungus ring scan, L4536-4556). In the image the radius counter r is
+  a register (ebx, `inc ebx; cmp ebx, [ecx*4 + RadiusRange]`) and dist takes edi; ours keeps r in memory
+  ([ebp-0x78]) and gives dist ebx. Traced: here dist's loop piece is served in pass 206 at priority -282
+  (only ebx left), and r is split into four small pieces in pass 207 (L4539-4542, priorities 48/32/-32); no
+  loop-wide r piece exists. r as any function-scope variable (i, j, k, m, n, rad, cand, w, keep_count, spot,
+  i_L6977) keeps it in memory (fe 3817-4114, layout rung unchanged). The start value as `if/else` (the image
+  branches `cmp [ring], 2; jne; mov ebx, 1; jmp`) compiles to the same object as the `?:`. Open: the image's r
+  web is not split at the region partition; which source fact keeps it whole is not found.
+- **arrays.py leads (W1 r80)**: not taken. The two 80-byte texts of communicate are two expansions of
+  strings.h's say_num buffer (`char text[0x50]`), not a source array; the late-contact mask/offset pair are
+  bitmask()'s two out-parameters; enemy_move's hint + land_region and air_power's odds + i have no Mac or
+  source index evidence. They read as slot-order facts, not arrays.
+
+### 84.35 enemy_move's radius counter in the Mac twin (w3 r102, 2026-12-03, open) **[ACX Mac twin read (0x24670-0x2479C)]**
+
+The Mac twin keeps the fungus ring scan's `r` as one variable for the whole radius loop (r25: `cmpwi r15, 2;
+bne; li r25, 1; b; lwz r25, -4(r21)` then `addi r25, r25, 1; lwz r0, 0(r21); cmpw r25, r0; blt`). It is not
+shared with base_id (r20), ring (r15) or dist (r26, kept across the whole scan, which matches the
+uninitialised `!dist` test). The offsets are pointer induction variables (r27, r24: CodeWarrior's strength
+reduction, not a source fact). So `int r` scoped to the loop with the `?:` / if-else start is the source;
+the image's whole ebx web for `r` against our four pass-207 pieces (84.34) is an allocation fact (region
+partition or a neighbouring web's priority), not a variable-identity one.
+
+### 84.36 Five near-exact functions: four single decisions read, none moved (w3 r103, 2026-12-03, open) **[measured: fe on 45 spellings (r103/deck_*.py); reginverse; image census (r103/vtd.py); main's final base.h (batch 177)]**
+
+- **proposal_menu 0x54DCF0** (1 row, 0x54F21B). The row is the first of the closing ~Popup's two vtordisp
+  stores (`*(this + vbtable[1] - 4) = vbtable[1] - 0x18`). The image writes `[eax + esi - 4]` there and
+  `[esi + eax - 4]` for the second (`- 0xa30`) store; ours writes `[esi + eax - 4]` for both. Census of the
+  image: both orders occur for both stores (0x18: 6 `esi+eax`, 5 `eax+esi`; 0xa30: 7 and 4), so the order is
+  the §65 address-sum rule (the base is the higher-numbered addend), not a class or source fact. The closing
+  spend's arm count (48-96 empty arms) does not move it. Turning 8 or more arms into assigning arms adds
+  value numbers, but that flips the has_fac site at 0x54EF03 (fe 2) and leaves this row as it is. A count
+  tie, like the has_fac sites in §65.1.
+- **ReportIf::draw_ops 0x4A9050** (2 rows, 0x4A9101/0x4A911E, parked by w2b r35). Every direct spelling of
+  the workspace bottom read and write gives 105 rows: through draw_workspace_rect_ (read, write, both), a
+  `bottom` local, `this->`, the workspace pointer non-const or declared after the accesses. In each, the
+  panel's `left` (ecx, copied to ebx in the image) is no longer cached in the header block. Declaring
+  workspace before set_rectangle_dimensions gives 21 rows, or 128 with direct accesses.
+- **Console::terraform 0x4D3470** (2 rows, 0x4D48AA `add eax, -3` against `sub eax, 3`). The image is the
+  `-x` arm of ABS(3 - level): it computes level - 3 from level and indexes RadiusRange + 4. ABS of
+  `-level + 3`, `-(level - 3)`, `3 + -level`, `-(-3 + level)` and `-(level + -3)` all fold to the same
+  `sub`, on top of the 28 spellings already noted in the source.
+- **Console::upgrade 0x4D06C0**: still 2 rows after batch 177's base.h (0x4D0D11/0x4D0D14, a swap of two
+  byte-load operands); a canary-class tie, not touched.
+- **double_cross 0x50BCC0** (8 rows). Two decisions:
+  - At 0x50C060 the expanded is_human test after `cause_friction(-4)` is `test al, dl` in the image (mask
+    first) and `test dl, al` in ours. Each of `mask & (1 << f)`, `(1 << f) & mask`, `1u <<`, `!= 0` and a
+    uint32 cast compiles to the same object; the named `human` byte gives 231 rows and `>> f & 1` 180.
+  - The reputation offset at 0x50C0E4 (L270) is ecx in the image and eax in ours. reginverse: the image
+    has one more round-robin pick between L253 and L270 (temporary t2e6, image pointer one step ahead),
+    but no row in between differs, so the extra pick is a temporary that is deleted later. Not found.
 
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 

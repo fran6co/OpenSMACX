@@ -477,6 +477,9 @@ void __cdecl time_warp() {
         // LOOP-IV 0x5AFCB9 pairing (that latch itself matches). Neutral: const,
         // function-scope or split declaration, `= -1` pre-init (top or loop),
         // declared after foil_proto, unsigned (163), re-test form (193).
+        // r52: a `result = -1; ... result = proto_id; break; return result;` get_plan
+        // (still exact alone) gives this site its single join store but sets -1 before
+        // the loop, and breaks the other sites (737, 383/377 blocks).
         int naval_proto = get_plan(faction_id, PLAN_NAVAL_SUPERIORITY);
         int foil_proto = has_tech(VehPrototypes[BSC_TRANSPORT_FOIL].preq_tech, faction_id)
             ? BSC_TRANSPORT_FOIL : BSC_UNITY_FOIL;

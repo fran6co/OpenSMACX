@@ -3850,13 +3850,15 @@ int BasePop::calculate_dimensions() {
         dialogs_.Dialog::requested_height_ = height;
         set_loc(default_loc_a_, default_loc_b_);
         dialogs_.set_style_bits(3);
-        if (external_window_ != 0) {
-            popup_height_ = dialog_height_;
-            popup_width_ = dialog_width_;
-            if (dialogs_.kind_ == -1) {
-                field_30C4_ = 0;
-                dialogs_.Dialog::laid_out_height_ = 0;
-            }
+    }
+    // A second test, not a nested one: its false edge at 0x00604190 enters
+    // the else arm at 0x006041D4, the same target as the first test's.
+    if (external_window_ != 0) {
+        popup_height_ = dialog_height_;
+        popup_width_ = dialog_width_;
+        if (dialogs_.kind_ == -1) {
+            field_30C4_ = 0;
+            dialogs_.Dialog::laid_out_height_ = 0;
         }
     } else {
         int top = field_30D4_ > static_cast<int>(picture_inset_y_)

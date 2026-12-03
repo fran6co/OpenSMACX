@@ -1902,6 +1902,10 @@ void MapWin::draw_map(int draw_type) {
             // 2 calls instead of 3, and 206 -> 385 rows.
             rect.top = view_origin_y_;
             rect.bottom = rows_below_ + rows_above_ + rect.top;
+            // r53: the image's first wrap stores rect.left in every arm, the flat
+            // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms), where
+            // ours joins the store (blocks 110 vs 108). All nine pairings of
+            // wrap_x_in_place / xrange / wrap_map_x give 108 or 107 blocks.
             rect.left = wrap_x_in_place(rect.left);
             rect.right = xrange(rect.right);
             RECT *const damage = &horizontal_damage_;
@@ -7433,6 +7437,10 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     // inline argument local13#14 needs +10 priority to take ecx first).
     int tile_x =
         wrap_map_x(view_origin_x_ + (x_pixel / tile_pixel_width_) * 2 + 1);
+    // r53: the Mac twin (0x13D86C) keeps the wrap result as the corner column
+    // and forms the output tile from it (`+1` / `-1` per arm, column `++` in the
+    // upper arm); that spelling evens the blocks (47/47) but drops the image's
+    // copy home [ebp-0x18] (frame 0x14 vs 0x18, rung 3), so the copy stays.
     int column = tile_x;
     int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
     int upper;

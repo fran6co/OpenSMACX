@@ -808,3 +808,41 @@ its image offset:
   `rocky && food ? !unworked_rich : !unworked_good`.
 - elevation is one short. The image reloads it after the loop guard (0x4EDEC2) to start a
   strength-reduced `elevation - r + 1`, so there was no `level` variable.
+
+## "One temporary, two image homes" is a binding artifact, not a split (w1 r82, 2026-12-03)
+
+The question was whether VC6 gives one source temporary two stack homes: re-split web pieces each with a spill
+slot, per-region copies of a CSE temporary, or one temporary per expression instance. In the three parked cases
+the answer is no. `inverse` now prints a "two image homes" section that classifies any symbol still voted to two
+homes.
+
+- **config_game 0x00589D30 (syma, symb, symc, sym8).** An unnamed operand (`-32+[ebp]`) names our slot, not a
+  symbol. `bind` gave every row of that key to the slot's first member, so two temporaries packed together
+  looked like one temporary with two homes.
+  - The temporaries are the `Players[x].field` CSEs of the two edit/strcpy blocks: `picked`, L3160-3199 (sym8,
+    syma, symb, symc, sym11); and `faction`, L3007-3042 (sym9, symd, syme, symf, sym10).
+  - `bind` now gives each aligned row to the member whose counted references include its listing line.
+  - After the fix every temporary has one image home. The image pairs each temporary with its twin in the other
+    block: sym8/sym9, syma/syme, symb/symf, symc/sym10, symd/sym11. Ours pairs them shifted.
+  - Rows off are still 32; membership pairs off are 24 of 24 bound symbols. The function is now a plain
+    membership case.
+  - Searches that do not reach 0:
+    - every tie order inside equal (size, count) groups: 20 rows best;
+    - `_i+4,symd+1` plus tie orders: 6 rows;
+    - `picked` interfering with `i`, `sym9` or `special_a`: 20 rows.
+- **goody_box 0x0057A660.** The same rebinding splits `sym1a {-52:8, -44:1}` into sym1a, sym1b, sym1c and
+  sym21. `pick` has a single image home, -0x2C (6 votes), so the "two split pieces" guess above does not
+  hold. Only `_spawned {-36:6, -44:1}` is left, a single stray row. Rows off are still 43.
+- **control_turn 0x005275B0 (sym0, {-0x24:4, -0x2C:2}).** sym0 is the strength-reduced
+  `&FactionDiplomacyFlags[other]` pointer. Its image home is -0x24 (6 references).
+  - Image -0x2C is a different variable: the loop index `other`, which the image keeps in memory (7
+    references, interleaved with the pointer's). Ours keeps `other` in edi.
+  - The fe alignment paired two of those rows with sym0.
+  - This is the register question from the source's OPEN note (r69-r72): the image keeps `faction` in edi for
+    the whole outer loop, so `other` gets no register. The slot model has no lead to add.
+
+The classifier works as follows. For each multi-home symbol it collects every image frame reference to the
+voted homes inside the symbol's aligned address window:
+- **SPLIT candidate:** the homes form one run each.
+- **INTERLEAVED:** both homes are live at once. The output lists the minority-home rows where our side has no
+  frame operand, which means ours holds that value in a register.

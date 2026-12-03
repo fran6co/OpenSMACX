@@ -129,6 +129,8 @@ void DesignWinTopPad59();
 // draw_vehicle 0x00436090 exact at 2-3, 8, 11, 15, 28, 48-51, 53, 58 and 60; so 51.
 // After batch 161 (GraphicWin::client_to_screen_fwd), whole-unit fe sweep of this block: every fe-exact marker and
 // draw_vehicle 0x00436090 exact at 2, 5-8, 22, 42-45, 47, 52, 54 and 60-61; so 52.
+// After batch 177 (get_specialist writes its parameter, base.h), whole-unit fe sweep of this block: every
+// fe-exact marker and draw_vehicle 0x00436090 exact at 1, 4-7, 21, 41-44, 46, 51, 53 and 59-60; so 42.
 // HEADER-PADS: function DesignWinHeaderPad
 void DesignWinHeaderPad0();
 void DesignWinHeaderPad1();
@@ -172,16 +174,6 @@ void DesignWinHeaderPad38();
 void DesignWinHeaderPad39();
 void DesignWinHeaderPad40();
 void DesignWinHeaderPad41();
-void DesignWinHeaderPad42();
-void DesignWinHeaderPad43();
-void DesignWinHeaderPad44();
-void DesignWinHeaderPad45();
-void DesignWinHeaderPad46();
-void DesignWinHeaderPad47();
-void DesignWinHeaderPad48();
-void DesignWinHeaderPad49();
-void DesignWinHeaderPad50();
-void DesignWinHeaderPad51();
 #include "font_metrics.h"
 #include "interface_fonts.h"
 #include "map.h"
@@ -1888,7 +1880,7 @@ void DesignWin::draw_special_1(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61503 0x00435B30
+// RECOVERY_LITERAL: v1 0x00683554 0x00683556 $SG61493 0x00435B30
     strcat(StringTemp, "1"); // Original first special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -1934,7 +1926,7 @@ void DesignWin::draw_special_2(int redraw) {
     StringTemp[0] = 0;
     strcat(StringTemp, label_get(0x228 / 4));
     space();
-// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61516 0x00435DE0
+// RECOVERY_LITERAL: v1 0x00683560 0x00683562 $SG61506 0x00435DE0
     strcat(StringTemp, "2"); // Original second special-ability title numeral.
     CharUpperA(StringTemp);
     Buffer::set_text_color(TextColourTable[156], TextColourTable[157], 1, 1);
@@ -4025,7 +4017,7 @@ void DesignWin::select_name() {
     // The original prompt token at 0x006838F4 is DESIGNNAME.
 // The retained prototype-name prompt identifies DESIGNNAME independently of measurement.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62350 0x0043BE30
+// RECOVERY_LITERAL: v1 0x006838F4 0x006838FF $SG62340 0x0043BE30
     if (X_pop_ask("DESIGNNAME", 31, name, 0, 0) == 0) {
         if (strlen(ParseStrBuffer[0].str) == 0) {
             prototype_name_[0] = 0;

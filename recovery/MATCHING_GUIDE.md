@@ -3552,6 +3552,23 @@ value at its listing register); "choice" = values with two or three free registe
   one hand-written copy of it emit the same code, but they number symbols differently, and temporaries'
   operand keys are `(n mod 1024) * 64`. battle_report needed the written-out copy at the debug row, not
   the psi row (145 -> 26 rows). Moving it fixed a subtraction order and a register rotation elsewhere.
+- **A symbol voted to two image homes is rarely one temporary with two homes** (w1 r82). Run
+  `slotmodel.py inverse` and read its "two image homes" section before looking for a source cause. Two
+  causes cover all three parked cases:
+  - *unnamed slot keys:* a `-32+[ebp]` operand names our slot, not a symbol. Temporaries packed into one
+    slot used to share all its rows. `bind` now splits the rows by listing line. config_game's four
+    "split" temporaries each have one home.
+  - *INTERLEAVED (the minority home is live with the majority one):* that home is another variable the
+    image keeps in memory where ours keeps it in a register. The diff alignment paired its rows with
+    ours. In control_turn, -0x2C is `other`, which ours holds in edi; read it as a register-priority
+    question (whose web wins the register), not as a slot question.
+  - A SPLIT candidate (one run of image references per home) would be a real re-split piece. None has
+    been seen yet.
+- **An inline helper with an index argument is invisible to VC6's back end** (w1 r83). config_game's two
+  CUSTOMNAMES blocks written as one `static inline` helper taking the player index (edits, stores, or
+  both) compile byte-identically to the written-out blocks (63 rows each). A `Player *` argument is worse
+  (568-729). The image's twin pairing of the two blocks' temporaries therefore cannot come from such a
+  helper.
 
 ### 2.8 /Ob2 inlining model
 

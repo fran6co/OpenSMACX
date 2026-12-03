@@ -2374,16 +2374,17 @@ void SocialWin::init(int faction_id) {
     if (!effectIcons_[0].has_pixel_pointer()) {
 // RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59381 0x004B2740
         sheet.load_pcx("socwin.pcx", 0, 10, 0xec);
-        // Ten rows of three triplets; x restarts in the row clause.
-        Sprite *icon = effectIcons_;
+        // Ten rows of three triplets; x restarts in the row clause. The Mac twin
+        // (0x1C9864) indexes the sprite by the three counters (0x18C / 0x84 / 0x2C);
+        // the index, not a running pointer, gives the image's x in ebx, sprite in edi.
         int x = 1;
-        int y = x;
+        int y = 1;
         for (int r = 0; r < 10; y += 0x1b, ++r, x = 1) {
             for (int g = 0; g < 3; ++g) {
                 for (int k = 0; k < 3; ++k) {
-                    icon->extract(&sheet, WinFillColour, x, y, 0x1a, 0x1a, 0);
+                    effectIcons_[r * 9 + g * 3 + k].extract(&sheet, WinFillColour, x, y,
+                                                            0x1a, 0x1a, 0);
                     x += 0x1b;
-                    ++icon;
                 }
             }
         }
@@ -2688,7 +2689,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59487 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59486 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }

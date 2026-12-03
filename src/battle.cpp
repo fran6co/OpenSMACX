@@ -3516,6 +3516,15 @@ L_50835D:
     // The ecx/edx split follows the boom call before it: the image loads target_y into
     // edx there (`mov edx,[ebp+0x14]`), ours holds it in ebx. Downstream of that
     // allocation, not a source fold.
+    // r52: in the image's boom region ebx/edi hold src_y/src_x ([ebp-0x28]/[ebp-0x2c])
+    // and target_y stays in memory; ours re-splits src_y's loop-to-boom web at the ebx
+    // starvations of passes 17/20/35/42 and sends the boom part to memory, then
+    // target_y#21b takes ebx (pass 55). target_y is never written or address-taken,
+    // and the use counts match the Mac twin (src_x/src_y 1 store + 19 loads, target_y
+    // in r19 throughout). The Mac's duel arm has its own boom(target) copy
+    // (0x93F94-0x94014), but spelling it costs the /Ob2 budget (range 12->11,
+    // battle_kill -> battle_kill_chaff), so the PC source has one inline site there;
+    // `single || (...)` one-site spellings are neutral (1729).
     // The two loop-top tests jump to 0x509983, i.e. L_509980 without its reload.
     for (;;) {
         if (veh_health(veh_id) == 0) break;
