@@ -73,6 +73,9 @@ void AggressionHeaderPad45();
 void AggressionHeaderPad46();
 void AggressionHeaderPad47();
 void AggressionHeaderPad48();
+void AggressionHeaderPad49();
+void AggressionHeaderPad50();
+void AggressionHeaderPad51();
 #include "worldwin.h"
 #include "general.h"
 #include "crt_random_inline.h"
@@ -346,10 +349,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62688 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62691 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62689 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62692 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -369,7 +372,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62694 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62697 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
@@ -404,6 +407,8 @@ int __cdecl steal_energy(int base_id) {
 // Count-sensitive (symbol counter): whole-unit sweep of pads inserted here
 // (unitpad --at 0x0050C510, 2026-11-28): capture_base and every other fe-exact
 // marker exact at 2, 6, 10, 19, 21-22, 24, 28, 33-36, 38, 46, 50, 55; so 2.
+// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
+// capture_base 0x0050C510 included, exact at 19, 36, 41-42, 45, 52 and 54-56; so 52.
 // CANARY-PADS: function CaptureBaseDeclFnPad
 void CaptureBaseDeclFnPad0();
 void CaptureBaseDeclFnPad1();

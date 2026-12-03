@@ -1,5 +1,7 @@
 // WORKAROUND(decl): unit symbol-counter position (guide 2.5, "Bucket order of referenced
 // symbols"); declpad top sweep 2026-11-21 after the ClassList template. Re-tune after header batches.
+// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
+// wants_to_attack 0x0055BC80 and territory 0x0055EB80 included, exact at 0-1, 34-50 and 52-63; so 34.
 // HEADER-PADS: function FactionTreatyTopPad
 void FactionTreatyTopPad0();
 void FactionTreatyTopPad1();
@@ -32,6 +34,9 @@ void FactionTreatyTopPad27();
 void FactionTreatyTopPad28();
 void FactionTreatyTopPad29();
 void FactionTreatyTopPad30();
+void FactionTreatyTopPad31();
+void FactionTreatyTopPad32();
+void FactionTreatyTopPad33();
 #include "stdafx.h"
 // WORKAROUND(decl): wants_to_attack 0x0055BC80 ties on how many declarations precede
 // faction.h's (pads here or before stdafx.h move it; pads after the last

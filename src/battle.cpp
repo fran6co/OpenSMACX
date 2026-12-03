@@ -26,6 +26,8 @@
 // Canary re-tune after the header batches (wip ba02b9c16a): planet_busting 0x00500B60 and interceptor
 // 0x00506650 exact, battle_fight 0x00506AF0 1705 rows (1711 at 58) at 1, 50-52, 61 and 63; 61 moves boom
 // 0x00504AA0 118 -> 120, 52 keeps every other marker (checked unit-wide), so 52.
+// After the header batch 28fe4fe002 (canary re-tune), whole-unit fe sweep of this block: every fe-exact marker,
+// interceptor 0x00506650, planet_busting 0x00500B60 and boom 0x00504AA0 included, exact at 0, 5-9, 11-13, 15-16, 18-21, 53-61 and 63; so 53.
 // HEADER-PADS: function BattleTopPad
 
 void BattleTopPad0();
@@ -80,6 +82,7 @@ void BattleTopPad48();
 void BattleTopPad49();
 void BattleTopPad50();
 void BattleTopPad51();
+void BattleTopPad52();
 #include "stdafx.h"
 #include "popup.h"
 #include "basepop.h"
