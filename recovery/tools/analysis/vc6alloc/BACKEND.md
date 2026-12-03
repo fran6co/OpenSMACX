@@ -13165,6 +13165,18 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
   - Open: a count change for sensor_def or syme with identical code.
 - **MonuWin::on_redraw 0x4736E0 (2).** §101.11's multi-fact stands. Nothing new was found beyond its 31 spellings and the r68/r69 source notes.
 
+### 100.35 Round 135: decode_frame, draw_ops and battle_compute screened; nothing moves (w1k r135, 2026-12-04) **[fe decks on main's tree, lanes 0-5: decode_frame 6 (w1k/r135/vd1.py), draw_ops 5 (rp1.py), battle_compute 3 (w1k/r134/k4.py); results in v/; no src change lands]**
+
+- **Video::decode_frame 0x637910 (4).**
+  - Six more spellings of video_copy_rect: direct fields, rect_width/rect_height, named w/h, non-const locals, left loaded before top (8), and a RECT copy (25). The others stay at 4.
+  - The image's extra ebp subtrahend is §75.6/§102.8's re-split of `_top`/`_left` in block 23. No source spelling reaches it.
+- **ReportIF::draw_ops 0x4A9050 (2).**
+  - The image reads and stores the workspace rect's bottom through `this` (`[esi+0x1e1d4]`). Writing both accesses (or the read) through `draw_workspace_rect_` gives that pair, but it costs the header block's ebx copy of `main_panel_rect_.left` (`mov ebx,ecx` at 0x4A90A6): 105.
+  - Writing the store through `this` and the read through `workspace` gives 4.
+  - So the image's ebx and the `this` accesses come together. One extra candidate in the header block (L-draw_x_..draw_height_) that keeps ebx is the next thing to look for.
+- **battle_compute 0x501DA0 (10).** A second flags local for the GSP arm (`gsp_def |= 2`, `gsp_def = 1`, or a combined test) gives 16-19. sensor_def's six references stay one variable.
+- **game_data 0x5A6AC0 (7): not reached this round** (context). Its facts are in §102.4, §104.9 and §104.10.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
