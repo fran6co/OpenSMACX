@@ -42,8 +42,42 @@ def rng(xs):
 # 0x10723dd1 (next block: [ecx+8]), 0x10723ee0 (marker edi cuts bits eax; ebp = live bits before the cut).
 MARKER_HOOKS = ['mc 23b1b - eax', 'me 24e7c - [esp] ecx', 'm1 24c87 - [esp] ecx edx',
                 'sx 23b3e - ecx edx', 'bt 23bc4 - eax ecx', 'sb 23dd1 - ecx [ecx+8]', 'mb 23ee0 - edi eax ebp']
+# BACKEND 75.4: the region partition itself. 0x10716b8b/0x10716c12 call it (gc: visit set edx, class ecx);
+# 0x1072533b/0x10725345 is the per-block visit test (gv: block, result), 0x1072536b the block's held/free
+# registers (gf), 0x10725311 the free set left after a predecessor region's held set (gx), 0x1072531b a join
+# (gj: block, region), 0x107253f1 a new region (gn). 0x10716a19 (gd): a web the trigger displaced and the
+# registers it has left once the trigger's register is removed (empty = starved, it enters the visit set).
+def _nodes(r, n=2):
+    out = []; p = '[%s]' % r
+    for i in range(n):
+        out += ['[%s]' % p, '[%s+8]' % p]; p = '[%s+4]' % p
+    return ' '.join(out)
+
+
+REGION_HOOKS = ['gc 251e5 - ecx edx',
+                'gv 25345 - ebx eax',
+                'gf 2536b - ebx ' + _nodes('[ebx+4c]') + ' ' + _nodes('ebp'),
+                'gx 25311 - ebx ' + _nodes('[esi+4]') + ' ' + _nodes('ebp'),
+                'gj 2531b - ebx edi', 'gn 253f1 - ebx eax',
+                'gd 16a19 - ebx [edi] ' + T.cand('esi')]
+MARKER_HOOKS = MARKER_HOOKS + REGION_HOOKS
+REGNAME = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
+
+
+def _regs(vals):
+    o = []
+    for i in range(0, len(vals) - 1, 2):
+        b, bits = vals[i], vals[i + 1]
+        if b is None or bits is None: break
+        o += [REGNAME.get(b + k, str(b + k)) for k in range(32) if bits >> k & 1]
+    return o
+
+
 REGION_CALLERS = {0x10725456, 0x107254ef, 0x10725518, 0x10725570, 0x107255d1, 0x1072560b}
 WALK_CALLERS = {0x1071635a, 0x1074cfcb}
+# the same call sites in the SP3 back end (Jackal units; w1 r26 sp3_map_r26)
+REGION_CALLERS |= {0x1073fcc4, 0x1073fd5d, 0x1073fd86, 0x1073fdde, 0x1073fe3f, 0x1073fe79}
+WALK_CALLERS |= {0x10724152, 0x1074c58a}
 
 
 def _origin(builder):
@@ -66,6 +100,17 @@ def collect(log):
             if v[1] == 1: batch += 1
             if names.get(v[0]): bits[(batch, v[1])] = names[v[0]]
         elif name == 'sb': sblk = blkno.get(v[1])
+        elif name in ('gc', 'gv', 'gf', 'gx', 'gj', 'gn', 'gd') and served and served[-1]:
+            t = served[-1][-1]; parts = t.setdefault('parts', [])
+            if name == 'gd':
+                t.setdefault('displaced', []).append((T.label(T.Cand(v[2:]), names), not v[1]))
+            elif name == 'gc': parts.append(dict(visit=0, ev=[]))
+            elif parts:
+                b = blkno.get(v[0], -1); P = parts[-1]
+                if name == 'gv' and v[1]: P['visit'] += 1
+                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9])))
+                elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9])))
+                elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1]))
         elif name == 'mb' and served and served[-1] and v[1]:
             cut = served[-1][-1].setdefault('cuts', [])
             for (bt, b), lb in bits.items():
@@ -107,6 +152,34 @@ def show_web(lb, d):
                                               rng(sorted(x for x in d['live'] if x is not None and x < 0xffff)))
 
 
+def show_partition(t):
+    """BACKEND 75.4: per partition call, the regions (block spans) and why each new region opened."""
+    out = []
+    starved = [lb for lb, empty in t.get('displaced', ()) if empty]
+    if starved: out.append('  displaced and starved (the visit set): ' + ' '.join(starved[:40]) + (' ...' if len(starved) > 40 else ''))
+    for k, P in enumerate(t.get('parts', ()), 1):
+        reg = collections.OrderedDict(); held = {}; tried = collections.defaultdict(list); why = []
+        for e in P['ev']:
+            if e[0] == 'f': held[e[1]] = e
+            elif e[0] == 'x': tried[e[1]].append(e[2])
+            elif e[0] in ('gj', 'gn'):
+                reg.setdefault(e[2], []).append(e[1])
+                if e[0] == 'gn' and e[1] in held:
+                    f = held[e[1]]; pr = tried.get(e[1])
+                    why.append('b%d opens region %s: held {%s}, free {%s}%s' % (
+                        e[1], e[2], ' '.join(f[2]), ' '.join(f[3]),
+                        ', each predecessor region already holds them: ' + ' / '.join('{%s}' % ' '.join(r) for r in pr)
+                        if pr else ', no predecessor in a region'))
+        spans = '; '.join('r%s b%s' % (r, rng(sorted(set(bs)))) for r, bs in reg.items())
+        if not P['visit'] and not P['ev']:
+            out.append('  partition %d: per-web fallback (fewer than 3 webs, or a function under 100 blocks): '
+                       'per-statement register exhaustion, BACKEND 75.4 (0x1072561a/0x1072588b, partly read)' % k)
+            continue
+        out.append('  region partition %d (%d blocks visited): %s' % (k, P['visit'], spans[:600]))
+        out += ['    ' + w for w in why[:40]]
+    return out
+
+
 def view(log, want=()):
     passes, served = collect(log)
     seen = {}  # label -> (pass index, web) at its last weighting
@@ -139,6 +212,7 @@ def view(log, want=()):
         for lb in Q: seen[lb] = (k + 1, Q[lb])
         if body or not want:
             out.append('== re-split after weight pass %d: %s -> %s; starved: %s' % (k + 1, t['name'], t['out'], ' '.join(t['starved']) or '-'))
+            out += show_partition(t)
             out += body
     return '\n'.join(out)
 

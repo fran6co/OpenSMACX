@@ -614,7 +614,7 @@ void __cdecl vehdraw_scoot(Buffer *buffer, int x, int y, int frame, int zoom) {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004C12A0 ?vehdraw_draw@@YAXPAUBuffer@@HHHHHH@Z 0x004C12A0-0x004C1732
+// ORIGINAL: 0x004C12A0 ?vehdraw_draw@@YAXPAUBuffer@@HHHHHH@Z 0x004C12A0-0x004C1732 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original null-buffer return precedes work; optional stack selection and temporary coordinate override choose the vehicle/location. Terrain uses the actual map pointer slot and base7 VOX_Vect facet arrays. Vehicle assembly precedes scene rotation; render flags derive bit13 and transparent armor uses the corresponding overlay flags.", "Original mapped extent is preserved from the existing unclaimed seed and checked against the pinned executable; catalogue return/type names remain provenance until observed compiler-symbol facts are published."], "reason": "Recover ordinary vehicle voxel drawing through real terrain and model owners."}
 // symbol    ?vehdraw_draw@@YAXPAVBuffer@@HHHHHH@Z
 void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
@@ -623,12 +623,17 @@ void __cdecl vehdraw_draw(Buffer *buffer, int veh_id, int x, int y, int flags,
     if (!buffer) return;
     const VOX_Vect light = VehLightDirMap;
     if (flags & 1) veh_id = pick_top_veh(veh_id);
-    int tile_x = VehDrawPositionX;
+    // The saved position is tested in place and read again in the else arm
+    // (BACKEND 75.5): the extra copy there lowers flags' weight below draw_x,
+    // so draw_x takes edi before flags' re-split and the second by_zoom arm's
+    // constant-0 piece stops short of it (lea eax, [ecx+ecx*4]).
+    int tile_x;
     int tile_y;
-    if (tile_x == -1 || VehDrawPositionVehicle != veh_id) {
+    if (VehDrawPositionX == -1 || VehDrawPositionVehicle != veh_id) {
         tile_x = Vehs[veh_id].x;
         tile_y = Vehs[veh_id].y;
     } else {
+        tile_x = VehDrawPositionX;
         tile_y = VehDrawPositionY;
     }
     int facing = Vehs[veh_id].facing;

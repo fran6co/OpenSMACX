@@ -6060,9 +6060,22 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
 - **VC6 packs locals into dead parameter slots in an order declarations
   do not control**: when the image keeps a variable in a specific
   incoming slot, use that parameter directly (draw_status).
-- **A frame-resident scalar whose dead stores survive** was not a register
-  candidate in the original; `volatile` approximates it (with reloads),
-  `(void)&x` does not.
+- **A frame-resident scalar whose dead stores survive** may be the head of
+  a dead compare-select chain (BACKEND 76): VC6 removes such chains only
+  three branch layers deep, so `if (m <= c) m = c;` sites that nothing
+  reads leave their earlier stores, with the initial constant still folded
+  into the first compare. Look for the tail in the Mac twin (it keeps every
+  site) and write all the sites; this replaced draw_status's `volatile int
+  max_width` (155 -> 126). Otherwise it was not a register candidate;
+  `volatile` approximates that (with reloads, and no folded initial
+  value), `(void)&x` does not.
+- **A kept dead store into a slot that an address-taken local also uses**
+  (an initial 0 before a loop guard, a loop counter's exit value) means
+  the original wrote to that address-taken variable itself, since VC6
+  never removes its stores. Check which variables have their address taken
+  in the function (`f(&x)`) before tuning the loop form. communicate's two
+  ransom scans counted on `communicate_territory_base_id`, which goes to
+  `territory()` (0x553525/0x553565, 0x5561CF/0x55620F).
 - **`G[i]++` on a loaded counter inlines as `mov r2,r1; inc r1`**;
   `G[i] = loaded + 1` inlines as `lea r2,[r1+1]` (same standalone body):
   pick by the image's inlined copies.

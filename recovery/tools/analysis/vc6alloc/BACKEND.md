@@ -6672,6 +6672,17 @@ by about 3. Control unit: check-matches --unit gives 45/45 claims verified, 0 re
 (random_events); feall LOST 0. random_events joins the count-sensitive canaries: a change in the function's
 own temporary count before the site moves it.
 
+### 70.3 SP3 units: spends do nothing (w2b r5, 2026-12-03) **[measured: fe sweeps, 820-1040 variants per function]**
+
+In units built by the SP3 back end (Jackal), a dead initialised local changes nothing. Chains read an unrelated
+extern (`(G ^ 1) + ... (m terms)`, m 1..530, with and without one extra `+1` line), placed at the function top
+and at the site. Every variant measures the baseline: Win::update_screen 2 rows (top-first store order; 22
+left-first), GraphicWin::fill(RECT*,int) 22 rows. Use spends on RTM units only. One caution for any spend
+sweep: a chain that reads a variable the function already uses is not neutral. It adds references to that
+candidate and moves its allocation (update_screen: 14 rows with `WinFlipSpriteX`).
+
+
+
 ## 71. Why ReportWin::draw_sat is refused strictly: unbound floats, then unqualified CRT math entries (w6 r24, 2026-12-03) **[measure with a linked worktree build; strict evidence dict dumped through a temporary hook; package code read]**
 
 draw_sat 0x0049F350 is masked BYTE_EXACT (775/775). It owns switch data (`RECOVERY_ASSOCIATED`), so `measure`
@@ -6898,3 +6909,361 @@ spot_all results (img 475 / 35):
   spot_all and were already in the base.
 - The `for` row with the leading break reaches the same counts, but its body keeps the explicit test the
   Mac twin lacks, and it has 40 more rows.
+
+## 74. Two jcc-count rows from the r51 census (w3 r52, 2026-12-03) **[fe/jseq decks; one probe; Mac twins]**
+
+### 74.1 A search flag VC6 threads away: Console::editor_natural 0x4E14D0
+
+- The image has no compare after the search loop. The exhausted loop falls into the return (0x4E19AF) and a
+  hit jumps to the clearing pass (0x4E1997).
+- The clearing loop has no entry test. The Mac twin uses a flag (`li r10,0`, `li r10,1` at the hit,
+  `cmpwi r10,0` after the loop).
+- With `int found = 0; ... found = 1; break; ... if (!found) return;`:
+  - VC6 threads the flag on both edges.
+  - The flag's `found == 0` edge also absorbs the first loop's false entry test.
+  - So only the true side of `0 < limit` reaches the second loop, and its identical entry test is deleted
+    (the same dominance as 73.1).
+- Testing `place == limit` instead keeps the compare (`jne`). It also keeps the second entry test (`jle`),
+  because the `limit < 0` path reaches the second loop.
+- Result: jcc/jmp 43/31 become 41/30, and jseq has 0 hunks.
+- Applied, with structure first. fe rows rise from 49 to 87, because `place` now takes edi (ours) where the
+  image keeps the cursor x in edi and `place` in ecx with its [ebp+8] home. That is a register-rung row.
+- Neutral for the register swap: a separate counter for either loop (worse, 102), the flag declared
+  earlier, `BOOL`, and writing the hit column into `x` (the image stores it to its own [ebp-0x10]).
+
+### 74.2 A range() zero arm elided by a live zero register: battle_fight 0x506AF0 at 0x50808C
+
+- At the first `veh_health()` of the odds prompt, the image's clamp is
+  `js join; cmp eax,9999; mov esi,9999; jg join; mov esi,eax; join:`. It has no `xor esi,esi` arm.
+- esi still holds the zero that `xor esi,esi` set at 0x507EA9 (the pushes and `mov [m],esi` stores of the
+  parse_set/parse_says block). The result `att_odds` is also esi, so `return min` (0) costs nothing.
+- The second site (edi) and the other 30 clamps keep the plain shape, `jle; mov 9999; jmp; mov; jmp; xor`.
+- The Mac twin expands both sites identically (`range` with `li r0,0` / `li r0,0x270f`). So this is not a
+  source difference.
+- Probe r52/zp.py `z0` reproduces the image's shape from plain source. Conditions: a zero web in a
+  callee-saved register through a few calls, and a clamp whose result is allocated to that register.
+- Ours keeps the same zero web in esi but cuts it before the say_num block. The difference visible next to
+  it: ours holds the vehicle offset in ebx through the whole prompt, while the image reloads it at
+  0x508034 (`mov ebx,[ebp-4]`) and the defender's at the join 0x508090. The lever is that allocation, not
+  the clamp.
+- Operand order, `*=`, and split declarations: all 1707 rows, unchanged.
+
+## 75. The two allocation leads from §74 and r51, traced (w3 r53, 2026-12-03) **[reginverse --region/--piece/--resplit; vc6trace l23; diagnostic decks]**
+
+### 75.1 battle_fight: the vehicle-offset piece over the odds prompt
+
+- In ours, the CSE'd `Vehs[veh_id]` offset (`tmp1a41#7`, pass 44, priority 20, benefit 32, 19 refs) is
+  served in ebx from 0x507C5C (`get_triad(veh_id)`, line 3118) to the first `veh_health()` (line 3181).
+  ebx was the only register left, and nothing else wants it there.
+- The image holds no register there:
+  - Every use from 0x507C63 to 0x507E45 reloads `[ebp-4]` into a scratch register.
+  - ebx is idle from 0x507C07 (the PlayersData offset) to 0x508034.
+- So the image's piece over this span is either not served or cut into reload-only fragments. Our benefit 32
+  says one piece of that shape would be served, so the image's web must be split differently there.
+- Diagnostic, not a candidate: a `volatile` copy of veh_id used in the prompt's condition and in the BADIDEA
+  arm stops the CSE.
+  - fe rows fall from 1707 to 1611-1616, and ours reloads at 0x508034 as well.
+  - The clamp still keeps its `xor` arm. The offset reload went into esi, so the zero lost esi anyway.
+  - It also merges the BADIDEA return tail (two calls fewer), so it is not landable even as a WORKAROUND.
+- Neutral: `!is_missile(veh_id)` in the condition, and swapping the condition's last two tests.
+- Open: which web split the image has across lines 3118-3181.
+
+### 75.2 spot_all: faction_id over the `j < 25` loop
+
+- Our piece is `_faction_id#1e2` (11 refs, blocks b60-b69 and b88-b100, esi, benefit 64, pass 38). It is cut
+  out of `_faction_id#12` (blocks 14-170) at weight pass 37. That is when `_y2#4b` takes ebx and starves #12,
+  which the re-split then cuts:
+  - at the region markers b40-50 and b70-139;
+  - by the walk at b70, b76 and b87.
+- The result starts inside the loop (b60, the `anything_at` compare) and leaves a hole over b70-87 (the
+  sensor/base_find section). Its reloads are therefore edge blocks inside the loop (A 36, 32, 20).
+- The image's piece starts at the loop preheader (reload at 0x5B6504) and reloads again at 0x5B6727 and at
+  the latch (0x5B6887). So its cut leaves the loop head (`x2`/`y2`/`on_map`, b57-59) inside the piece.
+- x2 (edi) and y2 (ebx) have the same registers on both sides, so the difference is in the re-split markers
+  at the loop head, not in a register choice.
+- The four r51 spellings (compare order, the §73.3 pact loop) do not move it.
+- Open: what puts a region marker at the j-loop head in ours.
+
+### 75.3 spot_all's j-loop cut, marker by marker (w3 r54, 2026-12-03) **[traced: resplit markers, region hooks (r17/regions.py on a fresh l23 log), pass-1/37 block references]**
+
+- The cut is made by the re-split after weight pass 37, which is the 38th re-split walk (`sx`). Its trigger
+  is `_y2#4b -> ebx`, and it starves `_faction_id#12` with 14 other webs.
+- The cut points are:
+  - region markers at b40, b44, b46, b48-50, b70-71, b74, b76-77, b80-81, b86-87, b107, b113-114, b116, ...;
+  - walk markers at b70, b76 and b87.
+  The pieces follow 61.6 exactly: #1c8 (b14-24, b140-170), #1e2 (b60-69, b88-100) and #1ed (b107-112).
+- Block map, from the pass-1 references:
+  - b40: `v_30 = 1`;
+  - b41: the j-loop preheader (`v_30 = 0; j = 0`);
+  - b43: the j head (`local1f2#7a`, the scaled j, and `sym5c4`, the RadiusOffsetX base);
+  - b44-49: the arms of the expanded `wrap_map_x` (x2);
+  - b50: `y2 = y + RadiusOffsetY[j]`;
+  - b51-54: the `on_map` tests;
+  - b55: `anything_at`;
+  - b60: the first faction reference.
+- So the head cuts are on the arms and joins of the expanded `wrap_map_x`, not on the `continue`s.
+  Nesting the `on_map` test or the pact test instead of `continue` gives identical code (S1-S3: 1087 rows):
+  the flow graph is canonical.
+- **Correction (r55):** the rest of what r54 wrote here came from the wrong partition window. It used the
+  window after the one before pass 38's re-split. So it described a later partition (visit set y, v_30,
+  j*4), not the one that cut `_faction_id#12`. The claims "b41-49 are skipped" and "+0x48 = referenced webs"
+  are withdrawn. In the right window every block from b14 on is visited. The cut and its cause are in 75.4.
+
+### 75.4 The re-split's cut points: what selects the webs, and where the regions break (w3 r55, 2026-12-03) **[traced: 0x10716a19, 0x1072533b-0x107253f1, 0x10716b39 on RTM; the same on SP3 via c2match; spot_all, battle_fight, vehdraw_draw, write_strings_height]**
+
+**Who calls the partition.** The trigger's colouring calls it after its range walk:
+0x1072092b calls 0x107169c9, with the trigger web, the set of webs the walk displaced, and the walk's
+result set.
+- For each displaced web, 0x107169c9 removes the trigger's register from the web's remaining registers
+  (`[web+0x20]`, 0x10716a14).
+- **The webs left with no register form the visit set.** This confirms the "displaced by the trigger"
+  hypothesis, with one condition: a displaced web that still has another register is not included. Traced
+  `gd` lines:
+  - spot_all pass 37: all 35 displaced webs end empty, faction, x, i and y included;
+  - pass 38: MapLongitude and sym5c1 keep esi, so only 7 enter.
+- **The marker set is the global list of the trigger's register class** (`0x10799034[class]`), copied at
+  0x10716b8b. It holds every web starved on that class.
+- 0x107251e5 is called once per register class whose set is not empty. That is why spot_all pass 37 shows
+  two partitions: a 4-register class and the 6-register class.
+
+**Fallback (0x10725205).** If the visit set has fewer than 3 webs, or the function has fewer than 100
+blocks, there is no region partition. Each web instead gets per-web markers (0x1072561a, then 0x1072588b).
+- The counter at 0x1079e88c is incremented once per block when the allocator builds the per-block sets
+  (0x10721129).
+- Traced: vehdraw_draw (27 blocks) and write_strings_height (56 blocks) take this path in every re-split:
+  "0 blocks visited", single markers 0x1072597b / 0x10725c44 (SP3: 0x1074068e / 0x10740957). spot_all (678
+  blocks) and battle_fight (over 1000) get regions.
+- So W1's §72 cuts and W2b's §77 `const 0#25` range come from the per-web placer, not from regions.
+- Partly read: 0x1072588b walks a block's statements. Starting from the web's class registers, it removes
+  the register of every served candidate a statement uses, and places a single marker
+  (0x10724c87 -> 0x1072597b) at the statement where none is left. It then restarts from the registers not
+  taken in that statement. Edge cases (the 0x163 sites, the walk-result set, flag 0x1b nodes) are not read.
+
+**Region rule (0x107251e5, traced on spot_all pass 37).**
+- Blocks are taken in order. Each block's held registers are its `[block+0x4c]`, and its free set is the
+  class registers minus that.
+- A block joins the region of its first predecessor that has one if its free set still has a register the
+  region does not already hold anywhere. Otherwise it opens a new region.
+- A block with no free register gets no region, only per-web markers. Its successors then see "no
+  predecessor in a region".
+- Every boundary carries the whole marker set.
+- spot_all, class {eax ecx edx ebx}:
+  - Region 1 runs from b14 to b49 and holds {eax ecx edx esi}, plus edi from x2 in the `wrap_map_x` arms
+    b44-49. ebx is free in all of it.
+  - At b50 the trigger y2 takes ebx: held {ebx edi}, free {eax ecx edx}, all already held by region 1. So b50
+    opens region 2.
+  - Its in-edges (the ends of b44/46/48/49) and its start get markers, and faction, x, i and y are cut there.
+- **So the cut lands where the trigger first holds its register, if the region before it already uses every
+  other register of the class.** It is not tied to the starved web's own references or to the
+  `continue`s.
+
+**Image reading (spot_all).**
+- The image reloads faction at the j preheader (0x5B6504) and the latch, and i at the i-loop head
+  (0x5B645D, `mov ebx,[ebp-0x18]`). Its i lives in ebx up to the preheader and y2 in ebx inside the loop.
+- Under the rule, the preheader boundary means the blocks before b41 already held ebx when the partition
+  ran: an i piece in ebx over b24-39, served before y2. Region 1 then holds every register, so the first
+  block of the j loop opens a new region. b50's y2 then joins the head's region, which does not hold ebx, so
+  there is no cut at b50.
+- In ours, `_i#38` (b24-139) is still whole at pass 37. It is starved by y2, cut here into `_i#49`
+  (b24-39) and served ebx only at pass 41.
+- **Prediction:** an earlier re-split that cuts i at the j loop, so that the i piece holds ebx before y2 is
+  served, moves faction's cut to the preheader. This is not yet tied to a source fact.
+
+**Tools.**
+- `resplit.py` traces the partition (REGION_HOOKS, gc/gv/gf/gx/gj/gn/gd). Per re-split it prints:
+  - the visit set ("displaced and starved");
+  - per partition, the regions as block spans;
+  - for each new region, the block's held and free registers and the predecessor regions' held sets, or
+    "per-web fallback".
+- The hooks are mapped for SP3 in vc6trace's SP3_EXTRA, with c2match unique six-instruction matches; the SP3
+  region and walk callers are in resplit.
+
+**battle_fight.**
+- The pass-40 re-split (trigger `_base_id#19` ebx) runs a region partition over b946-998. Its b956
+  boundary is the same pattern: b956 frees only ebx, which region b949 already holds.
+- The pass-42 re-split (`_veh_id#247` esi) calls no partition. It cuts the offset family `#27c` only with
+  walk markers at b447/b451.
+- The 19-reference ebx piece (`tmp1a41#7`, served at pass 44) is the run b231-441 of `#27c`. Its blocks are
+  b231 (L3119), b238 (L3128), b244 (L3148-3152), b246 (L3159-3165), b249 (L3181), b307 and b441. It is what
+  the pass-42 walk markers at b447/b451 leave in one piece.
+- That re-split has no partition. Every web it displaced still had ebx (resplit's "(ebx)" list comes
+  from `nbone`, one register left, not none), so none entered a visit set, and the region rule does not
+  apply.
+- The image reloads `[ebp-4]` at each use while ebx is free. So its piece over L3118-3181 must have been
+  cut into runs of one reference each, or never served. With no partition, only walk markers (the trigger's
+  range walk at statements with demand >= 3, 61.6 placer 2) can make such cuts here.
+- Next: look at the range walk's demand counts at b231-249, not the region rule.
+
+
+### 75.5 The per-web placer (functions under 100 blocks): a cut where the web runs out of registers (w3 r56, 2026-12-03) **[read: 0x1072561a, 0x1072588b; traced: pwtrace on vehdraw_draw (base, the `1` variant, the fix) and write_strings_height (SP3); measured: vehdraw_draw BYTE_EXACT]**
+
+**Walk.** 0x1072561a handles one web of the visit set at a time. It walks the blocks of the web's range
+depth-first along successors and calls 0x1072588b(web, block, carried set, flag, class) for each block.
+- `flag 0`: the block continues from its predecessor and carries that predecessor's free set.
+- `flag 1`: the block starts fresh, after a cut or at the range start. The first entry carries an empty
+  set.
+
+In each block, statement by statement, it keeps `free`: the class registers the web could still occupy since
+its last cut or definition.
+- A source operand that is a served candidate removes that candidate's register from `free` (0x10725b0c).
+- A destination operand that is a served candidate removes its register too, and adds it to the
+  block's taken set (0x10725a30).
+- A call statement removes eax, ecx and edx (0x10725b27, the set at 0x107ac190), unless the web is flagged
+  `[web+6]&2`.
+- **At a use of the web with `free` empty, a single marker goes before that statement** (0x1072597b). That is
+  a cut: the next run starts at this use. `free` then restarts as the class minus the registers taken in the
+  block so far.
+- A definition of the web restarts `free` the same way (0x10725baf).
+- **At a block end with `free` empty, a marker goes at the block's end** (0x10725c44). The successors then
+  start fresh (`flag 1`).
+- An existing 0x1b marker that already carries the web merges with it and clears `free` (0x1072590c).
+- In effect a run of the web extends from one use to the next only while some register has stayed
+  untouched by every served candidate in between. **The cut lands at the first use (or block end) after the
+  last register is taken.** Only candidates served before this re-split count, so the serving order decides
+  the cut.
+
+**Validation.**
+- write_strings_height (pass 2, `const 0#1`, class with ebp):
+  - After b7, `free` is {ebp, edi}.
+  - In b22 the expanded wrap_height takes edi (`localf#e`, the copy of the `text` parameter) and ebp
+    (`localb#b`). The use at L9988 then finds nothing free and gets the cut that starts `#1d`.
+  - That is W1's b22 cut (§72). W1's local-copy fix moved the edi definition past that use.
+- vehdraw_draw (§77, pass 2, the re-split triggered by `_flags#a`):
+  - From b16, `free` is {esi, edi} up to b25, where clear_buffers takes esi; edi is still free at b25. So
+    the run continues from b16 to b27 and covers the scaled arm b23, which leaves the in-place `lea ecx`.
+  - In the `1` variant, `_draw_x` (edi) is already served when this re-split runs. b22's use then finds
+    only esi, b25 takes it, and the run is cut before b26's use, so b23 is not walked again.
+  - The pivot is the serving order in pass 2. `_flags#a` is 49 and `_draw_x` 48, so flags is served first
+    and its re-split ends the pass before draw_x. On a tie the larger key wins, and draw_x's 0x146 beats
+    flags' 0xf.
+
+**The source fix (measured: vehdraw_draw 0x4C12A0 BYTE_EXACT; it was 2 rows off).**
+- `int tile_x = VehDrawPositionX; if (tile_x == -1 || ...) {..} else { tile_y = VehDrawPositionY; }`
+  becomes `int tile_x; if (VehDrawPositionX == -1 || ...) {..} else { tile_x = VehDrawPositionX; tile_y = ..; }`.
+  The values are the same and the code is identical except the target lea.
+- The else arm gains a copy, and its n_b rises by 2. flags is live through it, so its pass-2 priority falls
+  from 49 to 47.
+- draw_x (48) is now served before flags' re-split, which moves the constant-0 cut past the arms.
+- Spellings at the site itself (8 tried, including W2b's) do not touch flags' weight before b25, and stay at
+  2 rows.
+
+**General lever.** When a constant or other unserved piece's run is too long, make the web run out of
+registers earlier: get a candidate that holds the last free register served before the re-split. That means
+raising its priority above the trigger's, or lowering the trigger's priority with n_b in blocks the trigger
+is live through. When the run is too short, do the reverse.
+
+**Tool.** `.opensmacx/work/w3/r56/pwtrace.py LANE UNIT ADDR TAG WEBSUBSTR [--src ALT]` prints, per placer call
+and per block: the carried set, per statement the free set and the block's taken set, the uses and
+definitions, and the markers. Its hooks are mapped for SP3 in vc6trace's SP3_EXTRA.
+
+## 76. Dead compare-select chains are removed three branch layers deep (w1 r29-r30, 2026-12-03) **[probes: vc6trace --file on synthetic chains, project flags; draw_status 0x4B6570 fe screens; the optimiser's code not read]**
+
+Probes: `.opensmacx/work/w1/r29/probe/` (`chain<N>.cpp`, `tern8.cpp`, `add8.cpp`, `ifadd8.cpp`, `p<N>_*.cpp`),
+compiled by `vc6trace.py --file` with `/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7`.
+
+### 76.1 The rule
+
+A running maximum that nothing reads,
+
+    int m = 0; int c;
+    c = f(100); if (m <= c) m = c;     // site 1
+    ...
+    c = f(100 + N - 1); if (m <= c) m = c;   // site N
+
+is not deleted whole. Each round of the optimiser deletes the dead stores whose values have no remaining use,
+and then the conditional branches left with empty arms. A store read only by such a branch survives the round
+in which the branch is still there. VC6 runs three rounds, so:
+
+| N | what is left |
+|---|---|
+| 2 | nothing (the calls only) |
+| 3 | site 1's `c` store (dead) |
+| 4 | site 1's compare and its `m` store to memory; site 2's `c` store |
+| 5, 6, 8 | sites 1..N-3 as compare-selects in a register (esi, the zero init `xor esi, esi` and the first site's compare against 0 folded); site N-3 stores `m` to its frame home; site N-2 stores `c`; sites N-1 and N leave nothing |
+
+- `m = m > c ? m : c;` gives the same code as `if (m <= c) m = c;` (tern8).
+- Branch-free chains go in one round: `m += c;` and `if (c) m += c;` (the branch tests `c`, not the dead
+  value) leave nothing at N = 8 (add8, ifadd8).
+- It is not a limit on tracked locals: 8 to 400 other live locals, declared before or after `m`, change
+  nothing (`p<N>_first`, `p<N>_last`).
+
+The surviving stores are real stores to a frame home that is never read, and the constant initial value
+is still propagated into the first compare (`test eax, eax` for `m = 0`). That combination (a folded
+initial value next to kept dead stores) is the signature; `volatile` cannot give it, because a volatile
+read is never folded and VC6 still drops volatile stores after the last read.
+
+### 76.2 draw_status 0x4B6570 (155 -> 126 fe rows, the `volatile int max_width` stand-in removed)
+
+The image keeps `max_width`'s stores at 0x4B726B and 0x4B75DC and folds its `= 0` into `test eax, eax`
+at 0x4B7267. It also keeps the text-width stores of the fungus line (0x4B7A28/0x4B7A5D) and the ocean extras
+(0x4B7BEC/0x4B7C1C), each `write_l` null arm becoming its own block with the store and a copy of
+`line_y += row_pitch` (the "fall through to the null case" layout of hunks 3-5). The Mac twin tracks the
+widest line after every `write_l` (0x1d2c18, 0x1d2f38, 0x1d2fc0, 0x1d3474, 0x1d3640, 0x1d36f8) and never
+reads it. Written that way (`if (max_width <= col) max_width = col;` after each width, the width in one
+`col` variable, the image's [ebp-0x14]), the three-round limit leaves exactly the image's stores, slots and
+null-arm blocks, provided there is one more site after the bonus line: with the Mac's sites only, the
+rainfall store and the two `col` stores go too (636 rows). The extra site is a marked `WORKAROUND(decl)`.
+
+### 76.3 Reading an image
+
+- A frame scalar with stores and no later read, whose initial constant is folded into a compare, is the
+  head of a dead chain. Count the layers: its last surviving store is three removable branch layers before
+  the end of the chain, and the variable feeding it (`c`) keeps one more store, two layers before the end.
+- The missing tail is invisible: look for it in the Mac twin, which keeps every site (CodeWarrior does not
+  delete dead stores to spilled locals).
+- A store the image keeps on one arm only (`cmp ebx, eax; jg; mov [home], eax`, the other arm holding the
+  value in a register) is a compare-select site of such a chain, not a missing read.
+
+## 77. The scratch register of a constant multiply: a copy preference that only a later weight pass records (w2b r6, 2026-12-03) **[traced: vc6trace on vehdraw_draw and two variants, vehdraw_turn; reductions of 6 statement deletions; the code generator's choice routine not read]**
+
+**The case.** vehdraw_draw 0x4C12A0 (2 rows). The second `by_zoom(50, zoom)` is `v * MapWinCaptionScale` with
+v = 50: `lea t,[s+s*4]; lea r,[t+t*4]; shl r,1`. The image has `lea eax,[ecx+ecx*4]`, as in the exact siblings
+vehdraw_turn and vehdraw_scoot. Ours has `lea ecx,[ecx+ecx*4]; lea eax,[ecx+ecx*4]`. With the render call's
+last argument `((flags >> 12) & 2) | 1` replaced by `1`, ours gets the image's `lea eax`.
+
+**The choice is the allocator's, not the code generator's.** The intermediate `t = s*5` is a register
+candidate of its own (`tmp22b#2b`: 3 references, the definition and the two operands of the second lea).
+Block 23 (the scaled arm, n_b 4) gives it priority 24. Its register comes from the serving loop (NOTES 3):
+- In ours it is served in pass 4 from `eax ecx edx esi` with an own copy preference `ecx:2`. The score is
+  ecx -2, so it takes ecx, the register the scale piece `?MapWinCaptionScale#18` (pass 2) holds up to that lea.
+- In the `1` variant the same temporary (`tmp231#2b`, same key 150, same pass) has no own preference. The class
+  order gives it eax. vehdraw_turn's twins (`tmpe9`, `tmpf4`, pass 2) have no preference either.
+- The copy `t = s` that starts the two-address lea records a preference for the register of an already
+  served partner only when a weight pass walks the block (NOTES 1, 0x14f83). Weight pass 1 walks every block,
+  but there `s` has no register yet. A later weight pass walks only the blocks of the pieces it re-weighs
+  after a re-split.
+
+**What walks block 23 again in ours.** It is not the flags expression itself but a re-split piece of
+constant 0.
+- After pass 2 (`_flags#a` served ebx, re-split follows) and pass 3 (`_draw_x#1a` edi, re-split follows), the
+  re-weighed `const 0#25` runs from block 16 (its entry load) through the scaled arms to the `mov [m],0` in
+  the expanded vehdraw_finish_frame (block 26). Its references are the `push 0` pair of set_scene_rotation
+  (block 19), the `test ecx,ecx` of the second by_zoom (block 22), and the stores. It is live through blocks
+  23, 24 and 25.
+- So the weighing walks block 23 after the scale piece holds ecx and records `tmp22b#2b ~ ecx` (the list
+  before weight pass 4). The const-0 piece is never served (benefit -1; 68.1).
+- In the `1` variant the const-0 piece re-weighed then starts at block 25 (its entry load after the arms), and
+  block 23 is not walked again. The list has the first arm's `tmp24a ~ ecx` but no second-arm entry.
+
+**Rule.** When an expanded multiply's intermediate copies a candidate that dies at it, the intermediate takes
+that candidate's register (an in-place `lea r,[r+r*k]`) only if some re-weighed piece is live in that block
+after the candidate is served. Otherwise it takes the first register in class order (`lea eax,[r+r*k]`). The
+lever is the range of whatever re-split piece spans the site (often a constant-0 web: 68, 72), not the
+multiply's own spelling.
+
+**Sensitivity.** Reductions of vehdraw_draw flip the choice both ways:
+- the in-place form disappears without the terrain block, without vehdraw_finish_frame, without
+  set_scene_rotation, without vehdraw_construct_vehicle, or without `pick_top_veh`;
+- without `pick_top_veh` it comes back when the render argument is `1`.
+So the state is set by the pass and re-split sequence of the whole function. Spellings around the site keep
+it at 2 rows or worse, flags expression value unchanged:
+- 18 render-flags spellings;
+- a `render_flags` local in 5 places;
+- the draw coordinates written in place (`x +=`, `y +=`: 6 to 18 rows, the in-place lea stays);
+- the earlier §70 spends (138, all 2 rows).
+Open: a source change that moves the const-0 entry load past the arms (block 25) without moving the passes.
+
+**Tree-wide.** An fe screen (`.opensmacx/work/w2b/r6/leascan.py`) over the non-exact functions with at most 40
+rows found no other in-place versus fresh-destination row on an expanded multiply. The other scaled-lea
+destination rows (can_terraform `lea eax/edx,[esi+esi*8]`, get_basic_defense `lea edx/eax,[ecx+ecx*2]`)
+are single-lea temporaries and belong to the ordinary scratch rules.

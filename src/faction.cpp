@@ -7920,7 +7920,10 @@ void __cdecl communicate(int faction_id, int faction_id_with, int mode) {
 // candidate and typed host harness. They are not an installed source edit.
 int communicate_stack_2c;
 int communicate_territory_base_id;
-// the ransom base scan counts on communicate_report_region (rolesplit, round 54)
+// Both ransom base scans count on communicate_territory_base_id: the image
+// keeps its dead stores (0 before the guard at 0x553525/0x5561CF, the exit value
+// at 0x553565/0x55620F) because &communicate_territory_base_id goes to
+// territory(), and the chosen base is copied into it before the RANSOM pops.
 // the get-out popup result is communicate_late_offer_range (rolesplit, round 54)
 int communicate_late_contact_best_tech;
 // One scratch for the scan counters, the energy amounts, the mood codes and
@@ -8798,14 +8801,14 @@ if (!has_treaty(faction_id_with, faction_id, 3) && !DiploScratchFA98 &&
     PlayersData[faction_id_with].mil_strength_1 > PlayersData[faction_id].mil_strength_1) {
     communicate_ransom_base = -1;
     communicate_ransom_size = 999;
-    for (communicate_report_region = 0;
-         communicate_report_region < GameDataStateStorage.fields_.base_current_count_;
-         communicate_report_region++) {
-        if (Bases[communicate_report_region].faction_id_current == faction_id &&
-            Bases[communicate_report_region].faction_id_former == faction_id_with &&
-            Bases[communicate_report_region].population_size < communicate_ransom_size) {
-            communicate_ransom_size = Bases[communicate_report_region].population_size;
-            communicate_ransom_base = communicate_report_region;
+    for (communicate_territory_base_id = 0;
+         communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
+         communicate_territory_base_id++) {
+        if (Bases[communicate_territory_base_id].faction_id_current == faction_id &&
+            Bases[communicate_territory_base_id].faction_id_former == faction_id_with &&
+            Bases[communicate_territory_base_id].population_size < communicate_ransom_size) {
+            communicate_ransom_size = Bases[communicate_territory_base_id].population_size;
+            communicate_ransom_base = communicate_territory_base_id;
         }
     }
     if (communicate_ransom_base >= 0 && wants_to_speak(faction_id, faction_id_with)) {
@@ -9810,39 +9813,32 @@ if (has_treaty(faction_id_with, faction_id, 0x00000010) == 0 ||
 }
 communicate_special_war_selected_base_id = -1;
 communicate_special_war_smallest_population = 999;
-{
-for (int communicate_base_scan_id = 0;
-     communicate_base_scan_id < GameDataStateStorage.fields_.base_current_count_;
-     ++communicate_base_scan_id) {
-    const Base &communicate_candidate_base = Bases[communicate_base_scan_id];
-    if (communicate_candidate_base.faction_id_current != faction_id_with ||
-        communicate_candidate_base.faction_id_former != faction_id) {
-        continue;
-    }
-    if (communicate_candidate_base.population_size <
-        communicate_special_war_smallest_population) {
+for (communicate_territory_base_id = 0;
+     communicate_territory_base_id < GameDataStateStorage.fields_.base_current_count_;
+     communicate_territory_base_id++) {
+    if (Bases[communicate_territory_base_id].faction_id_current == faction_id_with &&
+        Bases[communicate_territory_base_id].faction_id_former == faction_id &&
+        Bases[communicate_territory_base_id].population_size <
+            communicate_special_war_smallest_population) {
         communicate_special_war_smallest_population =
-            communicate_candidate_base.population_size;
-        communicate_special_war_selected_base_id = communicate_base_scan_id;
+            Bases[communicate_territory_base_id].population_size;
+        communicate_special_war_selected_base_id = communicate_territory_base_id;
     }
 }
-}
-if (communicate_special_war_selected_base_id < 0) {
+if (communicate_special_war_selected_base_id < 0 ||
+    !wants_to_speak(faction_id, faction_id_with)) {
     goto communicate_special_war_ransom_finish; // native 0x005562D9
 }
-if (wants_to_speak(faction_id, faction_id_with) == 0) {
-    goto communicate_special_war_ransom_finish; // native 0x005562D9
-}
+communicate_territory_base_id = communicate_special_war_selected_base_id;
 parse_says(0, get_title(faction_id), -1, -1);
 parse_says(1, get_name(faction_id), -1, -1);
-parse_says(2, Bases[communicate_special_war_selected_base_id]
-                         .name_string, -1, -1);
+parse_says(2, Bases[communicate_territory_base_id].name_string, -1, -1);
 if (X_pops("RANSOMTREATY", 0x00100000,
                  FactionDiplomacyPortraits[faction_id_with], pop_wait) != 0) {
     goto communicate_special_war_ransom_finish; // native 0x005562D9
 }
 communicate_stack_34 = 1; // original 5562A3
-net_cede_base(communicate_special_war_selected_base_id, faction_id, 1);
+net_cede_base(communicate_territory_base_id, faction_id, 1);
 net_set_treaty(faction_id_with, faction_id, 0x02000000, 1, 0);
 (void)pledge_truce(faction_id, faction_id_with, 0);
 (void)make_treaty(faction_id, faction_id_with);

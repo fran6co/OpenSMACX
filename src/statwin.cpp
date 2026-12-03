@@ -504,20 +504,23 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
     MainInterfaceGlobal.set_font(&font1_, &font3_, &font2_, 0);
 
     char digits[80];
-    // 0x004B665E: max_width lives in [ebp-0x28] with dead stores kept; that
-    // slot later holds item_x + item_width (0x004B82C9, read 0x004B8401).
-    // WORKAROUND(volatile): the image keeps max_width in the frame
-    // ([ebp-0x28]; alt at [ebp-0x1c] needs no volatile since 2026-11-19,
-    // fe 331 -> 319 without it) and keeps max_width's dead max() stores
-    // (0x004B726B, 0x004B75DC); a plain int is enregistered or dead-store
-    // eliminated, which also moves `this` out of [ebp-0x18], drops the edi
-    // zero register at entry and shrinks the frame to 0xD4. The original
-    // reason it stays in memory is unknown.
-    volatile int max_width = 0;
-    // Shared image slots: [ebp-0x14] holds the text widths and the visible
-    // item count (0x004B731E, 0x004B8237); [ebp-0x24] holds the stack row
-    // height (0x004B8179). One reused variable each.
-    int col; int col_L715;
+    // 0x004B665E: max_width lives in [ebp-0x28]; that slot later holds
+    // item_x + item_width (0x004B82C9, read 0x004B8401). The widest text
+    // line is tracked after each write_l, as the Mac twin does
+    // (draw_status__9StatusWinFiiiii: 0x1d2c18, 0x1d2fc0, 0x1d3474,
+    // 0x1d3640, 0x1d36f8), and nothing reads the result. VC6 drops dead
+    // stores in three rounds only (probe: of N `c = f(); if (m <= c) m = c;`
+    // sites the last three lose their stores, site N-3 keeps its `m` store
+    // and site N-2 its `c` store). That is why the image keeps the stores at
+    // 0x004B726B/0x004B75DC and the fungus and ocean-extra `col` stores
+    // (0x004B7A28/0x004B7A5D, 0x004B7BEC/0x004B7C1C), with the null arms of
+    // those write_l expansions laid out as their own blocks.
+    int max_width = 0;
+    // Shared image slots: [ebp-0x14] holds the text widths (elevation,
+    // rainfall, the feature lines) and the visible item count (0x004B731E,
+    // 0x004B8237); [ebp-0x24] holds the stack row height (0x004B8179). One
+    // reused variable each.
+    int col;
     int row;
     int alt;
     veh = ConsoleGlobal.selected_vehicle_;
@@ -723,7 +726,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     break;
                 }
                 int ocean_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                max_width = max_width > ocean_width ? max_width : ocean_width;
+                if (max_width <= ocean_width) max_width = ocean_width;
                 line_y += row_pitch;
             }
             StringTemp[0] = '\0';
@@ -736,7 +739,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             _itoa(elevation, digits, 10);
             strcat(StringTemp, digits);
             strcat(StringTemp, label_get(0x34 / 4));
-            col_L715 = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+            col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
             line_y += row_pitch;
             if (alt < 0) {
                 if (GameDataStateStorage.fields_.climate_sea_level_delta_ < 0
@@ -768,12 +771,12 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 strcat(StringTemp, "&");
                 space();
             }
-            max_width = max_width > col_L715 ? max_width : col_L715;
+            if (max_width <= col) max_width = col;
             if (alt >= 0) {
                 strcat(StringTemp,
                        label_get(0x50 / 4 + ((map_loc(x, y)->climate >> 3) & 3)));
-                int rain_width = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
-                if (max_width <= rain_width) max_width = rain_width;
+                col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+                if (max_width <= col) max_width = col;
                 line_y += row_pitch;
                 StringTemp[0] = '\0';
                 if ((map_loc(x, y)->visible[0] & 0x80000002) == BIT2_VOLCANO) {
@@ -830,6 +833,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+                    if (max_width <= col) max_width = col;
                     line_y += row_pitch;
                 }
             } else {
@@ -854,6 +858,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+                    if (max_width <= col) max_width = col;
                     line_y += row_pitch;
                 }
             }
@@ -863,7 +868,8 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                 strcat(StringTemp, label_get(0x16c / 4 + bonus));
                 space();
                 strcat(StringTemp, label_get(0x17c / 4));
-                MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+                col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
+                if (max_width <= col) max_width = col;
                 line_y += row_pitch;
             }
             StringTemp[0] = '\0';
@@ -904,7 +910,14 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
         strcat(StringTemp, digits);
         paren_off();
         MainInterfaceGlobal.set_text_color(TextColourTable[18], TextColourTable[19], 1, 1);
-        MainInterfaceGlobal.write_l(StringTemp, area.left + 2, area.bottom - row_pitch);
+        // WORKAROUND(decl): one more width site after the bonus line. With
+        // the Mac twin's five sites only, the three-round dead-store limit
+        // also drops the fungus/ocean `col` stores and the rainfall store
+        // (636 fe rows); the image keeps them, so the original had one more
+        // removable read after the bonus line. Its place is not known: here
+        // or at the coordinate line below measure the same (126).
+        col = MainInterfaceGlobal.write_l(StringTemp, area.left + 2, area.bottom - row_pitch);
+        if (max_width <= col) max_width = col;
     }
     if (((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR)
          && (GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE))
