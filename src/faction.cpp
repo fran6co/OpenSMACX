@@ -2123,9 +2123,12 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         other_history += PlayersData[other].diplo_combat_total[faction]
             + GameDataStateStorage.fields_.turn_current_num_ / 25 + 2;
     }
-    int fight = PlayersData[other].ai_fight;
     // Stored FA54, F7E0, F7FC, F7F8.
     DiploScratchF7F8 = DiploScratchF7FC = DiploScratchF7E0 = DiploScratchFA54 = 0;
+    // fight is read after the zero stores: declared before them, its load and
+    // the Players offset take the window's registers in another order
+    // (0x0053AC14..0x0053AC8D; fe 277 -> 250, w4k r117).
+    int fight = PlayersData[other].ai_fight;
     if (has_treaty(other, faction, 0x20) && fight < 0) {
         fight = -fight;
     }
