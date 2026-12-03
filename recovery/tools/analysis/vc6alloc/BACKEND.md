@@ -9940,6 +9940,80 @@ arm (0x534013: `PlayersData[faction1]` is indexed by eax):
   - The next step is reference-level coverage (each counted stack reference against the piece live at that
     tuple). Counts and interference then follow from the same coverage.
 
+### 93.1 `need` corrected; the slot facts of draw_status, sub_5d35b0 and the basewin trio tried on source (w3 r117, 2026-12-03) **[measured: slotpack need and slotmodel inverse on lane 22, 4 spelling decks on draw_status (17 variants), one on sub_5d35b0 (3), one on draw_nutrients (5), fe on every variant]**
+
+- **Matcher fix.** `need` paired our slots with the image's by how many members they share. When two temporaries
+  swap partners, that is a tie between a named symbol and a temporary, and the tie can pair the named symbols
+  wrongly. Two of §93's count facts came from this: draw_status `_alt` 7 -> >= 9 and sub_5d35b0 `_selected`
+  4 -> >= 9.
+  - The pairing now weights named members above temporaries.
+  - The walk search, among moves with an equal result, prefers the one with the smallest count change.
+- **draw_status 0x4B6570.**
+  - `_col` and `_alt` sit in the image's slots. Only sym12 and sym13 swap: the two count-2 hoisted values of the
+    neighbour loop, the base x (`movsx word`) and `MapIsFlat & 1` (stores at 0x4B67E9/EC).
+  - The instruction references per frame offset are identical, so the fact is a walk tie: base x's last
+    counted reference must come after the flat bit's.
+  - Not found. Results by spelling:
+
+    | Spelling | fe (base 42) |
+    |---|---|
+    | y computed first (fixes the swap) | 63 |
+    | named base x and y | 53 |
+    | named base x in the loop, delta-first sums, y in on_map's argument | 42, identical bytes |
+    | macro-style wrap | 222 |
+    | flat local | 605 |
+    | x then wrap / if-form wrap | 614 |
+    | xrange | 547 |
+- **sub_5d35b0 0x5D35B0.**
+  - The fact is a tie: `_selected` walked before sym1/sym2. But the image steps `selected` in memory in the row
+    loop ([ebp-4] 6 accesses, 0x5D38E3/0x5D3925/0x5D3952), so the slot difference follows the register
+    difference W2b parked (r41), not a packing fact.
+  - Moving the row cursor's initialisation: fe 33 -> 83 or 90.
+- **draw_nutrients 0x411240** (key facts `_cell` 22 -> 20, the {row, height, top} slot 7 -> 5). Dropping or
+  reordering `top`/`left` and deriving `cell.right` from the left inset:
+  - fe 79 -> 89..182;
+  - inversions after the key facts 9 -> 2 at best (`no_top_lf`), but with a new membership move.
+  - Nothing kept.
+- **draw_supported 0x40C850** (`_i` 4 -> 5..6, `_convoy_yield` 3 -> 5..6).
+  - The image binds the same four rows to `_i` as ours, so the extra counts would be references that produce no
+    instruction.
+  - The first tie (`_total`/sym1, both 10, sym1 = the strength-reduced `&Vehs[vehicle_id]`) wants the vehicle
+    pointer's last reference before `total`'s.
+  - Not tried on source this round.
+- **Tool bug for W1b (vc6trace).** On call_off_vendetta 0x54BEC0 the report crashes with an IndexError in
+  `schedsec` (`SP3_RET.get(v[3], ...)` on a short `sedgn` record) after the raw log is written.
+  slotpack's corpus falls back to the raw log.
+
+### 93.2 The tie view; draw_status's swap is not a statement-order fact (w3 r118, 2026-12-03) **[traced: slotpack ties on draw_status base and 13 variants (lane 22), fe on each]**
+
+- **Calibration.** `ties --diff` on draw_status base against r117's y-first variant gives two flipped ties.
+  - The y value (`movsx ... Bases[r+2]`) moves ahead of both the base x and the flat bit.
+  - base x against the flat bit does **not** flip.
+  - So y-first matches the image's membership by walking y first, not by reordering x and the flat bit. The
+    image computes y after the wrap (0x4B686D), so y-first is not the original either.
+- **Where the tie is decided.** In ours the walk is base x then the flat bit, decided at stream positions 49231
+  and 49232. Both are in block 35, the loop body's first block; y's last reference is in block 42.
+  - These spellings compile to identical bytes and an identical tie view:
+    - a statement-split `x2` (delta first);
+    - `y2 += ...`;
+    - an explicit `if (y2 < 0) continue`;
+    - `++i`;
+    - a `continue` form of the test;
+    - a nested if;
+    - a `for (; ...)` loop with `i` outside;
+    - a named base x in the loop;
+    - y inside on_map's argument.
+  - VC6 canonicalises the loop before stack.c counts it. The order of the two values' last references inside the
+    body follows the expression (the sum's operand before the inline's flag test), whatever the statement order.
+  - What remains for the image's order is a different expression shape in the original, not statement order.
+    Two shapes could give it: a flat test ahead of the sum (macro forms cost 222 and more), or a value that is
+    not hoisted the same way.
+- **draw_production.** Its key facts are counts of **memory** references. `_columns` has 13 source references
+  and keeps 5 in memory. The 5 → 7..11 change is therefore an allocation outcome (which pieces stay
+  unserved), not a source reference count. That is passmodel's job before it becomes slotpack's.
+  - The membership move (`_display` sharing with `_cell_height` in ours, with `_columns` in the image) is
+    downstream of the same thing.
+
 ## 94. Cross-jumping and block placement replayed exactly; reference-list order; the image's layout read back (w6b r28, 2026-12-03) **[traced: xjmodel.py (vc6trace hooks at 0x1073d0c1, 0x1073d4a3, 0x10738d87, 0x107400d5, 0x10738f6f, 0x10703dca, 0x107025c8; proxy walks `:X/:P/:F/:R`) on 41 exact functions of base.cpp, basewin.cpp, battle.cpp, console.cpp, control.cpp, enemy.cpp, faction.cpp, init.cpp, movie_media.cpp, movie_media_decoder.cpp, world.cpp, sub_5cc940, communicate (W3's `faction_dup_p5.cpp`) and W3's `tail3`/`tail4` probes; lanes 19-20; disassembly of 0x1073d0c1, 0x1073fef5, 0x1073d20d-0x1073d4a0, 0x1073d4a0, 0x10738d40-0x10738fea, 0x107375e4]**
 
 `recovery/tools/analysis/vc6trace/xjmodel.py` (README "xjmodel") replays 9.3a, 9.3b and 9.4 from the tuples the

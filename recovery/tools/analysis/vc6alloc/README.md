@@ -2154,3 +2154,17 @@ slotpack adds a calibration, a comparison with the image, and the first predicti
 
   It scores the prediction against the traced walk. Spill homes `sym<hex>` are filed under `tmp<hex>`. Join
   with slotmodel's `sintf` dump by walk position, because the two number `sym` differently.
+
+**`ties` (w3 r118).** `slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]` lists every tie
+group, meaning the memory symbols of one size and count. For each symbol it shows:
+- its walk position;
+- its last counted reference in stack.c's stream, the pre-scheduling tuple order that the walk tie reads, as
+  stream position, block, tuple line and listing source line, or "not emitted".
+
+A temporary is identified by the value it holds: the instruction that defines the register of its first spill
+store, with registers masked (for example `and r, 1` or `movsx r, WORD PTR ?Bases@@...[r]`). That makes it
+comparable across spellings even though `sym` numbers shift.
+
+`ties --diff A.json B.json` lists the walk pairs that flipped between two spellings and marks which of them are
+ties. To screen a deck for a tie flip without reading bytes, run `ties --json` on each variant and diff it against
+the base.

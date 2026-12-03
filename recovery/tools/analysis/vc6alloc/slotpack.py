@@ -13,6 +13,9 @@ slotmodel.py; W1's r91 pk2/pk3 replays promoted).
                                                     our layout against the image homes (slotmodel's fe binding):
                                                     membership moves, order inversions with the key/walk facts that
                                                     remove them, frame size
+    slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]
+                                                    tie groups (equal size and count) with each symbol's last
+                                                    counted reference; ties --diff A.json B.json: flipped walk pairs
     slotpack.py symset TRACE.pkl.. [--sym S]        the packer's symbol set predicted from the allocation
                                                     (passmodel.memory_symbols on tracecorpus pickles) against the walk
 
@@ -213,7 +216,9 @@ def compare_layout(syms, d, imgoff, out=print):
     for i, o in imgoff.items():
         if i in slot_of:
             oslots[slot_of[i]].add(i); islots[o].add(i)
-    ov = sorted(((len(oslots[k] & islots[o]), k, o) for k in oslots for o in islots), reverse=True)
+    # named symbols outweigh temporaries: two temporaries that swap partners must not move the named slots
+    wt = lambda ms: sum(1 if N[m].startswith('sym') else 100 for m in ms)
+    ov = sorted(((wt(oslots[k] & islots[o]), k, o) for k in oslots for o in islots), reverse=True)
     pk, po = {}, {}
     for n, k, o in ov:
         if n and k not in pk and o not in po:
@@ -302,12 +307,16 @@ def walk_search(syms, kw, imgoff, steps=12, out=print):
                     continue
                 o = list(cur); o.remove(x); o.insert(o.index(y), x)
                 n = nmoves(syms, SM.replay(syms, order=o, **kw), imgoff)
-                if best is None or n < best[0]:
-                    best = (n, x, y, o)
-        if best is None or best[0] >= best_n:
+                # among equal results prefer the smallest count change (0: a tie between equal counts)
+                p0, p1 = cur.index(x), o.index(x)
+                over = cur[p1:p0] if p1 < p0 else cur[p0 + 1:p1 + 1]
+                cost = max(abs(Sx[z]['count'] - Sx[x]['count']) for z in over) if over else 0
+                if best is None or (n, cost) < best[0]:
+                    best = ((n, cost), x, y, o)
+        if best is None or best[0][0] >= best_n:
             break
         prev = cur
-        best_n, x, y, cur = best
+        (best_n, _), x, y, cur = best
         # the symbols x jumps over, and the count x needs to sit there (walk: count descending, ties by the
         # earlier last reference)
         p0, p1 = prev.index(x), cur.index(x)
@@ -431,6 +440,127 @@ def cmd_symset(a):
         print('  miss %-40s %-20s %-6s predicted %s traced %s (%s)' % (fn[:40], n, k, p, w, why))
 
 
+def tie_view(log, asm, fsym, syms):
+    """per memory symbol: count, walk position, and every counted reference in stack.c's stream order (the
+    pre-scheduling tuple order the walk tie reads), each as (stream position, block, source line, emitted listing
+    line or None); the last one decides ties among equal size and count (0x35188: the earlier finisher first)"""
+    sys.path.insert(0, os.path.dirname(SM.TRACE))
+    import vc6trace as V
+    ev = V.parse(log); lt = {}
+    lst = dict(lines=V.listing_lines(asm, fsym, lt), text=lt)
+    tmap, _ = V.emission(ev, lst)
+    refs = collections.defaultdict(list)
+    for q, (n, v) in enumerate(ev):
+        if n != 'stkref' or len(v) < 6:
+            continue
+        w = tmap.get(v[5])
+        ll, st, it = None, '', ''
+        if w is not None and w.get('off') is not None:
+            ll, st = lst['lines'].get(w['off'], (None, ''))
+            it = lt.get(w['off'], '')
+        src = (v[6] + 1) if len(v) > 6 and isinstance(v[6], int) else None
+        refs[v[0]].append((q, (v[3] or 0) & 0xffff, src, ll, st, it))
+    N = names(syms); out = []; seen = collections.Counter()
+    for pos, s in enumerate(syms):
+        r = refs.get(s['sym'], [])
+        # a temporary's identity across spellings: the source text of its first emitted reference (sym numbers
+        # follow creation order and shift when a statement moves)
+        key = N[s['idx']]
+        if key.startswith('sym'):
+            k0 = 'tmp@' + _value_of(r, lt)
+            seen[k0] += 1
+            key = k0 + ('' if seen[k0] == 1 else ' #%d' % seen[k0])
+        out.append(dict(name=N[s['idx']], key=key, size=s['size'], count=s['count'], kind=s['kind'], walk=pos,
+                        refs=r, last=r[-1] if r else None))
+    return out
+
+
+REGS = r'\b(e?[abcd]x|e?[sd]i|[abcd][lh])\b'
+
+
+def _value_of(r, lt):
+    """what a temporary holds, independent of spelling and register choice: for its first emitted store
+    (`mov $T[ebp], reg`) the nearest earlier instruction that writes that register, registers masked; else the
+    first emitted reference's own text, masked"""
+    offs = sorted(lt)
+    for x in r:
+        it = x[5]
+        m = re.match(r'mov\s+DWORD PTR [^,]*\[ebp\],\s*(\w+)$', it or '')
+        if not m:
+            continue
+        reg = m.group(1)
+        off = next((o for o in offs if lt[o] == it), None)
+        if off is None:
+            continue
+        for o in reversed([o for o in offs if o < off]):
+            t = lt[o]
+            if re.match(r'\w+\s+%s\b' % reg, t):
+                return re.sub(REGS, 'r', re.sub(r'\$T\d+', '$T', t))
+        break
+    first = next((x for x in r if x[5]), None)
+    return re.sub(REGS, 'r', re.sub(r'\$T\d+', '$T', first[5])) if first else '?'
+
+
+def _tie_groups(view):
+    g = collections.OrderedDict()
+    for t in view:
+        if t['kind'] != 5:
+            g.setdefault((t['size'], t['count']), []).append(t)
+    return [v for v in g.values() if len(v) > 1]
+
+
+def _fmt_last(t):
+    l = t['last']
+    if not l:
+        return 'no reference'
+    return 'pos %-6d b%-4d src L%-5s %s' % (l[0], l[1], l[2], ('listing %d' % l[3]) if l[3] else 'not emitted')
+
+
+def cmd_ties(a):
+    if a.diff:
+        A = json.load(open(a.diff[0])); B = json.load(open(a.diff[1]))
+        wa = {t['key']: t for t in A}; wb = {t['key']: t for t in B}
+        order = lambda V: [t['key'] for t in V if t['kind'] != 5]
+        oa, ob = order(A), order(B)
+        flips = [(x, y) for i, x in enumerate(oa) for y in oa[i + 1:]
+                 if x in ob and y in ob and ob.index(x) > ob.index(y)]
+        print('walk pairs flipped A -> B: %d' % len(flips))
+        for x, y in flips[:30]:
+            print('  %s (%s) / %s (%s): A counts %s,%s  B counts %s,%s%s' % (
+                x[:50], wa[x]['name'], y[:50], wa[y]['name'], wa[x]['count'], wa[y]['count'], wb[x]['count'], wb[y]['count'],
+                '   (tie: last reference)' if wa[x]['count'] == wa[y]['count'] and wb[x]['count'] == wb[y]['count'] else ''))
+        only = sorted(set(wa) ^ set(wb))
+        if only:
+            print('symbols on one side only: %s' % only)
+        return
+    S = os.path.join(MAIN, '.opensmacx/work/vc6trace/l%d' % a.lane)
+    os.environ['VC6TRACE_LANE'] = str(a.lane)
+    out, asm, log = SM.run_trace(S, a.unit, a.addr, a.src)
+    P = SM.parse_log(log)
+    procs = [m.group(1) for m in re.finditer(r'^(\S+)\s+PROC', open(asm, errors='replace').read(), re.M)]
+    fsym = next((p for p in procs if a.unit and p in out), None) or re.search(r'^FE \S+ (\S+)', out, re.M)
+    # the traced function's PROC: vc6trace prints the decorated name in its header
+    m = re.search(r'(\?\S+@@\S+|_\w+)', out)
+    cand = [p for p in procs if m and p == m.group(1)]
+    fsym = cand[0] if cand else (procs[0] if len(procs) == 1 else None)
+    if fsym is None:
+        fsym = max(procs, key=lambda p: out.count(p))
+    view = tie_view(log, asm, fsym, P['syms'])
+    if a.json:
+        json.dump(view, open(a.json, 'w'))
+    groups = _tie_groups(view)
+    if a.only:
+        want = set(a.only.split(','))
+        groups = [g for g in groups if want & {t['name'] for t in g}]
+    print('%s %s: %d memory symbols, %d tie groups (equal size and count; walk = last reference order)' % (
+        a.unit, a.addr, len(view), len(groups)))
+    for g in groups:
+        print('size %d count %d:' % (g[0]['size'], g[0]['count']))
+        for t in g:
+            print('  walk %-3d %-8s %s   %s' % (t['walk'], t['name'], _fmt_last(t),
+                                              t['key'][4:60] if t['key'].startswith('tmp@') else ''))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sp = ap.add_subparsers(dest='cmd', required=True)
@@ -441,9 +571,12 @@ def main():
     p.add_argument('--min-bytes', type=int, default=0x100); p.add_argument('--list')
     p = sp.add_parser('need'); p.add_argument('unit'); p.add_argument('addr')
     p.add_argument('--src'); p.add_argument('--lane', type=int, default=25); p.add_argument('--json')
+    p = sp.add_parser('ties'); p.add_argument('unit', nargs='?'); p.add_argument('addr', nargs='?')
+    p.add_argument('--src'); p.add_argument('--lane', type=int, default=22); p.add_argument('--json')
+    p.add_argument('--only'); p.add_argument('--diff', nargs=2)
     p = sp.add_parser('symset'); p.add_argument('pkl', nargs='+'); p.add_argument('--sym'); p.add_argument('--show', type=int, default=20)
     a = ap.parse_args()
-    dict(replay=cmd_replay, diff=cmd_diff, corpus=cmd_corpus, need=cmd_need, symset=cmd_symset)[a.cmd](a)
+    dict(replay=cmd_replay, diff=cmd_diff, corpus=cmd_corpus, need=cmd_need, symset=cmd_symset, ties=cmd_ties)[a.cmd](a)
 
 
 if __name__ == '__main__':
