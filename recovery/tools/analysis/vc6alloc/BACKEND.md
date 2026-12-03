@@ -10578,6 +10578,28 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
 - **Next fact.** When does a reference made by a reload create interference? The test is to trace the interference builder (`sintf` hooks, SLOTS.md) on g1. Check whether b65535 reference tuples are visited, and whether a reload in a source-level block (an arm with code) gives size the expected edges.
   - If edge-block references are invisible to it, the image's default block is a real block. The source fact would then be a default arm whose own code is removed after allocation (to be named).
 
+### 90.23 Round 92: `length` is `size`; one variable puts size in a2's home (w2d r92, 2026-12-03) **[traced: slotmodel trace (packer dump, interference sets) on g1 and 3 probes (lanes 10-13); slotpack need --refs; tracecorpus + fe (FE_SLIM=0, lane 14); rungs.py on daemon.cpp (lanes 10-17); Mac twin synch__9NetDaemonFsiiiPcis]**
+
+- **The edge-block reading of 90.22 is wrong.** Probe k2 (diagnostic `default: x = size;`) puts size's load in a real block (b102, L3692). size's interference set is still empty, and size still joins opcode's +8 (309 rows).
+  - So a symbol that is only read in memory never interferes, whichever block holds the read: in this dump the interference edges come from memory definitions.
+  - k1 (`default: length = size;`) folds to g1.
+  - For size to land in a2's +0xc, it needs a memory definition while opcode, flags, outgoing, a3 and packet are live. It must also not interfere with a2 (dead after the entry load) or with symb and the `_name` pair.
+- **The source fact: the chunk length is `size` itself.** In the twin, r27 is size in the first switch, and the chunk split reads it (cbc4c).
+  - The loop head then loads the chunk length into the same r27: `lwz r27, 0xe0(r1)` (remainder) at cbe78/cbef0, `li r27, 0x800` at cbe84/cbf00.
+  - In the image, both values live in the one home +0xc. The stores in the loop (0x5333B9, 0x5333CC, 0x5333D3, 0x533412, 0x533419, 0x53342A) give the variable the memory definitions that interfere with the loop-live parameters.
+  - That interference keeps it out of opcode's home. It fits a2's, because a2 is dead after its entry load.
+  - So the original has no separate `length` local: `size = remainder` / `size = 0x800` per chunk, `if (size) memcpy(..., size)`, and `packet_length = size + sizeof(SyncHeaderPrefix)`.
+- **Probe m1** (= the patch): drop `int length;` and rename every `length` in synch to `size` (14 uses).
+  - 305 rows (g1 310). The default arm is now `mov esi,[ebp+0xc]`, as at image 0x533349.
+  - size is one memory symbol with count 12 and the loop-live interference set. It is packed with a2, symb and the two `_name` locals at +0xc.
+  - The allocation is unchanged:
+    - a2#18 prio 450 -> ebx (pass-1 trigger);
+    - size#15 327 -> esi (pass 2);
+    - pass 9: total#43 -> esi, total#41 -> eax, i#56 -> ecx, remainder#57 -> edx, tmp5e0 (`total - 1`) prio 8 -> edi as the trigger;
+    - this#55 prio 84, benefit 50 -> edi at pass 10.
+  - rungs.py on daemon.cpp: synch stays at rung 5 (38/38 slots); slots with changed counts go from 22 to 20; process_message and send_files are unchanged; no broken claims.
+- **Next.** Size's slot is closed. The remainder slot (-0x30 against the image's -0x10, count 2 against 6) follows from the loop-head allocation (90.14-90.20), which is still the open item.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict

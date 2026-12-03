@@ -3453,9 +3453,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     int map_rows;
     int x;
     int y;
-    int length;
     int remainder;
     int total;
+    // One variable is both the transfer size and each chunk's length (w2d r92,
+    // BACKEND 90.23). The image keeps both in a2's dead home +0xc. A
+    // length-only local has no memory definition before the loop, so it would
+    // not interfere with opcode's home and would be packed there (+8). The Mac
+    // twin also loads the chunk length into size's r27 (cbe78/cbef0 `lwz r27,
+    // remainder`; cbe84/cbf00 `li r27, 0x800`).
     int size;
     char *src;
     SyncHeaderPrefix *header;
@@ -3708,23 +3713,23 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     for (i = 0; i < total; i++) {
         if (!outgoing) {
             if (header->index == total - 1 && remainder) {
-                // `length = remainder` in each arm, not once after the inner if
+                // `size = remainder` (the chunk length) in each arm, not once after the inner if
                 // (w2c r82, BACKEND 90.13): the arms' larger candidate counts raise
                 // remainder's pass-2 priority -22 -> 16, so remainder and then
                 // `total - 1` (edi, as at image 0x53339D) end pass 9 before const 6,
                 // and `this` keeps the image's edi piece over the first switch.
-                // The image stores length in both arms (0x5333B9/0x5333CC); the Mac
+                // The image stores size in both arms (0x5333B9/0x5333CC); the Mac
                 // twin's single store at its join (cbe78) may be its own tail merge.
                 if (total == 1) {
                     src = 0;
-                    length = remainder;
+                    size = remainder;
                 } else {
                     src = reinterpret_cast<char *>(total * 0x800 - 0x800);
-                    length = remainder;
+                    size = remainder;
                 }
             } else {
                 src = reinterpret_cast<char *>(header->index * 0x800);
-                length = 0x800;
+                size = 0x800;
             }
             // One `i = total - 1` store after the if, as the Mac twin
             // (synch__9NetDaemonFsiiiPcis cbe88-cbeb4). With the 0x12/0x14/chunk_done
@@ -3743,14 +3748,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         } else {
             if (!(i == total - 1 && remainder)) {
                 src = reinterpret_cast<char *>(i * 0x800);
-                length = 0x800;
+                size = 0x800;
             } else {
                 if (total == 1) {
                     src = 0;
                 } else {
                     src = reinterpret_cast<char *>(total * 0x800 - 0x800);
                 }
-                length = remainder;
+                size = remainder;
             }
         }
 
@@ -3826,7 +3831,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             faction1 = a2;
             faction2 = a3;
             src = reinterpret_cast<char *>(wire);
-            length = sizeof(wire);
+            size = sizeof(wire);
             if (outgoing) {
                 wire[0] = PlayersData[a2].diplo_patience[a3];
                 wire[1] = PlayersData[a3].diplo_patience[a2];
@@ -3979,7 +3984,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
 
         if (outgoing) {
-            const int packet_length = length + sizeof(SyncHeaderPrefix);
+            const int packet_length = size + sizeof(SyncHeaderPrefix);
             SyncHeaderPrefix *message =
                 static_cast<SyncHeaderPrefix *>(mem_get(packet_length));
             message->flags = flags;
@@ -3991,7 +3996,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             header = message;
             message->argument_3 = a3;
             message->index = static_cast<int16_t>(i);
-            if (length) memcpy(message + 1, src, length);
+            if (size) memcpy(message + 1, src, size);
             send_message(reinterpret_cast<char *>(message), packet_length, 0);
             if (message) free(header);
             continue;
@@ -3999,7 +4004,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
 
         synch_display(opcode, header->index + 1, total, a2);
         char *payload = packet + sizeof(SyncHeaderPrefix);
-        if (length) {
+        if (size) {
             if (opcode == 0x11) {
                 if (total == 1 &&
                     (reinterpret_cast<Veh *>(payload)->x != reinterpret_cast<Veh *>(src)->x ||
@@ -4058,7 +4063,7 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                     goto notify_message;
                 }
             }
-            memcpy(src, payload, length);
+            memcpy(src, payload, size);
         }
         // WORKAROUND(type): the image recomputes `total - 1` at these three tests
         // (`mov eax,[ebp-4]; dec eax` at 0x533C54/0x533C70/0x533C84) instead of
