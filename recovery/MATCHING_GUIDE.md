@@ -13402,6 +13402,36 @@ kept store as a missing read:
   map_loc/BIT_FOREST, `!= 0`, on_map, nested/continue guards, non-const ny
   and ny-first all keep the dword test (1238-1272).
 
+### 4.0zu Merged masks, and expressions written out at each use (w4 r48-r51, 2026-12-03)
+
+**Merged masks.** VC6 merges consecutive masked equalities on the same two operands,
+`(a & M1) == (b & M1) && (a & M2) == (b & M2)`, into one `xor; test reg, M1|M2`.
+- A multi-bit mask in an image `xor; test` that is not a named constant of its own is a lead. Look for
+  the separate masks in the Mac twin: CodeWarrior keeps each `and; and; cmpw` pair, with the masks often
+  hoisted into stack slots (`lis; addi; stw`).
+- Writing the single xor form gives the same instruction, but the separate tests leave more tuples and
+  references. That changes register picks, and operand order for nearby compares.
+- propose_proto 0x00580860: `0x44AE1B` = `0x408418 | 0x42A03` (Mac 0x10E3D8..0x10E400). With the
+  two tests and `(field & ability_flags) == field` the function is exact, and the earlier `ability_flags`
+  `==` stand-in went away (r50).
+- Census (r51) of `xor r; test r, M` with M having 2+ bits, inside mapped functions: only propose_proto,
+  prune_protos 0x0057F4B0 and spot_all 0x005B6260 (`0xFFFFFFFC`, no Mac split checked).
+  - prune_protos `0xFFFBD5FC` = `0x408418 | 0xFFBB51E4` (Mac 0x10D8B8..0x10D8E4: two masked equalities).
+  - The split fixes that site but moves the temporary numbering. A Chassis `speed` compare earlier in
+    the function (0x57F976) then evaluates the other side first: fe 49 -> 58. Not applied; it needs a
+    second faithful change that restores that compare.
+  - The two single-mask `0x408418` sites, written as `(a & M) != (b & M)` like the Mac, are neutral (49).
+
+**Expressions written out instead of a local.** Front-end-folded code (dead stores, unused locals,
+`if (0)`) adds no back-end tuples. An expression repeated at each use, which only the back-end CSE
+merges, does. So does an existing accessor applied to it.
+- These move temporary numbers (BACKEND §79 and its r48 addendum) and reference counts, without changing
+  the instructions.
+- wants_prototype 0x005BE100 went exact this way (r48): no `proto_id_cmp` local, and the candidate's
+  offense/defense reads through `get_proto_offense_rating` / `get_proto_defense_rating`.
+- No effect on tech_rate, can_terraform, send_files or BasePop::exec (r49). Their remaining rows are
+  register ties or the this+K CSE.
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

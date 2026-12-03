@@ -207,18 +207,7 @@ void __cdecl caviar_original_666a80( int32_t x, int32_t y, const int32_t *rect, 
 // ---------------------------------------------------------------------------
 // The draw currently accesses this 24-byte x86 window at 0x009BE6A4. The
 // complete original allocation/aggregate ownership is not established here.
-struct CaviarDrawSetupPointerStorageCandidate {
-    void *depth_buffer_;
-    void *colour_buffer_;
-    void *shadow_buffer_;
-    uint32_t colour_row_step_;
-    uint32_t depth_row_step_;
-    uint32_t shadow_row_step_;
-};
-typedef char CaviarDrawSetupPointerStorageCandidate_x86_size[
-    sizeof(void *) != 4 || sizeof(CaviarDrawSetupPointerStorageCandidate) == 0x18
-        ? 1 : -1];
-extern CaviarDrawSetupPointerStorageCandidate vox_setup_copy_;
+#include "vox_setup.h"
 extern void *vox_active_colour_table_;
 extern uint16_t **vox_active_ramp_a_;
 extern const int32_t *vox_active_ramp_b_;

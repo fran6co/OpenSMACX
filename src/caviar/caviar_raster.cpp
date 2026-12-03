@@ -7,21 +7,11 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
-// The VOX library's raster and projection bodies, 0x0063E950..0x00640A42 in
+// The VOX library's raster and projection bodies, 0x0063E950..0x006404E2 in
 // the image, grouped by address (CPU detection at 0x0063E860 keeps
-// caviar_cpu.cpp). This grouping does not assert the original
+// caviar_cpu.cpp; the delta-table builder at 0x006404F0 is in
+// caviar_delta.cpp). This grouping does not assert the original
 // translation-unit boundary.
-// WORKAROUND(decl): VC5 sorts the terms of a sum by a key whose low half is
-// a leaf's front-end symbol id; a negated term's key is that id XOR 0x137
-// (BACKEND5 11.8). With the headers first CaviarFixedPointProjection's id is
-// about 0x3914 (bit 8 set), so `-Z` terms sort after the positive ones and
-// fill_delta_tab_ex 0x006404F0 pairs the z cells as (+Zi+Zj)-Zk. Declared
-// before the headers it gets an id below 0x100 (bit 8 clear) and the image's
-// pairs: (Z2-Z0)+Z1, (Z2-Z1)+Z0, (Z1-Z2)+Z0, Z0 reloaded 7 times, Z1 in edi,
-// frame 0x34 (281 -> 18 fe rows; up to 91 earlier declarations keep it).
-// The original unit's own include set is unknown, as in caviar_scene.cpp.
-struct CaviarFixedPointProjectionMatrix;
-extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
 #include "stdafx.h"
 #include "caviar.h"
 #include "caviar_io.h"
@@ -887,161 +877,31 @@ void __cdecl set_dir_shadow(const VOX_Matrix *source) {
 #endif
 
 
-// Shorthands for the fixed-point basis (0x9C0A40..0x9C0A57) and the 26
-// neighbour cells (0x9C0840, stride 16). The image rereads the basis globals
-// (movsx/mov from 0x9C0A40/46/4C) instead of spilling them, so they are read
-// directly, not copied into locals.
-#define PROJ_X0 ((int)CaviarFixedPointProjection.word_00_)
-#define PROJ_X1 ((int)CaviarFixedPointProjection.word_02_)
-#define PROJ_X2 ((int)CaviarFixedPointProjection.word_04_)
-#define PROJ_Y0 ((int)CaviarFixedPointProjection.word_06_)
-#define PROJ_Y1 ((int)CaviarFixedPointProjection.word_08_)
-#define PROJ_Y2 ((int)CaviarFixedPointProjection.word_0A_)
-#define PROJ_Z0 (CaviarFixedPointProjection.dword_0C_)
-#define PROJ_Z1 (CaviarFixedPointProjection.dword_10_)
-#define PROJ_Z2 (CaviarFixedPointProjection.dword_14_)
-#define PROJ_CELL(i) (CaviarKernelProjectionWindow.current_views_.cells_[i])
 
-// ORIGINAL: 0x006404F0 sub_6404f0 0x006404F0-0x00640A42
-// RECOVERY_BINDING: v1 {"evidence": ["Pinned original entry and seed span transported by the native source writer; current symbol observed from the VC6 source overlay.", "The four-helper closure uses real shared Caviar projection storage and existing vector/matrix owners, not executable-address aliases.", "The projection builder at 0x640A27 advances its cursor before storing: packed rows begin at 0x9C0BA0, with fields at offsets0/4/8 and stride16, disjoint from callbacks at 0x9C0B80..0x9C0B94. This supersedes the earlier overlapping-output interpretation.", "Source arrays describe accessed windows, not proven original allocation bounds or original class names; remaining draw/setup callers are still unfinished."], "reason": "Complete typed Caviar helper in the existing renderer owner; preserve native branch/store order and historical restoration obligations."}
-// symbol    ?fill_delta_tab_ex@@YAXXZ
-// TRIED: this is SMACX's own isometric-tile offset-table builder, not zlib/CRT - checked, no recognisable library algorithm. Read a 6-short/3-int source record at 0x9C0A40, fanned it out formula- for-formula (per the Ghidra decomp, cross-checked against the disassembly's add/sub/shl/neg chains) into ~80 fixed-address cells declared by the scaffold, then transcribed the closing 26-iteration (0x1A) table walk with raw int*/uint* pointer arithmetic over 0x9C0840/0x9C0BA8. Compiles and is formula- faithful but MISMATCHES at instruction #0 (`sub esp,0x34` vs a `push`-first prologue) - at this size (~200 instructions, 79 scratch cells) the compiler's register/stack-slot allocation diverges from the first instruction, and chasing it further is a search this pass's budget does not cover.
-void __cdecl fill_delta_tab_ex() {
-    int i;
-
-    // Cell (a,b,c) = a*basis0 + b*basis1 + c*basis2, a,b,c in {-1,0,1},
-    // c fastest, (0,0,0) omitted. z is kept in 24.8 fixed point.
-    // Each cell is written as the plain signed sum, terms in basis order -
-    // the SMAC 1.5.2 Mac fill_delta_tab_ex's formulas (-b0 - b1 + b2 reads
-    // there as b2 - (b0 + b1), -b0 + b1 - b2 as (b1 - b0) - b2). VC5
-    // re-associates each sum: grouping is flattened, and the terms are
-    // ordered by their keys (see the WORKAROUND(decl) at the top of the file),
-    // so with the image's key order the plain basis-order spelling gives the
-    // image's pair temporaries.
-    // The three unit cells' float copies follow each component's store, as
-    // on the Mac and in the image (the fild of cells 13 and 15 precede the
-    // cell 16..21 stores, 0x640817..0x6408EA): 364 -> 281 fe rows with the
-    // image's 0x34 frame. `* 256` for the z shift gives 258 rows but a 0x30
-    // frame (one pair temporary fewer), so the shift stays.
-    PROJ_CELL(0).x_ = -PROJ_X0 - PROJ_X1 - PROJ_X2;
-    PROJ_CELL(0).y_ = -PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(0).z_ = (-PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(1).x_ = -PROJ_X0 - PROJ_X1;
-    PROJ_CELL(1).y_ = -PROJ_Y0 - PROJ_Y1;
-    PROJ_CELL(1).z_ = (-PROJ_Z0 - PROJ_Z1) << 8;
-    PROJ_CELL(2).x_ = -PROJ_X0 - PROJ_X1 + PROJ_X2;
-    PROJ_CELL(2).y_ = -PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(2).z_ = (-PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(3).x_ = -PROJ_X0 - PROJ_X2;
-    PROJ_CELL(3).y_ = -PROJ_Y0 - PROJ_Y2;
-    PROJ_CELL(3).z_ = (-PROJ_Z0 - PROJ_Z2) << 8;
-    PROJ_CELL(4).x_ = -PROJ_X0;
-    PROJ_CELL(4).y_ = -PROJ_Y0;
-    PROJ_CELL(4).z_ = -PROJ_Z0 << 8;
-    PROJ_CELL(5).x_ = -PROJ_X0 + PROJ_X2;
-    PROJ_CELL(5).y_ = -PROJ_Y0 + PROJ_Y2;
-    PROJ_CELL(5).z_ = (-PROJ_Z0 + PROJ_Z2) << 8;
-    PROJ_CELL(6).x_ = -PROJ_X0 + PROJ_X1 - PROJ_X2;
-    PROJ_CELL(6).y_ = -PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(6).z_ = (-PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(7).x_ = -PROJ_X0 + PROJ_X1;
-    PROJ_CELL(7).y_ = -PROJ_Y0 + PROJ_Y1;
-    PROJ_CELL(7).z_ = (-PROJ_Z0 + PROJ_Z1) << 8;
-    PROJ_CELL(8).x_ = -PROJ_X0 + PROJ_X1 + PROJ_X2;
-    PROJ_CELL(8).y_ = -PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(8).z_ = (-PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(9).x_ = -PROJ_X1 - PROJ_X2;
-    PROJ_CELL(9).y_ = -PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(9).z_ = (-PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(10).x_ = -PROJ_X1;
-    PROJ_CELL(10).y_ = -PROJ_Y1;
-    PROJ_CELL(10).z_ = -PROJ_Z1 << 8;
-    PROJ_CELL(11).x_ = -PROJ_X1 + PROJ_X2;
-    PROJ_CELL(11).y_ = -PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(11).z_ = (-PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(12).x_ = -PROJ_X2;
-    PROJ_CELL(12).y_ = -PROJ_Y2;
-    PROJ_CELL(12).z_ = -PROJ_Z2 << 8;
-    PROJ_CELL(13).x_ = PROJ_X2;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_ec_ = (float)PROJ_CELL(13).x_;
-    PROJ_CELL(13).y_ = PROJ_Y2;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e0_ = (float)PROJ_CELL(13).y_;
-    PROJ_CELL(13).z_ = PROJ_Z2 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_fc_ = (float)PROJ_CELL(13).z_;
-    PROJ_CELL(14).x_ = PROJ_X1 - PROJ_X2;
-    PROJ_CELL(14).y_ = PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(14).z_ = (PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(15).x_ = PROJ_X1;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f0_ = (float)PROJ_CELL(15).x_;
-    PROJ_CELL(15).y_ = PROJ_Y1;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e4_ = (float)PROJ_CELL(15).y_;
-    PROJ_CELL(15).z_ = PROJ_Z1 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a00_ = (float)PROJ_CELL(15).z_;
-    PROJ_CELL(16).x_ = PROJ_X1 + PROJ_X2;
-    PROJ_CELL(16).y_ = PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(16).z_ = (PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(17).x_ = PROJ_X0 - PROJ_X1 - PROJ_X2;
-    PROJ_CELL(17).y_ = PROJ_Y0 - PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(17).z_ = (PROJ_Z0 - PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(18).x_ = PROJ_X0 - PROJ_X1;
-    PROJ_CELL(18).y_ = PROJ_Y0 - PROJ_Y1;
-    PROJ_CELL(18).z_ = (PROJ_Z0 - PROJ_Z1) << 8;
-    PROJ_CELL(19).x_ = PROJ_X0 - PROJ_X1 + PROJ_X2;
-    PROJ_CELL(19).y_ = PROJ_Y0 - PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(19).z_ = (PROJ_Z0 - PROJ_Z1 + PROJ_Z2) << 8;
-    PROJ_CELL(20).x_ = PROJ_X0 - PROJ_X2;
-    PROJ_CELL(20).y_ = PROJ_Y0 - PROJ_Y2;
-    PROJ_CELL(20).z_ = (PROJ_Z0 - PROJ_Z2) << 8;
-    PROJ_CELL(21).x_ = PROJ_X0;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_f4_ = (float)PROJ_CELL(21).x_;
-    PROJ_CELL(21).y_ = PROJ_Y0;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_e8_ = (float)PROJ_CELL(21).y_;
-    PROJ_CELL(21).z_ = PROJ_Z0 << 8;
-    CaviarKernelProjectionWindow.current_views_.tail_.scratch_a04_ = (float)PROJ_CELL(21).z_;
-    PROJ_CELL(22).x_ = PROJ_X0 + PROJ_X2;
-    PROJ_CELL(22).y_ = PROJ_Y0 + PROJ_Y2;
-    PROJ_CELL(22).z_ = (PROJ_Z0 + PROJ_Z2) << 8;
-    PROJ_CELL(23).x_ = PROJ_X0 + PROJ_X1 - PROJ_X2;
-    PROJ_CELL(23).y_ = PROJ_Y0 + PROJ_Y1 - PROJ_Y2;
-    PROJ_CELL(23).z_ = (PROJ_Z0 + PROJ_Z1 - PROJ_Z2) << 8;
-    PROJ_CELL(24).x_ = PROJ_X0 + PROJ_X1;
-    PROJ_CELL(24).y_ = PROJ_Y0 + PROJ_Y1;
-    PROJ_CELL(24).z_ = (PROJ_Z0 + PROJ_Z1) << 8;
-    PROJ_CELL(25).x_ = PROJ_X0 + PROJ_X1 + PROJ_X2;
-    PROJ_CELL(25).y_ = PROJ_Y0 + PROJ_Y1 + PROJ_Y2;
-    PROJ_CELL(25).z_ = (PROJ_Z0 + PROJ_Z1 + PROJ_Z2) << 8;
-
-    // 6409E3..640A38: a cell cursor (ecx, with edi = -&cells[0] for the
-    // [edi+ecx+K] accesses) and a row cursor (esi), with the 26-trip counter
-    // kept as a dec/jne slot. Of the 64 pointer/index mixes of the six
-    // accesses only both cursors give the counter; an index loop lets VC6
-    // test one shared byte offset instead (cmp eax, 0x1A0). The stores
-    // follow the row's field order, packed_x, depth, packed_z, as in the Mac
-    // twin (stw 0/4/8(r23)): with depth first the cell cursor took the depth
-    // store and the row cursor packed_x (18 -> 2 fe rows; the left 2 are the
-    // base/index order of [edi+ecx+K], not moved by declaration ids).
-    CaviarProjectionCell *cell = &PROJ_CELL(0);
-    CaviarProjectionOutputRowCandidate *row = CaviarOutputMessageWindow.projection_rows_;
-    for (i = 0; i < 0x1A; i++, cell++, row++) {
-        (*row).packed_x_ =
-            ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
-        (*row).depth_offset_ =
-            ((*cell).y_ >> 8) * (int32_t)vox_setup_copy_.depth_row_step_ +
-            ((*cell).x_ >> 8);
-        (*row).packed_z_ =
-            (((uint32_t)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;
-    }
-}
-#undef PROJ_CELL
-#undef PROJ_Z2
-#undef PROJ_Z1
-#undef PROJ_Z0
-#undef PROJ_Y2
-#undef PROJ_Y1
-#undef PROJ_Y0
-#undef PROJ_X2
-#undef PROJ_X1
-#undef PROJ_X0
+// WORKAROUND(decl): find_box_ex's operand orders follow its locals' front-end
+// ids (BACKEND5 11.2/11.8). fill_delta_tab_ex's body, which stood here, moved to
+// caviar_delta.cpp; 67..70 unused declarations in its place (period 8, within
+// 63..126) restore find_box_ex 0x006401B0. Stand-ins for the original unit's
+// unknown declaration set; remove with the header cleanup.
+// CANARY-PADS: extern vox_box_pad_
+extern int
+    vox_box_pad_0, vox_box_pad_1, vox_box_pad_2, vox_box_pad_3,
+    vox_box_pad_4, vox_box_pad_5, vox_box_pad_6, vox_box_pad_7,
+    vox_box_pad_8, vox_box_pad_9, vox_box_pad_10, vox_box_pad_11,
+    vox_box_pad_12, vox_box_pad_13, vox_box_pad_14, vox_box_pad_15,
+    vox_box_pad_16, vox_box_pad_17, vox_box_pad_18, vox_box_pad_19,
+    vox_box_pad_20, vox_box_pad_21, vox_box_pad_22, vox_box_pad_23,
+    vox_box_pad_24, vox_box_pad_25, vox_box_pad_26, vox_box_pad_27,
+    vox_box_pad_28, vox_box_pad_29, vox_box_pad_30, vox_box_pad_31,
+    vox_box_pad_32, vox_box_pad_33, vox_box_pad_34, vox_box_pad_35,
+    vox_box_pad_36, vox_box_pad_37, vox_box_pad_38, vox_box_pad_39,
+    vox_box_pad_40, vox_box_pad_41, vox_box_pad_42, vox_box_pad_43,
+    vox_box_pad_44, vox_box_pad_45, vox_box_pad_46, vox_box_pad_47,
+    vox_box_pad_48, vox_box_pad_49, vox_box_pad_50, vox_box_pad_51,
+    vox_box_pad_52, vox_box_pad_53, vox_box_pad_54, vox_box_pad_55,
+    vox_box_pad_56, vox_box_pad_57, vox_box_pad_58, vox_box_pad_59,
+    vox_box_pad_60, vox_box_pad_61, vox_box_pad_62, vox_box_pad_63,
+    vox_box_pad_64, vox_box_pad_65, vox_box_pad_66, vox_box_pad_67;
 
 /*
 Purpose: The isometric box-projector: project the caller's centre and

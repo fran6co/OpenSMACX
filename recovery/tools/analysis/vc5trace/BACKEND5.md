@@ -668,3 +668,37 @@ corrects the "symbol leaf" explanation of 11.4 and 11.7.
   cursor declaration order, `->`/`[0]`/locals/post-increment/do-while
   spellings, or the packed expression operand orders. Not explained.
   `recover measure` 0x006404F0: MISMATCH -> MNEMONIC_ONLY.
+
+### 11.9 Base and index of a two-register address: the same key sort (r33)
+
+- A memory operand's address is a sum (op 0x141) whose operands go through
+  the same key sort (section 1). The first sorted register operand becomes the
+  base and the second the index. In fill_delta_tab_ex's loop the address of
+  `cells[i].z_` and `rows[i].packed_x_` is {`cell`, the negated cells base,
+  a global address}. Keys:
+  - `_cell` symbol: id 0x3DF6 (after stdafx.h and caviar.h);
+  - the negated base, a CSE temporary: 0x10486 (record number ^ 0x123; the
+    same in every variant of this function);
+  - the global address: 0x1385F.
+  `_cell` sorts first, giving ours `[ecx+edi+K]`. The image's `[edi+ecx+K]`
+  needs the temporary first, that is `cell`'s id below 0x486.
+- Checked on a header-free probe of the loop. With 0..76 declarations
+  before it `cell` sorts after the temporary (id 0xF4 < 0x105) and the code
+  is `[edi+ecx+8]`. From 77 declarations on (id 0x112 > 0x105) it is
+  `[ecx+edi+8]`.
+- In the unit, `cell`'s id is 0x3DF6, 0xBDF without stdafx.h, and 0xA05
+  with vox_engine.h alone. No declaration order inside the game's headers
+  reaches 0x486. A unit with only the declarations the function reads
+  compiles it exactly (0 rows). That unit also gives the z pairs of 11.8
+  without any forward declaration: CaviarFixedPointProjection's id is small
+  there too.
+- Landed (r33): fill_delta_tab_ex in its own unit, caviar_delta.cpp, an
+  inferred boundary after find_box_ex. It includes only caviar_projection.h
+  and vox_setup.h, which were split out of caviar.h and vox_engine.h
+  unchanged and are included at the same points, so other units keep their
+  declaration order. BYTE_EXACT, recorded. Removing its body from
+  caviar_raster.cpp moved find_box_ex's local ids: that function is exact
+  only with 67..70 declarations in the body's place (a period of 8 within
+  63..126), now kept as marked pads.
+- Other Caviar functions: after r33 all 58 Caviar markers are BYTE_EXACT;
+  no VC5 function is left with sum or address orders to check.

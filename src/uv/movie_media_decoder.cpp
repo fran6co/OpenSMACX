@@ -6053,17 +6053,21 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     // gives that field the extra reference; with only the `code` local the
     // pointer anchors at the selector (+8) and the end compare is +8 off.
     int r;
+    // One `index` for all four arms: its 8 counted references walk ahead of
+    // the record pointers (4 each), so its slot opens first at [ebp-4], as in
+    // the image (w1 r48; per-arm locals count 2 each and land at [ebp-8]).
+    int index;
     for (r = 0; r < 94; ++r) {
       const int length = static_cast<int>(records[r].word_before_cursor);
       const int code = static_cast<int>(records[r].word_at_cursor);
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0xfc00) != 0) {
-        const int index = selector >> 7;
+        index = selector >> 7;
         const int count = 1 << (9 - length);
         const int value = (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | length;
         for (int j = 0; j < count; ++j) primary[index + j] = value;
       } else {
-        const int index = selector >> 2;
+        index = selector >> 2;
         const int count = 1 << (0x0e - length);
         const int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);
@@ -6075,13 +6079,13 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
       const int code = static_cast<int>(records[r].word_at_cursor);
       const int selector = static_cast<int>(records[r].selector_word_at_plus8);
       if ((selector & 0x8000) == 0) {
-        const int index = selector >> 7;
+        index = selector >> 7;
         const int count = 1 << (0x11 - length);
         const int value =
             (((code & 0xfc00) | (static_cast<int>(records[r].word_at_cursor) << 16)) << 6) | (length - 9);
         for (int j = 0; j < count; ++j) secondary_a[index + j] = value;
       } else {
-        const int index = selector >> 10;
+        index = selector >> 10;
         const int count = 1 << (0x0e - length);
         const int value =
             (((code & 0xfc00) | (code << 16)) << 6) | (length - 6);

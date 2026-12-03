@@ -1029,13 +1029,16 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     // 5B0E0F: failed is cleared before the first duplicate counter.
     int failed = 0;
     int duplicate = 0;
-    char number[80];
     char prototype_name[80];
     // No Player/PlayerData references: the image recomputes faction*0x59C
     // and faction*0x20CC per section and never forms a record pointer.
     for (int previous = 1; previous < faction; ++previous)
         if (!strcmp(Players[previous].name_leader, Players[faction].name_leader)) ++duplicate;
     if (duplicate) {
+        // A buffer per _itoa site, block-scoped: the Mac twin gives each its own
+        // frame slot (0x2FC, 0x2AC, 0x25C, the queue loop 0x1CC); VC6 packs them
+        // into one 80-byte slot, as the two late `number` blocks below.
+        char number[80];
         Players[faction].name_leader[21] = 0;
         strcat(Players[faction].name_leader, "-");
         _itoa(duplicate + 1, number, 10);
@@ -1045,6 +1048,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     for (int previous2 = 1; previous2 < faction; ++previous2)
         if (!strcmp(Players[previous2].noun_faction, Players[faction].noun_faction)) ++duplicate;
     if (duplicate) {
+        char number[80];
         Players[faction].noun_faction[21] = 0;
         strcat(Players[faction].noun_faction, "-");
         _itoa(duplicate + 1, number, 10);
@@ -1054,6 +1058,7 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
     for (int previous3 = 1; previous3 < faction; ++previous3)
         if (!strcmp(Players[previous3].formal_name_faction, Players[faction].formal_name_faction)) ++duplicate;
     if (duplicate) {
+        char number[80];
         Players[faction].formal_name_faction[37] = 0;
         strcat(Players[faction].formal_name_faction, "-");
         _itoa(duplicate + 1, number, 10);
@@ -1085,10 +1090,11 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
         PlayersData[faction].unk_37 = 0;
         for (int queue = 0; queue < 8; ++queue) {
             PlayersData[faction].saved_queue_size[queue] = 0;
+            char number[80];
             StringTemp[0] = 0;
             strcat(StringTemp, label_get(0x984 / 4));
             space();
-            _itoa(queue + 1, number, 10);  // 5B116D: the shared number buffer.
+            _itoa(queue + 1, number, 10);  // 5B116D: the shared number slot.
             strcat(StringTemp, number);
             strcpy(PlayersData[faction].saved_queue_name[queue], StringTemp);
         }
@@ -1251,15 +1257,17 @@ search:
             if (!on_map(rx, ry)) continue;
             // 5B1888: the sea test precedes map_loc; each arm forms the tile
             // and compares altitude as a dword (`& ~0x1F`).
+            // map_loc(rx, ry) at every read, not one `square` local: VC6 folds
+            // the repeats into one tile, but the extra rx references let rx's
+            // piece outrank the tile's and take eax as in the image
+            // (0x5B1893..0x5B18DC: rx eax, ry ecx, the tile index in edx).
             if (Players[faction].rule_flags & 0x100) {
-                Map *square = map_loc(rx, ry);
-                if ((square->bit & 0x20) && (square->climate & ~0x1F) >= 0x40) continue;
-                score += (2 - (square->climate >> 5)) * 2;
+                if ((map_loc(rx, ry)->bit & 0x20) && (map_loc(rx, ry)->climate & ~0x1F) >= 0x40) continue;
+                score += (2 - (map_loc(rx, ry)->climate >> 5)) * 2;
             } else {
-                Map *square = map_loc(rx, ry);
-                if ((square->bit & 0x20) && (square->climate & ~0x1F) >= 0x40) continue;
-                if ((square->climate & ~0x1F) < 0x60 || (square->val3 & ~0x3F) > 0x40
-                    || !(square->climate & 0x18)) continue;
+                if ((map_loc(rx, ry)->bit & 0x20) && (map_loc(rx, ry)->climate & ~0x1F) >= 0x40) continue;
+                if ((map_loc(rx, ry)->climate & ~0x1F) < 0x60 || (map_loc(rx, ry)->val3 & ~0x3F) > 0x40
+                    || !(map_loc(rx, ry)->climate & 0x18)) continue;
             }
             ++score;  // 5B1914: shared by both arms.
         }
@@ -1357,8 +1365,12 @@ search:
                     int site = site_tile->val2 >> 4;
                     if (site) quality = site;
                     else {
-                        quality = world_site(rx, nearest, 0);
-                        site_set(rx, nearest, quality);
+                        // Through `site`: the extra references keep quality's
+                        // piece ahead of the neighbour index (esi/edi as in
+                        // the image, 0x5B2132..0x5B21E4).
+                        site = world_site(rx, nearest, 0);
+                        site_set(rx, nearest, site);
+                        quality = site;
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {

@@ -423,6 +423,34 @@ homes: `sensor_def` +0xC, syme +0x18, nothing else moves.
   `_tile_x#3a`, a re-split piece in pass 6, has edx in the image (margin 38 across passes).
 - The slot residue (`tile_x` and `tile_y` share -0x18 in the image but interfere in ours; `tile_x` has two
   image homes) follows from that split, not from a count. Instructions differ (617 against 611).
+## Merge-rule checks on named duplicates (w1 r49, 2026-12-03)
+
+The merge rule (one function-scope variable for per-arm locals of one role) checked on the duplicates the r48
+replays named. Evidence is the image's homes; the Mac twin keeps these values in registers, so it does not
+decide one variable against two.
+- **base_terraform `fungus`: merge the survey and rough-tile scans (landed).** The image stores both scans'
+  `items & BIT_FUNGUS` to [ebp-0x68] (0x004ECEE9, 0x004ED40C), the slot it shares with `has_special`. One
+  `uint32_t fungus` for the two loops gives exactly that slot: membership pairs off 12 -> 1 (only `forest` /
+  `rain_sum` left). Replay rows rise 52 -> 101 because the new count-4 member reorders equal-key slots in the
+  density sort (the slot rung for frames over 0x80 is membership). Adding the site scan's 0/4 weight (all three
+  in one) is wrong: one count-15 symbol, membership 6.
+- **base_terraform `height`: two variables.** The image keeps them apart ([ebp-0x58] for the rough-tile scan,
+  [ebp-0x80] for the site scan); one variable makes one count-9 symbol (rows 56, membership 5).
+- **base_terraform `i`: already one variable.** Its three webs (#4, #46, #57) are VC6's split live ranges and
+  sit in the image's homes. `forest`, `worked` and `rocky` merges are neutral (101 rows, membership 1, unchanged).
+- **draw_supported `mask` x2: not source variables.** They and the two `offset`s are the locals of two inline
+  `has_fac` expansions (base.h). The residue there is density order among count-2 slots, not membership.
+- **process_message (tie order).** next_faction (5) and the inner `process_slots_` pointer IV (5) tie in both
+  SLOWPOKE loops; the image walks the IV first. Every counted reference of both is emitted, and the image
+  emits the same tuples, so only a count change (IV +1 or next_faction -1, class 1-2) moves it. Neutral: the
+  second loop on `slot` instead of `named_slot`, operand order of the identity test, a slot pointer local, an
+  `ident` local (rows 9, register rows +), one function-scope `next_faction` (one count-10 symbol, rows 11).
+  The Mac twin's report loop has the same shape (one `slot` IV, three parse_says, inline parse_set).
+- **MonuWin::on_redraw (open).** Not a tie: the image keeps a home for `count` after `--count` ([ebp-0x10],
+  0x0047643F) and reloads it for the loop bound, where ours value-numbers it onto the `count - 1` temporary at
+  [ebp-0x14]. Also neutral (diff 2): no `last`, `count--;` on its own line, `count -= 1`, `count = last`,
+  `long last`, `const int last`; `count--` before the first draw (27) and an unsigned `last` (22) are worse.
+
 ## Walk order: when the counting walk runs, and how it orders ties (w6 round 3, 2026-12-02)
 
 **When.** stack.c (main.c step 6, 0x10733a4a) runs after color.c and regasg.c and before the machine-dependent
@@ -735,3 +763,17 @@ parameter's dead home is the first one a small local meets. Evidence from the im
   `mov dl, byte ptr [ebp+0x18]` either way.
 - Screen: positive-offset slot rows where a small local lands in the wrong parameter home. Check whether a
   byte/short parameter (mangled `D`/`E`/`F`/`G`) is in front of the home the image uses.
+
+## Per-arm locals of one role: one variable sums their counts (w1 r48, 2026-12-03)
+
+Block-scope locals with the same role in sibling arms (`const int index = ...` in each of four arms) are
+separate symbols with separate counts. They still share one slot, because they never interfere. That slot's
+position comes from its first member in the walk, and each member walks with only its own count. If the
+original used one function-scope variable for all the arms, the counts add up: one symbol with the sum
+walks ahead of symbols it ties or loses against as separate pieces.
+- sub_5d35b0 0x005D35B0: four arm `index` locals (count 2 each) land at [ebp-8], behind the record pointers
+  (count 4). With one `int index` (count 8), its slot opens first at [ebp-4], as in the image. The
+  table-init slot rows are fixed: 52 -> 33 fe rows.
+- Screen: the inverse lists `_name#N` duplicates whose image offsets all agree, in a slot that the
+  replay places too late. Measured negative in process_message 0x534400: the two `next_faction` loops
+  merged into one variable give 87-92 rows (from 70).

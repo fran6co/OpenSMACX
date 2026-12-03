@@ -314,7 +314,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61945 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61946 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -329,7 +329,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61949 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61950 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -4629,6 +4629,12 @@ void __cdecl base_terraform(int force_improve) {
     int i;
     int x;
     int y;
+    // One fungus bit for the survey and the rough-tile scan: the image stores
+    // both to [ebp-0x68] (0x004ECEE9, 0x004ED40C), the slot it shares with
+    // has_special. Two block locals took separate homes (slot membership
+    // pairs off 12 -> 1). The site scan's 0/4 fungus weight is its own
+    // variable at [ebp-0x30].
+    uint32_t fungus;
     for (i = 0; i < 21; i++) {
         x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[i]);
         y = BaseCurrent->y + RadiusOffsetY[i];
@@ -4646,7 +4652,7 @@ void __cdecl base_terraform(int force_improve) {
         if (items & BIT_FOREST) {
             continue;
         }
-        uint32_t fungus = items & BIT_FUNGUS;
+        fungus = items & BIT_FUNGUS;
         if (fungus && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) {
             continue;
         }
@@ -4786,7 +4792,7 @@ void __cdecl base_terraform(int force_improve) {
         int height = (int)(climate >> 5) - 2 < 0 ? 0 : (int)(climate >> 5) - 2;
         uint32_t items = sq->bit;
         uint32_t forest = items & BIT_FOREST;
-        uint32_t fungus = items & BIT_FUNGUS;
+        fungus = items & BIT_FUNGUS;
         int land_fungus = fungus && altitude >= ALT_BIT_OCEAN_SHELF;
         if (items & (BIT_CONDENSER | BIT_ECH_MIRROR | BIT_THERMAL_BORE)) {
             specials++;
@@ -8129,9 +8135,11 @@ void __cdecl base_ecology() {
     BOOL shown = false;
     int report_terraform = -1;
     int ecology = ++PlayersData[faction].planet_ecology;
-    // 0x4F6BFA: the ternary wrap (wrapaudit): the image stores event_x after the
-    // join's reload, not at the join as the in-place form does (H14).
-    int event_x = wrap_map_x(BaseCurrent->x + RadiusOffsetX[best_index]);
+    // 0x4F6BFA: the in-place wrap (MapLongitudeBounds hoisted into edx, one
+    // store after the join at 0x4F6C1C). The ternary wrap_map_x writes event_x
+    // in every arm, and those extra definitions moved it from the image's
+    // [ebp-0x1c] home (shared with the scan's y) to [ebp-0x10] (slotmodel).
+    int event_x = wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[best_index]);
     int event_y = BaseCurrent->y + RadiusOffsetY[best_index];
     int spread = 1;
     if (is_ocean(event_x, event_y) && ecology >= 4) {

@@ -61,7 +61,7 @@ TutWin TutorialWindow;
 // Insert in src/statwin.cpp after the project headers; palette.cpp owns storage.
 extern int TextColourTable[195];
 
-// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55518 0x004BA220
+// RECOVERY_LITERAL: v1 0x00687504 0x0068750D $SG55519 0x004BA220
 /*
 Purpose: Build the interface's text colours: load text.pcx into a scratch
          buffer, publish its palette as the process palette, then sample the
@@ -652,23 +652,23 @@ void TutWin::tour6() {
 
 
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55759 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55708 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55733 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55748 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55703 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55723 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55697 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55728 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55753 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55765 0x004BAF20
-// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55756 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55738 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55767 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55762 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55718 0x004BAF20
-// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55743 0x004BAF20
-// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55713 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687630 0x0068763B $SG55760 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687590 0x0068759B $SG55709 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875D8 0x006875E3 $SG55734 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687604 0x00687610 $SG55749 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687584 0x00687590 $SG55704 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875BC 0x006875C8 $SG55724 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687578 0x00687584 $SG55698 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875C8 0x006875D5 $SG55729 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687610 0x0068761D $SG55754 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068764C 0x0068765A $SG55766 0x004BAF20
+// RECOVERY_LITERAL: v1 0x00687620 0x0068762E $SG55757 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875E4 0x006875F2 $SG55739 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068765C 0x0068766A $SG55768 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068763C 0x0068764B $SG55763 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875AC 0x006875BB $SG55719 0x004BAF20
+// RECOVERY_LITERAL: v1 0x006875F4 0x00687603 $SG55744 0x004BAF20
+// RECOVERY_LITERAL: v1 0x0068759C 0x006875AB $SG55714 0x004BAF20
 // ORIGINAL: 0x004BAF20 ?tour7@TutWin@@QAEXXZ 0x004BAF20-0x004BB373 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["seed:src/recovered/units/004baf20.cpp", "image:0x004baf20; original call/rectangle/lifetime review"], "reason": "Restore the original ownership-group implementation through real tutorial/editor windows, declared members and normal C++ lifecycle; retained seed extents include the associated exception cleanup where present."}
 void TutWin::tour7() {
@@ -1083,7 +1083,7 @@ void TutWin::tour1() {
     // tutor.txt names this final OK-button card independently of the emitted
     // literal. Its pinned NUL-terminated storage is 68790C..687913; the final
     // original do_base gate must succeed before the farm view is restored.
-    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55957 0x004BB7A0
+    // RECOVERY_LITERAL: v1 0x0068790C 0x00687914 $SG55958 0x004BB7A0
     if (do_base(&TutWinBaseWindow.rect6_, "TOUR1OK", 2) == 0) return;
     TutWinBaseWindow.draw_farm(1);
 }
@@ -1279,7 +1279,6 @@ static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
 void TutWin::tour() {
     int x;
     int y;
-    Map *tile;
     int index;
     // The forest site x is its own variable (image home -0x20, 0x004BCBC8..0x004BDBE2); the
     // terraformer cursor x is reused as the forest ring counter instead (one home, -0x34, frame 0x118).
@@ -1369,20 +1368,22 @@ void TutWin::tour() {
     start = random(0, 8);
     cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
     for (step = 0; step < 8; step++) {
-        lower = (step + start) % 8;
-        x = wrap_map_x(cursor_x + VehMoveDeltaX[lower]);
-        y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[lower];
+        // The direction is `index` (image home [ebp-0x1C] at 0x4BC7E1, the survey ring's
+        // index), not `lower`.
+        index = (step + start) % 8;
+        x = wrap_map_x(cursor_x + VehMoveDeltaX[index]);
+        y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[index];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
             if ((bit_at(x, y) & BIT_FUNGUS) && alt_at(x, y) >= ALT_OCEAN_SHELF) {
                 score = 4;
             }
-            if (!VehMoveDeltaX[lower] || !VehMoveDeltaY[lower]) {
+            if (!VehMoveDeltaX[index] || !VehMoveDeltaY[index]) {
                 score++;
             }
             if (score >= best_score) {
                 best_score = score;
-                best_dir = lower;
+                best_dir = index;
             }
         }
     }
@@ -1520,10 +1521,9 @@ void TutWin::tour() {
             }
             step = (goody_at(x, y) || bonus_at(x, y, 0) || (bit_at(x, y) & 0x2000)) ? 1 : 0;
             yield = crop_yield(ConsoleGlobal.faction_id_, -1, x, y, 0);
-            tile = map_loc(x, y);
-            bits = tile->bit;
-            elevated = tile->bit & 0x80;
-            if ((bits & BIT_FUNGUS) && (tile->climate & ~0x1F) >= 0x40) {
+            bits = map_loc(x, y)->bit;
+            elevated = map_loc(x, y)->bit & 0x80;
+            if ((bits & BIT_FUNGUS) && (map_loc(x, y)->climate & ~0x1F) >= 0x40) {
                 fungus = 1;
             } else {
                 fungus = 0;
@@ -1541,7 +1541,7 @@ void TutWin::tour() {
                 if (altitude_adj < 0x60) {
                     continue;
                 }
-                if (altitude_adj > (tile->climate & ~0x1F)) {
+                if (altitude_adj > (map_loc(x, y)->climate & ~0x1F)) {
                     if (!dir || dir >= 6) {
                         higher = 1;
                     }
@@ -1549,7 +1549,7 @@ void TutWin::tour() {
                         lower = 1;
                     }
                 }
-                if (altitude_adj < (tile->climate & ~0x1F)) {
+                if (altitude_adj < (map_loc(x, y)->climate & ~0x1F)) {
                     if (!dir || dir >= 6) {
                         lower = 1;
                     }
@@ -1563,7 +1563,7 @@ void TutWin::tour() {
             score -= elevated;
             score += (8 - lower) * 2;
             if (!step) {
-                int rocks = tile->val3 & ~0x3F;
+                int rocks = map_loc(x, y)->val3 & ~0x3F;
                 if (!rocks) {
                     if (score > flat_score) {
                         flat_score = score;
@@ -1585,11 +1585,11 @@ void TutWin::tour() {
                     }
                 }
             }
-            int level = tile->climate >> 5;
+            int level = map_loc(x, y)->climate >> 5;
             if (level == 3) {
                 score = yield
                         + ((((4 - lower) * 2 - fungus - step) * 2 - higher) - elevated) * 8;
-                if ((tile->val3 & ~0x3F) > 0x40) {
+                if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
                     score = 0;
                 }
                 if (score > alt_score) {
@@ -1603,8 +1603,16 @@ void TutWin::tour() {
                 peak_x = x;
                 peak_y = y;
             }
-            int temperature = tile->climate & 7;
-            int rainfall = (tile->climate >> 3) & 3;
+            int temperature = map_loc(x, y)->climate & 7;
+            // The image computes both from one climate byte here (0x4BD16E..0x4BD176:
+            // `and edx,7` / `shr esi,3; and esi,3`), as does the Mac twin (r5, 0x1E072C).
+            // One block is still short: the image reloads rough from [ebp-0x14] at the join
+            // before the highest test (0x4BD154), a register difference (elevated is in ebx
+            // there, edi here), not a source shape.
+            int rainfall = (map_loc(x, y)->climate >> 3) & 3;
+            // The tile is map_loc(x, y) at each read, not a `Map *tile` local: the image keeps
+            // the tile pointer in the home of the earlier map_loc temporaries ([ebp-0x10],
+            // 0x4BD0EE), and `lower` and `higher` get homes of their own (-0x3C, -0x44).
             // 0x4BD180: the ridge flag reuses fungus's home [ebp-0x28] (read
             // as fungus at 0x4BD10B), unlike the `higher && !lower` value at
             // the first score (0x4BD047). The image tests higher first and
@@ -1623,7 +1631,7 @@ void TutWin::tour() {
             } else {
                 fungus = 0;
             }
-            score = fungus - rough * 3 - (tile->val3 >> 6) - elevated
+            score = fungus - rough * 3 - (map_loc(x, y)->val3 >> 6) - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;
@@ -1815,11 +1823,12 @@ tour_menu:
     }
     reset();
     tour_running_ = 0;
-    if (cursor_x <= 0) {
-        cursor_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
+    // The forest site again (the image reads site_x's home [ebp-0x20] at 0x4BD8D0).
+    if (site_x <= 0) {
+        site_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];
         site_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
     }
-    tut_map("TOUROVER", cursor_x, site_y, ConsoleGlobal.selected_vehicle_, 0, 0, -1, -1);
+    tut_map("TOUROVER", site_x, site_y, ConsoleGlobal.selected_vehicle_, 0, 0, -1, -1);
     return;
 }
 

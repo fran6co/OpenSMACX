@@ -91,7 +91,8 @@
       {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_loader.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_loader.cpp.obj"},
       {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_scene.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_scene.cpp.obj"},
       {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_cpu.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_cpu.cpp.obj"},
-      {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_raster.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_raster.cpp.obj"}
+      {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_raster.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_raster.cpp.obj"},
+      {"archive": "src/caviar/caviar.lib", "object": "src/caviar/CMakeFiles/caviar.dir/caviar_delta.cpp.obj", "member": "src/caviar/CMakeFiles/caviar.dir/caviar_delta.cpp.obj"}
     ],
     "command_stages": {"compile": "compiler-effective", "link": "link-wrapper"},
     "link_files": "OpenSMACX.link.inputs.json",

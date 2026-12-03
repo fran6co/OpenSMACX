@@ -7965,3 +7965,105 @@ produces in small probes, not a separate rule.
 keys differ only in the hash. When an image evaluates the right call of a compare (or of another listed
 opcode) first, the rule above predicts it from the argument leaves. Temporary arguments flip with the
 function's symbol count. Named variables and parameters flip with their numbers (section 36).
+
+**r48 addendum: how the temporary is numbered, and wants_prototype exact (w4 r48, 2026-12-03)**
+**[traced: temporary numbering watched at 0x107072fb and at the tuple builder 0x1070d5b5 with call stacks; IL dumped at each strength-reduction round (0x10746a96); sweeps of 20 spellings; confirmed with `recover measure`]**
+
+- **Numbering.** Temporaries come from a pool refilled 32 at a time (0x107072c6: a 0xa8c-byte chunk of 0x54-byte
+  symbols, numbered from the counter at 0x1079bc4c). The counter is reset for every function (0x10731df1). So a
+  temporary's number is its creation order in the function. In wants_prototype the front end and the early
+  back-end phases use 0x00..0x13f, the tuple conversion before the loop optimiser uses 0x140..0x1a1 (one temporary
+  per load/add/multiply/conversion tuple), and the loop optimiser starts at 0x1a2.
+- **Strength reduction works in rounds** (0x10746964, called under the global optimiser at 0x584b3). Each round
+  pops a worklist of new induction expressions (0x10746928). For each one it creates the IV temporary (0x10746a2c)
+  and an init temporary (0x10746a54). Then the uses are rewritten (0x10746da8 -> 0x632ee, about 0x4f temporaries),
+  and the next round finds the expressions that have become linear. In wants_prototype:
+  - round 1 reduces the byte offset `cmp*0x34` (0x1a2) and the candidate index `faction*64 + i` (0x1a4, the
+    armor_val argument and the [ebp-8] counter);
+  - round 2 reduces the address `VehPrototypes + offset` (0x1f8);
+  - round 3 reduces the five field pointers (0x249..0x251; 0x24d is esi).
+  The counter is always a round-1 expression, because it is linear in `i` directly. No operand order
+  (`faction*64 + i`, `i + faction*64`, `64*faction + i`) or loop spelling moves it to a later round, and the
+  pointer always comes from the round-3 chain (`faction*0xd00` folded), as in the image. So the order that
+  matters is not the IV creation order but how many tuples exist before round 1.
+- **The lever is repeated, CSE-able expressions.** Front-end folding removes dead code, so it adds nothing
+  (r47). Expressions that survive into the tuple conversion and are merged only by the back-end CSE do add,
+  with the same machine code:
+  - writing the candidate index out at every use, with no `proto_id_cmp` local: +0x1f (0x1c3);
+  - in that spelling the veh.h accessors also count. get_proto_triad on both sides gives +0x20 (0x1e3). The
+    candidate-side get_proto_offense_rating (three reads) and get_proto_defense_rating give 0x203, with or
+    without the triad accessor.
+  - with the local, the same accessors give +0 (the r46 census), because each accessor call then repeats only
+    the local.
+- **wants_prototype 0x005BE100 is exact** (134/134; `recover measure` pass): no local, candidate offense and
+  defense through the accessors, triad open-coded. The counter is temporary 0x203. The armor_val call order
+  flips to cmp first, and the counter loses the reference the proto-first order cost it. In the packing walk
+  it goes from 4 refs to 3, a tie with `i`, which stays first. So the slots also land at the image's
+  [ebp-4]=i, [ebp-8]=counter.
+  - Adding the triad accessor (still 0x203) reverses the plan/triad load order (5 rows).
+  - Swapping the plan or triad operands gives 3..7 rows.
+- **Rule for other functions.** When a compare's call order or a slot order is wrong and the argument is a
+  strength-reduced temporary, count what the original would repeat: an index expression written out at each
+  use instead of a local, or an accessor applied to it. Each repeated tuple group moves the temporary number,
+  while front-end-folded code does not.
+
+## 80. Cause census of the non-exact rows, and the layout rung read without reload blocks (w3 r65-r66, 2026-12-03) **[rungs.py tree-wide (lanes 22-25); reginverse/slotmodel inverse on the 39 untraced slot and register rows; block counts with mov-only blocks excluded; fe windows on every 4b:tgt row; W2b's 4b:jmp readings]**
+
+Census table: `.opensmacx/work/w3/r65/census.tsv` (100 rows: r154's 98 non-exact game rows less the four since
+made exact, plus the two broken calls claims). Per row: compiler (RTM 82, SP3 17, VC5 1), fe rows, first rung, the
+mechanism for the slot and register rungs, and for the layout rung whether the block difference survives once
+reload blocks are left out.
+
+**The rows do not share one cause.** First rung: calls 2 (Caviar::init_class, filefind_init; broken claims), frame 1
+(battle_report), layout 32, slots 26, registers 28, bytes 9; two count canaries are fe-exact on current source.
+
+| mechanism (slot, register and byte rungs, 63 functions) | functions |
+|---|---|
+| priority or reference count (slot walk counts; the §63.1/63.3 score class) | 19 |
+| round-robin temporary (§70; 10 RTM, 3 SP3 where §70.3 says spends do nothing) | 13 |
+| scheduling or code-generator form | 9 |
+| slot membership (a live range overlaps differently) | 5 |
+| stack-slot walk-order tie | 3 |
+| re-split or region cut (§75.4) | 3 |
+| operand-order key (§79) | 3 |
+| slot replay already gives the image's offsets (draw_ops, Console::on_key_click) | 2 |
+| per-web placer (§75.5), reload-site placer (§75.8) | 1 + 1 |
+| unknown (VC5 or SP3 units the tracers cannot hook, two register rows with no disagreeing decision) | 4 |
+
+**The layout rung is mostly allocation.** A `4b:tgt` row has the image's jcc and jmp counts by definition; only
+where the labels fall differs. Counting blocks without the blocks that hold nothing but `mov`/`lea`/`xor`
+copies and reloads, 14 of the 32 layout rows have equal counts, and 3 more (4c) have equal blocks. Reading the
+remaining differences one by one (w3 for the tgt half, W2b for the jmp half), 20 of the 32 come down to where
+a reload, an edge spill or a copy is placed, which is an allocation decision:
+
+- a join or edge reload creates a label the other side lacks: pop_click (`this` reloaded into ebx at the
+  999-arm join; the image keeps `this` in edi from the i-loop latch on, and 9.4 then sinks our else arm past
+  the return), consider_designs (land_armor and weapon edge reloads in the opposite order, §22),
+  sub_5cc940 (the row pointer stays in edx over the outer-loop guard in the image), tour, draw_map, menu_proc
+  (the §68.5 const-0 cut), social_ai, alt_get_ocean_detail, time_warp, world_rivers; and, by the block count
+  alone (non-mov blocks equal, not read), draw_expenses, diplomacy_check, pixel_to_tile, order_veh,
+  setup_player, wants_prototype, prune_protos;
+- a wrap arm written into a new register (`lea x,[a+b]; jmp`) against ours in place (`add a,b`): give_hints,
+  gen_terrain_poly, spot_all. The image serves the wrapped x there (spot_all 0x5B7D1B: x in esi);
+  ours keeps x in memory. The block counts as non-mov only because `add` is not a copy; the helper spelling
+  is not the cause.
+
+True control-flow differences remain in at most 8 rows (not read; all giants or parked): base_build, battle_fight,
+control_turn, enemy_strategy, air_power, enemy_move, communicate, probe. One more is mixed:
+
+**editor_edit_veh 0x4DDA50: one real cross-jump difference, one reload.** The home and faction setters end in
+`draw_tile(x, y, 1); update_data(0)`. The image loads y and x before `push 1`, so both copies are identical and
+the faction arm jumps into the home arm's tail at the loads (0x4DE374 -> 0x4DE650). Ours pushes the constant
+first and loads into different registers per copy, so the cross-jump only reaches the call. Reading y and x
+into locals first gives the image's tails byte for byte and equal non-mov blocks (95/95). It costs 30 rows of
+round-robin shift in the teardown after the tails (0x4DE69C on: the locals are served registers, so two fewer
+round-robin temporaries per arm). That shift suggests the image's loads were still temporaries, so the
+original spelling is not settled. The last label difference is vehicle_id: the image reloads it at loop 1's
+header and on the `selected == 0` edge (0x4DDF5B); ours hoists it into the preheader. Six loop spellings
+(break, do-while, goto, flag order) do not move it.
+
+**Consequence for scheduling.** The layout rung is not a branch-shape work list. For the 20 allocation rows
+the tools are the reload-web traces (§22 id order for edge-reload order, §57, §75.5 and §75.8 for where a piece
+starts), and the layout rung is expected to settle when the register and slot decisions do. jseq decks apply
+only to the eight remaining rows; the three 4c rows (calculate_dimensions, on_key_click, sub_5cae80) are
+block-order questions (9.4 host choice, §75.7 exit placement).

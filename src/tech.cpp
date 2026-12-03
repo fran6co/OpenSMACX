@@ -923,7 +923,7 @@ void __cdecl tech_secret(int tech_id, int faction_id) {
     StringTemp[0] = '\0';
     // The independent tech_achieved announcement at 5BC490 appends the
     // same caption prefix from 6916F0; retain that shared literal identity.
-    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60315 0x005BB000
+    // RECOVERY_LITERAL: v1 0x006916F0 0x006916FA $SG60316 0x005BB000
     strcat(StringTemp, "THESECRET");
     say_num(faction_id != ConsoleGlobal.faction_id_);
     X_pop(StringTemp, 0);
@@ -1287,7 +1287,7 @@ void __cdecl tech_achieved(int faction_id, int tech_id, int faction_id_with,
         tech_id == Terraforming[TERRA_FOREST].prerequisite_tech[0] && !IsMultiplayerNet) {
         parse_say(0, Technology[tech_id].name, -1, -1);
         // Original TREETIME argument at 0x005BBC5E; independent literal storage.
-        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60482 0x005BB000
+        // RECOVERY_LITERAL: v1 0x0069178C 0x00691795 $SG60483 0x005BB000
         X_pop(TutorialPopupCaption, "TREETIME", nullptr);
     }
 
@@ -2039,7 +2039,7 @@ void __cdecl tech_wizard_unk1(Popup *first_popup,
 /*
 Purpose: Determine whether a faction wants the specified prototype based on the faction's current
          prototype designs.
-// ORIGINAL: 0x005BE100 ?wants_prototype@@YAHHH@Z 0x005BE100-0x005BE29D
+// ORIGINAL: 0x005BE100 ?wants_prototype@@YAHHH@Z 0x005BE100-0x005BE29D BYTE_EXACT
 // TRIED: nested ternary chains (`cond ? a : cond2 ? b : c`) used as a single `if (...)` condition compiled to SETcc-then-test where the image branches directly - splitting each into if/else-if with explicit `continue` (the loop's early-out target is one shared label in the image) recovered the direct jumps. Also split the combined `if (!A || !B) return false;` guard at the top into two separate ifs - the image has two full, separate epilogues, one per check, not a combined OR. And walking a `VehPrototype *proto_cmp` pointer (++proto_cmp each iteration) instead of indexing `VehPrototypes[proto_id_cmp]` per field matches the image's single incrementing esi and its negative-offset field reads (esi-1 for chassis_id, esi+5 for plan) - though the image anchors that pointer at the weapon_id field specifically (esi+0), where this tree's pointer anchors at the struct's own front, a difference not chased further. Moved 0.617 -> 0.865 similar (/O2 /Gy /GR- /Oy- /GX).
 // size      413 bytes
 // prototype int (__cdecl ?wants_prototype@@YAHHH@Z)(int protoID, int factionID)
@@ -2057,37 +2057,42 @@ BOOL __cdecl wants_prototype(int proto_id, int faction_id) {
     if (!(VehPrototypes[proto_id].flags & PROTO_TYPED_COMPLETE)) {
         return false;
     }
+    // The candidate index is written out at every use, with no `proto_id_cmp` local, and its
+    // offense/defense reads go through the veh.h accessors (the triad read stays open-coded).
+    // No instruction changes, but the candidate's strength-reduced counter becomes temporary
+    // 0x203 instead of 0x1a4. That number decides the armor_val call order (BACKEND §79): VC6
+    // calls the candidate first when the number mod 0x200 is in 1..0x66. With the candidate
+    // called first, the i/counter slots also land at the image's [ebp-4]/[ebp-8].
     for (int i = 0; i < MaxVehProtoFactionNum; i++) {
-        int proto_id_cmp = faction_id * MaxVehProtoFactionNum + i;
-        if (!(VehPrototypes[proto_id_cmp].flags & PROTO_ACTIVE)) {
+        if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_ACTIVE)) {
             continue;
         }
-        if (!(VehPrototypes[proto_id_cmp].flags & PROTO_TYPED_COMPLETE)) {
+        if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_TYPED_COMPLETE)) {
             continue;
         }
-        if (VehPrototypes[proto_id].plan != VehPrototypes[proto_id_cmp].plan) {
+        if (VehPrototypes[proto_id].plan != VehPrototypes[faction_id * MaxVehProtoFactionNum + i].plan) {
             continue;
         }
         if (Chassis[VehPrototypes[proto_id].chassis_id].triad
-            != Chassis[VehPrototypes[proto_id_cmp].chassis_id].triad) {
+            != Chassis[VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id].triad) {
             continue;
         }
-        if (Weapon[VehPrototypes[proto_id_cmp].weapon_id].mode > WPN_MODE_MISSILE) {
-            if (Weapon[VehPrototypes[proto_id_cmp].weapon_id].mode
+        if (Weapon[VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id].mode > WPN_MODE_MISSILE) {
+            if (Weapon[VehPrototypes[faction_id * MaxVehProtoFactionNum + i].weapon_id].mode
                 != Weapon[VehPrototypes[proto_id].weapon_id].mode) {
                 continue;
             }
-        } else if (Weapon[VehPrototypes[proto_id_cmp].weapon_id].offense_rating < 0) {
-            if (Weapon[VehPrototypes[proto_id_cmp].weapon_id].offense_rating
+        } else if (get_proto_offense_rating(faction_id * MaxVehProtoFactionNum + i) < 0) {
+            if (get_proto_offense_rating(faction_id * MaxVehProtoFactionNum + i)
                 != get_proto_offense_rating(proto_id)) {
                 continue;
             }
-        } else if (Weapon[VehPrototypes[proto_id_cmp].weapon_id].offense_rating
+        } else if (get_proto_offense_rating(faction_id * MaxVehProtoFactionNum + i)
                    < get_proto_offense_rating(proto_id)) {
             continue;
         }
-        if (Armor[VehPrototypes[proto_id_cmp].armor_id].defense_rating <= 0) {
-            if (VehPrototypes[proto_id_cmp].armor_id != VehPrototypes[proto_id].armor_id) {
+        if (get_proto_defense_rating(faction_id * MaxVehProtoFactionNum + i) <= 0) {
+            if (VehPrototypes[faction_id * MaxVehProtoFactionNum + i].armor_id != VehPrototypes[proto_id].armor_id) {
                 continue;
             }
         } else {
@@ -2096,14 +2101,12 @@ BOOL __cdecl wants_prototype(int proto_id, int faction_id) {
             // first result is an expression temporary split around the second call (edx, stored
             // to [ebp-0xc], reloaded into ecx) and faction_id keeps ebx: that is the bare
             // comparison (frame 0xc, the image's call/spill/reload rows 0x5BE229..0x5BE245).
-            // A named `armor_cmp` local gives the call order but takes ebx (frame 8). Open: the
-            // bare comparison calls proto_id first in either operand order, so proto_id's
-            // piece is live at the loop head (reload + entry jmp the image lacks).
-            if (armor_val(proto_id_cmp, faction_id) < armor_val(proto_id, faction_id)) {
+            // A named `armor_cmp` local gives the call order but takes ebx (frame 8).
+            if (armor_val(faction_id * MaxVehProtoFactionNum + i, faction_id) < armor_val(proto_id, faction_id)) {
                 continue;
             }
         }
-        if (Chassis[VehPrototypes[proto_id_cmp].chassis_id].speed >= Chassis[VehPrototypes[proto_id].chassis_id].speed) {
+        if (Chassis[VehPrototypes[faction_id * MaxVehProtoFactionNum + i].chassis_id].speed >= Chassis[VehPrototypes[proto_id].chassis_id].speed) {
             return false;
         }
     }
@@ -2291,11 +2294,6 @@ int __cdecl tech_advance(int faction) {
 
 
 
-// Research effect direction (-1, 0, 1); the image tests the loaded value twice.
-static inline int tech_rate_sign(int value) {
-    return value > 0 ? 1 : (value < 0 ? -1 : 0);
-}
-
 /*
 Purpose: Calculate how much researching a tech will cost the specified faction.
 // ORIGINAL: 0x005BE6B0 ?tech_rate@@YAHH@Z 0x005BE6B0-0x005BE931
@@ -2360,6 +2358,9 @@ Purpose: Calculate how much researching a tech will cost the specified faction.
 //   a sign helper inline in the multiplier, `diff_factor += range(...)` reused as
 //   the final factor, and the second multiply as its own statement. Left: the
 //   final factor lives in esi where the image keeps it in ecx.
+// (2026-12-03) The sign is written out in the expression, as in the Mac twin
+//   (0x1DB730..0x1DB758), with the research read repeated; the former
+//   tech_rate_sign helper compiled identically (fe 9 either way).
 // size      641 bytes
 // prototype int (__cdecl ?tech_rate@@YAHH@Z)(int factionID)
 // callers   6   call targets   0
@@ -2408,7 +2409,8 @@ int __cdecl tech_rate(int faction_id) {
     diff_factor -= range((top_factor - diff_lvl - player_factor + 7) / (8 - diff_lvl),
             0, diff_lvl * diff_factor / 10 + 1);
     diff_factor *= range(player_factor
-        - tech_rate_sign(PlayersData[faction_id].soc_effect_base.values_[SocialEffect::RESEARCH]), 1, 99999);
+        - (PlayersData[faction_id].soc_effect_base.values_[SocialEffect::RESEARCH] > 0 ? 1
+            : (PlayersData[faction_id].soc_effect_base.values_[SocialEffect::RESEARCH] < 0 ? -1 : 0)), 1, 99999);
     if (Rules.tech_discovery_rate_pct_std != 100) {
         diff_factor = 100 * diff_factor
             / Rules.tech_discovery_rate_pct_std;

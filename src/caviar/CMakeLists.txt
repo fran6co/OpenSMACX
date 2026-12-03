@@ -17,6 +17,7 @@ add_library(caviar STATIC
     caviar_scene.cpp
     caviar_cpu.cpp
     caviar_raster.cpp
+    caviar_delta.cpp
     caviar_part_s1a_clipped.asm
     caviar_part_s1a_contained.asm
     caviar_part_s1o_clipped.asm
@@ -33,8 +34,9 @@ target_compile_options(caviar PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:/W4;--repro-root=${PROJECT_SOURCE_DIR}>"
     "$<$<COMPILE_LANGUAGE:ASM_MASM>:-nologo;-coff>")
 
-# No forced vc6_compat.h: every C++ unit here includes stdafx.h first, which
-# includes it. VC5 keys `#pragma once` on the include spelling, so the forced
+# No forced vc6_compat.h: every C++ unit here except caviar_delta.cpp (see
+# its WORKAROUND(decl)) includes stdafx.h first, which includes it. VC5 keys
+# `#pragma once` on the include spelling, so the forced
 # absolute spelling plus stdafx.h's relative one would expand it twice under
 # the reproducibility check's relative-source preprocessing pass.
 get_target_property(_caviar_options caviar COMPILE_OPTIONS)
@@ -45,12 +47,12 @@ set_property(TARGET caviar PROPERTY COMPILE_OPTIONS ${_caviar_options})
 set(CAVIAR_VC5_SOURCES
     caviar_geometry.cpp
     caviar_loader.cpp
-    caviar_raster.cpp caviar_scene.cpp)
+    caviar_raster.cpp caviar_delta.cpp caviar_scene.cpp)
 # The library was built without automatic inlining (/Ob1): the image calls
 # small helpers out of line where /Ob2 would inline them. /Ob1 follows the
 # directory-wide /O2 /Ob2 profile, so it wins.
 set_property(SOURCE ${CAVIAR_VC5_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "--compiler=vc5sp3" "$<$<CONFIG:Release,RelWithDebInfo>:/Ob1>")
 
 # Native member-reference verification needs these owners' CodeView types.
-set_property(SOURCE caviar_scene.cpp caviar_raster.cpp caviar_loader.cpp
+set_property(SOURCE caviar_scene.cpp caviar_raster.cpp caviar_delta.cpp caviar_loader.cpp
     APPEND PROPERTY COMPILE_OPTIONS "/Z7")

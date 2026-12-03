@@ -1182,26 +1182,24 @@ void ListBox::draw_item(int index) {
 // the surrounding working rectangle; the next redraw repaints exposed rows.
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0060C1E0 0x0060C340 0x0060C350 0x0060C264
-// ORIGINAL: 0x0060C1E0 ?UNK1@ListBox@@QAEXH@Z 0x0060C1E0-0x0060C33F
+// ORIGINAL: 0x0060C1E0 ?UNK1@ListBox@@QAEXH@Z 0x0060C1E0-0x0060C33F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["src/recovered/units/0060c1e0.cpp"], "reason": "Rehome seed catalogue identity and original extents into compiled owning class; native-emitted symbol is separate and no new byte claim granted."}
 void ListBox::UNK1(int direction) {
     // The image restores the clip before dispatching, so an out-of-range
     // direction still restores it and then copies nothing.
     Buffer::restore_clip();
     const int inset = static_cast<int>(Dialog::margin_);
-    const int item_width = static_cast<int>(Dialog::item_width_);
     // 60C20A..60C21C: the image copies the margin (`mov ebp, ecx`), subtracts
-    // 2*inset from the copy and adds that to the item width. A named `inner`
-    // added to the `item_width` local keeps the tree from reassociating it
-    // (143 instructions, the image's shape); written inline, or added to a
-    // read of item_width_, VC6 folds it to width - 2*inset + margin (142).
-    // Registers still differ: ours coalesces span with inner (eax) and keeps
-    // item_width in edi; the image keeps inner in ebp and builds span on the
-    // item width's load in eax (item_width itself in memory). The
-    // `item_width` local is the destination's other operand: a second read
-    // of Dialog::item_width_ here folds back to 142 instructions.
+    // 2*inset from the copy, and builds span on the item width's load (eax),
+    // keeping item_width itself in memory. span starts as the load, item_width
+    // copies it, and inner is added last (w1 r47: 8 -> 0). Written as one
+    // `item_width + inner` sum, span coalesces with inner instead; with
+    // item_width_ read in the sum, VC6 reassociates to width - 2*inset +
+    // margin (142 instructions).
     const int inner = Dialog::margin_ - (inset << 1);
-    int span = item_width + inner;
+    int span = static_cast<int>(Dialog::item_width_);
+    const int item_width = span;
+    span += inner;
     int height;
     int row_height;
     int columns;

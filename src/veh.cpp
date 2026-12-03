@@ -97,7 +97,11 @@ int DesignConsiderArmor;
 int DesignConsiderOverride;
 
 // Native580B51/580BF7 test immediate ability masks, not executable globals.
-static const uint32_t PrototypeAbilityCompatibilityMask = 0x0044AE1Bu;
+// The compatibility test is two masked equalities (the Mac twin 0x10E3D8..
+// 0x10E400 compares each mask separately); VC6 merges them into one
+// `test eax, 0x44AE1B` at 0x580B51. Provisional names.
+static const uint32_t PrototypeAbilityCompatibilityMaskA = 0x00408418u;
+static const uint32_t PrototypeAbilityCompatibilityMaskB = 0x00042A03u;
 static const uint32_t PrototypeAbilitySimilarityMask = 0x0048841Au;
 
 
@@ -489,32 +493,32 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61702 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61704 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     _itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61705 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61707 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61707 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61709 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61709 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61711 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61712 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61714 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61715 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61717 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -547,29 +551,29 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61723 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61725 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61726 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61728 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61728 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61730 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61730 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61732 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61732 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61734 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     _itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61735 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61737 0x0057D7D0
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
@@ -1594,8 +1598,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             < bit_count(VehPrototypes[m].ability_flags)) {
                             continue;
                         }
-                        if ((VehPrototypes[m].ability_flags
-                             ^ VehPrototypes[k].ability_flags) & 0x408418) {
+                        if ((VehPrototypes[k].ability_flags & 0x408418)
+                            != (VehPrototypes[m].ability_flags & 0x408418)) {
                             continue;
                         }
                     }
@@ -1652,8 +1656,8 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                             < bit_count(VehPrototypes[peer].ability_flags)) {
                         continue;
                     }
-                    if ((VehPrototypes[k].ability_flags
-                         ^ VehPrototypes[peer].ability_flags) & 0x408418) {
+                    if ((VehPrototypes[k].ability_flags & 0x408418)
+                        != (VehPrototypes[peer].ability_flags & 0x408418)) {
                         continue;
                     }
                 }
@@ -1743,8 +1747,14 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 continue;
             }
             if (VehPrototypes[m].ability_flags != VehPrototypes[rid].ability_flags) {
-                if ((VehPrototypes[rid].ability_flags ^ VehPrototypes[m].ability_flags)
-                    & 0xFFFBD5FC) {
+                // Two masked equalities, as the Mac twin (0x10D8B8..0x10D8E4);
+                // VC6 merges them into `test eax, 0xFFFBD5FC` (0x5800FB).
+                // Open: since this split the two Chassis speed compares
+                // (0x57F976, 0x57FC26) evaluate the other operand first.
+                if ((VehPrototypes[m].ability_flags & 0x408418)
+                        != (VehPrototypes[rid].ability_flags & 0x408418)
+                    || (VehPrototypes[m].ability_flags & 0xFFBB51E4)
+                        != (VehPrototypes[rid].ability_flags & 0xFFBB51E4)) {
                     continue;
                 }
                 // Reactor test first: the image branches on it (0x00580112 jb)
@@ -1926,10 +1936,14 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
 
 
 
-// ORIGINAL: 0x00580860 ?propose_proto@@YAHHHHHHHHPAD@Z 0x00580860-0x00581168
+// ORIGINAL: 0x00580860 ?propose_proto@@YAHHHHHHHHPAD@Z 0x00580860-0x00581168 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned580860..581168:580B89 excludes predefined allocation;580B92 obsolete scoring follows compatible return;580CF5 reuses proposed offense stack value, not faction ID.", "Pinned580F98 inactive-slot flag40;5810B5/5810FA skip negative production IDs;58112D reloads inclusive queue bound; existing VehPrototype, PlayerData and Base owners.", "recovery/tasks/vehicle-special-actions-coverage.json immutable baseline and coordinator-reviewed source; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00580860.cpp"], "reason": "Recover complete typed prototype proposal with compatibility-first selection, faction-only allocation, native similarity scoring, override staging, live prototype flags, naming and inclusive signed queue rewrites. Preserve original identity and retained seeds; naming/pruning callees remain separately unfinished and no matching or runtime acceptance is claimed."}
 // Rewritten from the image 2026-11-08 to 0.98 (one register tie in the compatibility
 //   test leaves a reload of ability_flags in the found block).
+// (2026-12-03) Exact with the Mac twin's compatibility test: two masked
+//   equalities and `(field & ability_flags) == field` (0x10E3D8..0x10E408).
+//   The single xor-mask form had fewer tuples and references, which put the
+//   field before the parameter in the earlier `==` (the former xor stand-in).
 // TRIED: Ghidra pseudocode used as primary source (call arg orders for is_bunged, psi_factor x4, has_tech, retire_proto, make_proto, name_proto, prune_protos all independently confirmed against raw disasm push order - none needed fixing), with the one known-recurring bug fixed: DAT_009ab898 is a byte array with real record stride 0x34, not Ghidra's 2-byte-scaled 0x1a (same defect class as 0x004AB600's 0x9ab898 use). Compiles; not chased to byte-exact given size (2312 bytes, dense per-record scoring loop).
 int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
                           int armor_id, int ability_flags, int reactor_id,
@@ -1983,11 +1997,7 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             if (VehPrototypes[slot].chassis_id == chassis_id
                 && VehPrototypes[slot].weapon_id == weapon_id
                 && VehPrototypes[slot].armor_id == armor_id
-                // WORKAROUND(type): image is `mov ecx,[ebp+0x18]; cmp [edi+K],ecx`;
-                // every `==`/`!=` spelling rotates every later scratch register
-                // (91-95 rows), the xor form leaves only this site (2 rows).
-                // The operand types deciding the cmp encoding are unrecovered.
-                && !(VehPrototypes[slot].ability_flags ^ ability_flags)
+                && VehPrototypes[slot].ability_flags == ability_flags
                 && VehPrototypes[slot].reactor_id == reactor_id
                 && !DesignConsiderOverride
                 && GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << faction_id)) {
@@ -1996,9 +2006,11 @@ int __cdecl propose_proto(int faction_id, int chassis_id, int weapon_id,
             if (VehPrototypes[slot].chassis_id == chassis_id
                 && VehPrototypes[slot].weapon_id == weapon_id
                 && VehPrototypes[slot].armor_id == armor_id
-                && !((VehPrototypes[slot].ability_flags ^ ability_flags)
-                    & PrototypeAbilityCompatibilityMask)
-                && (VehPrototypes[slot].ability_flags == (VehPrototypes[slot].ability_flags & ability_flags)
+                && (VehPrototypes[slot].ability_flags & PrototypeAbilityCompatibilityMaskA)
+                    == (ability_flags & PrototypeAbilityCompatibilityMaskA)
+                && (VehPrototypes[slot].ability_flags & PrototypeAbilityCompatibilityMaskB)
+                    == (ability_flags & PrototypeAbilityCompatibilityMaskB)
+                && ((VehPrototypes[slot].ability_flags & ability_flags) == VehPrototypes[slot].ability_flags
                     || !is_human(faction_id))
                 && VehPrototypes[slot].reactor_id == reactor_id) {
                 if (design_category == -2) {
