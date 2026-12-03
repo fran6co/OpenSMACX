@@ -112,6 +112,12 @@ void ConsoleCommandsTopPad1();
 // r44-a (terraform's SOIL_ENR bit_at read written out as map_loc()->bit): every fe-exact marker exact at 0-16,
 // 20-34, 37, 46, 49-57; terraform 2 and upgrade 2 at 21 (go_to 475, 477 at 25), so 21.
 // CANARY: 0x004E2000 ?corner_the_market@Console@@QAEXXZ residues 0-4,7-29,35-38,53-55
+// After set_ai/editor_personality (5fc47160b4, canary re-tune), whole-unit fe sweep of this block: every fe-exact
+// marker, corner_the_market 0x004E2000 included, exact at 2-19, 22, 31, 34-42 and 49-62; so 22.
+// After editor_natural's search on `place` (two locals fewer), sweep: all others exact at 0, 4-21, 24, 33,
+// 36-44 and 51-63; so 21.
+// After editor_natural's center_x (one local more), sweep: all others exact at 3-20, 23, 32, 35-43 and 50-63;
+// so 20.
 // CANARY-PADS: function ConsoleCommandsDeclFnPad
 void ConsoleCommandsDeclFnPad0();
 void ConsoleCommandsDeclFnPad1();
@@ -133,7 +139,6 @@ void ConsoleCommandsDeclFnPad16();
 void ConsoleCommandsDeclFnPad17();
 void ConsoleCommandsDeclFnPad18();
 void ConsoleCommandsDeclFnPad19();
-void ConsoleCommandsDeclFnPad20();
 
 
 void __cdecl base_kill(int base_id);
@@ -1820,7 +1825,7 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         }
 
         for (int i = 0; i < steps; ++i) {
-            const int affected_x = wrap_map_x(x + RadiusOffsetX[i]);
+            const int affected_x = wrap_x_bounds_first(x + RadiusOffsetX[i]);
             const int affected_y = y + RadiusOffsetY[i];
             if (!on_map(affected_x, affected_y)) {
                 continue;
@@ -2383,7 +2388,7 @@ void Console::go_to(int subject, int order, int grouped) {
     {
     const int region = map_loc(source_x, source_y)->region;
     const int ocean = is_ocean(source_x, source_y);
-    PlanWindow.init(label_get(0x21A));
+    PlanWindow.init(label_text(0x21A));
     GoToSourceX = source_x;
     PlanWindow.center_x_ = source_x;
     GoToSourceY = source_y;
@@ -2415,12 +2420,12 @@ void Console::go_to(int subject, int order, int grouped) {
             break;
         }
         popup.start(StringTemp, 0x42);
-        popup.button(label_get(0x1C3));
-        popup.button(label_get(0x1C4));
-        popup.button(label_get(0x1C5));
+        popup.button(label_text(0x1C3));
+        popup.button(label_text(0x1C4));
+        popup.button(label_text(0x1C5));
         popup.set_loc(-10, -10);
         if (order == -2) {
-            popup.button(label_get(0x1C6));
+            popup.button(label_text(0x1C6));
         }
         int count = 0;
         if (order == -1) {
@@ -2532,7 +2537,7 @@ void Console::go_to(int subject, int order, int grouped) {
                 paren_off();
             }
             if (artifact && Bases[id].faction_id_current == faction) {
-                if (id == GameDataStateStorage.fields_.secret_project_.universal_translator()) {
+                if (GameDataStateStorage.fields_.secret_project_.universal_translator() == id) {
                     space();
                     paren_on();
                     says(table_text(Facility[FAC_UNIVERSAL_TRANSLATOR].name));
@@ -3145,8 +3150,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63908 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63916 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63911 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63919 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3394,10 +3399,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64038 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64040 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64043 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64045 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64041 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64043 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64046 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64048 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6505,25 +6510,28 @@ void Console::editor_natural(int place) {
         const int limit = RadiusRange[radius_index];
         // Find the feature's centre tile (landmark code 0) near the cursor;
         // the clearing pass is centred on it.
-        int found = 0;
-        for (int probe_offset = 0; probe_offset < limit; ++probe_offset) {
-            const int tile_x = xrange(x + RadiusOffsetX[probe_offset]);
-            const int tile_y = y + RadiusOffsetY[probe_offset];
+        // The search runs on `place` itself (its home [ebp+8] is the counter, 0x4E190D) and
+        // "not found" is the counter reaching the limit, not a separate flag.
+        // The found column is its own variable (home [ebp-0x10], stored at 0x4E1A8B); the
+        // found row reuses `y` ([ebp-0x18]). The cursor x stays in edi through the search.
+        int center_x;
+        for (place = 0; place < limit; ++place) {
+            const int tile_x = xrange(x + RadiusOffsetX[place]);
+            const int tile_y = y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y)) {
                 const uint32_t bits = map_loc(tile_x, tile_y)->visible[0];
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
-                    x = tile_x;
+                    center_x = tile_x;
                     y = tile_y;
-                    found = 1;
                     break;
                 }
             }
         }
-        if (!found) {
+        if (place == limit) {
             return;
         }
         for (place = 0; place < limit; ++place) {
-            const int tile_x = wrap_map_x(x + RadiusOffsetX[place]);
+            const int tile_x = wrap_map_x(center_x + RadiusOffsetX[place]);
             const int tile_y = y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y) && (bit2_at(tile_x, tile_y) & (1u << selected))) {
                 bit2_set(tile_x, tile_y, 1u << selected, 0);

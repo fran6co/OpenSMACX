@@ -1719,9 +1719,11 @@ emitted".
 The register analogue of slotmodel's inverse, for one function:
 
     uv run python recovery/tools/analysis/vc6alloc/reginverse.py UNIT 0xADDR [--src ALT.cpp] [--scratch S]
-        [--lane 22] [--min-votes 2] [--all] [--replay PIECE=+N ...] [--json OUT]
+        --lane N [--min-votes 2] [--all] [--replay PIECE=+N ...] [--json OUT]
 
-S is a vc6trace scratch (default lane 22; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
+The lane is required (`--lane` or `VC6TRACE_LANE`; use your own lane, there is no shared default). S is a vc6trace
+scratch made by `vc6trace/build.sh S N` (default `.opensmacx/work/vc6trace/l<N>`, refused if it holds no traced
+toolchain; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
 (about 3 s plus the unit's compile time), then:
 
 - (a) image register per piece: every candidate reference the tracer logs (refs/refd) is mapped through the

@@ -6,8 +6,8 @@ priority terms (BACKEND 3.2 weights, 16 passes, 21 tie key) that would flip it, 
     uv run python reginverse.py UNIT 0xADDR [--src ALT.cpp] [--scratch S] [--lane N] [--min-votes 2] [--all] [--json OUT]
     uv run python reginverse.py UNIT 0xADDR [--src ALT.cpp] --resplit NAME [--resplit NAME2] [--log LOG]   re-split view (resplit.py, BACKEND 64)
 
-S is a vc6trace scratch directory (build.sh; default the w3 scratch); the lane comes from --lane or
-VC6TRACE_LANE. Steps:
+S is a vc6trace scratch directory (build.sh S LANE; default .opensmacx/work/vc6trace/l<LANE>); the lane is
+required, from --lane or VC6TRACE_LANE (no default: use your own lane). Steps:
 
   (a) image register per piece: vc6trace logs every reference of every candidate with its tuple (refs/refd
       hooks); the emission walk maps a tuple to our final offset, fe's alignment maps that to the image row.
@@ -44,7 +44,12 @@ ROOT = os.path.abspath(os.path.join(HERE, '../../../..'))
 sys.path.insert(0, os.path.join(HERE, '../vc6trace')); sys.path.insert(0, os.path.join(ROOT, 'recovery/tools'))
 import vc6trace as T  # noqa: E402
 
-SCRATCH = '/tmp/claude-1000/-home-fran6co-code-OpenSMACX/be235c8c-71b6-49f3-abea-875f51ac16da/scratchpad/w3/l22'
+MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
+
+
+def default_scratch(lane):
+    """The per-lane traced toolchain: <main>/.opensmacx/work/vc6trace/l<lane> (make it with build.sh <dir> <lane>)."""
+    return os.path.join(MAIN, '.opensmacx/work/vc6trace', 'l%s' % lane)
 REGS32 = {'eax', 'ecx', 'edx', 'ebx', 'esi', 'edi', 'ebp'}
 
 
@@ -58,9 +63,9 @@ def trace(unit, addr, src, scratch):
     a = types.SimpleNamespace(file=None, unit=unit, func=addr, refs=False, sp3=False, flags='', src=src)
     work = scratch + '/trace'; os.makedirs(work, exist_ok=True)
     tag = 'ri_' + os.path.basename(unit).split('.')[0] + '_' + re.sub(r'\W', '', addr)[:24]
-    import idsim
+    import idsim, resplit
     extra = []
-    for h in idsim.HOOKS + REFOLD_HOOKS:
+    for h in idsim.HOOKS + REFOLD_HOOKS + resplit.MARKER_HOOKS:
         n, rva, fl, ex = (h.split(' ', 3) + [''])[:4]; extra.append((n, int(rva, 16), fl, ex))
     text, stream, log = T.run_trace(a, scratch, work, src, tag, extra)
     return a, work, tag, text, log
@@ -435,7 +440,7 @@ def score_explain(s, ours, img, served, W):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src')
-    ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH', SCRATCH)); ap.add_argument('--lane')
+    ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH')); ap.add_argument('--lane', default=os.environ.get('VC6TRACE_LANE'))
     ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N', help='re-serve the pass of the first decision with PIECE\'s priority changed by N (repeatable)')
     ap.add_argument('--resplit', action='append', default=None, metavar='NAME', help='re-split view (resplit.py, BACKEND 64): pieces before/after each re-split of the webs whose label contains NAME (repeatable; "" = every web), then stop')
     ap.add_argument('--log', help='with --resplit: read this vc6trace log instead of tracing')
@@ -445,7 +450,12 @@ def main():
         want = [w for w in a.resplit if w]
         if a.log:
             print(resplit.view(a.log, want)); return
-    os.environ['VC6TRACE_LANE'] = a.lane or os.environ.get('VC6TRACE_LANE', '22')
+    # No shared default: a lane and a scratch belong to one worker (lanes are leased per worker).
+    if not a.lane: sys.exit('reginverse: give --lane N or VC6TRACE_LANE (your own fe/tracer lane)')
+    a.scratch = a.scratch or default_scratch(a.lane)
+    if not os.path.isfile(os.path.join(a.scratch, 'vc6t/BIN/C2REAL.DLL')):
+        sys.exit('reginverse: no traced toolchain in %s; make it with recovery/tools/analysis/vc6trace/build.sh %s %s, or give --scratch' % (a.scratch, a.scratch, a.lane))
+    os.environ['VC6TRACE_LANE'] = a.lane
     os.chdir(ROOT)
     import fe
     from match_recovery.pe_coff import Coff

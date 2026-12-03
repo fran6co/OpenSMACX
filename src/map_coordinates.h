@@ -29,10 +29,11 @@ Original Offset: n/a
 Return Value: Pointer to map tile
 Status: Complete
 
-map_loc() cannot stand in. It takes unsigned coordinates and therefore shifts x
-logically, while world_site() inlines this with `sar` on x - and its centre
-tile, unlike the twenty-eight and twenty-one radius tiles, is never bounds
-checked, so a negative x reaches the shift.
+world_site() inlines this with `sar` on x - and its centre tile, unlike the
+twenty-eight and twenty-one radius tiles, is never bounds checked, so a
+negative x reaches the shift. This helper was split from map_loc() when
+map_loc() took unsigned coordinates (a logical shift). map_loc() now takes
+`int x, int y`, as the Mac's map_loc__Fii does, and computes the same address.
 */
 static inline Map *site_tile(int x, int y) {
     return &MapTiles[(x >> 1) + y * (int)MapLongitude];

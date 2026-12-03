@@ -1,9 +1,10 @@
 #!/bin/sh
-# build.sh <scratch-dir> [lane]: make <scratch>/vc6t, a traced copy of the VC6 toolchain
+# build.sh <scratch-dir> <lane>: make <scratch>/vc6t, a traced copy of the VC6 toolchain
 # (BIN copied, C2.DLL renamed C2REAL.DLL, the proxy built by VC6 itself in its place).
 # ~/opt/vc6 is only read.
 set -e
-S=$1; LANE=${2:-18}
+S=$1; LANE=$2
+[ -n "$S" ] && [ -n "$LANE" ] || { echo 'build.sh: usage: build.sh <scratch-dir> <lane> (your own lane; no default)' >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
 MAIN=${OPENSMACX_MAIN:-/home/fran6co/code/OpenSMACX}

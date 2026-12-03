@@ -5580,8 +5580,12 @@ L_56ef2f:
             }
             {
                 uint32_t bits = bit_at(tx, ty);
-                if (PlayersData[faction_id].region_total_bases[region_at(tx, ty)]
-                    && PlayersData[faction_id].region_base_plan[region_at(tx, ty)] != 2
+                // A block local, numbered late: the address sum pairs
+                // PlayersData's field with it first, so the two reads share
+                // nothing (`[eax+ecx+K]` at 0x56F522, 0x56F52D; BACKEND 65).
+                int here = region_at(tx, ty);
+                if (PlayersData[faction_id].region_total_bases[here]
+                    && PlayersData[faction_id].region_base_plan[here] != 2
                     && !triad && !(bits & 0x80000000)) {
                     continue;
                 }
@@ -7114,7 +7118,7 @@ L_573fd0:
         }
 L_57408e:
         if (home_dist && !at_sea && PlayersData[faction_id].region_total_bases[region]) {
-            int b = (Vehs[veh_id].home_base_id >= 0) ? Vehs[veh_id].home_base_id : home_base;
+            int b = (Vehs[veh_id].home_base_id < 0) ? home_base : Vehs[veh_id].home_base_id;
             if (b >= 0) {
                 if (region_at(Bases[b].x, Bases[b].y) != region) {
                     b = home_base;
@@ -8662,10 +8666,14 @@ L_578b34:
                     || !(has_treaty(faction_id, terr, 0x10)))
                     continue;
             }
-            if (PlayersData[faction_id].region_total_bases[region_at(tx, ty)]
-                && PlayersData[faction_id].region_base_plan[region_at(tx, ty)] != 2
-                && !triad)
-                continue;
+            {
+                // As at 0x56F522: `[ebx+eax+K]` twice (0x578CDB, 0x578CE5).
+                int here = region_at(tx, ty);
+                if (PlayersData[faction_id].region_total_bases[here]
+                    && PlayersData[faction_id].region_base_plan[here] != 2
+                    && !triad)
+                    continue;
+            }
             if ((map_loc(x, y)->bit & 0x1000) && (map_loc(x, y)->bit & 0x81208854))
                 goto L_578d33;
         }

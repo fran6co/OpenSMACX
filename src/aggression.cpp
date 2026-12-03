@@ -349,10 +349,10 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         ? const_cast<char *>
 // Technology selection and the stolen-technology popup use these distinct script topics.
 // Bounds cover the literal payload, not surrounding allocation or lifetime.
-// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62691 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A334 0x0068A33E $SG62695 0x0050C340
             ("STEALTECH")
         : const_cast<char *>
-// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62692 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A340 0x0068A34C $SG62696 0x0050C340
             ("ACQUIRETECH");
     int cost = tech_pick(faction_id, 0, faction_id_with, topic);
     if (cost < 0) {
@@ -372,7 +372,7 @@ int __cdecl steal_tech(int faction_id, int faction_id_with,
         StringTemp[0] = '\0';
         say_tech(StringTemp, cost, 0);
         parse_says(1, StringTemp, -1, -1);
-// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62697 0x0050C340
+// RECOVERY_LITERAL: v1 0x0068A34C 0x0068A356 $SG62701 0x0050C340
         NetMsgPrimary.pop("STOLETECH", 5000, 0, NULL);
     }
 
@@ -1129,12 +1129,13 @@ BOOL __cdecl port_to_coast(int base_id, int region) {
 
 static inline BOOL __cdecl port_to_port_body(int base_id_src, int base_id_dst) {
     int last_region = -1;
-    int x = Bases[base_id_src].x;
-    int y = Bases[base_id_src].y;
     uint32_t i = 0;
     for (;;) { // is_coast()
-        int x_radius = wrap_map_x(x + VehMoveDeltaX[i]);
-        int y_radius = y + VehMoveDeltaY[i];
+        // The source base's coordinates are read in the loop: the optimiser
+        // hoists them after the flat-bit test and the last_region store, as
+        // naval_base's expansion has them (0x50E425..0x50E44B).
+        int x_radius = wrap_map_x(Bases[base_id_src].x + VehMoveDeltaX[i]);
+        int y_radius = Bases[base_id_src].y + VehMoveDeltaY[i];
         if (on_map(x_radius, y_radius) && is_ocean(x_radius, y_radius)) {
             int region_src = region_at(x_radius, y_radius);
             if (region_src != last_region) { // reduce redundant checks especially sea bases
@@ -1244,7 +1245,7 @@ BOOL __cdecl transport_base(int base_id) {
 
 /*
 Purpose: Determine if there are other faction's ports in the vicinity of the specified base.
-// ORIGINAL: 0x0050E3C0 ?naval_base@@YAHH@Z 0x0050E3C0-0x0050E5BE
+// ORIGINAL: 0x0050E3C0 ?naval_base@@YAHH@Z 0x0050E3C0-0x0050E5BE BYTE_EXACT
 // TRIED: call count already matches the image (1 call, to base_coast;
 //            port_to_port makes 0 calls here, same as the image - `call_diff`
 //            agrees). The plateau (11/164, 0.894 similar, best of every flag

@@ -8,7 +8,7 @@
                                                  candidate of ours involved, what held the image's register, and the margin
 
 <scratch> must hold the traced toolchain copy made by build.sh. The unit is compiled once (lane
-VC6TRACE_LANE, default 18) with the project's flags through the proxy C2.DLL; hooks are active only while
+VC6TRACE_LANE, required: no default lane) with the project's flags through the proxy C2.DLL; hooks are active only while
 the back end compiles the named function. Output, in the compiler's order: per register class the blocks
 (number, loop depth, n_b), each candidate's reference weights, the block-end priority updates, then the
 serving order with priority / benefit / references / tie key and the register each candidate received.
@@ -1077,6 +1077,7 @@ def explain(a, S, work, tag, text):
         if rot: out += ['(first scratch-register rotation anywhere in the function)'] + rot
     return '\n'.join(out)
 def run_trace(a, S, work, srcpath, tag, extra):
+    if not os.environ.get('VC6TRACE_LANE'): sys.exit('vc6trace: set VC6TRACE_LANE to your own lane (no default)')
     if a.file:
         src = os.path.abspath(srcpath or a.file); name = a.func
         cmd = ['/nologo', '/c', '/TP'] + a.flags.split() + ['/Fo%s/%s.obj' % (work, tag), '/FAsc', '/Fa%s/%s.asm' % (work, tag), src]

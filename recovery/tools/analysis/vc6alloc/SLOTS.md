@@ -463,3 +463,9 @@ go_to, further leads ruled out (w6 round 4):
 
 **go_to is parked** (2026-12-02): open question, "a stack.c input the model doesn't capture" (the image's map needs
 an input that none of liveness, walk order, reference counts or membership in this source supplies).
+
+go_to, round 13 (w6, 2026-12-03; BACKEND 63.4): the frame uses the same symbol set as ours. Every image offset
+maps to one of our symbols with the same emitted count; syma is at -0x3c in the image. With `mask#15` forced into
+`base_id`'s slot, the replay reaches 0 rows when `base_id` counts 7 (not 8), `count` counts 4 (not 5) and `region`
+is walked after `centre_y`. Giving base_id's order==128 role its own local puts that local and the mask in one
+slot, as the image does, but adds five instructions, so the reuse of `base_id` is genuine.

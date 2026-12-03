@@ -9,6 +9,11 @@ For every re-split (a served candidate that ends its weight pass with `[re-split
   * per web whose composition changed across the pass boundary: the parent web (references per block,
     live blocks) and the pieces created at the next weight pass, and the parent's references that no
     piece carries (they become memory operands).
+  * with MARKER_HOOKS traced (reginverse.py adds them): per parent web, the 0x1b markers at which the
+    re-split's block walk (0x10723db6) cut the web's bit, by block and by who placed the marker (BACKEND 61.6):
+    `region` = the starved-set region partition (0x107251e5), `walk` = the colouring range walk (0x107159af,
+    demand >= 3), `single` = single-web markers (0x10724c87). Each web is cut in every block of its range
+    where a marker carrying it stands; the reference runs between cuts become the pieces.
 NAME restricts the webs to labels containing one of the substrings (`MapWinCaptionScale`, `_variation`).
 A parent that only sits out a pass (displaced, served unchanged later) is not a re-split: a web is
 shown only when a piece with the same base name and new id appears."""
@@ -31,9 +36,40 @@ def rng(xs):
     return ','.join(out)
 
 
+# BACKEND 61.6. Marker construction (0x10723afc ends at 0x10723b1b, eax = marker); the builder entered just before
+# it: 0x10724e7c (set marker; [esp] = caller, ecx = statement) or 0x10724c87 (single web; edx = web id).
+# Re-split walk: 0x10723b3e (start), 0x10723bc4 (bit 1 << k to web record eax; a new batch restarts at 1),
+# 0x10723dd1 (next block: [ecx+8]), 0x10723ee0 (marker edi cuts bits eax; ebp = live bits before the cut).
+MARKER_HOOKS = ['mc 23b1b - eax', 'me 24e7c - [esp] ecx', 'm1 24c87 - [esp] ecx edx',
+                'sx 23b3e - ecx edx', 'bt 23bc4 - eax ecx', 'sb 23dd1 - ecx [ecx+8]', 'mb 23ee0 - edi eax ebp']
+REGION_CALLERS = {0x10725456, 0x107254ef, 0x10725518, 0x10725570, 0x107255d1, 0x1072560b}
+WALK_CALLERS = {0x1071635a, 0x1074cfcb}
+
+
+def _origin(builder):
+    kind, caller, stmt = builder
+    if kind == 'm1': return 'single(%x)' % caller
+    if caller in REGION_CALLERS: return 'region'
+    if caller in WALK_CALLERS: return 'walk'
+    return 'set(%x)' % caller
+
+
 def collect(log):
     names = {}; passes = []; served = []; cur = None; pend = []; curblk = None; last = {}
+    blkno = {}; origin = {}; builder = None; bits = {}; batch = 0; sblk = None
     for name, v in T.parse(log):
+        if name == 'blk' and v[0] is not None and v[1] is not None: blkno[v[0]] = v[1] & 0xffff
+        if name in ('me', 'm1'): builder = (name, v[0] or 0, v[1] or 0)
+        elif name == 'mc' and builder: origin[v[0]] = _origin(builder)
+        elif name == 'sx': bits = {}; batch = 0
+        elif name == 'bt':
+            if v[1] == 1: batch += 1
+            if names.get(v[0]): bits[(batch, v[1])] = names[v[0]]
+        elif name == 'sb': sblk = blkno.get(v[1])
+        elif name == 'mb' and served and served[-1] and v[1]:
+            cut = served[-1][-1].setdefault('cuts', [])
+            for (bt, b), lb in bits.items():
+                if bt == batch and v[1] & b: cut.append((lb, sblk, origin.get(v[0], '?')))
         if name == 'class':
             cur = collections.OrderedDict(); passes.append(cur); served.append([]); pend = []
         elif cur is None:
@@ -91,7 +127,12 @@ def view(log, want=()):
             kt = set(tup for x in kids for _, tup, _ in Q[x]['refs'])
             parents = [lb for lb, (_, d) in seen.items() if base(lb) == n and lb not in Q and set(tup for _, tup, _ in d['refs']) & kt]
             body.append('  %s' % n)
-            for p in parents: body.append('    parent ' + show_web(p, seen[p][1]))
+            for p in parents:
+                body.append('    parent ' + show_web(p, seen[p][1]))
+                cuts = collections.OrderedDict()
+                for lb, b, o in t.get('cuts', ()):
+                    if lb == p and b is not None: cuts.setdefault(o, []).append(b)
+                if cuts: body.append('      cut at markers: ' + '; '.join('%s b%s' % (o, rng(sorted(set(bs)))) for o, bs in cuts.items()))
             for x in kids: body.append('    piece  ' + show_web(x, Q[x]))
             lost = [b for p in parents for b, tup, _ in seen[p][1]['refs'] if tup not in kt]
             if lost: body.append('    to memory: ' + ' '.join('b%d' % b for b in lost))

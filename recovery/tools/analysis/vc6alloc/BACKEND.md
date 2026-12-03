@@ -880,6 +880,49 @@ structured ifs (singly and in pairs) and scores each compile with jseq and fe.
   screen agrees: none of the 13 single and 78 paired goto/if conversions
   from 780 to 1300 changes jseq's 12 hunks.
 
+**Round 14: enemy_move's count web, parked (w2, 2026-12-03).** The image keeps
+the vehicle count in edi for the 6814 scan (`57303d mov edi,[0x9a64c8]`); ours
+reads it into ecx. reginverse `--piece sym40c` explains the difference.
+- In ours, the 6814 piece (`sym40c#c7`, pass 177) has benefit -44 and is not
+  served. Its live-through blocks reach back into the goal loop (L6710, L6717,
+  L6746) along a call-free path: the goal-loop read, then L_572c77, goal++,
+  the loop exit, `auto_former` false, L_572d66, `triad != 1`, and 6812.
+- With the goal-loop reads (6730/6744) on a second symbol, the piece starts at
+  6770 (benefit -22). A later piece (#8d9, pass 217, 2 refs) takes edi, as the
+  image does.
+- The image has the same call-free path (572d6a jne 57302d). So the original's
+  goal-loop reads were not ordinary candidate references of the count; no
+  statement shape can cut that path.
+- Variants that leave the count in ecx: inline accessor, loop-scoped index,
+  local copy, inline or `__forceinline` helpers, a `found` flag, `==`
+  re-test, the address cast forms, and a header split (refuted in MATCHING_GUIDE: setup_game's shared
+  induction pointer).
+- `volatile` on both reads (round14_vol2.patch): fe 3772 -> 3694, jseq 25 ->
+  24, count in edi. It is not landed, because the volatile re-test stops the
+  threading at 0x572C52 that the image has. It is the fallback stand-in if
+  nothing plain turns up.
+
+**Round 17: where `if ((v != 2 || !f()) && v < 3)` gets threaded (w2, 2026-12-03).**
+This is communicate, faction.cpp:9866. Ours sends the `f()`-false edge
+straight to the then-block (`jmp` past `cmp ebx,3`), because the edge implies
+`v == 2`. The image falls into `cmp ebx,3`.
+- A trace with a `:J` walk at every abort check (hook on 0x107010e7) shows
+  where the new jump appears. `j1343c` (to the new label `L1343c` after the
+  `< 3` test) is created between the checks that return to 0x107584b1 and
+  0x107584d2. That span is 0x107291e4: the whole-function value-numbering
+  pass (hash.c, section 40), with 0x1070b89f after it. So the threading is
+  done before the flow-graph pass and before globopt.
+- `#pragma optimize("g", off)` gives the image's shape there.
+- Spellings that are still threaded: a copy into a second local,
+  assignment inside the condition, the dead parameter reused, a goto to the
+  else arm, the inverted if, duplicated else arms, a flag, `<= 2`,
+  `!= 3 && != 4`, unsigned forms, inline helpers for the value (one or two
+  levels, multi-return), and `if (v == 2 && f()) v = 3;` before `if (v < 3)`
+  (which retargets the `je` instead).
+- Not threaded: a `__forceinline` predicate that returns `v < 3` as a value
+  (`setl`). It does not match the image either.
+- What blocks the propagation in the original is open.
+
 ## 10. Instruction scheduler (schedmd.c), driver 0x10739fad **[A for the structure, B for the weights' meaning]**
 
 Runs with `/Og`, after the branch passes of section 9 and the peephole
@@ -3204,6 +3247,38 @@ first pass had 2 (mod 4) more, or 2 fewer, distinct values than ours anywhere in
 identical code; the 25 equivalent respellings tried (operand swaps, `== 0`, compound assignments,
 loop forms, the zoc test in 15 forms) all keep the count.
 
+
+**Value threading in the first value-numbering pass (w2 r18, 2026-12-03)** **[traced; probes]**. Traced on
+communicate: the block loop of 0x107291e4 (0x107292d7..0x10729476) calls 0x1070e324 on each block outside a
+loop (`[blk+0x68] == 0`; loop headers go to 0x107440b7). The jump that skips a known compare is made inside
+0x1070e324, while it processes the block that holds the jump (the `has_treaty` test block). In
+`if ((v != 2 || !f()) && v < 3)`, the fall-through edge of `jne v,2` gives `v == 2`. That fact survives the
+call to `f()`, and the edge where `f()` is false gets a new `jmp` past the `v < 3` test.
+
+Probes (`.opensmacx/work/w2/r18/{p,q,k,m}.cpp`, release C2) show where it applies:
+- It threads for any enregistered local or parameter:
+  - inside a loop;
+  - with the `< 3` test behind a user label or goto join;
+  - with a nested `if` or the result tested in another statement;
+  - when `v` is redefined on a path that joins before the first test;
+  - for a struct-member local or a `char` local;
+  - with an object needing destruction in scope (EH);
+  - with the compared constant held in a local (`int lim = 3`).
+- It does not thread only for an address-taken local, a `static`, or a global. Those are reloaded after the
+  call (`cmp eax,3` after a load), which is not the image's `cmp ebx,3` on an unreloaded register.
+- So no plain C++ shape that keeps `v` in a callee-saved register avoids the threading in this pass.
+- Parked (coordinator, round 19): communicate h3 (faction.cpp:9866) is left as "no C++ shape found;
+  possible toolchain difference". The image keeps the `cmp ebx,3` that this pass removes for every spelling
+  tried, so the original may have been built by a C2 whose first value-numbering pass did not thread here.
+
+Arm-order sweep (w2 r19). enemy_move's `home_base_id < 0 ? home_base : home_base_id` (enemy.cpp:7117) fixed
+one layout hunk (jseq 25 -> 24), so every `?:` and single-variable if/else in the 29 non-exact functions
+with jseq hunks (334 sites) was written inverted (condition negated, arms swapped) and measured alone.
+No other site lowered jseq: 154 neutral, 146 with more hunks, 34 with fewer fe rows but the same or more
+hunks (probe 584 -> 582 for seven literal-arm sites, together still 582; spot_all `sensor ? 49 : 25`
+1122 -> 1121). Reverting 7117 reads 3772/25 again, which confirms that one. Arm order is a layout lever
+only where the original's arms differ from ours, and the other sites already match.
+
 ## 52. r43-a: encrypt_read 7 -> 4 (instruction multiset now the image's); other near ones read **[compiled variants; traced]**
 
 - **encrypt_read 0x005A67B0 7 -> 4, kept.** Three spellings together: the pre-increment read
@@ -4798,6 +4873,119 @@ condition itself (0x107162a3-0x10716342) is not read yet.
 - Next: the marker placement rule in 0x107159af, then whether the MapLongitude/MapLatitude webs (the
   on_map bounds; the image reads them as `cmp edi,[g]` operands) should be shorter in this loop.
 
+**61.5 addendum (w3 rounds 18-22, 2026-12-03): spot_all L897 parked.** **[traced; not solved]**
+
+- **The cut.** x and y are starved in pass 1 and split at region-boundary markers (61.6) on the four on_map
+  `continue` jumps (b474-477).
+  - The latch b662 joins region 6 through its first predecessor. That predecessor is the edge block on
+    the false edge of `if (v_30 >= 0 ...)` (L981, b618). The on_map blocks are in region 1.
+  - Removing the cut needs region 6 to hold ebx and edi in pass 1, or x and y not to be starved.
+- **The image's tail.** At the L958 join it loads `edi = faction_id` and `ebx = v_30` (0x5B83FD/0x5B8400),
+  and reloads v_30 into ebx on the L974 edge (0x5B86A3). Ours loads `esi = [MapLongitude]` at both points.
+  - v_30's web (L924-L986, priority -552) cannot win pass 1 in either build. The image's v_30 pieces come
+    from a re-split whose regions do not cut it at b540/b618. In ours, region markers at b539, b540 and the
+    start of b618 do.
+- **First differing decision.** local9e6#d0 (L938, the expanded spot_base → spot_tile; Bases[v_30].x)
+  takes edi in ours, esi in the image.
+  - Ours holds MapLongitude#93 in esi there (`imul esi,ecx`). The image reads it as a memory operand:
+    `mov eax,ecx; imul eax,[MapLongitude]`.
+  - In the image the expansion has v_30 in ebx, faction_id in edi and the tile x in esi.
+  - The image never holds MapLongitude in a register anywhere in this loop: `imul eax,[mem]` at 0x5B80F6,
+    0x5B81FD and 0x5B82A9, and an eax load at 0x5B7D72.
+- **Neutral or worse probes.**
+  - `unsigned int MapLongitude`: 1122 → 1183 differing rows. The `3IA` spelling is historical recovered
+    source, not evidence.
+  - A volatile MapLongitude read, in stack.cpp's map_loc only (1629) or in map.h's map_loc (1698): neither
+    join gains the image's pieces.
+  - There is no spelling difference in spot_base or spot_tile, or at the call site: the argument reads and
+    address order match the image.
+  - faction_id is a plain local in both builds.
+- **Open question.** Why the original's MapLongitude is not enregistered in this loop although it is in
+  set_course and alien_base (map.h comment): a weight term (references or loop depth) or a candidacy rule
+  for globals. Tools: resplit.py origin view, r20/mkat.py.
+
+### 61.6 Where the re-split's markers come from: three builders, and the region partition does the cutting (w3 r17, 2026-12-03) **[traced]**
+
+Correction to 61.4/61.5: the range walk is not the main marker source, and x's cut at b474-477 in spot_all is
+not made by MapLongitude's walk.
+
+**Builders.** Every 0x1b marker is made by 0x10723afc. The builder is either 0x10724e7c (a marker carrying a
+set) or 0x10724c87 (a marker carrying one web). There are three placers:
+
+1. **Region partition, 0x107251e5.** It is called from 0x107169c9 when a weight pass ends in a re-split. It
+   gets the starved webs (the set) and the class's registers.
+   - With fewer than 3 webs, or a global counter ([0x1079e88c]) below 100, it falls back to per-web markers
+     (0x1072561a, see placer 3).
+   - Otherwise it walks the blocks where the set is live ([block+0x48]) in block order. Each block gets a
+     region number [block+0x38]. A region keeps the union of the registers its blocks hold in this pass
+     ([block+0x4c]: registers assigned to served candidates in the block).
+   - A block joins the region of its first predecessor that already has one (incoming-edge list order;
+     successors are tried if no predecessor fits), provided the block keeps a free register that the
+     region does not hold anywhere. Free means a class register the block itself does not hold. Otherwise
+     the block opens a new region.
+   - A block with no free register at all takes per-web markers (0x1074d2e5).
+   - Markers are then placed at region boundaries, each carrying the whole starved set:
+     - Some, but not all, of a block's predecessors are in another region: a marker goes at the end of each
+       foreign predecessor, before its closing jump (callers 0x10725570, 0x107255d1/0x1072560b for
+       successors).
+     - None of them is in the block's region: a single marker goes at the block's start (0x10725518,
+       0x10725456). Successors are handled the same way.
+   - So registers do enter the cut: they decide the regions.
+2. **Range walk, 0x107159af.** While a candidate is being coloured it walks the candidate's statements. At
+   0x10716494, a statement whose demand count [esp+0x58] reaches 3 calls 0x1074cf61 (0x107164e7 for
+   demand == 3, unless the candidate is in the set at 0x107ac190; 0x1078e6a6 for demand > 3). This needs
+   [stmt+0x12] bit 2 clear and the walk's pending counters nonzero.
+   - 0x1074cf61 builds the marker's set in two parts. The first part is the statement's own operands that
+     are unserved webs other than the walked one, those of operand kind 0xd. The second part is every
+     unserved web in the walk's live set ([esp+0x20]) that the statement does not reference (0x107119c2).
+     A web flagged in 0x107ac190 is dropped from that set, or flagged specially (0x107119dc) when the count
+     is 2 or more.
+   - If the next tuple is already a marker, the set is merged into it.
+   - This is the double_cross L280/L197 marker around `shl` (61.4).
+3. **Single-web markers, 0x10724c87.** These come from 0x1072561a/0x1072588b (per-web fallbacks and edge
+   reload points, 0x10725c44/0x1072597b/...), 0x10724dc7 (0x163 reload sites) and 0x1074d2e5.
+
+**Cut.** Markers persist. The re-split block walk (0x10723db6) works on each block separately: its live set
+is cleared at block entry. At a marker it ORs the bits of the marker's webs into the block's cut bits
+(0x10723ef3), and that block summary ([block+0x30..0x54]) is what the piece builder reads. In effect, a web
+is cut in every block of its range that holds a marker carrying it. The references between two cuts form
+a run. A run with fewer than two references, or with definitions only, gets no piece, and its references go
+to memory.
+
+**Tool.** `resplit.py` (`MARKER_HOOKS`, traced by `reginverse.py`) now prints, per parent web, the blocks
+where a marker cut it, by origin: `region`, `walk`, or `single(caller)`. On spot_all it reproduces every
+piece of x, y, x0 and y0 in the first re-split from those cuts.
+
+**spot_all L897 (first re-split; the trigger is tmp116f#185 -> ebx, b544-562).**
+- `_x#41` is cut at: region b474-477, 539-540, 544, 556, 562, 576-579, 618; walk b562 (L949);
+  single b561-562, 576.
+- Runs:
+  - defs 468-473 alone: definitions only, to memory;
+  - 476 and 477: one use each, to memory;
+  - 478..517: the piece;
+  - 576: one use, to memory;
+  - 652-654: the piece.
+
+  This is exactly the observed split.
+- The b474-477 markers are region-boundary markers on the four `on_map` `continue` jumps. Their target is
+  the latch b662 (`i++`). Its first predecessor with a region is an edge block in region 6 (held
+  {eax,ecx,edx,esi}), so it joins region 6. It also has predecessors in region 1 (b474-477) and two in
+  its own region, so each region-1 predecessor gets a marker before its jump.
+- Region 1 spans b1-543 (held {eax,ecx,edx,esi,edi}; ebx free). It ends at b544, where tmp116f (ebx) and
+  tmp116a (edi) start. Region 6 starts at b579.
+- MapLongitude/MapLatitude play no part in this cut. b474-477 hold no register in pass 1. Shortening
+  MapLongitude#93 (esi, 518-651) would only shrink region 6's held set, which makes the latch join region
+  6 even more easily. The coordinator's hypothesis is refuted for this cut.
+- For the cut to go, b662 must land in region 1. That needs region 6 to hold both ebx and edi in pass 1, so
+  that the latch's first try fails and it reaches a region-1 predecessor; its free register would then be
+  ebx. Alternatively x and y must not be starved at all.
+  - The re-split would then cut x only at region b539-544 and later. One run would cover the defs through
+    517, which is the image's shape: x in esi and y in edi from the defs.
+  - The image keeps v_30 in ebx over L921-L967, which spans regions 2-6. In ours `_v_30#49` is starved
+    in pass 1 and tmp116f takes ebx. The next lever is therefore v_30's pass-1 colouring, not the on_map
+    globals.
+- Not solved; no source change measured.
+
 ## 62. Global CSE of `this + K`: what seeds it, what does not end it (w6, 2026-12-03) **[probes on the SP3 back end; compiled variants; the optimiser's code not read]**
 
 Question (BasePop::exec 0x00602600): the image keeps `&dialogs_` (`this+0x21d0`) in a register only
@@ -5132,6 +5320,99 @@ variant, 179 of them label sites; the results are in `tsig/census.txt`.
   So the image has the temporary *and* the downstream allocation of the web, which no local spelling
   gives. Open.
 
+### 63.3 can_terraform's `soil_tech` is a candidate in the image too; tech_rate's missing use (w6 round 12) **[traced: vc6trace --diff; compiled variants]**
+
+**can_terraform 0x00565320.** I compared the decisions of the source with the `soil_tech` local (A, fe
+14) and without it (B, fe 73: the read written at the argument) using `vc6trace --diff --decisions`. The
+first allocation difference after the missing candidate is in **priorities**, not registers:
+- `_base_id` -17 (A) against -16 (B);
+- `_plant_value` -32 (A) against -34 (B).
+
+Both come from b210 (L2304-2305, the `has_tech(soil_tech, faction_id)` block), where n_b is one
+higher with the candidate. A is 4: soil_tech, plant_value's reload into edi, and the others. That
+changes:
+- base_id's live-through cost (-A);
+- plant_value's reference weight (+2);
+- then the pass-3 tie of plant_value (-32, key 3c0) against sym2cc (-32, key 137);
+- and from there the pass-4 to pass-9 pieces and the frame homes of crop and elev.
+
+The image has A's frame and A's downstream registers, so **`soil_tech` is a colouring candidate in the
+image as well**. Its edx is a register *score* outcome, not the round-robin temporary that 63.1
+supposed. In ours it is served in pass 1 (priority 16, key 34f), with eax, ecx and edx all at 0 and every
+neighbour term on ebx. For edx, the image needed eax and ecx each raised by a term, or held over b210:
+- held by a piece served earlier whose range covers b210 (ours: none; eax pieces are `state` from
+  b214 and `farm_tile` in b176-177);
+- or an undecided neighbour still able to take eax/ecx with a copy preference for them. In ours every
+  neighbour already has only ebx left: faction_id (benefit 82) is the obvious one, since a shift count
+  gives it an ecx preference, but its set is {ebx} by then.
+
+Spellings tried, all worse:
+- two uses of `soil_tech` (declared before the L2285 test and used at both sites, in either form, or
+  hoisted to the top of the function): 273-278;
+- an added `soil_tech >= 0` test: 319.
+
+Open: the term on eax.
+
+**tech_rate 0x005BE6B0.** The forms below are copies the front end cannot propagate, written to add the
+missing weight-2 diff_factor reference in b36:
+- `int factor3 = diff_factor; factor3 -= range(...); diff_factor = factor3;`
+- a `range_max` local holding `diff_lvl * diff_factor / 10 + 1`, or the L2407 maximum.
+
+They stay at fe 9 (g1, the `+=` folded into a new local, 59). Traces: `_diff_factor#c` keeps b36 at
+`10*4`. The `range_max` local becomes its own piece (b36-39); the copy is coalesced, not counted as a
+diff_factor use. The image's instructions in b36 are ours, so the missing reference, if any, has no
+instruction of its own. Open.
+
+### 63.4 Console::go_to revisited with 63.2: five label reads are scratch temporaries (w6 round 13) **[compiled variants; slotmodel replays]**
+
+**Registers (fe 118 -> 98, instructions unchanged at 1694).**
+- reginverse's first decision was `_label_value#29` (L2419), eax in ours, edx in the image. The TEMP SIGNATURE
+  fired: the named local of `label_get` is a candidate in ours, and the image colours it as a scratch temporary.
+- All subsets of the six `label_get` sites were compiled with `label_text` (the header's local-free twin). The
+  best set is L2386 `PlanWindow.init`, plus the four `popup.button` sites L2418-2420 and L2423: fe 99.
+  - Every read that is a call argument becomes a temporary.
+  - The `?:` pair at L2549 stays `label_get`: adding it gives 108.
+- After that change no served piece disagrees with the image.
+- A separate fix in the same function: `UT() == id` in place of `id == UT()` at L2533 (the image's
+  `cmp eax, ecx`). fe 98. feall: LOST 0, GAINED 0.
+
+**Round robin (open).** The first round-robin temporary that differs is L2302 (`movsx [edi]`, edx in ours, eax
+in the image). The image is one pick ahead.
+- Ours makes no round-robin pick between the agreeing `source_y` load (td35) and that temporary; the image's
+  extra pick is a temporary deleted later (no edx appears in its code there).
+- Ours has two first-fit copies there (td32, td34, both deleted). One of them taking round robin in the image
+  would account for the pick; nothing confirmed.
+- Eight local spellings of L2283-2302 (table_text/StringTable, a named `Triad[i]`, a named forward slot, the
+  view_flags read-modify-write, the faction/source order, the loop bound, `Bases[subject]`) either leave the
+  rows unchanged or cross the go_to inline budget (fe 458-711).
+- Two more leads are open:
+  - In the prologue the image stores `base_id` from eax (`push eax; mov ebx, eax; ...; mov [ebp-0x18], eax`). So
+    its ebx piece starts after the def, while ours starts at the def.
+  - At L2569 ours hoists a `base_id` piece into edi above `popup.item`; the image loads base_id into eax at the
+    use.
+  Both are re-split cuts (61.4, 64).
+
+**Slots: what the counted symbol set would have to be.**
+- **No extra or missing symbol.** Every frame offset the image references maps to a symbol of ours, with the
+  same reference count per offset. The one exception is that the image's -0x18 holds base_id and the psi-gate
+  `mask#15`. syma (the veh_moves `range` result) is at -0x3c in the image; slotmodel's binder misses it, so it
+  was added by hand.
+- **A `reach` local for base_id's order==128 role** (`base_id = speed()/2` and the L2503 bound). In ours `reach`
+  and `mask#15` then share a slot, and the image keeps both at -0x18. But the build has five more instructions
+  (1699 against 1694, fe 105). So the image reuses `base_id`, and `mask#15` must join that slot.
+- **Replay with mask#15 joining base_id's slot.** mask#15 was made to interfere with every local except
+  base_id, and walk orders were permuted within the tie groups (`sx8.py`). That gives 0 rows only with all of:
+  - base_id counted 7 (ours 8: b2 b33 b34 b123 b154 b161 b65535 b189, of which b33 b154 b161 have no
+    instruction). With 8 the slot counts 10 and outranks slot -0x14 (9).
+  - `count` counted 4 (ours 5). The image emits five references to it too.
+  - in the count-3 group, `region` walked after `centre_y`. Ours walks region first: its last counted
+    reference is b114, centre_y's is b123.
+- base_id-1 alone with the forced membership leaves 6 rows (count/sorting order).
+- Count changes alone, or count changes plus interference edits, settle at 7-12 rows in a beam search.
+- So the image differs from ours in three stack.c inputs (mask#15's interference, base_id's count and count's
+  count) and one walk order. A temporary-versus-candidate flip would change the symbol set, and the image does
+  not show one. go_to stays parked on these inputs.
+
 ## 64. The re-split cut, read from the pieces (w1 r6, 2026-12-03) **[traced: veh_draw volatile vs plain; splitter code not read]**
 
 **Correction (w3 r16, §61.4):** the splitter (0x10723db6) does not look at registers. A piece is cut wherever a
@@ -5187,3 +5468,71 @@ scalarised: 150); `&variation` passed to an out-of-line call (a probe only) stil
 search.py's best plain-int variant writes by_zoom out at the x subscript (46 rows): the table read is
 duplicated into both arms and variation is enregistered (ecx), so it is not the image's mechanism either.
 Open: what made `variation` a non-CSE memory operand in the original without volatile's scheduling barrier.
+Answered in 65: nothing did. The CSE difference is the grouping of the address sum, and the lever is where
+`variation` is first used.
+
+## 65. Address-sum regrouping: the base pairs with the higher-numbered addend (w1 r7-r8, 2026-12-03) **[traced: expression-hash lookups (62.1 hooks) on veh_draw and 15 probes; the reassociation code not read]**
+
+**Rule.** For a subscript sum `&Table + K + i*S + j` (struct array element, then an array member), the
+optimiser does not hash the front end's `((base + i*S) + j)` as written. It first pairs the address
+constant `base+K` with one of the two variable addends, then adds the other. The partner is the addend
+with the **higher number**: the operand word at +0xc of the hash operand record (a local or parameter
+symbol: kind 2, word 0x14a; the `i*S` temporary: kind 3, word 0x14b). Whichever pair is formed is the
+expression that can be a common subexpression:
+- `ADD(base+K, j)` (j numbered above the `i*S` temporary): `base+K+j` is hashed once per distinct K. With
+  two subscripts on the same member it is shared, `i*S` is added last, and `i*S` is a separate value.
+- `ADD(base+K, i*S)` (the temporary numbered above j): the pair differs per access only when K differs.
+  The image's `[ecx+eax+78]` / `[ecx+eax+86]` shape (both registers in the address, no shared partial sum)
+  is this order, with `i*S` the shared value.
+A volatile or other non-hashable operand (kind 1, a memory read) never takes part in the pairing, so the
+tree stays as written. That is why `volatile int variation` matched the image's grouping.
+
+**Numbering.** A local's number is fixed at its **first use in the IL**, not at its declaration:
+- probe a/b (locals declared in either order, both initialised at the declaration) and veh_draw d1
+  (`int variation;` moved above `category` without an initialiser, `variation = 0` left in place) keep
+  their order;
+- parameters are numbered first, the last parameter lowest (probes c/d/l/m: `f(int a, int b)` gives a=0x40,
+  b=0x20);
+- the `i*S` temporary's number sits among the symbols (veh_draw: category 0x280, tmp 0x28c, variation
+  0x2c0; probes: 0x22).
+Probes (`.opensmacx/work/w1/r7/p/`, `T[a].x[b]` with a 144-byte struct): image shape when b is the last
+parameter (d, l, m2); `ADD(base, b)` for every local b and for b as the first parameter (a, b, c, e, g2,
+i, j, k2).
+
+**Lever: an initialised declaration at the top of the function.** It gives the local an early number.
+When the original also has a later reset, that reset is the only store left (the top store is dead and is
+removed), so the instruction positions do not move. veh_draw 0x5594F0: `int variation = 0;` next to
+`rect`/`label`, and `variation = 0;` before the category chain. The volatile build was 25 rows; this
+spelling gives 3 rows (a load-order tie at 0x5599B0, see below).
+- Placed before `prototype`, after `faction`, or at the top: 3 rows.
+- Declared early without an initialiser: 150 rows (no change).
+- Declared early with an initialiser and no later reset: 28 rows (the store moves up to the declaration).
+
+The reverse case, an addend that has to be numbered **late**: enemy_move 0x0056B5B0 `PlayersData[faction_id]
+.region_total_bases[region_at(tx, ty)]` / `.region_base_plan[...]`. The image reads `[eax+ecx+K]` twice
+(0x56F522, 0x56F52D, nothing shared). Ours shares `pd_off + region` (`add eax, edx`; `[eax+K]`). A
+block-local `int here = region_at(tx, ty);` used at both subscripts gives the image's shape, including
+`mov bl, ...`. The second site (0x578CDB/0x578CE5, the same pair of subscripts) behaves the same way.
+With both sites changed, fe goes from 3772 to 4019 rows through register cascades; frame and calls are
+unchanged. Reusing the function-wide `region` local (numbered early) instead spills it to a slot.
+
+**Not this cause (measured).** None of these changes when a top-of-function initialised declaration
+replaces the volatile, so they are memory-residence or load-reuse questions, not regrouping:
+- statwin `max_width`: 155 rows with volatile, 1018 without;
+- draw_energy `odd`: 136, 293 (top `int odd = 0;` also 293);
+- gen_terrain_poly `road_pass`: 1140, 1210-1211;
+- on_status `panel.right`: 13, 21;
+- sat_attack `attacker`: 2, 17;
+- diplomacy_check `other`: 484, 497.
+GraphicWin::fill 0x005D5350 `(t - t) + b - 1` vs the image's `(b - t) + t - 1` is the same pairing in
+plain arithmetic (the inline's `x` copy pairs with `-left`). Eight spellings (block locals, explicit
+extents, `+ -1`, reordered operands) all stay at 22-24 rows. Open.
+
+**veh_draw residual (3 rows).** At `ConsoleGlobal.faction_id_ != faction` (0x5599B0) the image loads
+Console into edx and `faction` into ecx; ours does the opposite. Per `vc6trace --explain`, these are
+dropped single-use webs, loaded in ascending id order, and the swap depends on the number of single-use
+constants (mod 64): a count-sensitive tie.
+
+Scripts: hooks for a unit build `.opensmacx/work/w1/r7/hk.sh` (RTM), `.opensmacx/work/w1/r8/hku.sh` (any unit;
+with `VC6TRACE_SP3_MAP=.opensmacx/work/w6/sp3_map_cse.json` for SP3 units such as jackal), probes
+`.opensmacx/work/w1/r7/vnp.sh`.

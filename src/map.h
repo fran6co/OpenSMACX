@@ -644,6 +644,20 @@ inline int __cdecl wrap_x_in_place(int x) {
     return x;
 }
 
+// The fourth wrap spelling (provisional name; no Mac traceback symbol): the
+// bounds are read into a local BEFORE the flat-bit test, so the read stays at
+// the top of the loop body instead of being hoisted as a global register
+// candidate. Image: terraform's treaty-radius loop loads MapLongitudeBounds
+// at the body top, ahead of `test eax,eax` on the hoisted flat bit
+// (0x004D4171); wrap_map_x there is hoisted to the preheader and reloaded at
+// the latch.
+inline int __cdecl wrap_x_bounds_first(int x) {
+    const int longitude_bounds = MapLongitudeBounds;
+    return (MapIsFlat & 1) ? x
+        : x < 0 ? x + longitude_bounds
+        : x >= longitude_bounds ? x - longitude_bounds : x;
+}
+
 // The Mac's abstract-map helpers (xrange_abstract__Fi, on_abstract__Fii,
 // expand__Fi; enemy_strategy's bridge scan calls each): the wrap and the
 // bounds test on the abstract map, and an abstract coordinate scaled to the map.
@@ -759,7 +773,7 @@ void __cdecl abstract_set(int x, int y, uint8_t region);
 int __cdecl radius_move(int x_radius_off, int y_radius_off, int range);
 
 // INLINE: the image has no temp_at - it open-codes what this names.
-inline uint32_t __cdecl temp_at(uint32_t x, uint32_t y) {
+inline uint32_t __cdecl temp_at(int x, int y) {
     return map_loc(x, y)->climate & 7;
 }
 

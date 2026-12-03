@@ -9,12 +9,13 @@ It is a diagnostic: it changes no output (the object is the same file CL writes 
 
     cd recovery/tools/analysis/vc6trace
     S=<scratch dir>                       # holds the traced toolchain copy and the outputs
-    ./build.sh $S 18                      # once: copies ~/opt/vc6/BIN to $S/vc6t, renames C2.DLL to C2REAL.DLL,
-                                          # builds the proxy with VC6 itself on lane 18. ~/opt/vc6 is only read.
+    ./build.sh $S $LANE                   # once: copies ~/opt/vc6/BIN to $S/vc6t, renames C2.DLL to C2REAL.DLL,
+                                          # builds the proxy with VC6 itself on $LANE. ~/opt/vc6 is only read.
     uv run python vc6trace.py $S src/colortables.cpp 0x00423000 [--refs] [--src ALT.cpp] > dump.txt
     uv run python vc6trace.py $S --file probe.cpp '?f@@YAHHH@Z' [--flags "/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7"]
 
-`VC6TRACE_LANE` selects the Wine lane (default 18). The unit is compiled with its `compile_commands.json`
+`VC6TRACE_LANE` selects the Wine lane and is required (no default: use your own lane; vc6trace.py, run.sh
+and build.sh refuse without one; per-lane scratch convention `.opensmacx/work/vc6trace/l<lane>`). The unit is compiled with its `compile_commands.json`
 recipe (as fe.py does) plus `/FAsc`; the listing, object and raw log stay in `$S/trace/`. `--src` traces an
 alternative source text of the unit, so a hypothesis can be checked without touching `src/`.
 `--hook "name rva flags exprs"` adds a breakpoint (script language in the header of `c2proxy.c`).
