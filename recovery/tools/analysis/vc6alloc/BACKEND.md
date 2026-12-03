@@ -12357,6 +12357,100 @@ Two first-run census discrepancies were not caused by the rule:
   - Whole-unit corpus (FE_SLIM=0): only give_hints moves, and the unit keeps 115 of 118 exact.
   - The `_y#47` gap is untouched by this change.
 
+### 100.15 give_hints `_y#47`: the trigger cannot be raised; the G1 readings not yet walked (w1f r109, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit ""` on main's tree plus r108 (console.cpp, lanes 0-1; `.opensmacx/work/w1f/r109/gh.*`, `tr/`), corpus (lane 2) + deltasearch solve; r105 traces for enemy, orders, mapwin and basepop (sources equal to main's); `py/pred.py` (Predict with E / dprio / dben edits, scored on inverse.targets); fe `--all` listings; fe deck `r109/gt` (lane 0-5) and a rungs.py record of each spelling (`py/rung1.py`); no disassembly]**
+
+Before any work, each function was checked as not exact on main: fe on main's source (or a copy equal to it) gives give_hints 474, enemy_move 3906, order_veh 1726, gen_terrain_poly 1221 and calculate_dimensions 194 rows.
+
+**give_hints, re-traced on r108 (without the `candidate_site` local).**
+- deltasearch: 185 targets; the replay agrees on 161 unchanged, and 7 deltas give 170. `_y#47` now reads `block _y#47 edi`; the census reading was `pass _y#47 -> 16`. Both say the same thing: y must not take edi.
+- **What `tmpb80#bd` is:** `base_id * sizeof(Base)`, the CSE'd offset of `Bases[base_id]`. It is formed in the EMPTYBASE card block b154 (L2634-2637: `lea/lea/lea/shl`) and used by name_string, x and y.
+  - Its weight is in b154 only: 6 references × 2, n_b 8 at depth 0, so priority 96.
+  - b154's pass-1 candidates are `_base_id`, `tmpb80`, `const -1`, two `const 0` webs, `const 0x4000000`, and the edge entry loads of `sym559` and MapLongitude.
+- **Raising it by 16 or more:**
+  - one more reference gives 112, a tie with `_y#47` that tmpb80 loses on the tie key (1215 < 1720);
+  - so it needs two more references (128), or n_b 10 (two more candidates, 120), or one of each (126).
+  - fe `--all` shows b154 row for row equal to the image: 23 instructions, which differ only in their registers. The image's tmpb80 has the same references and candidates, so **no faithful source fact raises it**.
+  - passmodel (`nb:154:+2`): 161 -> 145 targets. The edit also moves `_base_id#7a` (+16) across pass 3's end.
+- **Where the fact really is: the site loop's induction.**
+  - Image: `site_i*4` stays in edi through the loop (`add edi,4; cmp edi,0x54`, `mov ebx,[edi+RadiusOffsetY]`), y is in ebx, and cursor_y is read from [ebp-8].
+  - Ours: the induction `tmpf92` is in [ebp-0x10], y is in edi, and `_cursor_y#134` holds ebx over b220-b349 (pass 21).
+  - `tmpf92#134` has pass-1 priority -39. Its 4 reference blocks give +60, against 17 loop blocks it is live through. It is cut, and its pass-22 head piece `tmpf92#12a` has benefit 0, so it is never served. This is a G3-like value (an image register on a piece that ours never serves), not a trigger gap.
+- **Leaf: multi-fact.** It needs the induction served whole and cursor_y out of ebx over the loop. Nothing landed.
+
+**The same pattern in enemy_move.** The new census reading is `drop _faction_id#7bc` (benefit 16 -> <= 0). Its uses are b699 +20, b848 +20, b698 +4 and b847 +4 (L5315-5323, the airdrop loop at L_56e6a9, and L5545).
+- Image: the strength-reduced `&Bases[base_id]` pointer is in ebx, and faction_id is reread from [ebp-0xc] at each use.
+- Ours: the pointer is in [ebp-0x30], and faction_id stays in esi.
+- The rows of b698/b699 are code-equal, so no use can go. The drop alone (`pred.py b-16`) makes pass 36's trigger unserved, and the stepped passes give 1334 -> 1254 targets.
+- **Leaf: multi-fact**, of the same kind as give_hints: the image serves the loop's induction pointer where ours serves a loop-invariant named value.
+
+**The other G1 readings.**
+
+| function | reading (census r107) | walked | kind | probe |
+|---|---|---|---|---|
+| give_hints | pass/block `_y#47` | here | multi (site-loop induction + cursor_y) | none faithful |
+| enemy_move | drop `_faction_id#7bc` | here | multi (induction pointer; step model loses 80 targets) | - |
+| calculate_dimensions | prio `_scale#e` +1 | here | multi: +1 alone gives 61 -> 60 targets, `_sprite#2` -1 gives 61; parked by w3 r87 (§84.18/84.19) | - |
+| gen_terrain_poly | `_id#c2` ties its trigger `tmp2025#1d1` (168/168; `_id` wins on key 5020 > 1344) | §100.11 lead | single (needs -1: n_b -1 in b812/b816/b818 = -8) | below |
+| order_veh | `tmp1e46#1d9` ties pass 8's trigger (66/66) | §100.11 | the function diverges from its entry (ebx/[ebp-0x18] roles differ at 0x59542F) | not probed |
+| base_build, diplomacy_check, enemy_strategy, draw_map, tour | §100.11 / §100.14 | done | multi | - |
+| spot_all, pixel_to_tile, battle_fight | §100.11 | done | single, probed there (no lever) | - |
+
+**gen_terrain_poly probe.**
+- In the image, `LandCornerId[step]` is loaded after the `window != 0` test (0x466B28, `mov ebx,[esi+..]`). Ours loads it before the test, in b812, where `_id` gets 72 of its 168.
+- Declaring `id` inside `if (window != 0)` (either before or after `int delta;`) gives 1221 -> 1388 rows.
+- rungs: layout c -> b:jmp+d. That is 785 blocks against 783 and one extra `jmp`, and the loop set differs. This matches the source comment's "VC6 adds a jmp". It is a rung loss, so it was rejected.
+
+Tool notes:
+- `Predict._crossing` reads only `self.P` (prio_all with E), so a bare `dprio` edit never stops the replay at a pass end. Size a trigger hypothesis with an E edit (`('nb', block)` or `('w', block, label)`), not with dprio.
+- passmodel is unchanged (replay 4525/4528).
+
+### 100.16 The loop-counter pattern of give_hints and enemy_move: the counter is the victim, not the fact (w1f r110, 2026-12-03) **[r109 give_hints trace and r105 enemy/base_build/console/... traces + corpora; per-block pass-1 records; displaced/starved/cut records of resplit.collect; `r110/py/ind.py` (every induction temporary of the 12 r105 units, exact functions against the rest, `r110/ind.out`); fe `--all` listings; `r109/py/pred.py`; no new compiles]**
+
+**1. give_hints `tmpf92#134` (`site_i*4`), pass-1 priority -39 = +60 - 99.**
+- References, each A = n_b × 2^depth × weight:
+  - b237, the init: +4;
+  - b239, the x read `[tmpf92+RadiusOffsetX]`, n_b 5, depth 1: +20;
+  - b246, the y read: +12;
+  - b258, the latch: +24. Its refs are `add` (op 45, weight 2, plus a weight-0 entry) and `cmp ..,0x54` (op 47, weight 2).
+- So the increment counts as a use, the compare as a use, and the init as the only def (op 1). No home or spill cost enters the priority. The edge entry load (65535 record) costs only benefit (-4).
+- Live-through: -99 over 17 loop blocks (b238, b240-245, b247-257, and the pseudo block). Weight is not the cause (point 2).
+
+**2. Exact functions serve such counters at any priority.** I counted induction temporaries (a tmp whose loop latch block has an op-45 and an op-47 reference) in every function of the 12 r105 units:
+
+| | served whole | not whole |
+|---|---|---|
+| exact functions | 129 (14 of them at negative pass-1 priority, down to -198: do_withdrawal `tmp1d9`, 25 blocks, edx; quick_zoc -118; alien_fauna -86; farm_compute -59) | 39 (25 negative; they span 29 blocks on average, against 10 for those served whole) |
+| other functions | 86 | 59 |
+
+So a negative priority does not keep a counter out of a register. It gets one when a register is still free over the loop when it is served. Our trace is the compiler's own, so this is not a passmodel gap. passmodel is unchanged.
+
+**3. What takes the registers.** In the image the counter is also split into pieces:
+- give_hints: its home is [ebp-0x20]. It is stored at the init (0x51311B) and at each latch (0x5131FE), and reloaded after the calls (0x5131E3).
+- In both images the counter holds edi (give_hints) or ebx (enemy_move) where ours keeps it in memory.
+
+The resplit records name the pieces that displace and then cut ours:
+
+- **give_hints:**
+  - pass 4: `_y#47` takes edi. Its pick is edi 0, ebx 10800 (from the 'one' notes of `_cursor_y#118` and `_this#10a`). The image has y in ebx.
+  - pass 10: `_generated#90` takes ebx, and the counter is cut at b256.
+  - pass 21: `_cursor_y#134` takes ebx over b220-b349, and the counter is cut over b240-b258. The image reads cursor_y from [ebp-8] in this loop.
+  - The pass-22 head piece `tmpf92#12a` (b237-239) keeps benefit 0 and goes unserved.
+- **enemy_move** (the airdrop loop, `&Bases[base_id]` = `tmp611e#5b3`, pass-1 priority 62):
+  - edi goes to `_base_id#91` (pass 29). The image agrees: `xor edi,edi` at 0x56E6BD.
+  - ebx goes to `_best_id#5fe` (pass 35, priority 106, only ebx available). The counter is starved and cut at b704-706.
+  - The image keeps best_id in memory (`mov [ebp-0x78],-1` at 0x56E6C8; ours `or ebx,-1; mov [ebp-0x6c],ebx`).
+  - Then `_faction_id#7bc` (pass 36) takes esi from the next piece, `tmp611e#5f`.
+- **The counter's own spelling is not the fact.** Both images use the same `*4` / `0x134` induction, the same exit compare (`cmp edi,0x54`) and the same per-iteration home store as ours. No pointer or `count*4` source spelling fits the image rows, so I made no probe there.
+
+**4. Leaves** (both multi-fact, on the competitors):
+- give_hints: y must not take edi, and cursor_y must not hold ebx over the site loop. This is the `_cursor_y#118`/`#134` piece range (§100.14's ebx holder).
+- enemy_move: `_best_id#5fe` must not be served over the airdrop loop.
+  - Its `drop` (benefit 12 -> 0) makes pass 35's trigger unserved.
+  - Predict then steps 1334 -> 1248 targets. This 3900-row function is beyond the stepped model's reach (the same as `_faction_id#7bc` in §100.15), so it cannot be screened without a compile.
+  - No faithful spelling of `best_id = -1` / `best_id = base_id` was found that would keep it out of registers.
+
+Nothing landed. passmodel replay is unchanged (4525/4528).
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -13026,6 +13120,72 @@ Built on main + §101.15 (w7f_r13_backend_101_15.patch, batch 203).
 - **SP3 order rows reclassified with the fixed texts:** not done in this round (time box; the next worker can
   run vc6sched schedtrace + apply over the SP3 units on the fixed tool).
 
+### 101.17 draw_pie's join order is a stack-depth fact at the inline-assembly re-split; the SP3 order rows re-read (w7g r15) **[traced: vc6trace dumps of Buffer::draw_pie (SP3, lanes 6-9/23/24) on main's source and 151 spellings, with two extra hooks on lane 23 (`delr` SP3 0x213cb: the caller of every candidate deletion; `cpy` SP3 0x233aa); an id-stream replay (w7g/r15/sim.py, sim2.py); disassembly of SP3 0x10723340-0x10723410; vc6sched schedtrace + apply over the 10 SP3 units that hold a non-exact function (lanes 6-9); fe decks w7g/r15 dp1.py (12), dp2.py (127), dp3.py (6), us/us.py (5)]**
+
+Built on main's working tree with §101.15 and §101.16 present.
+
+**Buffer::draw_pie 0x5DEFE0 (fe 5).**
+- **Where the three loads come from.** The join reloads of `this`, `area` and `dc` (§101.16) are created by the
+  re-split right after weight pass 1 of class 0. It cuts every web live across the change_color `__asm` block
+  (const 0, `this`, amount, total, area, center_x, wedge_x, wedge_y, dc, ...). The children are created in
+  ascending parent id, so the order is fixed: const 0 (two children), `this` (two, the join piece is the second),
+  amount, total, area, center_x, wedge_x, wedge_y, dc. Each child pops the id stack. Counting from the top of the
+  stack, `this`'s join piece takes entry s4, area s7 and dc s11.
+- **The stack at that point** (top first) is `#52 #50 #18 #17 #11 #43 #3c #3b #45 #4e #4a ...`:
+  - #52 and #50 are tmp359 and tmp350, the free_data arms' count temporaries. One web of each is deleted during
+    weight pass 1 from SP3 0x107233fd. That routine compares two tuples' symbol numbers (`& 0xfff`), merges them and
+    deletes one web, which reads like a same-symbol copy fold (inferred from the code, not traced further).
+  - Below them are the float class's deletions (radius #18, height_squared #17, cosine_width #11, then the float
+    re-split children). The float class runs before class 0 and deletes all of its webs at its end.
+- So ours gets `this`#17 < area#3c < dc#4a. The image (area, dc, `this`) needs s4 > s11 > s7.
+- **Replay** (sim.py: the traced deletion/creation stream with the parent-ordered creations kept and the ids
+  recomputed; 0 mismatches against the trace). Two kinds of change give the image's order:
+  - **(B) two more deletions on top of the stack**, made after the float class and before the re-split (for
+    example two more pass-1 copy folds like tmp350/tmp359). In the replay, any two of the 31 earlier deletions
+    moved there give `this` #50 (or #52) with area #11 and dc #43..#4e. **One is not enough:** it lands in
+    s3, and `this`'s join piece (s4) still gets #18.
+  - **(A) const 0 not cut at the `__asm` re-split** (no children): `this` pops #52/#50, area #11, dc #45 (sim2.py).
+    const 0 has uses on both sides of the asm block (the remap stores, the free_data zero stores, `amount == 0`),
+    so no spelling that keeps the bytes removes it.
+- **What does not move it** (each spelling traced for the join ids and measured with fe):
+  - dp2: all 127 combinations of the float locals (named or folded width_float, half_height, height_squared,
+    numerator and denominator; float or double angle; radius declared at function scope). 48 are byte-identical
+    (fe 5). They change the float deletions *below* #52/#50, so they reorder only area against `this`
+    (`area#e/#f` first in the 12-14 row spellings), never `this` behind dc.
+  - dp1: ratio and cosine_width as double, radius as float, a split sqrt. Only ratio_double changes the order
+    (area, this, dc) at 33 rows.
+  - dp3: six free_data body spellings (a named count local, `(count -= n) <= 0`, a surface local). The three
+    byte-identical ones keep `this`#17. The two named-count ones change the temporaries but cost 10 to 28 rows.
+  - §101.16's `Buffer *self = this` folds into `this`.
+- **Reading.** draw_pie needs one fact: two more webs deleted between the float class and the `__asm` re-split,
+  for example two more same-symbol copy folds in weight pass 1. Neither a float-local spelling nor a free_data
+  spelling makes one with the bytes kept. The census class changes from "lead-load position tie" to **id order
+  (stack depth at the asm re-split)**. Parked. The budget stand-in (draw_pie_budget_probe) is where an unknown
+  original spelling sits, and it would be the place to look for two such folds. A fold made there would have to
+  survive to the back end without emitting bytes. Nothing in the image shows one.
+
+**SP3 order rows re-read** with the fixed window and text mapping (§101.14). Before any reclassification, every
+SP3 function was checked against main: feall over the 10 SP3 units that hold a marker without BYTE_EXACT. The
+13 non-exact functions on main are GraphicWin::fill, Caviar::init, Video::decode_frame, draw_pie, polygon,
+polygon_dest, NetSessionPickerWin::initialize, Win::update_cursor, Win::update_screen, Net::join_session,
+BasePop::exec, BasePop::calculate_dimensions and TexHeap::configure. The r107 census's other SP3 rows (both Buffer::line
+overloads, Win::on_redraw_nc, write_pcx, internal_receive, find_line_break_l, ListBox::on_key_down, Buffer::copy) are
+already exact on main (stale). vc6sched schedtrace + apply
+on those units gives 23 order windows in 8 functions. Per function, the first window:
+
+| function | fe | first window | class (fixed texts) | reading |
+|---|---|---|---|---|
+| Win::update_screen 0x5F7320 | 2 | w22 | position tie | the RECT store order. The source note's 24 store orders already cover it. Five more spellings (bottom first, a y local, SetRect, a brace initialiser, a y local at the `if`): 13-60 rows. The register plan needs `top` written first, the order needs `left` first: **two facts** (register + order), unchanged |
+| Buffer::draw_pie 0x5DEFE0 | 5 | w37 | lead-load tie | **id order**, above |
+| Caviar::init 0x616DE0 | 7 | w5 | multi (w6: position tie) | §101.14-§101.16: F1 + F2 + F3, F1 has no construct. Unchanged |
+| GraphicWin::fill 0x5D5350 | 22 | w5 | registers (text differs) | w6 is a dependence (`+edge` `[esi+4]` -> `[esi]`, or load 0), but a register window comes first: not an order-first function |
+| Win::update_cursor, NetSessionPickerWin::initialize, BasePop::exec, BasePop::calculate_dimensions | 12-178 | | registers | text-different windows first: allocator residues |
+| polygon, polygon_dest, decode_frame, configure, join_session | 2-9 | | none | no order window: their rows are registers or jumps |
+
+So after the fix, the SP3 order-first set is update_screen (two facts), draw_pie (id order) and Caviar::init
+(multi). None has a single fact a source edit can supply. Data: `.opensmacx/work/w7g/r15/` (corpus/,
+apply_sp3.json, feall_sp3.json, t/ traces of every spelling, dp*.out).
+
 ## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
 
 G4 is "the first differing round-robin temporary is named, but no inverse says which source change moves the
@@ -13572,6 +13732,61 @@ history, not from first references) or blocked by data flow.
 - Open fact: one round-robin temporary between L7661 and L7685. The candidates are whatever makes t219 or t21c
   (deleted lea temporaries; their source sites are not yet named) take the round-robin path.
 
+### 102.12 Round 20: on_key_click's modal host is decided by a stacked-label list reversal (parity); the census slot rows of draw_supported read (w3g r20, 2026-12-03) **[traced: xjmodel hooks `xpr` (0x107025c8, reference prepend, with the reader's caller 0x2de4 naming each inline copy's jumps) and `xrt` (0x10703dca retarget: label merge 0x44a3, cross-jump 0x40178, 9.3a 0x3d576) on ReportWin::on_key_click and the `ufin` variant (lane 22; w3g/r20/track.py, lab.py, rng.py over pickled events from ev.py); rungs.py on both; slotpack need `--refs` on draw_supported; fe decks w3g/r20 d1.py (3), d2.py (7), ds.py (6)]**
+
+**ReportWin::on_key_click 0x498280 (20 rows, rung 4c).** Every inlined report_X makes three jumps while the
+function is read (`xpr` from 0x2de4, in IL order: chain energy..score = copy #1, switch labs..score = copy #2): j0 the
+`!= 5` test, j1 the modal arm's `jmp` to the inline's end, j2 the inline return. Following the j1's:
+- Run 1 re-points each region's j1's onto its join (chain L10244, switch L102a2). 9.3b on each join keeps the
+  security copy as host (B = security, the last prepended): the chain host is F7 (as in the image), the switch
+  host is case 7.
+- Each region then ends in a `jmp` to the `return 1` code. 9.3a matches it (n = 1) and makes label L10249 there;
+  the region's join merges into it (0x44a3), which prepends its references. Order = the walk: chain (3621), labs
+  (3695), switch (3923), scroll switch (4348). So the switch host's j1 is prepended after the chain host's.
+- L10249 then sits stacked with Lf110, L102a2, L10254 and L10244. They merge in a row during the 9.3b calls on
+  Lf0ef (L10249 -> Lf110 -> L102a2 -> L10254 -> L10244). Each merge walks the old list from its head and prepends,
+  so each **reverses** the list. Four reversals: the list ends latest-first.
+- The decisive pair is in the 9.3b on that label (event 4609): A = chain F7's j1, B = case 7's j1. Both are fallen
+  into, n = 6, s = 44 > 20, no swap, so A is deleted and case 7 hosts. The same call first merges labs#1's modal
+  into case 7's.
+- **Fact:** the image needs an odd number of reversals (or the chain host prepended after the switch's).
+- Probes that add or remove one stacked label all flip the modal host to F7 (chain F7 then matches the image
+  exactly). They also flip F8's and case 7/8's report pairs to keep the chain copy, and leave the case 3..6
+  heads (`je; jmp`) unmerged. All rung 4b:mix:
+  - an unused label at the final `return 1` (`ufin`): fe 68;
+  - `labs_out:` after report_labs: 68;
+  - `return 1` for case 8: 68;
+  - `break` for case 2: 75.
+
+  Unused labels at the chain's or the rotate switch's `return 1` change nothing (20). The image needs the
+  modal-list parity flipped while the report lists (the case-8 tail group) keep their order. A stacked label at
+  the shared return cannot give that, because it reverses every list joined there.
+- Not landed. Tools: w3g/r20/ev.py (pickles a trace), track.py (follows each inline copy's jumps through
+  retargets, 9.3a and 9.3b), lab.py (one label's lists and pairs with retargets), rng.py (an event range).
+
+**Census slot rows.** All six are still rung 5 on main (rungs.py: draw_supported 173, draw_nutrients 79,
+draw_production 83, goody_box 94, sub_5d3980 76, config_game 63).
+- draw_supported: slotpack `--refs` confirms `_i` (the police loop counter, L1391/L1393) has 4 counted
+  references. Sharing one `i` across the police, support and convoy loops (6 spellings, function- or block-scope)
+  compiles to identical code (173). The slot rows are trades of homes between allocation webs (`count fact
+  [other home]` at -0x10/-0x14/-0x40/-0x54/-0x58/-0x60), so they are rung-6 outcomes, not source counts.
+- draw_nutrients and draw_production: §93.1 already found their counts are memory references after allocation.
+  The image re-reads `rect.bottom - rect.top` inside the column search's then-arm (0x4114E8) and again at the
+  division (0x41153A). That is w2b r43/r44's open register fact. No new spelling was tried.
+- Follow-up (coordinator, time-boxed; deck w3g/r20/d3.py, 8 spellings). Three spellings compile to identical
+  objects: the unused label at the final return (`ufin`), `labs_out:`, and case 8 `return 1`. They are one
+  parity flip, not separate facts. Against the image, hunk by hunk:
+  - chain F7 matches.
+  - Wrong: F7's and F8's report arms are kept in the chain where the image keeps the switch copies (case 7
+    0x49850B, case 8 0x49852B). Case 3..6 stay as `je; jmp` heads; the image merges them whole into the chain.
+  - Case 7 `return 1` (with or without `ufin`, identical) also gives the F7 host and fixes case 7 itself
+    (`jne` + report arm). But it keeps both F7 and F8 report arms in the chain: report calls 7 -> 8, rung 2,
+    56 rows.
+  - Combinations: `ufin`+labs `break` 75; case 8 `return 1` + case 7 `return 1` 78; `labs_out:` + case 8
+    `return 1` 81; `ufin`+`labs_out:` 68.
+  - None reaches rung 4c or better. Read: the F7/F8 report direction (the case-8 tail group's list) is a second
+    order fact that the stacked label drags the wrong way. So the label alone is not shown to be original.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -14004,3 +14219,100 @@ No function went exact.
   place in the image, edx in ours) or a tuple order.
 - **ReportWin::on_key_click.** Not continued this round. The open step is still 104.7's: map the L102ce list
   (w4f/r101/okc_merges.txt) to source sites.
+
+
+### 104.9 Round 104: the G4 list re-read with the §104 pick rule; draw_sat's missing pick is a failed hint, the rest are two-fact (w4g r104, 2026-12-03) **[traced: tracecorpus on net_class, help, game, base, tutor, reports (lanes 34-38, w4g/r104/s/tr) + corpus; `inverse.py temps solve` on join_session (main and the `dst` variant), help_tech_info, game_data; vc6trace `--explain` on the G4 eight plus base_ecology and tour; fe decks w4g/r104 (ds 15, js 13, ht 3, gd 10 spellings); no src change lands]**
+
+All fe counts are on main's working tree at the start of the round. They are the base for every deck: join_session 2, help_tech_info 5, TexHeap::configure 5, game_data 7, on_status 13, base_ecology 18, draw_sat 20, BasePop::exec 178, tour 224. None is exact, so the census rows still apply.
+
+- **ReportIF::draw_sat 0x4AA970 (20): the extra pick is a hint that has to fail.**
+  - t219 and t21c, the two deleted temporaries between t811 (L7661, agrees) and t803 (L7685, ours edx, image eax), are **hint picks**, not first fit. Each has one try, `hint ecx ok` (t219) and `hint eax ok` (t21c), and neither moves the cursor.
+  - Both are op-0x12 leas inside the set_rectangle_dimensions expansion at L7664:
+    - t21c is `rect->bottom = y + height`, which becomes `add eax,0x14`;
+    - t219 is `rect->right = x + width`, which becomes `add ecx,edx`.
+  - Their bases are the inline-parameter candidates y (local3a7, eax) and x (local3a8, ecx). Both are live only on L7664 (block 68), so by §104 step 1 the base register is the hint, and it is free.
+  - The image's pointer is one step ahead from t803 on. So in the image one of these hints fails (the register is occupied or in conflict at the lea, or the base is not a coloured candidate), and that temporary takes a round-robin edx. The cursor is then on eax at t803, which gets eax. tmp807 (the i*0x330 CSE, eax) dies at t803's lea and starts after t21c in our tuple order, so it does not block.
+  - set_rectangle_dimensions has 171 callers, so its body is not a lever. Probes at the site (fe rows):
+    - the button address before the setter: 36;
+    - button and r before it: 36;
+    - r declared first and passed to the setter: 59;
+    - r first, button after: 45.
+  - The coordinator's idea: x or y read again after the call, so that the parameter's web lives past the lea. Probes:
+    - `int y` local used in the setter and as the button's top: 34;
+    - `int x` the same way: 27;
+    - both: 21;
+    - an `int y` local only in the setter: 20 (neutral);
+    - `draw_y_` as top: 43;
+    - `draw_x_` as left: 16, but it adds a `mov eax,[esi+0xc]` load the image does not have;
+    - `draw_x_, draw_y_` at the call: 13, which is again not the image's instruction set (the image reads both edges through edi).
+  - Open: what keeps y's eax or x's ecx busy at its lea in the original.
+- **Net::join_session 0x62E540 (2): two facts.** `temps solve` gives cost 3 at best: the password reload t47 (L1434) a candidate with eax, plus one more pick before t48.
+  - The first fact has a spelling: `char *dst = allocation_node_.password_; strcat(dst, password);` makes t47 a candidate in eax, matching the image at the site. That leaves the pointer one step behind at t48 `lea [edi+8]` (20 rows).
+  - Solve on that variant puts the missing pick before line 1431: the mem_get result tmp169 has to be a temporary. A copy of eax would take hint eax and not move the cursor, so this is not a plain spelling.
+  - Tried with `dst` (all 20-25):
+    - the session else arm as `mem_get(1);` on its own, or through an `empty` local;
+    - `*password` as the test;
+    - `[0]` for the byte store;
+    - `dst` declared before the byte store;
+    - `dst` in the session-name arm as well;
+    - `dst` in its own block;
+    - the length local inlined, or as an `int`.
+- **help_tech_info 0x44B9E0 (5): two facts.** Under the rule, the image's eax, ecx, edx at L383-L385 (idbuf lea, the `Weapon[idx].name` load, the second idbuf lea) is a plain rotation from a cursor on eax. Two things in ours differ:
+  - t891 (the L369 label value) is a round-robin pick in ours. In the image it is not a pick, or the cursor would not be on eax at t890.
+  - The L384 load is not a regasg temporary in ours; it is an inline-parameter web of table_text. The image pushes it from ecx before `mov ecx,StringTable` (0x44BCEC), which is a round-robin temporary's shape.
+  - Probes:
+    - label_get at L369: 54;
+    - `StringTable.get(Weapon[idx].name)` at L384: 85 (idx loses ebx, and the load stays eax);
+    - both: 86.
+- **game_data 0x5A6AC0 (7): a conflict, not the cursor.** t5889 (`lea [esi+0xf8]`, the saved_queue_name pointer stored to [ebp-0xc]) has the cursor on eax in ours too, but eax is in conflict (`rr eax conf`).
+  - The likely holder is tmp2962#38, the eax CSE piece defined on the same IL line (rel 144) and used at rel 149: the hoisted `lea eax,[esi+0x18]`. So the image creates that hoisted definition after t5889's last use.
+  - Probes:
+    - j for either or both of the facility loops: 7 (neutral);
+    - memset for the zero loop: 13;
+    - `for (; k < 9; ...)`: 271;
+    - j-body statement orders: 182-337;
+    - the natural `[j][k]` name loop: 216;
+    - unk_37 moved first: 74.
+  - Parked as a preheader-order fact.
+- **Not G4 in the strict sense:**
+  - **base_ecology:** our increment value is in edi, which no regasg temporary took there (no traced temporary of that line has edi), so the global allocator decides it. The fact is BaseCurrent's load position (image esi, loaded before the increment; 104/r107 reading).
+  - **TexHeap::configure:** the constant zero is kept in eax, with no rotation.
+  - **BasePop::exec:** its first row is a shape row at L811 (the ebx zero and the `lea ebp,[esi+0x21d0]` web), above the round-robin tc1b, which the image has as an ebp candidate.
+  - **tour:** its first temporary difference t8d9 follows `t8c5`, which the image has in esi (a candidate). Not worked further.
+- **For the census.** "First fit / other" in `--explain` folds two different paths. A temporary with `tries [('hint', R, 'ok')]` is a hint pick, so it is a candidate for "the image took round robin" only if its hint can fail. That needs the base or copy source register to be occupied or in conflict at that tuple, not a spelling of the temporary itself.
+
+### 104.10 Round 105: game_data's eax holder is the hoisted j-loop pointer; tour's esi is the map_loc tile pointer (w4g r105, 2026-12-03) **[traced: the r104 tracecorpus of game.cpp and tutor.cpp (w4g/r104/s/tr): weight-pass block references and served pieces; fe --all of tour; fe deck w4g/r105/gd (1 spelling); no conflict-set hook built]**
+
+- **game_data 0x5A6AC0 (7): the holder of t5889's eax conflict.** This reading is from the weight-pass block references, not a conflict-set hook.
+  - t5889 (`lea [esi+0xf8]`, stored to [ebp-0xc]) and t588a (`lea [edi+0xec]`, stored to [ebp-0x1c]) sit in block 131, the j loop's preheader.
+  - That block defines four hoisted j-loop pointer candidates on the same IL line (rel 144): tmp2962#f1, tmp2974#f2, tmp297f#f3 and tmp29a1#f4, numbered in creation order.
+  - tmp2962 is the only eax candidate referenced in block 131. It is `lea eax,[esi+0x18]`, used at rel 149 in the loop. tmp29a1 is `lea ebx,[edi+0xc]`. tmp2974 and tmp297f have memory homes, so their definitions are the regasg temporaries t5889 and t588a.
+  - Reading: in our tuple order tmp2962's definition comes first, so its eax range covers t5889, and t5889's round-robin eax fails on conflict (`rr eax conf`). The image's t5889 gets eax, so its tmp2962 definition comes after t5889's store.
+  - The image's scheduled order (`lea eax,[esi+0xf8]` ... `lea eax,[esi+0x18]`) is consistent with that. Ours schedules the same instructions in the same order; only the registers differ.
+  - Open fact: what orders the hoisted definitions. Creation order (ids f1 < f2 < f3 < f4, with tmp2962 first) is the likely key, so the image creates the [esi+0xf8] pointer before the [esi+0x18] one. That is the loop optimiser's strength-reduction order, not §102.3's web-id stack.
+  - Probe: the name copy indexed as `[0][j * 24 + k]` without the `n` local gives 216 rows. A function-scope `n` did not build (the deck pattern failed to apply). §104.9's ten statement-order probes are also negative.
+  - Not confirmed with a hook: the conflict-set insertion site (the colourer's writes to 0x1079d6c8[r]) is not mapped.
+- **TutWin::tour 0x4BC6E0 (224): the value the image keeps in esi.**
+  - At 0x4BD074 the image loads `mov esi,[ebp-0x10]` and reads `mov dl,[esi+5]`. That is the `map_loc(x, y)` tile pointer of L1568 (`map_loc(x, y)->val3 & ~0x3F`). The same pointer is reread at L1589 and L1593, and its memory home is [ebp-0x10].
+  - The image has no `xor edx,edx`: edx is `step`, already known to be 0 on that path (`test edx,edx; jne`).
+  - Ours reloads the pointer as a first-fit temporary in eax (t8c5), then adds the `xor edx,edx`. So in the image the tile pointer is a candidate piece coloured esi over the `!step` arm, and ours has no register piece for it there.
+  - Why ours lacks it: our esi is held over the preceding score block by `[ebp-0x14]` (`mov esi,[ebp-0x14]`, the `lea ebx,[eax+esi]` sum). The image computes that sum into eax and spills it to [ebp-0x14].
+  - So it is the same multi-fact as §100.14, but at the other end. The score block's carried values differ: our MapTiles reread inside the `dir` loop, and the image's base carried in edi. Until that changes, esi is not free for the tile pointer.
+  - The three reload temporaries at 0x9cb-0x9df (ours eax, image edx) follow after this, in the `rocks == 0x40` arm. They are downstream of the same block, not a separate round-robin fact.
+  - Not probed: no spelling short of §100.14's open carried-load fact reaches it.
+
+## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
+
+- **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
+  - Console::use_ability 0x4D7F60, Buffer::write_strings_height 0x5DAD70, vehdraw_scoot_start 0x4BFE00 and propose_pact 0x543BC0 are fe-exact. callees.py gives named differences 0, with call counts img/ours 86/86, 25/25, 43/43 and 99/99.
+    - All four carry BYTE_EXACT markers from earlier commits: 4a7ab9d0eb, a06708a4c6, 436f59d2c0 and 821ab8db35.
+    - The census rows (for example ~GraphicWin 3/2, VOX_VectAdd 31/30) came from the tree the census compiled, not from main's.
+  - AlphaNet::do_join 0x4E2E50 and Net::session_picker_dialog 0x631050 are also fe-exact and BYTE_EXACT. Their only named differences were ClassList instances with equal counts:
+    - do_join: next_entry 1 and remove_all 2;
+    - session_picker_dialog: next_entry 1 and remove_all 1;
+    - in each case `ClassList<SessionStruct>` on our side against `ClassList<StringStruct>` in the image.
+- **That pair is an ICF naming artifact, not a wrong element type.** Identical instances of one template fold into one image body, which carries the marked name. callees.fold_twins already pairs an our-only unmarked method with an image-only method of the same name in another class, but `method()` did not parse a template class (`?next_entry@?$ClassList@VSessionStruct@@@@..`).
+  - **Fix (callees.py):** `method()` keeps a template instance's argument list as the class, so the instances pair like any other ICF twins.
+  - After the fix, named differences are 0 for do_join (29/29), session_picker_dialog (101/101) and Console::terraform (206/206). terraform's census row (ClassList<StringStruct> destructor 1/2, remove_all 3/2) no longer shows. It is fe rung 7 now, 2 rows.
+- **No source change.** Nothing on the list needed one; menu_proc stays parked as instructed.
+- **Use:** re-run the census's rung-2 class on main's tree before scheduling these rows. rungs.py computes the call rung only for functions that are not fe-exact, and fe masks call targets, so callees.py is the check for an fe-exact function.

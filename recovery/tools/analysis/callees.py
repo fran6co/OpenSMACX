@@ -68,8 +68,10 @@ def shared_name(name):
 
 
 def method(name):
-    """'?next_entry@StringStruct@@QAE...' -> ('next_entry', 'StringStruct'); None for non-members"""
-    m = re.match(r'\?([A-Za-z_]\w*)@([A-Za-z_]\w*)@@', name)
+    """'?next_entry@StringStruct@@QAE...' -> ('next_entry', 'StringStruct'); a class template instance keeps its
+    argument list ('?next_entry@?$ClassList@VSessionStruct@@@@QAE...' -> ('next_entry', '?$ClassList@VSessionStruct@@'):
+    identical instances of one template are ICF twins too, w2h r112); None for non-members"""
+    m = re.match(r'\?([A-Za-z_]\w*)@(\?\$[A-Za-z_]\w*@(?:[^@]*@)*?@|[A-Za-z_]\w*)@@', name)
     return (m.group(1), m.group(2)) if m else None
 
 

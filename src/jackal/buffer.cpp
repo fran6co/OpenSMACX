@@ -517,9 +517,11 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
     // The original expands change_color(RECT *) here (0x005DF313 tests the
     // local rectangle's address, then the hand-written search/replace loop).
     // PARKED (r67): the join after this expansion reloads area, dc, then
-    // `this` in the image (0x005DF46C) but `this` first here. These three loads
-    // are not edge or first-use reloads of any traced creator (reloadmodel,
-    // BACKEND 90: op 0x12/0xd tuples), so the id order is unproven. Swapping width/height, center_x/y,
+    // `this` in the image (0x005DF46C) but `this` first here. They are join
+    // reloads made by the re-split that cuts every web live across the
+    // change_color __asm block, created in ascending parent id (w7g r15,
+    // BACKEND 101.17): the image's order needs two more id-stack deletions
+    // before that re-split, and no spelling found gives them. Swapping width/height, center_x/y,
     // the DeleteObject order, a split dc definition, `area = area;` and the
     // Ellipse test order give no change or more rows (fe 5 -> 5..27).
     change_color(&remap, first_color, second_color);

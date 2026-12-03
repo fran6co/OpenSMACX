@@ -18,7 +18,8 @@ One compile per unit (FE_JOBS lanes, prefixes FE_PFX_BASE..), about 2 minutes tr
 screens' functions; use the per-rung tool on one function for the detail (ehsites.py, callees.py / inlinemap.py,
 framescan.py --addr, prosave.py / tailscan.py, varset.py / pairscan.py, regmap.py).
 
-Output (default build/recovery/rungs/, an ignored path): rungs.json (one record per function with every rung's
+Output (default build/recovery/rungs/, an ignored path): rungs.meta.json (the measured tree: git rev, dirty hash of
+src/, units, time; treestamp.py), rungs.json (one record per function with every rung's
 image/our values and `rung` = the first that differs) and rungs.txt (counts per rung; the table sorted by rung
 then rows; the same for the count-sensitive canaries and the broken claims = BYTE_EXACT markers that are not
 fe-exact).  `--md` prints the MATCHING_GUIDE summary (counts and the top K functions per rung).
@@ -574,6 +575,10 @@ def main():
             allr += o
     os.makedirs(a.out, exist_ok=True)
     json.dump(allr, open(a.out + '/rungs.json', 'w'))
+    # the tree this report measured (census.py refuses a report of another tree or state; w2h r113)
+    import treestamp
+    json.dump(dict(treestamp.stamp(fe.R), units=units, addr=a.addr or '', when=__import__('time').strftime('%Y-%m-%d %H:%M:%S')),
+              open(a.out + '/rungs.meta.json', 'w'), indent=1)
     bad = [r for r in allr if r.get('exact') is False]
     out = ['rungs.py: %d markers, %d fe-exact, %d not exact, %d unmeasured' % (
         len(allr), sum(1 for r in allr if r.get('exact')), len(bad), sum(1 for r in allr if 'error' in r))]
