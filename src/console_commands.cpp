@@ -5126,7 +5126,7 @@ void Console::editor_edit_veh(int vehicle_id) {
     } else if (ConsoleGroupAction == 4) {
         popup.start(PopupStartCaption, "EDITVEHHOME", -1, nullptr, 0x42);
         StringTemp[0] = '\0';
-        strcat(StringTemp, table_text(Labels.strings_ptr[25]));
+        strcat(StringTemp, label_get(25));
         popup.item(StringTemp, 9999);
         for (int base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
             if (Bases[base_id].faction_id_current == Vehs[vehicle_id].faction_id) {

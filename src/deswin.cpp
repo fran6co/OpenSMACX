@@ -2076,7 +2076,7 @@ void DesignWin::draw_vehicle(int redraw) {
         dest.bottom += n;
         Buffer::set_font(&font2_, 0, 0, 0);
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Labels.strings_ptr[0x360 / 4]));
+        strcat(StringTemp, label_get(0x360 / 4));
         say_colon();                         // 0x682e94
         const int capacity = transport_val(protoChassisType_, protoAbilityFlags_,
                                            protoReactorType_);

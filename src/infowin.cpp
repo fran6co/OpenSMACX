@@ -242,7 +242,7 @@ void InfoWin::setup_text() {
             }
             infowin_append_number(text, NetIncomeGlobal);
             strcat(text, "/");
-            strcat(text, table_text(Labels.strings_ptr[0x30]));
+            strcat(text, label_get(0x30));
             paren_off(text);
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
@@ -292,7 +292,7 @@ void InfoWin::setup_text() {
             strcat(text, "}");
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;
-            strcat(text, table_text(Labels.strings_ptr[302]));
+            strcat(text, label_get(302));
             strcat_colon(text);
             strcat(text, "{");
             infowin_append_number(text, EnergyEconomyTotal);
@@ -718,7 +718,7 @@ void InfoWin::setup_text() {
             if (MapIsFlat & 1) {
                 strcat(text, label_get(0xD80 / 4));
             } else {
-                strcat(text, table_text(Labels.strings_ptr[0xD84 / 4]));
+                strcat(text, label_get(0xD84 / 4));
             }
             strcpy(row_text_[pane][k++], text);
             text[0] = 0;

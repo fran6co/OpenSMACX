@@ -670,9 +670,6 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/probes/looptest/run.py [name ...]` loop-test probes (guard + bottom test, top test with `jmp` back, no guard)
   and `analysis/probes/switchlower/run.py [name ...]` switch lowering by case count and span (subtract chain, direct
   table, byte index table, tree): MATCHING_GUIDE 3.7 "Loop tests" and "Switch lowering".
-- `analysis/probes/storesink/run.py [name ...]` where a value defined on two paths reaches its frame home: one
-  store per arm (the home's web spilled at the definitions) or one store at the join (a separate register
-  temporary): BACKEND 86.
 - `analysis/callees.py <unit> <addr> [--src ALT] [--pfx N]` named call multisets: image direct calls named
   through the ORIGINAL markers (plus a CRT table learned from aligned call sequences), `call [IAT]` through the
   image's import directory, ours through relocations; prints the callees on one side only.
@@ -1256,6 +1253,12 @@ an explicit `--pfx` is only needed to pick another lane.
   names at our slot on that line and the image slot it pairs with (`?a/b` = a temporary or packed block-local, `T-0xN`
   = unnamed slot). `--sites` lists the source lines and image addresses of each minority pairing: the places where
   the frames pack differently. Complements `slotmap.py` (slots only) and feeds reusesweep's rename candidates.
+- `analysis/reusedeck.py <unit> <addr> <line> <local> [--region L1-L2] [--all] [--all-types] [--only A,B] [--src F]`
+  role-reuse deck for one local (MATCHING_GUIDE 3.3 "Big functions reused locals across roles"): replaces the local's
+  references (all of them, its declaration dropped, or only those in --region) with each same-type variable in scope
+  at <line>, kill-probes each candidate at the region's first statement (DEAD = /Og removed `T = 0x2468ACF;`, LIVE =
+  check later reads by hand, NAMED = T occurs in the region) and prints fe rows and rung against the base
+  (FE_PFX_BASE / FE_JOBS lanes; variants in build/recovery/fe/reusedeck). It warns when the region starts with a read.
 - `analysis/reusesweep.py <unit> <addr> [--write] [--iter N] | --from FEALL.json [--min 100] [--skip A,..] [--write]`
   reused function-scope variable screen (MATCHING_GUIDE 3.3 "A block-local that the image keeps in a function-scope
   variable's slot"): renames each block-local int/BOOL into each depth-1 int/BOOL (or int parameter) that is DEAD over
@@ -1801,6 +1804,11 @@ an explicit `--pfx` is only needed to pick another lane.
   (edge-reload order, cross-jumped reload tails): its lever is the function-wide constant/address set or symbol order.
   A hunk no pad touches is a piece/register difference. Runs about 3 min on probe with the default 34 pads. Variants go
   to `build/recovery/padscreen/`.
+- `analysis/btrace.py <unit> <0xADDR> [--src ALT.cpp] [--base OTHER.cpp] [--lane N | --scratch S] [--json F]` (w6b r18)
+  our compile's /Ob2 tests for one function in C2 order (vc6trace `inl` hooks, budgetmap's reader): callee, cost,
+  budget left, depth, E/c, and each depth-1 site's nested share (left - size) / (1 + later depth-1 sites) (MATCHING_GUIDE
+  2.8 rule 8). `--base` diffs two sources' decision sequences. For call-multiset breaks budgetmap cannot match
+  ("no inline candidate differs", e.g. veh_top, which has no calls) and for reading a site's share window.
 - `analysis/reloadmap.py <unit> <addr> [--src ALT.cpp] [--trace SCRATCH] [--line lo-hi[,..]] [--win lo-hi[,..]] [--all]
   [--edges] [--json F]` (w3, 2026-12-02; BACKEND 57): the reload pieces of one function, image against ours. From both
   sides' code (fe's disassembly, fe's row alignment) it lists every frame-slot reload group: `E` edge block (a block of

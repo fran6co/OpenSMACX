@@ -291,7 +291,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    char *s = table_text(Labels.strings_ptr[0x234 / 4]);
+                    char *s = label_get(0x234 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {
@@ -615,7 +615,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (*buf == 0) {
                     strcat(buf, "^");
-                    char *s = table_text(Labels.strings_ptr[0x4CC / 4]);
+                    char *s = label_get(0x4CC / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {

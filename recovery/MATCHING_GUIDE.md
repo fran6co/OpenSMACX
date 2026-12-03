@@ -632,29 +632,6 @@ raw field access where the original used inline accessors.
   original's count modulo 64, to its residue set, and the whole header stack
   (vc6_compat.h alone is 1,334 symbols, windows.h 16,655 lean or 41,878 full)
   only matters modulo 64. So pads are alignment, not missing declarations.
-- **A pad's declaration can outlive its statements** (w1 r84). When a stand-in pad or probe is retired,
-  measure the statement and its declaration separately. order_veh's last `if (0) { order_veh_size_pad = 0; }`
-  block was byte-neutral (1747 fe rows either way), but deleting the unused `static int order_veh_size_pad;`
-  as well read 1908 rows with the same calls, frame and size. The declaration moves the unit's symbol
-  numbering (temporary keys), not the inline budget. Keep it as a `WORKAROUND(decl)` until its count role is
-  explained.
-- **is_human and has_fac header screen (w1 r85, `feall.py --all --base`, 5,463 fe-exact functions as the base).**
-  No candidate gains an exact function. The Mac twin has no is_human and an out-of-line `has_fac__Fiii`
-  whose body is ours without the `queued` temporary (materialised is_built, the loop with `-facility_id`
-  hoisted).
-
-  | variant | exact lost | notes |
-  |---|---|---|
-  | is_human as a macro | 19 | turn_upkeep, call_council, custom_planet; control_turn 127 -> 798 |
-  | is_human `__forceinline` | 0 | order_veh, probe and base_build worse |
-  | is_human with an `int` parameter | 1 | PickTech::pick |
-  | has_fac, plain loop (the Mac body) | 3 | sat_attack, mind_control, facility_avail; also takes calls from base_build, probe and facility_avail, and moves mind_control's frame |
-  | has_fac, `-facility_id ==` first | 4 | the copy at 0x00421670 as well |
-  | has_fac, two `if`s | 21 | |
-  | has_fac, `?:` is_built | 69 | |
-
-  The current stand-ins are the best spellings measured. Small moves in goody_box and game_data under
-  every header edit are the unit symbol counter, not the body.
 - **Unit boundaries from the image (measured 2026-11-19, `analysis/tumap.py`).**
   Our files are already in image order, so "adjacent in .text and in the
   literal run" holds for every neighbouring pair and proves nothing. What
@@ -3562,6 +3539,17 @@ value at its listing register); "choice" = values with two or three free registe
   Its first row is a symptom. Start from reginverse's FIRST differing decision in serving order and from the
   pieces served before the visible one. Per-use image registers can also mislead: control_turn's `other`
   "votes" ecx, but the image keeps it in a frame home and loads ecx per use.
+- **Check a register replay against our own compile, one rule at a time** (w1 r87). Split the replay into the
+  pick rule and the availability rule:
+  - pick rule: the lowest recorded score, ties in class order (eax ecx edx esi edi ebx ebp). Given the
+    traced availability it reproduced every piece.
+  - availability rule: force each earlier piece to our own register and compare the modelled available set
+    with the trace's. Every miss came from counting statement-level `sconf` holders as overlaps; only
+    block-level `blocked` holders take a register.
+  After the fix, reginverse's unmodified replay reproduces our own colouring in every function checked
+  (give_hints went from 199/243 to 243/243, battle_fight from 587/698 to 698/698, control_turn from 45/90 to
+  90/90). Its margin replays (`tmpc38#cb+3` makes 25/25 voted pieces agree) are now leads, not noise. The
+  replay census is `.opensmacx/work/census/replay_leads.txt`.
 - **Counted-but-deleted references decide a web's pass-1 priority** (w1 r71). When fe shows the same
   CFG (jump and call counts) and the same emitted references, live-through cost is already equal. A web the
   image serves whole in pass 1 and ours splits (control_turn's `faction`, priority -672 in ours) then
@@ -3787,6 +3775,15 @@ we cannot see, so the numbers are fitted within about 0.3 unit.
      probe, vector_dist(4) -> x_dist then vector_dist(2) expands the first
      and calls the second (`chain.py`: C1 E, C2 c whenever c(C1) <= S_j <
      c(C1) + c(C2)).
+   - **Search budget pads jointly against the call multiset** (w6b r18,
+     spot_all). Each nested site has a window of shares that gives the
+     image's decisions, and a pad moves every later share at once. A 1-D pad
+     search can fix one site while pushing a later site out of its window.
+     In spot_all, dropping one late pad lifted S6's share into [249, 274),
+     which expanded its veh_top, but S7's share then rose past 274 and its
+     depth-3 on_map expanded. Grid all pad groups together (cgrid-style:
+     accept only call multiset = image, then minimise fe), and read the
+     windows with `analysis/btrace.py`.
    Consequences:
    - **A level-3 site is refused when its level-2 parent is dear**, not
      when the caller lacks room: the parent's own charge is subtracted
@@ -7492,6 +7489,23 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   base it was measured on. The yield falls with size because a small
   function has few function-scope variables that are dead where a
   block-local lives.
+- **Big functions reused locals across roles; when one local's register or
+  slot is off, try each in-scope variable** (w3 r106/r107,
+  `analysis/reusedeck.py <unit> <addr> <line> <local> [--region L1-L2]`).
+  communicate's tech-scan value is the gift amount's variable: renamed,
+  the value takes ebx as in the image (the web crosses the gift arm's
+  calls; fe 1160 -> 1051, one block less). Its truce text variant is the
+  demand text's variant (the block count then equals the image's). See
+  also base_build's role facts. The deck lists every same-type variable in
+  scope and kill-probes each one. DEAD candidates are safe. A LIVE
+  candidate can still be faithful, because /Og's liveness ignores path
+  conditions: gift is read only under `case 2`, and only its writer selects
+  that case. Check each later read by hand. A LIVE web is the one that
+  crosses calls and wants a callee-saved register, so the wins are often
+  LIVE. Rows alone do not settle a rename. Splitting communicate's three
+  `territory(…, &base_id)` arms over two variables lowered rows by 121,
+  but the image uses one slot (-0x28) for all three, so that split is
+  refuted. Check address-taken slots and the frame before keeping a rename.
 - **Frame-size differences: run `analysis/framescan.py` first** (13 s tree-wide);
   `--addr A` prints both slot maps with widths, `&` and our /Fa names. A frame
   that differs is a declaration problem, never a register tie.

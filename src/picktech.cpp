@@ -616,7 +616,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
             paren_on(StringTemp);
             // Native485D8B truncates this label to one byte too.
             text_buffer[0] = '\0';
-            strcat(text_buffer, table_text(Labels.strings_ptr[0x13c / 4]));
+            strcat(text_buffer, label_get(0x13c / 4));
             text_buffer[1] = '\0';
             strcat(StringTemp, text_buffer);
             strcat_colon(StringTemp);

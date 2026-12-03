@@ -2293,7 +2293,7 @@ void Datalink::draw_unit() {
     description.add(0);
     if (VehPrototypes[id].carry_capacity) {
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Labels.strings_ptr[0x360 / 4]));
+        strcat(StringTemp, label_get(0x360 / 4));
         say_colon();
         space();
         strcat(StringTemp, "{");
@@ -2307,7 +2307,7 @@ void Datalink::draw_unit() {
     if (Chassis[VehPrototypes[id].chassis_id].triad == 2
         && Chassis[VehPrototypes[id].chassis_id].range) {
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Labels.strings_ptr[0x30C / 4]));
+        strcat(StringTemp, label_get(0x30C / 4));
         say_colon();
         space();
         strcat(StringTemp, "{");

@@ -683,7 +683,7 @@ def main():
         b0 = replay(served, npass, {})
         sane = sum(1 for n in b0 if b0[n] == base.get(n)); okb = sum(1 for n in img if b0.get(n) == img[n])
         print('replay of weight pass(es) %s (%d pieces; the unmodified replay reproduces %d of our registers; %d of %d voted pieces agree with the image in the unmodified replay)%s:' % ('+'.join(map(str, sorted(npass))), len(b0), sane, okb, len(img), '' if sane == len(b0) else ' [UNRELIABLE: the replay does not reproduce our own colouring]'))
-        out['replays'] = []
+        out['replays'] = []; out['replay_voted'] = len(img); out['replay_sane'] = (sane, len(b0)); out['replay_base_agree'] = okb
         for d in cands[:4]:
             g = replay(served, npass, d)
             ok = sum(1 for n in img if g.get(n) == img[n]); moved = sorted(n for n in g if g[n] != b0.get(n))

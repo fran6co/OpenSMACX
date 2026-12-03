@@ -1244,7 +1244,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                     // NO C++ LIBRARY: the image's callees here are strcat only,
                     // after clearing the shared buffer; add_bat copies the text.
                     StringTemp[0] = '\0';
-                    says(table_text(Labels.strings_ptr[331])); // "Terrain"
+                    says(label_get(331)); // "Terrain"
                     space();
                     paren_on();
                     says(table_text(VehBattleDisplayTerrain));

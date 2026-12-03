@@ -338,11 +338,11 @@ again:
             MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
             StringTemp[0] = '\0';
             if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
-                says(table_text(Labels.strings_ptr[0x4A0 / 4]));
+                says(label_get(0x4A0 / 4));
             } else if (!Vehs[first_vehicle_id].faction_id) {
-                says(table_text(Labels.strings_ptr[0x49C / 4]));
+                says(label_get(0x49C / 4));
             } else {
-                says(table_text(Labels.strings_ptr[0x498 / 4]));
+                says(label_get(0x498 / 4));
             }
             MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
         }
@@ -408,7 +408,7 @@ again:
         // ebx to psi_label (0x42255E) and row_y its memory home (0x422550).
         // w1 r66: 263 -> 269 fe rows, the register cross-shape resolved.
         if (psi_label) {
-            says(table_text(Labels.strings_ptr[0x310 / 4]));
+            says(label_get(0x310 / 4));
         } else if (first_vehicle_id == second_vehicle_id
                    && (!(flags & 2)
                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {

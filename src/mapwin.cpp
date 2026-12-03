@@ -3436,8 +3436,9 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     int local_a0;
     int local_9c;
     int local_98;
+    // Landmark index, then the road pass's base-visible flag (one image home,
+    // [ebp-0x90]; the flag was a separate local_94b, w2b r59).
     int local_94;
-    int local_94b;
     int local_90;
     uint32_t local_8c;
     int local_88;
@@ -3455,7 +3456,19 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t local_38;
     // [ebp-0x2c]: one int for the 0x80000004 tile test, the geosync bitmask's mask (its
     // address goes to bitmask, so the image keeps it in memory: never cached,
-    // no test replacement) and the river edge counter.
+    // no test replacement), the river edge counter and the a6 & 0x20 road-pass
+    // flag (w2b r59). Every image reference to -0x2c is one of these roles, and
+    // an address-taken local is never pooled, so they are one variable (the
+    // road flag was a separate volatile stand-in; slotmodel membership 27 -> 13).
+    // OPEN (w2b r60): the Mac twin keeps them apart (0x80000004 test at
+    // 0xa24(r1), bitmask's mask at 0x484(r1) beside offset 0x480, road flag in
+    // r27), so the Mac source has three variables. Separate PC variables
+    // (function- or block-scope mask, plain road flag) lose a block (782/783)
+    // and fe 1221 -> 1398..1624; the image's write-through and re-tests need
+    // one address-taken variable. The image also reloads it in the 8-way loop
+    // (0x463D89) where ours caches it in edi: register pressure (the image holds
+    // x in esi, y in edi, local_84 in ebx there), and that missing reload is the
+    // count that ranks it below local_38 (-0x34 vs the image's -0x2c).
     int local_30;
     uint32_t local_2c;
     uint32_t local_28;
@@ -3465,12 +3478,6 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     uint32_t local_18;
     int local_14;
     uint32_t local_48b;
-    // WORKAROUND(volatile): the image keeps the a6 & 0x20 flag in memory
-    // ([ebp-0x2c], shared with local_30) and re-tests it
-    // after the road pass (0x465DA9) and between the two improvement blocks
-    // (0x465F14); a plain local is threaded past both tests. The original's
-    // reason for the memory home (an address-taken variable?) is unknown.
-    volatile int road_pass;
     // The neighbour y of both tail scans (river and road): one home in the
     // image (slot membership, offb.py; bijection-off 67 -> 65 with the
     // magtube flag split below).
@@ -3704,14 +3711,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
                 if (iVar13 * iVar13 + iVar5 * iVar5 < 25) {
                     iVar19 = wrap_map_x(iVar19 + a7);
                     iVar5 = iVar6 + a8;
-                    // r58: has_fac itself. The image materializes is_built
-                    // (0x463B34 `and cl,bl; neg cl; sbb ecx,ecx; neg ecx;
-                    // mov [ebp-0x44],ecx`), which the written-out test does not.
-                    // The mask's slot ([ebp-0x2c], lea at 0x463B04) is a slot-rung
-                    // question (fe 1208 -> 1359 from slot churn, same frame).
+                    // has_fac written out (w2b r59): the mask is local_30 ([ebp-0x2c],
+                    // lea at 0x463B04), the slot every other local_30 role uses, and an
+                    // address-taken local is never pooled with others, so it is not
+                    // has_fac's own `mask`. is_built is materialized (0x463B34 `and cl,bl;
+                    // neg cl; sbb ecx,ecx; neg ecx; mov [ebp-0x44],ecx`).
                     if (on_map(iVar19, iVar5) && base_who(iVar19, iVar5) == a4) {
                         iVar6 = base_at(iVar19, iVar5);
-                        if (has_fac(FAC_GEOSYNC_SURVEY_POD, iVar6, 0)) {
+                        int offset;
+                        bitmask(FAC_GEOSYNC_SURVEY_POD, &offset, &local_30);
+                        BOOL is_built = (Bases[iVar6].facilities_built[offset] & local_30) != 0;
+                        if (is_built) {
                             local_1c = 1;
                             break;
                         }
@@ -3774,6 +3784,11 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
             }
             local_30 = (uint32_t)((local_34c & 0x80000004) == 4);
             if (local_84 != 0 || (local_24 & 0x20) != 0 || local_30 != 0) {
+                // OPEN (w2b r59-r60): the image copies the wrapped x into esi
+                // (0x463D1A `mov esi,eax`) and builds y in edi. Not role reuse
+                // (reusedeck: no faithful rename moves it), not the wrap
+                // spelling (xrange, wrap_x_in_place and a written-out ?: are
+                // equal or worse).
                 for (iVar5 = 0; iVar5 < 8; ++iVar5) {
                     iVar19 = wrap_map_x(VehMoveDeltaX[(iVar5 - 1) & 7] + a7);
                     iVar6 = VehMoveDeltaY[(iVar5 - 1) & 7] + a8;
@@ -4618,8 +4633,11 @@ LAB_00465605:;
     // THE BASE/ROAD/MAGTUBE PASS (sites 18-20 and the sensor-array
     // highlight): base_at's visibility first, then the eight neighbours'
     // road bits pick the edge receivers.
-    road_pass = a6 & 0x20;
-    if (road_pass != 0) {
+    // The flag is tested from a6 itself: testing local_30 lets VC6 thread the
+    // later re-tests on the skip path (blocks 783 -> 786); the image re-tests
+    // memory at 0x465DA9 and 0x465F14 (address-taken: reloaded after calls).
+    local_30 = a6 & 0x20;
+    if ((a6 & 0x20) != 0) {
         local_88 = base_at(a7, a8);
         if (local_88 >= 0 && a4 >= 0 &&
             Bases[local_88].faction_id_current != a4 &&
@@ -4632,7 +4650,7 @@ LAB_00465605:;
             if (((local_24 & 8) != 0) || (local_a0 = 0, local_88 >= 0)) {
                 local_a0 = 1;
             }
-            local_94b = 0;
+            local_94 = 0;
             // The magtube flag is not local_2c: the image keeps local_2c's
             // corner-mask role with tile_bit2_ptr and this flag elsewhere.
             int magtube_drawn = 0;
@@ -4662,7 +4680,7 @@ LAB_00465605:;
                                 iVar5 = -1;
                             }
                             if (((local_44 & 4) != 0) || iVar5 >= 0) {
-                                local_94b = 1;
+                                local_94 = 1;
                                 overlay_uv[0].x = 0;
                                 overlay_uv[0].y = 0;
                                 overlay_uv[1].x = 0x37;
@@ -4689,7 +4707,7 @@ LAB_00465605:;
                 } while (k < 8);
             }
             if (local_88 < 0 &&
-                ((local_a0 != 0 && magtube_drawn == 0) || local_94b == 0)) {
+                ((local_a0 != 0 && magtube_drawn == 0) || local_94 == 0)) {
                 overlay_uv[0].x = 0;
                 overlay_uv[0].y = 0;
                 overlay_uv[1].x = 0x37;
@@ -4709,7 +4727,7 @@ LAB_00465605:;
             }
         }
     }
-    if ((road_pass != 0 && (local_24 & 0x8000) != 0 && -8 < a3) ||
+    if ((local_30 != 0 && (local_24 & 0x8000) != 0 && -8 < a3) ||
         (a6 & 0x1000) != 0) {
         crop_diff = crop_yield(territory_faction, 0xffffffff, a7, a8, 0);
     }
@@ -4740,7 +4758,7 @@ LAB_00465605:;
     // THE IMPROVEMENT SPRITES (sites 25-35), each gated by its tile flag;
     // receivers are the g_TER1_* band in flag order. Two blocks: the image
     // re-tests the flag at 0x465F14.
-    if (road_pass != 0) {
+    if (local_30 != 0) {
         if ((local_24 & 0x800) != 0 && -8 < a3 && local_18 == 0) {
             g_TER1_BUNKER_SPRITE.draw(
                 buffer, a9, a10);
@@ -4756,7 +4774,7 @@ LAB_00465605:;
                 a9, a10, ShadowColorTable);
         }
     }
-    if (road_pass != 0) {
+    if (local_30 != 0) {
         // 0x465F29: the farm flag is kept ([ebp+0x14]) for the enricher
         // overlay test at 0x46610C.
         local_9c = local_24 & 0x8000;

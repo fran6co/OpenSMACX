@@ -2489,7 +2489,7 @@ void SocialWin::init(int faction_id) {
             button->set_font(&font2_, 0, 0, 0);
             button->redraw();
             static_cast<BaseButton *>(button)->set_bubble_text(
-                StringTable.get(Labels.strings_ptr[0xCF0 / 4]));
+                label_get(0xCF0 / 4));
             buttonGroups_[faction_id].add(static_cast<BaseButton *>(button));
         }
         // 0x4B34AF: the selected button id is the model plus row * 4.
@@ -2524,13 +2524,13 @@ void SocialWin::init(int faction_id) {
         button->set_font(&font2_, 0, 0, 0);
         button->redraw();
         static_cast<BaseButton *>(button)->set_bubble_text(
-            StringTable.get(Labels.strings_ptr[0xCF4 / 4 + index]));
+            label_get(0xCF4 / 4 + index));
         buttonGroup_.add(static_cast<BaseButton *>(button));
     }
 
     {
         StringTemp[0] = 0;
-        strcat(StringTemp, table_text(Labels.strings_ptr[0x198 / 4]));
+        strcat(StringTemp, label_get(0x198 / 4));
         if (Language != 2) {
             CharUpperA(StringTemp);
         }

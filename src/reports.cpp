@@ -4888,7 +4888,7 @@ void ReportWin::draw_intel() {
     Buffer::write_l(StringTemp, text_x, rect1_.top);
     rect1_.top += report_line_height_;
     report_intel_label(0x5A0 / 4);
-    if (PlayersData[subject].ai_fight > 0) strcat(StringTemp, table_text(Labels.strings_ptr[0x5A4 / 4]));
+    if (PlayersData[subject].ai_fight > 0) strcat(StringTemp, label_get(0x5A4 / 4));
     else if (PlayersData[subject].ai_fight < 0) strcat(StringTemp, label_get(0x5AC / 4));
     else strcat(StringTemp, label_get(0x5A8 / 4));
     CharUpperA(StringTemp);
@@ -4896,7 +4896,7 @@ void ReportWin::draw_intel() {
     rect1_.top += report_line_height_;
     StringTemp[0] = 0;
     strcat(StringTemp, "[");
-    strcat(StringTemp, table_text(Labels.strings_ptr[0x5B0 / 4]));
+    strcat(StringTemp, label_get(0x5B0 / 4));
     CharUpperA(StringTemp);
     say_colon();
     space();

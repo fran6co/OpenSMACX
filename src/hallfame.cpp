@@ -338,7 +338,7 @@ void FameWin::on_redraw() {
     origin_y_ += line_advance_;
 
     StringTemp[0] = '\0';
-    strcat(StringTemp, table_text(Labels.strings_ptr[76]));
+    strcat(StringTemp, label_get(76));
     CharUpperA(StringTemp);
     write_l(StringTemp, origin_x_, origin_y_);
     StringTemp[0] = '\0';

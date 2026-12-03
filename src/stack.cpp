@@ -457,15 +457,18 @@ MEASURED inline int __cdecl veh_can_leave_stack(int veh_id) {
 // first spot_base copies call their spot_tile's on_map, S4-S5 expand
 // spot_tile and call veh_top, S6-S7 call on_map and expand veh_top, the
 // last copies expand everything. Plain spot_stack calls give that sequence
-// (named call multiset equal to the image) with 18 of these sites after the
-// base arm's spot_stack (0x5B737F; 14..20 work), exactly 3 after the second
-// loop's spot_stack(stack_id) (0x5B8403), and 4..6 dead caller-size blocks
-// (spot_all_size_pad, 4 used; earlier headers took 2..5) before the
-// presentation tail; they stand for sites and statements of the original
-// that ours lacks. Before round 15 S1-S3 were forced through a
-// function-pointer spot_tile twin and three on_map sites stayed expanded.
+// (named call multiset equal to the image) with 12 of these sites after the
+// base arm's spot_stack (0x5B737F; 6..18 work) and exactly 2 after the second
+// loop's spot_stack(stack_id) (0x5B8403); they stand for sites of the
+// original that ours lacks. The /Ob2 trace (w6b r18): S6's share is
+// (left - 157) / (1 + later sites) and must stay in [249, 274) for its veh_top
+// (69 after on_map 47 and spot_tile 133) to expand while its depth-3 on_map
+// stays a call; S7 has the same window. With the pre-scan's on_map expanded
+// (as in the image, 0x5B6445..) the third late site and the four dead
+// caller-size blocks of earlier rounds are no longer needed. Before round 15
+// S1-S3 were forced through a function-pointer spot_tile twin and three
+// on_map sites stayed expanded.
 static inline void spot_all_pad() {}
-static int spot_all_size_pad; // WORKAROUND(inline): never stored, see above.
 
 
 // Transcribed from the image in its block order (2026-11-12): the faction's
@@ -514,10 +517,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
         for (i = 0; i < (sensor ? 49 : 25); i++) {
             x = wrap_map_x(x0 + RadiusOffsetX[i]);
             y = y0 + RadiusOffsetY[i];
-            // PARKED (w2b r29): on_map(x, y) here (pads 12/2/2) matches the loop's registers but moves the
-            // prologue zero into edi, which costs the image's memory-homed `i` and adds a preheader jmp at
-            // 0x5B645D (BACKEND 75.4).
-            if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) {
+            if (!on_map(x, y)) {
                 continue;
             }
             if (i >= (sensor ? 25 : 9) && (map_loc(x, y)->visible[0] & 0x200000)) {
@@ -578,7 +578,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                     }
                     for (int v = veh_top(veh_at(x2, y2)); v >= 0; v = Vehs[v].next_veh_id_stack) {
                         if (Vehs[v].faction_id == faction_id && has_abil(Vehs[v].proto_id, ABL_DEEP_RADAR)) {
-                            int triad2 = get_proto_triad(Vehs[v].proto_id);
+                            // uint8_t, as the Mac twin (cmplwi r4,2 at 0x1CBD00): byte compares cmp cl,2 / cmp cl,1.
+                            uint8_t triad2 = get_proto_triad(Vehs[v].proto_id);
                             if (triad2 == TRIAD_AIR || is_ocean(x, y) == (triad2 == TRIAD_SEA)) {
                                 v_30 = 1;
                                 break;
@@ -770,7 +771,6 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 spot_stack(veh_id, Bases[v_30].faction_id_current);
             }
             // WORKAROUND(inline): see spot_all_pad.
-            spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
             spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
             spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad(); spot_all_pad();
             // 0x5B737F
@@ -965,7 +965,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 }
             }
         }
-        spot_all_pad(); spot_all_pad(); spot_all_pad(); // WORKAROUND(inline): see spot_all_pad.
+        spot_all_pad(); spot_all_pad(); // WORKAROUND(inline): see spot_all_pad.
         // 5B8403: a deep-radar stack sees the moving unit.
         if (stack_id >= 0 && !leave
             && has_abil(Vehs[stack_id].proto_id, ABL_DEEP_RADAR)
@@ -1016,9 +1016,6 @@ void __cdecl spot_all(int veh_id, int toggle) {
         }
     }
 
-    // WORKAROUND(inline): caller size, see spot_all_pad.
-    if (0) { spot_all_size_pad = 0; } if (0) { spot_all_size_pad = 1; } if (0) { spot_all_size_pad = 2; }
-    if (0) { spot_all_size_pad = 3; }
     if (GameDataStateStorage.fields_.turn_current_num_) {
         draw_radius(x0, y0, faction_id == ConsoleGlobal.faction_id_ ? radius_tier : 0, 2);
         if (faction_id == ConsoleGlobal.faction_id_ && radius_tier) {

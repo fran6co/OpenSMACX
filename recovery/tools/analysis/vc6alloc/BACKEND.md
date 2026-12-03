@@ -9110,6 +9110,188 @@ partition or a neighbouring web's priority), not a variable-identity one.
   stand-in is removed (unit unchanged, 87/90). Every other stand-in still
   holds a rung.
 
+### 84.40 reusedeck.py: communicate's truce variant, a refuted territory split, diplomacy_check (w3 r107, 2026-12-03) **[measured: reusedeck on 4 locals in 2 functions, 2 spelling decks]**
+
+- **The tool.** `analysis/reusedeck.py` turns the r106 deck into a tool. It
+  kill-probes each candidate. On the r106 base it reproduces the gift result
+  (1160 → 1051), and gift comes out LIVE. /Og's liveness ignores path
+  conditions: gift is read under `case 2`, and only the arm that writes gift
+  selects that case. So LIVE needs a hand check rather than proving a
+  behaviour change. It is also the reason the web crosses calls and wants
+  ebx.
+- **communicate, after gift (1051, blocks 1375/1376, b:tgt).**
+  - The image-only block is the out-of-line arm of BOTHFRIEND's `?:`
+    (0x553265). The extra block in ours is a jmp at the truce text test
+    `(variant != 2 || !has_treaty(…, 0x20)) && variant < 3` (ours 0x648a).
+  - reusedeck on `communicate_truce_variant` found three DEAD candidates
+    that each take the jmp out: demand_variant, gift_kind and
+    bribe_multiplier. Each gives fe 1050 and blocks 1375 = image.
+  - Kept: `communicate_demand_variant`, the only one with the same role (a
+    say_num text variant). The block count now matches; layout is sub c,
+    jmp 173/172.
+  - The remaining jmp is the BOTHFRIEND `?:`. The image pushes the other
+    arguments, then branches to push one text or the other. Ours selects the
+    text into eax first. Swapped, `!= 0`, `== 0` and cast arms all give the
+    same code. Open.
+- **communicate, refuted split.** reusedeck on `communicate_territory_base_id`
+  over the two GOAWAY/INOURTERRITORY2 arms (L8132-8160) gives up to -121
+  rows (loan_balance, DEAD). The image passes one slot, -0x28, to all three
+  `territory(…, &id)` calls (0x5501E1, 0x550851, 0x5509D0). The split gives
+  them two slots (-0x30 and -0x48), so it is refuted. Not kept.
+- **diplomacy_check (502, b:tgt+r).**
+  - reusedeck on base_id, x and y of the base loop: best is -4 rows (update)
+    at the same layout. A named or reused `owner` for
+    `Bases[base_id].faction_id_current` (the image stores it in slot -0x48,
+    the has_fac result's slot) gives 503-505. No reuse here.
+  - The block reorder near 0x53B65F follows a `test dword …, 0x200` that the
+    image leaves at dword width; ours narrows it to `test byte [+1], 2`. Five
+    spellings of L2379's has_agenda compile identically, so that site is not
+    the one. The site is still to be found.
+
+### 84.41 table_text and say_comma screen (header hypotheses for batch 183); two replay leads (w3 r108, 2026-12-03) **[measured: feall over the 26 table_text/say_comma units and the 45 StringTable.get units, base main + w4 r78 + r107; spellsweep table_fn/table_raw greedy on 20 open functions; abil_bit deck]**
+
+- **The base** is main's working tree, plus W4's r78 (the say_num overload and
+  set_specialist), plus r107's faction.cpp.
+- **table_text, family-wide.** Neither extreme works:
+  - Every `table_text(` written as `StringTable.get(` (190 sites in 25
+    units) loses 33 exact functions, 32 of them claimed, and gains none.
+    Twelve open ones get worse, for example go_to 103 → 517, upgrade
+    2 → 225 and draw_labs 517 → 946.
+  - Every `StringTable.get(` written as `table_text(` (575 sites in 45
+    units) loses 123 claimed functions, including all 15 world_* functions,
+    BaseWin and MainInterface, and gains none.
+  - So the identity inline is real, and the choice is per site, as the
+    alpha.h note says. No family-wide change is kept.
+- **table_text, per function** (spellsweep greedy with the table_fn and
+  table_raw rules; the key is call distance, then rows):
+  - Kept: SocialWin::init 29 → 26 (L2492 and L2527, two
+    `StringTable.get(Labels.strings_ptr[..])` written as `table_text(..)`).
+  - Kept: TutWin::tut_win 75 → 67 (L2155 and L2157, the two
+    `set_ok_text` labels).
+  - In both, the rung, layout and slot map are unchanged.
+  - Rejected: NetDaemon::process_message 70 → 69 with L4496 written raw,
+    because its slot refs get worse (4 → 6).
+  - No site gains in the other 17 functions: upgrade, MonuWin::on_redraw,
+    veh_draw, help_tech_info, battle_compute, draw_sat, editor_natural,
+    prune_protos, draw_status, draw_production, go_to, draw_tech,
+    draw_expenses, draw_labs, probe, battle_fight and ReportIf::draw_ops
+    (which has no table site).
+  - All three of the Labels sites that gained are `label_get(k)` written
+    out through the inline. alpha.h's label_get is declared out of line,
+    so the original header probably had an inline label accessor of this
+    shape. Its name is unknown.
+- **say_comma.** Two family variants over the 8 units, all 38 sites:
+  - `strcat(StringTemp, ", ")` and `says(", ")` give identical results.
+    Each loses only the count-sensitive canary
+    ReportIF::on_iface_button_clicked (0 → 2, the literal counter) and
+    worsens go_to 103 → 462, because go_to needs say_comma's /Ob2 spend.
+  - The rest is neutral, so the image does not decide the helper's name or
+    shape. Keep say_comma as it is. Its literal's COMDAT placement remains
+    the data-side evidence (strings.h note).
+- **Replay leads.**
+  - editor_edit_veh, `_rank#c` +1: reusedeck on loop 1's `rank` (into
+    morale and morale_id) and one `rank` shared by both loops (declared in
+    the arm or at function level) all compile to the base code. VC6 splits
+    the webs, so the +1 is not a reuse. Still parked (84.15/84.16).
+  - consider_designs, `_bit#b4` +1: abil_bit with `bit++` before
+    `ability >>= 1` gives 148 → 125 at the same rung, layout and slot map.
+    add_abil (BYTE_EXACT, same helper) stays exact, and veh.cpp otherwise
+    does not change. Kept.
+    - Same code as the base: `for`, `!(ability & 1)` and `bit++` at the end.
+    - Worse: shift or mask tests (907-1002) and bounded loops (1091-1236,
+      more blocks).
+- **reusedeck.py fixes**:
+  - It locates the named function body, not the first body after the
+    marker (editor_edit_veh's probe helper sits between them).
+  - It skips const candidates.
+  - It handles a declaration inside --region (its initialiser becomes an
+    assignment).
+  - It limits references to the chosen declaration's scope (two `rank`
+    loops).
+  - It keeps the line's indentation.
+
+### 84.42 Label readers: no new inline; diplomacy_check's weapon terms (w3 r109, 2026-12-03) **[measured: Mac twin `get__7StringsFi` and tut_win; feall over 39 label units, 3 family variants; spellsweep label_fn/label_raw on 25 open functions; faction_weapon deck and reusedeck; faction.cpp pad sweep]**
+
+- **The r108 hypothesis is already in the tree.** At the four sites that
+  gained in r108, `table_text(Labels.strings_ptr[k])` compiles to the same
+  code as `label_get(k)`, which is alpha.h's named-local inline. So no new
+  inline label accessor is needed. In SocialWin::init, label_text gives one
+  row less (26 → 25), but label_text is itself a stand-in. In tut_win it
+  costs 8 rows.
+- **Mac twin.** The Mac has no label symbol at all. Every label read is
+  expanded in place: `lwz Labels; lwz [k*4]; bl Strings::get(int)`
+  (`get__7StringsFi`, out of line, which takes the offset as an int).
+  tut_win's set_ok_text labels 219 and 236 have that shape. Nothing in the
+  Mac shows whether the label accessor was a macro or an inline.
+- **The image.** label_get has no out-of-line copy (alpha.h: "Original
+  Offset: n/a"), so the out-of-line-plus-inline-twin pattern does not apply.
+  The out-of-line `label_get` prototype at alpha.h:799 is only a
+  declaration.
+- **Family-wide** (39 units). Every row loses exact functions and gains none:
+
+  | Variant | Exact lost |
+  |---|---|
+  | All 374 written-out `StringTable.get(Labels.strings_ptr[k])` → `label_get(k)` | 84 claimed |
+  | All 32 `label_text(k)` → `label_get(k)` | 10 claimed (name_proto, DipEdit ×2, custom_my_faction, save_game, ...) |
+  | All 30 `table_text(Labels.strings_ptr[k])` → `label_get(k)` | 1, base_editor_fac |
+
+  - All three label shapes are needed, chosen per site.
+  - Kept as a cleanup: the third row without base_editor_fac's two sites.
+    That is 28 sites in 14 units, the same code, measured 0 lost and 0
+    moved.
+- **Per function.** The label_fn/label_raw greedy on the 25 open functions
+  that have label sites finds no gaining site. The label family is
+  exhausted.
+- **diplomacy_check, the `_faction_weapon#73` replay lead (-77).**
+  - With both weapon terms written in place and no locals, fe goes
+    502 → 275. The block count then equals the image (482/482), and the
+    slot refs go 24 → 10.
+  - Any spelling where faction_weapon is not one named value read twice
+    gives the same code.
+  - reusedeck on faction_weapon also gives no blocks above the image, but
+    its best rename (faction_vehicles, LIVE) is only 351.
+  - The change flips the canary propose_attack 0x545E80 (6 rows).
+    FactionHeaderPad was re-tuned 57 → 33. The exact run is 32-34, also
+    exact at 0, 24, 37, 44, 48 and 63.
+  - At 33, diplomacy_check is 278, faction.cpp is 87/90, and rung 4 is
+    sub c+r (loop count 3 against 4, first at L2171).
+
+### 84.43 diplomacy_check's "3 vs 4" is a loop-head reload, not a loop; enemy_strategy's goal holder (w3 r110, 2026-12-03) **[measured: rungs loopset per head, fe rows, W1's r86 has_fac candidate, reusedeck, reginverse on lane 23, a 3-spelling deck]**
+
+- **diplomacy_check (278, blocks 482/482, sub c+r).**
+  - rungs' `loops` is [heads, back edges, jmp-closed back edges, entries
+    by jump, head reloads]. Both sides read 8 heads and 10 back edges. The
+    differing field is the fifth, head reloads (3 against 4). No natural
+    loop is missing or flattened, and every back edge pairs up one to one
+    (`r110/loops.py`).
+  - Ours has one extra head reload: the base loop at L2171 (ours 0x49F)
+    is entered by a jmp over `mov ebx,[ebp+0xc]; mov edi,[ebp-0x14]`.
+    Ours keeps `other` in ebx and `base_id` in edi across the loop and
+    reloads them at the head after every latch. The image keeps base_id in
+    its slot [ebp-0x14] (`mov edx,[ebp-0x14]` after the call at 0x53AE2D),
+    holds no register over the head, and falls into the head from the init
+    store at 0x53AE18.
+  - This is a register-allocation fact, the "+r" of sub c+r. W1's r86
+    has_fac candidate does not change it (278, same reloads). reusedeck on
+    base_id: the best is -2 rows (blemishes, category, allied_faction:
+    DEAD), with the reload unchanged. Open: rung 6 (registers) behind
+    layout c.
+- **enemy_strategy, replay lead `local12c3#16a` +56.**
+  - reginverse, first decision #33: local12c3 is a local of the expanded
+    vector_dist (map.h) at L1434, in the closer-vehicle scan of the
+    TERRAFORM_LAND goal. It wants edi, which `_goal#f7` holds. goal is the
+    `Goal &goal` reference: priority 568 against 512, live through b843
+    (A112) at L1434/1436.
+  - Hoisting `goal.x`/`goal.y` into locals before the scan gives 1681 →
+    1551 rows, but blocks go 863 → 857 (image 862) and the first layout
+    mismatch moves up to instruction 227. That is worse on the layout rung,
+    so it is not kept.
+  - Writing the full `PlayersData[..].goals[goal_id]` path gives the same
+    code. Swapped vector_dist arguments give 1683.
+  - The reginverse replay is marked UNRELIABLE for this function (it
+    reproduces 22 of 26 of our registers). A shape row at L332 (ours 0x1D,
+    `mov [ebp-0x5c],esi`) precedes the decision. Open.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

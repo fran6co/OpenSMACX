@@ -1756,7 +1756,11 @@ L_597538:
                                     int x = wrap_map_x(dest_x + RadiusOffsetX[i]);
                                     int y = dest_y + RadiusOffsetY[i];
                                     if (on_map(x, y)) {
-                                        for (v = stack_fix(veh_at(x, y)); v >= 0; v = veh_down(v)) {
+                                        // The stack lookup lands in v before stack_fix (w1 r89): its copy is one
+                                        // more counted use of v, which the image needs to serve v (esi) before
+                                        // &Vehs[v] (edi) at 0x59883D (reginverse margin 4; fe 1747 -> 1730).
+                                        v = veh_at(x, y);
+                                        for (v = stack_fix(v); v >= 0; v = veh_down(v)) {
                                             if (can_arty(Vehs[v].proto_id, 1)
                                                     && get_triad(v) == TRIAD_LAND
                                                     && Vehs[v].faction_id != faction

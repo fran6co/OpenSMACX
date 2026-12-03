@@ -969,7 +969,7 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     alternate[strlen(output) - 1] = '\0';
                 }
             } else if (Weapon[weapon_id].offense_rating >= 2) {
-                strcat(output, table_text(Labels.strings_ptr[0x2D8 / 4]));
+                strcat(output, label_get(0x2D8 / 4));
                 strcat(alternate, label_get(0x2D8 / 4));
             } else {
                 strcat(output, label_get(0x248 / 4));
@@ -1070,8 +1070,8 @@ void __cdecl name_proto(char *output, int prototype_id, int faction_id,
                     || !strchr(output, ' '))) {
                 if ((Weapon[weapon_id].mode == 8 || Weapon[weapon_id].mode == 9)
                     && chassis_id == 3) {
-                    strcat(output, table_text(Labels.strings_ptr[0x28C / 4]));
-                    strcat(alternate, table_text(Labels.strings_ptr[0x28C / 4]));
+                    strcat(output, label_get(0x28C / 4));
+                    strcat(alternate, label_get(0x28C / 4));
                 } else {
                     strcat(output, table_text(Chassis[chassis_id].offsv_1_name));
                     strcat(alternate, table_text(Chassis[chassis_id].offsv_2_name));
@@ -2214,8 +2214,8 @@ int __cdecl abil_index(int ability_id) {
 static inline int abil_bit(int ability) {
     int bit = 0;
     while ((ability & 1) == 0) {
+        bit++;
         ability >>= 1;
-        ++bit;
     }
     return bit;
 }
