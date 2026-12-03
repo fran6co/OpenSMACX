@@ -17,7 +17,10 @@ Deltas (one unit of cost each), all on our traced pieces:
   block  i R        R (our pick) unavailable: the image holds a value there the trace does not have (a new candidate)
   serve  i B        an unserved piece given benefit +B and served over its weight-pass range (--target only); for such a
                     target also `drop` of its starver (a re-split trigger holding the target register at or after its
-                    worklist), alone and together with the serve (w4c r93)
+                    worklist), alone and together with the serve (w4c r93). On a piece synthesized from the weight-pass
+                    states (a re-split piece the serve loop never reached) whose own benefit is positive, the +B is only
+                    the replay's mechanism (it holds such a piece at benefit <= 0): the delta is an ORDER fact, reported
+                    as `order`: the piece decided before the trigger that ends its worklist (w1g r116)
 prio/drop/pass are passmodel.served_pieces(tr, **edits) inputs (dprio, dben, dpass; State.edits); the others
 change the replay's conflict / base / note inputs for one run and are restored after.
 
@@ -174,6 +177,12 @@ def run(F, st, extra=None):
             if j != i and S[j]['reg'] and F.mb[j] & F.mb[i]:
                 F.conf[i].add(j)
                 F.conf[j].add(i)
+        if is_order(F, i):
+            # an order delta (w1g r116): the piece is decided before the trigger that ends its worklist, so it is
+            # replayed with the priority that puts it above that trigger (its own benefit is already positive)
+            j = starver_of(F, i)
+            if j is not None:
+                dprio[i] = max(dprio.get(i, 0), S[j]['prio'] - S[i]['prio'] + 1)
     for i, r in list(st.unfix) + list(st.block):
         if i not in saved_base:
             saved_base[i] = F.base[i]
@@ -519,9 +528,33 @@ def read_apart(F, i, j):
                S[j]['label'], S[j]['reg'], ','.join('b%d' % n for n in ov[:8]) + (' ..' if len(ov) > 8 else ''), len(ov), deep, lines_of(bs))
 
 
+def is_order(F, i):
+    """a serve delta on a synthesized piece with a positive weight-pass benefit: the piece was never reached by the
+    serve loop (its worklist ended first), so serving it is an order fact, not a benefit one (w1g r116)"""
+    s = F.S[i]
+    return bool(s.get('synthetic')) and s.get('wben', 0) > 0
+
+
+def starver_of(F, i):
+    """the re-split trigger that ends i's worklist, preferring one busy in i's blocks -> index or None"""
+    S = F.S
+    js = [j for j, t in enumerate(S) if t['split'] and t['npass'] == S[i]['npass'] and j != i]
+    js.sort(key=lambda j: (not (F.mb[j] & F.mb[i]), j))
+    return js[0] if js else None
+
+
 def read_serve(F, i, b):
     S = F.S
     lab = S[i]['label']
+    if is_order(F, i):
+        j = starver_of(F, i)
+        who = ('%s (priority %d, %s, worklist %d)' % (S[j]['label'], S[j]['prio'], S[j]['reg'] or 'memory', S[j]['npass'])
+               if j is not None else 'its worklist\'s re-split trigger')
+        gap = (' (short by %d)' % (S[j]['prio'] - S[i]['prio'] + 1)) if j is not None and S[j]['prio'] >= S[i]['prio'] else ''
+        return 'ORDER: never reached by the serve loop (weight-pass benefit %+d, priority %d, worklist %d): %s ends the ' \
+               'worklist first and takes the register. Served when decided before it: priority above it%s (a shorter ' \
+               'range, fewer live-through blocks), or the trigger later / not in this worklist (the +%d is the ' \
+               'replay\'s mechanism, not missing uses)' % (S[i]['wben'], S[i]['prio'], S[i]['npass'], who, gap, b)
     bl = [x for x in pass_blocks(F, i) if x['num'] != 65535 and (lab in x['R'] or lab in x['L'])]
     deep = sorted(bl, key=lambda x: -x['f'])[:4]
     return 'unserved (benefit %d) -> served: benefit +%d, i.e. uses worth %d more (a use costs its weight x f_b; a constant ' \
@@ -615,7 +648,7 @@ def report(F, tgt, res, head, realize_on=True):
         elif kind == 'unfix':
             out.append('  DELTA unfix %-21s %s' % (s['label'], read_fix(F, i, v, True)))
         elif kind == 'serve':
-            out.append('  DELTA serve %-21s %s' % (s['label'], read_serve(F, i, v)))
+            out.append('  DELTA %s %-21s %s' % ('order' if is_order(F, i) else 'serve', s['label'], read_serve(F, i, v)))
         else:
             out.append('  DELTA block %-21s %s' % (s['label'], read_fix(F, i, v, False)))
     still = [i for i in order if i in tgt and reg.get(i) != tgt[i]]
@@ -638,6 +671,9 @@ def fmt(F, st):
         if k == 'apart':
             return 'apart %s / %s' % (S[i]['label'], S[v]['label'])
         if k == 'serve':
+            if is_order(F, i):
+                j = starver_of(F, i)
+                return 'order %s before %s' % (S[i]['label'], S[j]['label'] if j is not None else 'its trigger')
             return 'serve %s +%d' % (S[i]['label'], v)
         if k in ('unfix', 'block'):
             return '%s %s %s' % (k, S[i]['label'], v)
@@ -650,8 +686,8 @@ def as_json(F, tgt, res):
     ag, st, reg, order, _ = res['best']
     ed = st.edits(F)
     return dict(targets=len(tgt), agree0=res['root'][0], agree=ag,
-                deltas=[dict(kind=k, piece=S[i]['label'], id=S[i]['num'], epoch=S[i]['npass'] - 1,
-                             value=(S[v]['label'] if k == 'apart' else v)) for k, i, v in st.items()],
+                deltas=[dict(kind=('order' if k == 'serve' and is_order(F, i) else k), piece=S[i]['label'], id=S[i]['num'],
+                             epoch=S[i]['npass'] - 1, value=(S[v]['label'] if k == 'apart' else v)) for k, i, v in st.items()],
                 edits={k: {str(i): x for i, x in d.items()} for k, d in ed.items()},
                 left=[S[i]['label'] for i in order if i in tgt and reg.get(i) != tgt[i]])
 
@@ -799,10 +835,19 @@ def unserved_piece(F, spec):
     nm = lab.split('#')[0]
     # its worklist: the last one before the next weight pass that carries a piece of the same symbol (the re-split
     # that starved it ends that worklist: synch _this#51, weight pass 2, starved at the pass-9 re-split, #55 in 10)
-    later = sorted(p for p, pb in F.passes.items() if p > q and any(l.split('#')[0] == nm for b in pb for l in list(b['R']) + list(b['L'])))
+    # (w1g r116) the next weight pass that carries a piece of the same symbol OVER THESE BLOCKS (its re-split
+    # children); a piece of the same symbol elsewhere (a sibling's children) does not end this one: social_ai
+    # tmp4e4#ea (b221-b298, weight pass 16) lives to worklist 21, not 17 (tmp4e4#98/#ba at 18 are #e8's children)
+    def carries(pb):
+        return any(b['num'] in nums for b in pb for l in list(b['R']) + list(b['L']) if l.split('#')[0] == nm and l != lab)
+    later = sorted(p for p, pb in F.passes.items() if p > q and carries(pb))
+    if not later:
+        later = sorted(p for p, pb in F.passes.items() if p > q and any(l.split('#')[0] == nm for b in pb for l in list(b['R']) + list(b['L'])))
     wl = later[0] - 1 if later else max([s['npass'] for s in F.S] + [q])
     kind = 'const' if nm.startswith('const') else 'tmp' if re.match(r'(tmp|sym|local)[0-9a-f]+$', nm) else 'var'
-    return dict(ptr=None, label=lab, name=nm, kind=kind, prio=F.base_prio.get((q, lab), 0), benefit=min(0, ben),
+    # benefit: the replay holds the piece at <= 0 so that it stays unserved on unchanged inputs (the trace never
+    # served it); wben keeps its true weight-pass benefit (w1g r116: social_ai tmp4e4#ea +28 read as "+1 benefit")
+    return dict(ptr=None, label=lab, name=nm, kind=kind, prio=F.base_prio.get((q, lab), 0), benefit=min(0, ben), wben=ben,
                 refs=sum(len(b['refs'].get(lab, ())) for b in F.tr['blocks'] if b['npass'] == q), key=0, reg=None,
                 out='skip', avail=[], own={}, score={}, nb=[], split=None, npass=wl, wpass=q, num=None, mblocks=[], mrecs=[],
                 lines=[(ln, 0) for ln in lines], synthetic=True)
@@ -852,7 +897,8 @@ def cmd_solve(a):
                         F.conf[j].add(i)
         for s in synth:
             print('  target %s: not served in the trace; added as an unserved piece (weight pass %d, worklist %d, prio %d, '
-                  'benefit %d, blocks %s)' % (s['label'], s['wpass'], s['npass'], s['prio'], s['benefit'], span_of(F, s)))
+                  'benefit %d%s, blocks %s)' % (s['label'], s['wpass'], s['npass'], s['prio'], s['wben'],
+                  ' (> 0: never reached, an order fact)' if s['wben'] > 0 else '', span_of(F, s)))
     if a.avail:
         cs = cutgate.load(a.avail, F, LINE_OFF[0])
         # the demand route's candidates: live at a cut tuple but never in the serving order -> unserved pieces

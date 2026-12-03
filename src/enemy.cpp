@@ -3126,7 +3126,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
             flag = -1;
             best = 0;
             for (int dir = 0; dir < 8; dir++) {
-                val2 = wrap_map_x(VehMoveDeltaX[dir] * half_range + *a4);
+                // The wrapped x is its own local: every wrap arm leaves it in ecx and
+                // one store at the join copies it to val2 (0x567BFC), and the on_map
+                // test reads ecx (0x567C20). Wrapping straight into val2 stores each
+                // arm (w1g r115).
+                int x = wrap_map_x(VehMoveDeltaX[dir] * half_range + *a4);
+                val2 = x;
                 int y = VehMoveDeltaY[dir] * half_range + *a5;
                 if (!on_map(val2, y)) {
                     continue;

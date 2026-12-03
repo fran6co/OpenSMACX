@@ -4934,11 +4934,14 @@ void __cdecl base_terraform(int force_improve) {
                 }
             }
             if (fungus) {
-                int value = (sensor == 0) + height + rocky + food_want;
-                if (value < fungus_yield) {
+                // The fungus value is written out at both tests, not held in a
+                // local: the back end's CSE shares it as a temporary, summed in
+                // edx and finished with `lea eax,[edx+ebx]` (image 0x004EDA34-
+                // 0x004EDA45). A named `value` sums in place in eax.
+                if ((sensor == 0) + height + rocky + food_want < fungus_yield) {
                     continue;
                 }
-                if (value == fungus_yield) {
+                if ((sensor == 0) + height + rocky + food_want == fungus_yield) {
                     fungus = 1;
                 }
             }
@@ -5104,7 +5107,10 @@ void __cdecl base_terraform(int force_improve) {
             || (solar_or_bore && (energy_need || height >= 2))
             || food_need || forest
             || (rocky == 1 && height >= 2 && mineral_need <= 1)
-            || (food + mine_or_bore < (farm != 0) + 2 && rocky == 1)) {
+            // The farm bound as a ternary (as at the farm test above): the sum
+            // is then a fresh temporary, `lea eax,[edx+ecx]` (0x004EE19E);
+            // `(farm != 0) + 2` adds in place.
+            || (food + mine_or_bore < (farm ? 3 : 2) && rocky == 1)) {
             // Not a mine candidate; only the farm check below applies.
         } else {
             switch (rocky) {
@@ -5391,7 +5397,10 @@ void __cdecl base_terraform(int force_improve) {
         }
     }
     if (wet != 2) {
-        x = wrap_map_x(BaseCurrent->x + 8);
+        // xrange (its hoisted bounds local is the later-numbered operand, so
+        // the base of the wrap's `lea esi,[ecx+eax]`, 0x004EED5B); the west
+        // site above keeps wrap_map_x.
+        x = xrange(BaseCurrent->x + 8);
         y = BaseCurrent->y;
         // BUG(original): the guard is 25 or 50, never zero, so this raise-land
         // goal east of the base is never set.
@@ -8588,7 +8597,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

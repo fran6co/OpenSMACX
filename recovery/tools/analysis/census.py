@@ -30,7 +30,7 @@ Each function gets the FIRST structural requirement in source terms (phase, valu
 must change) and a class:
   a  a concrete source fact the models name (prio deltas with a block reading, a slot count / interference, a
      statement order, a cross-jump decision at a line, a call count)
-  b  blocked on the predictor: the deltas that reproduce the image are pass / apart / unfix / serve (priority or
+  b  blocked on the predictor: the deltas that reproduce the image are pass / apart / unfix / serve / order (priority or
      split sizing, passmodel step 2 / BACKEND 92), or a byte-pressure cut that only a serving order avoids
   c  model gap: the phase, and what the model fails to explain (targets the replay cannot reach, no disagreeing
      piece while rows differ, a value the trace lacks, slot rows the binder does not see)
@@ -65,7 +65,7 @@ KNOWN = {
     0x005678C0: ('-', 'W6b', 'air_power: in progress'),
     0x005B4790: ('-', 'W6b', 'social_ai: in progress'),
 }
-SPLIT_KINDS = {'pass', 'apart', 'unfix', 'serve'}
+SPLIT_KINDS = {'pass', 'apart', 'unfix', 'serve', 'order'}
 # --redo STEP: the kept outputs a step is skipped on (a rerun after that tool changed)
 REDO = {'xjmodel': ('xj.txt',), 'slotpack': ('sp.json', 'sp.txt'), 'sched': ('sched.txt',), 'reginverse': ('ri.json', 'ri.txt'),
         'deltasearch': ('ds.json', 'ds.txt', 'dsb.json', 'dsb.txt'), 'deltasearch_spilled': ('dsb.json', 'dsb.txt'),
@@ -701,7 +701,8 @@ def reg_reading(rec, ri, ds, av, R):
                         est=int(rows * frac))
         if kinds & SPLIT_KINDS:
             ph = {'pass': 'worklist (re-split trigger)', 'apart': 'range split (a boundary between two pieces)',
-                  'unfix': 'range across a fixed tuple (call / byte pressure)', 'serve': 'an unserved piece served'}
+                  'unfix': 'range across a fixed tuple (call / byte pressure)', 'serve': 'an unserved piece served',
+                  'order': 'a starved re-split piece decided before its worklist\'s trigger'}
             k = next(d['kind'] for d in dl if d['kind'] in SPLIT_KINDS)
             return dict(o, cls='b', phase='regs: ' + ph[k], value=val, lines=lines, need=need,
                         why=head + '; kinds %s need split sizing (passmodel step 2 / Predict)' % ','.join(sorted(kinds)) + avs, est=int(rows * frac))
