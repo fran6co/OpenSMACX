@@ -15239,6 +15239,105 @@ live into the kid. A live S is the image's shape: an edge reload on B's out-edge
 
 Nothing lands.
 
+### 102.27 Round 1 (W3m): the piece builder read and modelled (`passmodel.run_start`); a run starts only where no predecessor delivers the piece, so `_plan#80` cannot reach b248 while b246 is cut (w3m r1, 2026-12-04, open) **[read: RTM C2.DLL 0x10723b3e-0x10724868 (the splitter's driver, walk 0x10723db6, dataflow 0x107240bd, piece nodes 0x10724278, flags 0x107244da), the rebuild 0x10724868 and 0x10711a56 / 0x10711d85 (edge reloads); traced: rs.py (w3m/r1) hooks `bt` 0x23bc4, `ab`/`ac` 0x24178/0x241e2 (each block's walk summary, live and avail sets, 12 predecessors, 6 successors), `pf` 0x24482 (entry / exit piece per block), `rx`/`rf`/`rn`/`rd` 0x249ac/0x24abf/0x24b15/0x24b9f (the rebuild's reference decisions), `er` 0x11d2c (edge reloads) on enemy.cpp 0x561080 (lane 25, SP3; `l25/trace/w3m_rs3.rs.pkl`). SP3 addresses from c2match: the 0x24xxx hooks shift by 0x1ad70, not the splitter's 0x1adb8; no compile of a variant]**
+
+**What the piece builder does.** Per batch of 32 webs (one bit each):
+- The walk (0x10723db6, backward, a block's live set starts empty) leaves three bits per block and web:
+  - `up` [b+0x30]: a use with no definition or marker above it;
+  - `seen` [b+0x34]: a definition (any width ends liveness; only a full one, `[op+0x10] & 0xf == 0`, sets `seen`) or
+    a marker carrying the web. Uses never set it;
+  - `last` [b+0x2c]: a use or full definition with nothing but uses below it.
+- 0x107240bd runs two fixpoints over the visit list:
+  - live: in = up | (out & ~seen); out = OR of the successors' in;
+  - avail: in = live in & OR of the predecessors' avail out; out = ((in & ~seen) | last) & live out.
+- 0x10724278 gives each block an entry piece where it is available in and an exit piece where it is available out.
+  An entry joins every delivering predecessor's exit, and a transparent block joins its entry and exit.
+  The components become the new pieces; their blocks go into [b+0x40] (entry), [b+0x44] (exit) and [b+0x48].
+- 0x107244da (backward) flags each reference. 0x40 means joined to the block's end piece; 0x10 (in [op+0x11])
+  means the run's last use.
+- The rebuild 0x10724868 walks forward from [b+0x40]. A use that finds no piece live reloads in front of itself:
+  - into the exit piece (0x107249ac) when only uses lie between it and an available end;
+  - into a new piece (0x10724b0d) when more uses follow before a cut, or when the operand is partial
+    (`[op+0x10] & 0xf`, a read-modify-write);
+  - otherwise the reference drops to memory (0x10724ce3).
+- At each block entry, 0x10711a56 reloads every entry piece that a predecessor does not deliver. The reload goes
+  into the predecessor's end if it has one successor, and into a new edge block (number 65535) if not.
+
+**Checks on enemy_strategy (all 61 re-splits, every web of every batch).**
+
+| step | result |
+|---|---|
+| live / avail fixpoints from the traced walk bits | 434,092 of 434,092 block × web × set exact |
+| walk bits from pwlog statement records | 415,068 of 415,348 exact where no marker set is truncated |
+| piece partition (pf) from the traced bits | 920 of 920 webs exact |
+| reload in front of a use (rx + rn), per block and web | 339 both, 7 model only, 4 trace only |
+
+- A web's markers have to come from resplit.collect's `mk`. pwlog's `st` records keep only 4 set words, and the
+  first batch's walk sees a marker before its set is built. A block's statements are also listed once per batch.
+  `pwlog.walk_once` handles both.
+
+**`_plan#80` at the pass-9 split (`localffe#119`), traced.**
+- b246 holds a marker at its top and no plan reference, so: live in 0, `seen` 1, avail out 0.
+- b247 and b248 (b246 is the only predecessor of each) are live in but not available, so they get no piece.
+- b249 is not available in. Its `!plan` use has 0x40 set, so the rebuild reloads `#194` in front of it: ours'
+  `mov edx,[ebp-0x34]` at b249's head.
+- `#194` is one piece: b236-245 and b249-256, joined through b253, which b244, b245 and b251 deliver.
+- b253's entry is reloaded on b247 -> b253 (at b247's end) and on b248 -> b253. b248 has two successors, so that
+  reload gets a new edge block, which is ours' extra block and `jmp`.
+- `pwlog.py runs w3k_es.pw.pkl localffe#119 _plan#80 236 256` prints exactly this (exit b249; edges b247->b253 and
+  b248->b253).
+
+**W3l's census (§102.26), predicted.** S is live into a kid exactly when S is available in.
+- W3l's single-predecessor class ignored the 65535 edge blocks. A predecessor that is an edge block holding a reload
+  of the web delivers it.
+- run_start on the seven pwlog pickles:
+  - variables: every case right, 205 of 205 (live and dead);
+  - constants: 219 of 239. All 20 misses are observed live but modelled dead. The census takes any new
+    `const N` web as a kid, so these may be other constants' pieces.
+- So the 27-against-120 split is the predecessor set: a delivering edge block, or none. It is not the marker layout.
+
+**W1j's piece-start cases (w1j/r129/piece_starts.md).**
+- Case 1 at the pass-23 split (`tmp1b2f#57`, parent `sym38#69`): the model gives `#257` = b187-188 and `#259` =
+  b210-326 (a start at b210, an edge reload into b214's end). That equals the next pass's live sets, b214 included.
+- So ours' long ConsoleGlobal piece is what the builder must make from those markers. The image's four use-loaded
+  pieces (b210, b216, b236, b311) each need a cut with no reference after it between the previous use and the
+  next. That is a marker question (ask38's G1/G2), not a run-start one.
+- Next-pass block sets for every re-split web with kids in the next logged pass: enemy_strategy 109 of 122,
+  battle_fight 70 of 94. The misses are blocks the kids are live in that the model does not list, mostly edge-reload
+  holders and passes whose next weight table is not logged. Cases 5-8 (enemy_move) have no pwlog trace.
+
+**Step 3: what input lets plan's run reach back across b248.**
+- Under the checked rule, b248 has a piece at entry only if a predecessor delivers one at its end. b248's only
+  predecessor is b246, in ours and in the image (every jump to 0x5622BE is b246's `jne`).
+- So b246 must deliver plan at the pass-9 split. That needs one of:
+  - no marker carrying `_plan#80` in b246. That is the region partition, which §102.23-102.25 searched without a
+    hit;
+  - a plan reference in b246 below the marker. The image's b246 (`mov eax,[ebp-0x2c]; cmp eax,1; jne`) has none;
+  - an edge block on b246 -> b248 that already holds a plan definition.
+- None of these gives the image's shape: b246 not delivering, with plan reloaded on both of its out-edges.
+  - If b246 delivers, it is in the piece.
+  - An edge reload into a block whose only predecessor is the non-delivering one never happens. In ours, none of the
+    2,497 traced edge reloads goes into a single-predecessor block.
+  - So a b246 -> b248 edge block holding plan cannot come from an earlier plan re-split either. `_plan#80` is first
+    split at pass 9 anyway.
+  - A predecessor outside the visit list is read with a stale [b+0x3c]. On enemy_strategy it is always 0 (the
+    434,092-row check assumes so).
+- So the image's b248-head reload is not made by the splitter and rebuild. The candidates left are the passes
+  outside it:
+  - the whole-function reload pass 0x10717b24, which calls 0x10711a56 with flag 0 on every block and then walks the
+    tuples from [b+0x40];
+  - the pre-pass-1 hoist 0x10717912 (§101.10).
+- Next: trace 0x10717b24 on enemy.cpp (edge reloads with B = b247/b248, plus its own reloads at 0x10717aee and
+  0x10717c2f) to see whether it places edge reloads into single-predecessor blocks.
+
+**Tools.**
+- passmodel.run_summary / run_start (step 2d).
+- `pwlog.py runs PKL TRIGGER WEB [LO HI]`.
+- w3m/r1: rs.py (the hooks above), val2.py, val3.py, val4.py (the checks), sem6.py (the census), bf1.py and val5.py
+  (W1j's cases and the next-pass check).
+
+Nothing lands in C++.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an

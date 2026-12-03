@@ -11,6 +11,9 @@ whole at this pass) does not score. Step 2 (pass ends, carry-over, re-split cuts
                                                                    modelled held sets (step 2a, w1 r94)
     perweb_rule(...)                                               the per-web placer's single-web markers from pwlog.py
                                                                    statement records (step 2c, w3i r26, BACKEND 102.18)
+    run_start(...) / run_summary(...)                              the pieces a re-split cuts a web into, given its markers,
+                                                                   and where each run starts (step 2d, w3m r1, BACKEND 102.27;
+                                                                   pwlog.py runs)
 
     conflicts(LOG) / visit_set(...)                                exact conflict edges and the visit set
                                                                    (step 2b, w1 r96)
@@ -516,6 +519,123 @@ def perweb_rule(wid, cls, order, stm, succ, T0, carries, flags=0, regof=None, tr
                     if not m38.get(y) and y in lin: nxt.insert(0, y); m38[y] = cnt
             lev = nxt
     return out
+
+
+# ------------------------------------------------------------------ step 2d: where a piece's run starts (BACKEND 102.27)
+def run_summary(wid, stm_b, carries):
+    """0x10723db6, one block of the splitter's backward walk, for one web: (up, seen, last).
+      up   [b+0x30]: a use with no definition or marker above it (live in from the top);
+      seen [b+0x34]: a definition or a marker carrying the web (the block is not transparent);
+      last [b+0x2c]: a use or full definition with no definition or marker below it (the block's end has the web).
+    A destination of the web (any width) ends liveness; only a full one ([op+0x10] & 0xf == 0) sets seen / last.
+    Uses never set seen. Reload tuples (0x163) are ordinary definitions."""
+    live = up = seen = last = False
+    for st in reversed(stm_b):
+        if not st['b9'] & 1:
+            if st['b8'] == 0x1b and carries(st):
+                seen = True; live = False
+            continue
+        for o in st['dst']:
+            if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                if not seen and not o['fl'] & 0xf: last = True; seen = True
+                live = False
+        for o in st['src']:
+            if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                if not seen: last = True
+                live = True
+    up = live
+    return up, seen, last
+
+
+def run_start(wid, order, stm, succ, carries, summ=None):
+    """The piece builder after the splitter's walk (0x107240bd, 0x10724278, 0x107244da; read from the code and checked
+    on enemy_strategy's 61 re-splits, w3m r1): which blocks each new piece of web `wid` covers, and so where its runs
+    start. Inputs as perweb_rule (pwlog.py statement records: order, stm, succ by block record, carries(stmt));
+    summ[b] = (up, seen, last) overrides run_summary (a traced walk).
+      live  backward: in = up | (out & ~seen), out = OR of the successors' in (least fixpoint over the visit list;
+            a block outside it contributes nothing);
+      avail forward: in = live in & OR of the predecessors' avail out; out = ((in & ~seen) | last) & live out.
+      So a piece is present at a block's entry only if some predecessor delivers it at its end: a block cut by a
+      marker with no later reference delivers nothing, and every successor that has no other delivering
+      predecessor (an edge block holding a reload counts) starts its run at its own first reference.
+      pieces: an available entry joins every delivering predecessor's exit; a transparent block joins entry and exit.
+    -> dict(livein, liveout, availin, availout: sets of blocks; piece: {(b, 'in'|'out'): component id};
+            starts: [(b, kind, stmt)] for a use that finds no piece live (the block is not available in, or a marker
+            stands above it in the block). The rebuild (0x10724868) reloads in front of it into the block's exit
+            piece ('exit', 0x107249ac: nothing but uses between it and an available end), or into a new piece
+            ('new', 0x10724b0d: more uses follow before a cut), or drops the reference to memory ('mem', the run's
+            only use, 0x10724ce3); [(p, 'edge', b)]: a predecessor p of an available block b that
+            does not deliver the piece gets a reload on the edge p -> b (0x10711a56; into p's end when p has one
+            successor, else into a new edge block)."""
+    summ = summ or {b: run_summary(wid, stm.get(b, ()), carries) for b in order}
+    preds = collections.defaultdict(list)
+    for b in order:
+        for x in succ.get(b, ()):
+            if x in summ: preds[x].append(b)
+    up = {b for b in order if summ[b][0]}; seen = {b for b in order if summ[b][1]}; last = {b for b in order if summ[b][2]}
+    lin = set(up); lout = set(); ch = True
+    while ch:
+        ch = False
+        for b in reversed(order):
+            o = any(x in lin for x in succ.get(b, ()))
+            if o and b not in lout: lout.add(b); ch = True
+            if o and b not in seen and b not in lin: lin.add(b); ch = True
+    ain = set(); aout = last & lout; ch = True
+    while ch:
+        ch = False
+        for b in order:
+            i = b in lin and any(p in aout for p in preds[b])
+            if i and b not in ain:
+                ain.add(b); ch = True
+                if b not in seen and b in lout and b not in aout: aout.add(b)
+    par = {}
+
+    def find(x):
+        while par.setdefault(x, x) != x: x = par[x]
+        return x
+
+    def union(a, b_): par[find(a)] = find(b_)
+    for b in order:
+        if b in ain:
+            for p in preds[b]:
+                if p in aout: union((b, 'in'), (p, 'out'))
+            if b in aout and b not in seen: union((b, 'in'), (b, 'out'))
+        if b in aout: find((b, 'out'))
+    piece = {k: find(k) for k in list(par)}
+    starts = []
+    ref = lambda ops: any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid for o in ops)
+    for b in order:
+        ev = []                                        # the web's events in program order: 'm', 'u', 'd'
+        for st in stm.get(b, ()):
+            if not st['b9'] & 1:
+                if st['b8'] == 0x1b and carries(st): ev.append(('m', st['t']))
+                continue
+            if ref(st['src']):
+                rmw = any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid and o['fl'] & 0xf for o in st['src'])
+                ev.append(('U' if rmw else 'u', st['t']))
+            if ref(st['dst']): ev.append(('d', st['t']))
+        live = b in ain
+        for i, (k, t) in enumerate(ev):
+            if k == 'm': live = False
+            elif k == 'd': live = True
+            elif not live and k == 'U':
+                starts.append((b, 'new', t)); live = True      # a partial operand ([op+0x10] & 0xf) is never dropped
+            elif not live:
+                # 0x107244da's flags, read backward from the block's end: 0x40 = joined to the end piece (no definition
+                # or marker below and the piece is available out); 0x10 = the run's last use (no use below before a
+                # definition, a marker or an end where the piece is not available)
+                below = [x for x, _ in ev[i + 1:]]
+                tail = below[:next((j for j, x in enumerate(below) if x not in 'uU'), len(below))]
+                cut = len(tail) < len(below)
+                to_end = not cut and b in aout
+                kind = 'exit' if to_end else ('new' if tail else 'mem')
+                starts.append((b, kind, t))
+                live = kind != 'mem'
+        if not stm and b in lin and b not in ain and summ[b][0]: starts.append((b, 'use', None))
+        if b in ain:
+            for p in preds[b]:
+                if p not in aout: starts.append((p, 'edge', b))
+    return dict(livein=lin, liveout=lout, availin=ain, availout=aout, piece=piece, starts=starts)
 
 
 # ------------------------------------------------------------------ step 2b: the visit set (BACKEND 91)

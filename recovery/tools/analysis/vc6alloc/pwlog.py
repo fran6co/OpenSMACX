@@ -3,6 +3,8 @@ of one function, for passmodel.perweb_rule (w3i r26).
 
     uv run python pwlog.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp] [--retrace]   -> l<LANE>/trace/TAG.log, TAG.pw.pkl
     uv run python pwlog.py check TAG.pw.pkl [--show N]          perweb_rule against every traced placer call
+    uv run python pwlog.py runs TAG.pw.pkl TRIGGER WEB [LO HI]   passmodel.run_start on WEB at TRIGGER's re-split: its
+                                                                 pieces, the uses that start a run and the edge reloads
     uv run python pwlog.py blame TAG.pw.pkl TRIGGER WEB [LO HI]  the rule on WEB at TRIGGER's re-split (also a web the
                                                                  trace put through the region rule): which statement and
                                                                  holder took each register from its free set, and the cuts
@@ -204,6 +206,36 @@ def blame(d, trig, web, lo=0, hi=1 << 30):
         if lo <= num[b] <= hi: print('  %s b%d' % (k, num[b]))
 
 
+def walk_once(stm):
+    """a block's statements from one walk: a re-split of more than 32 webs walks every block once per batch, and
+    `stm` holds every copy"""
+    out = {}
+    for b, sts in stm.items():
+        n = len(sts); ts = [st['t'] for st in sts]
+        out[b] = sts[:next(L for L in range(1, n + 1) if n % L == 0 and all(ts[i] == ts[i % L] for i in range(n)))] if n else sts
+    return out
+
+
+def runs(d, trig, web, lo=0, hi=1 << 30):
+    """passmodel.run_start at TRIGGER's re-split. The markers come from resplit.collect's `mk` (the statement
+    records keep 4 set words, and the first batch's walk sees markers before their sets are built)."""
+    import passmodel as PM
+    si = next(i for i, s in enumerate(d['serves']) if s['name'] == trig and s['split'])
+    x = next(x for L in d['col'][1] for x in L if x.get('split') and x['name'] == trig)
+    mk = {(m[3], int(m[0].rsplit('#', 1)[1], 16)) for m in x.get('mk', []) if '#' in m[0]}
+    s, stm, succ, order, T0, num = inputs(d, si); stm = walk_once(stm)
+    wid = int(web.rsplit('#', 1)[1], 16)
+    m = PM.run_start(wid, order, stm, succ, lambda st: (st['t'], wid) in mk)
+    comp = collections.defaultdict(set)
+    for (b, io), c in m['piece'].items(): comp[c].add(num[b])
+    print('%s at %s (serve %d):' % (web, trig, si))
+    for c, bs in sorted(comp.items(), key=lambda kv: min(kv[1])):
+        if any(lo <= b <= hi for b in bs): print('  piece', resplit.rng(sorted(b for b in bs if b != 65535)) + (' +edge blocks' if 65535 in bs else ''))
+    for b, k, *r in m['starts']:
+        if lo <= num[b] <= hi: print('  %s b%d%s' % (k, num[b], ' -> b%d' % num[r[0]] if k == 'edge' else ''))
+    return m
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'trace':
@@ -216,6 +248,9 @@ if __name__ == '__main__':
     elif cmd == 'check':
         c = check(pickle.load(open(sys.argv[2], 'rb')), int(sys.argv[sys.argv.index('--show') + 1]) if '--show' in sys.argv else 5)
         print('per-web placer calls: %d of %d exact (walk %d)' % (c['ok'], c['calls'], c['walk']))
+    elif cmd == 'runs':
+        x = sys.argv[5:7]
+        runs(pickle.load(open(sys.argv[2], 'rb')), sys.argv[3], sys.argv[4], *(map(int, x) if len(x) == 2 else ()))
     elif cmd == 'blame':
         x = sys.argv[5:7]
         blame(pickle.load(open(sys.argv[2], 'rb')), sys.argv[3], sys.argv[4], *(map(int, x) if len(x) == 2 else ()))
