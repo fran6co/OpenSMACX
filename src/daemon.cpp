@@ -3704,12 +3704,20 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
     for (i = 0; i < total; i++) {
         if (!outgoing) {
             if (header->index == total - 1 && remainder) {
+                // `length = remainder` in each arm, not once after the inner if
+                // (w2c r82, BACKEND 90.13): the arms' larger candidate counts raise
+                // remainder's pass-2 priority -22 -> 16, so remainder and then
+                // `total - 1` (edi, as at image 0x53339D) end pass 9 before const 6,
+                // and `this` keeps the image's edi piece over the first switch.
+                // The image stores length in both arms (0x5333B9/0x5333CC); the Mac
+                // twin's single store at its join (cbe78) may be its own tail merge.
                 if (total == 1) {
                     src = 0;
+                    length = remainder;
                 } else {
                     src = reinterpret_cast<char *>(total * 0x800 - 0x800);
+                    length = remainder;
                 }
-                length = remainder;
             } else {
                 src = reinterpret_cast<char *>(header->index * 0x800);
                 length = 0x800;

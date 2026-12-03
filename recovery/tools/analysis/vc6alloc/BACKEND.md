@@ -10264,6 +10264,44 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Compare b106-b114's candidates (n_b) with the image's blocks 0x533393-0x5333DD. The image keeps a3 (edx), i (esi), remainder/`total - 1` (edi) and total (eax) live there.
   - A candidate ours has there and the image does not, for example a constant 0x800 web (`const 2048`) or `const 0#80`, would be the source fact.
 
+### 90.13 Round 82: `length = remainder` in each arm ends pass 9 before const 6; `this` gets edi (w2c r82, 2026-12-03) **[traced: tracecorpus + passmodel.PFn.prio_all on 13 probes (lanes 10-14); fe (FE_SLIM=0); rungs.py on daemon.cpp; corpus.py + W4c's deltasearch (read-only, `--depth 10 --beam 48`) on the landed source]**
+
+- **What the block sets show (r78 trace, landed r77 source).** n_b in b106-b115 is the same candidate set as the image's blocks 0x533393-0x5333DD: outgoing/const 0, header/index/total/`total - 1`, remainder/const 0, total/const 1, src/const 0, total/src/const 2048, remainder/length, index/src/const 2048/length, index/`total - 1`, const 1/header/this. No `const 2048` or `const 0#80` difference.
+  - header#7c is weighed once, at pass 4 (-10). There, b112 and b113 still count length's single-block pieces (#3a, #39; def +2, exit -2, benefit 0). Those pieces are dropped by pass 8 (n_b 2 -> 1 and 4 -> 3), too late for header.
+- **The source fact: the two `length = remainder` stores.** The image stores length in both arms of `if (total == 1)` (0x5333B9, 0x5333CC), each after a fresh `[ebp-0x10]` load. Our single store after the inner if was tail-duplicated, so the bytes could not tell the two apart. The allocator can.
+  - With one store in each arm, remainder's references move from the join b112 (n_b 2) into b110 (n_b 3) and b111 (n_b 4). remainder#57's pass-2 priority goes from -22 to +16.
+  - remainder#57 is then served at pass 9 (edx). `total - 1` (tmp600#98, prio 8) is starved of edx, takes edi and ends pass 9 as the trigger. This is the image's `lea edi,[eax-1]` at 0x53339D. const 6#43 (-7) never ends a pass.
+  - this#55 is served at pass 10: prio 83, benefit 50, 26 references, edi. a3#36 goes to edx at pass 11, as in the image. header ends up in no register in the loop and is reloaded from [ebp-8] at each use, as at image 0x53339A/0x5333E1.
+  - The pass-9 trigger is `total - 1`, not header (route (b) of 90.12). header#7c is -14 now, and it no longer matters.
+- **Probes** (rows; pass-9 trigger; this):
+
+  | probe | change | rows | pass-9 trigger | this |
+  |---|---|---|---|---|
+  | base | landed r77 source | 390 | const 6#43 prio -7 -> edi | #7f pass 12 -> eax, 30 slot refs |
+  | pa | `unsigned int length` | 390 | as base | as base |
+  | pc | else arm `length = 0x800;` before src | 390 | as base | as base |
+  | ph | `src = total == 1 ? 0 : ...` | 390 | as base | as base |
+  | **pb** | **`length = remainder;` in both arms of `total == 1` (!outgoing)** | **313** | **tmp600#98 prio 8 -> edi** | **#55 pass 10, prio 83, ben 50, 26 refs -> edi** |
+  | pi | `length = remainder;` before the inner if (!outgoing) | 310 | remainder#57 prio 0 -> edi | as pb |
+  | pb2 / pi2 | pb / pi plus the same change in the outgoing branch | 403 / 380 | const 6#43 | as base |
+  | pb3 / pi3 | outgoing branch only | 562 / 527 | tmp600 / remainder | #55 at pass 11 / 10 |
+  | pba-pbd | pb with the arms' statement order permuted | 312-313 | as pb | as pb |
+
+  - pi has 3 rows fewer, but it puts a load ahead of the branch. The Mac twin (synch__9NetDaemonFsiiiPcis cbe60-cbe78) tests `total == 1` before its single `lwz r27,0xe0(r1)`, so pi contradicts it. pb is consistent with it if the Mac compiler cross-jumped the two equal stores into its join.
+  - The outgoing branch keeps its single store: duplicating it there (pb2, pb3) loses.
+- **Landed** (src/daemon.cpp, pb): synch stays at rung 5. EH, calls, frame 0x7c and layout are unchanged. 390 -> 313 rows.
+  - Entry: `mov edi,ecx` and one store of `this` (to -0x14; the image uses -0x18). `this` has 5 slot references, as in the image (30 before).
+  - Per-offset slot references (image/ours): total at -4 now 10/10 (10/30 before), header at -8 9/8 (9/15), length at +0xc 22/20 (22/12).
+  - Still off: remainder has its own slot -0x30 (2 references; the image uses -0x10 with 6). The staging slots -0x28/-0x24 (image 10/4) read 3/9, the same pair at swapped offsets.
+  - The rest of daemon.cpp is unchanged: process_message 70 rows, send_files 37. No claims were broken.
+- **deltasearch on the landed trace** (79 targets): 5 deltas, 79/79, **no const 6 drop needed**.
+  - block tmp5ff#97 eax (b107-b113): the image holds total in eax there; ours has total in esi.
+  - apart tmp600#98 / this#7d (b114).
+  - block tmp5c1#74 eax (b208), plus the two b149 `apart` deltas of 90.9.
+- **Next.** In the image, remainder is in edi only over the loop top and the outgoing path. In the !outgoing branch it is reloaded at each use (0x5333A8, 0x5333B4, 0x5333C0), and total holds eax over b107-b113.
+  - Ours serves remainder#57 whole (b102-b119, edx), so remainder takes a separate slot, and total#41 takes esi.
+  - The next fact is what cuts remainder#57 at the !outgoing entry, or lowers it below tmp600, while total#41 still takes eax.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
