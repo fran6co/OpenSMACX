@@ -2623,6 +2623,9 @@ void Console::give_hints() {
 
                 // 0x5129FD reads both coordinates from the base record again
                 // and MapWinTable[0] once; no x/y/map_window locals.
+                // The image keeps that pointer in esi through the expansion
+                // (`this` in edi); ours has `this` in esi, the pointer in eax,
+                // and reloads it after alt_at at an extra join (0x512A69).
                 if (!MapWinTable[0]->tile_in_view(Bases[base_id].x, Bases[base_id].y, 2)) {
                     continue;
                 }

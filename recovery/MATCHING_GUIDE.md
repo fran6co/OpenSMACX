@@ -3529,6 +3529,18 @@ value at its listing register); "choice" = values with two or three free registe
   0x005F9F60 (base.left/top/bottom held across the first row's arm; image bottom, left, top; ours top, bottom,
   left): field-wise initialisation in four orders, field-wise `row = base` copies in four orders in either half,
   manual offset/expand arithmetic and a redundant `base.bottom` store all keep or worsen its 3 rows.
+- **Chase the earliest differing decision, not the first visible row** (w1 r69-r71). A late-pass piece
+  takes whatever register is left. order_veh 0x005947C0's entry zero lands in ebx instead of edi with the
+  same 11 uses as the image, because it is served in pass 67, after the entry src_x/src_y/direction pieces.
+  Its first row is a symptom. Start from reginverse's FIRST differing decision in serving order and from the
+  pieces served before the visible one. Per-use image registers can also mislead: control_turn's `other`
+  "votes" ecx, but the image keeps it in a frame home and loads ecx per use.
+- **Counted-but-deleted references decide a web's pass-1 priority** (w1 r71). When fe shows the same
+  CFG (jump and call counts) and the same emitted references, live-through cost is already equal. A web the
+  image serves whole in pass 1 and ours splits (control_turn's `faction`, priority -672 in ours) then
+  differs in references the weight pass counts and CSE later deletes, or in the web's extent (which
+  definitions it joins). Read the per-block `refs` lines in the slotmodel/reginverse dump, not the listing.
+  Loop depth follows the CFG: a goto-written loop weighs like `for (;;)`.
 
 ### 2.8 /Ob2 inlining model
 
@@ -13489,13 +13501,7 @@ merges, does. So does an existing accessor applied to it.
   status after inline expansion, so a wrap helper cannot be why a coordinate
   stays in memory (w2b r40; gen_terrain_poly, setup_player, world_rivers,
   editor_natural). An out-of-line wrap adds a call the image does not have.
-- Chase the earliest differing decision, not the first differing row. A late
-  piece (an entry zero served at pass 67, say) takes whatever register is left;
-  its row is a consequence (w1 r71, order_veh).
-- If fe shows the same CFG and the same call counts, live-through cost is
-  already equal. A pass-1 priority gap must then come from references that are
-  counted and then deleted (CSE'd member or array reads), or from which
-  definitions and uses the web joins (w1 r71, control_turn).
+- Earliest-decision and counted-but-deleted references: see 2.7b (w1 r72).
 - A "layout 4b:jmp" row whose extra block is only `mov reg,[ebp+N]` is an edge
   reload of a split register piece. Treat it as a register row (w1 r69).
 - Most density-key rises on large frames are memory references made by

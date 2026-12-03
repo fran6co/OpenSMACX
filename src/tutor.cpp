@@ -2115,6 +2115,15 @@ int TutWin::tut_win(GraphicWin *owner, const char *text, int x, int y,
         vertical_anchor -= height_eighth;
     }
 
+    // PARKED (w2b r45): the image keeps the new y and x in their parameter
+    // homes ([ebp+0x14], [ebp+0x10]); set_loc pushes both from memory. Ours
+    // gives y#13 edi (pass 4, priority 18) and x#6 ebx (pass 5, -1). Those
+    // registers go in the image to const 0 (edi, from draw_arrow's test at
+    // 0x4BE405 and start's pushes) and to the late flags piece (ebx, 0x4BE452
+    // to the flags == 1 test). Ours ends that flags piece (#3d, b54-81) at
+    // -23, because it is live through the five picture arms, and the const 0
+    // piece (b52-84) at 1. New px/py locals, a chained store, swapped arm
+    // orders and reversed compares leave y and x in registers (fe 72-78).
     if (y <= vertical_anchor) {
         y = screen_height - layout_height() - 8;
         arrow_origin_y_ = y;

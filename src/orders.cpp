@@ -462,6 +462,24 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     // later in serving order: v vs &Vehs[v] at L1707-1714 (margin 4, one more `v`
     // use in the cost++ block). Also open: `cost` here uses -0x1C in ours and the
     // shared -0x2C home in the image (0x5987CB).
+    // r72 (imgkeys/inverse): membership is 27 pairs off. The image's -0x2C holds
+    // cost (all three roles), attached, is_built and two temporaries. Its -0x24
+    // holds chance, spotted and a temporary. Ours puts chance with cost. Giving
+    // the artillery count its own variable puts cost at -0x2C (24 of the image's
+    // 27 references, 1590 rows). But that variable then lands with ok/probed at
+    // -0x30 instead of -0x2C (35 pairs off), so it is not the image's form. A
+    // separate retry counter gives 1714 rows, both splits 1961, and block-scoped
+    // declarations are the same. The image's grouping needs spotted walked
+    // before chance (both count 12).
+    // r73: the walk sees the function-scope `spotted` (count 12, last reference
+    // after L1868). Ties go to the earlier finisher, so chance (L857) walks first.
+    // In the model, spotted at 13 alone gives the image's -0x24 group
+    // (chance/spotted/sym13) but scatters attached, is_built and sym19. Adding
+    // cost at 10-12 brings attached and is_built into cost's slot (24 pairs off
+    // against 26), but sym13 and sym2e then swap. On the arty-split trace,
+    // spotted at 13 gives 32 or worse. A greedy single-count search stops at 25.
+    // So the grouping needs several count or interference facts at once, not
+    // one tie.
     int faction;
     int dest_x;
     int dest_y;

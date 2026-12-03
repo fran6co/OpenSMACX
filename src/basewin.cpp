@@ -857,6 +857,13 @@ void BaseWin::pop_click(int position, int, int, int) {
     if (NetDaemonNet.lock_base(BaseIDCurrentSelected, 0, -1, -1)) return;
     if (BaseCurrent->governor & 0x40) BaseCurrent->governor &= ~0x40u;
     // Image 0x0040AE2D: the `result == 999` arm (one fewer specialist) is laid first.
+    // The else arm's placement follows registers. The image gives result ebx
+    // (ours esi: a class-order tie at result's first decision; position served
+    // first, +8 priority, would take esi), so `current` stays in memory
+    // (`cmp [ebp-0x10],999`) and `this` keeps edi. Ours has ebx free, keeps
+    // current's piece from the `result == current` test in it, and reloads
+    // `this` into ebx at the join. `if (result != 999)` gives 134 rows but
+    // inverts the image's `jne` and moves the 999 arm out instead.
     if (result == 999) {
         if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
     } else {
@@ -1355,6 +1362,16 @@ void BaseWin::draw_supported(int update_mode) {
             support = 0;
         }
         if (Vehs[vehicle_id].state & 0x600000u) {
+            // PARKED (w2b r43): the image homes has_fac's base id across bitmask's call
+            // ([ebp-0x40] store/reload) and the convoy's y for the resource_yield push
+            // ([ebp-0x44]), and keeps the vehicle pointer in [ebp-0x10]; ours has a free
+            // edi for the pointer. First decision: faction#80 (pass 4, 130) takes esi by
+            // class order where the image has esi held by the [ebp-0x3c] value.
+            // w2b r44: that value is x. Its whole web (#38, b44-102) ends pass 1 at
+            // -199 and is re-split after icon_y#46 takes ebx: only b71-72 (#7f) and
+            // b100 (#9a) keep pieces, and the veh_draw push (b52) and the has_fac /
+            // convoy blocks go to memory. The image's esi piece runs from the push
+            // to the latch's `add esi` (0x40CF5E); icon_x#4b holds esi at b76/b92/b95.
             const int facility = has_fac(35, BaseIDCurrentSelected, 0);
             total += (PlayersData[faction].soc_effect_pending.values_[SocialEffect::POLICE] + 2 * facility <= -5) ? 2 : 1;
         }
@@ -1836,6 +1853,11 @@ void BaseWin::draw_production(int update_mode) {
         int columns;
         if (2 * factor < available_width) {
             columns = factor;
+            // PARKED (w2b r43, first register decision): available_height#59 (pass 13,
+            // 60) takes ecx by class order; the image serves max_cell_index#b9 there
+            // first (ours pass 16, 22: needs +39, four more uses in the while block).
+            // Writing the height into the test moves the first decision on to
+            // available_width (ecx, image ebx; max_cell_index still needs +27), fe 83 -> 109.
             const int available_height = content.bottom - content.top;
             while ((max_cell_index / columns) * 2 > available_height) {
                 columns += columns;
@@ -2638,6 +2660,16 @@ void BaseWin::draw_nutrients(int update_mode) {
         }
         columns += 2;
     }
+    // PARKED (w2b r43): the image keeps rows in [ebp-0x2c] (idiv/imul read it there)
+    // and recomputes rect.bottom - rect.top before the cell_height division
+    // (0x41153A); its height for the column search is ebx. Spelling the height
+    // into the test or the division alone compiles to the base code; dropping
+    // the `height` local makes VC6 spill a CSE temporary instead (fe 79 -> 99).
+    // w2b r44: rect's address escapes (set_clip(&rect)) and the search calls
+    // nothing. Without `height` ours does recompute at the division as the image
+    // does; the search's hoisted copy is then a spilled temporary ([ebp-0x24],
+    // image ebx), and the width temporary (tmp28b, pass 3) takes ebx where the
+    // image has esi: it needs +42 against tmpdc#6d.
     int rows = total / columns;
     if (rows * columns < total) rows++;
     // The image divides by columns (0x41153E) before it divides by rows
@@ -3064,6 +3096,9 @@ void BaseWin::draw_energy_alloc(int update_mode) {
 // image keeps energy, nutrient and mineral (ours 41-47). Open hypotheses: live
 // ranges of the costs and count in the later bar sections, or a header
 // difference (BaseCurrent field types, declaration set).
+// The first layout row (0x412C8F) is the same decision: the image gives
+// ABS(energy) no register, so each arm stores [ebp-0x6c] and the negate arm
+// is laid out of line; ours coalesces it into esi (`jge; neg`, one store).
 
 void BaseWin::draw_expenses(int update_mode) {
     // The mineral and energy bars count in their own variable, declared first:

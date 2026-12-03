@@ -786,6 +786,15 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         // the flag parameters from memory at each test. It is a register-piece
         // boundary, not a control-flow difference (reginverse: first decision
         // diff_lvl eax vs edx at L853, margin 9 to change_count).
+        // r73: L853 is the inlined social_upheaval (BYTE_EXACT on its own).
+        // `if (..) change_count++;` in its loop gives 191 rows and breaks the
+        // standalone body (31). `change_count = change_count + 1` and a split cube
+        // are neutral (179, standalone still exact). The slot rung comes first:
+        // the frame is 0x7C, so slots are not re-sorted, membership has 0 pairs
+        // off, and the -0xC/-0x14 swap at L461 is an order fact. The model
+        // reaches 4 rows with the PlayersData[faction_id] CSE temporary (sym7,
+        // count 12) at 3-4 fewer and rank_factor at +1. That points to fewer
+        // CSE'd PlayersData[faction_id] references in the original.
         score += talent_weight;
         // planet: the image forms the weight here, after the talent score
         // (0x5B5172), not before the talent lookup.

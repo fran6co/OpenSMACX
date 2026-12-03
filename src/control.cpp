@@ -4329,6 +4329,16 @@ void __cdecl control_turn() {
             // not the syntax. The emitted faction references also match. The
             // difference must be in counted-but-deleted references, or in the
             // web's extent.
+            // r72: the weight pass counts `faction` in 13 blocks of the loop: 4 in the
+            // human test, 5 at the password loop head, 5 in its compare/store block,
+            // 1-2 elsewhere. Each extra reference in the password loop head adds 48
+            // to the web's priority, so about 14 would be needed. These are all
+            // worse or neutral:
+            // - the inline spend stand-ins removed (still split, now at -0x28);
+            // - a `PlayerData *pd` (400 rows) or `int32_t *password_word` (418)
+            //   local for the password word. The Mac twin hoists
+            //   &PlayersData[faction] into r26 before the loop, but that is its own
+            //   loop-invariant hoisting, not evidence of a source pointer.
             for (int faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (!is_alive(faction) || faction < ControlTurnPhase) {
                     continue;

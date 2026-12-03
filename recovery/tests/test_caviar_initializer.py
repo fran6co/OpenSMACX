@@ -27,14 +27,14 @@ def setup(tmp_path):
     struct.pack_into('<II', raw, 0x98 + 96 + 5 * 8, 0x1100, 16)
     struct.pack_into('<IIHHHH', raw, 768, 0x1000, 16, 0x3018, 0x301C, 0x3020, 0)
     root = tmp_path / 'project'
-    (root / 'src').mkdir(parents=True)
+    (root / 'src/jackal').mkdir(parents=True)
     (root / 'recovery').mkdir()
     (root / 'recovery/project.json').write_text(json.dumps({'schema_version': 1, 'source': {'image_pin': 'src/IMAGE_PIN', 'address_space': 'pe:va', 'seed_roots': ['src/recovered', 'src/unrecovered'], 'symbol_format': 'msvc'}}))
     (root / '.gitignore').write_text('/build/\n')
     subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
     pin = hashlib.sha256(raw).hexdigest()
     (root / 'src/IMAGE_PIN').write_text('sha256 ' + pin + '\n')
-    (root / 'src/caviar.cpp').write_text('// RECOVERY_OBJECT: v1 0x00401000 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + '\nconst unsigned char rows[24] = {};\n')
+    (root / 'src/jackal/caviar.cpp').write_text('// RECOVERY_OBJECT: v1 0x00401000 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + '\nconst unsigned char rows[24] = {};\n')
     original = tmp_path / 'synthetic.exe'
     original.write_bytes(raw)
     output = root / 'build/recovery/preparation/terrain-data/caviar_angle_rows.inc'
@@ -59,10 +59,10 @@ def test_refusal_preserves_cache(setup, damage):
     if damage == 'pin':
         (root / 'src/IMAGE_PIN').write_text('sha256 ' + '0' * 64 + '\n')
     elif damage == 'symbol':
-        source = root / 'src/caviar.cpp'
+        source = root / 'src/jackal/caviar.cpp'
         source.write_text(source.read_text().replace(hook._CAVIAR_PROJECTION_ROW_SYMBOL, '_wrong'))
     elif damage == 'bounded':
-        (root / 'src/caviar.cpp').write_text('// RECOVERY_OBJECT: v2 0x00401000 0x00401018 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + ' 0x00401000\n')
+        (root / 'src/jackal/caviar.cpp').write_text('// RECOVERY_OBJECT: v2 0x00401000 0x00401018 ' + hook._CAVIAR_PROJECTION_ROW_SYMBOL + ' 0x00401000\n')
     elif damage == 'symlink':
         original_output = output.with_name('previous.inc')
         output.rename(original_output)
