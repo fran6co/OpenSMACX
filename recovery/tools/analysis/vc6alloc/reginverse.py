@@ -575,6 +575,9 @@ def main():
             and len({h[1] for h in hs}) >= 2 and any(h[2] for h in hs)
         v['img_home'] = homes.pop() if v['img_mem'] else None
     out['image_memory'] = [v['s']['name'] for v in verdicts if v['img_mem']]
+    # per voted piece, keyed like tracecorpus (name#id) and by serving index (passmodel predict, w1 r98)
+    out['votes'] = [dict(i=v['i'], label=T.label(v['s']['c'], {}), name=v['s']['name'], ours=v['ours'], img=v['img'],
+                         n=v['n'], total=v['total'], votes=v['votes'], img_mem=v['img_mem']) for v in verdicts]
     dis = [v for v in verdicts if v['img'] != v['ours'] and v['n'] >= a.min_votes and v['n'] * 2 > v['total'] and not v['img_mem']]
     out['disagree'] = len(dis)
     print('reginverse %s %s: fe diff %d; %d served pieces with image votes, %d disagree' % (a.unit, a.addr, res['diff'], len(verdicts), len(dis)))

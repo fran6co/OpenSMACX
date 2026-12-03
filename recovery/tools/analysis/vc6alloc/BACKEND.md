@@ -10633,6 +10633,73 @@ max(byte registers used [esp+24], defined [esp+34]). At exactly 3, or with flag 
     2862-2867 (world_rivers) that ours drops as a negative-benefit piece. Ours has no such piece. Which value it is in
     control_turn is open: the image's edi across those blocks.
 
+## 96. The predictor as a screen: the cut rule measured, an existing literal joins its web, `passmodel.py predict` (w1 r98, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` (region, marker and gd hooks) on base_build 0x4F81A0 (W4's r81 and r82, two literal candidates, 24 screened variants of which four traced, an unchanged re-trace) and diplomacy_check 0x53A980; spot_all r18 / C_R from w1 r94; lanes 0-5]**
+
+- **Over-cutting (§92) fixed by §61.6's run filter.** The pieces of a starved web are its references grouped
+  by region of the trigger's partition (a block with no region is its own group). A group gets no piece, and
+  its references go to memory, when it has fewer than two references (the group holding the web's entry load
+  aside) or only definitions.
+  - spot_all pass 27 -> 28: const 0#17f (4 refs, region 2), const 5#f9 (2 refs) and const 0#105 (2 refs in
+    held b16) are pieces. The single references of const 1 b14/b18, const 2 b14, const -32 b19 and y0 b19 are
+    not, and y0 b3 (one definition) is not.
+  - Single-reference groups over every traced pass end of r18, C_R and base_build r81: 1,186 to memory, 144
+    pieces (89%).
+  - Exact cuts (every piece of a starved web, by referenced blocks) over all traced pass ends:
+
+    | rule | spot_all r18 | C_R | base_build r81 | r82 |
+    |---|---|---|---|---|
+    | held-block runs (§92) | 18/326 | 22/323 | - | - |
+    | traced regions + filter | 146/310 | 140/304 | 516/928 | 518/929 |
+    | predicted regions + filter (Predict.cut) | 112/326 | 114/323 | 444/1006 | 455/1008 |
+
+  - Predict.cut runs the region rule (§88) on its own state: blocks in order, held = base + the registers of
+    decided pieces in their marked-busy blocks (trace `mblocks`), predecessor lists merged from the base's
+    partitions with pseudo blocks resolved to their own predecessors. On spot_all pass 27 it gives region 1 =
+    b1-13 and b14-16 unregioned, as traced.
+  - What is still missing is the walk and single-web markers (§61.6 placers 2 and 3) inside regions: e.g.
+    const 8#17 at pass 2 loses 7 `push`-like references (op 51, weight 1) inside region 1. The logged marker
+    blocks do not say where in a block a marker stands (and pseudo blocks are all 65535), so a flow-component
+    cut from the logged markers scores lower (116/310).
+- **spot_all after the fix.** 13/13 predicted serves of passes 27-28 match C_R. The extra pieces drop from 7 to 1
+  (const 0#1de@27.3 = C_R's const 0#17f, which C_R weighs at pass 28 but never serves). Whole function, passes
+  <= 31: the no-change baseline is 8 (name, register) pairs off C_R, the prediction 2.
+- **Second pair: base_build.** W4's r81 -> r82 (`fac_id`) and W1's r90 facility candidate both add or reuse a
+  variable: not literal edits, so not predicted. base_build was used with literal edits instead, traced for
+  ground truth (one compile, about one minute; an unchanged re-trace is identical):
+  - Six edits (A: L352-354 `0 -> 5`; B: the project loop's `64 -> 63`; L263, L833, L962, L3506 `0 -> 5`).
+    Four change only priorities and serving order: per pass, the (name, register) multiset is the base's. The
+    prediction says "no change" for all four: correct. L833 changes 1 pair, L3506 8; the prediction misses
+    both (off by 1 and 8, as the baseline).
+  - **An existing literal joins its web.** `5` already has a web in base_build (`const 5#4a`). The moved
+    references join it, and its entry load moves to the moved reference's old load block when that comes first
+    (L263: const 5's load b486 -> b1, so n_b +1 in b1 and -1 in b486 at passes 1-3; `_base_id#7` 288 -> 290 at
+    pass 3, as traced). edit_deltas now does this; before, it made a new web.
+  - **A piece crossing a pass end.** L3506's first change: `_weight#1dc` drops 52 -> 50 at pass 43 (predicted),
+    below that pass's trigger (52), and is carried to pass 44. The replay checks only the trigger's starvation,
+    so it misses this. `Predict._crossing` (opt-in, `--cross`) finds it at the exact serve (377), and L833's at
+    its pass (115). But stepping from there over 40-100 passes of base_build is far off (269 and 28 pairs,
+    against the baseline's 8 and 1). On spot_all it starts the stepping at pass 25 (const 0#1de falls below
+    sym5c1#16a, which C_R confirms), where the stepping misses sym5c1's starvation. So the default stays off.
+- **`passmodel.py predict UNIT ADDR CAND.cpp --trace TR --log LOG [--base-src SRC] [--votes RI.json]`.** It
+  predicts a literal candidate's registers from the base's trace and log alone, in 0.4 s (spot_all) to 2 s
+  (base_build), and diffs them against the image's votes (reginverse `--json` now writes per-piece `votes`).
+  - spot_all r18 + C_R's edit: 3 base pieces change (tmpe61#104 ebx -> edi, _veh_id#f8, const 0#1de -> memory)
+    plus the pass 27-29 pieces. Image votes: base 327/340, prediction 328/340 (tmpe61 -> edi, as the image).
+  - Screening 24 base_build variants takes 2 s each. It refuses an edit that is not literal-only.
+  - The replay part now keeps the trace's register wherever the delta replay agrees with the plain replay. The
+    plain replay is not exact on base_build (index 353), and that error had been read as a divergence.
+  - Predictions are by serving index (`by_i`): labels repeat once ids are recycled.
+- **diplomacy_check `tmpfe7` (task 4, analysed, not modelled).** The pass-34 re-split (trigger `_x#31` edi, 16
+  starved webs) partitions b68-b94 into one region. b71 holds {eax ecx edx} (the helper call) and has ebx,
+  edi and esi free, so it joins region 1 and tmpfe7 is not cut there.
+  - A cut inside b71 after the call needs per-web markers. Either b71 has no free register at that re-split
+    (ebx, edi and esi held in b71 by pieces served before it; none are, as no piece is marked busy in b71
+    before pass 35), or tmpfe7#69 is starved later in a re-split of fewer than 3 webs. In the second case the
+    §75.5 walk from the b69 definition loses eax-edx at the call and cuts before the first use after it once
+    ebx, edi and esi are taken. That piece can then take edx, as the image's votes say (edx 5 of 7).
+  - Modelling the per-web walk needs the statements' operands and the calls in order (the weight walk lists
+    only re-weighed webs), which the traces do not carry yet.
+
 ## 97. The scheduler replay covers /G6 and today's tree; the rung-7 windows classified (w3 r119, 2026-12-03) **[traced: vc6sched schedtrace over 190 units (RTM + SP3), lanes 22-25; evaluate.py / apply.py; fe screens of draw_commerce; no new disassembly]**
 
 **Trace fixes.** A scheduler hook record whose stack operands were unreadable arrives short (call_off_vendetta

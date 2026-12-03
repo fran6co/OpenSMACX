@@ -19,6 +19,9 @@ whole at this pass) does not score. Step 2 (pass ends, carry-over, re-split cuts
                                                                    priority and benefit deltas (step 3, w1 r97)
     Predict(tr, collect, deltas).run(last_pass)                    replay to the first changed pass end, then step
                                                                    passes: pick, starve, cut, carry over (step 4)
+    passmodel.py predict UNIT ADDR CAND.cpp --trace T --log L [--votes RI.json]
+                                                                   a literal candidate's registers without a compile,
+                                                                   diffed against the image's votes (w1 r98, BACKEND 96)
 
 Interface (stable; other vc6alloc modules build on it): served_pieces(tr, **edits) -> list in serving order of
     dict(i, label, name, kind, id, epoch, npass, prio, key, benefit, refs, mblocks, mrecs, split, traced, reg, fate)
@@ -44,6 +47,7 @@ import sys, os, collections, argparse, pickle
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, H)
 import inverse
+MAIN = os.environ.get("OPENSMACX_MAIN", "/home/fran6co/code/OpenSMACX")
 import truth
 
 ORDER = inverse.ORDER
@@ -198,7 +202,7 @@ def partitions(log):
     trigger label, steps); a step per visited block in visit order: dict(b = block record, num, held, xs = the
     predecessor regions tried, as (pred record, region held), dec = ('gj'|'gn', region) or None)"""
     import resplit
-    _, served = resplit.collect(log)
+    served = log[1] if isinstance(log, tuple) else resplit.collect(log)[1]
     out = []
     for k, sv in enumerate(served):
         for t in sv:
@@ -486,14 +490,39 @@ def edit_deltas(tr, moves, F=None):
     first = min(m['q'] for m in moves)
     q1 = [m for m in moves if m['q'] == first]
     E = {}
+    LOAD = (355, 356)
+    recs = {int(bb['num']): bb for bb in tr['blocks'] if int(bb['npass']) == first}
+    def web_of(name):
+        """the label of constant `name` at the first weight pass, its blocks and its entry-load blocks"""
+        got = {}
+        for num, bb in recs.items():
+            for l, xs in bb['refs'].items():
+                if l.split('#')[0] == name:
+                    g = got.setdefault(l, dict(blocks=set(), loads=set()))
+                    g['blocks'].add(num)
+                    if any(x[2] in LOAD for x in xs): g['loads'].add(num)
+        return got
+    # BACKEND 96: a literal that already has a web joins it (no new web). Its entry load moves to the moved
+    # reference's old load block when that block comes first (base_build v00: const 5's load b486 -> b1).
+    exist = {}
+    for nv in {m['new'] for m in q1}:
+        ws = web_of(nv)
+        if ws: exist[nv] = max(ws.items(), key=lambda kv: len(kv[1]['blocks']))
+    for nv, (lab, g) in exist.items():
+        olds = web_of(next(m['label'] for m in q1 if m['new'] == nv).split('#')[0])
+        oldload = min((b for l, og in olds.items() if l in {m['label'] for m in q1 if m['new'] == nv} for b in og['loads']), default=None)
+        cur = min(g['loads'], default=None)
+        if oldload is not None and cur is not None and oldload < cur:
+            if oldload not in g['blocks']: E[('nb', oldload)] = E.get(('nb', oldload), 0) + 1
+            if not any(x[2] not in LOAD for x in recs[cur]['refs'][lab]): E[('nb', cur)] = E.get(('nb', cur), 0) - 1
     for num in sorted({m['num'] for m in q1}):
         rec = next(bb for bb in tr['blocks'] if int(bb['npass']) == first and int(bb['num']) == num)
         here = [m for m in q1 if m['num'] == num]
-        d = len({m['new'] for m in here})
+        d = len({m['new'] for m in here if not (m['new'] in exist and num in exist[m['new']][1]['blocks'])})
         for l in {m['label'] for m in here}:
             if not [x for x in rec['refs'][l] if not (len(x) > 3 and x[3] in {m['line'] for m in here})]:
                 d -= 1
-        if d: E[('nb', num)] = d
+        if d: E[('nb', num)] = E.get(('nb', num), 0) + d
     # a constant's priority weight in a block is the sum of its reference weights there (the entry load aside):
     # the old constant's pieces lose the moved ones (r18 const 0#1de: b1 2 -> 0, b19 1 -> 0)
     for m in moves:
@@ -511,6 +540,7 @@ def edit_deltas(tr, moves, F=None):
         if d: dben[i] = d
     news = {}
     for m in q1:
+        if m['new'] in exist: continue
         w = news.setdefault(m['new'], dict(label=m['new'] + '#new', R=collections.defaultdict(list), L=set(), old=set()))
         w['R'][m['num']].append(m['ref']); w['old'].add(m['label'])
     for w in news.values():
@@ -519,7 +549,7 @@ def edit_deltas(tr, moves, F=None):
         w['L'] = {n for n in span if lo < n < hi and n not in w['R'] and n != 65535}
         w['R'] = dict(w['R'])
         w['benefit'] = sum(x[0] * m['f'] for m in q1 if m['new'] + '#new' == w['label'] for x in [m['ref']])
-    return dict(E=E, dprio=dprio, dben=dben, new=list(news.values()))
+    return dict(E=E, dprio=dprio, dben=dben, new=list(news.values()), joined={nv: lab for nv, (lab, g) in exist.items()})
 
 
 # ------------------------------------------------------------------ step 4: pass ends, carry-over and the cut (BACKEND 92)
@@ -538,9 +568,12 @@ class Predict:
          benefit for one with a single register left; minus the piece's own preferences), ties eax ecx edx esi edi ebx;
        - pass end: the serve that leaves an interfering web (any benefit) with no register (BACKEND 87, 91);
        - carry-over: the pieces below the trigger keep their priority into the next pass;
-       - cut: the starved webs, split into runs of their blocks that a block with no free register (held = per-block
-         base + the decided registers busy there) separates; references inside such a block form their own piece for a
-         constant and go to memory for a variable (BACKEND 92: the runs approximate the region/walk markers)."""
+       - cut: the region rule (0x107251e5) over the starved webs' blocks with the predicted held sets; a web's
+         references group by region (an unregioned block alone), and a group with fewer than two references (the
+         entry-load group aside) or only definitions goes to memory (BACKEND 61.6, 96). Walk and single-web markers
+         inside a region are not modelled.
+    The replay part keeps the trace's register wherever the delta replay agrees with the plain replay; with
+    self.cross the replay also stops where the edit moves a piece across a pass end (BACKEND 96)."""
 
     def __init__(self, tr, col, deltas=None, newwebs=()):
         import resplit  # noqa: F401
@@ -556,6 +589,8 @@ class Predict:
         self.wflags = {}
         for s in self.serves: self.wflags.update(s['wflags'])
         self.base = self._base()
+        self._pq = collections.defaultdict(list)
+        for (q, l) in self.P: self._pq[l].append(q)
         for w in self.d.get('new', ()):
             self._inject(w)
 
@@ -621,13 +656,16 @@ class Predict:
         """-> list of serves dict(npass, label, reg, split, prio, starved) from the divergence to last_pass; sets
         self.div (trace index of the first serve whose pass end differs) and self.notes"""
         F, S, L = self.F, self.S, self.L
-        self._pq = collections.defaultdict(list)
-        for (q, l) in self.P: self._pq[l].append(q)
         reg0 = F.simulate(dprio=self.d['dprio'], dben=self.d['dben'])
-        regof = lambda i: (reg0.get(i) if S[i]['reg'] else None)
+        regnd = F.simulate()
+        # the edit's effect only: where the delta replay agrees with the plain replay, the trace's register stands
+        # (the plain replay is not exact on every function: base_build 0x4F81A0 differs at index 353)
+        regof = lambda i: (S[i]['reg'] if reg0.get(i) == regnd.get(i) else reg0.get(i)) if S[i]['reg'] else None
+        self.regof = regof
         # 1. replay until the first serve whose pass end differs. A displaced web's remaining set is the logged one,
         # corrected for the serves (this one and the earlier ones that displaced it) whose register the replay changed
         hist = collections.defaultdict(list); C = set(); div = None; self.notes = []
+        cross = self._crossing() if getattr(self, 'cross', False) else None
         def left(i, w):
             x = set(self.serves[i]['left'][w])
             for j in hist[w] + [i]:
@@ -638,6 +676,9 @@ class Predict:
                 if j in C and regof(j): x.discard(regof(j))
             return x
         for i, s in enumerate(self.serves):
+            if cross is not None and i == cross:
+                div = i; self.notes.append('pass %d: the edit moves a piece across the pass end (trace index %d)' % (S[i]['npass'], i))
+                break
             if S[i]['reg'] and regof(i) != S[i]['reg']: C.add(i)
             starved = [w for w in s['webs'] if not left(i, w)]
             logged = [w for w in s['webs'] if not s['left'][w]]
@@ -702,7 +743,7 @@ class Predict:
             if not trig:
                 break
             carried = [lb for lb in order if lb not in decided and lb not in trig[1]]
-            pieces = self.cut(trig[1], p)
+            pieces = self.cut(trig[1], p, self._class(trig[0]))
             for pc in pieces:
                 self._new_piece(pc, p + 1)
             work = carried + [pc['label'] for pc in pieces]
@@ -710,6 +751,47 @@ class Predict:
             self.alive = alive
             p += 1
         return out
+
+    def _crossing(self):
+        """the first trace index from which a pass's serving order changes across its pass end: with the edit's
+        priorities, a piece served before the trigger now ranks below it (carried to the next pass), or a piece the
+        trace served later ranks above the trigger at this pass (served in it). -> index or None"""
+        F, S = self.F, self.S
+        if not any(self.d['E'].values()) and not self.d['dprio']: return None
+        P0 = F.prio_all({})
+        def pr(P, lb, p):
+            qs = [q for (q, l) in P if l == lb and q <= p] if P is not self.P else [q for q in self._pq.get(lb, []) if q <= p]
+            return P[(max(qs), lb)] if qs else None
+        if not hasattr(self, '_pq0'):
+            self._pq0 = collections.defaultdict(list)
+            for (q, l) in P0: self._pq0[l].append(q)
+        def pr0(lb, p):
+            qs = [q for q in self._pq0.get(lb, []) if q <= p]
+            return P0[(max(qs), lb)] if qs else None
+        bypass = collections.defaultdict(list)
+        for i, s in enumerate(S): bypass[s['npass']].append(i)
+        for p in sorted(bypass):
+            idx = bypass[p]; t = idx[-1]
+            if not S[t]['split']: continue
+            lbt = S[t]['label']
+            a1, a0 = pr(self.P, lbt, p), pr0(lbt, p)
+            if a1 is None or a0 is None: continue
+            kt = S[t]['key']
+            first = None
+            for i in idx[:-1]:
+                lb = S[i]['label']; b1, b0 = pr(self.P, lb, p), pr0(lb, p)
+                if b1 is None or b0 is None: continue
+                if ((b0, S[i]['key']) > (a0, kt)) and not ((b1, S[i]['key']) > (a1, kt)):
+                    first = i; break
+            later = [j for j in range(t + 1, len(S)) if F.born[j] <= p and S[j]['npass'] > p]
+            for j in later:
+                lb = S[j]['label']; b1, b0 = pr(self.P, lb, p), pr0(lb, p)
+                if b1 is None or b0 is None: continue
+                if not ((b0, S[j]['key']) > (a0, kt)) and ((b1, S[j]['key']) > (a1, kt)):
+                    k = next((i for i in idx if (pr(self.P, S[i]['label'], p) or -10 ** 9, S[i]['key']) < (b1, S[j]['key'])), t)
+                    first = k if first is None else min(first, k)
+            if first is not None: return first
+        return None
 
     def _worklist(self, div, p, decided):
         """the undecided pieces alive at pass p: every later serve of the trace born by p, and the webs the trace's
@@ -774,12 +856,17 @@ class Predict:
 
     # -- the cut
     def held(self, b):
-        h = set(self.base.get(b, set()))
-        for d in self.decided:
-            r = self.reg.get(d)
-            if r and b in self.L.blocks(d, 1 << 20):
-                h.add(r)
-        return h
+        """registers held in block b: the base, plus each decided piece's register in the blocks it is marked busy
+        in (the trace's mblocks for a base piece, its blocks for a cut or new piece)"""
+        if getattr(self, '_busy_at', None) != len(self.decided) + len(self.reg):
+            self._busy = collections.defaultdict(set); self._busy_at = len(self.decided) + len(self.reg)
+            for d in self.decided:
+                r = self.reg.get(d)
+                if not r: continue
+                j = self.F.lab2i.get(d)
+                bl = self.S[j]['mblocks'] if j is not None and self.S[j].get('mblocks') else self.L.blocks(d, 1 << 20)
+                for x in bl: self._busy[x].add(r)
+        return set(self.base.get(b, set())) | self._busy.get(b, set())
 
     def trefs(self, lb, p):
         """{block: [(weight, def, opcode, line)]} of a web's references at its latest weighting before pass p (entry
@@ -808,34 +895,73 @@ class Predict:
         dest = best[1]
         return 0 if (dest in self.alive and dest not in self.decided) or self.reg.get(dest) else 1
 
-    def cut(self, starved, p):
-        """pieces of the starved webs: runs of their blocks (in block order) broken by a block with no free register;
-        a run's references (entry loads included) make one piece, a constant's references in a fully held block make
-        their own piece, a variable's go to memory"""
+    def _preds(self):
+        """block number -> predecessor block numbers (edge-list order), merged over the base's traced partitions"""
+        if not hasattr(self, '_predn'):
+            parts = partitions(self.col)
+            num = {}
+            for _, _, steps in parts:
+                for st in steps: num[st['b']] = st['num']
+            po = pred_order(parts)
+            def real(x, seen):
+                if x not in num or x in seen: return []
+                if num[x] != 65535: return [num[x]]
+                seen.add(x)   # a pseudo block on an edge: its own predecessors
+                return [y for z in po.get(x, ()) for y in real(z, seen)]
+            self._predn = {}
+            for r, ps in po.items():
+                b = num.get(r)
+                if b is None or b == 65535: continue
+                got = []
+                for x in ps:
+                    for y in real(x, set()):
+                        if y not in got: got.append(y)
+                self._predn.setdefault(b, got)
+        return self._predn
+
+    def regions(self, starved, cls):
+        """0x107251e5 on the predicted state: the starved webs' blocks in block order, held = held(b); predecessor
+        lists from the base's partitions -> {block: region or None}"""
+        P = self._preds()
+        blocks = sorted(set().union(*[self.L.blocks(w, self._k) for w in starved]) - {65535})
+        steps = [dict(b=b, num=b, preds=P.get(b, [])) for b in blocks]
+        return {st['num']: (d[1] if d else None) for st, d in region_rule(steps, set(cls), lambda st: self.held(st['num']), {})}
+
+    def cut(self, starved, p, trig_cls=None):
+        """pieces of the starved webs (BACKEND 61.6, 96): the region partition of their blocks; a web's references
+        group by region (a block with no region is a group of its own); a group with fewer than two references (the
+        group holding the web's entry load aside) or with definitions only gets no piece, its references go to
+        memory"""
+        self._k = p - 1
+        cls = trig_cls or set(REG6)
         out = []
+        groups_of = {}
+        byte = [w for w in starved if self._class(w) != set(REG6)]
+        for part in ([byte, [w for w in starved if w not in byte]] if byte else [starved]):
+            if not part: continue
+            rg = self.regions(part, self._class(part[0]) if part is byte else cls)
+            for w in part: groups_of[w] = rg
         for w in starved:
             if not self.L.web(w, p - 1): continue
-            cls = self._class(w)
-            blocks = sorted(self.L.blocks(w, p - 1))
+            rg = groups_of[w]
             tref = self.trefs(w, p)
-            refb = set(tref) or {b for b, _, _ in self.L.web(w, p - 1)[1]['refs']}
-            const = w.startswith('const ')
-            runs = []; cur = []
-            for b in blocks:
-                if not (cls - self.held(b)):
-                    if cur: runs.append(cur); cur = []
-                    if const and b in refb: runs.append([b])
-                    continue
-                cur.append(b)
-            if cur: runs.append(cur)
-            n = 0
             d = self.L.web(w, p - 1)[1]
-            for run in runs:
-                R = [b for b in run if b in refb]
-                if not R: continue
-                lo, hi = min(R), max(R)
+            refb = (set(tref) or {b for b, _, _ in d['refs']}) - {65535}
+            groups = collections.OrderedDict()
+            for b in sorted(refb):
+                g = ('r', rg[b]) if rg.get(b) is not None else ('h', b)
+                groups.setdefault(g, []).append(b)
+            n = 0
+            for g, R in groups.items():
+                xs = [x for b in R for x in tref.get(b, ()) if x[2] not in (355, 356)]
+                load = any(x[2] in (355, 356) for b in R for x in tref.get(b, ()))
+                if not xs: continue
+                if not load and len(xs) < 2: continue
+                if all(x[1] for x in xs): continue
+                live = self.L.blocks(w, p - 1)
+                inner = {b for b in live if b not in R and min(R) < b < max(R) and (rg.get(b) == g[1] if g[0] == 'r' else False)}
                 n += 1
-                out.append(dict(label='%s@%d.%d' % (w, p, n), parent=w, R=set(R), L={b for b in run if lo < b < hi and b not in refb},
+                out.append(dict(label='%s@%d.%d' % (w, p, n), parent=w, R=set(R), L=inner,
                                 refs=[x for x in d['refs'] if x[0] in R], trefs={b: tref.get(b, []) for b in R}))
         return out
 
@@ -906,14 +1032,109 @@ def cmd_replay(a):
     print('passmodel replay: registers %s, functions %s' % (truth.pct(c['same'], c['served']), truth.pct(c['fn_ok'], c['fn'])))
 
 
+def predict(tr, col, base_src, cand_src, last_pass=1 << 20, cross=False):
+    """the registers a literal-only candidate gets, from the base compile's trace and resplit collection alone (no
+    compile of the candidate). -> dict(edit, offset, div, reg {base label: register or None}, step [Predict serves],
+    notes). Pieces the base served before the divergence keep their (delta-replayed) register; the stepped passes
+    give the rest by label; a base piece the stepped passes cut or never reach is None (memory) or absent."""
+    edit = source_edit(base_src, cand_src)
+    if not edit:
+        S = tr['served']
+        return dict(edit=[], offset=None, div=None, reg={s['label']: s['reg'] for s in S}, by_i={i: s['reg'] for i, s in enumerate(S)},
+                    step=[], notes=['no edit'], kept=[])
+    off, moves = const_moves(tr, edit, base_src)
+    d = edit_deltas(tr, moves)
+    Pr = Predict(tr, col, d); Pr.cross = cross
+    step = Pr.run(last_pass)
+    S = tr['served']
+    div = getattr(Pr, 'div', None)
+    # by serving index of the base (labels repeat: ids are recycled across re-splits)
+    by_i = {i: Pr.regof(i) for i in range(len(S) if div is None else div)}
+    stepped = {o['label']: o['reg'] for o in step}
+    kept = []
+    for i in range(len(by_i), len(S)):
+        if S[i]['label'] in stepped: by_i[i] = stepped[S[i]['label']]
+        else: by_i[i] = S[i]['reg']; kept.append(S[i]['label'])   # never reached by the stepped passes: kept
+    reg = {}
+    for i in range(len(S)): reg.setdefault(S[i]['label'], by_i[i])
+    for o in step: reg.setdefault(o['label'], o['reg'])
+    return dict(edit=edit, offset=off, div=div, reg=reg, by_i=by_i, step=step, notes=Pr.notes, deltas=d, kept=kept)
+
+
+def _symbol(src, addr):
+    import re
+    a = int(addr, 16)
+    for l in open(src, errors='replace'):
+        m = re.search(r'ORIGINAL:\s+0x([0-9A-Fa-f]+)\s+(\S+)', l)
+        if m and int(m.group(1), 16) == a: return m.group(2)
+    raise SystemExit('predict: no ORIGINAL annotation for %s in %s' % (addr, src))
+
+
+def cmd_predict(a):
+    """passmodel.py predict UNIT ADDR CAND.cpp --trace TR --log LOG [--base-src SRC] [--votes RI.json]"""
+    import json, resplit
+    base_src = a.base_src or os.path.join(MAIN, a.unit)
+    sym = _symbol(base_src, a.addr)
+    T = a.trace
+    if os.path.isdir(T): T = os.path.join(T, a.unit.replace('/', '__') + '.pkl')
+    tr = pickle.load(open(T, 'rb'))[sym]
+    col = pickle.load(open(a.log, 'rb')) if a.log.endswith('.pkl') else resplit.collect(a.log, order=True)
+    try:
+        r = predict(tr, col, base_src, a.cand, a.last_pass, cross=a.cross)
+    except ValueError as e:
+        raise SystemExit('predict: %s (only literal-only edits are predicted; anything else needs a compile)' % e)
+    S = tr['served']
+    print('predict %s %s: %d literal change(s) at line offset %s; first changed pass end: %s' % (
+        a.unit, a.addr, len(r['edit']), r['offset'],
+        'none (the base trace\'s pass ends hold)' if r['div'] is None else 'trace index %d (%s, pass %d)' % (
+            r['div'], S[r['div']]['label'], S[r['div']]['npass'])))
+    for n in r['notes']: print('  note:', n)
+    changed = [(s['label'], s['reg'], r['by_i'][i]) for i, s in enumerate(S) if r['by_i'][i] != s['reg']]
+    print('  %d base pieces change register:' % len(changed))
+    for lb, x, y in changed[:a.show]: print('    %-28s %-5s -> %s' % (lb, x, y))
+    for o in r['step']:
+        if o['label'] not in {s['label'] for s in S}:
+            print('    %-34s pass %d -> %s%s' % (('cut piece ' if '@' in o['label'] else 'unserved in base ') + o['label'], o['npass'], o['reg'], ' (split)' if o['split'] else ''))
+    if r.get('kept'): print('  %d base pieces after the last predicted pass end keep the base register' % len(r['kept']))
+    out = dict(unit=a.unit, addr=a.addr, edit=r['edit'], div=r['div'], reg=r['reg'], changed=changed)
+    if a.votes:
+        V = json.load(open(a.votes))
+        if 'votes' not in V: raise SystemExit('predict: %s has no per-piece votes (rerun reginverse.py --json, w1 r98 on)' % a.votes)
+        c = collections.Counter(); moved = []
+        for v in V['votes']:
+            if v['img_mem'] or v['n'] < a.min_votes or v['n'] * 2 <= v['total']: continue
+            lb = v['label']; i = v['i']
+            if not (0 <= i < len(S) and S[i]['label'] == lb): c['unpredicted'] += 1; continue
+            p = r['by_i'][i]
+            c['voted'] += 1
+            c['base_agree'] += v['ours'] == v['img']; c['pred_agree'] += p == v['img']
+            if (v['ours'] == v['img']) != (p == v['img']): moved.append((lb, v['ours'], p, v['img']))
+        print('  image votes: %d voted pieces; base agrees on %d, the prediction on %d (%d not predicted)' % (
+            c['voted'], c['base_agree'], c['pred_agree'], c['unpredicted']))
+        for lb, x, y, z in moved: print('    %s %-26s base %-4s predicted %-4s image %s' % ('+' if y == z else '-', lb, x, y, z))
+        out['votes'] = dict(c); out['moved'] = moved
+    if a.json: json.dump(out, open(a.json, 'w'), indent=1, default=str)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest='cmd')
     r = sp.add_parser('replay'); r.add_argument('trace'); r.add_argument('--only'); r.add_argument('--show', type=int, default=10)
     d = sp.add_parser('dump'); d.add_argument('trace'); d.add_argument('sym'); d.add_argument('--what', choices=('pieces', 'memory'), default='pieces')
     g = sp.add_parser('regions'); g.add_argument('trace'); g.add_argument('sym'); g.add_argument('log'); g.add_argument('--show', type=int, default=8)
+    q = sp.add_parser('predict', help='registers of a literal-only candidate from the base trace, no compile')
+    q.add_argument('unit'); q.add_argument('addr'); q.add_argument('cand')
+    q.add_argument('--trace', required=True, help='tracecorpus pickle (or its directory) of the base source')
+    q.add_argument('--log', required=True, help='the base\'s resplit log (reginverse.py --resplit), or a collect(order=True) pickle')
+    q.add_argument('--base-src', help='the traced base source (default: main\'s UNIT)')
+    q.add_argument('--votes', help='reginverse.py --json of the base: compare with the image\'s register votes')
+    q.add_argument('--min-votes', type=int, default=2); q.add_argument('--last-pass', type=int, default=1 << 20)
+    q.add_argument('--show', type=int, default=40); q.add_argument('--json')
+    q.add_argument('--cross', action='store_true', help='also start stepping where the edit moves a piece across a pass end (finds the first change; the stepping after it is not yet accurate, BACKEND 96)')
     a = ap.parse_args()
-    if a.cmd == 'replay':
+    if a.cmd == 'predict':
+        cmd_predict(a)
+    elif a.cmd == 'replay':
         cmd_replay(a)
     elif a.cmd == 'dump':
         cmd_dump(a)

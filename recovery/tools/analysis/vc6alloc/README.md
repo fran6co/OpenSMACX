@@ -2186,6 +2186,23 @@ passmodel steps 3 and 4 (w1 r97, BACKEND 92):
 - resplit `collect(LOG, order=True)` also returns each weight pass's per-block walk order; the gd handler records
   `wflags` per serve, and the web dicts carry `livein` and `thru` block sets.
 
+passmodel `predict` (w1 r98, BACKEND 96): the registers of a literal-only candidate from the base's trace alone,
+in 0.4-2 s, against the image's votes:
+
+    uv run python passmodel.py predict UNIT 0xADDR CAND.cpp --trace TRACE_DIR_OR_PKL --log LOG_OR_COLLECT_PKL \
+        [--base-src TRACED_BASE.cpp] [--votes RI.json] [--cross] [--json OUT]
+
+- The base needs one tracecorpus pickle (`tracecorpus.py SCRATCH UNIT --out DIR --src UNIT=BASE.cpp`) and one
+  resplit log (`reginverse.py UNIT 0xADDR --src BASE.cpp --resplit "" --lane N`, the log stays in the lane's
+  `trace/` directory). `--votes` takes `reginverse.py ... --json OUT` of the same base, which now writes per-piece
+  `votes` (serving index, label, ours, image register, counts).
+- It prints the base pieces whose register changes, the new cut pieces, and the image-vote agreement of the base
+  and of the prediction. It refuses an edit that is not literal-only (anything else needs a compile).
+- `--cross` also starts stepping where the edit moves a piece across a pass end. It finds the first change, but
+  the stepping after it is not yet accurate (BACKEND 96).
+- Predict.cut now uses the region rule on its own state plus §61.6's run filter. edit_deltas joins a literal that
+  already has a web (moving its entry load).
+
 ## availtrace.py: why a register is missing from a piece's available set (w4 r88, 2026-12-03)
 
 `VC6TRACE_LANE=N uv run python availtrace.py SCRATCH UNIT ADDR [--src ALT] [--piece RE] [--line-offset N] [--json OUT]`,
