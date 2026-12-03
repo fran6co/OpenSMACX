@@ -62,6 +62,11 @@ MINE = [
     ('aQ', 0x1653a, '-', '[esp+2c] [[esp+2c]+4] [[esp+2c]+10] [[esp+48]+6c] [esp+58] [esp+1c] [esp+38] [esp+24] [esp+34] [[[esp+3c]]] [[[esp+3c]]+8] [esp+30]'),
     # what makes up the count: byte-sized candidates live ([esp+38]: + at a definition, - at the last use), byte
     # registers defined at the tuple ([esp+34]) and byte registers used / freed at it ([esp+24])
+    # the end-of-tuple decision 0x16151: demand = [esp+64] + max([esp+14], [esp+28]) against the register count
+    # [esp+90] (equal: the split path 0x1630b), then the gate [esp+50] (the piece is live) and [esp+54] + [esp+38]
+    # (byte-sized values present), then count = [esp+58] + max([esp+24], [esp+34]) == 3 -> the cut
+    ('aG', 0x16151, '-', '[esp+30] [esp+2c] [[esp+2c]+4] [[esp+2c]+10] [[esp+48]+6c] [esp+14] [esp+28] [esp+64] [esp+90] '
+                         '[esp+24] [esp+34] [esp+58] [esp+38] [esp+54] [esp+50] [esp+1c]'),
     ('bD', 0x15ea9, '-', 'esi'), ('bU', 0x15aef, '-', 'esi'), ('bE', 0x160b2, '-', 'esi'), ('bR', 0x1613e, '-', 'esi'),
     ('bu1', 0x15cb3, '-', 'esi'), ('bu2', 0x15d27, '-', 'edi'), ('bu3', 0x15e5a, '-', 'esi'), ('bu4', 0x162ed, '-', 'edi'),
     # re-split walk 0x1074d2e5 (called by the region partition 0x107251e5): the tuple being walked
@@ -145,7 +150,8 @@ class Model:
         s.cblocks = {}           # candidate ptr -> pass -> blocks of its range (weight pass updates)
         s.curblk = None
         s.decided = set()        # candidate ptrs given a register so far
-        s.blive, s.bdef, s.buse = [], [], []   # range analysis: byte-sized candidates live, defined / used at the tuple
+        s.blive, s.bdef, s.buse = [], [], []
+        s.gates = []             # one record per tuple of every range analysis (aG)   # range analysis: byte-sized candidates live, defined / used at the tuple
 
     def holder(s, ptr):
         r = s.byptr.get(ptr)
@@ -326,6 +332,25 @@ def analyze(events):
             m.ctx = ('mark', v)
         elif name == 'choose':
             m.blive = []
+        elif name == 'aG':
+            cp, tp, op, ln, blk, c14, c28, c64, c90, c24, c34, c58, c38, c54, c50, c1c = v[:16]
+            dem = (c64 or 0) + max(c14 or 0, c28 or 0)
+            cnt = (c58 or 0) + max(c24 or 0, c34 or 0)
+            if dem > (c90 or 0):
+                gate = 'abort'
+            elif dem == c90:
+                gate = 'demand=regs (split path 0x1630b)'
+            elif not c50:
+                gate = 'piece not live here ([esp+50]=0)'
+            elif not ((c54 or 0) + (c38 or 0)):
+                gate = 'no byte-sized value ([esp+54]+[esp+38]=0)'
+            else:
+                gate = 'checked'
+            m.gates.append(dict(cand=cp, label=m.names.get(cp, '%x' % (cp or 0)), npass=m.npass, opcode=op,
+                                line=m.line(ln), block=(blk or 0) & 0xffff, demand=dem, regs=c90, count=cnt, gate=gate,
+                                c50=c50, c54=c54, c38=c38, c1c=c1c, c24=c24, c34=c34, c58=c58,
+                                flags=((m.last.get('aR') or [None, None, None])[2] or 0) >> 16,
+                                bdef=list(m.bdef), buse=list(m.buse), blive=list(m.blive)))
         elif name in ('bD', 'bU', 'bE', 'bR', 'bu1', 'bu2', 'bu3', 'bu4'):
             nm = m.names.get(v[0], '%x' % (v[0] or 0)) if name in ('bD', 'bU', 'bE', 'bu1') else VT.REGS.get(v[0], v[0])
             if name == 'bD':
@@ -386,6 +411,28 @@ def fmt_cause(c):
     return '?'
 
 
+def gates_report(m):
+    """per analysed piece, its tuples of count >= 3: the gate outcome, and the piece's register"""
+    reg = {}
+    for r in m.served:
+        reg.setdefault(r['label'], r.get('reg'))
+    summ = collections.Counter()
+    for g in m.gates:
+        if g['count'] < 3 and not g['flags'] & 2:
+            continue
+        r = reg.get(g['label'])
+        byte = r in ('eax', 'ecx', 'edx', 'ebx')
+        outcome = g['gate'] if g['gate'] != 'checked' else ('cut (flag 2)' if g['flags'] & 2 else 'cut' if g['count'] == 3 else 'count %d' % g['count'])
+        summ[(outcome, 'byte reg' if byte else (r or '-'))] += 1
+        print('pass %-3s %-24s -> %-5s line %-5s op %-3x blk %-4s count %d (1c %s 38 %s 24 %s 34 %s) demand %s/%s 50=%s 54=%s: %s%s' % (
+            g['npass'], g['label'], r or '-', L(g['line']), g['opcode'] or 0, g['block'], g['count'], g['c1c'], g['c38'], g['c24'], g['c34'],
+            g['demand'], g['regs'], g['c50'], g['c54'], outcome,
+            '  <-- byte register kept' if byte and outcome.startswith('cut') is False and g['count'] >= 3 else ''))
+    print('\nsummary (outcome, register):')
+    for k, n in sorted(summ.items(), key=lambda x: -x[1]):
+        print('  %5d  %s / %s' % (n, k[0], k[1]))
+
+
 def events_of(log, fname=None):
     ev = []
     on = fname is None
@@ -408,6 +455,7 @@ def main():
     ap.add_argument('--piece')
     ap.add_argument('--all', action='store_true', help='also pieces whose available set is the whole class')
     ap.add_argument('--json')
+    ap.add_argument('--gates', action='store_true', help='range-analysis tuples whose byte count reaches 3, and the gate that let them through or stopped them')
     ap.add_argument('--line-offset', type=int, default=0, help='add to the traced lines (deltasearch.line_offset)')
     a = ap.parse_args()
     global LINE_OFF
@@ -420,6 +468,9 @@ def main():
             sys.exit('set VC6TRACE_LANE')
         log, _ = trace(os.path.abspath(a.scratch), a.unit, a.addr, lane, a.src)
     m = analyze(events_of(log))
+    if a.gates:
+        gates_report(m)
+        return
     tot = unk = mism = 0
     rows = []
     for r in m.served:

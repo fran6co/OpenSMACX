@@ -2211,3 +2211,6 @@ world_rivers, control_turn, spot_all, battle_fight, stack_sort and battle_kill_s
 on 1,271 served pieces. Every one has a named cause, and the modelled set equals the scored set every time.
 Lines are the tuple's line + 1. They are function-relative in these units; pass `--line-offset`, which deltasearch.line_offset
 calibrates on the corpus listing. See BACKEND §95 for the world_rivers and control_turn answers.
+- `--gates` (w4 r90) lists every range-analysis tuple whose byte count reaches 3. For each it gives the gate result:
+  the demand/register count (6 = split path), [esp+50] (piece live into the block), [esp+54]+[esp+38] (a byte value
+  present), or the cut. A summary per (result, register) follows. See BACKEND 95.1.
