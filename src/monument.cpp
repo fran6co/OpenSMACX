@@ -805,6 +805,15 @@ void MonuWin::on_redraw() {
       int last = count - 1;
       scratch_rect_ = icon_rects_[last / 2 * 2];
       sprites_3244_[last / 2 * 2].draw(this, scratch_rect_.left, scratch_rect_.top);
+      // PARKED (w1 r68, fe 2): the image stores the decremented count into its own
+      // home (0x47643F `mov [ebp-0x10],eax`) and reads it back for the loop bound
+      // (0x47649E); ours reuses `last`'s home (-0x14) for both. `count--;`, `count -= 1`,
+      // `(count = last) != 0`, no `last` local, and `last` throughout are all neutral
+      // (2 rows) or worse (`rest = count`: 27).
+      // r69: the three copy-forwarding breakers. `short count` gives the decrement a
+      // home of its own (-0x10) but also homes the counting loop and adds movsx (12);
+      // `short last` 22, `unsigned char count` 20; `&count` escaping to a call 149-152;
+      // the decrement through a call's return 19; `count` as the function-scope `row` 2.
       if (--count) {
         scratch_rect_ = icon_rects_[(count - 1) / 2 * 2 + 1];
         sprites_3244_[(count - 1) / 2 * 2 + 1].draw(this, scratch_rect_.left, scratch_rect_.top);

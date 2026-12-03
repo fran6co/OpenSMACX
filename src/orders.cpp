@@ -441,6 +441,27 @@ int __cdecl order_veh(int veh_id, int direction, int mode) {
     int flag_6c = 0;
     int probed = 0;
     Popup popup;
+    // OPEN (w1 r69-r70, fe 1747): `faction` is homed in `mode`'s dead slot
+    // [ebp+0x10] in both. The image also splits it: it stores it at 0x594851 and
+    // reloads at 0x594DFE/0x594E06, with 88 references to the home against our 100.
+    // Not a whole-web case like control_turn. Same CFG: 405 calls each, and jumps
+    // differ only by the edge blocks. So there is no inline expansion or call
+    // difference, and no extra blocks to remove. The pieces differ from the
+    // entry on:
+    // - Image: const 0 in edi only for the entry stores (edi is dest_x by
+    //   0x59487F), and the first faction piece in ebx (`xor ebx,ebx; mov bl`,
+    //   0x594830) through has_treaty (0x594A48).
+    // - Ours: const 0 in ebx from entry, and the entry piece in ecx, stored at once.
+    // Five of the six ours-only jmps (layout rung, first at 0x594A5F) are edge
+    // blocks reloading a faction piece.
+    // r71: the entry zero has the same 11 uses in both builds (8 stores and the
+    // direction/delta compares up to 0x59487B). Ours serves it last, in pass 67
+    // (const 0#168, priority 9), after src_y (edi), src_x (esi) and direction
+    // (edx) are placed, so only ebx is left. The image puts src_y/src_x in
+    // ecx/edx and direction in esi. reginverse's earliest differing decision is
+    // later in serving order: v vs &Vehs[v] at L1707-1714 (margin 4, one more `v`
+    // use in the cost++ block). Also open: `cost` here uses -0x1C in ours and the
+    // shared -0x2C home in the image (0x5987CB).
     int faction;
     int dest_x;
     int dest_y;

@@ -781,6 +781,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 talent_weight /= 2;
             }
         }
+        // OPEN (w1 r69): ours' extra jmp (layout rung) is an edge block that reloads
+        // tech_val (`mov edi,[ebp+0x14]`) after `talent_weight /= 2`; the image reads
+        // the flag parameters from memory at each test. It is a register-piece
+        // boundary, not a control-flow difference (reginverse: first decision
+        // diff_lvl eax vs edx at L853, margin 9 to change_count).
         score += talent_weight;
         // planet: the image forms the weight here, after the talent score
         // (0x5B5172), not before the talent lookup.

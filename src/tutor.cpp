@@ -1608,6 +1608,7 @@ void TutWin::tour() {
             int temperature = map_loc(x, y)->climate & 7;
             // The image computes both from one climate byte here (0x4BD16E..0x4BD176:
             // `and edx,7` / `shr esi,3; and esi,3`), as does the Mac twin (r5, 0x1E072C).
+            // PARKED (w2b r39): tour's only layout row is this reload; every jump pairs.
             // One block is still short: the image reloads rough from [ebp-0x14] at the join
             // before the highest test (0x4BD154), a register difference (elevated is in ebx
             // there, edi here), not a source shape.

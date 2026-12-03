@@ -4311,6 +4311,24 @@ void __cdecl control_turn() {
 
         {
             int human_turn_shown = 0;
+            // OPEN (w1 r69): the image keeps `faction` in edi from 0x5276B0 to the
+            // increment (0x5282B5) with no home; edi is untouched from 0x527AA6 to
+            // 0x528209. Ours never serves the whole web in weight pass 1 (slotmodel
+            // dump: priority -672). It drops below zero in the `other` loop (block 75,
+            // after -256 in the password loop and the base/vehicle loops), so the later
+            // pieces live in -0x2C (stored here, reloaded before the is_alive test).
+            // Freed edi then goes to `other` and to the vehicle count. In the image,
+            // `other` lives in -0x2C with ecx only per use, and ConsoleGlobal.faction_id_
+            // is read from memory inside the base/vehicle loops (0x527BD5, 0x527C4E)
+            // because no register is left. The fix must raise the web's pass-1 priority:
+            // more references, or less live-through code inside the loop. `register` is
+            // neutral (127).
+            // r71: the CFG is the same as the image's (22 jumps each, same calls), so
+            // live-through blocks match. Writing the password loop as labels and
+            // gotos instead of `for (;;)` is neutral (127): depth follows the CFG,
+            // not the syntax. The emitted faction references also match. The
+            // difference must be in counted-but-deleted references, or in the
+            // web's extent.
             for (int faction = 0; faction < MaxPlayerNum; ++faction) {
                 if (!is_alive(faction) || faction < ControlTurnPhase) {
                     continue;
@@ -4373,6 +4391,13 @@ void __cdecl control_turn() {
                     do_all_draws();
                     MainInterfaceGlobal.string_box_.clear();
 
+                    // OPEN (w1 r67, fe 127): the image computes the password word's index
+                    // once before this loop (0x527AA6 `lea esi,[edi+edx*2]`) and keeps it in
+                    // esi for the compare and the store (0x527BAD); ours spills it to -0x28,
+                    // recomputes it for the store, and holds password_hash in esi. The first
+                    // shape row is earlier (0x5276AD): ours also stores `faction` to -0x2C at
+                    // the faction loop head. The Mac twin's flag loop (`again = 0; ...
+                    // while (again && !ExitTurnLoop)`, b9f44..ba170) as source gives 734 rows.
                     for (;;) {
                         popup.start(PopupStartCaption,
                                     PlayersData[faction].extension_words_[PD_PASSWORD_HASH] != 0 ? "SWITCHING2" : "SWITCHING",

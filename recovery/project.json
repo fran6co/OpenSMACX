@@ -13,7 +13,8 @@
       "vfw32-import-thunks": "/home/fran6co/opt/vc6/LIB/VFW32.LIB",
       "dsound-import-thunks": "/home/fran6co/opt/vc6/LIB/DSOUND.LIB",
       "comdlg32-import-thunks": "/home/fran6co/opt/vc6/LIB/COMDLG32.LIB",
-      "dplayx-import-thunks": "/home/fran6co/opt/vc6/LIB/DPLAYX.LIB"
+      "dplayx-import-thunks": "/home/fran6co/opt/vc6/LIB/DPLAYX.LIB",
+      "kernel32-import-thunks": "/home/fran6co/opt/vc6/LIB/KERNEL32.LIB"
     }
   },
   "audits": "recovery/audits.json",

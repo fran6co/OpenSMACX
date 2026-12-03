@@ -13482,6 +13482,26 @@ merges, does. So does an existing accessor applied to it.
 - No effect on tech_rate, can_terraform, send_files or BasePop::exec (r49). Their remaining rows are
   register ties or the this+K CSE.
 
+### 4.0zv Allocator lessons from the 2026-12-03 rounds (w1 r69-r71, w2b r40, w4 r68)
+
+- A wrap helper that takes the coordinate by pointer or reference (`wrap(&x)`)
+  compiles exactly like the in-place `if` on x. VC6 drops the address-taken
+  status after inline expansion, so a wrap helper cannot be why a coordinate
+  stays in memory (w2b r40; gen_terrain_poly, setup_player, world_rivers,
+  editor_natural). An out-of-line wrap adds a call the image does not have.
+- Chase the earliest differing decision, not the first differing row. A late
+  piece (an entry zero served at pass 67, say) takes whatever register is left;
+  its row is a consequence (w1 r71, order_veh).
+- If fe shows the same CFG and the same call counts, live-through cost is
+  already equal. A pass-1 priority gap must then come from references that are
+  counted and then deleted (CSE'd member or array reads), or from which
+  definitions and uses the web joins (w1 r71, control_turn).
+- A "layout 4b:jmp" row whose extra block is only `mov reg,[ebp+N]` is an edge
+  reload of a split register piece. Treat it as a register row (w1 r69).
+- Most density-key rises on large frames are memory references made by
+  register decisions (a value the image keeps in memory), not source counts.
+  Check the register picture before searching counts with imgorder.py (w4 r68).
+
 ### 4.1 Stand-in debt (2026-11-19 par-1, `analysis/workarounds.py`)
 
 `uv run python recovery/tools/analysis/workarounds.py --feall F [--table]

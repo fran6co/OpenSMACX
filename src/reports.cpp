@@ -1535,6 +1535,10 @@ int ReportWin::on_key_click(int, int code) {
         else if (code == 0x73) report_ops();
         else if (code == 0x74) report_projects();
         else if (code == 0x75) report_sat();
+        // OPEN (w3 r96, BACKEND 84.29): the two report_security expansions (here and
+        // the rotate switch's case 7) are cross-jumped; the image keeps this site's
+        // set_modal arm (0x00498402) and case 7's report arm (0x0049850B), ours the
+        // other two. Separate returns, a nested switch or reordered cases unmerge them.
         else if (code == 0x76) report_security();
         else if (code == 0x77) report_score(0);
         return 1;

@@ -218,7 +218,7 @@ def test_failed_extent_rows_never_publish(tmp_path, monkeypatch, dependency):
     archive.write_bytes(raw)
     snapshot = _project(tmp_path, manifest, archive, image)
     from match_recovery.model import Result
-    def stub(unused_manifest, unused_image, unused_raw, *, import_bindings=()):
+    def stub(unused_manifest, unused_image, unused_raw, *, import_bindings=(), dependency_targets=None):
         return {"result": Result.FAIL, "archive": {"result": Result.PASS},
                 "functions": [
                     {"symbol": "_ok", "result": Result.PASS, "boundary": Result.PASS,

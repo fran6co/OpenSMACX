@@ -39,7 +39,31 @@ def publishable_functions(report: dict):
         yield row["symbol"], value
 
 
-def toolchain_function_targets(manifests, archives: dict, image_data: bytes, imports=()) -> dict:
+def system_import_targets(manifests, archives: dict, image_data: bytes, imports=()) -> dict:
+    """Thunk entries of freshly verified system-import components, by physical symbol.
+
+    Only rows whose bytes, boundary and references all pass publish; a symbol
+    published at two addresses is dropped. These are verification targets,
+    not claims.
+    """
+    interpretations = {}
+    for manifest in manifests:
+        if not isinstance(manifest, SystemImportManifest):
+            continue
+        path = archives.get(manifest.component.component_id)
+        if not isinstance(path, str) or not path:
+            continue
+        report = manifest.verify(image_data, Path(path).read_bytes(), imports)
+        if report["archive"]["result"] != Result.PASS:
+            continue
+        for row in report["functions"]:
+            if all(row.get(key) == Result.PASS for key in ("boundary", "bytes", "references")):
+                interpretations.setdefault(row["physical_record"]["symbol"], set()).add(int(row["address"], 16))
+    return {symbol: values.pop() for symbol, values in interpretations.items() if len(values) == 1}
+
+
+def toolchain_function_targets(manifests, archives: dict, image_data: bytes, imports=(),
+                               dependency_targets=None) -> dict:
     """Function entries of freshly verified toolchain components, for a vendor check.
 
     Uses the same per-row publication rule as ``component_targets``. A symbol
@@ -55,7 +79,8 @@ def toolchain_function_targets(manifests, archives: dict, image_data: bytes, imp
         path = archives.get(manifest.component.component_id)
         if not isinstance(path, str) or not path:
             continue
-        report = verify_toolchain(manifest, image_data, Path(path).read_bytes(), import_bindings=imports)
+        report = verify_toolchain(manifest, image_data, Path(path).read_bytes(), import_bindings=imports,
+                                  dependency_targets=dependency_targets)
         if report["archive"]["result"] != Result.PASS:
             continue
         for symbol, value in publishable_functions(report):
@@ -112,6 +137,8 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[di
             product_names.update(symbol for symbol in
                                  (record.get("emitted_symbol_hint"), record.get("catalogued_symbol"))
                                  if isinstance(symbol, str))
+    thunk_targets = system_import_targets([manifest for _, manifest in component_entries(snapshot)],
+                                          system_archives, image_data, imports)
     for _, manifest in component_entries(snapshot):
         if isinstance(manifest, SystemImportManifest):
             path = system_archives.get(manifest.component.component_id)
@@ -143,7 +170,8 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[di
         path = archives.get(manifest.component.component_id)
         if path is None:
             continue
-        report = verify_toolchain(manifest, image_data, Path(path).read_bytes())
+        report = verify_toolchain(manifest, image_data, Path(path).read_bytes(),
+                                  dependency_targets=thunk_targets)
         reports.append(report)
         if report["archive"]["result"] != Result.PASS:
             continue

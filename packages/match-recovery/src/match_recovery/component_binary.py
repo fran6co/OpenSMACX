@@ -323,7 +323,8 @@ def _source_function_bases(manifest, objects, function_rows):
 
 
 def _code_section_targets(manifest, objects, section_bases, function_rows, import_rows, absolute_rows,
-                         data_start_rows=(), code_entry_addresses=None, data_symbol_targets=None):
+                         data_start_rows=(), code_entry_addresses=None, data_symbol_targets=None,
+                         dependency_targets=None):
     data_starts = {row["symbol"]: row for row in data_start_rows
                    if row.get("start_identity") == Result.PASS
                    and row.get("scoped_reference_target") is True}
@@ -419,6 +420,10 @@ def _code_section_targets(manifest, objects, section_bases, function_rows, impor
                         continue
                 if len(choices) == 1:
                     targets[str(index)] = choices[0]
+                elif not choices and symbol.name in (dependency_targets or {}):
+                    # Another freshly verified component (an import thunk)
+                    # supplies the entry; it never shadows a local binding.
+                    targets[str(index)] = dependency_targets[symbol.name]
         targets_by_member[unit] = targets
     return targets_by_member
 
@@ -535,7 +540,7 @@ def _qualified_code_entries(manifest, rows, archive_result, declared_imports=(),
 
 def _verify_code_section_references(manifest, objects, image, rows, bases, function_rows,
                                     import_rows, absolute_rows, archive_result, data_start_rows=(),
-                                    declared_imports=(), data_symbol_targets=None):
+                                    declared_imports=(), data_symbol_targets=None, dependency_targets=None):
     # Compute a bounded fixed point. Every round reads the prior round's
     # immutable results, so manifest/archive order cannot bootstrap a cycle.
     # Recreate rows from preflight each time to withdraw any seed that ceases
@@ -549,7 +554,7 @@ def _verify_code_section_references(manifest, objects, image, rows, bases, funct
         current = copy.deepcopy(preflight)
         targets_by_member = _code_section_targets(
             manifest, objects, bases, function_rows, import_rows, absolute_rows,
-            data_start_rows, code_entries, data_symbol_targets)
+            data_start_rows, code_entries, data_symbol_targets, dependency_targets)
         for item, row in zip(manifest.code_sections, current, strict=True):
             obj = objects.get(item.unit)
             if obj is None or row.get("boundary") != Result.PASS or row.get("bytes") == Result.FAIL:
@@ -678,7 +683,8 @@ def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
 
 
 def _recheck_toolchain_functions(manifest, objects, image, errors, import_bindings, rows, data_rows,
-                                 section_bases, function_bases, absolute_rows, code_rows):
+                                 section_bases, function_bases, absolute_rows, code_rows,
+                                 dependency_targets=None):
     """Second pass: give function rows the targets the first pass qualified.
 
     Function rows are compared before absolute symbols and code-section
@@ -690,7 +696,8 @@ def _recheck_toolchain_functions(manifest, objects, image, errors, import_bindin
     is still compared against the original operands.
     """
     from .binary import AbsoluteConstant
-    externals = {}
+    bound = {binding.symbol for binding in manifest.bindings}
+    externals = {name: address for name, address in (dependency_targets or {}).items() if name not in bound}
     for row in absolute_rows:
         if row["result"] == Result.PASS:
             externals[row["symbol"]] = AbsoluteConstant(int(str(row["value"]), 16))
@@ -718,12 +725,16 @@ def _recheck_toolchain_functions(manifest, objects, image, errors, import_bindin
     return rows, data_rows, {**section_bases, **placed}
 
 
-def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_data: bytes, *, import_bindings=()) -> dict:
+def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_data: bytes, *, import_bindings=(),
+                     dependency_targets=None) -> dict:
     """Verify explicitly bounded functions in a pinned precompiled library.
 
     Archive directory indexes are not a final-link witness. Only the selected
     member bytes are read; no object is extracted, compiled, or executed.
     Missing dependency bindings remain unknown, never operand-derived aliases.
+    ``dependency_targets`` maps external symbols to entries that another
+    freshly verified component qualified (system import thunks); they resolve
+    only names no binding, import or absolute of this component claims.
     """
     import hashlib
     from .coff_archive import CoffArchive
@@ -806,11 +817,12 @@ def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_dat
     code_rows = _verify_code_section_references(manifest, objects, image, code_rows,
                                                 qualified_bases, rows, checked_imports,
                                                 absolute_rows, archive_result, start_rows,
-                                                import_bindings, data_symbol_targets)
+                                                import_bindings, data_symbol_targets,
+                                                dependency_targets=dependency_targets)
     if archive_result == Result.PASS and any(row.get("result") == Result.UNKNOWN for row in rows):
         rows, data_rows, section_bases = _recheck_toolchain_functions(
             manifest, objects, image, errors, import_bindings, rows, data_rows, section_bases,
-            function_bases, absolute_rows, code_rows)
+            function_bases, absolute_rows, code_rows, dependency_targets)
     outcomes = ({row["result"] for row in rows} | {archive_result}
                 | {row["result"] for row in absolute_rows} | {row["result"] for row in data_rows}
                 | {row["result"] for row in code_rows}

@@ -1379,11 +1379,6 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 }
             }
             if (!is_ocean(x_def, y_def)) {
-                // PARKED (w2b r38): the image homes sensor_def in [ebp+0xc] and
-                // the counter in [ebp+0x18] (0x503A15/0x503A26); ours swaps the
-                // two dead parameter homes. A block-local j, or sensor_def at
-                // function top (first or after i), keeps the swap. Declaring
-                // it before the ocean test gives fe 49.
                 int sensor_def = 0;
                 if (Vehs[veh_id_def].faction_id) {
                     for (i = 0; i < 25; i++) {
@@ -3502,6 +3497,11 @@ L_50835D:
              ? 1 : 0;
 
     // ---- 0x5090D7: combat rounds ---------------------------------------------
+    // PARKED (w2b r39): the extra loop header and the boom clamp tail copied twice
+    // (0x509BA8) are register-driven: ours keeps def_step in ebx across this loop (two
+    // back edges re-enter at its reload) and target_y in ebx at the booms, the image
+    // src_x/src_y in edi/ebx; the 0x50A94B stack loop differs only by the image's
+    // hoisted target_x in ebx. No loop, switch or inline difference was found.
     // The two loop-top tests jump to 0x509983, i.e. L_509980 without its reload.
     for (;;) {
         if (veh_health(veh_id) == 0) break;

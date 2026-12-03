@@ -6146,6 +6146,12 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
   // `compressed` ([ebp-0x10]) and reads the plane from [ebp-4] in both loops
   // (0x5D38E3, 0x5D3925), with the pitch in edi (0x5D3920): one stepped
   // variable that stays in memory, which no spelling here reproduces yet.
+  // PARKED (w2b r41, slot rung): the image packs `selected` into index's slot
+  // [ebp-4] (6 accesses there: it is stepped in memory) before the table-init
+  // temporaries; ours has 4 and joins their slot [ebp-8]. Stepping `selected`
+  // makes it the pass-1 edi piece (priority 128: column loop A32 +64, row loop
+  // A14 +84) ahead of runtime, which the image keeps in ebx (fe 33 -> 90).
+  // A block scope around the two loops changes nothing.
   unsigned int *source_row = selected;
   for (DWORD row = 0; row < runtime->descriptor->output_height_60 - 1; ++row) {
     sub_5d2761(source_row, reinterpret_cast<unsigned int *>(destination),

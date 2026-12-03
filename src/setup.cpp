@@ -1254,6 +1254,9 @@ search:
             }
         }
         score = 0;
+        // PARKED (w2b r39, layout b:jmp): the image spills the MapIsFlat&1 copy to [ebp-0x20] and
+        // enters this loop with a jmp to its reload (0x5B1832); ours keeps it in eax. xrange,
+        // wrap_x_in_place, operand swaps and a hoisted-bounds helper leave blocks/jmps unchanged.
         for (int offset2 = 0; offset2 < 21; ++offset2) {
             int rx = wrap_map_x(x + RadiusOffsetX[offset2]);
             int ry = y + RadiusOffsetY[offset2];

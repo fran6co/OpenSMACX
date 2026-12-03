@@ -316,19 +316,17 @@ again:
             } else {
                 says(table_text(Labels.strings_ptr[0x498 / 4]));
             }
-            // The repeated `width / 2` CSEs into half_width: the image reloads its
-            // slot (0x42229E) after spilling it at 0x42216A; naming half_width
-            // here instead keeps it in edi and pushes label_y to memory.
-            // PARKED (w1 r65, frame rung 0x400 vs 0x3fc): the image's extra 4-byte
-            // slot is slot membership, not a missing local, array or EH object (three
-            // Fonts, ten 0x50 buffers and the rects agree). Its half_width home is live
-            // from the 0x42216A spill to this reload, across text_y, so the two get
-            // separate slots and i joins text_y. Ours reloads a CSE temporary (-0x20)
-            // here, and half_width's home lives only after line 368. Writing
-            // `half_width` here gives 302 fe rows and still 0x3fc. Also using it at
-            // the wrap_cent width gives 0x400 (202 rows), but the image computes
-            // width / 2 there (0x4224AD cdq/sub/sar), so that is not the source.
-            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
+            // The label's width is half_width itself (w1 r68). The image spills it at
+            // 0x42216A and reloads it here (0x42229E), both from half_width's own home
+            // (-0x1C): with every local bound (SLOTS.md, large frames), the image's slot
+            // order needs that slot's key at 1750, count 7, i.e. half_width's 5 plus
+            // this store and reload. That keeps the home live across text_y, the image's
+            // separate -0x1C slot (frame 0x400). Ours still keeps half_width in edi
+            // through these calls (half_width#59, priority 200) where the image gives
+            // edi to text_x at 0x42216D: a registers-rung difference, 296 fe rows.
+            // Writing `half_width` at the wrap_cent width as well gives frame 0x400,
+            // but the image computes width / 2 there (0x4224AD cdq/sub/sar).
+            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, half_width);
         }
     }
 
@@ -379,17 +377,20 @@ again:
 
     if (!both_artifacts) {
         StringTemp[0] = '\0';
-        char *name;
+        // Three says(table_text()) arms, as in the Mac twin (three Strings::get
+        // calls); VC6 merges the tails into the image's one call. The former
+        // `char *name` local held row_y in ebx here; this form gives the image's
+        // ebx to psi_label (0x42255E) and row_y its memory home (0x422550).
+        // w1 r66: 263 -> 269 fe rows, the register cross-shape resolved.
         if (psi_label) {
-            name = Labels.strings_ptr[0x310 / 4];
+            says(table_text(Labels.strings_ptr[0x310 / 4]));
         } else if (first_vehicle_id == second_vehicle_id
                    && (!(flags & 2)
                        || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
-            name = Armor[VehPrototypes[Vehs[first_vehicle_id].proto_id].armor_id].name;
+            says(table_text(Armor[VehPrototypes[Vehs[first_vehicle_id].proto_id].armor_id].name));
         } else {
-            name = Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name;
+            says(table_text(Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name));
         }
-        says(table_text(name));
         if (attack_odds >= 0 && defense_odds >= 0) {
             say_colon();
             if (first_vehicle_id == second_vehicle_id

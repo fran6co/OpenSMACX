@@ -59,6 +59,19 @@ def maskreg(s):
     return REG.sub(f, s)
 
 
+def code_end(sec, selfsec, syms):
+    """end of the code in our COMDAT: a same-section DIR32 relocation whose target lies past it starts the
+    switch tables (fe.dis's rule).  Scanning the tables as instructions invented frame references (w4 r69:
+    Console::on_key_click got an ours-only [ebp+73] slot from its jump-table bytes and read as rung 5)."""
+    end = len(sec.data)
+    for off, si, ty in sec.relocations:
+        sy = syms.get(si)
+        if ty == 6 and sy is not None and sy.section == selfsec and sy.value > off \
+                and not re.fullmatch(r'\$[^$]+\$\d+', sy.name):
+            end = min(end, sy.value)
+    return end
+
+
 def blocks(L):
     """fe.dis rows -> (block count, signature = [(terminator kind, target block index)])"""
     lead = {0}
@@ -294,7 +307,7 @@ def one(c, text, unit, addr):
         diffs.append(2)
     # 3 frame
     I = framescan.insns(fe.imgbytes(lo, hi), lo)
-    O = framescan.insns(bytes(sec.data), 0)
+    O = framescan.insns(bytes(sec.data)[:code_end(sec, s.section, c.symbols)], 0)
     fi, fo = framescan.frame(I), framescan.frame(O)
     rec['frame'] = [list(fi[:3]), list(fo[:3])]
     if fi[:3] != fo[:3]:

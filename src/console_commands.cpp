@@ -830,6 +830,9 @@ int Console::upgrade(int veh_id) { // 0x004D06C0
             if (!(VehPrototypes[proto_id].flags & 1)) {
                 continue;
             }
+            // OPEN (w3 r89/r96, BACKEND 84.22/84.29): the image loads the CSE'd
+            // `1 << faction_id` slot before human_mask for this test (0x4D0D11); no
+            // operand order, raw or is_human spelling, or pad count moves it.
             if (!(VehPrototypes[proto_id].flags & 4)
                 && !(is_human(faction_id))) {
                 continue;
@@ -2300,6 +2303,10 @@ static int go_to_budget_probe(int x) {
 // {5,15,27,30,32-34,38,39,41-43,49,52,55,56}, 103 {1-4,17,22,36,44-48},
 // 105 {20,21,24-26,29,50,51,53,57}; none exact (slot walk-order and register
 // ties, BACKEND 63.4), so go_to is a count-sensitive canary.
+// PARKED (w3 r91, BACKEND 84.23/84.24): slots only. The image puts the -3 arm's
+// has_fac `mask` in base_id's slot (-0x18), which needs it to interfere with
+// centre_x/y, region, count, syma and the sort's did_swap; initialising those
+// before the arm changes the block layout (fe 464-476), so the cause is open.
 void Console::go_to(int subject, int order, int grouped) {
     // WORKAROUND(inline): budget spend, see go_to_budget_probe.
     go_to_budget_probe(9);

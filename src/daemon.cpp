@@ -3670,6 +3670,13 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             // single store (2026-12-03) costs `this` its register (slot -4,
             // 30 refs) and 256 -> 390 rows: the original's count source for
             // i/total is still unidentified.
+            // w2b r42: the copy is load-bearing through n_b. With it, the then-arm
+            // block b115 holds header, const 1 and the `total - 1` temporary (n_b 4,
+            // A8), so header#43 ends pass 9 at -6 and is served ahead of const 6#7b
+            // (-7); the re-split keeps a 26-ref `this` piece that takes edi. With the
+            // single store b115 has n_b 3, header ends at -10, const 6 is served,
+            // and the finer partition cuts `this` to 13 refs, which loses ecx to a3.
+            // The single store does give the image's header (-8) and y (-20) slots.
             // Parked (w1 r45-r47): the image recomputes `total - 1` at the 0x12,
             // 0x14 and chunk_done tests (`mov eax,[ebp-4]; dec eax`); only a
             // `total - 1u` subtrahend there breaks our CSE (411 rows: total takes

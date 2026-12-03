@@ -78,3 +78,22 @@ def test_vendor_function_resolves_only_dependency_entries(tmp_path, targets, exp
     coff = coff_fixture(b"\xe8\0\0\0\0\xc3", relocation=(1, 1, 20))
     report = verify_component(tmp_path, manifest, image, lambda *_: coff, dependency_targets=targets)
     assert report["functions"][0]["result"] == expected
+
+
+@pytest.mark.parametrize("targets,expected", [(None, "unknown"), ({"_g": 0x401010}, "pass"),
+                                              ({"_g": 0x401014}, "fail")])
+def test_toolchain_code_section_resolves_a_verified_import_thunk(targets, expected):
+    # A whole code contribution calls _g, which another component (an import
+    # thunk) qualifies; only that dependency target can resolve it.
+    image = _image(CALL + b"\xc3")
+    raw = archive([("code.obj/", coff_code(b"\xe8\0\0\0\0\xc3" + b"\xcc" * 10, relocation=(1, 20),
+                                           symbol_name="_g", symbol_section=0, symbol_storage=2))])
+    pin = hashlib.sha256(image).hexdigest()
+    manifest = ToolchainManifest(
+        Component("runtime-code", Ownership.RUNTIME, Delivery.TOOLCHAIN, ("synthetic",), "test"),
+        hashlib.sha256(raw).hexdigest(), "synthetic archive",
+        code_sections=(ToolchainCodeSectionBinding(
+            "code.obj", 1, ".text", Origin(pin, "pe:va", 0x401000), Span(0x401000, 0x401010),
+            "independent whole-section boundary"),))
+    report = verify_toolchain(manifest, image, raw, dependency_targets=targets)
+    assert report["code_sections"][0]["references"] == expected

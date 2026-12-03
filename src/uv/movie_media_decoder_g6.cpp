@@ -72,6 +72,11 @@ static inline DWORD movie_packet_read16(const unsigned char *p) {
 }
 
 int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
+    // PARKED (w2b r41, slot rung): the image orders flagOK -4, the read16 cursor
+    // homes -8, raw_count -0x14, packed_count -0x18; ours puts the cursor homes
+    // at -4 and flagOK at -0xc. Declaring p first (76), an in-body asm macro on p
+    // (98, rung 3) and a local copy in the inline (72; raw_count then joins the
+    // cursor slot) do not reproduce that order.
     int flagOK = 1;
     const unsigned char *p = packet;
     unsigned char *const previous_frame = runtime->owned_heap_63c;

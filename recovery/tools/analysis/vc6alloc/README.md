@@ -1714,6 +1714,17 @@ The tracer's `stkref` hook now logs the tuple, its block field and its kind. The
 
 The rule (which constructs count references that leave no instruction) is in SLOTS.md, "Counted but not
 emitted".
+
+### imgkeys.py and imgorder.py: count facts from the image's slot order (w4 r67-r69)
+
+Both take a trace's path without extension (the `.log`, `.asm` and `.fe` that `slotmodel.py inverse`
+leaves in the vc6trace scratch `trace/` directory). `imgkeys.py` lists the image's slots, using our counts
+and the largest member's size. In a frame over 0x80, a `<--` mark is a key rise, i.e. a count or membership
+fact. `imgorder.py` takes the image's membership as given, replays creation order and `qsort_order`, and
+searches count changes, hidden members (`EXTRA`) and creation-order moves. See SLOTS.md, "Large frames ...",
+for the method. In the r68 census sweep, most such facts came from webs that the image keeps in memory and
+ours keeps in a register. Check that before reading a rise as a source count.
+
 ## reginverse.py: the first colouring decision against the image, inverted (w3 r6, 2026-12-02)
 
 The register analogue of slotmodel's inverse, for one function:

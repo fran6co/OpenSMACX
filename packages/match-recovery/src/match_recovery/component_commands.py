@@ -136,7 +136,16 @@ def execute(root: Path, arguments: dict):
             result = manifest.verify(external.read_bytes(), archive_data, imports)
         elif toolchain:
             from .component_binary import verify_toolchain
-            result = verify_toolchain(manifest, external.read_bytes(), archive_data, import_bindings=imports)
+            from .component_targets import system_import_targets
+            from .records import read_json
+            configured = read_json(root / "recovery/project.json").get("components", {})
+            system_archives = (configured.get("system_import_archives", {})
+                               if isinstance(configured, dict) else {})
+            image_data = external.read_bytes()
+            thunks = system_import_targets(manifests, system_archives if isinstance(system_archives, dict) else {},
+                                           image_data, imports)
+            result = verify_toolchain(manifest, image_data, archive_data, import_bindings=imports,
+                                      dependency_targets=thunks)
         else:
             from .compiler import Compiler
             from .component_binary import verify_component
@@ -145,8 +154,13 @@ def execute(root: Path, arguments: dict):
             image_data = external.read_bytes()
             configured = read_json(root / "recovery/project.json").get("components", {})
             archives = configured.get("toolchain_archives", {}) if isinstance(configured, dict) else {}
-            dependencies = toolchain_function_targets(manifests, archives if isinstance(archives, dict) else {},
-                                                      image_data, imports)
+            from .component_targets import system_import_targets
+            system_archives = configured.get("system_import_archives", {}) if isinstance(configured, dict) else {}
+            thunks = system_import_targets(manifests, system_archives if isinstance(system_archives, dict) else {},
+                                           image_data, imports)
+            dependencies = {**thunks, **toolchain_function_targets(
+                manifests, archives if isinstance(archives, dict) else {}, image_data, imports,
+                dependency_targets=thunks)}
             compiler = Compiler(root)
             result = verify_component(root, manifest, image_data,
                                       lambda path, flags: compiler(path, (), flags), import_bindings=imports,

@@ -8652,6 +8652,153 @@ basepop.cpp moves.
   ecx, and place's entry piece changes register (image `mov ebx,[ebp+8]`), so the three-read spelling
   stays.
 
+### 84.22 console_commands.cpp: editor_natural's `Map *` local measured by rungs, upgrade and go_to (w3 r89, 2026-12-03) **[measured: rungs.py, reginverse, unitpad --at, density.py]**
+
+- editor_natural with the Mac twin's one `Map *tile` (visible[0], climate and region through it): rungs.py puts
+  it at rung 4 `p` (prologue-save class: image `up=ebx,esi,edi`, ours `def=ebx,esi,edi`, the pushes move behind
+  the entry test) with slot refs 4 at rung 5; the three-read spelling is rung 6 (registers, 22 rows). So the
+  three-read spelling stays. The cause is upstream: `_y#54` drops to 12 against `_place#53` at 13 and takes ebx,
+  so place's entry piece (`_place#34`, pass 7, image `mov ebx,[ebp+8]`) gets no register, the entry block uses
+  no callee-saved register and the saves are deferred. The image has y in ecx (17 votes) and place in ecx in
+  loop 1: y's pass-6 piece must stop before loop 1, which neither spelling gives.
+- Console::upgrade 0x004D06C0 (2 rows): `test dl,al` of `!(flags & 4) && !is_human(faction_id)` loads the
+  shift mask (byte slot [ebp-0x14]) first in the image and the human mask first in ours. Raw
+  `mask & (1 << f)`, `(1 << f) & mask`, `1u <<` compile alike; nesting the test changes the code
+  (fe 24). unitpad --at 0x4D06C0 (0..63 declarations before it) never makes it exact, so it is not a
+  counter flip at that point; still open.
+- Console::go_to 0x004D61A0 (96 rows, rung 5): density.py reproduces our slot order; 10 of 28 slots are
+  misplaced and no one- or two-count change gives the image order. Two causes are visible: equal-key ties
+  (did_swap/sym against faction at 1750, is_built against triad at 1500, sorting against count at 1250)
+  and slot 16, where centre_y (3) shares with an inline's `_mask` (2) for key 1250; the image places it
+  among the 750 slots (-72), as if centre_y were alone, so membership comes first (smap.py).
+
+### 84.23 go_to 0x004D61A0 with every local bound (w3 r90, 2026-12-03, open) **[traced: slotmodel inverse after W4's listing fix; W4's imgkeys.py and inv2.py]**
+
+- With the continuation-line fix all 38 named locals bind (13 one- and two-count temporaries stay unbound);
+  replay rows off 46, membership pairs off 2, best single count change 13 rows (`syma-1`), tie-order
+  moves 11 rows (class tie-order). The 74/74 slot count was right; the offsets were not.
+- Image membership: the `_mask` of the `order == -3` arm's has_fac expansion (L2394, `bitmask(0x21,
+  &offset, &mask)`, address-taken) shares base_id's slot -24 (`lea ecx,[ebp-0x18]` 0x004D6BA3); ours puts
+  it in centre_y's slot. In ours mask#21 interferes with neither, so it takes the newest free slot.
+  Adding interference edges one at a time (inv2.py) shows what the image's packer must see: mask#21
+  interfering with centre_y, centre_x, region, did_swap/symc, syma and count, after which it lands in
+  base_id's slot. Those are the loop's and the base list's variables, so in the image the -3 arm's mask
+  overlaps them (or they reach the arm). No source cause found yet: our `for (;;)` starts after region,
+  its `continue` target matches the image's layout, and every one of them is defined only after the arm.
+- Key rises off the image order (imgkeys.py): base_id + mask#21 = 10 sits after the i/offset/sym13 slot
+  (7, 9 with the unbound sym16), so either that slot is one or more heavier or mask#21 counts less than 2
+  there; triad (6) after the is_built/sym1a slot (4, 6 with the unbound sym1b) is a 1500 tie.
+
+### 84.24 go_to parked: the early-initialisation test (w3 r91, 2026-12-03) **[measured: fe on 3 spellings]**
+
+- Initialising the base-list variables before the -3 arm, so they would be live across it, changes the
+  block layout at once (225 -> 228 blocks, two more `jmp`s; rung 4): `centre_x = 0, centre_y = 0` at
+  their declarations (fe 474), plus `count` at function scope (476), `count` alone at function scope (464).
+  The image has no early stores to those homes either. did_swap and syma belong to sub_4d5ff0's inline sort,
+  so they cannot be moved by source.
+- The -3 arm's offset (`[ebp-0x14]`, 0x004D6BA6) is the same in both, in the i/sym13 slot; only the mask
+  moves. Not tested: an inline twin of has_fac with its locals at an outer scope (a WORKAROUND(inline)
+  stand-in), and the arm evaluated inside the base-list loop (the layout rung is equal now, which argues
+  against moving it).
+
+### 84.25 go_to's has_fac twin; enemy_strategy and diplomacy_check leads (w3 r92, 2026-12-03) **[measured: fe/rungs on 9 spellings; reginverse `--piece`]**
+
+- go_to, third candidate: the -3 arm's has_fac spelled out with offset/mask at function or arm scope, or a
+  `has_fac_outer_mask(fac, base, int *mask)` inline twin with the mask owned by the caller (function or arm
+  scope), all move the block layout (227-228 blocks against 225; fe 457-597, rung 3-4). The first moved
+  block is the same in every variant (img 1126/ours 1122), as with any extra local in r91, so go_to's
+  teardown layout reacts to the local set itself; parked.
+- diplomacy_check 0x0053A980: the census loop's two pointer steps come out in the image's order
+  (`add ecx,0x20cc` before `add eax,4`, 0x0053ADF0) only when the ternary is written through `max()` on the
+  array element; the `int &max_bases` reference form swaps them and adds a jmp block. Taken: blocks
+  485 -> 484 (image 482), jmp 47 -> 46 (equal); fe 425 -> 503 from register rows (the
+  `Players[other]` offset before the loop). The remaining block is the base_id loop: the image keeps
+  base_id in memory with no head reload (0x0053AE18 `mov [ebp-0x14],eax` falls into the body); ours serves
+  it in edi with `other` in ebx and enters through a reload block (`b:tgt`).
+- enemy_strategy 0x00561080: the first block difference (img 0x5622F2) is the join after the TRIAD_AIR arms
+  (L687-693): the image reloads edi/ebx there and keeps `plan` (`_plan#7e`, edx, 9 votes agree) from the
+  SEA test on; ours ends the AIR arm's fall-through with a reload and `jmp`, then reloads edi, ebx and plan
+  at the join. A region boundary question (§61.6), not chased this round.
+
+### 84.26 diplomacy_check's base loop and communicate's first block (w3 r93, 2026-12-03, open) **[traced: reginverse `--region`; fe]**
+
+- diplomacy_check 0x0053A980, the base_id loop (L2190 on): the image keeps the strength-reduced
+  `Bases[base_id]` offset in its home [ebp-0x14] (stored 0 at 0x0053AE18, the entry falls into the body)
+  and loads it into edx after the bitmask call (0x0053AE2D, a first-use load, the call clobbers edx). Ours
+  serves that IV piece (`tmpfe8#174`, pass 35, priority 127, edi, lines 2193-2212) and `_other#f0` (pass 37,
+  ebx) across the loop head, so the preheader stores, jumps over a head reload block (ebx/edi) and the
+  latch reloads: the extra block. The image's IV piece must not be served in that region (benefit <= 0
+  or no register left by pass 35); its other registers there are ebx = faction, esi = other (loaded in the
+  body, 0x0053AE8B/0x0053AE9D).
+- communicate 0x0054FFD0, first block difference (img 0x0055091B): the GOAWAY arm (`dialogue_flags & 8`,
+  L8140-8160). In the image the visibility test's `1 << faction_id` temporary takes ebx (0x005508D7
+  `mov ebx,1; shl ebx,cl`), so the arm is a region where dialogue_flags (home [ebp-0x4c], held in ebx
+  elsewhere) is not held, and the join reloads it at its start (`mov ebx,[ebp-0x4c]`, a single marker,
+  §84.6); 0x00550A26 is the same in the next arm. Ours takes edx for the temporary, keeps the arm in the
+  piece and has no join block. Same family as world_rivers' latch (§84.13): which blocks join the region.
+
+### 84.27 Region-join family: no shared header inline differs (w3 r94, 2026-12-03) **[measured: fe on 2 map.h variants x 5 functions; expansions read row by row]**
+
+- Inline expansions at or just before the differing region of each site:
+  - world_rivers latch (§84.13): map_loc (twice, riverbed test), wrap_map_x, on_map;
+  - editor_edit_veh loop 1 (§84.15): none (morale_alien is out of line);
+  - diplomacy_check base loop (§84.26): has_fac (bitmask out of line), region_at -> map_loc;
+  - communicate GOAWAY arm (§84.26): none; the `1 << faction_id` visibility test is written raw.
+- Shared by two or more: map_loc (world_rivers, diplomacy_check). has_fac appears only in diplomacy_check
+  among these four (also in go_to).
+- has_fac in diplomacy_check against the image (0x0053AE18-0x0053AE48): same tuples and order (two `lea` +
+  `push 1` + bitmask call, offset and mask reloaded, `and`/`neg`/`sbb`/`neg`, is_built stored to
+  [ebp-0x48], `je`); only registers and the mask/offset slots differ. BOOL, not bool: the image
+  materialises is_built the same way.
+- region_at/map_loc against the image (0x0053AE4A-0x0053AE71): same arithmetic (`imul` by MapLongitude,
+  `sar 1`, `add`, the two `lea` for *11, byte load at +3); the image loads MapTiles into esi before the
+  `add` (a served candidate's load at its first reference), ours reads it as a temporary just before the
+  byte load. That is the same served-MapTiles picture as world_rivers, so a consequence of priorities, not
+  of the expansion.
+- Header screen: MapTiles as a separate `extern Map *` global instead of `MapStorage.tiles_`, and also
+  MapLongitudeBounds/MapLatitudeBounds/MapArea/MapIsFlat as separate globals, change none of world_rivers
+  (102), diplomacy_check (503), communicate (1160), editor_edit_veh (29); editor_natural gets worse
+  (22 -> 46) with the second. The struct-field spelling is not the cause.
+- So no header hypothesis comes out of these four sites; each is a region/priority question on its own.
+
+### 84.28 W1's whole-web lens at world_rivers and diplomacy_check: the image splits both webs too (w3 r95, 2026-12-03) **[traced: REGINV_DUMP pass-1 weights; image read with llvm-objdump]**
+
+- world_rivers, MapTiles (`sym22#40`): pass-1 priority -2355 = references +2088 (live-in uses at the
+  loop-head tests b9/b12/b15 and the river walk's map_loc uses b31, b46, b75, b106, b113, the marking loop
+  b119/b126) against live-through -4443 (the walk's depth-4/5 blocks b19-b90 at -32 to -160 each). The
+  image does not keep it whole either: edi = MapTiles is loaded in the preheader (0x5C3906) and again at
+  the head on the back edge (0x5C3920), used by the riverbed and ocean tests (0x5C3938/0x5C393F), and edi
+  is overwritten at 0x5C3961 by the clearing loop; inside the walk MapTiles is read into other registers
+  (0x5C3AEA). So the image serves only a head piece (b9-b15) and our difference is still the region
+  question of §84.13 (the latch b131 joining the head's region), not live-through cost.
+- diplomacy_check, the `Bases[base_id]` offset IV (`tmpfe8#174`, pass 35, priority 127: references b71-b74,
+  b78 at +8..+56, live-through b70, b75-b77 at -2..-4): the image keeps it in its home [ebp-0x14] for the
+  whole loop: stored 0 at entry (0x0053AE18), loaded at 0x0053AE2D, 0x0053AF4D, 0x0053B0F3, 0x0053B116, and
+  stored back at the latch (0x0053B12B, `jl 0x53AE1B`). Image votes for the piece are split (edx 5, edi 3,
+  eax 1), so the pieces are short. This is the opposite direction to the lens: ours serves a piece the
+  image does not, so the question is what takes edi first or splits the piece earlier.
+- Mac twin boundaries: `.world_rivers__Fv` calls only random (3), random_reseed, alt_put_detail and
+  do_all_non_input, so the walk is not a separate helper; `.diplomacy_check__Fiii` calls bitmask directly
+  (has_fac expanded there too) and no helper for the base loop. No helper split at either site.
+
+### 84.29 upgrade's test operand order; reports.cpp re-ranked; on_key_click's cross-jump (w3 r96, 2026-12-03) **[measured: fe on 11 spellings; image read]**
+
+- Console::upgrade (2 rows): five more spellings of the `1 << faction_id` uses (`(1 << f) & mask` for
+  `human`, `is_human()` for `human`, the obsolete test reversed, the third test and the first raw)
+  compile to identical bytes. With r89's spellings and pad sweep, the operand order is not reachable from
+  the source spelling.
+- reports.cpp by rung (rungs.py, 2026-12-03): on_key_click 0x00498280 rung 4 (20 rows, not parked);
+  draw_labs 0x00498B30 rung 5 (517); ReportWin::draw_ops 0x0049D540 rung 5 (32); on_left_click
+  0x00496E10 rung 5 (29); draw_energy 0x0049BCD0 rung 6 (116, not parked); on_status 0x004A41D0 rung 6
+  (13); draw_sat 0x004AA970 rung 6 (13); ReportIF::draw_ops 0x004A9050 rung 7 (2).
+- on_key_click: the two report_security expansions (the F7 test, 0x004983F4, and the rotate switch's
+  case 7, 0x004984FD) are cross-jumped in both builds, but the image keeps the F7 site's then-arm
+  (set_modal, falls through at 0x00498402) and case 7's else-arm (report, 0x0049850B; F7's `je` jumps there
+  and case 7's `jne` jumps back to 0x00498402); ours keeps the other pair. report_security's own body is
+  byte-exact and has the same shape as report_sat's. Spellings that change the chain or the switch
+  (separate `if`/`return`s, an F-key `switch`, `return` in case 7 or in every case, case 8 before case 7,
+  `return` in the F7 arm) all undo the merge (63 -> 70-74 blocks); which copy survives is the open question.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the
