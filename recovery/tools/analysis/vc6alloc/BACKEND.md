@@ -13019,6 +13019,67 @@ Nothing landed this round.
 - **Probe:** swapping the `att_strength` / `def_id` declaration order in battle_fight gives identical code (diff 1619 -> 1619, slots unchanged). Declaration order does not reach the slot swap.
 - **Landed:** nothing. No source change found. The next input to read is why `tmp1a84` (battle_fight) is starved at passes 5-23. Which holder takes its last register at each of those passes, and is that holder the image's?
 
+### 100.30 Round 127: battle_fight tmp1a84's competitors read per pass; the b210-212 piece loses esi to the ConsoleGlobal CSE (sym38#259); enemy_move #491 follows the 0x57302D join's piece starts (w1j r127, 2026-12-04) **[measured: pwlog blame on W1i's bf1.pw.pkl at the four triggers; resplit view (w1j/r127/rsview.py, rs_1a84.txt); fresh tracecorpus + corpus of battle.cpp (lanes 3/4, w1j/r127/u0, identical to the census pickle); `deltasearch solve --lift-auto` plain and with `--target tmp1a84#311=esi` (budget 300); slotpack need on battle_fight (lane 5); fe decks on main's tree, lanes 0-5 (battle_fight 24 spellings, enemy_move 11; w1j/r127/v*.py, e*.py, scr.py/scr2.py, results in v/); no src change lands]**
+
+battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
+
+- **Step 1: the triggers, mapped.** pwlog blame on tmp1a84 at each re-split agrees with W1i: ebx goes to the trigger every time.
+  - Pass 5: `_old_def_faction#1da` (L3561/3587/3590). It is ebx in the image too (0x509753 `mov [ebp+0xc],ebx`, 0x509824).
+  - Pass 7: `tmp2435#345`. This is def_faction*4 + base for the pact sweep (L3013-3034, `lea ebx,[ebx*4+r]` at 0x507809), also ebx in the image.
+  - Pass 20: `tmp1aeb#1d3` (L3716/3719, the boom arm's veh_health(veh_id)).
+  - Pass 23: `tmp1b2f#57`, 21 lines (L3043-4036, the parse_says(4, StringTemp) sites and others).
+  - At every pass, edi was already taken at b65535/b200 by `_att_strength#5d` (edi over L3070-3140, the difficulty block, the same as the image's `mov [ebp-0x14],edi`), and esi by `_diff_floor#7c` (b197-201; the image's esi too).
+  - So none of the four triggers is a wrong holder. The difference is the shape of tmp1a84's pieces when each pass decides them.
+- **Where the image's esi pieces of tmp1a84 come from in ours.**
+  - The pass-23 cut gives `#9` (b207-509, 18 refs) and `#19` (b525-913).
+  - **b210-212 (image 0x507AF5 `mov esi,[ebp-8]`, L3082-3090 alien/terraformer test):**
+    - ours forms this piece as `#311` only at pass 39, and serves it eax at worklist 40;
+    - the pass-39 trigger is `sym38#259`, the ConsoleGlobal.faction_id_ CSE (14 refs, L3086-3291), which takes esi and starves `#9`;
+    - the image never holds ConsoleGlobal across that span. It loads it fresh into ecx at 0x507B2D (L3086, then `shl eax,cl` at L3089), at 0x507B90 (L3099) and at 0x5083D6.. (L3268-3291 in ecx, `cmp edi,ecx` / `cmp esi,ecx`). Ours keeps it in esi from 0x1044 to 0x18FD.
+    - So the image's ConsoleGlobal web is cut into short ecx pieces before it is served, and tmp1a84's b210-212 piece gets esi first. This is the same cut/region class as before, on a second web.
+  - **b905-913 (image 0x50A39D):** ours forms `#30b` (b905-913) at pass 52 (trigger `local13e0#39c` edi), and its range starts at the proto read (ours `mov esi,[ebp-4]` at 0x3806, before the movsx). The image's piece starts after the reactor clamp; the movsx read goes through eax from memory.
+- **deltasearch:** 392/417 unchanged. The best sets (5-6 deltas) are all early (tmp1f1d / tmp1a45 pass moves at worklist 3, tmp1a92 apart/block at b360) plus `pass _def_id#3a6 -> 23` and `pass _odds_out#3b5 -> 23` (whole before the pass-23 cut). With `--target tmp1a84#311=esi`, no delta set reaches the target: the beam stalls on the early disagreements.
+- **Spellings with no effect (fe 1619, same rows):**
+  - def_strength / att_strength factor orders, a named health, a named product, a named proto_power;
+  - old_def_faction and captor block-scoped;
+  - `boom(.., veh_health ? 0 : 2)`;
+  - the BATTLE6 rnd operand order;
+  - ConsoleGlobal operand orders at L3086/3089/3099/3268;
+  - allow_interceptor as a value.
+- **Spellings that change the code but not the target:**
+  - swapping the old_def_faction/captor assignments: 1642;
+  - both block-scoped: 1626;
+  - `local_base = (def_faction == ConsoleGlobal.faction_id_)`: 1610, but it removes the image's `jne` at 0x507B9B, so it is a wrong structure.
+- **The slot swap** (def_id/att_strength -0x14/-0x18): slotpack need lists it only as an "other home" count fact over 50 lines (L2828-3893). There is no single walk fact.
+- **Also seen, not acted on:** the boom/death arms (L3680-3720, 0x509A9E-0x509F10) align as a 202-row image run against a 168-row run of ours. It is the same block order, but registers differ: ours holds target_y in ebx and duplicates the clamp tail of the |8 boom at 0x30D2/0x30E8, while the image reads target_x/target_y from their homes and has one tail.
+
+- **enemy_move `tmp4825#491` (0x5730FB ebx).**
+  - The image's join block at 0x57302D (L6836 `bias = 0`, then `if (!PlayersData[faction_id].current_num_bases)`) loads only ecx (the PlayersData offset).
+  - Ours starts three pieces there: `mov edi,[ebp-0x70]; mov esi,[ebp-0xc]; mov ebx,[ebp-0x38]`. The image starts faction_id's esi at 0x57304A / 0x5730AA, at_sea's edi at 0x573124 / 0x573138 (both arms), and the veh offset's ebx at 0x5730FB.
+  - Two probes make 0x5730FB come out `mov ebx,[ebp-0x10]`, as in the image. Both are wrong structures, so neither lands:
+    - `bias = 0` moved after the colony-pod loop (3332 -> 3259): the image stores bias at 0x573032, before the if;
+    - the loop as `break` plus an after-loop test (3265): this adds a `cmp/jge` that the image does not have.
+  - So #491's ebx follows which pieces begin at the 0x57302D join, the same piece-start (region) class.
+  - Neutral at 3332: `continue` form, while loop, nested ifs, label, empty statement. A `goto found` with the arm after the loop gives 3342.
+  - Also seen: the image lays out the found arm (0x57307B) before the k-block's `at_goal(..) || auto_former` part (0x5730AA). Ours emits that part before the arm. This is a rung-4 block-order fact at L6826-6831, unexplained.
+  - No count-canary control was needed, because nothing lands.
+
+#### 100.30b Round 128: nothing kills ConsoleGlobal in the image; the enemy_move block order is a register-edge fact (w1j r128) **[img.py absolute disassembly 0x507AF0-0x508500 (w1j/r127/img_l3082.txt); objdis of ours (ours_dis.txt, em_dis.txt); fe diagnostics v3.py (lanes 0-5); no src change lands]**
+
+- **ConsoleGlobal (battle_fight).**
+  - Every image read is a plain `[0x939284]` (ConsoleGlobal.faction_id_): 0x507B2D (L3086, ecx, and reused as `shl eax,cl` at L3089, so the image does CSE), 0x507B90 (L3099), 0x507CCD (L3133, edx), the prompt arms 0x507D79/0x507DBA/0x507EBD/0x507EFE, and 0x5083AF (L3262, ecx, at the join after the nerve-gas arm). There is no `this`, accessor or pointer form.
+  - Between them, the image's calls and global/pointer stores pair one-for-one with ours in the fe alignment: 40 calls in the span and no unpaired call. The has_fac/bitmask call at 0x507BD9 is in both. So the image has no kill that ours lacks.
+  - Ours enregisters the symbol (sym38) as one web: a piece-start load at the post-alien join (0x113E, L3117), reloads after the calls on the pulse_timer and nerve paths (0x1879, 0x18D1), and the call-free path carries esi through to L3268-3291.
+  - The image starts each piece at its use instead (0x507CCD; 0x5083AF at the join). Same web, different piece boundaries: the cut/region class again.
+  - **Diagnostic, not a source candidate:** making the L3086/L3089 reads volatile (`diag_ab`, 1651) gives the image's `mov esi,[home]; movsx eax,[esi+..]` at 0x507AF5. So the tmp1a84 b210-212 esi piece follows directly once sym38 is not a long candidate there. The image does CSE L3086/3089 into ecx, though, so volatile is not its spelling.
+  - L3099 alone volatile: 1608, but 0x507AF5 stays ecx.
+- **enemy_move L6826-6831.**
+  - The image's loop exit ends in `jmp 0x5730AD`, which skips 0x5730AA `mov esi,[ebp-0xc]`. That instruction is the allocator's reload of faction_id for the join's other predecessor (`current_num_bases != 0` / count <= 0).
+  - The exit block therefore ends in a jmp, and layout places the goto arm (go_to 0x23) right after it.
+  - Ours loads esi at 0x57302D (0x7B06) for both paths, so there is no edge reload. The exit falls into the at_goal block, and the arm moves after the next jmp (the `xor eax,eax; jmp` of `at_goal() || auto_former`).
+  - So the block order is not a source-order fact. It follows the same piece-start difference as #491 (ours starts edi, esi and ebx at the join; the image starts them later).
+  - Consistent with this: `goto found` with the arm written after the loop lays out exactly like ours. No orientation or condition-form spelling applies. No canary control was run, because nothing lands.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -16564,6 +16625,88 @@ Lessons:
   - a copied `const next_faction` inside the arm: 71.
 - The pointer IV's counts come from the loop optimiser, so the remaining lead is a source construct that adds one counted reference to each loop's slot IV.
 
+### 106.16 draw_supported exact: a copy moved ahead of the competitors, x defined before start_x, a named vertical offset; draw_tech and tour do not move (w2n r127, 2026-12-03) **[tracecorpus + corpus of basewin, picktech, tutor and three variants (lanes 10-15, `w2n/r127/{bw,pt,tu,bwv,ptv}/`); deltasearch `--lift-auto`; fe decks `w2n/r127/gen_ds*.py` (45 spellings), `gen_pt*.py` (17), `gen_tu*.py` (33), lanes 10-18; slotpack need on draw_supported and one draw_tech variant; rungs.py on whole basewin (2 variants), picktech (3) and tutor (2)]**
+
+**draw_supported 0x40C850: 148 -> 0 fe rows.** Patch `w2n/r127/r127_draw_supported.patch`. Whole-unit rungs: basewin goes from 98 to 99 of 104 fe-exact, and nothing else moves. Three steps:
+
+1. **Rung 5 -> 6 (148 -> 9): `int icon_x = x;` moves from inside `if (total != 0)` to just after icon_y, ahead of the support and convoy totals.**
+   - deltasearch read `block _faction#7e esi` over b56-b69, with "a value the trace does not have" holding esi.
+   - That value is the copy. The image loads x into esi for the veh_draw push (0x40CD4B) and keeps it to the first `add esi` (0x40CF5E), so faction takes edi and the vehicle pointer stays in [ebp-0x10].
+   - Lever 1 in reverse: the copy written earlier is a new candidate over the range where the competitors used to be decided. W2b's r43/r44 parked note (x's web re-split at -199) is now resolved.
+   - This step also pays the slot rung: the 16 changed homes (has_fac's base id, the convoy y temporary, the police counter) all follow from the register fact.
+2. **The store order at 0x40CCBC-0x40CCC5 (9 -> 5): x is stored before start_x, and count before drawn_rows.**
+   - Spelled as `int x = horizontal_offset + content.left; const int start_x = x;` (lever 4). `start_x` first and then `x = start_x` gives the reverse store order (7 rows).
+   - `count = 0;` comes before `int ordinal = 0, drawn_rows = 0;`. The old order is 2 rows.
+3. **y's add (9 -> 0 together with step 2): `const int vertical_offset = (content.bottom - rows * vehicle_height - content.top) / 2; int y = content.top + vertical_offset;`.** This mirrors horizontal_offset, and y's add then takes ecx (`add ecx, eax`, 0x40CCAB).
+   - These spellings stay at 5 rows: the operand swap; `int y; y = ...`; `y = top; y += ...`; `y = q; y += top`; `vehicle_height * rows`.
+   - A named `grid_height` product gives 85 rows.
+   - deltasearch on the 5-row trace agreed on all 64 targets: this short piece is below its target set, so it was found by the deck.
+
+Inline levers that did not pay (fe rows):
+- `level` inline: 210;
+- `facility` inline: 148;
+- icon_y moved into the `total` arm: 261;
+- `total` initialized in the arms: 245;
+- start_x written inline: 199;
+- function-scope support or convoy_yield: 148.
+
+**PickTech::draw_tech 0x484C60 (237 rows, rung 5): not solved.**
+- The fact is still the entry zero (107.4). In pass 1, `local389#1d` triggers; it is the parameter of the `draw_tech_icon_mono` WORKAROUND wrapper at L394. Then `_rect#49` takes ebx, and `const 0#8a` is cut.
+- One variant combines three changes: `vehicle_width` written inline in the dead `tech >= 0x61 && tech < 0x59` arm, a direct `g_TECH_ICON_SPRITES[tech].draw_mono(...)` call (wrapper removed), and icon_color written inline. It gives 221 rows, and slots changed 6 -> 4 at the same rung.
+- The new pass-1 trigger is `local194#a` (Sprite::draw_mono's inline local), which still takes ebx. `_rect#49` falls to pass 3 (prio 71), but the const 0 webs are split below it, so there is still no `xor ebx, ebx`.
+- In that variant, slotpack shows fake_vehicle packed into rect's home (+0xc) where the image packs it with requirement_count (-0x18). It also shows category and metric swapping ebx and [ebp-0x10] (101.5).
+- Other spellings:
+  - icon_width written inline: 326;
+  - icon_color first: 326;
+  - `page_pen_y_ += icon_width`: 450;
+  - a named wrap width: 288;
+  - page_width_ after page_x_: 316.
+
+**TutWin::tour 0x4BC6E0 (200 rows, rung 4 `4b:tgt` at 0x4BD154): not solved.**
+- The image enregisters the MapTiles load of the pre-loop tile (0x4BCEFF, edi) through the dir loop (0x4BCFC6). In ours, the pre-loop load (`tmpa72#eb`, b112) and the in-loop load (`tmpa69#ea`, b129) are separate one-block temporaries, and the loop reloads MapTiles.
+- That edi is the "value the trace does not have" behind `block _elevated#b1 edi`. Elevated then takes ebx, the dir counter eax, and the zero esi.
+- Spellings that do not join the two loads (fe rows):
+  - `if (!on_map(x_adj, y_adj)) continue;`: code-identical, 200;
+  - xrange: 249;
+  - the bounds test without `!= 0`: 222;
+  - higher/lower store order or chains: 198;
+  - elevated as `bits & 0x80`, or moved after the fungus test: 200-207;
+  - yield after bits: 249-519.
+- A named `int rough = fungus + step;` before the first score (the image keeps the sum in [ebp-0x14] from 0x4BD060): 198, same rung.
+- Open: which source construct lets VC6 carry the MapTiles value into the loop. The loop contains no stores to globals and no calls.
+
+### 106.17 Round 128: narrow intermediates, held pointers and named sums on process_message, draw_map and tour; none moves a fact (w2n r128, 2026-12-04) **[fe decks `w2n/r128/gen_pm.py` (21 spellings), `gen_dm.py` and `gen_dm2.py` (16), `gen_sq.py` plus two held-MapTiles spellings (10), lanes 10-18; slotpack need on three process_message variants; fresh tracecorpus + corpus of mapwin.cpp (`w2n/r128/mw/`) and deltasearch `--lift-auto --budget 300` on draw_map]**
+
+**process_message 0x534400 (53 rows):** not solved.
+- slotpack need gives the same answer on every variant: four packing moves (sym8/syma against both next_faction).
+- The walk fact is a tie decided by last reference: next_faction must be walked after sym8 or syma. Neither count moves.
+- §107.15's narrow intermediate (`const T identity = process_slots_[s].state_.identity_; if (identity == next_faction)`):
+  - in both loops: int8_t and char give 53 (code-identical; the walk is unchanged); short 78, uint8_t 93, int 140;
+  - in one loop only: 55-106. The int8_t form renumbers the second loop's temporary (`symb`), but no move goes away.
+- An `AlphaNetProcessSlot *entry` used for both the test and the name: 53 (both loops), 53 (0x2301 loop), 71 (0x1301 loop).
+- A named `char *name`: 60-75.
+- Ours re-derives no pointer here: the name push reuses the compare's pointer (`mov eax, ecx`), as the image does.
+
+**draw_map 0x46A550 (206 rows):** not solved.
+- The fresh deltasearch is the same as 104.21's: 5 deltas, 66/73. The first fact is `_old_x#e`, never served (the image has it in edi over b5-b61).
+- The vertical arm's wraps (the `drop local19#1e` site): all eight other pairings of wrap_map_x, xrange and wrap_x_in_place give 206-214. right before left: 207. `rect.left + columns`: 206.
+- A named `columns = even_row_columns_ + odd_row_columns_`:
+  - function-wide: 221;
+  - horizontal arm: 207;
+  - vertical arm: 205;
+  - both arms: 206.
+- A named `rows` in the horizontal arm: 206.
+
+**TutWin::tour 0x4BC6E0 (200 rows):** not solved.
+- A held `Map *sq = map_loc(x, y)`:
+  - over the pre-loop reads and the dir loop: 200;
+  - over the loop alone: 200;
+  - over the pre-loop reads alone: 200;
+  - over every scoring read: 192, but the loop still reloads MapTiles (0x4BCFC6 is still `[esi + ecx*4]` after an in-loop load).
+- With the 106.16 `rough` local, the same forms give 198, and 313 over every read.
+- A named `Map *const tiles = MapTiles` used by the loop's tile index (and the pre-loop bits): 200 / 198. VC6 copy-propagates the global into each use, so the loop still loads MapTiles itself.
+- So the image's edi is not a copy that source can name. It is VC6 carrying its own pre-loop load, and every spelling above re-forms that load inside the loop.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
@@ -16951,3 +17094,38 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
     - One-use temporaries: `tmpfcf` (the map address in b607) and `tmpfc6` (the `Ability[abil_index(1)]` index in b617).
     - Two-use temporaries: crappy's CSEs `tmpd8c`, `tmpd95` and `tmpd8f`. The image shares them in the same way.
     - Writing `>= 201` for `> 200`, or `- 1` against `dec`, changes the bytes. No constant here could be folded or spelled as another value with the image's code.
+
+### 107.15 Round 1 (w7l): editor_edit_veh exact through one more distinct candidate in the load block; prune_protos and consider_designs unchanged (w7l r1, 2026-12-03) **[tracecorpus + corpus of main's console_commands.cpp and veh.cpp (lanes 6-9; `.opensmacx/work/w7l/r1/cc`, `r1/veh`); deltasearch `--lift-auto` on the three functions; per-block trace records (`blocks[].nb/refs`); fe decks `w7l/r1/ev/d1-d5.py` (39 spellings), `r1/pp/d1.py` (8), `r1/cd/d1-d2.py` (20), lanes 6-9/23/24; whole-unit rungs.py on console_commands.cpp and veh.cpp]**
+
+**Console::editor_edit_veh 0x4DDA50: 11 -> 0 fe rows** (patch `w7l/r1/p/w7l_r1_editor_edit_veh.patch`; console_commands.cpp 87 -> 88 fe-exact, nothing else moves).
+- The fact is still the §102.13/102.14 tie: `_rank#74` and the flags temporary `tmp9d9#1c` are both priority 80 over b68-b69, and the larger key (the temporary) wins eax.
+- The per-block records give the arithmetic. b68 (load, copy, `sar`, `and`, `je`) has n_b 4 (`tmp66d` vehicle pointer, the temporary, rank, `const 3`); rank costs 8 there, the temporary 4. b69 (`lea`, mask, `or`, store) has n_b 4; rank costs 2, the temporary 6. With factor 2: rank 64 + 16, temporary 32 + 48.
+- So one more distinct candidate referenced in b68 gives rank +16 against the temporary's +8, and one more in b69 does the opposite. Measured both ways:
+  - a named masked value (`keep = flags & ~0x18`) placed after the break test (b69): 11, unchanged; placed before it (b68): registers right, but the `and` moves ahead of the `je` (4 rows);
+  - a named intermediate of the shift in b68 gives the image's registers in both loops.
+- Its type decides the remaining bytes:
+  - `const int shifted = flags >> 3; rank = shifted & 3`: 1 row, a `movsx eax,cx` where the image copies `mov eax,ecx` (the int variable keeps the sign extension);
+  - `int16_t`: 16-bit `sar ax`; `unsigned` casts: `shr` / `and 0xffff`;
+  - **`const uint8_t rank_bits = Vehs[vehicle_id].flags >> 3; const int rank = rank_bits & 3;` (implicit narrowing): 0 rows.**
+  - The same with an explicit `static_cast<uint8_t>`, an `int8_t` or `char`, or in both loops: the loop is right but the final teardown gains one inlined destructor (state 0x16; 103-115 rows). The cast node changes the /Ob2 spend. Only the implicit conversion in loop 1 keeps the budget.
+- Copies are coalesced before weighting and add no candidate: a copy of rank for the test, a copy into rank, a `flags` local (int or int16_t), and a `Veh &`/`Veh *` local over both blocks all stay at 11.
+- Lesson: when a tie is decided per block, count n_b. A named narrow intermediate in the block where the wanted winner has the larger cost share is a code-neutral +1 there, if its type leaves the conversion out.
+
+**prune_protos 0x57F4B0 (39 rows, rung 4 `b:jmp`): unchanged.** deltasearch on a fresh trace: `block tmpf83#ee esi` at b144 (L1683), as in §100.8 and §101.7. `tmpf83#ee` (pass 24, priority 48) has an own copy preference for esi from `_rid#95` (pass 20), whose piece is cut at b144 by the pass-16 region marker. The n_b lever does not reach this: the fact is the region cut, not a tie. Screened at the rid, obsolete-test and bit sites, with nothing better than 39 rows:
+- a `faction_bit` local in the rwalk loop, named `obsolete` and `active` test values: 39;
+- a `VehPrototype *` for rid's two tests: 44;
+- rid split into `slot` + rid: 58; `m` recomputed in its arm: 59;
+- an int `bit`: 184.
+
+**consider_designs 0x581260 (117 rows, was 125; rung 4 `b:jmp+r`): unchanged.**
+- deltasearch now names `lift _reactor#1e9 -> ebx` (never served, b368-b413, worklist 29) plus `block _reactor#1fe esi` at b386 (L2740), 260/261.
+- The first fe rows are still the upgrade loop's entry (§101.7). `_reactor_power#f0` is never served (benefit 0), and `_new_weapon#1dd` (prio 12) takes edx.
+- Screened, all 117 or worse:
+  - a named intermediate of `armor * reactor_power * 4` (four forms) in one combat arm: 117, coalesced;
+  - the same in both arms: 310;
+  - a uint8 armor intermediate: 311-444;
+  - a `VehPrototype *`/`&` loop local: 316;
+  - `2 << reactor` inline: 153;
+  - a copy of new_weapon for the loop: 123;
+  - the test order `new_armor >= 0 || new_weapon >= 0`: 119.
+- Still a multi-fact case: serving reactor_power needs its benefit raised above 0, together with the slot rows (`[ebp-0x20]`/`[ebp-0x24]`/`[ebp-0xc]` swaps from 0x58243e) and the reactor lift.
