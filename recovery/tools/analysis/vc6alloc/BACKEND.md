@@ -15686,6 +15686,32 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   - 0x59550D `mov ebx,[ebp-0x14]`, 0x595584 `mov ebx,[edi+eax*4+8]` (the tile word, `test ebx,0x100000`) and 0x595617 `xor ebx,ebx` (the L906 ring counter). Ours writes all three identically. Ours serves its ebx pieces in b1-b174 only from weight pass 14 on: `tmp1e46#1da` (b153-159, pass 14), `_dest_x#58` (pass 32), `_territory#a0` (b165-174, pass 76) and others.
   - None is a byte temporary, compare constant or helper local that ours lacks. So no unvoted short image holder points to a construct ours spells differently. Parked as above.
 
+### 104.21 Round 116: `deltasearch --lift-auto` on draw_map, diplomacy_check and order_veh; every best set is several facts and no single probe lands (w4k r116, 2026-12-03) **[traced: fresh tracecorpus + corpus of mapwin.cpp (lanes 35/37) and faction.cpp (lanes 36/37), w4k/r116/{mw,fa}; `deltasearch.py solve --lift-auto --budget 300` on draw_map, diplomacy_check and order_veh (the r110 trace, r108 corpus); fe --all of both new functions; fe probes of draw_map (5 spellings, lanes 34-38); fe baselines after 246fa6504a]**
+
+- **Baselines after 246fa6504a** (fe rows, main's tree): order_veh 1624 (was 1726), draw_map 0x46A550 206, diplomacy_check 0x53A980 277.
+- **draw_map** (6366 states): targets 73, replay 60. The best set is 5 deltas, 66/73:
+  - `drop local19#1e` (benefit 12 -> <= 0; uses at trace lines 1924-1940, the vertical damage arm);
+  - `pass local14#12` -> worklist 2;
+  - `pass sym21#2f` -> worklist 2;
+  - `pass _old_x#e`;
+  - `lift local18#1a`: worklist 2 at priority 49 -> 111, a margin of +62. It displaces tmp371#53, `_damage#22` and sym21#27 (ecx -> edi).
+  - The first rows (0x46A5A1-0x46A5FD) are slot -0x10 against -8 for old_x, plus the clip-copy base kept as an address (`lea edx,[ecx+esi+0x474]` against `mov edi,[ecx]`).
+  - Probes of the vertical arm's left/right writes:
+    - `rect.left + even + odd`: 206;
+    - `+ view_origin_x_`: 206;
+    - left/right first in both arms: 219;
+    - hoisted before the `old_y` test: 236;
+    - hoisted after it: 234.
+  - No single spelling reduces local19's uses. The +62 lift alone needs many more references in local18's blocks. Parked as multi-fact.
+- **diplomacy_check** (9041 states): targets 205, replay 192. The best set is 6 deltas, 200/205:
+  - `pass _agenda#f0` -> worklist 26;
+  - three `apart` facts: `_near_y#42`/tmpfb7 over b107-111 (trace lines 2227-2232), tmp1209/local6a6 at b59, tmpb93/`DiploScratchFA78` over b267-270;
+  - `block tmp1201#122 eax` at b72 (trace line 2176);
+  - `lift sym10c#63`: worklist 34, priority -152 -> -119, a margin of +33.
+  - The fe rows are mostly schedule order: 0x53AC14-0x53AC8D is the same instructions in another order, around the `rep stosd` setup. There is also one `lea ecx,[edi+esi]` against `mov ecx,edi; add ecx,esi` (0x53AA43).
+  - No single fact maps to one statement. Not probed.
+- **order_veh with `--lift-auto`** (30419 states): 417/455 with 8 deltas. The search proposes no `lift` for any faction piece. Its long-range delta is again `block tmp1d70#1a2 edi` (b35-56, L578-633). That is §104.20's owner-in-edi gap; no cross-worklist order fact stands in for the missing ebx holder.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
