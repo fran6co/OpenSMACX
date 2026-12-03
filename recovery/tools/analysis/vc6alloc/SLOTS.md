@@ -462,6 +462,113 @@ declared in its block and the same variable declared at function scope gives an 
 only through its counts, its last-reference position in the walk, or its interference set, so declaration
 placement is not a lever for slot order.
 
+**Ties use the stream position of the last counted reference (checked, w4 round 33).** "Last reference" above
+is the position in stack.c's own sequence of counted references (the order of the `stkref` events), not the
+block number or the listing line. Sorting parameters first (in traced order) and then locals by size, count
+descending and earlier last counted reference reproduces the traced walk order of every local in base_ecology
+0x004F67F0, battle_compute 0x00501DA0 and setup_player 0x005B0E00. With block numbers it fails: base_ecology's
+`syma` has references in blocks 23 and 62, but its last one in the stream is in block 23, after the first
+loop's `y` (block 66), and the trace has `y` first. `slotmodel.py inverse` now uses this order when it tries
+count changes; before, it kept the traced position on ties, which overstated the needed change. A count change
+is assumed to keep the symbol's last reference. Re-measured minimal changes:
+
+| function | needed (old replay) | needed (stream tie order) |
+|---|---|---|
+| base_ecology | `event_x` -4 (but see the binding fix below) | `event_x` -3 |
+| battle_compute | `syme` +2 or `sensor_def` -2 | `syme` +1 or `sensor_def` -1 |
+| setup_player (count part; 134 -> 97 rows, the rest is membership) | `attempts` -2 or `duplicate` +2 | `attempts` -1 or `duplicate` +1 |
+
+`sensor_def` -1 is enough when the dropped reference is any but its last (the loop-exit reload): its count
+then reaches 5 at that reload, after `syme` reaches 5.
+
+**Same-name symbols are bound by their lines (inverse fix, w4 round 33).** `inverse` bound two block-scope
+symbols with one name in one of our slots by listing order. In base_ecology that swapped the first loop's `y`
+(count 5) and the spawn loop's `y` (count 6), and 34 of the 36 residue rows came from that swap. `bind` now
+picks, for each listing name, the trace symbol whose counted references share the most source lines with it
+(`symlines`).
+
+**base_ecology calibration: one symbol, and not a global rule.** With both fixes, a beam over every local
+(changes of up to ±6, up to three symbols) finds one change that reproduces the image: `event_x` counted 6
+instead of 9 (2 rows left, one crossed fe row pair). Nothing else works alone or in pairs. Ours counts:
+
+- three references with no instruction: the stores of the expanded `wrap_map_x` arms to the result, which
+  become register moves and merge into the join's store after the walk;
+- the store at the join, 0x4F6C1C;
+- five loads.
+
+The image's 6 is exactly its emitted references (one store and five loads), so at count time its arms did
+not store to `event_x`. This is not a counting rule the model misses:
+
+- Dropping every no-instruction reference in the function gives 82 rows in base_ecology and 33 in
+  battle_compute.
+- The spawn loop's `x` (L8239) is the same wrap with the same emitted shape (0x4F7189..0x4F719E). It needs a
+  count of at least 8, so in the image it keeps its three arm references.
+
+So the difference is in the source of `event_x`'s line. Every spelling traced gives the wrap's target 8 or 9
+references (`.opensmacx/work/w4/r33/*.cpp`, `*_inv.txt`):
+
+- the inline in an initializer, assignment or early declaration;
+- through a block temporary (it merges into `event_x`);
+- `xrange`;
+- `wrap_x_in_place`, and an explicit in-place `if`;
+- a macro-style ternary;
+- casts and `+ 0`.
+
+Routing the wrap through the function-scope `x` gives `event_x` 6, but then `x` passes `i` (32 rows or more).
+Open: a spelling whose wrap result reaches `event_x` as one store at count time.
+
+**Round 34 (w4): why `event_x` counts 9, and what it would take to count 6.**
+
+`reginverse --piece event_x` shows ecx piece #81 covering all four arm blocks and the join. So the three extra
+references are not memory stores. They are the write-backs of the piece: one store after each definition
+inside P whose value reaches a block outside it (the split-piece rule above). The ternary wrap gives four
+definitions, one per arm, so four write-backs; later they merge into the one store at the join. The image's 6
+means one definition, or one write-back, at count time.
+
+- The Mac twin does not tell the sites apart. Base_ecology's four wraps in CodeWarrior (first loop 0x128,
+  `event_x` 0x4E4, spread loop 0x60C, spawn loop 0xBEC) have the same in-place shape: bounds loaded per arm,
+  `add`/`sub` into the variable's register. Only the river-step `x2` (0x320) differs, with hoisted bounds.
+  So both sites use the same helper.
+- Copy propagation removes every intermediate temporary. These all leave the wrap's four definitions on one
+  symbol, which takes `event_x`'s place (count 9):
+  - `int wx = wrap(...); int event_x = wx;`, including with `wx` used by the next `is_ocean`;
+  - a block temporary;
+  - assignment inside the `is_ocean` argument;
+  - `event_x = BaseCurrent->x; event_x = wrap(event_x + ...)`.
+- Through the function-scope `x`, the definitions land on `x` instead (`x` +4 then walks ahead of `i`).
+- No spelling tried leaves a single definition of the wrap's target. Open.
+
+**battle_compute, round 34 screens (all keep `syme` 5 and `sensor_def` 6, rows 6):**
+
+- These change the code, so they are out (fe 71-233): a second use of `RadiusOffsetY[i]` or `RadiusOffsetX[i]`
+  in place of `y_radius`/`x_radius` (the CSE is visible).
+- Five spellings of the `whose_territory` condition (nested `if`, `else if`, negated `||`, empty `else`).
+- `sensor_def = sensor_def | 1`, and `| 2`.
+- Swapped operands in the `x_radius`/`y_radius` sums.
+- Loop forms: `++i`, `i != 25`, a fresh block counter `k` (fe 15: `i`'s other uses move).
+- `do { } while (++i < 25)` goes the wrong way: `syme` 4, because it drops the pre-loop edge reload. That
+  confirms the reload accounting of the table above.
+
+**Screen first: compare emitted references per slot (w4 round 35).** Before searching counts, count the
+instructions that name each frame slot, in the image and in ours. A slot whose total differs while the code
+around it is the same was given a different register decision, and that decision moved the counts (split pieces
+above). The slot order then follows from the register rung, so no count search will find a source fact for it.
+
+- **BaseWin::draw_expenses 0x00412AA0** (103 rows): the main residue swaps the `count`/`bar_count` slot with the
+  pointer-temporary slot in the density re-sort (frame 0x128).
+  - Image -0x10 (`count`, `bar_count`, from 0x412C68) has 34 emitted references; ours (-0x24) has 30.
+  - Image -0x24 (the temporaries) has 35; ours (-0x10, which also holds `wide`) has 29.
+  - The image's higher totals put the count slot ahead of `line` (key above 9000). They come from register
+    pieces, not source references.
+  - `wide` is packed with `left` at -0x8C (0x412AE3, 0x412E22, 0x413967, 0x4148E4), not with the temporaries.
+- **BattleWin::battle_report 0x00421B50** (47 rows):
+  - The image keeps `psi_label` in ebx from 0x42255E (3 references, ours 5 from memory). This moves it behind
+    `name_rect` in the density order (image -0x4C).
+  - `row_y` is in ebx in ours but in memory in the image after line 362 (-0x14). There it shares a slot with
+    `width`, which is dead by then.
+  - `reginverse`'s first differing decision is `_row_y#5f` (edi; the image has ebx). Splitting `row_y` at line
+    362 into two variables changes nothing (identical trace), so this is not a role split.
+
 **go_to 0x004D61A0 (open).** Replay 41 rows off (fe 116). Every permutation of the four tie groups
 (`.opensmacx/work/w6/slot/perm.py`, 51,840 orders, 26 s) leaves at best 8 rows: the 8 is `mask#21` (the
 psi-gate `has_fac` mask), which the image packs into `base_id`'s slot (-0x18) and ours into `centre_y`'s; ours

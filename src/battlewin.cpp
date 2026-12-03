@@ -266,8 +266,10 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     name_rect.top += 3;
     name_rect.bottom -= 3;
     name_rect.top = y;
-    MainInterfaceGlobal.set_text_color(ChatItemIdTable[second_faction],
-                                       ChatShadowColors[second_faction], 1, 1);
+    // Same spelling as the first name's colour: the image's argument loads
+    // (0x42208F/0x42209C, eax then ecx) match the first block's (0x421F5D).
+    report_name_color(MainInterfaceGlobal, ChatItemIdTable[second_faction],
+                      ChatShadowColors[second_faction], 1, 1);
     MainInterfaceGlobal.wrap_cent(Players[second_faction].formal_name_faction, &name_rect);
     UnionRect(&name_rect, &battle_rects_[2], &battle_rects_[3]);
 
@@ -306,6 +308,9 @@ again:
                              : range_call(VehPrototypes[Vehs[first_vehicle_id].proto_id].reactor_id, 1, 100) * 10)
                             - Vehs[first_vehicle_id].dmg_incurred,
                         0, 9999)) {
+            // Image 0x4221EB..0x422202 and Mac 0x754: the label's y is computed
+            // right after the hit-point test, before set_font (edi in the image).
+            int label_y = text_y + panel_height / 2 / 2;
             MainInterfaceGlobal.set_font(&font_alt, 0, 0, 0);
             MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
             StringTemp[0] = '\0';
@@ -316,13 +321,17 @@ again:
             } else {
                 strcat(StringTemp, table_text(Labels.strings_ptr[0x498 / 4]));
             }
-            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, (text_y + panel_height / 2 / 2), half_width);
+            // The repeated `width / 2` CSEs into half_width: the image reloads its
+            // slot (0x42229E) after spilling it at 0x42216A; naming half_width
+            // here instead keeps it in edi and pushes label_y to memory.
+            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
         }
     }
 
     int column_x = text_x;
-    int row_y = wide ? panel_height : 4;
-    row_y += text_y;
+    // Mac 0x850..0x864 adds the selected height to text_y; the image loads
+    // text_y into a round-robin temporary (0x4222CF ecx), not a held register.
+    int row_y = text_y + (wide ? panel_height : 4);
     StringTemp[0] = '\0';
     if (Vehs[first_vehicle_id].faction_id
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && !Language) {
@@ -401,8 +410,7 @@ again:
     say_morale(first_vehicle_id,
                first_vehicle_id == second_vehicle_id ? first_faction : second_faction);
     say_colon();
-    const int side = first_vehicle_id == second_vehicle_id;
-    const int morale = (VehBasicBattleMorale[side] - 2) * 100 / 8;
+    const int morale = (VehBasicBattleMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
     if (morale >= 0) {
         strcat(StringTemp, "+");
     }
@@ -415,6 +423,14 @@ again:
     // each row: the image's clears sit between the guard test and its jle
     // (0x00422884) and between the back-edge compare and jl (0x00422950),
     // with no clear at the top of the body (0x004228B1).
+    // Mac witness (0xD98 / 0xE0C): morale indexes with the comparison
+    // itself, and `side` is computed after the morale row's wrap. The image
+    // CSEs both into one sete (0x4227D5) kept in edi through the loop
+    // (0x42287B `[edi*4 + VehBattleModCount]`, no hoisted address, `i` at
+    // -0x18, row_y in ebx). A `side` declared before morale puts it in
+    // memory and hoists &VehBattleModCount[side] (reginverse: 3 -> 0
+    // disagreeing pieces).
+    const int side = first_vehicle_id == second_vehicle_id;
     StringTemp[0] = '\0';
     for (int i = 0; i < (int)VehBattleModCount[side]; i++) {
         strcat(StringTemp, VehBattleDisplay[side * 4 + i]);

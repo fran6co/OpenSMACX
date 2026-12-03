@@ -282,7 +282,12 @@ def replay(syms, counts=None, share_params=True, order=None, fpo=False, base=0):
             # stable re-sort; within equal size the insertion rule (move ahead only when strictly greater) keeps
             # the first-reference order among equal counts.  The traced order is first-reference order only
             # among equal (size, count), so ties between changed symbols use their traced position.
-            S.sort(key=lambda s: (s['size'], -s['count'], pos[s['idx']]))
+            # With s['last'] (lastref_order: the event-stream position of each symbol's last counted reference)
+            # a tie goes to the earlier finisher, which is 0x35188's rule (w4 round 33: reproduces the traced
+            # order of every local in base_ecology, battle_compute and setup_player).  A count change is taken
+            # to keep the symbol's last reference.
+            S.sort(key=lambda s: (s['size'], -s['count'], s.get('last', pos[s['idx']]) if s['kind'] != 5
+                                  else pos[s['idx']]))
     else:
         S = [next(s for s in S if s['idx'] == i) for i in order]
     params = [s for s in S if s['kind'] == 5]
@@ -435,9 +440,49 @@ def listing_offsets(asm, sym):
     return {}
 
 
-def bind(img, lines, loffs, syms, d):
+def lastref_order(log, syms):
+    """set s['last'] = event-stream position of each local's last counted reference (stack.c's walk order), if
+    that order reproduces the traced walk order (parameters first, in traced order; locals by size, count
+    descending, then earlier last reference).  Returns whether it did; the replay's tie order follows it."""
+    sys.path.insert(0, os.path.dirname(TRACE))
+    import vc6trace as V
+    lr = {}
+    for q, (n, v) in enumerate(V.parse(log)):
+        if n == 'stkref' and len(v) > 6:
+            lr[v[0]] = q
+    pos = {s['idx']: i for i, s in enumerate(syms)}
+    key = lambda s: (s['kind'] != 5, s['size'], -s['count'], lr.get(s['sym'], 1 << 30) if s['kind'] != 5 else pos[s['idx']])
+    if [s['idx'] for s in sorted(syms, key=key)] != [s['idx'] for s in syms]:
+        return False
+    for s in syms:
+        if s['kind'] != 5:
+            s['last'] = lr.get(s['sym'], 1 << 30)
+    return True
+
+
+def symlines(log, asm, fsym):
+    """{symbol pointer: set of listing lines of its emitted counted references} (to tell apart two block-scope
+    symbols of one name that share our slot)"""
+    sys.path.insert(0, os.path.dirname(TRACE))
+    import vc6trace as V
+    ev = V.parse(log); lt = {}
+    lst = dict(lines=V.listing_lines(asm, fsym, lt), text=lt)
+    tmap, _ = V.emission(ev, lst)
+    res = collections.defaultdict(set)
+    for n, v in ev:
+        if n != 'stkref' or len(v) < 6:
+            continue
+        w = tmap.get(v[5])
+        if w is not None and w.get('off') is not None:
+            res[v[0]].add(lst['lines'].get(w['off'], (0, ''))[0])
+    return res
+
+
+def bind(img, lines, loffs, syms, d, slines=None):
     """listing names -> trace symbol index, by (name, our offset); an unnamed operand -> the first unnamed member
-    of our slot at that offset"""
+    of our slot at that offset.  Two symbols of one name at one offset (block-scope `y` of two loops packed
+    together) are told apart by the source lines of their references (slines, from symlines): binding them by
+    listing order swapped base_ecology's two y's (w4 round 33) and invented 34 of its 36 residue rows."""
     by = collections.defaultdict(list)
     for s in syms:
         by[(s['name'], d['offs'].get(s['idx']))].append(s['idx'])
@@ -452,7 +497,11 @@ def bind(img, lines, loffs, syms, d):
             c = by.get((base, off), [])
         if not c:
             continue
-        i = c[min(used[(k.split('$')[0], off)], len(c) - 1)] if not k.startswith('@') else c[0]
+        if len(c) > 1 and slines and not k.startswith('@'):
+            sp = {s['idx']: s['sym'] for s in syms}
+            i = max(c, key=lambda j: len(slines.get(sp[j], set()) & lines[k]))
+        else:
+            i = c[min(used[(k.split('$')[0], off)], len(c) - 1)] if not k.startswith('@') else c[0]
         used[(k.split('$')[0], off)] += 1
         target.setdefault(i, collections.Counter()).update(img[k]); tl.setdefault(i, set()).update(lines[k])
     return target, tl
@@ -539,6 +588,8 @@ def main():
     print(re.search(r'^FE .*', open(fe).read(), re.M).group(0))
     img, lines = image_offsets(fe, asm, fsym, listing_offsets(asm, fsym))
     homes = param_homes(asm, fsym)
+    print('tie order: %s' % ('last counted reference (0x35188)' if lastref_order(log, syms)
+                             else 'traced position (last-reference order does not reproduce the trace)'))
     _replay = replay
 
     def replay2(*x, **k):
@@ -546,7 +597,7 @@ def main():
     globals()['replay'] = replay2
     d = replay2(syms, **kw)
     S_ = {s['idx']: s for s in syms}
-    target, lines = bind(img, lines, listing_offsets(asm, fsym), syms, d)
+    target, lines = bind(img, lines, listing_offsets(asm, fsym), syms, d, symlines(log, asm, fsym))
     nm = lambda i: S_[i]['name'] + ('#%d' % i if sum(1 for s in syms if s['name'] == S_[i]['name']) > 1 else '')
     print('\nimage offsets of our symbols (fe rows):')
     for s in syms:
