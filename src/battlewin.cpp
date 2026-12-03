@@ -353,7 +353,22 @@ again:
     }
     if (GameDataStateStorage.fields_.game_state_ & 0x80) {
         paren_on();
-        say_num(first_vehicle_id);
+        // The one written-out say_num (w1 r78). Every site in the image and the Mac
+        // (0x97444) is the same _itoa + strcat code, so the spelling only
+        // changes symbol numbering. Written out here, the psi row uses say_num:
+        // the first portrait's `right - left - width` order matches 0x421EF8
+        // and the 0x42279D rotation is gone (145 -> 26 fe rows). Written out
+        // at the psi row: 145. All ten as say_num: 33.
+        // OPEN, slot order only (26 rows): the slot model is exact with
+        // inner_second at count 11 (12 now; its two reloads at 0x421E2E and
+        // 0x421E47 are in the image too) together with the psi row's buffer
+        // (-0x13C) at count 3 or more (2 now). Spellings tried that change
+        // neither count: inner_second declared and then assigned, both rects
+        // declared and then assigned (26 rows); the two declarations swapped
+        // (87); top inset before right (42).
+        char number[0x50];
+        _itoa(first_vehicle_id, number, 10);
+        says(number);
         paren_off();
     }
     MainInterfaceGlobal.set_font(find_font(WinScreenWidth != 800 ? 16 : 12, 1), 0, 0, 0);
@@ -394,10 +409,8 @@ again:
                 && (!(flags & 2)
                     || Chassis[VehPrototypes[Vehs[first_vehicle_id].proto_id].chassis_id].triad == 1)) {
                 if (psi_label) {
-                    char number[0x50];
-                    _itoa(Rules.psi_combat_ratio_def[
-                        Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad], number, 10);
-                    says(number);
+                    say_num(Rules.psi_combat_ratio_def[
+                        Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad]);
                 } else {
                     say_num(armor_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
                 }

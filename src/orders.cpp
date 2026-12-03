@@ -935,6 +935,14 @@ L_595083:
             }
         }
 L_59512c:
+        // w1 r78, macstruct LOOP-N (image 53 back edges, ours 46): no source loop is
+        // missing. Seven of the image's extra back edges are continue paths into this
+        // head: the image reads the loop index from its home ([ebp-0x20], 0x59512C), so
+        // each test jumps straight back. Ours keeps the index in edi and routes eight
+        // tests (0xCD9..0xF1F) through one reload stub (0xF78: faction into edx, the
+        // index into edi, jmp 0x962). The rest is layout: the image places the
+        // stealth = 0 block after stack_veh (0x59814A, jmp back to 0x5980A8), ours
+        // before it. Our 0x1961-0x1B65 back edge is the same kind of placement.
         // A goto, not an if around the target tests (closed just above L_596052): the image runs
         // the tests below straight after the air-superiority chain (0x59512C-0x5951FB). The if
         // laid those 20 blocks out of line behind 0x59575F; with the goto the 5971ce/597216/

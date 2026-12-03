@@ -703,6 +703,18 @@ an explicit `--pfx` is only needed to pick another lane.
   find_line_break_l, text_width, DDInit has no twin) read clean; the leads tried (right_menu's 33 returns,
   synch's notify tail, alt_get_ocean_detail's point-0 arm) were neutral or worse, and most DUP rows are
   CodeWarrior's own lowering (inline helpers, uncached map_loc, 2003 port code). Leads, not facts.
+- `analysis/macstruct.py [unit ..] [--census TSV] [--addr A,..] [--out F] [--json F] [--show ADDR]` Mac-twin
+  structure screen over the census's open functions (2026-12-03, w2b r48; no feall report needed: it reads
+  `.opensmacx/work/census/census.tsv`). Our side is compiled twice: as built, and at /Od /Ob0 (no cross-jumping, so
+  the calls our source spells, in source order; runtime callees the twin links statically are dropped before
+  aligning). Leads: `DUP` an if/else in the twin (conditional branch into the else arm, `b` past it) whose arms make
+  the same calls where our source, between the aligned calls around the pair, spells the run once and calls it
+  fewer times than the twin (draw_status's elevation and turns labels, SocialWin::init's two font sets);
+  `ORDER[=mac]` a call pair the image and ours issue in opposite order; `LOOP-IV` matched image/our loops whose
+  latch kind differs (const / down / ptr = relocated immediate / reg / mem), with the twin's induction register,
+  step and bound; `LOOP-N` back-edge counts; `RECOMP[+]` the twin calls a callee more often than our source.
+  Ranked by the best lead (DUP 14, ORDER=mac 8, LOOP-IV 6-8, LOOP-N 4, RECOMP 2-5). First pass: 27 of 88 rows
+  with leads, 9 DUP; output `.opensmacx/work/census/macstruct.txt`. Leads, not facts: the image decides.
 - `analysis/cfgshape.py [--from FEALL.json] [unit ..] [--addr A,..] [--src ALT.cpp] [--json F] [--md F] [--top N] [-v]`
   (run `feall.py --out FEALL.json` first; the checked-in `feall.json` is stale) lever L1 automated (2026-11-29, r54): the Mac twin's BRANCH SHAPE per differing image window. Three CFG views: the
   twin (capstone PPC: blocks, bc/b/bdnz, back-edges, epilogue entries, `bl` names via pef.py, TOC string literals,

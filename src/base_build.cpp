@@ -144,9 +144,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int sat_type;  // WORKAROUND(decl): base_build 0x004FED4D forms faction*0x833 + (type - 0x41) before scaling; only a local subscript keeps the -0x41 out of the displacement.
     // Short-lived roles with their own (light) variables; one l_XX name per role
     // packs the slots differently (frame packing, MATCHING_GUIDE 3.3).
-    // planet buster's halved flag (was l_44) reuses weight, dead until the weight scan (rolesplit, round 54)
+    // The planet buster's halved flag (L1393) is an l_44 web and the weapon/armor
+    // scan 0..127 (L1998) an l_b4 web: the image keeps them in l_44's [ebp-0x44]
+    // and l_b4's [ebp-0xb4] homes.
     int fac_id;     // facility loop index (was l_20)
-    int mod_id;     // weapon/armor scan 0..127 (was l_b4)
     int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
     // One image home (rolesplit 2026-11-26; slot membership, r109d): the base y
     // of the radius scan (L918, was an l_48 web), the facilities' governor
@@ -171,7 +172,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_15c;
     int l_158;
     int l_154;
-    int l_150;      // own variable, not mod_id: the l_14 loop's mod_id scan reaches its L1246 read through the back edge
+    int l_150;      // own variable, not l_b4: the l_14 loop's l_b4 scan reaches its L1246 read through the back edge
     int l_14c;
     int l_148;
     int l_144;
@@ -223,7 +224,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_78;
     int l_74;
     int l_70;
-    int l_6c;  // also the project facility id or the recreation commons (rolesplit 2026-11-26)
+    int l_6c;
     int l_68;
     int l_64;
     int l_60;
@@ -349,7 +350,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_14c = 0;
     l_134 = 0;
     l_11c = 0;
-    l_e8 = 0;
+    l_e4 = 0;  // image [ebp-0xe4] (0x4F847E); the Temple count below is an l_e4 web
     l_bc = 0;
     l_118 = 0;
     l_ac = 0;
@@ -664,7 +665,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             l_bc++;
         }
         if (has_fac(FAC_TEMPLE_OF_PLANET, base_id, 0)) {
-            l_e8++;  // BUG(original)?: this count is reset to 0 (L737) before any read; it is dead
+            l_e4++;  // BUG(original)?: this count is reset to 0 (L751) before any read; it is dead (0x4F91C8)
         }
         if (Bases[base_id].queue_production_id[0] >= 0) {
             a_f6c[Bases[base_id].queue_production_id[0]]++;
@@ -1390,7 +1391,7 @@ L_4f9e89:
             w /= 2;
         }
         l_54 = 4;  // highest orbital defense of the others
-        weight = 0;  // a target faction halved the weight already
+        l_44 = 0;  // a target faction halved the weight already
         for (l_50 = 1; l_50 < 8; l_50++) {
             if (l_50 != l_8
                 && (!has_treaty(l_8, l_50, 1)
@@ -1398,9 +1399,9 @@ L_4f9e89:
                 if (l_54 <= PlayersData[l_50].satellites_[3]) {
                     l_54 = PlayersData[l_50].satellites_[3];
                 }
-                if (!weight && (has_treaty(l_8, l_50, 0x30) || PlayersData[l_50].major_atrocities)
+                if (!l_44 && (has_treaty(l_8, l_50, 0x30) || PlayersData[l_50].major_atrocities)
                     && PlayersData[l_8].planet_busters < PlayersData[l_50].satellites_[3] + 1) {
-                    weight = 1;
+                    l_44 = 1;
                     w /= 2;
                 }
             }
@@ -1995,8 +1996,8 @@ L_4fc68f:
         l_48 = 0;
         l_44 = 0;
         l_a0 = 0;
-        for (mod_id = 0; mod_id < 128; mod_id++) {
-            int id = (mod_id < 64) ? mod_id : l_8 * 64 + mod_id - 64;
+        for (l_b4 = 0; l_b4 < 128; l_b4++) {
+            int id = (l_b4 < 64) ? l_b4 : l_8 * 64 + l_b4 - 64;
             if (id == l_14) {
                 continue;
             }
@@ -3408,7 +3409,9 @@ L_4ff11f:
             weight = 0x400;
         }
         score = range(score, 1, 99);
-        l_120 = score * weight * 32;
+        // The project score is an l_ac web (image [ebp-0xac]: 0x4FFA96, 0x4FFD60)
+        // and the project id an l_d8 web ([ebp-0xd8]: 0x4FFCC2, 0x4FFD08).
+        l_ac = score * weight * 32;
         l_50 = -(base_id + FacilitySPStart);
         {
             int lost = base_lose_minerals(BaseIDCurrentSelected, l_50);
@@ -3437,7 +3440,7 @@ L_4ff11f:
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && BaseCurrent->queue_production_id[0] == l_50) {
-            l_120 /= 4;
+            l_ac /= 4;
             if (BaseCurrent->minerals_accumulated
                 >= cost_factor(l_8, 1, -1) * Facility[base_id + FacilitySPStart].cost) {
                 weight /= 2;
@@ -3498,14 +3501,14 @@ L_4ff11f:
             && (!l_d4 || is_ocean(BaseCurrent->x, BaseCurrent->y) || a_3c4[30] + a_2ec[30] > 2)) {
             continue;
         }
-        l_6c = base_id + FacilitySPStart;
+        l_d8 = base_id + FacilitySPStart;
         if (!has_fac_built(FAC_RECREATION_COMMONS)) {
             if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
                 || (BaseCurrent->governor & 0x10000)) {
                 if (!has_tech(Facility[FAC_RECREATION_COMMONS].preq_tech, l_8)) {
                     continue;
                 }
-                l_6c = FAC_RECREATION_COMMONS;
+                l_d8 = FAC_RECREATION_COMMONS;
             }
         }
         if (GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) {
@@ -3516,8 +3519,8 @@ L_4ff11f:
             l_84 = 0;
         }
         if (a_130[0] <= -FacilitySPStart && !l_84) {
-            if (l_120 < l_9c_L870) {
-                l_9c_L870 = l_120;
+            if (l_ac < l_9c_L870) {
+                l_9c_L870 = l_ac;
                 for (j = 0; j < 2; j++) {
                     int s = weight;
                     if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
@@ -3526,7 +3529,7 @@ L_4ff11f:
                             && base_claimed(-(base_id + FacilitySPStart), weight, l_64, l_3c, l_40, l_30)) {
                             s = weight + 100000;
                         }
-                        a_130[j] = -l_6c;
+                        a_130[j] = -l_d8;
                         if (weight < a_114[j]) {
                             a_114[j] = s;
                         }
@@ -3544,8 +3547,8 @@ L_4ff11f:
                     }
                     if (s < a_114[j]) {
                         a_114[j] = s;
-                        a_130[j] = l_84 ? 5 : -l_6c;
-                        l_9c_L870 = l_120;
+                        a_130[j] = l_84 ? 5 : -l_d8;
+                        l_9c_L870 = l_ac;
                     }
                 }
             }
