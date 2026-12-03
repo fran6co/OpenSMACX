@@ -26,7 +26,8 @@ Rung 4 is split into causes (`layout.sub`, the `4x` column): a = return-tail cou
 differs with equal tails (`b:sw` jump-table count, `b:jcc` conditional-branch count = a test one side splits or
 duplicates, `b:jmp` unconditional jumps = a merged / duplicated tail, `b:mix` both, `b:tgt` same branches but
 a jump lands inside a block = a tail cross-jumped at another depth); c = equal counts, the order
-signature differs (which arm falls through); p = prologue-save class only; `+d` = the loop set differs (headers,
+signature differs (which arm falls through; `c:sense` = same blocks and targets, but an aligned conditional branch
+tests the negated condition: the two arms of a test swapped places); p = prologue-save class only; `+d` = the loop set differs (headers,
 back edges, `jmp`-closed back edges = unrotated loop, loops entered by a jump to their test); `+r` = only the
 number of loop-head reloads differs (fifth loop number: an allocation fact, not a loop form: reloads the entry jumps
 over, and reload-only headers some latches re-enter just above the loop's real header, which merge into it).  `first` is
@@ -71,6 +72,17 @@ def code_end(sec, selfsec, syms):
                 and not re.fullmatch(r'\$[^$]+\$\d+', sy.name):
             end = min(end, sy.value)
     return end
+
+
+# Branch sense per comparison family: a negated condition (je/jne, jl/jge, jg/jle, jb/jae, ja/jbe, js/jns) flips the
+# sense, swapped compare operands (jl/jg, jle/jge, jb/ja, jbe/jae) keep it.  Equal block kinds and targets with a
+# flipped sense = the two arms of a test swapped places (`c:sense`).
+SENSE = {}
+for _fam, _pos, _neg in (('eq', 'je jz', 'jne jnz'), ('sgn', 'jl jg jnge jnle', 'jge jle jnl jng'),
+                         ('uns', 'jb ja jc jnae jnbe', 'jae jbe jnc jnb jna'), ('sign', 'js', 'jns'),
+                         ('par', 'jp jpe', 'jnp jpo'), ('ovf', 'jo', 'jno')):
+    SENSE.update({m: (_fam, 0) for m in _pos.split()})
+    SENSE.update({m: (_fam, 1) for m in _neg.split()})
 
 
 def blocks(L):
@@ -142,6 +154,7 @@ def blockrows(L):
             elif mn.startswith('j'):
                 cur['kind'] = 'jcc'
                 cur['tgt'] = r[3]
+                cur['cc'] = SENSE.get(mn, mn)
     return out
 
 
@@ -250,13 +263,17 @@ def layout_split(LI, LO, tails):
             if ii.get(a['tgt']) != oo.get(b['tgt']):
                 first = [a['off'], b['off'], 'target']
                 break
+            ca, cb = a.get('cc'), b.get('cc')
+            if ca != cb and isinstance(ca, tuple) and isinstance(cb, tuple) and ca[0] == cb[0]:
+                first = [a['off'], b['off'], 'sense']
+                break
     if tails[0] != tails[1]:
         sub = 'a'
     elif len(BI) != len(BO):
         sub = 'b:' + ('sw' if ci[2] != co[2] else 'mix' if ci[0] != co[0] and ci[1] != co[1] else
                       'jcc' if ci[0] != co[0] else 'jmp' if ci[1] != co[1] else 'tgt')
     elif KI != KO or first is not None:
-        sub = 'c'
+        sub = 'c:sense' if first and first[2] == 'sense' else 'c'
     else:
         sub = 'p'
     if li[:4] != lo_[:4]:
@@ -347,7 +364,8 @@ def one(c, text, unit, addr):
                          cls=cls, save=[prosave.fmt(si), prosave.fmt(so)])
     rec['layout'].update(layout_split(LI, LO, rec['layout']['tails']))
     rec['lo'] = lo
-    if bi != bo or len(si['tails']) != len(so['tails']) or sgi != sgo or 'a' in cls or 'b' in cls:
+    if (bi != bo or len(si['tails']) != len(so['tails']) or sgi != sgo or 'a' in cls or 'b' in cls
+            or rec['layout']['sub'].startswith('c:sense')):
         diffs.append(4)
     # 5 slots
     mi = slotkey(framescan.slots(I, fi[0], fi[2], fi[3]))

@@ -539,9 +539,48 @@ def main():
         img, n = votes.most_common(1)[0]
         verdicts.append(dict(i=i, s=s, ours=r, img=img, n=n, total=sum(votes.values()), votes=dict(votes), where=sorted(where)))
     out['pieces_voted'] = len(verdicts)
-    dis = [v for v in verdicts if v['img'] != v['ours'] and v['n'] >= a.min_votes and v['n'] * 2 > v['total']]
+    # A named variable whose image registers are all reload temporaries (each voted image row is, or follows
+    # within a few rows, `mov R, [ebp +- X]` with R not written in between) lives in its frame home in the image:
+    # its register votes say nothing about where the image served it (w6b r23: spot_all's `_i#39`, image
+    # eax/esi only as reloads of [ebp-0x18] over L600-637). Such pieces are marked unserved-in-image and left
+    # out of the disagreements and order inversions.
+    seq = []; at = {}
+    for k, o, c in res['rows']:
+        if o:
+            seq.append(o[1])
+            if c: at[c[0]] = len(seq) - 1
+    SLOT = r'dword ptr \[ebp [-+] 0x[0-9a-f]+\]'
+    def home_of(off, g):
+        """the frame slot the image register g at this row stands for: its latest write (searching back up to 40
+        rows) is a load from [ebp +- X], or a definition stored to [ebp +- X] within the next 4 rows; else None"""
+        j = at.get(off)
+        if j is None: return None
+        for k in range(j, max(-1, j - 40), -1):
+            t = seq[k].strip()
+            m = re.match(r'^(\w+) %s(?:,|$)' % g, t)
+            if not m or m.group(1) in ('cmp', 'test', 'push'): continue
+            ld = re.match(r'^mov %s, (%s)$' % (g, SLOT), t)
+            if ld: return ld.group(1), k, True
+            for t2 in seq[k + 1:k + 5]:
+                st = re.match(r'^mov (%s), %s$' % (SLOT, g), t2.strip())
+                if st: return st.group(1), k, False
+            return None
+        return None
+    for v in verdicts:
+        hs = [home_of(o, g) for o, g in v['where']]
+        homes = {h[0] if h else None for h in hs}
+        # a piece served in a register whose one definition is a load from its home looks the same: require the
+        # image register to be (re)defined at least twice, at least once by a reload
+        v['img_mem'] = v['s']['name'].startswith('_') and len(homes) == 1 and None not in homes \
+            and len({h[1] for h in hs}) >= 2 and any(h[2] for h in hs)
+        v['img_home'] = homes.pop() if v['img_mem'] else None
+    out['image_memory'] = [v['s']['name'] for v in verdicts if v['img_mem']]
+    dis = [v for v in verdicts if v['img'] != v['ours'] and v['n'] >= a.min_votes and v['n'] * 2 > v['total'] and not v['img_mem']]
     out['disagree'] = len(dis)
     print('reginverse %s %s: fe diff %d; %d served pieces with image votes, %d disagree' % (a.unit, a.addr, res['diff'], len(verdicts), len(dis)))
+    if out['image_memory']:
+        print('unserved in the image (every image register is a reload of, or a store to, one frame home): %s' % ', '.join(
+            ['%s [%s]' % (v['s']['name'], v['img_home'].split('[')[1].rstrip(']')) for v in verdicts if v['img_mem']][:12]))
     if res['exact']: print('exact'); out['exact'] = True
     def row(s_): c_ = s_['c']; return '%s pass %d priority %d benefit %d refs %d key %x -> %s [avail %s]' % (s_['name'], s_['npass'], c_.prio, c_.benefit, c_.refs, c_.key or 0, s_['out'], s_.get('avail', ''))
     def blines(ptr):

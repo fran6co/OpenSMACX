@@ -663,7 +663,8 @@ an explicit `--pfx` is only needed to pick another lane.
   `--md` prints the summary kept in MATCHING_GUIDE 4.0. This table is the work list; use the per-rung tool on one
   function for the detail.
   Rung 4 is split by cause in the `4x` column (`layout.sub`): a return tails, b block count (`b:jcc`, `b:jmp`, `b:mix`,
-  `b:tgt` = a jump lands inside a block, `b:sw` jump tables), c order only, p prologue-save class, `+d` loop set (headers,
+  `b:tgt` = a jump lands inside a block, `b:sw` jump tables), c order only (`c:sense` = same blocks and targets but an
+  aligned branch tests the negated condition, so two arms swapped places: w3 r112), p prologue-save class, `+d` loop set (headers,
   back edges by dominance, `jmp`-closed back edges, entry by a jump to the test), `+r` loop-head reloads only (skipped by the entry, or a
   reload-only header that some latches re-enter just above the real one, merged into it: battle_fight, r51); each
   line ends with the first block where the block sequences stop aligning (image address, our offset, our source line).

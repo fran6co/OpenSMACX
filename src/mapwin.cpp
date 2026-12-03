@@ -3571,6 +3571,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // by role (local_70, local_1c) and all at once, leaves the pointer in edx:
     // the constant's edx in the image is a consequence (edx left free), not
     // the cause. tmp1369 is not re-split (reginverse --resplit is empty).
+    // PARKED (r64): the image's esi range is ours (last use 0x308, esi reloaded
+    // at 0x38A), and the piece has no copy preference. A function-wide
+    // `Map *const tile` from L3520 does get esi, but it drops the image's
+    // recomputation at 0x4634E3 (`lea esi, [eax+edx*4]`), so it is not the source.
     if (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0) {
         // 0x463529 indexes `+0xC + 4 * a4` with no faction-zero branch:
         // visible[0] is the landmark word.
@@ -4172,6 +4176,19 @@ LAB_0046441f:
     // scratch the per-triangle loop filled. 0x46479D/0x464918/0x464A55
     // sign-extend the texture byte and compare the dword with -1; mount
     // and mesa re-read it at the draw, the crater keeps it in ebx.
+    // OPEN (w2b r64): ours narrows the mount/mesa tests to `cmp dl, 0xff` and
+    // reuses dl at the draw. (int)/(short) casts and `-1 !=` change nothing;
+    // assigning the byte to an int local gives the image's `movsx; cmp r, -1`
+    // but the draw then reuses the local instead of re-reading (fe 1227/1238).
+    // r65: no global or pointer store sits between test and draw in the image
+    // (only frame stores; no call). An int-returning inline helper (by
+    // reference, pointer, value, or a BOOL test) still narrows (fe 1332); a
+    // block-scoped `const int texture` around both bodies gives the movsx
+    // compare but reuses it at the draw (fe 1355). Downstream (tmp1696, the
+    // mesa `(rotation - 2) & 3` index, image esi, ours ecx): ours holds a
+    // const-0 web in ebx across the mesa and crater blocks (`xor ebx, ebx`,
+    // 0x464BD0) where the image zeroes eax locally and keeps the crater's
+    // texture in ebx.
     if (local_70 == 0 && (local_34c & 2) != 0 && local_94 >= 0 &&
         TerrainLandmarkStorageWindowData.mount_planet[local_94].texture != -1) {
         const int rotation =

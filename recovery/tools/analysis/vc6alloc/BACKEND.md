@@ -9335,6 +9335,109 @@ partition or a neighbouring web's priority), not a variable-identity one.
   | ours +0x454:reload,+0x49f:entry-reload,…`. The README explains the
   loops column.
 
+### 84.45 diplomacy_check: the x/y-locals spelling and the category spellings are refuted; rungs `c:sense` (w3 r112, 2026-12-03) **[measured: 8-spelling category deck on the x/y-locals source, 5-spelling x/y deck and 8-spelling region_at deck on the r109 source, fe rows at 0x53AE18-0x53AF4D and 0x53B9DE, reginverse on lane 23 for both sources, whole-tree rungs]**
+
+- **The category spellings.** The deck ran on the x/y-locals source (r111 `xy_top`: 481 blocks, the jmp at
+  0x53B9EA lost, ours `mov eax,5; jne`):
+  - if/else, `intense != 0` and `(game_rules & 0x40) ?` compile to the ternary's code.
+  - `category = diff_level; if (intense) category = 5;` gives 281, and the reverse gives 283. Both keep 481.
+  - A new local for the level, or the ternary written into `amount`, gives 322.
+  - `!intense ? diff_level : 5` gives blocks 482/482 and jmp 46/46, and rungs moved it to rung 5. But it
+    swaps the two arms. Ours is `test; jne; mov eax,diff_level; jmp; mov eax,5` and the image is
+    `test; je; mov ecx,5; jmp; mov ecx,diff_level` (0x53B9E1-0x53B9EC). The block kinds and the targets are
+    equal and only the branch sense differs, which rungs did not check.
+  - The plain ternary is the image's spelling. With the r109 source it gives the image's shape. Under the
+    x/y locals, VC6 preloads the 5 (`mov eax,5; jne`), which is a consequence of the allocation and not of
+    the spelling. On the r109 source, `!intense` costs a block (483).
+- **The x/y locals are not the image's shape.** In the image's HQ branch, Bases[].y and .x are loaded fresh
+  after the has_fac helper call (0x53AE25):
+  - `movsx ecx,[edx+y]; imul ecx,MapLongitude; movsx eax,[edx+x]; sar eax,1; add eax,ecx` at 0x53AE4A.
+    edx is the base offset, reloaded from `[ebp-0x14]` at 0x53AE2D.
+  - At the second site, the image loads them again into esi (y) and edi (x) at 0x53AECD.
+  - xy_top loads x and y before the call and holds them in esi/edi. The loop head still loads the base
+    offset (`mov ebx,[ebp-0x14]`).
+  - Its `loops` match (8.10.0.0.3) only because the x/y loads now sit between the head and the call, so
+    the classifier no longer sees a load-only head. The held registers are still there.
+  - Assigning x/y inside the HQ branch (function-scope `int x, y;`, loop-scope, block-scope, either order)
+    compiles to the r109 code byte for byte. Only the hoist above the call changes anything, and the hoist
+    is wrong against the image.
+- **#25 on the r109 source (with the r109 category).** y*MapLongitude (`tmp1201#122`, L2174) is evaluated
+  first in both: ours `movsx eax,y; imul eax`, image `movsx ecx,y; imul ecx`.
+  - Neither side has a score term (0/0). The class order gives eax.
+  - The image puts the sum in x's register (`add eax,ecx`). Ours puts it in y*w's register (`add eax,ecx`
+    with eax = y*w).
+  - At the second site the image puts the sum in y*w's register (`mov eax,esi; imul eax; add eax,edx`). So
+    the image's own two sites differ, and the destination is an allocation outcome, not an operand order.
+  - The deck confirms it: `map_loc()->region`, the index written out as `(x>>1) + y*w`, `y*w + (x>>1)` and
+    `(x>>1) + w*y`, a named region, the bit computed first, the `a = a | b` form and a `Base *` pointer all
+    stay at 276-278 with the same layout. The three written-out orders compile identically (6305a0).
+  - reginverse: `tmp31f#8b` (x>>1) needs +81 priority over #25 to take eax first.
+  - The image also has a copy we lack: `xor ecx,ecx; mov cl,[esi+eax*4+3]; mov esi,1; mov eax,ecx` at
+    0x53AE6F-0x53AE7A, which frees cl for the shift.
+- **What the image does differently in this loop** (r109 source):
+  - Ours holds `other` (`[ebp+0xc]`, ebx) and the base offset (`tmpfe8#69`, edi, pass 35, priority 127,
+    L2172-2191) over the whole body, including the helper call. That is why the head reloads at 0x49F.
+  - The image holds neither. It compares `[ebp+0xc]` from memory (0x53AEB4), starts the offset's piece
+    after the call in edx, and reloads it after the second call (0x53AF4D).
+  - The inner counter `[ebp-0x2c]` (0x53B0D7) also stays in memory in the image; ours holds it in esi.
+  - So the image serves fewer pieces across calls in this loop. This is a piece-extent / not-served fact
+    (the "benefit <= 0" cutoff gap passed to W1), and no source spelling tried moves it.
+- **rungs `c:sense`.** `layout_split` now compares the branch sense of each aligned conditional branch
+  within a comparison family. A negated condition (je/jne, jl/jge, jg/jle, jb/jae, ja/jbe, js/jns) is an
+  arm swap; swapped compare operands (jl/jg) are not.
+  - It reports `4c:sense` with the first such block and counts it as rung 4.
+  - Whole tree (main's working tree + r112, 5,585 markers): it flags only the `!intense` variant of
+    diplomacy_check. No other function changes rung.
+- **Kept:** no source change. diplomacy_check stays at 278 as landed (blocks 482/482, sub c+r as in r110).
+  Neither xy_top nor `!intense` is landed.
+
+### 84.46 diplomacy_check parked after the benefit-cutoff replay; communicate's and air_power's layout spots (w3 r113, 2026-12-03) **[measured: reginverse `--replay PIECE=/B` and `--resplit` on lane 23, fe rows, image bytes, a 3-spelling and a 4-spelling deck, a block-alignment listing of all differences, an image scan of 5,585 marker ranges for push-arm ternaries]**
+
+- **diplomacy_check: the benefit-cutoff replay does not give the image's loop.**
+  - Main's source names the pieces `tmpfe7#69` (the base offset, edi, pass 35, benefit 28, L2172-2191),
+    `_other#35` (ebx, pass 37, benefit 2) and `tmp10ca#36` (esi, pass 36).
+  - Dropping `tmpfe7#69` and `tmp10ca#36` (`=/-28`, `=/-12`) only moves them to memory. Agreement stays at
+    22 of 26.
+  - The image is not "offset in memory": it votes edx for `tmpfe7#69` 5 times. Its offset piece is a
+    register piece that starts after the has_fac helper call (0x53AE2D) and ends before the second call.
+  - Dropping `_other#35` (`=/-2`) loses its one ebx vote (22 of 25, was 23). The image holds `other` in
+    ebx at one row and reads `[ebp+0xc]` from memory at another (0x53AEB4).
+  - `--resplit tmpfe7`: after weight pass 34 the web `tmpfe7#9d` (refs 14, live b69-b130) is cut at the
+    region markers into `#69` (b69:d, b71-b78), `#ba` (b84, b91) and `#28` (b130), with b129 to memory.
+    b69 holds the definition and b71 the helper call, so our first piece spans the call. The image's
+    matching piece starts after the call, so the image's cut falls between b71's call and its first use.
+  - In ours, region 1 of that re-split is one region over b68-b94. A cut inside b71 needs a region
+    boundary there, which depends on what the earlier passes hold. That is the cutoff/extent gap W1
+    owns, not a benefit change.
+  - Parked in source (`// PARKED` above diplomacy_check), at fe 278 as landed.
+- **communicate 0x54FFD0 (1050, `4c`).** Listing every block-alignment difference (not only the first)
+  shows six one-to-three-instruction reload blocks (allocation, e.g. `mov ebx,[ebp-0x4c]` at the join
+  0x55091B, rungs' first) and three structural spots:
+  - **Shared store tail.** The F7D4 site (L8490) stores `FA8C=F7D4; F7D4=0` (0x552321) and keeps the tail
+    `eax=1; F7E8=0; [-0x20]=1; FA4C=0; [-0x34]=1; jmp` at 0x552331. The F7C8 site (L8566, 0x5529DA)
+    jumps into it. Ours keeps the tail at the F7C8 site with two entries (+0x2A22, +0x2A28), and stores
+    in the order F7E8, FA4C, [-0x1c], [-0x34]. The image's store order is the source order.
+  - **BOTHFRIEND ternary (L8726), the jmp count 173 against 172.** The image pushes pop_wait, the
+    portrait and 0x100000 first. It then tests `rule_flags & 0x80` and pushes "BOTHFRIENDALIEN" (0x68E068)
+    inline, or jumps out of line (0x553265) to push "BOTHFRIEND" (0x68E078) and jumps back to the call.
+    Ours selects the string into eax before every push (`mov eax,S; je; mov eax,S'`).
+    `(flags & 0x80) ? "BOTHFRIENDALIEN" : "BOTHFRIEND"` and `!= 0` change the bytes but keep the select
+    form; `== 0` is the current code.
+  - No exact function in the image has this push-in-each-arm ternary: a scan of all marker ranges for a
+    conditional jump whose fall-through and target both start with `push <r>` finds only two different
+    calls on the two edges. Its source spelling is still unknown. Open.
+- **air_power 0x5678C0 (753, `4a`, return tails 22 against 21).** One tail differs.
+  - L3170's `if (Vehs[veh_id].state & 0x4000) return -3;`: the image falls into its own epilogue
+    (0x567E9E). Ours `jne`s to the identical `return -3` of L3177 two blocks later (image 0x567EF9),
+    which VC6 cross-jumps.
+  - Deck results:
+    - `else if` off the `val >= 0` test: same code.
+    - Negated test with an else arm: 761.
+    - `val < 0` arm first: 823.
+    - The `state` local instead of the reload: 839, and wrong, since the image reloads the field.
+  - The three non-identical spellings add a block (650) but keep the cross-jump. Open: what keeps the
+    image's two returns apart (a different return expression or block for the first one).
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the
@@ -9490,3 +9593,24 @@ r57 correction (w2b, 2026-12-03): **the store "at the join" is cross-jumping, no
   - `static inline` or `__inline` wrappers, and a `const int &` pass-through (these separate the temporary and forward it, as in 2b);
   - a second expansion of the same inline. A second ternary-wrap expansion made the first one's arms agree in s_wtwo, by keeping the bounds live in edx.
 - time_warp's case is the constant arm. The image puts -1 in the found arm's register (`or eax,-1`, proto_id's eax) and the stores merge. Ours stores the immediate. No get_plan spelling that keeps get_plan exact changes this (X1-X4: proto_id at function scope, a `-1` assigned to proto_id, a goto to one return).
+
+## 87. Whole-function replay over weight passes: what ends a pass (w1 r93, 2026-12-03) **[traced: tracecorpus on orders.cpp, stack.cpp, faction.cpp (lanes 0-2, 549 functions); passmodel.py replay; reginverse on spot_all, order_veh, diplomacy_check]**
+
+- **Replay on traced worklists.** With the worklists (npass) and pieces taken from the trace,
+  `passmodel.py` reproduces every register of order_veh (636), spot_all (376) and diplomacy_check
+  (247), and 4525/4528 over the three units. The r92 gap (530/636) was the replay's neighbour
+  terms, not serving order. The pick counts a neighbour only if it exists at that pass (a re-split
+  piece exists from the first weight pass or serve note that names it). It counts a neighbour's copy
+  preference only from the serve whose notes first record it.
+- **Every pass ends with its re-split trigger.** In all 174 passes of the three functions, the
+  trace's `resplit` serve is the last serve of its worklist. Over the three units (4528 served
+  pieces), 666 serves trigger a re-split, and every one is the last of its pass.
+- **A sufficient pass end.** A serve that takes the register a not-yet-served neighbour had as its
+  only one left (a `one` note naming the register it picks) always triggers the re-split (344 of
+  344). No non-trigger serve does so (0 of 3862). The other 322 triggers starve a neighbour the
+  notes do not show: a piece with benefit <= 0, or one outside the served set. Inferred conflicts
+  between served pieces do not show them either (0 of 174 passes detected). Predicting those needs
+  the pass's full candidate set with its blocks.
+- **Still open (step 2).** Predict the pass end without the trace's npass, carry the pieces below
+  it into the next pass, and cut the starved webs into pieces by the §75.5 range walk. The
+  calibration targets are W6b r22 (r18 vs C_R, passes 27/28) and the r19 tmpe61 chain.

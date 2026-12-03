@@ -3245,13 +3245,19 @@ L_4ff11f:
     // base_id (dead parameter slot) is the project index here.
     for (base_id = 0; base_id < 64; base_id++) {
         int cap;
-        if (!facility_avail(base_id + FacilitySPStart, l_8, BaseIDCurrentSelected, 0)) {
+        // The image keeps the project's facility id (`lea esi, [eax + 0x46]`,
+        // 0x4FF2CE) as a value and indexes Facility by it (esi*48 at 0x4FF319);
+        // Mac 0x1FFA40 holds it in r24 the same way. A folded `base_id + 70` index
+        // costs 160 rows. The later uses (l_50, the cost reads, l_d8, base_claimed)
+        // stay folded: switching any one of them to fac_id is worse.
+        fac_id = base_id + FacilitySPStart;
+        if (!facility_avail(fac_id, l_8, BaseIDCurrentSelected, 0)) {
             continue;
         }
         if (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c)
             && GameDataStateStorage.fields_.diff_level_current_ < 3
-            && Facility[base_id + FacilitySPStart].preq_tech >= 0
-            && !(GameDataStateStorage.fields_.game_tech_achieved_[Facility[base_id + FacilitySPStart].preq_tech]
+            && Facility[fac_id].preq_tech >= 0
+            && !(GameDataStateStorage.fields_.game_tech_achieved_[Facility[fac_id].preq_tech]
                  & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
             continue;
         }
@@ -3262,11 +3268,11 @@ L_4ff11f:
         // l_108 (the negative-id flag, dead after L3180).
         l_48 = a_3e4[base_id / 8];
         l_50 = l_d4 * 2 + 8
-               - Facility[base_id + FacilitySPStart].sp_ai_fight * l_7c
-               - Facility[base_id + FacilitySPStart].sp_ai_power * l_60
-               - Facility[base_id + FacilitySPStart].sp_ai_wealth * l_98
-               - Facility[base_id + FacilitySPStart].sp_ai_tech * l_58
-               - Facility[base_id + FacilitySPStart].sp_ai_growth * l_a4
+               - Facility[fac_id].sp_ai_fight * l_7c
+               - Facility[fac_id].sp_ai_power * l_60
+               - Facility[fac_id].sp_ai_wealth * l_98
+               - Facility[fac_id].sp_ai_tech * l_58
+               - Facility[fac_id].sp_ai_growth * l_a4
                - (PlayersData[l_8].ranking >= 5)
                - BaseCurrent->population_size;
         score = l_148 / 2 + l_48 + (l_50 - GameDataStateStorage.fields_.turn_current_num_ / 40) + l_94;
@@ -3388,11 +3394,11 @@ L_4ff11f:
         if (base_id == SP_VOICE_OF_PLANET && !l_dc
             && (GameDataStateStorage.fields_.game_rules_ & 0x800)) {
             weight /= 2;
-            if (Facility[base_id + FacilitySPStart].preq_tech >= 0) {
+            if (Facility[fac_id].preq_tech >= 0) {
                 // The rival scan's counter is l_34's home ([ebp-0x34]) (regionreuse: 2311 -> 2001).
                 for (l_34 = 1; l_34 < 8; l_34++) {
                     if (l_34 != l_8 && PlayersData[l_34].ranking > PlayersData[l_8].ranking) {
-                        if (!has_tech(Facility[base_id + FacilitySPStart].preq_tech, l_34)) {
+                        if (!has_tech(Facility[fac_id].preq_tech, l_34)) {
                             weight /= 2;
                         } else {
                             weight *= 2;

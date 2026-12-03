@@ -1935,3 +1935,28 @@ candidate to the use block and raises the pressure term of every variable refere
     three spellings of the clause and of the `icon` declaration that compiled give 58-60 rows against 58
     (r11/s1, s3, s4).
 - The other census entries are register-score choices, where pressure does not enter.
+
+## passmodel.py: whole-function allocator replay over weight passes (w1 r93, 2026-12-03)
+
+`passmodel.py replay TRACE_DIR [--only SYM,..] [--show N]` replays every served piece of a
+`tracecorpus.py` trace through the worklists (weight passes) and reports how many registers it
+reproduces. It extends `inverse.Fn.simulate` (99.3-98.5% before) with three timing rules for the
+pick's neighbour terms, all read from the trace:
+
+- a piece exists from the first weight pass whose block states, or whose serve notes, carry it;
+  a later re-split piece does not score in an earlier pass;
+- a neighbour's copy preference towards another candidate counts only from the first serve whose
+  notes record it (it exists once that candidate is decided);
+- a preference the serve's own notes record counts even where the inferred conflicts (whole-range
+  `mblocks` of a later piece) would already have taken the register from the neighbour.
+
+Calibration (our own compiles, orders/stack/faction traced on lanes 0-2): order_veh 636/636,
+spot_all 376/376, diplomacy_check 247/247; the three units 4525/4528 (295/296 functions; left:
+demand_withdrawal). This is step 1 of BACKEND 87: the traced worklists are inputs. Pass ends,
+carry-over and the range-walk cut (predicting a re-split's pieces) are step 2.
+
+reginverse now also marks a named variable as unserved in the image when every voted image register
+traces back (40 rows) to a reload from one frame home, or to a definition stored there within 4
+rows, with at least two definitions, one a reload (w6b r23 spot_all `_i#39`, [ebp-0x18] over
+L600-637). Such pieces are listed on the second line and left out of the disagreements and the order
+inversions.

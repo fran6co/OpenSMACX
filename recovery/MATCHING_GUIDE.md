@@ -3539,6 +3539,11 @@ value at its listing register); "choice" = values with two or three free registe
   Its first row is a symptom. Start from reginverse's FIRST differing decision in serving order and from the
   pieces served before the visible one. Per-use image registers can also mislead: control_turn's `other`
   "votes" ecx, but the image keeps it in a frame home and loads ecx per use.
+- **Walk the decisions one fact at a time (the order_veh method)** (w1, w3 r111-r112). Fix the source
+  fact for the *first* differing decision, re-run reginverse on the changed source, and take the new first
+  decision; repeat. Each step is one fact. Check each step against the image's rows, not only its counts:
+  a spelling that matches the block and loop counts can still swap two arms (`rungs` `4c:sense`) or hoist
+  loads the image makes later (diplomacy_check `!intense` and its x/y locals, BACKEND 84.45).
 - **Check a register replay against our own compile, one rule at a time** (w1 r87). Split the replay into the
   pick rule and the availability rule:
   - pick rule: the lowest recorded score, ties in class order (eax ecx edx esi edi ebx ebp). Given the

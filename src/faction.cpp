@@ -2064,6 +2064,8 @@ void __cdecl tech_analysis(int faction_id, int faction_id_with) {
 
 // ORIGINAL: 0x0053A980 ?diplomacy_check@@YAXHHH@Z 0x0053A980-0x0053C36E
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0053a980.cpp", "source:src/faction.h", "image:0x0053A980-0x0053C36E complete instructions and independently inspected scratch uses"], "reason": "Recover the complete faction diplomacy evaluation through genuine social-category arrays, faction/base/vehicle records and source-owned shared evaluation state. Original signed divisions, retained region0 state, unchecked malformed indices and final agenda paths remain explicit; new start-only storage bindings retain allocation uncertainty."}
+// PARKED (w3 r107-r113, BACKEND 84.43-84.46): layout c+r is the base loop's head reload (L2171): ours holds
+// `other` and the base offset over the has_fac helper call, the image cuts the offset's web after it.
 void __cdecl diplomacy_check(int faction, int other, int update) {
     DiploFrictionFactionIDWith = faction;
     DiploFrictionFactionID = other;

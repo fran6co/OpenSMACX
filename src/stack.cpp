@@ -481,6 +481,20 @@ static inline void spot_all_pad() {}
 // RECOVERY_BINDING: v1 {"evidence": ["task:vehicle-visibility-owner", "pinned:5B6260..5B8AE2 complete sensing, terrain memory, contact/wake/goals and presentation span; original prototype and seed findings preserved.", "pinned:70F5 own Base joins common73E1 tile/stack path;7858 contact visibility differs from824E selected-source visibility.", "pinned:76FB..7707 target fallback contactLow || !sourceLow;7A69..7A7B source fallback sourceLow || !contactLow || triad2; distinct lock/callback routes.", "pinned:8A43 fixed WorldClimateWorldWin receiver8E9F60 and8A48 direct GraphicWin::redraw5D5A70 before interlude/encounters; source:worldwin.h owns the receiver.", "historical seed:src/unrecovered/005b6260.cpp native mapping and unsuccessful mechanical transliteration retained as source evidence."], "reason": "Recover the complete original visibility operation with genuine vehicle, faction, base, map and climate-window owners; retain original identity/spans and seed findings without image calls or raw self-offset models."}
 // TRIED: mechanical register/stack-slot goto transliteration (234 labels, 5638-line body): compiles, MISMATCH sim up to 0.73 on /O2 frameless. Superseded by the 2026-11-12 block-order transcription.
 // TRIED: spot_tile spellings (if-block, mask temp, no tile local) and writing the coordinate wrap out instead of wrap_map_x: none matches the image's per-site inline pattern; the hand-written wrap doubled the diff.
+// OPEN (w6b r19-r23, fe 685, first row 0x5B6266): the register chain is decided across weight passes.
+// - Zero web: the prologue zero (const 0, b1-24, L489-L511) gets edi in pass 25 (priority -27, above
+//   sym5c1's -30). The image starves it and range-cuts it instead: b1 zeros in eax, b19/b24 zeros in
+//   ecx, the b13 store and the b16 pushes as immediates. The cut is identical in ours; only pass order differs.
+// - That edi serve leaves the Vehs[veh_id] offset (tmpe61 3-20, born from the pass-26 cut) only ebx,
+//   and it starves x0. The image has the offset in edi, x0 in ebx and sensor in edx.
+// - `_i` in the L600 loop is starved in the image (home [ebp-0x18], reloaded into eax/esi). Ours serves
+//   it in ebx in pass 26, because pass 25 leaves ebx out of avail over the loop: tmpec4 gets [esi edi]
+//   and sym5c1 (image ebx) gets edi. Next: find the pass-25 ebx occupant over L600-637, which needs W1's
+//   multi-pass replay.
+// - Screened neutral: zero inits moved, copies, aggregates (int[3], struct, {0}), sensor and
+//   IsMultiplayerNet block forms, loop forms and the reusedeck on i.
+// - `int lim = sensor ? 25 : 9;` (L600 bound and L639 init) gives 653, but the Mac twin re-evaluates
+//   the ternary in each latch (0x1CC15C, 0x1CC5F0), so it is a stand-in and is not used.
 void __cdecl spot_all(int veh_id, int toggle) {
     // [ebp-0x2c] (imgmerge.py, par-6): both tile passes keep stack_fix(veh_at()) in one home; the three scans before them keep their y in y's home [ebp-0x14] (roles.py)
     int stack_id;
