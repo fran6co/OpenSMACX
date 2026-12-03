@@ -8416,10 +8416,13 @@ if (DiploScratchF7E8 &&
     diplomacy_caption(faction_id, faction_id_with);
     goto communicate_menu_continuation;
 }
-if (DiploScratchFA60 || DiploScratchFA70) {
-    goto communicate_menu_continuation;
-}
-
+// The menu offers are one else-if chain, not blocks that end in `goto
+// communicate_menu_continuation`. Under an EH frame (Popup popup) VC6 creates a
+// forward goto's jump at its site, so cross-jumping keeps the latest copy of
+// the shared store tails; the image keeps the earliest (0x552331 and the
+// BOTHFRIEND join), as a compiler-made join does (w6b BACKEND 94.1; w3 r120:
+// xjmodel --inverse reports no direction mismatch at these sites).
+if (!DiploScratchFA60 && !DiploScratchFA70) {
 if (DiploScratchF7D4 &&
     !(PlayersData[faction_id].diplo_treaties[DiploScratchF7D4] & 0x8000008) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7D4)) ||
@@ -8459,7 +8462,6 @@ if (DiploScratchF7D4 &&
         communicate_stack_20 = 1;
         DiploScratchFA4C = 0;
         communicate_stack_34 = 1;
-        goto communicate_menu_continuation;
     } else {
         if (!X_pops("INTRODUCEENEMY", 0x100000,
                     FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
@@ -8486,7 +8488,9 @@ if (DiploScratchF7D4 &&
         // store and a test, and the tech-price cases 9 and 10 separate (r15).
         // r49d: five plus one since the closing net_set_agenda/net_set_treaty
         // flags became `&&` values (the scratch if-assignments spent more).
-        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe4(0);
+        // w3 r120: five plus none since the menu blocks became an else-if
+        // chain and BOTHFRIEND two arms (four plus two also matches).
+        communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0); communicate_budget_probe(0);
         net_treaty_on(faction_id, DiploScratchF7D4, 0x8000008, 0);
         diplo_unlock();
         DiploScratchFA8C = DiploScratchF7D4;
@@ -8495,11 +8499,10 @@ if (DiploScratchF7D4 &&
         communicate_stack_20 = 1;
         DiploScratchFA4C = 0;
         communicate_stack_34 = 1;
-        goto communicate_menu_continuation;
     }
 }
 
-if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
+else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     !has_treaty(faction_id, DiploScratchFA38, 0x10) &&
     (DiploScratchFA54 < 2 || great_satan(DiploScratchFA38, 0) ||
      (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38))) &&
@@ -8529,14 +8532,12 @@ if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     net_treaty_on(faction_id, DiploScratchFA38, 0x8000008, 0);
     diplo_unlock();
     DiploScratchFA8C = DiploScratchFA38;
-    DiploScratchF7E8 = 0;
     DiploScratchFA38 = 0;
+    DiploScratchF7E8 = 0;
     communicate_stack_20 = 1;
     DiploScratchFA4C = 0;
     communicate_stack_34 = 1;
-    goto communicate_menu_continuation;
-}
-if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
+} else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     !has_treaty(faction_id, DiploScratchF7C8, 0x10) &&
     (DiploScratchFA54 < 2 || great_satan(DiploScratchF7C8, 0) ||
      (GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7C8))) &&
@@ -8571,9 +8572,7 @@ if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     communicate_stack_20 = 1;
     DiploScratchFA4C = 0;
     communicate_stack_34 = 1;
-    goto communicate_menu_continuation;
-}
-if (DiploScratchF7D8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
+} else if (DiploScratchF7D8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     !has_treaty(faction_id, DiploScratchF7D8, 0x10000001) &&
     !(PlayersData[faction_id].traded_maps & (1 << DiploScratchF7D8)) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7D8)) ||
@@ -8619,9 +8618,7 @@ if (DiploScratchF7D8 && !has_treaty(faction_id, faction_id_with, 0x31) &&
     DiploScratchFA18 = -1;
     communicate_stack_20 = 1;
     DiploScratchF7D8 = 0;
-    goto communicate_menu_continuation;
-}
-if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x30) &&
+} else if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x30) &&
     !has_project(4, faction_id) &&
     !has_treaty(faction_id, DiploScratchFA38, 8) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchFA38)) ||
@@ -8707,9 +8704,7 @@ if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x30) &&
         net_energy(faction_id, -communicate_gift, faction_id_with, communicate_gift, 1);
         break;
     }
-    goto communicate_menu_continuation;
-}
-if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
+} else if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
     !has_treaty(faction_id, DiploScratchF7C8, 0x10000001) &&
     !(PlayersData[faction_id].traded_maps & (1 << DiploScratchF7C8)) &&
     (!(GameDataStateStorage.fields_.lock_masks_.human_mask_ & (1 << DiploScratchF7C8)) ||
@@ -8725,21 +8720,28 @@ if (DiploScratchF7C8 && !has_treaty(faction_id, faction_id_with, 0x30) &&
     say_tech(DiploScratchFAA8, 1);
     parse_says(6, StringTemp, -1, -1);
     net_set_treaty(faction_id, DiploScratchF7C8, 0x10000000, 1, 0);
-    if (!X_pops(!(Players[DiploScratchF7C8].rule_flags & 0x80) ? "BOTHFRIEND" : "BOTHFRIENDALIEN",
-                0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
-        goto communicate_menu_continuation;
+    if (Players[DiploScratchF7C8].rule_flags & 0x80) {
+        if (X_pops("BOTHFRIENDALIEN", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+            net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
+            net_maps(faction_id, faction_id_with, 1);
+            net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
+            DiploScratchFA48 = 1;
+            DiploScratchFAA8 = DiploScratchFA18;
+            DiploScratchFA18 = -1;
+            communicate_stack_20 = 1;
+            DiploScratchF7D8 = 0;
+        }
+    } else if (X_pops("BOTHFRIEND", 0x100000, FactionDiplomacyPortraits[faction_id_with], pop_wait)) {
+        net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
+        net_maps(faction_id, faction_id_with, 1);
+        net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
+        DiploScratchFA48 = 1;
+        DiploScratchFAA8 = DiploScratchFA18;
+        DiploScratchFA18 = -1;
+        communicate_stack_20 = 1;
+        DiploScratchF7D8 = 0;
     }
-    net_treaty_on(faction_id, faction_id_with, 0x1000000, 0);
-    net_maps(faction_id, faction_id_with, 1);
-    net_tech(faction_id_with, DiploScratchFAA8, faction_id, 1);
-    DiploScratchFA48 = 1;
-    DiploScratchFAA8 = DiploScratchFA18;
-    DiploScratchFA18 = -1;
-    communicate_stack_20 = 1;
-    DiploScratchF7D8 = 0;
-    goto communicate_menu_continuation;
-}
-if (!has_treaty(faction_id, faction_id_with, 0x30) && !has_project(4, faction_id_with) &&
+} else if (!has_treaty(faction_id, faction_id_with, 0x30) && !has_project(4, faction_id_with) &&
     PlayersData[faction_id_with].energy_reserves >=
         (GameDataStateStorage.fields_.turn_current_num_ / 25 + 1) * 10) {
     for (communicate_news_faction = 1; communicate_news_faction < 8; communicate_news_faction++) {
@@ -8777,6 +8779,7 @@ communicate_news_found:
         communicate_stack_14 = 1;
         cause_friction(faction_id_with, faction_id, -2);
     }
+}
 }
 
 communicate_menu_continuation:
