@@ -5232,13 +5232,6 @@ void Console::reset_turn_view() {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051BB28 0x0051BB48 0x0051B0FF
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005178C0 0x0051BB5C 0x0051BB9F 0x0051B140
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005178C0 0x0051BB48 0x0051BB5C 0x0051B146
-// WORKAROUND(inline): one inline level on the y argument of the cursor
-// focus in on_key_click (0x518599): the image loads the history y and x
-// after pushing faction_id_ and before `mov ecx, edi`; the plain subscript
-// loads y ahead of the push (accobj.py probe, 46 -> 38 rows). Every cursor
-// history read in the body through it costs 44 rows, so the original
-// accessor or helper is unidentified.
-static inline int key_history_y() { return ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]; }
 
 // ORIGINAL: 0x005178C0 ?on_key_click@Console@@QAEHHH@Z 0x005178C0-0x0051B66F;0x0065D4D0-0x0065D4E2
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned entry 0x005178C0-0x0051B66F and EH span 0x0065D4D0-0x0065D4E2; receiver is the Console virtual GraphicWin subobject.", "Independent native entry/cursor/modal review: zero-tested mode-8 member, false-visible button handoff, normalized versus raw dispatch and unconditional confirmed single-player quit.", "Current VC6 emits the UAE virtual member and its own vtordisp thunk; retain the legacy QAE interpreted original name, not a hand-coded adjustment.", "MainInterfaceGlobal original7AE820; header button_group_[4] begins1E878 with stride94. Element3 is7CD254, its selection field84 is7CD2D8, and the following MainInterface field1EAC8 is7CD2E8.", "Pinned MainInterface constructor45EF10 constructs four ButtonGroups at+1E878 with ctor62B7C0 and dtor4325B0; destructor45EB80 tears down that same owned array. Noncompact init populates group3 with brush buttons1036..1041.", "Pinned MainInterface init4596CD clears its+1EAC8 member; Console key517A0B/517A93 reads that same original cell. The former ConsoleModalState7CD2E8 symbol retains its unbounded identity as a member binding next to MainInterfaceGlobal."], "reason": "Recover the complete Console key/event dispatcher in its genuine virtual MapWin/GraphicWin owner, with ordinary scoped Log lifetime and typed map, player, vehicle, modal-window and editor operations. Read the input gate from its genuine MainInterface member, not a duplicated standalone Console global; preserve independent reads, short-circuit order and clear_message behavior."}
@@ -5660,7 +5653,7 @@ int Console::on_key_click(int a1, int a2) {
                     } else {
                         reset_turn_view();
                         focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
-                              key_history_y(),  // WORKAROUND(inline): see key_history_y
+                              ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_],
                               faction_id_);
                     }
                 }

@@ -149,9 +149,8 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     // and l_b4's [ebp-0xb4] homes.
     int fac_id;     // facility loop index (was l_20)
     int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
-    // One image home (rolesplit 2026-11-26; slot membership, r109d): the base y
-    // of the radius scan (L918, was an l_48 web), the facilities' governor
-    // priority mask (was l_24) and the project rival-faction loop.
+    // One image home (rolesplit 2026-11-26): the facilities' governor priority
+    // mask (was l_24) and the project rival-faction loop.
     int need;
     int surplus_count;  // the command-center count (was an l_9c web); the mineral surplus is its own local (mineral_surplus) in base_id's parameter home
     int a_1f6c[512];
@@ -933,11 +932,12 @@ L_4f9c43:
                     && (l_a4 || PlayersData[l_8].current_num_bases < 3)
                     && !(BaseCurrent->state & 0x1000000)))) {
             l_28--;
-            need = BaseCurrent->y;
+            // The base y is an l_48 web: image [ebp-0x48] (0x4F9DA5, 0x4F9DD9).
+            l_48 = BaseCurrent->y;
             l_9c_L870 = BaseCurrent->x;
             for (i = 0; i < 121; i++) {
                 int x = wrap_map_x(RadiusOffsetX[i] + l_9c_L870);
-                int y = RadiusOffsetY[i] + need;
+                int y = RadiusOffsetY[i] + l_48;
                 if (on_map(x, y)) {
                     Map *sq = map_loc(x, y);
                     if (sq->region == l_10
