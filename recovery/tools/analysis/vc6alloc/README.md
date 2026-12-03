@@ -1730,7 +1730,7 @@ ours keeps in a register. Check that before reading a rise as a source count.
 The register analogue of slotmodel's inverse, for one function:
 
     uv run python recovery/tools/analysis/vc6alloc/reginverse.py UNIT 0xADDR [--src ALT.cpp] [--scratch S]
-        --lane N [--min-votes 2] [--all] [--replay PIECE=+N ...] [--json OUT]
+        --lane N [--min-votes 2] [--all] [--replay PIECE=+N[/+B] ...] [--json OUT]
 
 The lane is required (`--lane` or `VC6TRACE_LANE`; use your own lane, there is no shared default). S is a vc6trace
 scratch made by `vc6trace/build.sh S N` (default `.opensmacx/work/vc6trace/l<N>`, refused if it holds no traced
@@ -1762,6 +1762,16 @@ toolchain; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
   where it used to reproduce: give_hints 199/243, battle_fight 587/698, prodpicker 18/29, probe 425/441,
   control_turn 45/90, process_message 324/419, goody_box 252/266 and Console::hold 12/22 (base_territory and
   mapwin were already exact). `REGINV_SERVED=F.pkl` pickles the served pieces for offline replay work.
+  Benefit deltas (w1 r91): `--replay PIECE=+N/+B` also changes the piece's benefit by B (`PIECE=/B`: benefit
+  only). A priority delta alone never drops a piece, because the cutoff is on benefit: a served piece whose
+  benefit falls to <= 0 is not served and holds no register (README rule table; in diplomacy_check, spot_all
+  and order_veh no unserved piece has benefit > 0 and only the one-block exceptions are served at <= 0, and
+  those are never cut). The dropped piece's last-register guard term (+100 x benefit in the pieces that
+  recorded "N has only R") leaves their scores, and a changed benefit rescales it. A piece the trace left
+  unserved that B makes positive is shown as `?` (its availability and scores were not recorded).
+  diplomacy_check: W3's `tmpfe7#69-128 _other#35-3` moved nothing; `_other#35=/-2` drops _other to memory
+  and `tmpfe7#69=/-28` drops tmpfe7 (both against the image's majority register votes, so neither is the
+  image's cut). The unmodified replay is unchanged (29/29, 121/121 in spot_all).
 
 Also printed: the first register row (shape-equal rows only) with its owner (a candidate, a regasg temporary
 with its path, or nothing), and the first shape row: when a shape row (an extra copy, a reload, a spill

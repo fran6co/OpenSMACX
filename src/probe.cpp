@@ -1444,7 +1444,6 @@ L_5a2dcd:
                     parse_string(TextBufferGetPtr, StringTemp);
                     popup.item(StringTemp, 0);
                     probe_frame_budget_probe(0);  // WORKAROUND(inline)
-                    probe_frame_budget_probe(1);  // WORKAROUND(inline)
                     text_get();
                     mode = 0;
                     for (int i = 1; i < MaxPlayerNum; i++) {

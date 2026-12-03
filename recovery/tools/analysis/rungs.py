@@ -145,8 +145,11 @@ def blockrows(L):
     return out
 
 
-def loopset(B):
-    """blocks -> (loop headers, back edges, back edges closed by `jmp`, loops entered by a jump to their test).
+def loopset(B, info=None):
+    """blocks -> (loop headers, back edges, back edges closed by `jmp`, loops entered by a jump to their test,
+    head reloads). With a list `info`, appends (block offset, class) per classified head: 'reload' (a head whose
+    blocks up to the next header only load registers), 'entry-reload' (the entry jumps over a load-only head),
+    'entry-test' (the entry jumps to the loop's test).
     A back edge is a branch to a block that dominates it, so a tail cross-jumped backwards is not a loop."""
     n = len(B)
     idx = {b['off']: i for i, b in enumerate(B)}
@@ -202,6 +205,8 @@ def loopset(B):
         if all(B[k]['mov'] and B[k]['kind'] == 'fall' for k in range(h, g)):
             heads[g] = max(heads[g], heads.pop(h))
             rel += 1
+            if info is not None:
+                info.append((B[h]['off'], 'reload'))
     jb = sum(1 for i, h in back if B[i]['kind'] == 'jmp')
     for h, latch in heads.items():
         for a, t in fwd:
@@ -210,8 +215,12 @@ def loopset(B):
                 # not loop form); otherwise the entry jumps to the loop's test
                 if all(B[k]['mov'] and B[k]['kind'] == 'fall' for k in range(h, t)):
                     rel += 1
+                    if info is not None:
+                        info.append((B[h]['off'], 'entry-reload'))
                 else:
                     ent += 1
+                    if info is not None:
+                        info.append((B[h]['off'], 'entry-test'))
                 break
     return [len(heads), len(back), jb, ent, rel]
 
@@ -220,7 +229,8 @@ def layout_split(LI, LO, tails):
     """-> dict(sub, first=[image block offset, our block offset, opcode], counts)"""
     import difflib
     BI, BO = blockrows(LI), blockrows(LO)
-    li, lo_ = loopset(BI), loopset(BO)
+    hi_, ho_ = [], []
+    li, lo_ = loopset(BI, hi_), loopset(BO, ho_)
     cnt = lambda B: [sum(1 for b in B if b['kind'] == 'jcc'), sum(1 for b in B if b['kind'] == 'jmp' and not b['jt']),
                      sum(1 for b in B if b['jt'])]
     ci, co = cnt(BI), cnt(BO)
@@ -253,7 +263,8 @@ def layout_split(LI, LO, tails):
         sub += '+d'
     elif li[4] != lo_[4]:
         sub += '+r'
-    return dict(sub=sub, first=first, loops=[li, lo_], jcc=[ci[0], co[0]], jmp=[ci[1], co[1]], sw=[ci[2], co[2]])
+    return dict(sub=sub, first=first, loops=[li, lo_], heads=[sorted(hi_), sorted(ho_)], jcc=[ci[0], co[0]], jmp=[ci[1], co[1]],
+                sw=[ci[2], co[2]])
 
 
 def slotkey(m):
@@ -426,6 +437,11 @@ def detail(r):
             '=' if l['order'] else 'differs', (' save-class ' + l['cls']) if l['cls'] else '')
         if l.get('first'):
             s += ' first img 0x%X ours +0x%x %s (%s)' % (r['lo'] + l['first'][0], l['first'][1], l.get('line', '?'), l['first'][2])
+        if l.get('heads') and l['loops'][0][3:] != l['loops'][1][3:]:
+            # +r / entry differences: the classified heads per side (image absolute, ours offset), so a head reload
+            # (an allocation fact: a register held over the loop and reloaded after each latch) reads as such
+            s += ' heads img %s | ours %s' % (','.join('0x%X:%s' % (r['lo'] + o, c) for o, c in l['heads'][0]) or '-',
+                                              ','.join('+0x%x:%s' % (o, c) for o, c in l['heads'][1]) or '-')
         return s
     if k == 5:
         s = r['slots']

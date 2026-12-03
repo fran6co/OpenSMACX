@@ -3197,10 +3197,11 @@ L_4fef0c:
                     s += 100000;
                 }
             }
-            slot = 0;
-        } else {
-            slot = l_90 ? 2 : 1;
         }
+        // Mac 0x1FF76C retests i after the block (`i ? (l_90 ? 2 : 1) : 0`); VC6
+        // threads the i != 0 edge into the l_90 arm and lays it out of line at
+        // 0x4FF26E, as in the image.
+        slot = i ? (l_90 ? 2 : 1) : 0;
         if (s < a_114[slot]) {
             a_114[slot] = s;
             a_130[slot] = -fac_id;

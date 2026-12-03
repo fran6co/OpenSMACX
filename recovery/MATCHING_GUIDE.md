@@ -6882,10 +6882,17 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
 - **Tool traps:** psweep needs ANCHOR=<signature line> when the ORIGINAL
   marker sits in a `/* */` block; `pgrep -f pattern` in a wait loop
   whose own command line contains the pattern never exits.
-- **An address-taken local is never pooled.** When the image reuses a
-  dead slot for a counter our source keeps in an address-taken local
-  (passed by `&` elsewhere), the original used a separate plain local
-  (enemy_diplomacy 0x0055F930).
+- **A function-scope address-taken local is never pooled; a block-scoped
+  or inlined one is** (w2b r61 control, `probes/slotshare/scope.py`). The
+  scope decides, not whether the callee that receives the address is
+  expanded: a body-level `int mask; bitmask(.., &mask)` or `take(&m)` gets
+  its own slot, while the same local declared in a `{ }` block, or as an
+  inline callee's local (has_fac's `offset`/`mask`), shares its slot with
+  spilled scalars and counters whose lives do not overlap it. When the image
+  reuses a dead slot for a counter our source keeps in a function-scope
+  address-taken local, the original used a separate plain local or a
+  block-scoped address-taken one (enemy_diplomacy 0x0055F930). Pooling does
+  not make the slot's other variables address-taken (W4 `at/noat`, 3.x).
 - **Read slot assignment from the `/FAs` listing**: VC6 prints
   `_name$ = -N` for every named frame slot, including inlined helper
   temps; unnamed slots are CSE temps. scratchpad/wx/slots.py maps image

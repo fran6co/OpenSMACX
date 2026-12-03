@@ -811,12 +811,14 @@ MEASURED inline BOOL __cdecl has_project(int project_id, int faction_id) {
 // Callers write has_fac(id, base_id, 0) out at most sites (is_built stays a
 // materialized variable, `neg/sbb/neg; test eax`) and the COMDAT copy at
 // 0x00421670 serves the rest.
-// WORKAROUND(inline): the named `queued` temporary emits no code; it raises
-// the /Ob2 cost of one expansion (base_connect, base_production and
-// draw_production keep their ties, base_growth calls 0x00421670 four times
-// with its own probe). The plain flat body expands too many sites; an `else`
-// around the queue loop or a named byte temporary for the built bits costs
-// more again and flips register ties in unrelated units (set_cat_social).
+// The queue walk sits in the `else` arm of the built test (w1 r86). The Mac
+// twin's has_fac__Fiii (0x182E4) is this body without the old `queued`
+// stand-in temporary: a materialised is_built, the two early returns and a
+// loop against a hoisted -facility_id. The plain flat body is cheaper than
+// the original for /Ob2 and expands too many sites (base_build, probe and
+// facility_avail lose calls). The `else` arm costs what `queued` did: tree-wide
+// it loses no fe-exact function (5,463), and only probe needs a re-tune (one
+// probe_frame_budget_probe fewer).
 MEASURED inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_count) {
     if (facility_id >= FacilityRepStart) {
         return false;
@@ -827,16 +829,16 @@ MEASURED inline BOOL __cdecl has_fac(int facility_id, int base_id, int queue_cou
     BOOL is_built = (Bases[base_id].facilities_built[offset] & mask) != 0;
     if (is_built || !queue_count) {
         return is_built;
-    }
-    // BUG IN THE ORIGINAL: no upper bound on queue_count (queue_production_id
-    // holds 10 entries); reproduced deliberately.
-    for (int i = 0; i < queue_count; i++) {
-        int queued = Bases[base_id].queue_production_id[i];
-        if (queued == -facility_id) {
-            return true;
+    } else {
+        // BUG IN THE ORIGINAL: no upper bound on queue_count (queue_production_id
+        // holds 10 entries); reproduced deliberately.
+        for (int i = 0; i < queue_count; i++) {
+            if (Bases[base_id].queue_production_id[i] == -facility_id) {
+                return true;
+            }
         }
+        return false;
     }
-    return false;
 }
 
 // has_fac on the selected base (0x00500290). A header inline like range and

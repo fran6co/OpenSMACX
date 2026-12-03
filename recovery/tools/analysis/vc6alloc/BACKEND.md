@@ -9292,6 +9292,49 @@ partition or a neighbouring web's priority), not a variable-identity one.
     reproduces 22 of 26 of our registers). A shape row at L332 (ours 0x1D,
     `mov [ebp-0x5c],esi`) precedes the decision. Open.
 
+### 84.44 diplomacy_check's head reload: the pieces, the first decision, a refuted x/y spelling; enemy_strategy's lead confirmed (w3 r111, 2026-12-03) **[measured: reginverse (main's, with W1's r87 replay fix) on lanes 23-24 with --piece, --region and --replay; a 4-spelling deck; rungs head classes]**
+
+- **enemy_strategy.**
+  - With main's reginverse (W1's r87 fix), the replay reproduces 26 of 26
+    of our registers. It was 22 of 26 with the old copy.
+  - `local12c3#16a+56` (or `_goal#f7-56`) moves the vector_dist local to
+    edi and goal off edi, and makes 24 of 24 voted pieces agree with the
+    image (from 23).
+  - So the lead holds, and nothing needs to go to W1. The source fact is
+    still open: §84.43's goal-hoist made the block count worse.
+- **diplomacy_check, pieces across the base loop (L2171-2191).**
+  - `tmpfe7#69` (pass 35, priority 127, benefit 28, refs 9) takes edi. It
+    is base_id's value, carried across has_fac's bitmask call through
+    L2172-2191. Image votes: edx 5, esi 1, eax 1. The image reloads
+    base_id from [ebp-0x14] into a scratch register in each block.
+  - `_other#35` (pass 37, priority -2, benefit 2) takes ebx. The image
+    reads `other` from [ebp+0xc] at L2180.
+  - To leave both in memory, as the image does, tmpfe7 has to lose its 28
+    benefit and _other#35 its 2.
+  - The replay of passes 5+35+37 with `tmpfe7#69=-128` and
+    `_other#35=-3` moves nothing. It only re-serves the first decision's
+    passes, so it says nothing about a benefit cutoff.
+  - The first decision comes before both: #25 `tmp1201#122` (pass 5,
+    L2174, the `y * MapLongitude` term of region_at's map_loc). It takes
+    eax by the class order, where the image wants ecx. In the image, x>>1
+    is computed into eax first and y*width into ecx.
+- **Source spellings at L2172-2174.**
+  - `int y/x = Bases[base_id].y/.x` declared at the loop top and used in
+    region_at(x, y), with the later x/y loads kept as assignments: the head
+    reload goes (loops 8.10.0.0.3 = image). But a jmp is lost at
+    `category = intense ? 5 : …` (0x53B9E3), which becomes `mov eax,5;
+    jne`, and blocks go 481 against 482. That is worse on the block rung,
+    so it is not kept.
+  - The same with the later loads dropped gives 326 rows, +r kept.
+  - `map_loc(..)->region` and an extra `+ 0` operand compile to the base
+    code.
+  - So the reload responds to how x/y reach region_at. The image's form is
+    still unknown.
+- **rungs.py** prints the classified loop heads when the entry or reload
+  counts differ, for example `heads img 0x53ADD4:reload,0x53B031:entry-reload,…
+  | ours +0x454:reload,+0x49f:entry-reload,…`. The README explains the
+  loops column.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

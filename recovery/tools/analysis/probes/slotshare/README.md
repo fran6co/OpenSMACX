@@ -9,3 +9,7 @@ register-allocated (`for_plain`), spilled by register pressure (`for_pressure`) 
 Answers: spilled scalars pack by live range into the slots of inline locals, earlier counters and dead
 parameters; two address-taken locals with disjoint lives stay apart; with both free, the spilled
 counter took the inline local's slot.
+
+`scope.py` (w2b r61) separates the address-taken cases by scope: a function-scope address-taken local
+(written-out `bitmask(.., &offset, &mask)` or `take(&m)`, before or after the loop) keeps its own slot; the
+same local in a `{ }` block or as an inline callee's local shares its slot with spilled scalars.

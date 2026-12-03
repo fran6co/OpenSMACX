@@ -3465,7 +3465,10 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     // r27), so the Mac source has three variables. Separate PC variables
     // (function- or block-scope mask, plain road flag) lose a block (782/783)
     // and fe 1221 -> 1398..1624; the image's write-through and re-tests need
-    // one address-taken variable. The image also reloads it in the 8-way loop
+    // one address-taken variable. r61: a block-scoped address-taken mask does
+    // pool (probes/slotshare/scope.py), and a separate road flag then spills into
+    // its slot with the image's re-tests, but the 0x80000004 flag gets a register
+    // and the second 8-way loop loses a block (782, fe 1398). The image also reloads it in the 8-way loop
     // (0x463D89) where ours caches it in edi: register pressure (the image holds
     // x in esi, y in edi, local_84 in ebx there), and that missing reload is the
     // count that ranks it below local_38 (-0x34 vs the image's -0x2c).
@@ -3557,6 +3560,17 @@ int __cdecl MapWin::gen_terrain_poly(Buffer *buffer, MapWin *window, int a3, int
     local_8c = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].climate >> 5);
     local_84 = (MapTiles[MapLongitude * a8 + local_14].climate >> 3) & 3;
     local_38 = (uint32_t)(MapTiles[MapLongitude * a8 + local_14].val3 >> 6);
+    // OPEN (w2b r62): the image's `mov edx, [flags]; test dh, 2` (0x46351D) is
+    // BACKEND 46's split load: edx is free at the test because the image keeps
+    // this tile's pointer (the MapLongitude * a8 + local_14 CSE, L3557-L3586) in
+    // esi; ours puts it in edx (reginverse: tmp1369#165, pass 17, edx by class
+    // order) and the constant 1 of local_90/local_1c in esi, where the image has
+    // edx. A named flags local, a named Map * for L3557-L3586 (1332-1439, A2/A
+    // lose blocks) and the a4 index spellings do not move it.
+    // r63 control: every const-1 reference of L3577-L3688 replaced by 5, singly,
+    // by role (local_70, local_1c) and all at once, leaves the pointer in edx:
+    // the constant's edx in the image is a consequence (edx left free), not
+    // the cause. tmp1369 is not re-split (reginverse --resplit is empty).
     if (a4 >= 0 && (PlayersData[a4].flags & 0x200) == 0) {
         // 0x463529 indexes `+0xC + 4 * a4` with no faction-zero branch:
         // visible[0] is the landmark word.

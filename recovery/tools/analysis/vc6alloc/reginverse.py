@@ -231,15 +231,35 @@ def blockers_of(s_):
     return h
 
 
-def replay(served, npass, deltas):
+def guard_terms(s_):
+    """the last-register guard terms in a piece's recorded score: [(neighbour, register, benefit)] from its
+    `nb` notes ("N has only R +100*b")"""
+    out = []
+    for t in s_.get('nb') or ():
+        m = re.match(r'(\S+) has only (\w+) \+100\*(-?\d+)', t)
+        if m: out.append((m.group(1), m.group(2), int(m.group(3))))
+    return out
+
+
+def replay(served, npass, deltas, dben=None):
     """re-serve one weight pass with priorities changed by deltas {name: +n}: order by (priority, key), each piece
     takes the available register with the lowest recorded score (tie: eax ecx edx esi edi ebx ebp), where
     available = the registers it had, plus those whose recorded holders are not (yet) holding them in the replay,
     minus those held by an overlapping piece already given them in the replay. Registers that were unavailable
-    without a recorded holder (calls, fixed registers) stay unavailable. Scores are the recorded ones (neighbour
-    terms are not recomputed): the replay reads the immediate cascade of one pass, not the whole allocation."""
+    without a recorded holder (calls, fixed registers) stay unavailable. Scores are the recorded ones except for
+    the last-register guard (below): the replay reads the immediate cascade of one pass, not the whole allocation.
+
+    dben {name: +n} changes benefits (the unscaled weight sum, BACKEND 3.2; a use is +2 at loop weight 1).
+    A served piece whose benefit drops to <= 0 is not served (README "not served when benefit <= 0", 42,793 of
+    42,793): it gets None and holds no register. Its guard term (+100 x benefit on the one register it had left,
+    BACKEND 5442) leaves the scores of the pieces that recorded it, and a changed benefit rescales that term.
+    A piece the trace left unserved (benefit <= 0) that a delta makes positive is reported as '?': the trace
+    did not record its available registers or scores (w1 r91)."""
+    dben = dben or {}
     ps = npass if isinstance(npass, (set, frozenset)) else {npass}
     P = [s_ for s_ in served if s_['npass'] in ps and s_['out'] in ALLREGS]
+    ben = {s_['name']: (s_['c'].benefit or 0) for s_ in served}
+    cut = {n for n in dben if n in ben and ben[n] > 0 and ben[n] + dben[n] <= 0}
     ov = collections.defaultdict(set)
     for s_ in P:
         # overlap = a block-level holder (blockers_of); statement-level sconf holders do not take the register
@@ -255,11 +275,17 @@ def replay(served, npass, deltas):
     order = sorted(P, key=lambda s_: (-(s_['c'].prio + deltas.get(s_['name'], 0)), -(s_['c'].key or 0)))
     got = {}
     for s_ in order:
+        if s_['name'] in cut: got[s_['name']] = None; continue
         taken = {got[n] for n in ov[s_['name']] if n in got}
         av = [r for r in ALLREGS if r not in taken and r not in fixed[s_['name']]]
         if not av: got[s_['name']] = None; continue
-        sc = scores_of(s_)
+        sc = dict(scores_of(s_))
+        for n, r, b in guard_terms(s_):
+            if n in dben and r in sc:
+                sc[r] += -100 * b if n in cut else 100 * dben[n]
         got[s_['name']] = min(av, key=lambda r: (sc.get(r, 0), ALLREGS.index(r)))
+    for n, d in dben.items():
+        if n in ben and ben[n] <= 0 < ben[n] + d: got[n] = '?'
     return got
 
 
@@ -456,7 +482,7 @@ def score_explain(s, ours, img, served, W):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('unit'); ap.add_argument('addr'); ap.add_argument('--src')
     ap.add_argument('--scratch', default=os.environ.get('REGINV_SCRATCH')); ap.add_argument('--lane', default=os.environ.get('VC6TRACE_LANE'))
-    ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N', help='re-serve the pass of the first decision with PIECE\'s priority changed by N (repeatable)')
+    ap.add_argument('--min-votes', type=int, default=2); ap.add_argument('--all', action='store_true'); ap.add_argument('--json'); ap.add_argument('--region', help='LO-HI: list served pieces whose blocks (referenced or live-through) carry source lines in LO..HI'); ap.add_argument('--piece', action='append', default=[], help='regex: print every served piece whose name matches, with its terms'); ap.add_argument('--replay', action='append', default=[], metavar='PIECE=+N[/+B]', help='re-serve the pass of the first decision with PIECE\'s priority changed by N and its benefit by B (PIECE=/B: benefit only; a served piece at benefit <= 0 drops out) (repeatable)')
     ap.add_argument('--resplit', action='append', default=None, metavar='NAME', help='re-split view (resplit.py, BACKEND 64): pieces before/after each re-split of the webs whose label contains NAME (repeatable; "" = every web), then stop')
     ap.add_argument('--log', help='with --resplit: read this vc6trace log instead of tracing')
     a = ap.parse_args()
@@ -671,25 +697,32 @@ def main():
     if a.replay or (dis and out.get('first')):
         f = out.get('first') or {}
         cands = []
-        if a.replay: cands.append({k: int(v) for k, v in (x.split('=') for x in a.replay)})
+        if a.replay:
+            d_, b_ = {}, {}
+            for x in a.replay:
+                k, v = x.split('='); pv, _, bv = v.partition('/')
+                if pv: d_[k] = int(pv)
+                if bv: b_[k] = int(bv)
+            cands.append((d_, b_))
         else:
             for h in f.get('holders', []): cands += [{f['piece']: h['need']}, {h['name']: -h['need']}]
             for h in f.get('inversions', []): cands += [{h['name']: h['need']}, {f['piece']: -h['need']}]
         npass = {dis[0]['s']['npass'] if dis else 1}
-        for d in cands:
-            for n in d: npass |= {s_['npass'] for s_ in served if s_['name'] == n}
+        cands = [c if isinstance(c, tuple) else (c, {}) for c in cands]
+        for d, db in cands:
+            for n in list(d) + list(db): npass |= {s_['npass'] for s_ in served if s_['name'] == n}
         img = {v['s']['name']: v['img'] for v in verdicts if v['s']['npass'] in npass and v['n'] * 2 > v['total']}
         base = {s_['name']: s_['out'] for s_ in served if s_['npass'] in npass}
         b0 = replay(served, npass, {})
         sane = sum(1 for n in b0 if b0[n] == base.get(n)); okb = sum(1 for n in img if b0.get(n) == img[n])
         print('replay of weight pass(es) %s (%d pieces; the unmodified replay reproduces %d of our registers; %d of %d voted pieces agree with the image in the unmodified replay)%s:' % ('+'.join(map(str, sorted(npass))), len(b0), sane, okb, len(img), '' if sane == len(b0) else ' [UNRELIABLE: the replay does not reproduce our own colouring]'))
         out['replays'] = []; out['replay_voted'] = len(img); out['replay_sane'] = (sane, len(b0)); out['replay_base_agree'] = okb
-        for d in cands[:4]:
-            g = replay(served, npass, d)
+        for d, db in cands[:4]:
+            g = replay(served, npass, d, db)
             ok = sum(1 for n in img if g.get(n) == img[n]); moved = sorted(n for n in g if g[n] != b0.get(n))
-            print('  %-40s agree %d of %d (was %d); moved: %s' % (' '.join('%s%+d' % kv for kv in d.items()), ok, len(img), okb,
+            print('  %-40s agree %d of %d (was %d); moved: %s' % (' '.join(['%s%+d' % kv for kv in d.items()] + ['%s benefit%+d' % kv for kv in db.items()]), ok, len(img), okb,
                   ', '.join('%s %s->%s%s' % (n, b0.get(n), g[n], '' if n not in img else (' (image %s)' % img[n])) for n in moved[:8]) or 'none'))
-            out['replays'].append(dict(delta=d, agree=ok, was=okb, moved=moved))
+            out['replays'].append(dict(delta=d, dben=db, agree=ok, was=okb, moved=moved))
     out['cross'] = cross_shape(res, cands_at, '%s/%s.asm' % (work, tag), sym, lines, W, served, row, a.min_votes)
     out['refold'] = refold_rows(res, log, lines)
     if a.json: json.dump(out, open(a.json, 'w'), indent=1, default=str)
