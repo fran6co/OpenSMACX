@@ -638,6 +638,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | c5match.py | function-level match RTM C2.DLL -> VC5 SP3 C2.EXE and per-hook proposals; side-by-side listings |
 | eiptrace.py | single-step trace reader: call tree, per-callee counts, trace diff, disassembly screen |
 | xjmodel.py | cross-jumping (9.3a/9.3b) and block placement (9.4) replayed from the traced tuples, calibrated, and inverted against the image (round 28) |
+| hooktrace.py | one traced compile of a unit with only the hooks of a hook file (`UNIT FN HOOKFILE --tag T`), for a back-end stage outside the allocator hook table, e.g. the global CSE hash and pass-2 test (BACKEND 104.25) |
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 

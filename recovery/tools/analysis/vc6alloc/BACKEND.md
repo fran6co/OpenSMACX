@@ -16323,6 +16323,47 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
     probed.
 - **Disk:** the raw logs, objects and listings of these traces were deleted.
 
+### 104.26 Round 121: no zero-code index symbol exists for other_morale; the layout jmp at 0x53AE18 is the loop-top load of the base offset, and no named local at the site moves it (w4m r121, 2026-12-04) **[traced: fresh tracecorpus + corpus of faction.cpp (lanes 36/37, w4m/r121/fa); marker-hook trace of diplomacy_check (w3k/r5/mk2.py pattern, lane 38) read with wi.py; `deltasearch.py solve --lift-auto --budget 300`, plain and with `--target` on the loop pieces; fe decks w4m/r121/d16-d19 (26 spellings, lanes 34-38); fe --all of three variants; no src change lands]**
+
+- **Different-symbol index for other_morale (one deck, d16-d17, 13 spellings, no-volatile base 263).**
+  - A loop variable from `other` that is only read: `for (int f = other; ; ) { ...; break; }`, `do { } while (0)`,
+    `f++` or a dead `f = 0` after the use. All give 263 with the CSE slot kept (7 `[ebp-0x3c]` rows): copy
+    propagation merges `f` into `other` before the CSE pass, as §104.25 found for plain copies.
+  - A static inline helper that writes its parameter after the read gives 268.
+  - Only loops with a real test make a different key: `for (int f = other; f == other; f = -1)` 243 (CSE slot gone),
+    `f != -1` 246, `f < other + 1` 261. They emit the test (`cmp edi,-1; je`) and keep `other` in edi; the image has
+    no test there. Not the original.
+  - An out-of-line callee's by-value parameter puts a call at the site. The image has none there (rung 2), so the
+    family is excluded without a probe.
+  - **Status:** the volatile WORKAROUND stays (250). No zero-code spelling makes a second key.
+- **The layout jmp is the loop-top load.** In ours the base loop's entry is `mov [ebp-0x14],edi; jmp`, and the
+  loop top reloads `other` into ebx and the base offset (`[ebp-0x14]`) into edi before the bitmask call. The image
+  enters by fall-through, loads the base offset into edx after the call (0x53AE2D) and never loads `other` at the
+  head (esi in the then-arm only, 0x53AE9D; memory in the else-arm, 0x53AEB4).
+  - Marker trace, partition of trigger tmp10ca#36 (pass 35): region r1 is b68-b70 (loop head, the call block)
+    with edi held; r2 is b71-b77 (the has_fac arm and the owner tests).
+  - Pieces (tracecorpus): tmpfe7#69, the base offset, edi, worklist 35, b69-b78 (image edx); tmp10ca#36, the CSE
+    temporary of `faction_id_current` (L2181, L2185, L2197), esi with home [ebp-0x20], worklist 36 (image ecx, home
+    [ebp-0x48]); `_other#35` ebx, benefit 2, b70-b76; `_faction#1b` not served, benefit -18 (image ebx from
+    0x53AE8B).
+  - deltasearch `--lift-auto` gives §104.21's six-delta set again, 201/206. With targets tmp10ca#36=ecx,
+    `_other#35`=mem and `_faction#1b`=ebx it gives 202/209 with 7 deltas. The only new fact is `drop _other#35`
+    (uses b74 +4 at L2182, b76 +4 at L2185, the head load b70 -2). tmpfe7#69, tmp10ca#36 and `_faction#1b` stay
+    unsolved at depth 8.
+- **§3.9 levers at the site (d18-d19, 13 spellings, base 250).**
+  - `int owner = Bases[base_id].faction_id_current;` for two or three of the tests, before or after the has_fac
+    block: 250. The copy is merged, as the guide says.
+  - `uint8_t owner`: 228-230. Ours then stores the byte twice (`mov byte ptr [ebp-0x2c],al`,
+    `mov byte ptr [ebp-0x48],al`) and masks it (`and ecx,0xff`); the image stores a dword. Extra code, not the
+    original. It does put owner in ecx and `other` in esi.
+  - `int region = region_at(...)` in the has_fac arm: 248. The `other` head load goes, but edi still loads at
+    the loop top and the jmp stays.
+  - Named `former` (int or uint8_t), `hq` and `bit` locals: 250. A local copy of `other`: 250.
+- **Open:** the base offset's piece in the image starts after the bitmask call (edx). Ours keeps it in edi over the
+  call from the loop top. No spelling tried moves the start of that range.
+- **Tool:** w4m/tools/ct.py is now vc6trace/hooktrace.py (one traced compile with only the hooks of a hook file).
+- **Disk:** the marker-trace log was read into its .pkl and deleted; deck variant sources were deleted.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
