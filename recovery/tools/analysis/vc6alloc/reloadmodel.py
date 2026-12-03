@@ -104,8 +104,14 @@ def emitted(w, L):
     t = w.get('text', '')
     nm = L.get('name')
     if not nm:
-        # a constant or address piece is rematerialised: mov reg, imm / OFFSET, or xor reg, reg for 0 (op 0x34)
-        return w.get('op') in (LOAD_OP, 0x34) and bool(re.match(r'(?:mov|xor|lea) [a-z]+, ', t))
+        # a constant or address piece is rematerialised: mov reg, imm / OFFSET, xor reg, reg for 0 (op 0x34), or
+        # lea of an address. A memory read is not: a load with no name (id 0) matched any `mov reg, [m]` at a reused
+        # tuple address, so ordinary loads and dropped pieces read as reloads (w7i r27; 0x4EEB3A in base_terraform)
+        if w.get('op') not in (LOAD_OP, 0x34):
+            return False
+        if re.match(r'xor ([a-z]+), \1$', t) or re.match(r'lea [a-z]+, ', t):
+            return True
+        return bool(re.match(r'mov [a-z]+, ', t)) and 'PTR' not in t
     if w.get('op') != LOAD_OP or not re.match(r'mov [a-z]+, (?:DWORD|WORD|BYTE) PTR ', t):
         return False
     if nm and nm.startswith('_'):
