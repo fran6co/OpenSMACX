@@ -3541,6 +3541,17 @@ value at its listing register); "choice" = values with two or three free registe
   differs in references the weight pass counts and CSE later deletes, or in the web's extent (which
   definitions it joins). Read the per-block `refs` lines in the slotmodel/reginverse dump, not the listing.
   Loop depth follows the CFG: a goto-written loop weighs like `for (;;)`.
+- **A slot residue that needs one count down and another up can be an array** (w1 r79). battle_report
+  0x00421B50 was left with 26 slot rows: the slot model wanted `inner_second` at count 11 (12, with every
+  reference emitted in the image too) and a buffer at +1. Its two copy-initialised RECTs sit adjacent in
+  the image (-0x70, -0x60). As one `RECT inner_rects[2]` they form one 32-byte slot (count 22, key 687),
+  and the function is byte-exact. Before chasing a count that the listing cannot show, check whether
+  same-type locals with adjacent image homes are one array (or one struct). The slot order, not
+  the emitted code, is what tells them apart.
+- **Which say_num-style site is written out can matter** (w1 r78). An inline expanded at every site and
+  one hand-written copy of it emit the same code, but they number symbols differently, and temporaries'
+  operand keys are `(n mod 1024) * 64`. battle_report needed the written-out copy at the debug row, not
+  the psi row (145 -> 26 rows). Moving it fixed a subtraction order and a register rotation elsewhere.
 
 ### 2.8 /Ob2 inlining model
 

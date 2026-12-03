@@ -152,8 +152,25 @@ template <class O, class T0, class T1, class T2, class T3>
 inline void report_name_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
 template <class O, class T0, class T1, class T2, class T3>
 inline void report_unit_color(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.set_text_color(p0, p1, p2, p3); }
-// ORIGINAL: 0x00421B50 ?battle_report@BattleWin@@QAEXHHHHH@Z 0x00421B50-0x00422BFC;0x00652BA0-0x00652BCB
+// ORIGINAL: 0x00421B50 ?battle_report@BattleWin@@QAEXHHHHH@Z 0x00421B50-0x00422BFC;0x00652BA0-0x00652BCB BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/00421b50.cpp:original hot and cold spans", "pinned terranx_original.exe SHA256:01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf", "recovery/tests/test_battlewin_battle_report_behavior.py", "recovery/tests/battlewin_battle_report_host_control.cpp"], "reason": "Recover the complete two-vehicle battle report through the real SubInterface owner, embedded Time, local Font lifetimes, MainInterface canvas, typed vehicle rules and inline battle modifier text rows."}
+// Literal storage from the pinned image's operands in this body (w1 r79): the
+// header inlines' pooled " ", "(", ")" and ": ", and the eight one-character
+// strings this function writes ("+", "%", "{", ".", "0", "}").
+// RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x00421B50
+// RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x00421B50
+// RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x00421B50
+// RECOVERY_LITERAL: v2 merged 0x00682E94 0x00682E97 ??_C@_02HFBK@?3?5?$AA@ 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA4 0x00682EA6 $SG51542 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EA8 0x00682EAA $SG51543 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EAC 0x00682EAE $SG51551 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB0 0x00682EB2 $SG51552 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB4 0x00682EB6 $SG51553 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EB8 0x00682EBA $SG51554 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EBC 0x00682EBE $SG51557 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC0 0x00682EC2 $SG51558 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC4 0x00682EC6 $SG51559 0x00421B50
+// RECOVERY_LITERAL: v1 0x00682EC8 0x00682ECA $SG51560 0x00421B50
 // Rewritten from the image (2026-11-13): two written-out portrait blocks, the
 // report re-entered by `goto again` with first_vehicle_id replaced, ten
 // say_num expansions (one 0x50 buffer each). Restored original behaviour:
@@ -198,16 +215,22 @@ void BattleWin::battle_report(int first_vehicle_id, int second_vehicle_id,
     // Mac witness (0x96CA4..0x96D68): both copies first, then each inset
     // left, right, top, bottom; the image's shared `mov eax,3` (0x421E19)
     // needs that order.
-    RECT inner_first = battle_rects_[0];
-    RECT inner_second = battle_rects_[1];
-    inner_first.left += 3;
-    inner_first.right -= 3;
-    inner_first.top += 3;
-    inner_first.bottom -= 3;
-    inner_second.left += 3;
-    inner_second.right -= 3;
-    inner_second.top += 3;
-    inner_second.bottom -= 3;
+    // One RECT[2] local, not two RECTs (w1 r79): the image's two inner rects
+    // are adjacent (-0x70, -0x60) and placed as one 32-byte slot, after
+    // psi_label and both_artifacts (one slot of count 22, key 687). As two
+    // locals, the second rect (count 12, key 750) tied with those two and
+    // swapped the 80-byte buffers (26 fe rows).
+    RECT inner_rects[2];
+    inner_rects[0] = battle_rects_[0];
+    inner_rects[1] = battle_rects_[1];
+    inner_rects[0].left += 3;
+    inner_rects[0].right -= 3;
+    inner_rects[0].top += 3;
+    inner_rects[0].bottom -= 3;
+    inner_rects[1].left += 3;
+    inner_rects[1].right -= 3;
+    inner_rects[1].top += 3;
+    inner_rects[1].bottom -= 3;
     MainInterfaceGlobal.set_font(find_font(14, 1), 0, 0, 0);
 
     // Portrait of the first vehicle's faction (or native) in rect 2.
@@ -280,15 +303,15 @@ again:
     int text_x;
     int text_y;
     if (first_vehicle_id != second_vehicle_id) {
-        width = rect_width(&inner_first);
-        text_x = inner_first.left;
-        text_y = inner_first.top;
-        MainInterfaceGlobal.set_clip(&inner_first);
+        width = rect_width(&inner_rects[0]);
+        text_x = inner_rects[0].left;
+        text_y = inner_rects[0].top;
+        MainInterfaceGlobal.set_clip(&inner_rects[0]);
     } else {
-        width = rect_width(&inner_second);
-        text_x = inner_second.left;
-        text_y = inner_second.top;
-        MainInterfaceGlobal.set_clip(&inner_second);
+        width = rect_width(&inner_rects[1]);
+        text_x = inner_rects[1].left;
+        text_y = inner_rects[1].top;
+        MainInterfaceGlobal.set_clip(&inner_rects[1]);
     }
     if (wide) {
         // No half_width local (w1 r77): every site writes `width / 2`. The Mac
@@ -298,9 +321,6 @@ again:
         // reloaded at 0x42229E, and the wrap rows into another; both share
         // -0x1C. A named local keeps edi across these calls instead (frame
         // 0x3FC, 296 fe rows; 255-269 with only the label recomputing).
-        // Residue (145 rows): slot order only. inner_second, psi_label and
-        // both_artifacts tie at key 750 and three 80-byte buffers swap; the
-        // slot model wants inner_second at count 11 (12 now).
         veh_draw(&MainInterfaceGlobal, first_vehicle_id,
                  text_x + (width / 2 - panel_height) / 2, text_y,
                  WinScreenWidth == 800 ? -5 : 0, 0, 0);
@@ -359,13 +379,6 @@ again:
         // the first portrait's `right - left - width` order matches 0x421EF8
         // and the 0x42279D rotation is gone (145 -> 26 fe rows). Written out
         // at the psi row: 145. All ten as say_num: 33.
-        // OPEN, slot order only (26 rows): the slot model is exact with
-        // inner_second at count 11 (12 now; its two reloads at 0x421E2E and
-        // 0x421E47 are in the image too) together with the psi row's buffer
-        // (-0x13C) at count 3 or more (2 now). Spellings tried that change
-        // neither count: inner_second declared and then assigned, both rects
-        // declared and then assigned (26 rows); the two declarations swapped
-        // (87); top inset before right (42).
         char number[0x50];
         _itoa(first_vehicle_id, number, 10);
         says(number);

@@ -151,6 +151,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int tally;      // one image home (rolesplit 2026-11-26): the project/region scan index (L489-788, was an i web), then the resource-bit tiles in the radius (was l_78)
     // One image home (rolesplit 2026-11-26): the facilities' governor priority
     // mask (was l_24) and the project rival-faction loop.
+    // PARKED (w4 r73-74): the slot replay wants need +4 counts. The image emits
+    // 12 immediate stores and one read (0x4FF0BC); the Mac twin's r20 shows the
+    // same, and `need |= bit` folds before VC6 counts. Source not found.
     int need;
     int surplus_count;  // the command-center count (was an l_9c web); the mineral surplus is its own local (mineral_surplus) in base_id's parameter home
     int a_1f6c[512];
