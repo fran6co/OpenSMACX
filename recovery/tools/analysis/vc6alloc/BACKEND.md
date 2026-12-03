@@ -9009,6 +9009,107 @@ partition or a neighbouring web's priority), not a variable-identity one.
     has one more round-robin pick between L253 and L270 (temporary t2e6, image pointer one step ahead),
     but no row in between differs, so the extra pick is a temporary that is deleted later. Not found.
 
+### 84.37 terraform's `add eax, -3`, consider_designs' exit reload block and communicate's first extra jmp (w3 r104, 2026-12-03, open) **[measured: fe on 33 spellings (r104/deck_*.py); image census (r104/addneg.py); slotmodel inverse on communicate; ACX Mac twins]**
+
+- **Console::terraform 0x4D3470** (2 rows, 30-minute cap). The image emits `add reg, -imm` 343 times. Some
+  come from a constant folded at the tuple level, for example 0x444382, where the CSE'd `mov eax, 3` sits
+  beside `add edx, -3` in a rectangle inset. Each of the following gives the same `sub eax, 3`:
+  - the operand forms `0 - x`, `-1 * x`, `x * -1`, `level - 3`, `level + -3`, `-3 + level`, `(int)3`;
+  - the `< 0` ternary, which swaps the arms (fe 3) but still subtracts.
+
+  These change the code shape instead (18-101 rows): CRT `abs()`, `3u`, a BYTE or char level, and a
+  `d = level - 3` local. A local inline abs helper (`x >= 0 ? x : -x`, `x < 0 ? -x : x`, `if`) costs /Ob2
+  budget (EH rung, 217-237 rows) and negates the computed value (`neg`), so it is not the source either.
+- **consider_designs 0x581260** (134 rows, b:tgt). The first block-target difference is at 0x581BE5, on the
+  `proto_cost(next) > proto_cost(weapon)` exit edge of the weapon-cost loop (L2539). The image's edge block
+  reloads esi (land_armor, [ebp-0x24]) and ebx (weapon, [ebp-0xc]) and jumps over the `next == weapon`
+  exit's own esi reload. Ours reloads ebx and falls into that shared esi reload, so ours has one block fewer.
+  - The Mac twin (0x10F5D8-0x10F648) writes the loop as a do-while on a flag:
+    `more = 0; next = weapon_budget(f, cost + 1, 0); if (next != weapon && proto_cost(next) <= proto_cost(weapon)) { weapon = next; more = 1; cost++; }`.
+  - VC6 threads the flag. Every form with `&&` (with cost starting at 1 or 2), `||` break, `<=` assign with
+    `continue` or `else break`, and a nested `!=` gives our object. A separate `weapon_cost` local gives
+    405 rows, and the `while ((next = ...) != weapon && ...)` form gives 267.
+  - This is edge-resolution placement, the same class as prune_protos' parked walk marker (§84.10).
+- **communicate 0x54FFD0** (1160 rows, b:jmp). The first jmp the image does not have is at ours +0x2F94
+  (image 0x552F56). It follows from the slot and register assignment of the late tech scan (L8661-8703),
+  not from a source arm:
+  - The image keeps `communicate_tech_id` in memory ([ebp-0x10], reloaded for each has_tech push), the
+    value in ebx, `communicate_best_value` in the dead home [ebp+8] and `communicate_best_tech` in [ebp+0xc].
+  - Ours keeps tech_id in ebx and best_tech in [ebp+8] (slotmodel: image {8: 2, 12: 1}). So its
+    `best_tech >= 0` test reads [ebp+8] and leaves ebx to a reload block on the exit.
+  - Block-scoped `communicate_tech_id` or `communicate_tech_value` gives the same object.
+  - The slot packing (§3.3, dead parameter homes taken first by reference count) is the lead; the arrays
+    leads for communicate (W1 r80) point the same way.
+
+### 84.38 communicate's tech scan is a register decision, not a slot count; go_to's slot residue (w3 r105, 2026-12-03, open) **[slotmodel inverse (batch 178 binding fix, two-home classifier) on communicate and go_to; reginverse --region 8661-8673; ACX Mac twin; listing symbols]**
+
+- **communicate 0x54FFD0, the late tech scan (L8661-8673).**
+  - What the image does: tech_id is a frame variable at [ebp-0x10] (it shares sym2's slot) and is reloaded
+    for each has_tech push. The tech value takes ebx (`mov ebx, eax; cmp ebx, [ebp+8]`), best_value is in
+    the dead home [ebp+8] and best_tech in [ebp+0xc].
+  - What ours does: tech_id gets ebx (pass 27, priority 94, benefit 30, 9 refs, only ebx free), the value
+    gets eax (pass 38, priority 56, 3 refs, no call inside its range), best_value is at -16 and best_tech
+    at [ebp+8].
+  - So the dead-home placement follows from the register decision. With tech_id in memory, the image's
+    packer sees one more memory symbol and the homes fill differently.
+  - slotmodel's count search does not reach it (best single change 232 of 283 rows). Its "best_tech
+    INTERLEAVED 8/12" pairs rows by position: image `mov [ebp+8], ebx` is best_value, ours is best_tech.
+  - For tech_id to lose ebx, the value has to want a callee-saved register: its web has to cross a call,
+    so in the original it is either live past the loop or an earlier variable whose value flows into it.
+    Block-scoping tech_id or the value gives the same object (§84.37).
+  - The Mac twin (0x21A180) keeps all four in registers: r30 tech_id, r24 value, r23 best_value, r20
+    best_tech. Every argument matches ours. No source fact found.
+- **Console::go_to 0x4D61A0** (105 rows; 43 in the slot replay, membership 2).
+  - The image puts `mask#21` (bitmask out-parameter, L2401) in base_id's slot (-24). Ours packs it with
+    centre_y (-60), so the image must have an interfering symbol in -28..-60 when mask is walked.
+  - The best single count change, `syma-1` (13 rows), names `$T70320`. That is range()'s result temporary
+    in veh_moves (L2563): three arm stores plus one read, and the image has the same three stores
+    (0x4D73A6/AF/B4). So the change is not a source fact.
+  - The best tie-order move puts `sorting` (last reference L2649, `prefs_put`) before `count` (L2631),
+    which gives 11 rows. It needs sorting's last counted reference earlier than count's, and the
+    `sorting = button - 1` assignment after the loop rules that out.
+  - Open: a role (a count-4 symbol) the image orders differently, not a count.
+
+### 84.39 communicate's tech value is a reused long-lived variable; stand-in screen (w3 r106, 2026-12-03) **[measured: fe deck of 66 function-scope ints, 13 stand-in removals]**
+
+- communicate 0x54FFD0. §84.38 found that the image's tech value wants ebx and
+  its tech_id lives in memory. A deck replaced `communicate_tech_value` in the
+  L8661 scan with each of the 66 function-scope ints of communicate. 61 are
+  neutral (fe 1160). territory_base_id and loan_payment give 1157,
+  report_region 1135, and `communicate_gift` gives 1051. With gift, the scan
+  matches the image register for register: value in ebx, tech_id in a memory
+  slot, best_value and best_tech in the two parameter homes, and the block
+  count goes from 1377 to 1376 (image 1375). The remaining scan difference is
+  only which home holds which value: ours puts tech_id at [ebp+0xc] and
+  best_value/best_tech at -0x14/-0x10, while the image has tech_id at -0x10
+  and best_value/best_tech at [ebp+8]/[ebp+0xc]. That is slot order (§84.38).
+  The web reaches ebx because gift is read across calls in the energy-gift
+  arm (`net_energy(…, -gift, …, gift, 1)`). Source fact: the original reused
+  one variable for the scan's value and the gift amount, which is why the
+  gift arm can share it. Kept. The rest of faction.cpp is unchanged
+  (87/90 fe-exact).
+- Stand-in removals in the open functions, one at a time (fe):
+
+  | Function | Change | fe (base → variant) | Decision |
+  |---|---|---|---|
+  | go_to | drop all six go_to_budget_probe calls (or half of them) | 105 → 464 | refutes |
+  | terraform | drop the first terraform_site | 2 → 29 | refutes |
+  | terraform | drop the three later terraform_site calls | 2 → 154 | refutes |
+  | terraform | terraform_veh_moves → veh_moves | 2 → 18 | refutes |
+  | editor_edit_veh | drop budget_probe4 | 11 → 144 | refutes |
+  | enemy_move | direct go_to call | 3904 → 4597, rung 2 | refutes |
+  | enemy_move | drop the `if (0)` OBLIT (ai) literal | 3904 → 3903, layout worse | equal |
+  | enemy_strategy | drop or bare the bad_reg arm | 1681 → 1740 | refutes |
+  | can_terraform | drop the second has_farm | 14 → 20 | refutes |
+  | ReportIf::on_status | plain panel.right | 13 → 21 | refutes |
+  | proposal_menu | drop closing_spend | 1 → 160 | refutes |
+  | proposal_menu | `get_noun()` for the written-out getters | 1 → 1 | same code |
+
+  The proposal_menu getter change keeps the same code. Its comment said the
+  getters would spend budget, but measured now they do not, so the
+  stand-in is removed (unit unchanged, 87/90). Every other stand-in still
+  holds a rung.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the
@@ -9070,3 +9171,70 @@ Spellings that do flip it also change the code, so they are not candidates:
   deletion run and the creation run, or the number of pieces ahead in the run.
 - Find the web whose split or drop pushes those frees, then try one-reference diagnostics on that web's
   sites to locate the source lever.
+
+## 86. Store per arm or at the join: VC6 never moves a store; the web decides (w2b r54, 2026-12-03) **[measured: probes/storesink/run.py (70 controls, lane 10); fe decks on time_warp (r54/t1-t4.py, 13 spellings); reginverse --region/--piece on time_warp; image rows of draw_map, pixel_to_tile, time_warp; ACX Mac twin of time_warp]**
+
+The question was why a value defined on two paths (an if/else, or an expanded inline with two `return`s)
+reaches its frame home with one `mov [home],reg` after the join in some functions, and with one store
+in each arm (`mov [home],imm` / `mov [home],reg; jmp`) in others. VC6 has no store sinking or hoisting.
+Where the store sits follows from which web carries the value at the arms:
+
+1. **The arms define the home's own web, and that web is spilled: one store at every definition.** A
+   constant arm becomes `mov [home],imm`, and a register arm becomes `mov [home],reg` (plus a `jmp` when
+   the arm is not the fall-through). If the web is not spilled, there are no stores at all. This covers a
+   source assignment in each arm, and also `T v = inline_fn(...)` when the inline returns exactly `T`:
+   the expansion writes each `return` straight into `v` (the return temporary is coalesced into the
+   destination). Controls q_base, q_arr (a one-element local array that does not escape is still
+   scalar), y_vol (`volatile` too), q_redef, q_cond, q_twouse, w_par (a parameter destination), and
+   pr_* (if/else and pre-init forms).
+2. **The arms define a separate register temporary, copied into a different memory object at the join:
+   one store at the join** (`or reg,-1` falls into `mov [home],reg`). This needs two things:
+   - (a) The temporary is not coalesced into the destination. Either the destination is memory the
+     optimiser must keep (its address escapes through a call: k_addr, k_arr, k_field, c_arr, p_addr,
+     g_addr; or a global: k_glob, g_glob), or the expanded return and the destination differ in type
+     (`unsigned`/`short`/`long` return or variable, two-level inline, the variable passed to an inline
+     by `const int&`: q_uns, q_short, l_ret, y_two, y_ref).
+   - (b) The copy is not propagated forward. With (a) by type alone and a single definition, VC6
+     substitutes the temporary into every later use. The temporary then becomes the long-lived web, is
+     spilled, and stores at each definition into its own `$T` slot (form 1 again): q_uns, u_many,
+     u_loop, u_ret, w_par_u. The forward copy stops when a second definition reaches the uses
+     (z_uns_def, z_ref_def, w_cond_u: a pre-init `-1` with a conditional `v = gplan_u(...)`), when the
+     destination escapes (k_addr etc.), or when the conversion emits code (q_cast's `(int)(short)`; the
+     `movsx` consumes the temporary at once).
+3. A **source** if/else assigning an escaping variable stores where the source assigns (ie_par, ie_call,
+   ie_pre): memory assignments are never merged. A short return tail is duplicated into both arms anyway
+   (ie_par).
+
+Measured non-levers for a single-definition `int` destination of an expanded `int` return (all still
+form 1): `const`, a split declaration, `(void)&v`, an unused `int *p = &v`, `int + 0`, `(long)`,
+`(signed)`, `(E)` to an enum, `(int)(unsigned)`, a comma expression, a `long` variable. A false lead
+needs saying here: with many `v_k = inline_fn()` sites, the later ones show a join store, but those are
+out-of-line calls once the /Ob2 budget runs out (§ inline budget: `call; mov [v],eax`). It is not a
+coalescing limit (m_8/m_16/m_32/m_48: 7, 7, 10 and 14 expansions).
+
+How to read a mismatch:
+- **Image per arm, ours at the join:** the image's home web is spilled at the definitions, while ours
+  keeps that web in a register and stores it later. That is a register-priority question for that web,
+  not a spelling of the definition. In draw_map 0x46A550, the image's rect.left and rect.right are
+  spilled ([ebp-8] and [ebp-0xc], stored in each wrap arm, flat arm included, and reloaded at
+  0x46A6D7/0x46A6EA for the damage copy); ours keeps both in ecx/eax and stores straight into
+  horizontal_damage_. This is why every wrap-helper pairing stays at 107 or 108 blocks.
+  pixel_to_tile's arms are the same case: tile_x's piece versus the home, already in its note.
+- **Image at the join, ours per arm:** the image has a separate temporary (rule 2): (a) and (b) both
+  hold there, and ours coalesces. In time_warp 0x5AEDE0 (naval_proto = get_plan(...)) the image joins
+  `or eax,-1` into `mov [ebp-0x70],eax` and never takes the slot's address. `(short)get_plan(...)`
+  reproduces the join exactly (same slot [ebp-0x70]; first difference moves from +0x375 to +0x13B6),
+  but it adds a `movsx`. `unsigned` or `const int&` destinations separate the temporary but forward it
+  (per-arm into a `$T` slot, 163/185). So the original has a no-code reason for (a) and (b) that a
+  single `int` definition does not give. Candidates: a type mismatch together with a second reaching
+  definition, or an escape. base_ecology's event_x (= wrap_x_in_place(...), image's one join store at
+  [ebp-0x1c]) is the same case with the same candidates.
+
+r55 addendum (w2b, 2026-12-03, BACKEND 86 rule 2), with storesink probes n_*:
+- Conversions with no code do not give the join. `(int)(void *)`, `* 1`, `& 0xFFFFFFFF`, `<< 0` and
+  `(int)(__int64)` stay merged (form 1). `(int)(double)` gives a separate temporary but forwards it.
+- Only narrowing conversions give the join: `(short)` (movsx) and `(unsigned short)` (movzx).
+- W6b's base_ecology event_x reached the image's join with `static_cast<short>`, also paying a movsx.
+- time_warp's Mac twin rules out the other routes. It stores naval_proto once (0x1B9D94), never takes
+  that slot's address, and only reads it. The image symbol ?get_plan@@YAHHH@Z fixes the return as `int`.
+- Both functions therefore still lack a no-code reason for a separate temporary.

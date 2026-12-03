@@ -422,6 +422,11 @@ static inline void order_veh_synch(int veh_id) {
 // No block, five blocks, or 7..16 steps with 0..34 blocks keep one teardown
 // a state deeper.
 // The statements the original had beyond ours are not identified.
+// WORKAROUND(decl): w1 r84: the last pad block (`if (0) { order_veh_size_pad
+// = 0; }` before the final return) had become byte-neutral and was removed, but
+// this declaration is still load-bearing: without it order_veh reads 1908 fe
+// rows instead of 1747 (same calls, frame and size). It shifts the unit's
+// symbol numbering (tie keys), not the inline budget.
 static int order_veh_size_pad;
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
 // symbol    ?order_veh@@YAHHHH@Z
@@ -910,7 +915,7 @@ L_595083:
                         // spending is not identified. (2026-11-20: three, with the
                         // order_veh_size_pad blocks before the final return;
                         // 2026-11-25: two steps and four probes, see
-                        // order_veh_size_pad.)
+                        // order_veh_size_pad; w1 r84: no pad block left.)
                         supply_options_budget_step(2);
                         supply_options_budget_step(2);
                         supply_options_budget_probe(2);
@@ -2143,8 +2148,6 @@ L_599b2a:
             }
         }
     }
-    // WORKAROUND(inline): see order_veh_size_pad.
-    if (0) { order_veh_size_pad = 0; }
     return selector;
 }
 

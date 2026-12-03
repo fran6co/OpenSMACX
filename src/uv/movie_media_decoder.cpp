@@ -6098,6 +6098,14 @@ int __fastcall sub_5d35b0(MediaRuntime *runtime,
     uint32_t step;
     for (step = 0x400000; step < 0x4400000; step += 0x400000)
       *prefix++ = step | 6;
+    // PARKED (w2b r55): the image builds this last entry in registers:
+    // `mov eax,0xfc000000; mov ecx,0x9c450c; or al,6`, then the gate store, then
+    // `mov [ecx],eax` (0x5D37FE..0x5D3814). The address is the loop pointer's
+    // exit value as a constant, and the `|` is not folded. Ours folds to
+    // `mov [ecx],0xfc000006` on the live pointer. block_prefix[48] (with the
+    // gate store before or after, a literal, -0x4000000 or 0x3f << 26), a
+    // derived (0x400000 - step) (92) and one-pass loops (106..109) all fail;
+    // so does a do-while (33).
     step = 0xfc000000;
     movie_media_decoder_process_storage.decoder_table_init_gate_336c = 1;
     *prefix = step | 6;

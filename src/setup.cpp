@@ -477,6 +477,17 @@ void __cdecl time_warp() {
         // LOOP-IV 0x5AFCB9 pairing (that latch itself matches). Neutral: const,
         // function-scope or split declaration, `= -1` pre-init (top or loop),
         // declared after foil_proto, unsigned (163), re-test form (193).
+        // r54 (BACKEND 86): the image keeps get_plan's return temporary apart
+        // from naval_proto (rule 2); an `int` destination is coalesced (rule 1).
+        // `(short)get_plan(...)` gives the image's join and slot exactly, plus
+        // a movsx (288). Also neutral: array, struct field, (void)&, long,
+        // (long), const int& (163). r55: the Mac twin stores the result once
+        // (0x1B9D94 `stw r3,0x154(r1)`), never takes that slot's address, and
+        // only reads it (0x1BA090, 0x1BA704/0x1BA724). get_plan__Fii's mangled
+        // name has no return type, but its image name ?get_plan@@YAHHH@Z fixes
+        // the return as int. So no escape and no return-type mismatch;
+        // get_plan bodies that keep it exact (result local, named temps) stay
+        // 163 or 735.
         // r52: a `result = -1; ... result = proto_id; break; return result;` get_plan
         // (still exact alone) gives this site its single join store but sets -1 before
         // the loop, and breaks the other sites (737, 383/377 blocks).
@@ -1267,6 +1278,13 @@ search:
         // PARKED (w2b r39, layout b:jmp): the image spills the MapIsFlat&1 copy to [ebp-0x20] and
         // enters this loop with a jmp to its reload (0x5B1832); ours keeps it in eax. xrange,
         // wrap_x_in_place, operand swaps and a hoisted-bounds helper leave blocks/jmps unchanged.
+        // r55: the image hoists MapLongitudeBounds into edx at 0x5B1821 (the wrap reads edx,
+        // on_map reloads it, the latch at 0x5B1917 reloads it again). Ours hoists the same
+        // load, but the wrap's piece (reginverse sym321#1bc) takes ecx, because _y#85's
+        // last-register guard puts +2000 on edx. The remover _y#79 needs +22 priority
+        // over it. A source-level bounds local (in or before the loop) is propagated
+        // back to the global reads (265). score stores at each definition on both
+        // sides (BACKEND 86 rule 1), and the first shape row is the L1051 slot rung.
         for (int offset2 = 0; offset2 < 21; ++offset2) {
             int rx = wrap_map_x(x + RadiusOffsetX[offset2]);
             int ry = y + RadiusOffsetY[offset2];

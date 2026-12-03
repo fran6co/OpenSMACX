@@ -6417,14 +6417,9 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
                 DiploScratchFA34 = 0;
             } else if (!(PlayersData[faction_id_with].diplo_treaties[DiploScratchFA5C] & DTREATY_COMMLINK)
                 && !has_project(SP_EMPATH_GUILD, faction_id_with)) {
-                // WORKAROUND(inline): the three getters written out (same bytes);
-                // as get_title/get_name/get_noun they spend the budget the image's
-                // ATTACKSTRING exit (done) needs for its expanded ~Scroll teardown.
                 parse_says(0, get_title(DiploScratchFA5C), -1, -1);
                 parse_says(1, get_name(DiploScratchFA5C), -1, -1);
-                parse_set(Players[DiploScratchFA5C].noun_gender,
-                          Players[DiploScratchFA5C].is_noun_plural);
-                parse_says(2, Players[DiploScratchFA5C].noun_faction, -1, -1);
+                parse_says(2, get_noun(DiploScratchFA5C), -1, -1);
                 DiploScratchFA34 = 0;
                 x_pops_minimal("NOCOMMLINK", FactionDiplomacyPortraits[faction_id_with],
                                pop_wait);
@@ -7967,7 +7962,6 @@ int communicate_gift_kind;
 int communicate_best_tech;
 int communicate_best_value;
 int communicate_tech_id;
-int communicate_tech_value;
 int communicate_gift_base;
 int communicate_gift;
 int communicate_news_faction;
@@ -8664,9 +8658,13 @@ if (DiploScratchFA38 && !has_treaty(faction_id, faction_id_with, 0x30) &&
         if (has_tech(communicate_tech_id, DiploScratchFA38) &&
             !has_tech(communicate_tech_id, faction_id) &&
             !has_tech(communicate_tech_id, faction_id_with)) {
-            communicate_tech_value = tech_val(communicate_tech_id, faction_id, 1);
-            if (communicate_tech_value > communicate_best_value) {
-                communicate_best_value = communicate_tech_value;
+            // The tech value reuses communicate_gift, a variable read across
+            // calls later on: the image keeps the value in ebx and tech_id in
+            // memory ([ebp-0x10]), which a short-lived value local does not
+            // reproduce (w3 r105/r106, BACKEND 84.38/84.39).
+            communicate_gift = tech_val(communicate_tech_id, faction_id, 1);
+            if (communicate_gift > communicate_best_value) {
+                communicate_best_value = communicate_gift;
                 communicate_best_tech = communicate_tech_id;
             }
         }

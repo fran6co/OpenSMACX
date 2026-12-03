@@ -670,6 +670,9 @@ an explicit `--pfx` is only needed to pick another lane.
 - `analysis/probes/looptest/run.py [name ...]` loop-test probes (guard + bottom test, top test with `jmp` back, no guard)
   and `analysis/probes/switchlower/run.py [name ...]` switch lowering by case count and span (subtract chain, direct
   table, byte index table, tree): MATCHING_GUIDE 3.7 "Loop tests" and "Switch lowering".
+- `analysis/probes/storesink/run.py [name ...]` where a value defined on two paths reaches its frame home: one
+  store per arm (the home's web spilled at the definitions) or one store at the join (a separate register
+  temporary): BACKEND 86.
 - `analysis/callees.py <unit> <addr> [--src ALT] [--pfx N]` named call multisets: image direct calls named
   through the ORIGINAL markers (plus a CRT table learned from aligned call sequences), `call [IAT]` through the
   image's import directory, ours through relocations; prints the callees on one side only.

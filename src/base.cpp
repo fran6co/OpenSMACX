@@ -8149,7 +8149,14 @@ void __cdecl base_ecology() {
     // store after the join at 0x4F6C1C). The ternary wrap_map_x writes event_x
     // in every arm, and those extra definitions moved it from the image's
     // [ebp-0x1c] home (shared with the scan's y) to [ebp-0x10] (slotmodel).
-    int event_x = wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[best_index]);
+    // WORKAROUND(type): the image stores event_x once, after the wrap's join
+    // (0x4F6C1C, home [ebp-0x1c]), so the wrapped value is a temporary that is
+    // not merged into event_x (BACKEND 86). A conversion makes that temporary;
+    // this one adds a `movsx esi, cx` the image does not have, and the
+    // original's no-cost conversion (or second definition) is still unknown.
+    // Map x always fits in 16 bits, so the truncation never changes a value.
+    int event_x = static_cast<short>(
+        wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[best_index]));
     int event_y = BaseCurrent->y + RadiusOffsetY[best_index];
     int spread = 1;
     if (is_ocean(event_x, event_y) && ecology >= 4) {
@@ -8593,7 +8600,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65441 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65442 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

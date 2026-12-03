@@ -628,6 +628,29 @@ raw field access where the original used inline accessors.
   original's count modulo 64, to its residue set, and the whole header stack
   (vc6_compat.h alone is 1,334 symbols, windows.h 16,655 lean or 41,878 full)
   only matters modulo 64. So pads are alignment, not missing declarations.
+- **A pad's declaration can outlive its statements** (w1 r84). When a stand-in pad or probe is retired,
+  measure the statement and its declaration separately. order_veh's last `if (0) { order_veh_size_pad = 0; }`
+  block was byte-neutral (1747 fe rows either way), but deleting the unused `static int order_veh_size_pad;`
+  as well read 1908 rows with the same calls, frame and size. The declaration moves the unit's symbol
+  numbering (temporary keys), not the inline budget. Keep it as a `WORKAROUND(decl)` until its count role is
+  explained.
+- **is_human and has_fac header screen (w1 r85, `feall.py --all --base`, 5,463 fe-exact functions as the base).**
+  No candidate gains an exact function. The Mac twin has no is_human and an out-of-line `has_fac__Fiii`
+  whose body is ours without the `queued` temporary (materialised is_built, the loop with `-facility_id`
+  hoisted).
+
+  | variant | exact lost | notes |
+  |---|---|---|
+  | is_human as a macro | 19 | turn_upkeep, call_council, custom_planet; control_turn 127 -> 798 |
+  | is_human `__forceinline` | 0 | order_veh, probe and base_build worse |
+  | is_human with an `int` parameter | 1 | PickTech::pick |
+  | has_fac, plain loop (the Mac body) | 3 | sat_attack, mind_control, facility_avail; also takes calls from base_build, probe and facility_avail, and moves mind_control's frame |
+  | has_fac, `-facility_id ==` first | 4 | the copy at 0x00421670 as well |
+  | has_fac, two `if`s | 21 | |
+  | has_fac, `?:` is_built | 69 | |
+
+  The current stand-ins are the best spellings measured. Small moves in goody_box and game_data under
+  every header edit are the unit symbol counter, not the body.
 - **Unit boundaries from the image (measured 2026-11-19, `analysis/tumap.py`).**
   Our files are already in image order, so "adjacent in .text and in the
   literal run" holds for every neighbouring pair and proves nothing. What

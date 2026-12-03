@@ -1906,6 +1906,9 @@ void MapWin::draw_map(int draw_type) {
             // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms), where
             // ours joins the store (blocks 110 vs 108). All nine pairings of
             // wrap_x_in_place / xrange / wrap_map_x give 108 or 107 blocks.
+            // r54 (BACKEND 86): per-arm means the image spilled rect.left and
+            // rect.right ([ebp-8]/[ebp-0xc], reloaded for *damage); ours keeps
+            // them in ecx/eax. That is register priority, not a helper spelling.
             rect.left = wrap_x_in_place(rect.left);
             rect.right = xrange(rect.right);
             RECT *const damage = &horizontal_damage_;
