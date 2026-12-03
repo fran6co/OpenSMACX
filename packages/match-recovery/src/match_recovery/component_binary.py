@@ -26,6 +26,15 @@ def _vendor_literal_bindings(manifest):
                  for index, item in enumerate(manifest.literals, 1))
 
 
+def _vendor_associated_bindings(manifest):
+    """Vendor switch tables as native associated-data bindings of their owner unit."""
+    from .associated_source import AssociatedDataBinding
+    units = {binding.origin: binding.unit for binding in manifest.bindings}
+    return tuple(AssociatedDataBinding(item.owner, item.span, item.kind, item.dispatch,
+                                       units[item.owner], 1)
+                 for item in getattr(manifest, "switch_tables", ()))
+
+
 def _check_functions(manifest, objects, image, errors, import_bindings, section_bases=None,
                      literal_targets=None, external_targets=None):
     if {item.symbol for item in manifest.bindings} & {item.symbol for item in import_bindings}:
@@ -35,25 +44,61 @@ def _check_functions(manifest, objects, image, errors, import_bindings, section_
                                for item in manifest.bindings), objects, image, errors=errors,
                          import_targets=imports, member_functions=isinstance(manifest, ToolchainManifest),
                          section_bases=section_bases, literal_targets=literal_targets,
-                         external_targets=external_targets)
+                         external_targets=external_targets,
+                         associated_bindings=_vendor_associated_bindings(manifest))
     return rows, checked_imports
 
 
-def _verify_data_sections(manifest, objects, image, errors, relocation_targets=None):
+def _virtual_zero_span(image, span):
+    """True when ``span`` lies wholly in one writable data section's zero-fill tail."""
+    matches = [(region, size, flags) for (region, _, size), flags in zip(image.sections, image.section_flags)
+               if region.start <= span.start and span.end <= region.end]
+    if len(matches) != 1:
+        return False
+    region, size, flags = matches[0]
+    return (flags & 0xC0000000 == 0xC0000000 and not flags & 0x20000020
+            and span.start >= region.start + size)
+
+
+def _verify_data_sections(manifest, objects, image, errors, relocation_targets=None, placed_sections=None):
     """Verify full archive section contributions; symbol anchors carry no extents.
 
     Without ``relocation_targets`` a section must carry no relocations. With
     them (TU-qualified ``(unit, symbol)`` targets, such as freshly checked
-    literals), every relocated field must agree with its bound target and with
-    an original loader fixup; an unbound target leaves the section unknown.
+    literals or bound function entries), every relocated field must agree with
+    its bound target and with an original loader fixup; an unbound target
+    leaves the section unknown. A relocation to a static of the same unit
+    resolves only through a section of that unit placed by this same pass.
+
+    An uninitialized (.bss) section has no bytes to compare. It is placed only
+    when its whole physical COFF size lies in the zero-fill tail of one
+    writable original data section; its anchors then give static targets
+    whose every use is still compared against the original operands. That is
+    a placement, not proof of the original allocation extent or lifetime.
+
+    ``placed_sections`` adds independently placed sections of a unit (for
+    example a code section placed by its verified function entry), so a
+    compiler-local table such as an SEH scope table may resolve its
+    relocations to labels of that unit's own code.
     """
     rows, bases = [], {}
-    for item in manifest.data_sections:
+
+    def uninitialized(item):
+        obj = objects.get(item.unit)
+        if obj is None or not 1 <= item.section <= len(obj.sections):
+            return False
+        return bool(obj.sections[item.section - 1].flags & 0x80)
+
+    # Zero-fill placements first, so initialized sections may reference them.
+    ordered = sorted(manifest.data_sections, key=lambda item: not uninitialized(item))
+    by_item = {}
+    for item in ordered:
         row = {"unit": item.unit, "section": item.section, "section_name": item.section_name,
                "address": f"0x{item.span.start:08X}",
                "span": {"start": item.span.start, "end": item.span.end},
                "symbol_offsets": {anchor.name: anchor.offset for anchor in item.symbols},
                "result": Result.UNKNOWN}
+        by_item[id(item)] = row
         obj = objects.get(item.unit)
         try:
             if obj is None:
@@ -64,20 +109,44 @@ def _verify_data_sections(manifest, objects, image, errors, relocation_targets=N
             if section.name != item.section_name:
                 raise ValueError("COFF data section name differs from the source binding")
             flags = section.flags
-            if (not flags & 0x40 or flags & (0x200 | 0x800 | 0x80 | 0x20 | 0x1000 | 0x02000000 | 0x20000000)
-                    or section.name.startswith(".tls")):
-                raise ValueError("COFF section is not ordinary initialized non-executable data")
-            if len(section.data) != item.span.end - item.span.start:
-                raise ValueError("COFF data section extent differs from its full original span")
+            zero_fill = bool(flags & 0x80)
+            if zero_fill:
+                if (flags & (0x20 | 0x40 | 0x200 | 0x800 | 0x1000 | 0x02000000 | 0x20000000)
+                        or flags & 0xC0000000 != 0xC0000000 or section.name.startswith(".tls")
+                        or section.data or section.relocations or item.section in obj.associations):
+                    raise ValueError("COFF section is not ordinary writable uninitialized data")
+                if obj.section_sizes[item.section - 1] != item.span.end - item.span.start:
+                    raise ValueError("COFF uninitialized section size differs from its full original span")
+                if not _virtual_zero_span(image, item.span):
+                    raise ValueError("original span is not wholly in writable zero-fill storage")
+            else:
+                # An associative COMDAT child (a VC6 SEH scope table) is admitted
+                # only beside the code section its verified function entry placed.
+                parent = obj.associations.get(item.section)
+                associated_child = (flags & 0x1000 and parent is not None
+                                    and (item.unit, parent) in (placed_sections or {}))
+                if (not flags & 0x40
+                        or flags & (0x200 | 0x800 | 0x80 | 0x20 | 0x02000000 | 0x20000000)
+                        or (flags & 0x1000 and not associated_child)
+                        or section.name.startswith(".tls")):
+                    raise ValueError("COFF section is not ordinary initialized non-executable data")
+                if len(section.data) != item.span.end - item.span.start:
+                    raise ValueError("COFF data section extent differs from its full original span")
             if section.relocations and relocation_targets is None:
                 raise ValueError("COFF data section carries unsupported relocation records")
             if section.relocations:
                 data, relocations, _ = obj.section_subject(item.section)
+                own = {**{key: base for key, base in (placed_sections or {}).items() if key[0] == item.unit},
+                       **{key: base for key, base in bases.items() if key[0] == item.unit},
+                       (item.unit, item.section): item.span.start}
                 targets = {}
                 for relocation in relocations:
-                    name = obj.symbols[int(relocation.target)].name
+                    symbol = obj.symbols[int(relocation.target)]
+                    name = symbol.name
                     if (item.unit, name) in relocation_targets and relocation_targets[item.unit, name] is not None:
                         targets[str(relocation.target)] = relocation_targets[item.unit, name]
+                    elif symbol.storage in (3, 6) and (item.unit, symbol.section) in own:
+                        targets[str(relocation.target)] = own[item.unit, symbol.section] + symbol.value
                 proof = compare_bound_code(item.span, image.read_initial(item.span), data, relocations,
                                            targets, original_absolute_sites=image.absolute_sites(item.span))
                 row["relocations"] = len(relocations)
@@ -91,7 +160,7 @@ def _verify_data_sections(manifest, objects, image, errors, relocation_targets=N
                 row["reason"] = "original data contribution contains a PE base relocation"
                 rows.append(row)
                 continue
-            if not section.relocations and image.read_initial(item.span) != section.data:
+            if not zero_fill and not section.relocations and image.read_initial(item.span) != section.data:
                 row["result"] = Result.FAIL
                 row["reason"] = "full COFF data section differs from the pinned original image span"
                 rows.append(row)
@@ -108,11 +177,15 @@ def _verify_data_sections(manifest, objects, image, errors, relocation_targets=N
                     raise ValueError(f"COFF data anchor {name!r} differs from its section-relative identity")
                 if anchor.storage == 2 and matches[0].type != 0:
                     raise ValueError(f"COFF external data anchor {name!r} is not an ordinary data symbol")
+            if zero_fill:
+                row["zero_fill"] = True
             row["result"] = Result.PASS
             bases[(item.unit, item.section)] = item.span.start
         except ValueError as error:
             row["reason"] = str(error)
         rows.append(row)
+    # Report rows in manifest order, independent of the placement order above.
+    rows = [by_item[id(item)] for item in manifest.data_sections]
     return rows, bases
 
 
@@ -531,7 +604,15 @@ def _verify_code_section_references(manifest, objects, image, rows, bases, funct
 
 
 def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
-                     compile_source: Callable[[Path, tuple[str, ...]], bytes], *, import_bindings=()) -> dict:
+                     compile_source: Callable[[Path, tuple[str, ...]], bytes], *, import_bindings=(),
+                     dependency_targets=None) -> dict:
+    """Compile a pinned vendor source and compare its bound functions.
+
+    ``dependency_targets`` maps external function symbols defined by another
+    freshly verified component (for example CRT entries of the toolchain
+    runtime) to their bound original entries. They resolve only names this
+    component does not itself bind or define as data.
+    """
     pins = {binding.origin.image_sha256 for binding in manifest.bindings}
     spaces = {binding.origin.address_space for binding in manifest.bindings}
     if len(pins) != 1 or spaces != {"pe:va"}:
@@ -555,17 +636,27 @@ def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
     if manifest.data_sections:
         # Bound sections place their own unit's statics; their external
         # anchors are the only cross-unit data targets.
+        # Bound function entries are independent original placements of their
+        # own unit's code; data tables (function-pointer arrays) may use them.
+        function_targets = {(binding.unit, binding.symbol): binding.origin.address
+                            for binding in manifest.bindings}
         data_rows, section_bases = _verify_data_sections(manifest, objects, image, errors,
-                                                         relocation_targets=literal_targets)
+                                                         relocation_targets={**function_targets,
+                                                                             **literal_targets})
         passing = {(row["unit"], row["section"]) for row in data_rows if row["result"] == Result.PASS}
         section_bases = {key: base for key, base in section_bases.items() if key in passing}
         data_targets = {anchor.name: item.span.start + anchor.offset
                         for item in manifest.data_sections if (item.unit, item.section) in passing
                         for anchor in item.symbols if anchor.storage == 2}
+    own_names = ({binding.symbol for binding in manifest.bindings} | {item.symbol for item in manifest.literals}
+                 | {anchor.name for item in manifest.data_sections for anchor in item.symbols}
+                 | {item.symbol for item in import_bindings})
+    external_targets = {**{name: address for name, address in (dependency_targets or {}).items()
+                           if name not in own_names}, **data_targets}
     rows, checked_imports = _check_functions(manifest, objects, image, errors, import_bindings,
                                              section_bases=section_bases or None,
                                              literal_targets=literal_targets,
-                                             external_targets=data_targets)
+                                             external_targets=external_targets)
     results = [row["result"] for row in rows] + [row["result"] for row in data_rows]
     if input_snapshot(root, inputs, manifest.to_dict()) != before:
         raise ValueError("component sources changed during measurement; retry at a stable checkpoint")
@@ -584,6 +675,47 @@ def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
             "runtime_verification": Result.UNKNOWN,
             **({"literals": literal_rows} if literal_rows else {}),
             **({"data_sections": data_rows} if data_rows else {})}
+
+
+def _recheck_toolchain_functions(manifest, objects, image, errors, import_bindings, rows, data_rows,
+                                 section_bases, function_bases, absolute_rows, code_rows):
+    """Second pass: give function rows the targets the first pass qualified.
+
+    Function rows are compared before absolute symbols and code-section
+    entries are qualified, and data sections are placed before any code
+    section is. This pass adds exactly the targets published to applications
+    (member-verified absolute constants, callable code-section entries) and
+    re-places data sections whose relocations name labels of a code section
+    placed by a verified function entry (VC6 SEH scope tables). Every field
+    is still compared against the original operands.
+    """
+    from .binary import AbsoluteConstant
+    externals = {}
+    for row in absolute_rows:
+        if row["result"] == Result.PASS:
+            externals[row["symbol"]] = AbsoluteConstant(int(str(row["value"]), 16))
+    for section in code_rows:
+        if not all(section.get(key) == Result.PASS
+                   for key in ("result", "boundary", "bytes", "references", "entry_inventory")):
+            continue
+        for row in section.get("entries", ()):
+            if (row.get("result") == Result.PASS and row.get("callable") is True
+                    and row.get("scoped_reference_target") is True and row.get("link_target") is False
+                    and row.get("function_extent") == Result.UNKNOWN):
+                value = (int(str(row["address"]), 16) if isinstance(row.get("address"), str)
+                         else row.get("address"))
+                if type(value) is int:
+                    if externals.get(row["symbol"], value) != value:
+                        externals.pop(row["symbol"])
+                        continue
+                    externals[row["symbol"]] = value
+    data_rows, placed = _verify_data_sections(manifest, objects, image, errors, relocation_targets={},
+                                              placed_sections=function_bases)
+    placed = {key: base for key, base in placed.items()
+              if next(row for row in data_rows if (row["unit"], row["section"]) == key)["result"] == Result.PASS}
+    rows, _ = _check_functions(manifest, objects, image, errors, import_bindings,
+                               section_bases={**section_bases, **placed}, external_targets=externals)
+    return rows, data_rows, {**section_bases, **placed}
 
 
 def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_data: bytes, *, import_bindings=()) -> dict:
@@ -675,6 +807,10 @@ def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_dat
                                                 qualified_bases, rows, checked_imports,
                                                 absolute_rows, archive_result, start_rows,
                                                 import_bindings, data_symbol_targets)
+    if archive_result == Result.PASS and any(row.get("result") == Result.UNKNOWN for row in rows):
+        rows, data_rows, section_bases = _recheck_toolchain_functions(
+            manifest, objects, image, errors, import_bindings, rows, data_rows, section_bases,
+            function_bases, absolute_rows, code_rows)
     outcomes = ({row["result"] for row in rows} | {archive_result}
                 | {row["result"] for row in absolute_rows} | {row["result"] for row in data_rows}
                 | {row["result"] for row in code_rows}

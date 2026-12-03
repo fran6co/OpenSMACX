@@ -319,6 +319,15 @@ again:
             // The repeated `width / 2` CSEs into half_width: the image reloads its
             // slot (0x42229E) after spilling it at 0x42216A; naming half_width
             // here instead keeps it in edi and pushes label_y to memory.
+            // PARKED (w1 r65, frame rung 0x400 vs 0x3fc): the image's extra 4-byte
+            // slot is slot membership, not a missing local, array or EH object (three
+            // Fonts, ten 0x50 buffers and the rects agree). Its half_width home is live
+            // from the 0x42216A spill to this reload, across text_y, so the two get
+            // separate slots and i joins text_y. Ours reloads a CSE temporary (-0x20)
+            // here, and half_width's home lives only after line 368. Writing
+            // `half_width` here gives 302 fe rows and still 0x3fc. Also using it at
+            // the wrap_cent width gives 0x400 (202 rows), but the image computes
+            // width / 2 there (0x4224AD cdq/sub/sar), so that is not the source.
             MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
         }
     }

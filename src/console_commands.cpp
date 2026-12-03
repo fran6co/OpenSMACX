@@ -32,9 +32,16 @@
 // 0x004D61A0 475 rows (not 477) together only at 6 and 17, both checked unit-wide, so 17.
 // r72a (terraform's tile_bits local, one more numbered local): corner exact at 0..16, upgrade 93
 // except 1/10/12/13/19, go_to 475 only at 3 (terraform 21 there), 477 at 2/6, else 482; so 2.
+// r88 (after editor_edit_veh's named argument locals): corner exact at 0, 7-21, 45, 57-63;
+// 7 and 60 keep terraform 2, go_to 96 and upgrade 2 (0: terraform 6, go_to 105); so 7.
 // HEADER-PADS: function ConsoleCommandsTopPad
 void ConsoleCommandsTopPad0();
 void ConsoleCommandsTopPad1();
+void ConsoleCommandsTopPad2();
+void ConsoleCommandsTopPad3();
+void ConsoleCommandsTopPad4();
+void ConsoleCommandsTopPad5();
+void ConsoleCommandsTopPad6();
 #include "stdafx.h"
 // Original Console::edit_lock at 0x004E1F40 queries this USER32 export through its import pointer.
 // RECOVERY_IMPORT: v1 __imp__GetKeyState@4 USER32.dll name:GetKeyState
@@ -1841,8 +1848,9 @@ void Console::terraform(int vehicle_id, int terraform_id) {
                 // The game's ABS macro (alpha.h); the Mac twin takes |3 - level|
                 // too (0x000A4248 subfic/srawi/xor/subf). Same code as the
                 // spelled-out ternary; the image's negative arm still reads
-                // `add eax,-3` (0x004D48AA) where ours has `sub eax,3`: 20
-                // spellings (neg, -3 + x, CSE-d tests, locals, index forms) tried.
+                // `add eax,-3` (0x004D48AA) where ours has `sub eax,3`: 28
+                // spellings (neg, -3 + x, CSE-d tests, locals, index forms,
+                // unsigned/short/char level, `(RadiusRange + 1)[...]`) tried.
                 level = ABS(3 - level);
                 steps = RadiusRange[level + 1];
             }
@@ -3181,8 +3189,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63929 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63937 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63934 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63942 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3430,10 +3438,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64059 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64061 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64064 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64066 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64064 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64066 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64069 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64071 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6572,6 +6580,11 @@ void Console::editor_natural(int place) {
         // `addi r27,r11,0`), the found tile overwrites the cursor's x and y (homes
         // [ebp-0x10] and [ebp-0x18], stored at 0x4E1A8B), and both loops share one
         // pair of tile locals.
+        // OPEN (w3 r88, BACKEND 84.21): in loop 1 the image keeps place in ecx,
+        // MapLongitudeBounds in ebx (loaded at the body top 0x4E191B, reloaded
+        // at the latch 0x4E19A0) and y in its home [ebp-0x18]; ours serves y
+        // (ecx, priority 14) and place (ebx, 13) first, so the bound stays a
+        // memory operand. Same picture as world_rivers' MapTiles (84.13).
         int tile_x;
         int tile_y;
         int found = 0;

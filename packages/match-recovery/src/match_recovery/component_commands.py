@@ -140,9 +140,17 @@ def execute(root: Path, arguments: dict):
         else:
             from .compiler import Compiler
             from .component_binary import verify_component
+            from .component_targets import toolchain_function_targets
+            from .records import read_json
+            image_data = external.read_bytes()
+            configured = read_json(root / "recovery/project.json").get("components", {})
+            archives = configured.get("toolchain_archives", {}) if isinstance(configured, dict) else {}
+            dependencies = toolchain_function_targets(manifests, archives if isinstance(archives, dict) else {},
+                                                      image_data, imports)
             compiler = Compiler(root)
-            result = verify_component(root, manifest, external.read_bytes(),
-                                      lambda path, flags: compiler(path, (), flags), import_bindings=imports)
+            result = verify_component(root, manifest, image_data,
+                                      lambda path, flags: compiler(path, (), flags), import_bindings=imports,
+                                      dependency_targets=dependencies)
             if compiler.snapshot() != compiler.initial:
                 raise ValueError("compiler inputs changed during component verification")
         assert_snapshot_current(root, import_source)

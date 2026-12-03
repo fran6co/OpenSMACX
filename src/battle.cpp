@@ -1379,6 +1379,11 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 }
             }
             if (!is_ocean(x_def, y_def)) {
+                // PARKED (w2b r38): the image homes sensor_def in [ebp+0xc] and
+                // the counter in [ebp+0x18] (0x503A15/0x503A26); ours swaps the
+                // two dead parameter homes. A block-local j, or sensor_def at
+                // function top (first or after i), keeps the swap. Declaring
+                // it before the ocean test gives fe 49.
                 int sensor_def = 0;
                 if (Vehs[veh_id_def].faction_id) {
                     for (i = 0; i < 25; i++) {

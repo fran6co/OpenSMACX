@@ -777,3 +777,34 @@ walks ahead of symbols it ties or loses against as separate pieces.
 - Screen: the inverse lists `_name#N` duplicates whose image offsets all agree, in a slot that the
   replay places too late. Measured negative in process_message 0x534400: the two `next_faction` loops
   merged into one variable give 87-92 rows (from 70).
+
+## Large frames: binding every local, and reading the image's own slot order (w4 r67, 2026-12-03)
+
+**Binding fix.** The listing prints any instruction longer than five bytes on two lines: the offset and
+the first five bytes, then a tab-led line with the rest of the bytes and the text. Every disp32 frame
+access (every local below -0x80) has this form. `listing_rows` read only the first line, so `inverse`
+bound no local below -0x80. In base_terraform (frame 0x104), 34 of its 66 slots were unbound, and the
+count and tie suggestions came only from the top 128 bytes. `listing_rows` now reads the continuation
+line (test: recovery/tests/test_slotmodel.py). The quicksort itself was already C2's
+(`qsort_order`, same test). Re-run any large-frame inverse made before this fix.
+
+**Reading counts off the image's order.** Once every local is bound, the image's slot membership and slot
+order give count facts directly, without searching:
+1. Group the bound symbols by image offset. That is the image's membership.
+2. Compute each image slot's density key from our counts.
+3. Walk the slots in image order (-4 first). The keys must not increase. Each rise is a count fact: either
+   the slot is heavier or the slot before it is lighter.
+4. For the equal-key groups, treat membership as given. Place each slot at the walk position of its first
+   member (size, -count, last reference), apply `qsort_order`, and compare with the image's order. One-
+   and two-move searches over that creation order show which slot opens too early or too late.
+
+On base_terraform this found three source facts, and fe went from 433 to 101 rows, with every local at
+its image offset:
+- Slot -88: our key is 2000, but its place in the image needs at least 2250. It also opens late, so its
+  creator is still cond_x (count 3). The missing weight therefore comes from a count-2 member that walks
+  later, and the image's only two unaligned -0x58 rows (0x4ECFDD store, 0x4ED008 load) are that member:
+  the y_point_b temp of the four-argument vector_dist inline, kept across the abs call.
+- `unworked_good` sits among the 1000s, so its count must be 4, not 5. The fix is one use in
+  `rocky && food ? !unworked_rich : !unworked_good`.
+- elevation is one short. The image reloads it after the loop guard (0x4EDEC2) to start a
+  strength-reduced `elevation - r + 1`, so there was no `level` variable.

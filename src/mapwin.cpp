@@ -419,9 +419,6 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     // VC6 still copies the shore test into the centre arm, reusing the arm's
     // map index; the image's centre block jumps into the shared test at
     // 0x462498 and recomputes it (open).
-    // PARKED (w2b r37): these keep the copy (fe 133): the shore test nested
-    // in an else, or behind an inline alt_is_water(x, y) helper. The Mac twin
-    // has the same chain (`cmpwi r6,2; bne` after the join).
     if (point == 0) {
         detail = map_loc(x, y)->contour;
     } else if (point & 1) {
@@ -1902,6 +1899,11 @@ void MapWin::draw_map(int draw_type) {
             // 2 calls instead of 3, and 206 -> 385 rows.
             rect.top = view_origin_y_;
             rect.bottom = rows_below_ + rows_above_ + rect.top;
+            // PARKED (w2b r38): the image tests the flat bit first (`je` to the
+            // wrap, the flat arm falls through) and stores rect.left per arm
+            // ([ebp-8], 0x46A6A0/0x46A6B9). A file-local `if (flat) return x;
+            // b = bounds; in-place` helper gives blocks 109/110 and fe 204, but
+            // still `jne`. wrap_map_x, xrange and the ternaries give 107 blocks.
             rect.left = wrap_x_in_place(rect.left);
             rect.right = xrange(rect.right);
             RECT *const damage = &horizontal_damage_;

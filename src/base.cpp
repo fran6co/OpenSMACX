@@ -4515,6 +4515,13 @@ next_base:;
     return 0;
 }
 
+// WORKAROUND(noinline): the four-argument vector_dist with its inner
+// two-argument call kept out of line (0x004ED017 calls 0x004F8090).
+inline int __cdecl vector_dist_outer(int x_point_a, int y_point_a, int x_point_b, int y_point_b) {
+    int (__cdecl *const vector_dist_call)(int, int) = vector_dist;
+    return vector_dist_call(x_dist(x_point_a, x_point_b), abs(y_point_a - y_point_b));
+}
+
 /*
 Purpose: For the specified tile, calculate the quality of the terrain.
 // ORIGINAL: 0x004ECB90 ?crappy@@YAHHH@Z 0x004ECB90-0x004ECBE1 BYTE_EXACT
@@ -4677,10 +4684,11 @@ void __cdecl base_terraform(int force_improve) {
                 if (Bases[b].faction_id_current != faction) {
                     continue;
                 }
-                // WORKAROUND(noinline): the image calls vector_dist(int, int)
-                // (0x004F8090) out of line here and expands x_dist.
-                int (__cdecl *const vector_dist_call)(int, int) = vector_dist;
-                if (vector_dist_call(x_dist(x, Bases[b].x), abs(y - Bases[b].y)) > 2) {
+                // The four-argument vector_dist: Bases[b].y is its y_point_b
+                // temp, loaded before the abs call and kept in [ebp-0x58]
+                // (0x004ECFDD), sharing cond_x's slot. The image calls
+                // vector_dist(int, int) (0x004F8090) out of line here.
+                if (vector_dist_outer(x, y, Bases[b].x, Bases[b].y) > 2) {
                     continue;
                 }
                 // BUG(original): no range check on radius_move's result before
@@ -4913,7 +4921,7 @@ void __cdecl base_terraform(int force_improve) {
         int fungus = ((items & BIT_FUNGUS) && (sq->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) ? 4 : 0;
         uint32_t worked = (1 << i) & BaseCurrent->resource_sqr_radius;
         int height = elevation - 2 < 0 ? 0 : elevation - 2;
-        if (!worked && worked_rough == worked_improved && !unworked_rich && !forest && !fungus) {
+        if (!worked && worked_improved == worked_rough && !unworked_rich && !forest && !fungus) {
             if (food_want && rocky < 2) {
                 worked = 1;
             }
@@ -5054,12 +5062,14 @@ void __cdecl base_terraform(int force_improve) {
                 }
             }
             int ocean_left = ocean_tiles;
-            for (int r = 1, level = elevation; r < elevation + 1; r++, level--) {
+            // No level variable: the image reloads elevation after the loop
+            // guard (0x004EDEC2) to start the strength-reduced elevation - r + 1.
+            for (int r = 1; r < elevation + 1; r++) {
                 int found = FALSE;
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
                     int y2 = y + RadiusOffsetY[k];
-                    if (!on_map(x2, y2) || (map_loc(x2, y2)->climate >> 5) >= level) {
+                    if (!on_map(x2, y2) || (map_loc(x2, y2)->climate >> 5) >= elevation - r + 1) {
                         continue;
                     }
                     found = TRUE;
@@ -5171,7 +5181,7 @@ void __cdecl base_terraform(int force_improve) {
 
         // Farm.
         if (!farm && rocky < 2 && !forest
-            && (food_need > 1 || (rocky ? (food ? !unworked_rich : !unworked_good) : !unworked_good) || worked)
+            && (food_need > 1 || (rocky && food ? !unworked_rich : !unworked_good) || worked)
             && (food_need || (mineral_need && rocky && food)
                 || (food_want && (rocky == 1 || food_want == 2 || mine_or_bore || solar_or_bore)))) {
             int value = food * 3 + 3;
@@ -5295,8 +5305,8 @@ void __cdecl base_terraform(int force_improve) {
             map_loc(x, y)->bit &= ~BIT_FUNGUS;
             int order = can_terraform(faction, x, y, TRUE, BaseIDCurrentSelected);
             if (ExpansionEnabled && (Players[faction].rule_flags & RFLAG_AQUATIC)) {
-                const int seed_y = BaseIDCurrentSelected + y;
-                order = (timeGetTime() + seed_y + x) & 3;
+                order = timeGetTime();
+                order = (order + BaseIDCurrentSelected + y + x) & 3;
                 if (order) {
                     order++;
                 }
@@ -8580,7 +8590,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65440 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -381,8 +381,11 @@ def compare_ours(P, d):
 # ---------------------------------------------------------------- inverse
 
 def listing_rows(asm, sym):
-    """offset-in-function -> (instruction text, source line) from a /FAsc listing"""
-    ins = {}; on = False; line = None
+    """offset-in-function -> (instruction text, source line) from a /FAsc listing.  An encoding longer than five
+    bytes (every disp32 frame access, i.e. every local below -0x80) is listed over two lines: the offset and the
+    first five bytes, then a tab-led line with the remaining bytes and the text.  Reading only the first line
+    left every such local unbound (w4 r67: base_terraform bound none of its 34 slots below -0x80)."""
+    ins = {}; on = False; line = None; pend = None
     for l in open(asm, errors='replace'):
         if not on:
             if l.startswith(sym + ' PROC'):
@@ -392,10 +395,17 @@ def listing_rows(asm, sym):
             break
         m = re.match(r'; (\d+)\s*:', l)
         if m:
-            line = int(m.group(1)); continue
-        m = re.match(r'\s+([0-9a-f]{5})\s+(?:[0-9a-f]{2} ?)+\s+(.*)', l)
+            line = int(m.group(1)); pend = None; continue
+        m = re.match(r'\s+([0-9a-f]{5})\t((?:[0-9a-f]{2} ?)+)\s*(.*?)\s*$', l)
         if m:
-            ins[int(m.group(1), 16)] = (m.group(2), line)
+            if m.group(3):
+                ins[int(m.group(1), 16)] = (m.group(3), line); pend = None
+            else:
+                pend = int(m.group(1), 16)
+            continue
+        m = re.match(r'\t(?:[0-9a-f]{2} ?)+\t+\s*(\S.*?)\s*$', l)
+        if m and pend is not None:
+            ins[pend] = (m.group(1), line); pend = None
     return ins
 
 

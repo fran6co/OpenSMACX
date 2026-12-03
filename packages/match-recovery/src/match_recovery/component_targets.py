@@ -20,6 +20,50 @@ from .import_source import parse_imports
 from .source_config import SourceConfiguration
 
 
+def publishable_functions(report: dict):
+    """Yield (symbol, address) for toolchain function rows that may be targets.
+
+    A failed row contradicts the recorded extent or bytes and must not
+    publish. A passing or unresolved-relocation row verified its extent and
+    body; deeper CRT-internal obligations stay with the component and never
+    transfer to the scoped caller.
+    """
+    for row in report["functions"]:
+        if (row.get("result") == Result.FAIL or row.get("boundary") != Result.PASS
+                or row.get("bytes") not in (Result.PASS, Result.UNKNOWN)
+                or (row.get("bytes") == Result.UNKNOWN and row.get("differing_offsets") != [])
+                or row.get("references") not in (Result.PASS, Result.UNKNOWN)):
+            continue
+        value = (row["address"] if type(row["address"]) is int
+                 else int(str(row["address"]), 16))
+        yield row["symbol"], value
+
+
+def toolchain_function_targets(manifests, archives: dict, image_data: bytes, imports=()) -> dict:
+    """Function entries of freshly verified toolchain components, for a vendor check.
+
+    Uses the same per-row publication rule as ``component_targets``. A symbol
+    published at two addresses, or declared as an import, is dropped. Only
+    function entries publish: data, absolute and code-section targets stay
+    with application measurement.
+    """
+    imported = {item.symbol for item in imports}
+    interpretations = {}
+    for manifest in manifests:
+        if not isinstance(manifest, ToolchainManifest):
+            continue
+        path = archives.get(manifest.component.component_id)
+        if not isinstance(path, str) or not path:
+            continue
+        report = verify_toolchain(manifest, image_data, Path(path).read_bytes(), import_bindings=imports)
+        if report["archive"]["result"] != Result.PASS:
+            continue
+        for symbol, value in publishable_functions(report):
+            interpretations.setdefault(symbol, set()).add(value)
+    return {symbol: values.pop() for symbol, values in interpretations.items()
+            if len(values) == 1 and symbol not in imported}
+
+
 def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[dict, list]:
     """Return ({symbol: address or AbsoluteConstant}, reports) from fresh components.
 
@@ -103,19 +147,8 @@ def component_targets(root: Path, snapshot: dict, image_data: bytes) -> tuple[di
         reports.append(report)
         if report["archive"]["result"] != Result.PASS:
             continue
-        for row in report["functions"]:
-            # A failed row contradicts the recorded extent or bytes and must
-            # not publish. A passing or unresolved-relocation row verified its
-            # extent and body; deeper CRT-internal obligations stay with the
-            # component and never transfer to the scoped caller.
-            if (row.get("result") == Result.FAIL or row.get("boundary") != Result.PASS
-                    or row.get("bytes") not in (Result.PASS, Result.UNKNOWN)
-                    or (row.get("bytes") == Result.UNKNOWN and row.get("differing_offsets") != [])
-                    or row.get("references") not in (Result.PASS, Result.UNKNOWN)):
-                continue
-            value = (row["address"] if type(row["address"]) is int
-                     else int(str(row["address"]), 16))
-            interpretations.setdefault(row["symbol"], []).append(value)
+        for symbol, value in publishable_functions(report):
+            interpretations.setdefault(symbol, []).append(value)
         for section in report.get("code_sections", ()):
             for row in section.get("entries", ()):
                 if (section.get("result") == Result.PASS

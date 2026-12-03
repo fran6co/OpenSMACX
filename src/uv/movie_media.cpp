@@ -892,9 +892,13 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
            block_y += 16) {
-        BYTE *block = row_L774;
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
+          // The block address is derived from the column, not stepped as a
+          // second variable: VC6's strength-reduced induction variable sets
+          // [ebp-8] in the inner loop's preheader after the width guard
+          // (0x5CCF1E, 0x5CD030), and the block counts match (w2b r38).
+          BYTE *const block = row_L774 + block_x * 4;
           int run = *source++;
           if (run > 12) {
             sub_5cfaed(source, block, (int)pitch);
@@ -915,7 +919,6 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
             }
           }
           source += run;
-          block += 0x40;
         }
         row_L774 += pitch / 4 * 64;
       }
@@ -926,9 +929,9 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       source = packet + 8;
       for (DWORD block_y = 0; block_y < runtime->descriptor->output_height_60;
            block_y += 16) {
-        BYTE *block = row;
         for (DWORD block_x = 0; block_x < runtime->descriptor->output_width_64;
              block_x += 16) {
+          BYTE *const block = row + block_x * 2;
           int run = *source++;
           if (run > 12) {
             sub_5d02cc(source, block, (int)pitch);
@@ -949,7 +952,6 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
             }
           }
           source += run;
-          block += 0x20;
         }
         row += pitch / 2 * 32;
       }

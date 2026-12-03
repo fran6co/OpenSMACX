@@ -1122,6 +1122,116 @@
 //         }
 //       ],
 //       "unit": "../build/intel/mt_obj/87disp.obj"
+//     },
+//     {
+//       "evidence": "The SEH scope table that ??_M 0x006456E4 pushes at +6 (push 0x00671058, DIR32 to $T16509 in the same member): one 12-byte record {-1, filter, handler} whose relocated cells read its __finally handler $L16504 (code offset 104) at 0x0064574C, inside the code section placed by the bound function entry. Placement and bytes only; unwind behaviour remains unknown.",
+//       "origin": {
+//         "address": 6754392,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".rdata",
+//       "span": {
+//         "end": 6754404,
+//         "start": 6754392
+//       },
+//       "symbols": [
+//         {
+//           "name": "$T16509",
+//           "offset": 0,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "build/intel/mt_obj/ehvecdtr.obj"
+//     },
+//     {
+//       "evidence": "The SEH scope table that ?__ArrayUnwind 0x00645764 pushes at +6 (push 0x00671068, DIR32 to $T16522 in the same member): one 12-byte record {-1, filter, handler} whose relocated cells read its filter $L16517 (offset 60) at 0x006457A0 and handler $L16518 (offset 70) at 0x006457AA, inside the code section placed by the bound function entry. Placement and bytes only; unwind behaviour remains unknown.",
+//       "origin": {
+//         "address": 6754408,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 4,
+//       "section_name": ".rdata",
+//       "span": {
+//         "end": 6754420,
+//         "start": 6754408
+//       },
+//       "symbols": [
+//         {
+//           "name": "$T16522",
+//           "offset": 0,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "build/intel/mt_obj/ehvecdtr.obj"
+//     },
+//     {
+//       "evidence": "The SEH scope table that ??_L 0x006457C2 pushes at +6 (push 0x00671078, DIR32 to $T267 in the same member): one 12-byte record {-1, filter, handler} whose relocated cells read its __finally handler $L262 (code offset 106) at 0x0064582C, inside the code section placed by the bound function entry. Placement and bytes only; unwind behaviour remains unknown.",
+//       "origin": {
+//         "address": 6754424,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".rdata",
+//       "span": {
+//         "end": 6754436,
+//         "start": 6754424
+//       },
+//       "symbols": [
+//         {
+//           "name": "$T267",
+//           "offset": 0,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "build/intel/mt_obj/ehvecctr.obj"
+//     },
+//     {
+//       "evidence": "The SEH scope table that ??_N 0x00645F8E pushes at +6 (push 0x00671088, DIR32 to $T270 in the same member): one 12-byte record {-1, filter, handler} whose relocated cells read its __finally handler $L265 (code offset 106) at 0x00645FF8, inside the code section placed by the bound function entry. Placement and bytes only; unwind behaviour remains unknown.",
+//       "origin": {
+//         "address": 6754440,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".rdata",
+//       "span": {
+//         "end": 6754452,
+//         "start": 6754440
+//       },
+//       "symbols": [
+//         {
+//           "name": "$T270",
+//           "offset": 0,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "build/intel/mt_obj/ehveccvb.obj"
+//     },
+//     {
+//       "evidence": "Both DIR32 operands to __NLG_Destination in the exsup.obj code section (offsets 208 and 217, original section 0x00645224) read 0x006A5D80; the whole 16-byte compiled exsup.obj .data section equals the original span.",
+//       "origin": {
+//         "address": 6970752,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6970768,
+//         "start": 6970752
+//       },
+//       "symbols": [
+//         {
+//           "name": "__NLG_Destination",
+//           "offset": 0,
+//           "storage": 2
+//         }
+//       ],
+//       "unit": "build/intel/mt_obj/exsup.obj"
 //     }
 //   ],
 //   "data_starts": [

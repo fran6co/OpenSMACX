@@ -8632,6 +8632,26 @@ basepop.cpp moves.
   (0x4E524..0x4E59C) reads every member again, tests `num()` out of line and selects top_extra with a
   ternary; it shows no extra value either.
 
+### 84.21 editor_natural 0x004E14D0 and world_rivers: a loop-wide map global loses to a coordinate local (w3 r88, 2026-12-03, open) **[traced: reginverse lane 22, `--piece`; fe on 5 spellings]**
+
+- editor_natural, loop 1 (the landmark search, L6579-6584): the image serves place in ecx,
+  MapLongitudeBounds (`sym2e`) in ebx with a load at the body top (0x4E191B, before the flat test) and an
+  edge reload at the latch (0x4E19A0), and leaves y in its home (`mov eax,[ebp-0x18]` at 0x4E194F).
+  Ours serves `_y#56` (pass 6, priority 14, ecx) and `_place#5` (pass 6, 13, ebx), so the bound's
+  loop piece only survives as `sym2e#4e` over the xrange arm b60-61 (pass 7, edx) and on_map's test reads
+  memory (`cmp edx,[MapLongitudeBounds]`). Loop 2's piece `sym2e#4a` (ebx) matches the image.
+  y's live-through b57 (A10) is the heaviest term that keeps it in the loop.
+- world_rivers (84.13) has the same picture: the image serves MapTiles in edi from the loop head with a
+  back-edge reload and reloads y at the latch; ours keeps `_y#7c` in ebx through the latch. In both the
+  image's coordinate local is out of the loop's register set and the map global takes the register. No
+  single source fact has been found for both: in world_rivers the cause traced so far is the latch
+  joining region r2 at pass 1; in editor_natural it is the y/place priorities at pass 6.
+- The fresh-bit test's byte load (0x4E1763 `mov cl,byte ptr [..+0xc]`) comes back with one `Map *` local
+  (Mac twin 0xAFF48: one tile pointer, `lwz 0xc` and `lbz 3`), or a byte read through `map_loc` (fe 53
+  either way). It pulls y below place (12 against 13), but y then takes ebx where the image has it in
+  ecx, and place's entry piece changes register (image `mov ebx,[ebp+8]`), so the three-read spelling
+  stays.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

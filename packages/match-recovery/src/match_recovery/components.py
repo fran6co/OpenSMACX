@@ -316,6 +316,36 @@ class VendorLiteral:
 
 
 @dataclass(frozen=True)
+class VendorSwitchTable:
+    """One compiler switch table that the original stores after a bound body.
+
+    ``owner`` names the bound function entry and ``dispatch`` the original
+    instruction that reads the table. The span is the original table storage;
+    the function's own code-only span is unchanged. Verification interprets it
+    with the native associated-data proof (bounded selector, in-body targets),
+    never as an extended function extent or a data-section placement.
+    """
+    kind: str
+    owner: Origin
+    dispatch: Origin
+    span: Span
+    evidence: str
+
+    def __post_init__(self):
+        if self.kind not in ("switch_targets", "switch_selector"):
+            raise ValueError("unsupported vendor switch-table kind")
+        if type(self.owner) is not Origin or type(self.dispatch) is not Origin or type(self.span) is not Span:
+            raise ValueError("vendor switch table requires typed origins and span")
+        if ((self.owner.image_sha256, self.owner.address_space)
+                != (self.dispatch.image_sha256, self.dispatch.address_space)
+                or self.owner.address_space != "pe:va"):
+            raise ValueError("vendor switch table owner and dispatch belong to different originals")
+        if self.span.end <= self.span.start:
+            raise ValueError("vendor switch table requires a nonempty original span")
+        require_text(self.evidence, "switch-table evidence")
+
+
+@dataclass(frozen=True)
 class VendorManifest:
     component: Component
     source_root: str
@@ -329,6 +359,7 @@ class VendorManifest:
     bindings: tuple[VendorBinding, ...]
     literals: tuple[VendorLiteral, ...] = ()
     data_sections: tuple["ToolchainDataSectionBinding", ...] = ()
+    switch_tables: tuple[VendorSwitchTable, ...] = ()
 
     def __post_init__(self):
         if self.component.delivery != Delivery.UPSTREAM_SOURCE:
@@ -377,7 +408,22 @@ class VendorManifest:
                 raise ValueError("vendor data section belongs to another original image")
         if len({(item.unit, item.section) for item in self.data_sections}) != len(self.data_sections):
             raise ValueError("duplicate vendor data-section placement")
+        owners = {binding.origin: binding for binding in self.bindings}
+        for item in self.switch_tables:
+            if type(item) is not VendorSwitchTable:
+                raise ValueError("vendor switch tables require typed bindings")
+            VendorSwitchTable.__post_init__(item)
+            owner = owners.get(item.owner)
+            if owner is None:
+                raise ValueError("vendor switch table owner is not a bound function entry")
+            if len(owner.spans) != 1 or not owner.spans[0].start <= item.dispatch.address < owner.spans[0].end:
+                raise ValueError("vendor switch-table dispatch lies outside its owner's single body span")
+            if item.span.start < owner.spans[0].end:
+                raise ValueError("vendor switch table must follow its owner's code-only body")
+        if len({item.dispatch for item in self.switch_tables}) != len(self.switch_tables):
+            raise ValueError("duplicate vendor switch-table dispatch")
         spans = sorted([item.span for item in self.data_sections] + [item.span for item in self.literals]
+                       + [item.span for item in self.switch_tables]
                        + [span for binding in self.bindings for span in binding.spans])
         if any(left.end > right.start and left != right for left, right in zip(spans, spans[1:])):
             raise ValueError("vendor data-section span overlaps another binding")
@@ -391,7 +437,7 @@ class VendorManifest:
     def to_dict(self) -> dict:
         value = {"schema_version": 1, "kind": "vendor_component", **asdict(self)}
         # Manifests without these optional lists keep their historical serialization.
-        for name in ("literals", "data_sections"):
+        for name in ("literals", "data_sections", "switch_tables"):
             if not value[name]:
                 del value[name]
         return value
@@ -402,7 +448,7 @@ class VendorManifest:
                     "archive_sha256", "license_file", "files", "language", "units",
                     "flags", "bindings"}
         if (not isinstance(value, dict) or not required <= set(value)
-                or set(value) - required - {"literals", "data_sections"}):
+                or set(value) - required - {"literals", "data_sections", "switch_tables"}):
             raise ValueError(f"invalid vendor manifest fields; expected {sorted(required)}")
         if type(value["schema_version"]) is not int or value["schema_version"] != 1:
             raise ValueError("unsupported vendor manifest schema")
@@ -428,6 +474,16 @@ class VendorManifest:
             raise ValueError("an empty vendor literal list is omitted, not serialized")
         if "data_sections" in value and not value["data_sections"]:
             raise ValueError("an empty vendor data-section list is omitted, not serialized")
+        if "switch_tables" in value and not value["switch_tables"]:
+            raise ValueError("an empty vendor switch-table list is omitted, not serialized")
+        switch_tables = []
+        for item in _list(value.get("switch_tables", []), "switch_tables"):
+            _fields(item, {"kind", "owner", "dispatch", "span", "evidence"}, "vendor switch table")
+            switch_tables.append(VendorSwitchTable(
+                item["kind"],
+                Origin(**_fields(item["owner"], {"image_sha256", "address_space", "address"}, "origin")),
+                Origin(**_fields(item["dispatch"], {"image_sha256", "address_space", "address"}, "origin")),
+                Span(**_fields(item["span"], {"start", "end"}, "span")), item["evidence"]))
         data_sections = []
         for item in _list(value.get("data_sections", []), "data_sections"):
             _fields(item, {"unit", "section", "section_name", "origin", "span", "symbols", "evidence"},
@@ -449,7 +505,7 @@ class VendorManifest:
         return cls(owner, value["source_root"], value["archive_url"], value["archive_sha256"],
                    value["license_file"], files, value["language"],
                    tuple(_list(value["units"], "units")), tuple(_list(value["flags"], "flags")), tuple(bindings),
-                   tuple(literals), tuple(data_sections))
+                   tuple(literals), tuple(data_sections), tuple(switch_tables))
 
 
 @dataclass(frozen=True)

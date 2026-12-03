@@ -151,3 +151,73 @@ def test_manifest_roundtrips_and_refuses_ambiguous_sections():
         replace(manifest, data_sections=(section, other))
     with pytest.raises(ValueError, match="external data symbols conflict"):
         replace(manifest, data_sections=(replace(section, symbols=(DataSymbolAnchor("_f", 8, 2),)),))
+
+
+def _zero_fill_case(*, size=32, span_size=None, backed=False, operand=0x402008):
+    image = bytearray(pe_data_fixture(bytes(48)))
+    struct.pack_into("<I", image, 0x178 + 36, 0x60000020)
+    if not backed:
+        struct.pack_into("<II", image, 0x178 + 40 + 16, 0, 0)  # .data virtual zero tail
+    image[512:518] = b"\xa1" + operand.to_bytes(4, "little") + b"\xc3"
+    image = bytes(image)
+    pin = hashlib.sha256(image).hexdigest()
+    code = obj([(".text", b"\xa1" + bytes(4) + b"\xc3", 6, 0x60501020), (".bss", b"", size, 0xC0300080)],
+               [("_f", 0, 1, 0x20, 2, b""), ("_state", 8, 2, 0, 3, b"")], [(1, 1, 1, 6)])
+    section = ToolchainDataSectionBinding("f.c", 2, ".bss", Origin(pin, "pe:va", 0x402000),
+                                          Span(0x402000, 0x402000 + (span_size or size)),
+                                          (DataSymbolAnchor("_state", 8, 3),),
+                                          "operand read at the use site; zero-fill placement")
+    manifest = VendorManifest(
+        Component("fixture", Ownership.THIRD_PARTY, Delivery.UPSTREAM_SOURCE, ("synthetic",), "1"),
+        "vendor", "https://invalid.test/fixture", "a" * 64, "f.c", (SourceFile("f.c", "f.c"),), "c",
+        ("f.c",), ("/Gy",), (VendorBinding(Origin(pin, "pe:va", 0x401000), (Span(0x401000, 0x401006),),
+                                           "_f", "f.c", "synthetic"),), (), (section,))
+    return manifest, image, {"f.c": code}
+
+
+def test_uninitialized_section_places_statics_only_in_original_zero_fill(tmp_path):
+    report = verify(tmp_path, *_zero_fill_case())
+    row, = report["data_sections"]
+    assert row["result"] == "pass" and row["zero_fill"] is True
+    assert report["functions"][0]["result"] == "pass"
+    wrong = verify(tmp_path, *_zero_fill_case(operand=0x40200C))
+    assert wrong["functions"][0]["result"] == "fail"
+
+
+@pytest.mark.parametrize("damage", [{"span_size": 16}, {"backed": True}])
+def test_uninitialized_section_refuses_other_sizes_and_file_backed_storage(tmp_path, damage):
+    report = verify(tmp_path, *_zero_fill_case(**damage))
+    assert report["data_sections"][0]["result"] == "unknown"
+    assert report["functions"][0]["result"] == "unknown"
+
+
+def _function_table_case(*, cell=0x401000):
+    table = bytearray(range(16))
+    image_table = bytearray(table)
+    image_table[0:4] = cell.to_bytes(4, "little")
+    table[0:4] = bytes(4)
+    image = bytearray(pe_data_fixture(bytes(image_table) + bytes(32), data_relocation=True))
+    struct.pack_into("<I", image, 0x178 + 36, 0x60000020)
+    image[512:518] = b"\xa1" + (0x402008).to_bytes(4, "little") + b"\xc3"
+    image = bytes(image)
+    pin = hashlib.sha256(image).hexdigest()
+    code = obj([(".text", b"\xa1" + bytes(4) + b"\xc3", 6, 0x60501020), (".data", bytes(table), 16, 0xC0300040)],
+               [("_f", 0, 1, 0x20, 2, b""), ("_tab", 8, 2, 0, 3, b"")], [(1, 1, 1, 6), (2, 0, 0, 6)])
+    section = ToolchainDataSectionBinding("f.c", 2, ".data", Origin(pin, "pe:va", 0x402000),
+                                          Span(0x402000, 0x402010), (DataSymbolAnchor("_tab", 8, 3),),
+                                          "function-pointer table read at the use site")
+    manifest = VendorManifest(
+        Component("fixture", Ownership.THIRD_PARTY, Delivery.UPSTREAM_SOURCE, ("synthetic",), "1"),
+        "vendor", "https://invalid.test/fixture", "a" * 64, "f.c", (SourceFile("f.c", "f.c"),), "c",
+        ("f.c",), ("/Gy",), (VendorBinding(Origin(pin, "pe:va", 0x401000), (Span(0x401000, 0x401006),),
+                                           "_f", "f.c", "synthetic"),), (), (section,))
+    return manifest, image, {"f.c": code}
+
+
+def test_data_cells_resolve_bound_function_entries_of_their_unit(tmp_path):
+    report = verify(tmp_path, *_function_table_case())
+    assert report["data_sections"][0]["result"] == "pass"
+    assert report["functions"][0]["result"] == "pass"
+    wrong = verify(tmp_path, *_function_table_case(cell=0x401004))
+    assert wrong["data_sections"][0]["result"] == "fail"
+    assert wrong["functions"][0]["result"] == "unknown"

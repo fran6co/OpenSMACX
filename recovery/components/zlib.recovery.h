@@ -273,7 +273,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Drive streaming deflate, pending output, block selection and the zlib header/trailer.
-// ORIGINAL: 0x0063D1A0 _deflate 0x0063D1A0-0x0063D413 FILE
+// ORIGINAL: 0x0063D1A0 _deflate 0x0063D1A0-0x0063D413 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -281,7 +281,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Initialize the sliding-window match finder and compression-level tuning.
-// ORIGINAL: 0x0063D560 _lm_init 0x0063D560-0x0063D5F3 FILE
+// ORIGINAL: 0x0063D560 _lm_init 0x0063D560-0x0063D5F3 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 deflate.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -289,7 +289,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Initialize the Huffman descriptors, bit accumulator and first deflate block.
-// ORIGINAL: 0x00640BB0 __tr_init 0x00640BB0-0x00640C22 FILE
+// ORIGINAL: 0x00640BB0 __tr_init 0x00640BB0-0x00640C22 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -297,7 +297,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Generate static Huffman and length/distance encoding tables once.
-// ORIGINAL: 0x00640C30 _tr_static_init 0x00640C30-0x00640E41 FILE
+// ORIGINAL: 0x00640C30 _tr_static_init 0x00640C30-0x00640E41 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -329,7 +329,7 @@ no application substitute body or current measurement claim is recorded here.
 
 /*
 Purpose: Emit empty static blocks providing the decoder required lookahead.
-// ORIGINAL: 0x00641000 __tr_align 0x00641000-0x00641273 FILE
+// ORIGINAL: 0x00641000 __tr_align 0x00641000-0x00641273 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 This unclaimed original identity is routed by the component binding below;
 no application substitute body or current measurement claim is recorded here.
@@ -371,7 +371,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00641280 __tr_flush_block 0x00641280-0x006414A3 FILE
+// ORIGINAL: 0x00641280 __tr_flush_block 0x00641280-0x006414A3 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -399,7 +399,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00641A00 _build_bl_tree 0x00641A00-0x00641A6F FILE
+// ORIGINAL: 0x00641A00 _build_bl_tree 0x00641A00-0x00641A6F FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -413,7 +413,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00641B60 _send_all_trees 0x00641B60-0x00641DC5 FILE
+// ORIGINAL: 0x00641B60 _send_all_trees 0x00641B60-0x00641DC5 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -427,14 +427,14 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00642350 __tr_tally 0x00642350-0x00642477 FILE
+// ORIGINAL: 0x00642350 __tr_tally 0x00642350-0x00642477 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00642480 _compress_block 0x00642480-0x006428BB FILE
+// ORIGINAL: 0x00642480 _compress_block 0x00642480-0x006428BB FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 trees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -528,7 +528,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00643FA0 _inflate_trees_fixed 0x00643FA0-0x006440DE FILE
+// ORIGINAL: 0x00643FA0 _inflate_trees_fixed 0x00643FA0-0x006440DE FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -542,7 +542,7 @@ This source correspondence has no new matching claim.
 */
 
 /*
-// ORIGINAL: 0x00640A50 _zcalloc 0x00640A50-0x00640A63 FILE
+// ORIGINAL: 0x00640A50 _zcalloc 0x00640A50-0x00640A63 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 zutil.c.
 Original extent is independently pinned in docs/recovery/ghidra-functions.csv.
 This source correspondence has no new matching claim.
@@ -552,7 +552,7 @@ This source correspondence has no new matching claim.
 // These are verification obligations, not claims of current matching.
 // Dependency inputs are unmodified; this companion owns its recovery metadata.
 /*
-// ORIGINAL: 0x0063E110 _inflate 0x0063E110-0x0063E4E8 FILE
+// ORIGINAL: 0x0063E110 _inflate 0x0063E110-0x0063E4E8 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inflate.c state machine.
 The original mapping retains its independently pinned code-only extent.
 Trailing compiler switch tables require separate physical-boundary evidence.
@@ -560,7 +560,7 @@ This source correspondence grants no matching claim.
 */
 
 /*
-// ORIGINAL: 0x00642C20 _inflate_blocks 0x00642C20-0x0064390D FILE
+// ORIGINAL: 0x00642C20 _inflate_blocks 0x00642C20-0x0064390D FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infblock.c state machine.
 The original mapping retains its independently pinned code-only extent.
 Trailing compiler switch tables require separate physical-boundary evidence.
@@ -568,7 +568,7 @@ This source correspondence grants no matching claim.
 */
 
 /*
-// ORIGINAL: 0x00644180 _inflate_codes 0x00644180-0x006448E6 FILE
+// ORIGINAL: 0x00644180 _inflate_codes 0x00644180-0x006448E6 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 infcodes.c state machine.
 The original mapping retains its independently pinned code-only extent.
 Trailing compiler switch tables require separate physical-boundary evidence.
@@ -579,13 +579,13 @@ This source correspondence grants no matching claim.
 // These are verification obligations, not claims of current matching.
 // Dependency inputs are unmodified; this companion owns its recovery metadata.
 /*
-// ORIGINAL: 0x00640A70 _zcfree 0x00640A70-0x00640A7C FILE
+// ORIGINAL: 0x00640A70 _zcfree 0x00640A70-0x00640A7C FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 zutil.c.
 Pinned zlib1.0.2 zutil.c definition and original640A70..640A7C: free(ptr) through already bound runtime free644EF2; callbacks selected at63CF8A and63E034. IDA extent, complete native decode and locally compiled unmodified upstream COFF corroborate source correspondence, not original archive selection; no independent Ghidra row. This is not a current byte claim; dependency retained selection and runtime equivalence remain unproved.
 */
 
 /*
-// ORIGINAL: 0x006440E0 _falloc 0x006440E0-0x006440F8 FILE
+// ORIGINAL: 0x006440E0 _falloc 0x006440E0-0x006440F8 FILE BYTE_EXACT
 Dependency implementation: unmodified zlib 1.0.2 inftrees.c.
 Pinned zlib1.0.2 inftrees.c static allocator; original inflate_trees_fixed installs its pointer at64400C. Native6440E0..6440F8 decrements the opaque count then forms fixed_mem-relative storage. IDA extent, complete native decode and locally compiled static COFF symbol corroborate source correspondence, not original archive selection; no independent Ghidra row. The fixed_mem original allocation/extent and reference remain unknown; do not infer a data binding from the LEA immediate. This is not a current byte claim; dependency retained selection and runtime equivalence remain unproved.
 */
@@ -736,6 +736,206 @@ Status: Coverage transcription - unclaimed body
 //         }
 //       ],
 //       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_inflate_blocks 0x00642C20 reads static _border at 0x0069903C from both DIR32 operands (+0x3FF, +0x434; COFF addend 0, section offset 0); the whole 76-byte compiled infblock.c .data section equals the original span.",
+//       "origin": {
+//         "address": 6918204,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6918280,
+//         "start": 6918204
+//       },
+//       "symbols": [
+//         {
+//           "name": "_border",
+//           "offset": 0,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "infblock.c"
+//     },
+//     {
+//       "evidence": "_deflate 0x0063D1A0 and _lm_init 0x0063D560 read static _configuration_table (section offset 56) at 0x00698CF0 from every DIR32 operand (addends 0..8), giving section start 0x00698CB8; the whole 176-byte compiled deflate.c .data section, including its ten function-pointer cells relocated to the bound _deflate_stored/_deflate_fast/_deflate_slow entries, equals the original span.",
+//       "origin": {
+//         "address": 6917304,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6917480,
+//         "start": 6917304
+//       },
+//       "symbols": [
+//         {
+//           "name": "_deflate_copyright",
+//           "offset": 0,
+//           "storage": 2
+//         },
+//         {
+//           "name": "_configuration_table",
+//           "offset": 56,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "deflate.c"
+//     },
+//     {
+//       "evidence": "Every DIR32 operand of _tr_static_init, __tr_align, __tr_flush_block, __tr_tally and _compress_block to the seven trees.c .bss statics (for example _length_code 0x009BEB1C, _static_ltree 0x009BEE90, static_init_done 0x009BF400; addends included) gives one section start 0x009BEB1C at the compiled offsets. The 2280-byte uninitialized section lies in the original .data zero-fill tail; placement only, not an allocation-extent proof.",
+//       "origin": {
+//         "address": 10218268,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".bss",
+//       "span": {
+//         "end": 10220548,
+//         "start": 10218268
+//       },
+//       "symbols": [
+//         {
+//           "name": "_length_code",
+//           "offset": 0,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_base_length",
+//           "offset": 256,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_dist_code",
+//           "offset": 372,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_static_ltree",
+//           "offset": 884,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_static_dtree",
+//           "offset": 2036,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_base_dist",
+//           "offset": 2156,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_?static_init_done@?1??tr_static_init@@9@9",
+//           "offset": 2276,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "trees.c"
+//     },
+//     {
+//       "evidence": "Operands to _extra_lbits 0x00698EA8, _extra_dbits 0x00698F1C, _bl_order 0x00698FE0 and the static_*_desc records 0x00698FF8/0x00699010/0x00699028 (compiled offsets 0/116/312/336/360/384) give section start 0x00698EA8; the whole 404-byte compiled trees.c .data section, with its descriptor cells relocated to its own statics and the trees.c .bss trees, equals the original span.",
+//       "origin": {
+//         "address": 6917800,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 3,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6918204,
+//         "start": 6917800
+//       },
+//       "symbols": [
+//         {
+//           "name": "_extra_lbits",
+//           "offset": 0,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_extra_dbits",
+//           "offset": 116,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_extra_blbits",
+//           "offset": 236,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_bl_order",
+//           "offset": 312,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_static_l_desc",
+//           "offset": 336,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_static_d_desc",
+//           "offset": 360,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_static_bl_desc",
+//           "offset": 384,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "trees.c"
+//     },
+//     {
+//       "evidence": "_inflate_trees_fixed 0x00643FA0 and _falloc 0x006440E0 operands to the six inftrees.c .bss statics (_fixed_td 0x009BF408 ... _fixed_built 0x009C04A8) give one section start 0x009BF408 at the compiled offsets. The 4260-byte uninitialized section lies in the original .data zero-fill tail; placement only, not an allocation-extent proof.",
+//       "origin": {
+//         "address": 10220552,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".bss",
+//       "span": {
+//         "end": 10224812,
+//         "start": 10220552
+//       },
+//       "symbols": [
+//         {
+//           "name": "_fixed_td",
+//           "offset": 0,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_fixed_tl",
+//           "offset": 4,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_fixed_mem",
+//           "offset": 8,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_fixed_bd",
+//           "offset": 4248,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_fixed_bl",
+//           "offset": 4252,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_fixed_built",
+//           "offset": 4256,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "inftrees.c"
 //     }
 //   ],
 //   "flags": [
@@ -1014,10 +1214,238 @@ Status: Coverage transcription - unclaimed body
 //       },
 //       "symbol": "??_C@_0BF@HPBB@incompatible?5version?$AA@",
 //       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate 0x0063E110+0x8F (same offset as the compiled relocation) reads 0x00698DBC; the 27-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917564,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917591,
+//         "start": 6917564
+//       },
+//       "symbol": "??_C@_0BL@KPEJ@unknown?5compression?5method?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate 0x0063E110+0xB4 (same offset as the compiled relocation) reads 0x00698DA8; the 20-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917544,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917564,
+//         "start": 6917544
+//       },
+//       "symbol": "??_C@_0BE@FAJE@invalid?5window?5size?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate 0x0063E110+0x110 (same offset as the compiled relocation) reads 0x00698D90; the 23-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917520,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917543,
+//         "start": 6917520
+//       },
+//       "symbol": "??_C@_0BH@NLIB@incorrect?5header?5check?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate 0x0063E110+0x287 (same offset as the compiled relocation) reads 0x00698D78; the 21-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917496,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917517,
+//         "start": 6917496
+//       },
+//       "symbol": "??_C@_0BF@OBFI@incorrect?5data?5check?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate 0x0063E110+0x3A6 (same offset as the compiled relocation) reads 0x00698D68; the 16-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917480,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917496,
+//         "start": 6917480
+//       },
+//       "symbol": "??_C@_0BA@FKCH@need?5dictionary?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_blocks 0x00642C20+0x830 (same offset as the compiled relocation) reads 0x006990E8; the 19-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6918376,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6918395,
+//         "start": 6918376
+//       },
+//       "symbol": "??_C@_0BD@IFBC@invalid?5block?5type?$AA@",
+//       "unit": "infblock.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_blocks 0x00642C20+0x8B4 (same offset as the compiled relocation) reads 0x006990C8; the 29-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6918344,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6918373,
+//         "start": 6918344
+//       },
+//       "symbol": "??_C@_0BN@DBOJ@invalid?5stored?5block?5lengths?$AA@",
+//       "unit": "infblock.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_blocks 0x00642C20+0xA00 (same offset as the compiled relocation) reads 0x006990A4; the 36-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6918308,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6918344,
+//         "start": 6918308
+//       },
+//       "symbol": "??_C@_0CE@LAKP@too?5many?5length?5or?5distance?5symb@",
+//       "unit": "infblock.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_blocks 0x00642C20+0xAD0 (same offset as the compiled relocation) reads 0x00699088; the 26-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6918280,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6918306,
+//         "start": 6918280
+//       },
+//       "symbol": "??_C@_0BK@BNJN@invalid?5bit?5length?5repeat?$AA@",
+//       "unit": "infblock.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_codes 0x00644180+0x59C (same offset as the compiled relocation) reads 0x006A5D20; the 28-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970656,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970684,
+//         "start": 6970656
+//       },
+//       "symbol": "??_C@_0BM@CHJP@invalid?5literal?1length?5code?$AA@",
+//       "unit": "infcodes.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_codes 0x00644180+0x5EA (same offset as the compiled relocation) reads 0x006A5D08; the 22-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970632,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970654,
+//         "start": 6970632
+//       },
+//       "symbol": "??_C@_0BG@EGK@invalid?5distance?5code?$AA@",
+//       "unit": "infcodes.c"
 //     }
 //   ],
 //   "schema_version": 1,
 //   "source_root": "src/vendor/zlib-1.0.2",
+//   "switch_tables": [
+//     {
+//       "dispatch": {
+//         "address": 6545752,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "evidence": "Original dispatch at 0x0063E158 (cmp ecx,0xd / ja 0x0063E4C1 / jmp [4*ecx+0x0063E4E8]) of _inflate reads this 14-dword table; every original cell is an entry inside the code-only body 0x0063E110, and the fresh compiled COMDAT carries the same table after its body. The code-only binding span is unchanged; the table is compared by the native associated-data proof only.",
+//       "kind": "switch_targets",
+//       "owner": {
+//         "address": 6545680,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6546720,
+//         "start": 6546664
+//       }
+//     },
+//     {
+//       "dispatch": {
+//         "address": 6564973,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "evidence": "Original dispatch at 0x00642C6D (cmp eax,0x9 / ja 0x006438C9 / jmp [4*eax+0x00643910]) of _inflate_blocks reads this 10-dword table; every original cell is an entry inside the code-only body 0x00642C20, and the fresh compiled COMDAT carries the same table after its body. The code-only binding span is unchanged; the table is compared by the native associated-data proof only.",
+//       "kind": "switch_targets",
+//       "owner": {
+//         "address": 6564896,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6568248,
+//         "start": 6568208
+//       }
+//     },
+//     {
+//       "dispatch": {
+//         "address": 6565073,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "evidence": "Original dispatch at 0x00642CD1 (cmp eax,0x3 / ja 0x00642C62 / jmp [4*eax+0x00643938]) of _inflate_blocks reads this 4-dword table; every original cell is an entry inside the code-only body 0x00642C20, and the fresh compiled COMDAT carries the same table after its body. The code-only binding span is unchanged; the table is compared by the native associated-data proof only.",
+//       "kind": "switch_targets",
+//       "owner": {
+//         "address": 6564896,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6568264,
+//         "start": 6568248
+//       }
+//     },
+//     {
+//       "dispatch": {
+//         "address": 6570444,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "evidence": "Original dispatch at 0x006441CC (cmp ecx,0x9 / ja 0x006448AE / jmp [4*ecx+0x006448E8]) of _inflate_codes reads this 10-dword table; every original cell is an entry inside the code-only body 0x00644180, and the fresh compiled COMDAT carries the same table after its body. The code-only binding span is unchanged; the table is compared by the native associated-data proof only.",
+//       "kind": "switch_targets",
+//       "owner": {
+//         "address": 6570368,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6572304,
+//         "start": 6572264
+//       }
+//     }
+//   ],
 //   "units": [
 //     "adler32.c",
 //     "deflate.c",
