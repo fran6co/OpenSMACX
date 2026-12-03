@@ -1987,6 +1987,14 @@ and once from modelled ones. On spot_all:
 `--dump K[,K]` prints those partitions (pass index = weight pass - 1) as modelled regions, with the number of
 decisions that differ from the trace (w3h r25; consider_designs passes 3 and 7 exact).
 
+**Per-web placer (w3i r26, BACKEND 102.18).** `passmodel.perweb_rule` places the single-web markers of a
+re-split whose visit set has fewer than 3 webs (0x1072561a / 0x1072588b), statement by statement.
+`pwlog.py trace LANE UNIT 0xADDR TAG` traces its inputs (every re-split's statement records with operands,
+candidates and registers, block successors and entry sets) and the placer's own decisions into `TAG.pw.pkl`;
+`pwlog.py check TAG.pw.pkl` replays every traced placer call (198 of 204 exact over seven functions);
+`pwlog.py blame TAG.pw.pkl TRIGGER WEB [LO HI]` runs the rule on any web at any re-split (also one the trace
+put through the region rule) and names the statement and holder that took each register from its free set.
+
 resplit's `gf` hook now logs each block's first four predecessor records, and `gx` logs the tried
 predecessor. Both are needed because the predecessor lists change between passes: a re-split inserts
 pseudo blocks (numbered 65535) on edges.

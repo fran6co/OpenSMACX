@@ -12676,6 +12676,60 @@ Nothing landed. passmodel and the tools are unchanged.
    - VC6 copy-propagates the address into the same CSE (ecx, home -0xc), so no separate web appears. This agrees with r74's Mac reading (no source pointer).
    - Leaf: a pass-15 region cut between b221 and b252 (passmodel step 2); source not found.
 
+### 100.22 Round 116: deltasearch reports order facts on synthesized pieces; air_power's L3171 return and enemy_move's has_treaty adds stay open (w1g r116, 2026-12-03) **[deltasearch.py + census.py patch (`r116/r116_deltasearch_order.patch`), checked on the r115 census traces of social.cpp and enemy.cpp; fe decks `r116/ap` (8 spellings) and `r116/em` (7 spellings, one an unused-local control) with a rungs.py record each; llvm-objdump of the fe object for ours' branch target]**
+
+**deltasearch: a starved re-split piece is an order fact, not a benefit fact.**
+- Before, `unserved_piece` gave a synthesized target `benefit = min(0, ben)`. That clamp keeps the replay unchanged on unchanged inputs. But the serve delta then read as "+1 benefit" even for a piece with positive weight: social_ai's `tmp4e4#ea` has +28 (§100.20 item 3, corrected in §100.21).
+- The piece's worklist was also taken from the next weight pass carrying ANY piece of the same symbol, which can be a sibling's children elsewhere. For `#ea` that gave 17 instead of 21.
+- Now:
+  - The true benefit is kept as `wben`, and the "added as an unserved piece" line prints it.
+  - The worklist ends at the next weight pass carrying a same-symbol piece over the piece's own blocks, i.e. its re-split children.
+  - A serve on a synthesized piece with `wben > 0` is reported as `order X before <trigger>`: the DELTA line, the alt lines, and kind "order" in ds.json. The replay gives it the priority that puts it above the trigger that ends its worklist.
+  - census.py classes 'order' as a split kind (class b).
+- **Check on social_ai** (`--target _wealth_val#14=mem --target tmp4e4@L811-875=edi`): one delta, 113/116, `order tmp4e4#ea before _wealth_val#14`. The trigger is wealth_val#14 (priority -84, edi, worklist 21); `#ea` is short by 37.
+- **Controls:**
+  - Untargeted runs on social_ai and air_power give identical output, apart from state counts and time.
+  - A synthesized target with negative benefit (`_tech_val#d3`, -12) is still a plain serve.
+
+**air_power 0x5678C0 at 0x567E90** (706 rows with r115; rung 4, first difference at 1502/1502, `img+2`).
+- **The difference.** In the image the explore block's last `if (Vehs[veh_id].state & 0x4000) return -3;` (L3170) keeps its own epilogue copy: `test ch,0x40; je over; pop edi; pop esi; mov eax,-3; pop ebx; mov esp,ebp; pop ebp; ret`.
+  - Ours inverts the test to `jne` into the copy of the next `return -3` (the multiplayer missile guard, L3177, ours +0x62D; llvm-objdump of the fe object). The image has 7 copies of the -3 return, ours 6.
+  - The image's copy is byte-identical to its L3177 copy, so neither the returned value nor the registers decide it.
+  - The vehicle-offset loads in esi (image) against ecx/edx (ours) are block-local reloads on both sides (the image reloads esi at 0x567EAA), not a value kept live across the return.
+- **This is the open whole-function merge property** of MATCHING_GUIDE "Open: when identical epilogue copies are merged in a large function" (facility_avail) and of goody_box's shared return host: per-site returns are cross-jumped into the last identical copy after allocation, and whether that happens is a property of the whole function.
+- **Probes**, all at 706 with the first difference unchanged unless noted:
+
+  | Spelling | Result |
+  |---|---|
+  | `else if` after the `val >= 0` return | 706 |
+  | `!= 0` | 706 |
+  | `if (!(..)) goto past; return -3;` | 714, blocks 648 -> 649 |
+  | the two tests nested (`val < 0` first) | 778, first difference moves to 527 |
+  | self_bit at function scope | 706 |
+  | half_range/explore_y at function scope | 706 |
+  | an empty scope between the two guards | 706 |
+  | the missile guard's `&&` split into nested ifs | 706 |
+
+- Leaf: not a local spelling. Per the goody_box rule, do not tune toward a merge (or here, against one) of separate returns.
+
+**enemy_move has_treaty adds** (3911 rows with r115; 0x572739 L6648, 0x5763E8 L7898).
+- **The difference.** At both sites the image reloads the faction-offset CSE (home -0x30, defined at 0x571FC2) and adds the second faction into it (`mov edx,[ebp-0x30]; add edx,ecx`). Ours adds into the faction register (`add ecx,edx`).
+  - At both sites that second faction is a value already used just before: the `Vehs[other_id].faction_id != faction_id` compare, and the `1 << owner` / `PlayersData[owner].diff_level` tests.
+  - At the sites where the CSE is computed fresh (0x570D5B, 0x571AEF, 0x575F1D) both sides add into the faction register.
+- **Probes** (rows; layout blocks 3114/3120 and the first difference 1861/1864 are unchanged throughout):
+
+  | Spelling | Rows |
+  |---|---|
+  | unused-local control at site 1 | 3911 |
+  | `faction_id != Vehs[..].faction_id` | 3912 |
+  | has_treaty written out at site 1 | 3911 |
+  | has_treaty written out at site 2 | 3911 |
+  | `0x1000` for DTREATY_HAVE_INFILTRATOR | 3911 |
+  | a named owner local at site 1 | 3965, blocks 3124 |
+  | a named owner local at site 2 | 4029 |
+
+- So it is neither the inline's operand order nor the treaty spelling. What remains is which of the two dying operands the local allocator overwrites when one of them is a reload. Leaf: not probed further; both sites move no rung.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -14256,6 +14310,131 @@ where to extend it if this is taken up again (§92 "Open").
 **Verdict: consider_designs needs several facts.** The probes so far (rounds 22-24: copies, a named
 `proto_id`, the declaration's position) are all at 125 or worse. Parked.
 
+### 102.18 Round 26: the per-web placer modelled statement by statement; what it says about consider_designs, TexHeap::configure, tut_win and order_veh (w3i r26, 2026-12-03) **[read: RTM 0x107251e5-0x1072520e (the `< 3 webs` / `< 100 blocks` switch), 0x1072561a, 0x1072588b and the set helpers 0x10702ac8 (copy), 0x10702a4a (clear), 0x10702317 (test), 0x10702b18 (difference), 0x107018fc / 0x107023f9 (set / clear a bit); traced: vc6alloc/pwlog.py (statement records on the splitter walk 0x10723fa3 / 0x10723dd1, placer hooks pd/pb/pu/pdef/pm1-pm5/pmg/pmh/pmi/pmx) on consider_designs, vehdraw_draw, tut_win, base_terraform, order_veh (lanes 22/25, RTM), TexHeap::configure and write_strings_height (lane 25, SP3; placer delta +0x1ad13, splitter +0x1adb8); passmodel replay on the w1 r93 corpus]**
+
+**The rule (passmodel.perweb_rule, step 2c).** §75.5 had the per-statement part. The read adds the walk and four
+corrections:
+- **Blocks in list order, BFS over successors.** For each member block ([b+0x48] has the web) not yet finished, a
+  walk starts with flag 1. Its free set S is empty when no walk reached the block yet; it is **the whole class**
+  when an earlier walk reached the block and stopped inside it. A block that ends with registers left and the web
+  live out pushes its live-in successors; the walk goes level by level, each level in reverse push order, flag 0.
+- **One S object is shared by the whole walk.** A block starts from the S the block processed just before it left,
+  which is its predecessor only on a chain. At a fork the second arm starts from the first arm's state.
+- **Under flag 0 a walk ends inside a block** at a cut before a use, at a full definition of the web, or at an
+  earlier marker that carries the web. The block is then not finished, and the outer loop restarts it later with
+  S = class. A block that ends with no register left gets a marker at its end (merged into a marker already
+  standing before the end tuple).
+- **A successor already reached by another walk** puts a marker at the end of the block that leads to it (pm4 for
+  a walk's first block, pm5 for a continued one) and stops that branch. These cuts do not depend on registers.
+- **Per statement:** a served candidate's source use does not take its register; only a last use (operand flag
+  0x1000 without 0x80) takes it out of the block's taken set T. Destination registers leave F and join T. Hard
+  register operands (the `shl cl` count, `cdq/idiv` edx) leave F. An ordinary call takes eax/ecx/edx through its
+  clobber operand (kind 0xa). Statements with `[stmt+0x12]&2` (op 0x11a in order_veh, 14 traced cuts) take the run-time
+  set [0x107ac190], which is {eax ecx edx ebx} (fitted: §75.5's {eax ecx edx} misses all 14), and cut before the
+  statement when F is left empty, restarting F = class - T - that set. A restart elsewhere is F = class - T.
+- Liveness is the web's own (a use before a full definition), from the statement records, not the weight pass's
+  `updl` blocks: those are stale for a web weighed passes earlier and miss reload blocks.
+
+**Validation (`pwlog.py check`).** 198 of 204 traced placer calls give exactly the traced markers:
+consider_designs 29/29, vehdraw_draw 28/28, tut_win 34/34, write_strings_height 10/10, TexHeap::configure 5/5,
+base_terraform 25/29, order_veh 67/69. The misses are walk-order cases around pseudo blocks and merged markers.
+`passmodel.py replay` on the r93 corpus is unchanged: 4525/4528, 295/296.
+
+**consider_designs 0x581260: the per-web placer cannot give the image's piece either.** `pwlog.py blame` runs the
+rule on `_reactor_power` at every re-split of the trace, as if its visit set had been small:
+- From the definition at b20 (L2311) the run loses ecx at b20 (`shl cl`) and eax/edx at the first call, b22. No
+  reference of `reactor_power` follows before b72, so nothing restarts its free set. At every pass the run reaches
+  the preheader b62 with ebx alone (pass 1: still alive through the loop in ebx; pass 7: `_reactor#b` takes ebx
+  at b62, so b62 ends empty). The loop head b63 is then a fresh walk with S = {} and ends empty, as does every loop
+  block, so b72 and b80 go to memory under this placer too.
+- The image's piece (edx from the head's two edge reloads to each `imul`, cut before `cdq`) is a run that enters
+  the head with edx free. Under this placer that needs a restart (a use or a full definition) after the last call
+  before the loop; the image has none either (its only `[ebp-0x28]` accesses before the loop are the store at
+  0x5813BC and the two loads at 0x5815C0 / 0x5815DA, with calls in between).
+- So the piece is a region-rule piece after all: b72/b80 in the head's region at the re-split that starves the web.
+  §102.17 showed b72's only free register is ecx with tmp21f3/`_limit` already in eax. The open input is therefore
+  the serving order of the b72/b80 eax holders (tmp21f3, tmp21e2, `_limit`) relative to that re-split, not a
+  per-web fact. Several facts; parked.
+
+**TexHeap::configure 0x635050: where the b37/b42/b45 edge reloads come from (pass 2, `const 0#1`).**
+- The run enters the inlined `shutdown()` from a restart at the loop's `blocks_[index] == 0` test (b33): the use
+  comes after `mem_get`'s call, so F is empty there; the restart gives F = class - T(b33) = {eax ecx edx}, because
+  cursor (ebx), index (edi), count (ebp, the trigger) and this (esi) are live in b33.
+- Each `free()` then empties F, so the uses after it cut (pm1 in b37, b42, b45). On the restart walk of those
+  blocks (S = class) the run survives, but their successors b38/b43/b46 were reached first by the main walk, so
+  pm4 markers go at the ends of b37, b42 and b45. Those are the cuts §75.8's 0x163 placer turns into the b47 marker
+  one pass later.
+- The input is b33's taken set at pass 2. A run that entered the shutdown arm with a callee-saved register free
+  (a restart in b36, where T is only {esi}) would survive the calls. That needs F empty at a const-0 use between
+  b33 and b36, with the same code. No spelling of configure's own lines provides one: parked as in §102.9.
+
+**TutWin::tut_win 0x4BDFE0: both `single` leaves are this placer (0x1072597b / 0x10725c44), and the trace is
+reproduced 34/34.** On main's tree `const 0#1` restarts at the `arrow_x >= 0` test (b52, F empty there) with F = class
+- T(b52), and the first registers it loses are at draw_arrow's first `window_line_raw` call (b54: ecx, then
+eax/edx). The image's const-0 run starts at draw_arrow's `head >= 0` test (0x4BE405), so the image's run is empty
+at that test: either b52 is no const-0 use in the image, or ebx/esi/edi are all taken between b52 and the test
+at that re-split. The flags piece (b54 against the image's b58) is the same mechanism one pass later. Not probed
+this round.
+
+**order_veh 0x5947C0, pass 55 (W4i §104.15).** The trigger `tmp1d44#2b6` starves `_faction#2b3` in the byte class
+{eax ecx edx ebx} with fewer than 3 byte webs, so it takes this placer; the model reproduces the call exactly. The
+run from the definition in b4 starts without eax (held in b4); `symafc#dc` takes ecx in b6, `_locked#f3` edx in
+b1201, and the trigger itself ebx in b24, where the marker goes. So the image's faction-in-ebx over L537-568 needs
+the trigger (the Vehs offset) out of ebx there, or faction keeping ecx or edx past b6/b1201: a serving question for
+the trigger, not a placer input.
+
+### 102.19 Round 27: tut_win's const-0 restart moved, and consider_designs' eax holders served late; neither gives the image (w3i r27, 2026-12-03) **[traced: pwlog.py on tutor.cpp 0x4BDFE0 with the `arrow_x > -1` probe (lane 22); pwlog blame on pw_tw; fe probes of five `arrow_x` test spellings (lane 22); deltasearch solve with `--target` on the census veh.cpp trace; a pass-7 partition what-if (w3i/r27/whatif2.py) with the b72/b80 eax holders served after the trigger; a per-web what-if with a marker at the loop head (cdhead.py); pwlog check on pw_bt / pw_ov]**
+
+**tut_win 0x4BDFE0: the restart point is not the lever.**
+- Why the run restarts at b52. At serve 4 (pass 0, trigger `_height_eighth#1d`), `const 0#1` loses edi and ebx at b36
+  (`_vertical_anchor`, `_height_eighth`). The flags tests and the y/x arms (b37-b51) have no `const 0` use, so each
+  block is a fresh walk with S = {} and gets a pm2. The first use after that is the `arrow_x >= 0` compare
+  (b52, op 0x2f `_arrow_x#4`, `const 0#1`), so the pm1 lands there.
+- Moving it. The pm1 moves to draw_arrow's `head >= 0` test (b54) only if the b52 compare has no `const 0` operand.
+  The probe `arrow_x > -1` (`cmp eax,-1; jle`) does this. Traced: pm2 b50-b53, then pm1 b54, and the pass-1 piece is
+  `const 0#37` b54-84 instead of b52-84.
+- The result is unchanged otherwise:
+  - `_y#13` still gets edi (pass 3) and `_x#6` still gets ebx (pass 4).
+  - The b54-56 piece (`const 0#35`, pass 5) still gets no register, and b60-80 (`#37`) gets edi.
+  - fe: 69 rows, against 67 for the base, because the compare bytes change.
+- Spellings that keep the image's `test eax,eax; jl` (`!(arrow_x < 0)`, `>= 0L`, `>= (char)0`) build the same IL and
+  give 67. `(arrow_x & 0x80000000) == 0` gives 69.
+- The image tests `arrow_x` before the window_line_raw call (0x4BE38C), and draw_arrow's head test follows that call,
+  so neither order can move.
+- What the image needs is the w2b r45 fact: `_y#13` and `_x#6` out of registers over b47-b59, so const 0 can take
+  edi from b54 and the flags piece can take ebx. That is a pass-3/4 serving question, not a per-web placer one.
+  No landable probe.
+
+**consider_designs 0x581260: no order of tmp21f3, tmp21e2 and `_limit` gives the image's piece.**
+- deltasearch (with W1g's order fix). `--target _reactor_power#1ec=edx`, `#10=edx` and `_reactor_power@63-88=edx`
+  all resolve to a whole-range piece (b20-b364): the trace has no loop-only piece of `reactor_power`. The best set
+  stays 260/261 (the existing `block _reactor#1fe esi`). The order/pass alternatives (`_reactor_power` to worklist
+  1-8, tmp21f3 or tmp21e2 to worklist 2, `_limit#51` or `_offense#84` to 7) gain nothing.
+- What-if on the pass-7 partition (trigger `_reactor#b`), with the eax holders served after the trigger instead of
+  before it (tmp21e2#167 and tmp21f3#1 are served in pass 3, `_limit#4e` in pass 7):
+  - without tmp21e2: b80 joins the head's region r3;
+  - without tmp21f3 and `_limit#4e`: b72 joins r3;
+  - without all three: both join (r3 = b63-68, 70-78, 80-85, 87, 89).
+  This corrects §102.17's "in no order". That section varied only `_reactor#b`'s position; these three are what
+  keep b72 and b80 out.
+- But the joined region's only common free register is eax: b72 and b80 hold edx for the `cdq; idiv`, and ecx, ebx,
+  esi and edi are held. The image keeps `reactor_power` in edx from the head's edge reloads to each `imul`, and
+  needs eax for the `armor` temporary there too. So no serving order of the three gives the image's piece under the
+  region rule.
+- Per-web what-if (cdhead.py, serve 32). An earlier marker carrying the web at the head b63 does not help. The head
+  starts a fresh walk with S = {}, because `_reactor#b` takes ebx at b62 (the image loads ebx there too, 0x5815DD).
+  The S = whole-class start needs an earlier walk to stop inside b63, and that walk would need registers left at
+  b62's end.
+- The image's piece still needs a run that enters the head with edx free after the last call before the loop.
+  Neither placer gives that from our inputs. It stays a multi-fact function, with no source probe.
+
+**The 6 per-web misses (§102.18).**
+- order_veh's 2 are in serve 255, whose trigger is `_text#b0`. That piece disagrees with the image (ebx -> edi), so
+  they are listed: web tmp1d8a#6 and web `_faction#42`. Both have the same marker set as the trace; only the count of
+  merged markers differs.
+- base_terraform's 4 (sym4eb#16e twice, `_best_region` sym4ee#1a3, `_faction_bit#1f5`) do not touch its
+  disagreements (`_rocky#89`, `_rain#88`, `_value#a7`), so they are not listed.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -15161,6 +15340,61 @@ The census's 17 rung-5 functions have the same rows on current main as in the ce
   - `!= 0` on the faction test: 13;
   - `|= cond ? 3 : 1`: 253.
 
+### 106.11 Which source mentions the slot packer counts; time_warp's v_1c is the smallest-population variable (w2k r122, 2026-12-03) **[C2.DLL 0x34af8 read with c2db; vc6trace stkref and a per-tuple visit hook (lanes 10-11); slotpack need --refs (lanes 10-18); slotmodel trace + replay searches (`w2k/r122/search.py`, `bcs.py`); fe decks (time_warp 13, draw_production 7, battle_compute 2 spellings); probe file `w2k/r122/pr/probe.cpp` (16 constructs); rungs.py on setup.cpp]**
+
+**The count walk (C2.DLL 0x34af8).**
+- It walks every block's tuples (+0x1c to +0x20) that have flag +9 bit 0 set.
+- It counts each operand of kind 2..11 that names a symbol of kind 3/4/5. Kinds 2-3 name the symbol directly; kinds 5-6 name it through +0x20 (the base of an address operand); kind 4 and kinds 7-11 do not count.
+- The 0x15 tuple path (0x10793994 / 0x107939fe) is not reachable from either jump table. The two existing `stkref` hooks (0x34b5d, 0x34bff) therefore see every increment.
+- Tuple +0x10 is the emission-walk block number, not a source line. VC6 keeps no line number on the tuple. A folded or gone reference has only the line of the emitted instruction before it (slotpack's `lst`).
+
+**Which references count with no instruction** (measured on time_warp, draw_production, battle_compute and the probe file):
+- Counted, with no instruction of their own:
+  - each copy of a cross-jumped twin store (the time_warp triad arms; probe `p_cont`: +1);
+  - a re-read that a later pass deletes because the value is still in a register (draw_production's `cell_height` at L1872 and L1896; time_warp's sym8 at L745 x2);
+  - the arm stores of an expanded `wrap_map_x` (time_warp `x` at L714 x3).
+- Neutral (same count and same code):
+  - a compare folded into its jump (`cmp edi,[v_1c]`): counts once;
+  - a read-modify-write: counts twice;
+  - `!= 0`, `> 0` or swapped operands on a test;
+  - store order inside an arm;
+  - `++v` / `v++`.
+  - In the probe file, `v += 2` / `v = v + 2` / `++v` and `v = v > x ? v : x` against the plain `if` all count alike.
+- Not counted at all:
+  - a dead store (`v = 5; v = x + 1`): removed before stack.c;
+  - a copy that copy propagation removes.
+
+**The lever that worked: role merging.** The extra counts the image needs need not be invisible references.
+- A local that shares the needed home in the image can be the same source variable. Its real, emitted references then add to that variable's count.
+- time_warp's smallest-base scan:
+  - The image's [ebp-0x1c] home holds the scan's `999` (0x5AFC80), its compare and its store. Main had these on a separate `smallest_pop`.
+  - Written with `v_1c` as the smallest population, the scan index (served in eax either way) becomes `base_id`.
+  - v_1c's count goes from 7 to 10.
+  - fe 156 -> 109, still rung 4c (same first layout row, 0x5AF187 L505). Whole unit: 10/12 fe-exact, no claim lost.
+  - Patch: `w2k/r122/r122_time_warp.patch`.
+  - A new `int i` as the index gives the same code.
+  - The twin triad stores on top give 158, so the single store stays.
+- Replay on the new trace leaves one fact: either the Bases[base_id] spill (syma, count 7, every reference kept) at <= 5, or the first get_plan counter `_i` (L505) at 8. naval_proto and sym1e stay off either way.
+  - The rung-4 layout row is at the same L505 get_plan join (BACKEND 86, parked r49-r58). This fact belongs to that join, not to a source mention.
+
+**draw_production (83):** not a count fact.
+- The image spills `cell_height` right after its divide (0x40EBEA `mov [ebp-0x38],eax`) and reloads it twice in the same block (0x40EC16, 0x40EC25). Ours holds it in ebx.
+- So the image's count is higher (the density key needs 6), and the difference is a register decision in L1865-1877.
+- Spellings (rows):
+  - start_x before start_y: 340;
+  - cell.bottom before cell.right: 227;
+  - top/bottom first: 227;
+  - cell_height before cell_width: 112;
+  - non-const, `rows * cell_height`, `content.top +` first: 83.
+
+**battle_compute (13):** not found.
+- Replay by home membership: `sensor_def` -2, or syme (the loop's i*4 temporary) +2, or both ±1. All 6 + 5 references are kept and match the image.
+- Role merging the flags into a function-scope variable that is dead by then (rows):
+  - `is_artillery`: 51;
+  - `is_bombard`: 90.
+- `terrain_def` is out of scope at the sensor block.
+- The SLOTS.md reading still stands: a dropped reload of the induction temporary after the latch write-back, or a dropped `combat_type` reference in the sensor block.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
@@ -15361,3 +15595,49 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
 - **pixel_to_tile 0x463040 (112 rows now): no distinct candidate available.**
   - local13#14 (wrap_map_x's inline `x` for the left corner) needs +10 over tile_x#26, and x_pixel needs +12. That is two facts: the replay with local13 +10 leaves x_pixel without a register.
   - `const` and non-const named locals for `offset - 1`, the wrapped left, `offset` and `left`, and the product order, all compile to identical code (112): VC6 propagates the copies, so none is a new candidate.
+
+### 107.9 Round 23: two more scratch-temporary spellings in base_terraform (18 -> 10); the inline-expression sweep finds one more (base_production 5 -> 2) (w7i r23) **[fe decks `w7i/r23/bt/d1-d3.py` (14 spellings), lanes 6-9/23/24; reginverse and vc6trace dump/`--explain` of the `tern` variant (lanes 6-7); whole-tree rungs.py (lanes 6-9, `w7i/r23/rungs_all`: 5469/5586 fe-exact, 79 non-exact functions); sweep `w7i/r23/sweep/gen.py` + `runc.py` (123 variants, one fe each); whole-unit rungs.py on base.cpp per land]**
+
+- **base_terraform 18 -> 11: `(farm ? 3 : 2)` for `(farm != 0) + 2`** (L5107, the mine filter).
+  - `food + mine_or_bore` then becomes a fresh temporary: `lea eax,[edx+ecx]` at 0x4EE19E, instead of an add in place into the second load's register.
+  - The ternary is the spelling of the farm test at L4984 (`farm ? 2 : 1`). `!!farm + 2` stays at 18; `food + mine_or_bore - 2 < (farm != 0)` gives 13; the operand swap, the reversed compare and `2 + ...` give 18-20.
+- **base_terraform 11 -> 10: the east landing site wraps with `xrange`** (`x = xrange(BaseCurrent->x + 8)`).
+  - xrange's hoisted `longitude_bounds` local is numbered after the inline argument, so it has the larger key and is the base of `lea esi,[ecx+eax]` (0x4EED5B, §36).
+  - With wrap_map_x the argument `x` was the later number. The west site (`- 8`) keeps wrap_map_x, as its rows already matched; wrap_x_in_place gives 481.
+- **Still open in base_terraform (10 rows):**
+  - **The k-loop latch pair at 0x4EE066.** The countdown `elevation - r + 1` and the RadiusRange pointer are first-fit temporaries (esi, then edi), and reginverse finds 0 disagreeing pieces. Ours creates the countdown before the pointer; the image the reverse.
+  - Five spellings of the countdown compare (`elevation + 1 - r`, `elevation - (r - 1)`, `> elevation - r`, a cast, the swapped compare) and the swapped k bound give 11-15 rows.
+  - **The byte-load order at 0x4EEB3A (L5352) and 0x4EEC71 (L5369).** Both are `!(human_mask_ & faction_bit)`, the same text as the eight sites that match, so it is not a symbol-key fact. In ours, tda2 (the global) is loaded first at the first site and tdd9 (faction_bit) at the second. Temporary-number band, open.
+- **Inline-expression sweep.**
+  - Over the non-exact functions under 300 rows, gen.py collects named locals that hold a call-free expression, are used 2-3 times within 40 lines, and whose operands are not assigned in between: 125 candidates, 123 measured.
+  - Each was written out at its uses: 1 better, 35 the same, 85 worse, 2 errors (side-effect exprs).
+  - **Lands:** base_production's closing hand-over loop `int score = Bases[j].minerals_accumulated + Bases[j].surplus[RSC_MINERALS] * 10;`, written out at the test and the store. The reload order at 0x4F3919 matches (5 -> 2; only the 0x4F2059 IV-number order is left).
+  - Most locals are real (the image keeps them in a home or in a callee-saved register). Writing them out costs from a few rows to hundreds, e.g. base_terraform rain 174, rocky 390, forest 379, no_raise 492, battle_compute faction_id_def 1036. So the lever is local: use it where the image's sum or compare value is a scratch-only temporary that ends in a three-operand `lea` or a fresh-register reload, not as a blanket rule.
+
+### 107.10 Round 24: base_production's 0x4F2059 order is a two-number key comparison; no neutral spelling found (w7i r24) **[traced: W2b's operand-order hook set (`w2b/r24/kt.py`: `key 9459`, `cpa 9cdb`, `cpr 9ce4`; copied to `w7i/r24/kt.py`, trees via `tree.py`) on base_production (main + r23, +40 and +120 padding, and `nohq` with the HQ set_fac removed) and on base_terraform; opord.py (address builder 0x10701676) on the same four; fe deck `w7i/r24/bp/d1.py` (4 spellings), lanes 6-9]**
+
+- **The site.** opord.py's address hook never sees 0x4F2059: removing the HQ-loop set_fac removes no two-register form. The order comes from the lowering pass's operand sort (0x10709cdb, op 0x16d `add`).
+  - The HQ set_fac expansion has its own decision, the only one that disappears with `nohq` (besides its p1 inline twins): `add(_offset, IV)`, where `_offset` is set_fac's inline local (kind 4) and IV is the strength-reduced row `i * 0x134` (kind 3, the [esi] value, `xor esi,esi` at the loop head).
+  - Both orders come out of the comparator's list sort; the decision itself is `keep` in every variant. The operand with the larger key is listed first, and the first operand is the one emitted first in `[r1+r2+sym]`.
+- **Keys** (low 16 bits; §36): a local or parameter has key n*32 (+1 for this inline local); a temporary has key (n mod 1024)*64.
+
+  | variant | _offset n | key | IV n | key | first | fe |
+  |---|---|---|---|---|---|---|
+  | main + r23 | 0xa08 | 0x4101 | 0x1cb9 | 0x2e40 | _offset | `[eax+esi]` (miss) |
+  | +40 padding | 0xaed | 0x5da1 | 0x1e52 | 0x9480 | IV | `[esi+eax]` (image) |
+  | +120 padding | 0xcf2 | 0x9e41 | 0x2259 | 0x9640 | _offset | `[eax+esi]` (miss) |
+
+- **The rule:** the image order holds iff `2 * (IV mod 1024) > (_offset mod 2048)` (both read as the low 16 bits). This is why +120 fails: the padding sits before the set_fac expansion, so it moves `_offset` as well as the IV.
+- **What lands it, in symbol counts** (main: IV mod 1024 = 185, _offset mod 2048 = 520):
+  - **IV only:** +76 to +838 symbols created after the set_fac expansion and before the loop optimiser numbers the IV, for example tuple-conversion temporaries of code anywhere in the function.
+  - **Before the expansion (both move by k):** add k with 151 <= k <= 838, or remove k with 186 <= k <= 520. Removing wraps the IV below 0 mod 1024 while `_offset` stays positive.
+  - Every one of these is a count in the hundreds, not one declaration or one local.
+  - The probes tried leave the order: the map-reveal loop indexed instead of a `tile` pointer (635 rows), the HQ loop on `base_id`, the operand swap, `FALSE` as `0`. The write-outs of §107.8 leave the IV number at 0x1cba/0x1cb9.
+  - Open: what the original had that gave 76+ more temporaries after the set_fac expansion, or 186+ fewer before it.
+- **base_terraform's byte-load order (0x4EEB3A/0x4EEC71): not this key.**
+  - None of the function's 2479 operand-order decisions has the `human_mask_ & faction_bit` pair. The op 0x173 (`&`) decisions there are all memory-against-constant.
+  - The two byte loads are regasg temporaries (tda2, tdd9) whose order is their tuple order at the `test`. So it is a load/temporary-order fact, not a §79 key flip.
+- **sub_5cdd10 under the same rule.**
+  - `count * left_prev`: count is parameter #8 (key 0x100) and left_prev local #a (key 0x140). The larger key is loaded second, so ours loads count first.
+  - The image loads left_prev first, so the image's [esp+0x58] operand has a key above 0x140. A parameter cannot have that: parameters take the lowest numbers.
+  - So the image's operand in that slot is a later-numbered symbol (a local homed in the dead parameter slot, or a temporary). A fresh local gives the order but its web takes ebx (§107.8, the source comment).

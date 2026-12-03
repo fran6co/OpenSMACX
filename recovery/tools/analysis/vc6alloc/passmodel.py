@@ -9,6 +9,8 @@ whole at this pass) does not score. Step 2 (pass ends, carry-over, re-split cuts
     passmodel.py replay TRACE_DIR [--only SYM,..] [--show N]   reproduce our own registers
     passmodel.py regions TRACE.pkl SYM LOG                         region partitions (BACKEND 75.4) replayed from
                                                                    modelled held sets (step 2a, w1 r94)
+    perweb_rule(...)                                               the per-web placer's single-web markers from pwlog.py
+                                                                   statement records (step 2c, w3i r26, BACKEND 102.18)
 
     conflicts(LOG) / visit_set(...)                                exact conflict edges and the visit set
                                                                    (step 2b, w1 r96)
@@ -338,6 +340,138 @@ def cmd_regions(a):
         print('pass index %d (trigger %s): %d blocks, %d decisions differ from the trace' % (k, trig, len(steps), bad))
         for r, bs in regs.items():
             print('  %s: %s' % ('r%d' % r if r else 'no region', resplit.rng(sorted(set(bs)))))
+
+
+# ------------------------------------------------------------------ step 2c: the per-web placer (BACKEND 75.5, 102.18)
+CALLER_SAVED = {'eax', 'ecx', 'edx', 'ebx'}   # [0x107ac190] at run time (fitted on order_veh's 14 pm3 cuts, w3i r26)
+
+
+def perweb_liveness(order, stm, succ, wid):
+    """a web's live-in / live-out blocks from pwlog statement records (a use before a full definition: live in)"""
+    gen = set(); kill = set()
+    for b in order:
+        seen = False
+        for st in stm.get(b, ()):
+            if not st['b9'] & 1: continue
+            if not seen and any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid for o in st['src']): gen.add(b)
+            if any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid and not o['fl'] & 0xf for o in st['dst']): seen = True
+        if seen: kill.add(b)
+    lin = set(gen); ch = True
+    while ch:
+        ch = False
+        for b in reversed(order):
+            if b not in lin and b not in kill and any(x in lin for x in succ.get(b, ())): lin.add(b); ch = True
+    return lin, {b for b in order if any(x in lin for x in succ.get(b, ()))}
+
+
+def perweb_rule(wid, cls, order, stm, succ, T0, carries, flags=0, regof=None, trace=None, why=None):
+    """0x1072561a / 0x1072588b: the single-web markers of one starved web when the visit set has fewer than 3 webs
+    (or the function fewer than 100 blocks; 0x107251e5). Inputs are pwlog.py statement records of the re-split:
+    order = the blocks in list order, stm[b] = statements in program order, succ[b] = successors in edge order,
+    T0[b] = [b+0x24] (registers taken at block entry), carries(stmt) = an earlier marker carries the web; regof(operand)
+    overrides an operand's register (default: the traced one). -> markers [(kind, block, statement)]:
+      pm1 before a use that finds no free register; pm3 before a call that leaves none ([stmt+0x12]&2); pm2 at the end
+      of a block that leaves none; pm4 / pm5 at the end of a (first / continued) block whose successor another walk
+      already reached. A marker before the end tuple is merged into instead of a new one (same cut).
+    The walk (w3i r26, read from the code and checked on 198 of 204 traced calls):
+      - blocks in list order; a member block not finished ([b+0x3c]) starts a walk: free set S = {} if no walk reached
+        it ([b+0x38] == 0), else the whole class (a block whose earlier walk stopped inside it), flag 1;
+      - a walk that ends with registers left and the web live out pushes the successors with the web live in, level by
+        level (each level in reverse push order), flag 0. One S object is shared: a block starts from the S the block
+        processed just before it left, not necessarily its predecessor's;
+      - per statement: an earlier marker carrying the web clears F (flag 1) or ends the walk (flag 0); a use with F
+        empty cuts (pm1) and restarts F = class - T, ending the walk under flag 0; a use with F left saves S = F;
+        a hard register source of width != 3 leaves F; a last use (fl 0x1000, not 0x80) leaves T; a destination
+        register leaves F and joins T; a clobber set (operand kind 0xa: the callee's eax/ecx/edx) leaves F;
+        a full definition of the web restarts F = class - T (and ends the walk under flag 0).
+    why (a list) receives (block, statement, register, holder) for each register taken from F."""
+    REGN = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
+    regof = regof or (lambda o: REGN.get(o['reg']))
+    cls = set(cls); out = []
+    lin, lout = perweb_liveness(order, stm, succ, wid)
+    member = lin | lout | {b for b in order if any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid
+                                                   for st in stm.get(b, ()) for o in st['src'] + st['dst'])}
+    m38 = {}; m3c = {}; cnt = 0; S = set(); own = set(); ownpos = set()
+
+    def endmark(b, kind):
+        sts = stm.get(b, [])
+        if len(sts) >= 2 and sts[-2]['b8'] == 0x1b: own.add(sts[-2]['t'])
+        elif sts: ownpos.add(sts[-1]['t'])
+        out.append((kind, b, None))
+
+    def take(F, b, st, rs, who):
+        if why is not None:
+            for r in set(rs) & F: why.append((b, st['t'], r, who))
+        F -= set(rs)
+
+    def block(b, flag):
+        nonlocal S
+        T = set(T0.get(b, ())); F = set(S)
+        if trace is not None: trace.append((b, flag, frozenset(S)))
+        for st in stm.get(b, ()):
+            if st['t'] in ownpos or (not st['b9'] & 1 and st['b8'] == 0x1b and (st['t'] in own or carries(st))):
+                if flag: F = set()
+                else: return 0
+            if not st['b9'] & 1: continue
+            if st['op'] != 0x164:
+                for o in st['src']:
+                    if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                        if F: S = set(F)
+                        else:
+                            F = cls - T; out.append(('pm1', b, st['t'])); ownpos.add(st['t'])
+                            if not flag: return 0
+            for o in st['src']:
+                if o['kind'] != 1: continue
+                r = regof(o); last = o['fl'] & 0x1000 and not o['fl'] & 0x80
+                if o['ck'] == 2 and r and last: T.discard(r)
+                elif o['ck'] == 1 and r:
+                    if o['width'] != 3: take(F, b, st, [r], o['label'] or 'hard')
+                    elif last: T.discard(r)
+            if st['b12'] & 2 and not flags & 2:
+                take(F, b, st, CALLER_SAVED, 'call')
+                if not F:
+                    F = cls - T - CALLER_SAVED; out.append(('pm3', b, st['t'])); ownpos.add(st['t'])
+                    if not flag: return 0
+            for o in st['dst']:
+                if o['kind'] == 1:
+                    r = regof(o)
+                    if r and o['ck'] in (1, 2):
+                        take(F, b, st, [r], o['label'] or 'hard')
+                        if o['ck'] == 2 or o['width'] == 3: T.add(r)
+                elif o['kind'] == 0xa:
+                    take(F, b, st, o['set'] or (), 'clobber')
+            if st['op'] != 0x163:
+                for o in st['dst']:
+                    if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:
+                        if o['fl'] & 0xf: break
+                        F = cls - T
+                        if not flag: return 0
+        if not flag: m3c[b] = m38.get(b)
+        if F:
+            S = set(F); return 1
+        endmark(b, 'pm2'); return 0
+
+    for b in order:
+        if b not in member or m3c.get(b): continue
+        cnt += 1; m3c[b] = cnt
+        if not m38.get(b): S = set(); m38[b] = cnt
+        else: S = set(cls)
+        if not block(b, 1) or b not in lout: continue
+        if any(m38.get(x) for x in succ.get(b, ())):
+            endmark(b, 'pm4'); continue
+        lev = []
+        for x in succ.get(b, ()):
+            if x in lin: lev.insert(0, x); m38[x] = cnt
+        while lev:
+            nxt = []
+            for x in lev:
+                if not block(x, 0) or x not in lout: continue
+                if any(m38.get(y) and m38[y] != cnt for y in succ.get(x, ())):
+                    endmark(x, 'pm5'); continue
+                for y in succ.get(x, ()):
+                    if not m38.get(y) and y in lin: nxt.insert(0, y); m38[y] = cnt
+            lev = nxt
+    return out
 
 
 # ------------------------------------------------------------------ step 2b: the visit set (BACKEND 91)

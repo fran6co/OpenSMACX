@@ -7092,9 +7092,13 @@ production_again:
                 && Bases[j].faction_id_current == Bases[scan_id].faction_id_current
                 && Bases[j].queue_production_id[0] != -facility_id
                 && Bases[j].queue_production_id[0] <= -FacilitySPStart) {
-                int score = Bases[j].minerals_accumulated + Bases[j].surplus[RSC_MINERALS] * 10;
-                if (score < best_score) {
-                    best_score = score;
+                // The score is written out at the test and the store, not held
+                // in a local: shared as a CSE temporary, it gives the image's
+                // reload order at 0x004F3919.
+                if (Bases[j].minerals_accumulated + Bases[j].surplus[RSC_MINERALS] * 10
+                        < best_score) {
+                    best_score = Bases[j].minerals_accumulated
+                        + Bases[j].surplus[RSC_MINERALS] * 10;
                     best_base_id = j;
                 }
             }
@@ -8597,7 +8601,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65434 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

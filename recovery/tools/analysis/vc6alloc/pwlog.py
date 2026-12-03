@@ -1,0 +1,221 @@
+"""pwlog.py: the re-split's statement records and the per-web placer (BACKEND 75.5, 102.18; 0x1072561a/0x1072588b)
+of one function, for passmodel.perweb_rule (w3i r26).
+
+    uv run python pwlog.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp] [--retrace]   -> l<LANE>/trace/TAG.log, TAG.pw.pkl
+    uv run python pwlog.py check TAG.pw.pkl [--show N]          perweb_rule against every traced placer call
+    uv run python pwlog.py blame TAG.pw.pkl TRIGGER WEB [LO HI]  the rule on WEB at TRIGGER's re-split (also a web the
+                                                                 trace put through the region rule): which statement and
+                                                                 holder took each register from its free set, and the cuts
+
+Hooks (RTM rva; SP3 through the +0x1ad13 placer / +0x1adb8 splitter deltas):
+  so  0x23fa3  the splitter's statement walk (backward, per block): every statement's opcode, flag bytes, marker
+               set and its source/destination operand nodes (kind, flags, width, candidate, candidate kind, register)
+  sbx 0x23dd1  the splitter's next block: block, number, [b+0x24] (the placer's taken-at-entry set), successors
+  pd/pb/pu/pdef/pm*/pe   the per-web placer's own decisions (ground truth for the model)
+The pickle: dict(serves=[dict(k, name, out, split, stm={bnum: [stmt]}, blocks=[(bnum, T, succs)], pw=[calls])])."""
+import sys, os, re, pickle, json, types, collections
+HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
+MAIN = os.environ.get('OPENSMACX_MAIN', '/home/fran6co/code/OpenSMACX')
+sys.path.insert(0, HERE + '/../vc6trace'); sys.path.insert(0, HERE)
+import vc6trace as T
+import resplit
+
+
+def nodes(r, n=2):
+    out = []; p = '[%s]' % r
+    for i in range(n):
+        out += ['[%s]' % p, '[%s+8]' % p]; p = '[%s+4]' % p
+    return ' '.join(out)
+
+
+NODE = ['%s', '[%s+8]', '[%s+10]', '[[%s+14]+4]', '[%s+18]', '[[%s+18]+4]', '[[[%s+18]+10]+1c]', '[[[%s+18]+8]+1c]',
+        '[[%s+18]+1c]', '[[[%s+14]]]', '[[[%s+14]]+8]']
+NN = 5
+
+
+def oplist(head):
+    out = []; p = head
+    for i in range(NN):
+        out += [x.replace('%s', p) for x in NODE]; p = '[%s]' % p
+    return ' '.join(out)
+
+
+HOOKS = [
+    'st 23fa3 - edi [edi+4] [edi+8] [edi+10] ' + nodes('[edi+14]', 4) + ' '
+    + oplist('[edi+18]') + ' ' + oplist('[edi+1c]'),
+    'sb 23dd1 - ecx [ecx+8] [[[ecx+8]+8]+8] [[[[ecx+8]+8]+4]+8] [[[[[ecx+8]+8]+4]+4]+8] [[[[[[ecx+8]+8]+4]+4]+4]+8] [[[[[[[ecx+8]+8]+4]+4]+4]+4]+8] [[[[[[[[ecx+8]+8]+4]+4]+4]+4]+4]+8] [[ecx+8]+6c] ' + nodes('[[ecx+8]+24]') + ' [[[ecx+8]+c]+c] [[[[ecx+8]+c]]+c] [[[[[ecx+8]+c]]]+c] [[[[[[ecx+8]+c]]]]+c] [[[[[[[ecx+8]+c]]]]]+c]',
+    'pd 2561a - ' + nodes('edx') + ' [ecx+1c] ' + T.cand('ecx'),
+    'pb 2588b - [ecx+1c] edx [[edx+6c]] [esp+8] ' + nodes('[esp+4]') + ' [edx+6c]',
+    'pu 25941 - ebp ' + nodes('esi'),
+    'pm1 2597b - ebp', 'pm2 25c44 - ebp', 'pm3 25b6d - ebp', 'pm4 25764 - esi [esi+6c]', 'pm5 25810 - esi [esi+6c]',
+    'pmg 25c26 - [ebp+c]', 'pmx 2592d - ebp', 'pmh 25717 - [[esi+20]+c] [esi+6c]', 'pmi 25751 - [[esi+20]+c] [esi+6c]',
+    'pdef 25baf - ebp', 'pe 258c9 - ebx [ebx+6c] ' + nodes('esi'),
+]
+SP3D = {}
+for h in HOOKS:
+    rva = int(h.split()[1], 16)
+    SP3D[rva] = rva + (0x1ad13 if 0x2561a <= rva < 0x25c60 else 0x1adb8)
+
+
+def regs(vals):
+    return resplit._regs(vals)
+
+
+def run(lane, unit, addr, tag, src=None, retrace=False):
+    S = MAIN + '/.opensmacx/work/vc6trace/l%s' % lane
+    work = S + '/trace'; log = work + '/' + tag + '.log'
+    if retrace or not os.path.exists(log):
+        os.environ['VC6TRACE_LANE'] = str(lane)
+        mp = dict(json.load(open(HERE + '/../vc6trace/sp3_map.json')))
+        mp.setdefault('hooks', {}); mp['hooks'].update({'%x' % k: '%x' % v for k, v in SP3D.items()})
+        mpath = work + '/' + tag + '.sp3map.json'; json.dump(mp, open(mpath, 'w'))
+        os.environ['VC6TRACE_SP3_MAP'] = mpath
+        a = types.SimpleNamespace(file=None, unit=unit, func=addr, refs=False, sp3=False, flags='', src=src)
+        extra = []
+        mine = {h.split()[0] for h in HOOKS}
+        for h in [h for h in resplit.MARKER_HOOKS if h.split()[0] not in mine] + HOOKS:
+            n, rva, fl, ex = (h.split(' ', 3) + [''])[:4]; extra.append((n, int(rva, 16), fl, ex))
+        cwd = os.getcwd(); os.chdir(W)
+        T.run_trace(a, S, work, os.path.abspath(src) if src else None, tag, extra)
+        os.chdir(cwd)
+    return log
+
+
+def opnodes(v):
+    out = []
+    for i in range(NN):
+        x = v[i * len(NODE):(i + 1) * len(NODE)]
+        if not x or not x[0]: break
+        node, kind, fl, width, cand, ck, r2, r1, cid, sk, sb = x
+        kind = (kind or 0) & 0xff; ck = (ck or 0) & 0xff if cand else None
+        reg = (r2 if ck == 2 else r1 if ck == 1 else None)
+        out.append(dict(kind=kind, fl=(fl or 0) & 0xffff, width=(width or 0) & 0xff, cand=cand, ck=ck,
+                        reg=reg if reg and 0 < reg < 64 else None, cid=cid, set=regs([sk, sb]) if kind == 0xa else None))
+    return out
+
+
+def parse(log):
+    names = {}; serves = []; cur = None; blk = None; pwc = None; bnum = {}
+    nl = len(NODE) * NN; live = []; curp = None; m1 = None
+    for name, v in T.parse(log):
+        if name == 'class': live.append(collections.defaultdict(lambda: dict(live=set(), livein=set())))
+        elif name == 'blk' and live: curp = v[0]
+        elif name in ('upd', 'updl', 'thru') and live:
+            lb = T.label(T.Cand(v[1:] if name == 'thru' else v[2:]), names); d = live[-1][lb]; d['live'].add(curp)
+            if name != 'upd': d['livein'].add(curp)
+        if name == 'm1': m1 = v[2]
+        elif name == 'me': m1 = None
+        elif name == 'mc' and cur is not None: cur.setdefault('mkn', {})[v[0]] = m1
+        if name in ('refd', 'refs'): T.label(T.Cand(v[3:]), names)
+        elif name == 'ins': T.label(T.Cand(v[1:]), names)
+        elif name == 'pick':
+            cur = dict(name=T.label(T.Cand(v), names), out='?', stm={}, blocks=[], pw=[], split=False, k=len(live) - 1); serves.append(cur)
+        elif cur is None: continue
+        elif name == 'assign':
+            if names.get(v[0]) == cur['name']: cur['out'] = T.REGS.get(v[2], v[2])
+        elif name == 'resplit': cur['split'] = True
+        elif name == 'sb':
+            b = (v[8] or 0) & 0xffff; bnum[v[1]] = b
+            succ = [x for x in v[13:18] if x]
+            cur['blocks'].append((b, v[1], regs(v[9:13]), succ)); blk = cur['stm'].setdefault((b, v[1]), [])
+        elif name == 'st' and blk is not None:
+            t, op, b8, b10 = v[0:4]
+            src = opnodes(v[12:12 + nl]); dst = opnodes(v[12 + nl:12 + 2 * nl])
+            for o in src + dst:
+                o['label'] = names.get(o['cand']) if o['cand'] else None
+            blk.insert(0, dict(t=t, op=(op or 0) & 0xffff, b8=(b8 or 0) & 0xff, b9=((b8 or 0) >> 8) & 0xff,
+                               b12=((b10 or 0) >> 16) & 0xff, mk=[(v[4], v[5]), (v[6], v[7]), (v[8], v[9]), (v[10], v[11])] if ((b8 or 0) & 0xff) == 0x1b else None,
+                               src=src, dst=dst))
+        elif name == 'pd':
+            c_ = T.Cand(v[5:]); pwc = dict(cls=regs(v[0:4]), wid=v[4], web=T.label(c_, names), wfl=c_.flags or 0, blocks=[]); cur['pw'].append(pwc)
+        elif pwc is not None:
+            if name == 'pb':
+                pwc['blocks'].append(dict(b=(v[8] or 0) & 0xffff, ptr=v[1], flag=v[3], S=regs(v[4:8]), ev=[]))
+            elif pwc['blocks']:
+                B = pwc['blocks'][-1]
+                if name == 'pu': B['ev'].append(('use', v[0], regs(v[1:5])))
+                elif name in ('pm1', 'pm2', 'pm3', 'pmg', 'pmx', 'pdef', 'pmh', 'pmi'): B['ev'].append((name, v[0]))
+                elif name in ('pm4', 'pm5'): B['ev'].append((name, (v[1] or 0) & 0xffff))
+                elif name == 'pe': B['ev'].append(('end', regs(v[2:6])))
+    return dict(serves=serves, live=[{lb: dict(d) for lb, d in L.items()} for L in live])
+
+
+def inputs(d, si):
+    """serve si's re-split: (serve, stm, succ, order, T0, num) keyed by block record"""
+    s = d['serves'][si]; stm = {}; succ = {}; order = []; T0 = {}; num = {}
+    for b, ptr, T, sc in s['blocks']:
+        if ptr in stm: continue
+        order.append(ptr); num[ptr] = b; T0[ptr] = set(T); stm[ptr] = s['stm'].get((b, ptr), []); succ[ptr] = list(sc)
+    return s, stm, succ, order, T0, num
+
+
+def has(st, w):
+    return any(k is not None and bits is not None and k == w & ~0x1f and bits >> (w & 0x1f) & 1 for k, bits in st['mk'] or ())
+
+
+def check(d, show=5):
+    import passmodel as PM
+    c = collections.Counter(); shown = 0
+    for si, s in enumerate(d['serves']):
+        if not s['pw']: continue
+        s, stm, succ, order, T0, num = inputs(d, si)
+        mkn = s.get('mkn', {})
+        for call in s['pw']:
+            wid = call['wid']
+            # markers this call made or merged into are not "earlier" ones (they exist only after its walk)
+            own = {e[1] for B in call['blocks'] for e in B['ev'] if e[0] in ('pmg', 'pmh', 'pmi')}
+            for B in call['blocks']:
+                sts = stm.get(B['ptr'], []); pos = {st['t']: i for i, st in enumerate(sts)}
+                for e in B['ev']:
+                    i = pos.get(e[1]) if e[0] in ('pm1', 'pm3') else (len(sts) - 1 if e[0] in ('pm2', 'pm4', 'pm5') else None)
+                    while i is not None and i > 0 and sts[i - 1]['b8'] == 0x1b: own.add(sts[i - 1]['t']); i -= 1
+            own -= {e[1] for B in call['blocks'] for e in B['ev'] if e[0] == 'pmx'}
+            carries = lambda st: mkn.get(st['t'], -1) != wid and st['t'] not in own and has(st, wid)
+            tr = []
+            got = PM.perweb_rule(wid, call['cls'], order, stm, succ, T0, carries, flags=(call.get('wfl', 0) >> 16) & 0xff, trace=tr)
+            KIND = {'pm2': 'pm2', 'pmg': 'pm2', 'pm4': 'pm4', 'pmh': 'pm4', 'pm5': 'pm5', 'pmi': 'pm5'}
+            want = [(e[0], B['ptr'], e[1]) if e[0] in ('pm1', 'pm3') else (KIND[e[0]], B['ptr'], None)
+                    for B in call['blocks'] for e in B['ev'] if e[0] in ('pm1', 'pm3') or e[0] in KIND]
+            walk_ok = tr == [(B['ptr'], B['flag'], frozenset(B['S'])) for B in call['blocks']]
+            ok = sorted(map(str, got)) == sorted(map(str, want))
+            c['calls'] += 1; c['ok'] += ok; c['walk'] += walk_ok
+            if not ok and shown < show:
+                shown += 1
+                print('  serve %d %s: web %s: traced only %s, modelled only %s' % (si, s['name'], call['web'],
+                      [(k, num.get(b)) for k, b, t in want if (k, b, t) not in got][:5], [(k, num.get(b)) for k, b, t in got if (k, b, t) not in want][:5]))
+    return c
+
+
+def blame(d, trig, web, lo=0, hi=1 << 30):
+    import passmodel as PM
+    si = next(i for i, s in enumerate(d['serves']) if s['name'] == trig and s['split'])
+    s, stm, succ, order, T0, num = inputs(d, si)
+    call = next((c for c in s['pw'] if c['web'] == web), None)
+    wid = call['wid'] if call else int(web.rsplit('#', 1)[1], 16)
+    cls = set(call['cls']) if call else {'eax', 'ecx', 'edx', 'ebx', 'esi', 'edi'}
+    mkn = s.get('mkn', {})
+    why = []
+    out = PM.perweb_rule(wid, cls, order, stm, succ, T0, lambda st: st['t'] not in mkn and has(st, wid),
+                         flags=((call or {}).get('wfl', 0) >> 16) & 0xff, why=why)
+    print('%s at %s (serve %d, %s), class %s: %d markers' % (web, trig, si, 'traced per-web' if call else 'what-if', sorted(cls), len(out)))
+    for b, t, r, h in why:
+        if lo <= num[b] <= hi: print('  b%d %x takes %s (%s)' % (num[b], t, r, h))
+    for k, b, t in out:
+        if lo <= num[b] <= hi: print('  %s b%d' % (k, num[b]))
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1]
+    if cmd == 'trace':
+        lane, unit, addr, tag = sys.argv[2:6]
+        src = sys.argv[sys.argv.index('--src') + 1] if '--src' in sys.argv else None
+        log = run(lane, unit, addr, tag, src, '--retrace' in sys.argv)
+        d = parse(log); d['col'] = resplit.collect(log, order=True)
+        pickle.dump(d, open(log[:-4] + '.pw.pkl', 'wb'))
+        print('%s: %d serves, %d re-splits, %d per-web placer calls' % (log, len(d['serves']), sum(s['split'] for s in d['serves']), sum(len(s['pw']) for s in d['serves'])))
+    elif cmd == 'check':
+        c = check(pickle.load(open(sys.argv[2], 'rb')), int(sys.argv[sys.argv.index('--show') + 1]) if '--show' in sys.argv else 5)
+        print('per-web placer calls: %d of %d exact (walk %d)' % (c['ok'], c['calls'], c['walk']))
+    elif cmd == 'blame':
+        x = sys.argv[5:7]
+        blame(pickle.load(open(sys.argv[2], 'rb')), sys.argv[3], sys.argv[4], *(map(int, x) if len(x) == 2 else ()))

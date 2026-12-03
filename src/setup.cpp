@@ -384,8 +384,10 @@ void __cdecl time_warp() {
     // road path length counter into the same home; as one variable it outranks
     // the switch-profile slots (568 rows), as separate locals 407.
     int v_58;
-    // [ebp-0x1c] (imgmerge.py, par-6): the image stores the best landing score, the
-    // smallest-base scan index and the best site quality in one home
+    // [ebp-0x1c] (imgmerge.py, par-6): one "best value" variable: the best landing
+    // score, the smallest base population (0x5AFC80 `mov [ebp-0x1c],999`, the scan's
+    // compare and store) and the best site quality. Its 10 counted references walk
+    // it first into that home (slotpack need, BACKEND 106.11).
     int v_1c;
     int scenario_turn;
     int initial_research;
@@ -660,12 +662,12 @@ void __cdecl time_warp() {
                 }
             } else {
                 int smallest_id = -1;
-                int smallest_pop = 999;
-                for (v_1c = 0; v_1c < GameDataStateStorage.fields_.base_current_count_; ++v_1c) {
-                    if (Bases[v_1c].faction_id_current == faction_id
-                        && Bases[v_1c].population_size < smallest_pop) {
-                        smallest_pop = Bases[v_1c].population_size;
-                        smallest_id = v_1c;
+                v_1c = 999;
+                for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; ++base_id) {
+                    if (Bases[base_id].faction_id_current == faction_id
+                        && Bases[base_id].population_size < v_1c) {
+                        v_1c = Bases[base_id].population_size;
+                        smallest_id = base_id;
                     }
                 }
                 if (smallest_id >= 0) {
