@@ -13,19 +13,40 @@ from .model import Result
 from .pe_coff import Coff, PeImage
 
 
-def _check_functions(manifest, objects, image, errors, import_bindings, section_bases=None):
+def _vendor_literal_bindings(manifest):
+    """Vendor literals as TU-qualified literal bindings for ``check_literals``.
+
+    A span named by several units is one linker-folded constant: each unit
+    keeps its own private reference, so all of them are declared merged.
+    """
+    from .literal_source import LiteralBinding
+    spans = Counter(item.span for item in manifest.literals)
+    return tuple(LiteralBinding(item.origin, item.span, item.symbol, item.unit, index,
+                                item.origin, spans[item.span] > 1)
+                 for index, item in enumerate(manifest.literals, 1))
+
+
+def _check_functions(manifest, objects, image, errors, import_bindings, section_bases=None,
+                     literal_targets=None, external_targets=None):
     if {item.symbol for item in manifest.bindings} & {item.symbol for item in import_bindings}:
         raise ValueError("component symbol is bound as both function and import")
     imports, checked_imports = import_targets(import_bindings, objects, image)
     rows = check_objects(tuple(FunctionBinding(item.origin, item.spans, item.symbol, item.unit)
                                for item in manifest.bindings), objects, image, errors=errors,
                          import_targets=imports, member_functions=isinstance(manifest, ToolchainManifest),
-                         section_bases=section_bases)
+                         section_bases=section_bases, literal_targets=literal_targets,
+                         external_targets=external_targets)
     return rows, checked_imports
 
 
-def _verify_data_sections(manifest, objects, image, errors):
-    """Verify full archive section contributions; symbol anchors carry no extents."""
+def _verify_data_sections(manifest, objects, image, errors, relocation_targets=None):
+    """Verify full archive section contributions; symbol anchors carry no extents.
+
+    Without ``relocation_targets`` a section must carry no relocations. With
+    them (TU-qualified ``(unit, symbol)`` targets, such as freshly checked
+    literals), every relocated field must agree with its bound target and with
+    an original loader fixup; an unbound target leaves the section unknown.
+    """
     rows, bases = [], {}
     for item in manifest.data_sections:
         row = {"unit": item.unit, "section": item.section, "section_name": item.section_name,
@@ -48,14 +69,29 @@ def _verify_data_sections(manifest, objects, image, errors):
                 raise ValueError("COFF section is not ordinary initialized non-executable data")
             if len(section.data) != item.span.end - item.span.start:
                 raise ValueError("COFF data section extent differs from its full original span")
-            if section.relocations:
+            if section.relocations and relocation_targets is None:
                 raise ValueError("COFF data section carries unsupported relocation records")
-            if image.absolute_sites(item.span):
+            if section.relocations:
+                data, relocations, _ = obj.section_subject(item.section)
+                targets = {}
+                for relocation in relocations:
+                    name = obj.symbols[int(relocation.target)].name
+                    if (item.unit, name) in relocation_targets and relocation_targets[item.unit, name] is not None:
+                        targets[str(relocation.target)] = relocation_targets[item.unit, name]
+                proof = compare_bound_code(item.span, image.read_initial(item.span), data, relocations,
+                                           targets, original_absolute_sites=image.absolute_sites(item.span))
+                row["relocations"] = len(relocations)
+                if proof["result"] != Result.PASS:
+                    row["result"] = proof["result"]
+                    row["reason"] = "relocated COFF data section does not match its bound targets and original bytes"
+                    rows.append(row)
+                    continue
+            elif image.absolute_sites(item.span):
                 row["result"] = Result.FAIL
                 row["reason"] = "original data contribution contains a PE base relocation"
                 rows.append(row)
                 continue
-            if image.read_initial(item.span) != section.data:
+            if not section.relocations and image.read_initial(item.span) != section.data:
                 row["result"] = Result.FAIL
                 row["reason"] = "full COFF data section differs from the pinned original image span"
                 rows.append(row)
@@ -510,8 +546,27 @@ def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
             objects[unit] = Coff(compile_source(local_path(source, unit), manifest.flags))
         except (OSError, ValueError) as error:
             errors[unit] = str(error)
-    rows, checked_imports = _check_functions(manifest, objects, image, errors, import_bindings)
-    results = [row["result"] for row in rows]
+    literal_targets, literal_rows = {}, []
+    if manifest.literals:
+        from .literal_data import check_literals
+        literal_targets, literal_rows = check_literals(_vendor_literal_bindings(manifest), objects,
+                                                       image, errors=errors)
+    data_rows, section_bases, data_targets = [], {}, {}
+    if manifest.data_sections:
+        # Bound sections place their own unit's statics; their external
+        # anchors are the only cross-unit data targets.
+        data_rows, section_bases = _verify_data_sections(manifest, objects, image, errors,
+                                                         relocation_targets=literal_targets)
+        passing = {(row["unit"], row["section"]) for row in data_rows if row["result"] == Result.PASS}
+        section_bases = {key: base for key, base in section_bases.items() if key in passing}
+        data_targets = {anchor.name: item.span.start + anchor.offset
+                        for item in manifest.data_sections if (item.unit, item.section) in passing
+                        for anchor in item.symbols if anchor.storage == 2}
+    rows, checked_imports = _check_functions(manifest, objects, image, errors, import_bindings,
+                                             section_bases=section_bases or None,
+                                             literal_targets=literal_targets,
+                                             external_targets=data_targets)
+    results = [row["result"] for row in rows] + [row["result"] for row in data_rows]
     if input_snapshot(root, inputs, manifest.to_dict()) != before:
         raise ValueError("component sources changed during measurement; retry at a stable checkpoint")
     overall = (Result.FAIL if Result.FAIL in results else
@@ -526,7 +581,9 @@ def verify_component(root: Path, manifest: VendorManifest, image_data: bytes,
             "unmeasurable": [{"address": row["address"], "symbol": row["symbol"], "reason": row["reason"]}
                               for row in rows if "reason" in row],
             "application_recoveries": 0, "structure_verification": Result.UNKNOWN,
-            "runtime_verification": Result.UNKNOWN}
+            "runtime_verification": Result.UNKNOWN,
+            **({"literals": literal_rows} if literal_rows else {}),
+            **({"data_sections": data_rows} if data_rows else {})}
 
 
 def verify_toolchain(manifest: ToolchainManifest, image_data: bytes, archive_data: bytes, *, import_bindings=()) -> dict:

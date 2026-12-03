@@ -293,6 +293,29 @@ class ToolchainBinding:
 
 
 @dataclass(frozen=True)
+class VendorLiteral:
+    """One compiled literal's original placement, read from its use site.
+
+    The span is the whole original storage. It is checked against the fresh
+    compiled literal bytes before any relocation may use it; the binding
+    itself grants no content, selection or lifetime claim.
+    """
+    unit: str
+    symbol: str
+    origin: Origin
+    span: Span
+    evidence: str
+
+    def __post_init__(self):
+        relative_path(self.unit)
+        require_text(self.symbol, "literal symbol")
+        require_text(self.evidence, "literal evidence")
+        if (self.origin.address_space != "pe:va" or self.span.start != self.origin.address
+                or self.span.end <= self.span.start):
+            raise ValueError("vendor literal requires a nonempty original PE span at its origin")
+
+
+@dataclass(frozen=True)
 class VendorManifest:
     component: Component
     source_root: str
@@ -304,6 +327,8 @@ class VendorManifest:
     units: tuple[str, ...]
     flags: tuple[str, ...]
     bindings: tuple[VendorBinding, ...]
+    literals: tuple[VendorLiteral, ...] = ()
+    data_sections: tuple["ToolchainDataSectionBinding", ...] = ()
 
     def __post_init__(self):
         if self.component.delivery != Delivery.UPSTREAM_SOURCE:
@@ -332,15 +357,53 @@ class VendorManifest:
             raise ValueError("duplicate original component binding")
         if any(binding.unit not in self.units for binding in self.bindings):
             raise ValueError("original binding names an unbuilt translation unit")
+        if any(item.unit not in self.units for item in self.literals):
+            raise ValueError("vendor literal names an unbuilt translation unit")
+        if len({(item.unit, item.symbol) for item in self.literals}) != len(self.literals):
+            raise ValueError("duplicate vendor literal binding")
+        if {item.symbol for item in self.literals} & {item.symbol for item in self.bindings}:
+            raise ValueError("vendor literal symbol is also a function binding")
+        if any(item.origin.image_sha256 not in {binding.origin.image_sha256 for binding in self.bindings}
+               for item in self.literals):
+            raise ValueError("vendor literal belongs to another original image")
+        pins = {binding.origin.image_sha256 for binding in self.bindings}
+        for item in self.data_sections:
+            if type(item) is not ToolchainDataSectionBinding:
+                raise ValueError("vendor data sections require typed section bindings")
+            relative_path(item.unit)
+            if item.unit not in self.units:
+                raise ValueError("vendor data section names an unbuilt translation unit")
+            if item.origin.image_sha256 not in pins:
+                raise ValueError("vendor data section belongs to another original image")
+        if len({(item.unit, item.section) for item in self.data_sections}) != len(self.data_sections):
+            raise ValueError("duplicate vendor data-section placement")
+        spans = sorted([item.span for item in self.data_sections] + [item.span for item in self.literals]
+                       + [span for binding in self.bindings for span in binding.spans])
+        if any(left.end > right.start and left != right for left, right in zip(spans, spans[1:])):
+            raise ValueError("vendor data-section span overlaps another binding")
+        external = [anchor.name for item in self.data_sections for anchor in item.symbols
+                    if anchor.storage == 2]
+        if (len(set(external)) != len(external)
+                or set(external) & ({item.symbol for item in self.bindings}
+                                    | {item.symbol for item in self.literals})):
+            raise ValueError("vendor external data symbols conflict with another binding")
 
     def to_dict(self) -> dict:
-        return {"schema_version": 1, "kind": "vendor_component", **asdict(self)}
+        value = {"schema_version": 1, "kind": "vendor_component", **asdict(self)}
+        # Manifests without these optional lists keep their historical serialization.
+        for name in ("literals", "data_sections"):
+            if not value[name]:
+                del value[name]
+        return value
 
     @classmethod
     def from_dict(cls, value: dict) -> VendorManifest:
-        _fields(value, {"schema_version", "kind", "component", "source_root", "archive_url",
-                        "archive_sha256", "license_file", "files", "language", "units",
-                        "flags", "bindings"}, "vendor manifest")
+        required = {"schema_version", "kind", "component", "source_root", "archive_url",
+                    "archive_sha256", "license_file", "files", "language", "units",
+                    "flags", "bindings"}
+        if (not isinstance(value, dict) or not required <= set(value)
+                or set(value) - required - {"literals", "data_sections"}):
+            raise ValueError(f"invalid vendor manifest fields; expected {sorted(required)}")
         if type(value["schema_version"]) is not int or value["schema_version"] != 1:
             raise ValueError("unsupported vendor manifest schema")
         if value["kind"] != "vendor_component":
@@ -361,9 +424,32 @@ class VendorManifest:
             spans = tuple(Span(**_fields(span, {"start", "end"}, "span"))
                           for span in _list(item["spans"], "spans"))
             bindings.append(VendorBinding(origin, spans, item["symbol"], item["unit"], item["evidence"]))
+        if "literals" in value and not value["literals"]:
+            raise ValueError("an empty vendor literal list is omitted, not serialized")
+        if "data_sections" in value and not value["data_sections"]:
+            raise ValueError("an empty vendor data-section list is omitted, not serialized")
+        data_sections = []
+        for item in _list(value.get("data_sections", []), "data_sections"):
+            _fields(item, {"unit", "section", "section_name", "origin", "span", "symbols", "evidence"},
+                    "data-section binding")
+            data_sections.append(ToolchainDataSectionBinding(
+                item["unit"], item["section"], item["section_name"],
+                Origin(**_fields(item["origin"], {"image_sha256", "address_space", "address"}, "origin")),
+                Span(**_fields(item["span"], {"start", "end"}, "data-section span")),
+                tuple(DataSymbolAnchor(**_fields(anchor, {"name", "offset", "storage"}, "data symbol anchor"))
+                      for anchor in _list(item["symbols"], "data-section symbols")),
+                item["evidence"]))
+        literals = []
+        for item in _list(value.get("literals", []), "literals"):
+            _fields(item, {"unit", "symbol", "origin", "span", "evidence"}, "vendor literal")
+            literals.append(VendorLiteral(
+                item["unit"], item["symbol"],
+                Origin(**_fields(item["origin"], {"image_sha256", "address_space", "address"}, "origin")),
+                Span(**_fields(item["span"], {"start", "end"}, "span")), item["evidence"]))
         return cls(owner, value["source_root"], value["archive_url"], value["archive_sha256"],
                    value["license_file"], files, value["language"],
-                   tuple(_list(value["units"], "units")), tuple(_list(value["flags"], "flags")), tuple(bindings))
+                   tuple(_list(value["units"], "units")), tuple(_list(value["flags"], "flags")), tuple(bindings),
+                   tuple(literals), tuple(data_sections))
 
 
 @dataclass(frozen=True)

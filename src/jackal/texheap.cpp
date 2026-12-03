@@ -26,10 +26,16 @@ inline void TexHeap::release_allocations() {
                 blocks_[index] = 0;
             }
         }
+        // The clear is spelled in both arms (r38). Inlined, one clear after the
+        // test leaves configure's in-loop shutdown() site with a register zero
+        // for blocks_ (BACKEND 75.8); the arm stores cross-jump into the image's
+        // single store, and the out-of-line copies are unchanged.
         if (blocks_ != 0) {
             free(blocks_);
+            blocks_ = 0;
+        } else {
+            blocks_ = 0;
         }
-        blocks_ = 0;
     }
 
 }

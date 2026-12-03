@@ -650,6 +650,94 @@ Status: Coverage transcription - unclaimed body
 //     "ownership": "third_party",
 //     "version": "1.0.2"
 //   },
+//   "data_sections": [
+//     {
+//       "evidence": "The six _inflate_mask DIR32 operands of _inflate_fast 0x00644A70 (+0x45,+0x54,+0xB8,+0xEB,+0x150,+0x19B; COFF addend 0) read 0x006A5D3C; the whole 68-byte compiled infutil.c .data section equals the original span.",
+//       "origin": {
+//         "address": 6970684,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6970752,
+//         "start": 6970684
+//       },
+//       "symbols": [
+//         {
+//           "name": "_inflate_mask",
+//           "offset": 0,
+//           "storage": 2
+//         }
+//       ],
+//       "unit": "infutil.c"
+//     },
+//     {
+//       "evidence": "_inflate_trees_dynamic 0x00643EB0 operands read _cplext 0x006A5B0C (+0x1C), _cplens 0x006A5A90 (+0x21), _cpdext 0x006A5C00 (+0x80) and _cpdist 0x006A5B88 (+0x85); all give section start 0x006A5A60 at their compiled offsets 172/48/416/296. The whole 536-byte compiled inftrees.c .data section (with _inflate_copyright at 0) equals the original span.",
+//       "origin": {
+//         "address": 6969952,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 3,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6970488,
+//         "start": 6969952
+//       },
+//       "symbols": [
+//         {
+//           "name": "_inflate_copyright",
+//           "offset": 0,
+//           "storage": 2
+//         },
+//         {
+//           "name": "_cplens",
+//           "offset": 48,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_cplext",
+//           "offset": 172,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_cpdist",
+//           "offset": 296,
+//           "storage": 3
+//         },
+//         {
+//           "name": "_cpdext",
+//           "offset": 416,
+//           "storage": 3
+//         }
+//       ],
+//       "unit": "inftrees.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg operands of _deflateInit2_ 0x0063CF30 (+0x1C8, addend 0x18) and _deflate 0x0063D1A0 (+0x55/+0x121/+0x145 addend 0x1C, +0x262 addend 0x10) all give 0x00698E10. The 40-byte table's ten DIR32 fields are checked against the bound zutil.c literals and the original loader fixups.",
+//       "origin": {
+//         "address": 6917648,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "section": 2,
+//       "section_name": ".data",
+//       "span": {
+//         "end": 6917688,
+//         "start": 6917648
+//       },
+//       "symbols": [
+//         {
+//           "name": "_z_errmsg",
+//           "offset": 0,
+//           "storage": 2
+//         }
+//       ],
+//       "unit": "zutil.c"
+//     }
+//   ],
 //   "flags": [
 //     "/c",
 //     "/O2",
@@ -660,6 +748,274 @@ Status: Coverage transcription - unclaimed body
 //   "kind": "vendor_component",
 //   "language": "c",
 //   "license_file": "zlib.h",
+//   "literals": [
+//     {
+//       "evidence": "Original DIR32 operand of _deflateInit2_ 0x0063CF30+0x18 (same offset as the compiled relocation) reads 0x00697F28; the 6-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6913832,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6913838,
+//         "start": 6913832
+//       },
+//       "symbol": "??_C@_05CDBM@1?40?42?$AA@",
+//       "unit": "deflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflateInit2_ 0x0063DFE0+0x14 (same offset as the compiled relocation) reads 0x00697F28; the 6-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6913832,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6913838,
+//         "start": 6913832
+//       },
+//       "symbol": "??_C@_05CDBM@1?40?42?$AA@",
+//       "unit": "inflate.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _uncompress 0x00634330+0x28 (same offset as the compiled relocation) reads 0x00697F28; the 6-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6913832,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6913838,
+//         "start": 6913832
+//       },
+//       "symbol": "??_C@_05CDBM@1?40?42?$AA@",
+//       "unit": "uncompr.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _compress 0x00634280+0x22 (same offset as the compiled relocation) reads 0x00697F28; the 6-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6913832,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6913838,
+//         "start": 6913832
+//       },
+//       "symbol": "??_C@_05CDBM@1?40?42?$AA@",
+//       "unit": "compress.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_fast 0x00644A70+0x26D (same offset as the compiled relocation) reads 0x006A5D08; the 22-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970632,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970654,
+//         "start": 6970632
+//       },
+//       "symbol": "??_C@_0BG@EGK@invalid?5distance?5code?$AA@",
+//       "unit": "inffast.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_fast 0x00644A70+0x2FD (same offset as the compiled relocation) reads 0x006A5D20; the 28-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970656,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970684,
+//         "start": 6970656
+//       },
+//       "symbol": "??_C@_0BM@CHJP@invalid?5literal?1length?5code?$AA@",
+//       "unit": "inffast.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_trees_bits 0x00643990+0x2E (same offset as the compiled relocation) reads 0x006A5C9C; the 40-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970524,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970564,
+//         "start": 6970524
+//       },
+//       "symbol": "??_C@_0CI@BBGL@oversubscribed?5dynamic?5bit?5lengt@",
+//       "unit": "inftrees.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_trees_bits 0x00643990+0x49 (same offset as the compiled relocation) reads 0x006A5C78; the 36-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970488,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970524,
+//         "start": 6970488
+//       },
+//       "symbol": "??_C@_0CE@MFNM@incomplete?5dynamic?5bit?5lengths?5t@",
+//       "unit": "inftrees.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_trees_dynamic 0x00643EB0+0x40 and +0xA6 (same offset as the compiled relocation) reads 0x006A5CE4; the 35-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970596,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970631,
+//         "start": 6970596
+//       },
+//       "symbol": "??_C@_0CD@ODII@oversubscribed?5literal?1length?5tr@",
+//       "unit": "inftrees.c"
+//     },
+//     {
+//       "evidence": "Original DIR32 operand of _inflate_trees_dynamic 0x00643EB0+0x62 and +0xC1 (same offset as the compiled relocation) reads 0x006A5CC4; the 31-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6970564,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6970595,
+//         "start": 6970564
+//       },
+//       "symbol": "??_C@_0BP@KPP@incomplete?5literal?1length?5tree?$AA@",
+//       "unit": "inftrees.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698D68 at the compiled relocation offset; the 16-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917480,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917496,
+//         "start": 6917480
+//       },
+//       "symbol": "??_C@_0BA@FKCH@need?5dictionary?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E9C at the compiled relocation offset; the 11-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917788,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917799,
+//         "start": 6917788
+//       },
+//       "symbol": "??_C@_0L@JPFB@stream?5end?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00939FF0 at the compiled relocation offset; the 1-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 9674736,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 9674737,
+//         "start": 9674736
+//       },
+//       "symbol": "??_C@_00A@?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E90 at the compiled relocation offset; the 11-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917776,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917787,
+//         "start": 6917776
+//       },
+//       "symbol": "??_C@_0L@DFEP@file?5error?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E80 at the compiled relocation offset; the 13-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917760,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917773,
+//         "start": 6917760
+//       },
+//       "symbol": "??_C@_0N@OPOA@stream?5error?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E74 at the compiled relocation offset; the 11-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917748,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917759,
+//         "start": 6917748
+//       },
+//       "symbol": "??_C@_0L@EBEB@data?5error?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E60 at the compiled relocation offset; the 20-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917728,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917748,
+//         "start": 6917728
+//       },
+//       "symbol": "??_C@_0BE@EMHE@insufficient?5memory?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E50 at the compiled relocation offset; the 13-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917712,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917725,
+//         "start": 6917712
+//       },
+//       "symbol": "??_C@_0N@EHHN@buffer?5error?$AA@",
+//       "unit": "zutil.c"
+//     },
+//     {
+//       "evidence": "_z_errmsg pointer field in the original 0x00698E10 table reads 0x00698E38 at the compiled relocation offset; the 21-byte span is the literal's named size, checked against the fresh compiled COMDAT bytes.",
+//       "origin": {
+//         "address": 6917688,
+//         "address_space": "pe:va",
+//         "image_sha256": "01901cbf7196b0c5d0df9540a029520f5df8fd9a6b343deef8b5663872805fcf"
+//       },
+//       "span": {
+//         "end": 6917709,
+//         "start": 6917688
+//       },
+//       "symbol": "??_C@_0BF@HPBB@incompatible?5version?$AA@",
+//       "unit": "zutil.c"
+//     }
+//   ],
 //   "schema_version": 1,
 //   "source_root": "src/vendor/zlib-1.0.2",
 //   "units": [

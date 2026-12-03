@@ -3778,6 +3778,21 @@ we cannot see, so the numbers are fitted within about 0.3 unit.
      written-out owners. WorldWin::right_menu's case 2 is the body of
      three identical orphans (set_center, focus, follow_center); which one
      it called is not decidable from the bytes.
+   `says()` rows count as later sites (w4 r40-r41, 2026-12-03).
+   battle_report 0x00421B50 expands `veh_health` at its hit-point test and
+   calls both nested ranges (0x00422F00). That needs 15-16 more inline
+   sites after the test than the plain `strcat(StringTemp, ...)` rows give.
+   The original's `says(text)` rows supply them (strings.h, copy
+   0x00500130), which removed the function-pointer stand-in. `says()` is
+   evidence-only, though: in 20 other non-exact functions every
+   one-site conversion compiles to the same code or worse, and no
+   non-exact function calls `says` or `clear` out of line. Its unit-local
+   literal pushes (0x682EA4..) do not tell it from a plain strcat. Convert a
+   row only when the conversion changes a measured decision (a nested site
+   at its threshold) or the inline parameter's round-robin temporary
+   (battle_report line 333). Converting every row exhausts the budget
+   (draw_tech 237 -> 412 fe rows). `clear()` for every `StringTemp[0] = 0`
+   did the same in battle_report (110 -> 164 calls).
 9. **Destructor bodies: member and base destructors are ordinary sites;
    read teardowns per site, not by call count** (high; `inline/dtor_mb.py`,
    `inline/teardowns.py`, 2026-11-20 par-4).

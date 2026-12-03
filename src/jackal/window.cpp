@@ -484,7 +484,14 @@ Purpose: Build a rectangle from an origin and dimensions using wrapping coordina
 Status: Complete
 */
 RECT *__cdecl make_rect(RECT *rect, int x, int y, int width, int height) {
-    return set_rectangle_dimensions(rect, x, y, width, height);
+    // Written out, not through set_rectangle_dimensions: update_cursor's
+    // out-of-line nested sites call make_rect itself (0x005F86C0); one more
+    // inline level left set_rectangle_dimensions called there instead.
+    rect->left = x;
+    rect->top = y;
+    rect->right = x + width;
+    rect->bottom = y + height;
+    return rect;
 }
 
 
@@ -2649,10 +2656,12 @@ void __cdecl restore_flip_sprite(int do_flip) {
         Win::drawing_buffer_.copy(
             (&Win::screen_buffer_), 0, 0,
             WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
+        // make_rect as its own statement (same standalone bytes): its
+        // expansion is what lets update_cursor's identical arms cross-jump
+        // after the make_rect call, as the image's do from 0x005F1D0F on.
         RECT local;
-        UnionRect(&WinDirtyRect, &WinDirtyRect,
-                  make_rect(&local, WinFlipSpriteX, WinFlipSpriteY,
-                            WinClipWidth, WinClipHeight));
+        make_rect(&local, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
+        UnionRect(&WinDirtyRect, &WinDirtyRect, &local);
         if (do_flip != 0) {
             Sprite *saved = WinFlipSprite;
             WinFlipSprite = 0;
@@ -3619,48 +3628,6 @@ typedef int (__stdcall *NetCreateGroupFn)(Net *, int *, void *, int, int, int);
 // 0xCC / 4 = SLOT 51, which Win declares. The artifact reached it by
 // building a member-pointer out of the raw vtable entry through a
 // `SlotCCCast` union; with the slot declared, it is just a call.
-// The flip/restore helper block, taken whole from the artifact that
-// defined it. Restoring its pieces one compiler error at a time kept
-// finding another dependency; the block is the coherent unit.
-
-// Restores the saved screen region (if one is pending), clears the sprite
-// before flip observes it, and consumes the dirty width.
-static void RestoreAndFlip() {
-    if (WinFlipSprite != 0) {
-        Win::drawing_buffer_
-            .copy((&Win::screen_buffer_), 0, 0, WinFlipSpriteX, WinFlipSpriteY,
-                   WinClipWidth, WinClipHeight);
-        RECT rect;
-        make_rect(&rect, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
-        UnionRect(&WinDirtyRect, &WinDirtyRect, &rect);
-        WinFlipSprite = 0;
-        Win::flip(&WinDirtyRect);
-        WinDirtyRect.left = 0;
-        WinDirtyRect.right = 0;
-    }
-    WinFlipSprite = 0;
-}
-
-// WORKAROUND(noinline): the same body for the sites where the image calls
-// make_rect (0x005F86C0) out of line; /Ob2 here expands every make_rect.
-static void RestoreAndFlipCall() {
-    RECT *(__cdecl *const make_rect_call)(RECT *, int, int, int, int) = make_rect;
-    if (WinFlipSprite != 0) {
-        Win::drawing_buffer_
-            .copy((&Win::screen_buffer_), 0, 0, WinFlipSpriteX, WinFlipSpriteY,
-                   WinClipWidth, WinClipHeight);
-        RECT rect;
-        make_rect_call(&rect, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
-        UnionRect(&WinDirtyRect, &WinDirtyRect, &rect);
-        WinFlipSprite = 0;
-        Win::flip(&WinDirtyRect);
-        WinDirtyRect.left = 0;
-        WinDirtyRect.right = 0;
-    }
-    WinFlipSprite = 0;
-}
-
-
 // ===== homed from src/recovered/005f2700.cpp =====
 
 // ORIGINAL: 0x005F2700 ?do_caption_buttons@Win@@QAEXXZ 0x005F2700-0x005F2753 BYTE_EXACT
@@ -5494,7 +5461,7 @@ void __cdecl Win::add_parent(Win * window) {
 void Win::on_char(char param2, int param3) {
     *WinKeyRingCursor = param2;
     // typed_keys_differ is inlined (it reads the code backward from its end).
-// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50574 0x005F5FB0
+// RECOVERY_LITERAL: v1 0x00696DF8 0x00696DFF $SG50560 0x005F5FB0
     if (!typed_keys_differ("mdebug", 6)) {
         // Toggle the debug window; hide() is inlined here.
         if (WinBubbleWindow.is_visible()) {
@@ -5525,6 +5492,18 @@ void Win::on_char(char param2, int param3) {
 
 // ===== homed from src/unrecovered/005f1820.cpp =====
 
+// WORKAROUND(inline): free later sites for update_cursor. Each nested
+// make_rect in an expanded restore_flip_sprite gets that copy's share of the
+// budget, divided by the inline sites after it in update_cursor
+// (MATCHING_GUIDE 2.8 rule 8). The image expands it in the window==0 path and
+// the first three arms and calls it from the fourth arm on, in the tail and
+// with the sprite-path make_rect still expanded; that needs 6-7 more later
+// sites that charge nothing before the sprite-path make_rect (5 and 8 miss;
+// Sprite/Buffer accessors and ShowCursor-loop helpers charge too much). The
+// original's sites are not identified.
+inline void update_cursor_share_probe() {}
+
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F1820 0x005F2200 0x005F2250 0x005F1B3C
 // ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200
 // RECOVERY_BINDING: v1 {"evidence": ["git show 2bf26a91^:src/unrecovered/005f1820.cpp preserves this identity and full code span with mismatch history, not a byte claim. Its existing body is under the same homing heading in win.cpp. Entry reads two stack arguments; original body ends at5F21FF and the switch table begins at5F2200. Source binding does not establish behavior, table matching or acceptance."], "reason": "Restore the unclaimed cursor operation mapping omitted during homing. The catalogued decoration is historical; the product uses the receiver-free static Win operation."}
@@ -5539,27 +5518,117 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
     // saved cursor pixels remain positioned in the original screen coordinates.
     int hit_x = x;
     int hit_y = y;
-    // WORKAROUND(noinline): the image calls make_rect (0x005F86C0) out of
-    // line from the case-13 arm on and restore_flip_sprite (0x005F1750) at
-    // both of its sites, while /Ob2 here expands every one of them.
-    RECT *(__cdecl *const make_rect_call)(RECT *, int, int, int, int) = make_rect;
-    void (__cdecl *const restore_call)(int) = restore_flip_sprite;
 
     if (window == 0) {
         window = Win::get_mouse_window(&hit_x, &hit_y);
         if (window == 0) {
-            RestoreAndFlip();
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
             return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
         }
     }
 
-    if (WinMouseDirect == 0 && (window->iFlags_ & WinFlagHitTestIndirect) == 0) {
+    if (WinMouseDirect != 0 || (window->iFlags_ & WinFlagHitTestIndirect) != 0) {
+        // The original order (and the Mac twin's): hit-test dispatch first, the
+        // sprite cursor in the else. VC6 lays the else out first, as the
+        // image has it, while /Ob2 decides the sites in this source order:
+        // the arms expand restore_flip_sprite, the two sprite-path sites
+        // after them find the budget spent and call it (0x005F196E,
+        // 0x005F1AAA). Cases are the Win32 hit-test codes; VC6 biases the
+        // table by 2 itself.
+        switch (window->on_nc_hittest(hit_x, hit_y)) {
+        case HTNOWHERE:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+            break;
+        case HTCAPTION:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+            break;
+        case HTLEFT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
+            break;
+        case HTRIGHT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
+            break;
+        case HTTOP:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
+            break;
+        case HTTOPLEFT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
+            break;
+        case HTTOPRIGHT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
+            break;
+        case HTBOTTOM:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
+            break;
+        case HTBOTTOMLEFT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
+            break;
+        case HTBOTTOMRIGHT:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            WinCursorMoved = 1;
+            SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
+            break;
+        case HTERROR:
+        case HTTRANSPARENT:
+        case HTCLIENT:
+            break;
+        default:
+            restore_flip_sprite(1);
+            WinFlipSprite = 0;
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+            break;
+        }
+
+        if (WinMouseDirect == 0 && window->cursor_sprite_ == 0) {
+            restore_flip_sprite(1);
+            while (ShowCursor(1) <= 0) {
+            }
+        }
+        // WORKAROUND(inline): seven free inline sites, see
+        // update_cursor_share_probe.
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+        update_cursor_share_probe();
+    } else {
         if (window->cursor_sprite_ != 0) {
             if (WinFlipSprite == 0) {
                 while (ShowCursor(0) >= 0) {
                 }
             } else {
-                restore_call(0);
+                restore_flip_sprite(0);
             }
             if (window->cursor_sprite_ != WinFlipSprite) {
                 WinClipWidth = window->cursor_sprite_->iWidth_;
@@ -5578,9 +5647,9 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
             WinFlipSprite = window->cursor_sprite_;
             Win::screen_buffer_.copy(&Win::drawing_buffer_, x, y, 0, 0,
                                      WinClipWidth, WinClipHeight);
-            make_rect(&rect, 0, 0, WinClipWidth, WinClipHeight);
-            offset_rect(&rect, WinFlipSpriteX, WinFlipSpriteY);
+            make_rect(&rect, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
             int result = UnionRect(&WinDirtyRect, &rect, &WinDirtyRect);
+
             if (tgl == 0) {
                 return result;
             }
@@ -5597,7 +5666,7 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
 
         // This window uses an OS cursor, not a saved sprite.
         if (WinFlipSprite != 0) {
-            restore_call(1);
+            restore_flip_sprite(1);
             while (ShowCursor(1) <= 0) {
             }
         }
@@ -5610,90 +5679,6 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
                 0, reinterpret_cast<const char *>(window->cursor_name_))));
         }
         return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
-    }
-
-    // Full dispatch: ask the window what kind of hit region the cursor is
-    // over, then pick the matching cursor image / saved-region behaviour.
-    // Case grouping and targets read from the resolved jump table (20
-    // entries at 0x005F2200, dispatched at 0x005F1B3C), not guessed.
-    switch (window->on_nc_hittest(hit_x, hit_y) + 2) {
-    case 2:
-        RestoreAndFlip();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, IDC_ARROW));
-        break;
-    case 4:
-        RestoreAndFlip();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, IDC_ARROW));
-        break;
-    case 12:
-        RestoreAndFlip();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
-        break;
-    case 13:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f84)));
-        break;
-    case 14:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
-        break;
-    case 15:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
-        break;
-    case 16:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
-        break;
-    case 17:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f85)));
-        break;
-    case 18:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f83)));
-        break;
-    case 19:
-        RestoreAndFlipCall();
-        WinCursorMoved = 1;
-        SetCursor(LoadCursorA(0, MAKEINTRESOURCE(0x7f82)));
-        break;
-    case 0:
-    case 1:
-    case 3:
-        break;
-    default:
-        RestoreAndFlipCall();
-        SetCursor(LoadCursorA(0, IDC_ARROW));
-        break;
-    }
-
-    if (WinMouseDirect == 0 && window->cursor_sprite_ == 0) {
-        if (WinFlipSprite != 0) {
-            Win::drawing_buffer_.copy((&Win::screen_buffer_), 0, 0, WinFlipSpriteX,
-                                      WinFlipSpriteY, WinClipWidth, WinClipHeight);
-            RECT local;
-            make_rect_call(&local, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth,
-                           WinClipHeight);
-            UnionRect(&WinDirtyRect, &WinDirtyRect, &local);
-            Sprite *saved = WinFlipSprite;
-            WinFlipSprite = 0;
-            Win::flip(&WinDirtyRect);
-            WinFlipSprite = saved;
-            WinDirtyRect.left = 0;
-            WinDirtyRect.right = 0;
-        }
-        while (ShowCursor(1) <= 0) {
-        }
     }
     // NO RETURN STATEMENT (C4715): the image returns whatever eax holds -
     // the last SetCursor or ShowCursor result, or the dispatch index for
@@ -9329,7 +9314,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51984 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51963 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

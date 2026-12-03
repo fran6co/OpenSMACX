@@ -3035,6 +3035,14 @@ void BaseWin::draw_energy_alloc(int update_mode) {
 // ORIGINAL: 0x00412AA0 ?draw_expenses@BaseWin@@QAEXH@Z 0x00412AA0-0x00414B38;0x00651B61-0x00651B76
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00412AA0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/00412aa0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_expenses panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 // The image's absolute values are branchy (test; jl/jge; neg): alpha.h's ABS.
+// Parked (r33-34): the Mac twin (0x79FB8-0x7A104) confirms this `total` spelling:
+// nested max over ABS, with costs and count read in this order, and no guard on
+// the surplus values before it. Dropping both loop stand-ins gives the image's
+// loop shape but a 0x124 frame (image 0x128). VC6 then keeps energy_cost,
+// mineral_cost and count in registers through `total` (priority 62-70) where the
+// image keeps energy, nutrient and mineral (ours 41-47). Open hypotheses: live
+// ranges of the costs and count in the later bar sections, or a header
+// difference (BaseCurrent field types, declaration set).
 
 void BaseWin::draw_expenses(int update_mode) {
     // The mineral and energy bars count in their own variable, declared first:

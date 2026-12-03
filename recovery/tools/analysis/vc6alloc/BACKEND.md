@@ -6496,6 +6496,35 @@ r41, looking for the original spelling behind arm 5's `copy_identity`:
 
 The original construct is still unknown. The stand-in stays.
 
+r39 (w1), run by run (§68.1 weights, §75.8 reading; `.opensmacx/work/w1/r39/`: tr_B0/tr_N, rs_B0/rs_N):
+
+- **Which run stays positive.** Without the stand-in (N, 53 rows), arm 5's failure path is its own zero
+  web from pass 5 on: `const 0#5c` = b128-135. Entry reload -1 (b128, with the destination compare), five
+  compares 0, the no-surface reset b133 +1 +1: benefit **+1**. When arm 5's count copy `tmp310#5b` is served
+  in pass 14, that web "has only edx" (+100), so the copy takes edi, and at pass 17 `#5c` gets edx. Its
+  compares stay `cmp eax,edx`/`cmp edi,edx` on the surface path (b134-135), and the tails differ.
+- With the stand-in (B0, 10 rows), the same references (b128-136 in B0's numbering, one block later) join
+  arm 5's get_data run in one web `const 0#a`: b111 -1, b112 -1, b116 -1, edge -1, b117 0, b128 -1,
+  compares 0, b134 +1 +1 = **-3**. It is never served before pass 19, so the copy takes edx and the
+  surface path uses `test`. That is the image's arm 5.
+- **Where the two webs split.** Both builds send these references to memory in the pass-4 re-split
+  (trigger `_destination#13` -> ebx, region partition). The pass-5 grouping then follows the partition:
+  - B0: `r2 b111,113-114,117,129,131-136`. The failure blocks join get_data's region, and their references
+    rejoin the b111-117 web.
+  - N: `b126 opens region 7: held {eax ebx esi edi}, free {ecx edx}`, and `r7 b126,128,130-135`. The failure
+    blocks stay in their own region and become their own web.
+  - The difference is eax at b126, the join of the inlined `get_data(x, y)`, where eax is its return value.
+    The stand-in's extra inline layer moves that return into a separate block (B0's b128), so b126
+    does not hold eax and the next blocks can join region 2.
+- **Arm 4 is the same shape in both builds.** `const 0#b` = b96-103 (entry -1, stores +2: +1). It comes
+  from the pass-3 partition (`b94 opens region 7: held {eax ebx esi edi}`), which is the 10 rows B0
+  still has. For the image, both arms' failure runs must rejoin their get_data webs. Neither
+  get_data-join block may hold eax when its re-split partition runs.
+- **Ternaries** for arm 4's or arm 5's destination/source change the call structure (fe 328-403).
+- **The lever.** A spelling that removes the stand-in has to leave eax unheld at arm 5's get_data join,
+  as the stand-in's extra block does, and do the same for arm 4's. Spellings at the call arguments
+  (W3 r41's list) do not touch the join.
+
 Data: `.opensmacx/work/w3/r34/`, `r35/` (variants, `pad1024.txt`), `r36/` (menu_proc variants m1-m9), `r39/` (vr.py decks, copy_trace.txt), `r38/` (sep.py, try.py, unit checks), `r37/` (tails.py, classify.py, tails_16*.json, traces, probes in p/) (`dt_trace.txt`, `mp_trace.txt`, `wr_trace.txt`, `dt_rs.txt`, probes in
 `p/`, `zuse.py` image counter); upgrade from `r32/corp` and `r32/up_rs.txt`.
 
@@ -7211,6 +7240,185 @@ covers all three (a guard and two ties).
 - Spellings that leave the pass-4 order unchanged also leave fe at 4: direct fields, a five-argument
   inline layer, named w/h. Loading left before top is worse (fe 8).
 
+### 75.7 The uV epilogue family (MATCHING_GUIDE S3): placing the exit, not scheduling it (w3 r58, 2026-12-03) **[census: fe --all on all 102 non-exact r154 rows, image scan of every marker; schedtrace on movie_media.cpp (l22); 40 probe shapes (r58/pr, ib.compile_asm, unit flags /Oy)]**
+
+**The family is one function now.** The census compares where the constant (`xor eax,eax`, `mov eax,K`)
+sits among the epilogue pops, ours against the image, for every non-exact function. Only sub_5cae80
+0x005CAE80 differs. The other members S3 named, setup_sound_device and on_iface_right_click, are
+BYTE_EXACT.
+
+**The zero's position is decided by the scheduler window.** Traced with schedtrace:
+- In ours, the free path has its own copy of the epilogue, appended to the block that calls
+  `free(runtime)`. One window holds `push ebx; call free; add esp,4; xor eax,eax; pop edi..ebx`.
+  The pops wait on `add esp` (latency 2), so the xor (height 1) issues in an earlier free slot,
+  before the pops.
+- The final epilogue starts with a label, so it is a window of its own: `pop edi/esi/ebp` (heights
+  5..3), then `xor` (height 2, tied with `pop ebx` and placed first by position), then `ret`. That
+  window gives the image's order.
+- In the image the free path falls into the labelled shared exit at 0x005CAECC. Every conditional
+  failure branch targets it: runtime == 0, descriptor == 0, thread == -1 and the synchronous
+  `background_flag == 0`. The copy is the trailing one, after `call _endthread`.
+- Ours is the reverse: the shared exit is at the function's end, after `_endthread`, the branches go
+  there, and the free path has the copy.
+
+So the family is a block-layout question: which predecessor falls into the exit block, and which one
+gets the copy. The return value, the pops and the scheduler are not the cause.
+
+**No source shape tried moves the exit.** VC6 lays the shared `return 0` block out after the last
+block in layout order, which in every shape is the synchronous tail. A label written elsewhere moves
+with it: `free(runtime); out: return 0;` with the success code after it still compiles to the exit
+at the end. Shapes tried:
+- in the full function (fe 6 or worse every time):
+  - result variable or none, `return 0` in each arm, gotos to a label after free;
+  - `free(runtime)` as the last statement (23: the free path moves to the end and the success code
+    goes inline);
+  - an if/else with free in the then arm;
+  - `goto ok` over the free path, success arms that all end in return;
+- in reduced probes (the same three exits, a loop and the `_endthread` tail):
+  - the success region as an inline function;
+  - do/while(0) and while wrappers with break;
+  - a non-zero final return (`return d` last);
+  - failure returns spelled as other zero-valued expressions (`return d`, `(D*)bg`).
+- RPO cannot produce the image's order while the success region reaches the shared exit: the exit
+  would finish first. So in the original, the success region's branches did not reach the exit
+  block when blocks were laid out; they were redirected to it afterwards.
+
+The image's shape exists in exact functions with identical mid and trailing epilogues: SocialWin
+0x004B1E00, DiploWin::add_offer 0x00441490, Console 0x004D8A70, vehdraw_construct_armor 0x004C3090,
+setup_edge_poly 0x00626470. Each puts one block that ends in a call (or the code after a loop) after a
+labelled mid-function exit. add_offer's `kill_offer(a1, i); return;` inside the loop is the clearest
+case. The rule that puts those blocks after the exit is the open lead for sub_5cae80.
+
+### 75.8 The 0x163 reload-site placer: cuts after a call when an unserved piece is re-split (w1 r36, 2026-12-03) **[read: RTM 0x10724dc7-0x10724e7c, SP3 0x1073ff0f-0x1073ffc4; traced: TexHeap::configure (SP3), hooks rse/rsb/rsp/rsm]**
+
+**Identity.** `single(1073ff92)` in resplit output is the SP3 return address of the call to the single-marker
+builder (SP3 0x1073f9f7 = RTM 0x10724c87) inside SP3 0x1073ff0f. That function is RTM **0x10724dc7**
+(delta 0x1b148), already named in §61 as "0x10724dc7 (0x163 reload sites)". The two are instruction for
+instruction the same, with only the call targets relocated (0x10702317 -> 0x107019b5, the set-bit test;
+0x107020fe -> 0x1070179c). So the SP3 rule is the RTM rule; there is no SP3-only behaviour to add to §75.5.
+`calls.py`-style search: the nine callers of the marker builder are in the same order in both builds
+(RTM 0x10724e4a / SP3 0x1073ff92 is the first).
+
+**Rule (ecx = the web being re-split).**
+- Walk the web's blocks from `[web+0x28]` to `[web+0x30]`, each block's tuples from `[b+0x1c]` to `[b+0x20]`.
+- Stop at every opcode **0x163** (load/reload pseudo tuple) whose operand is this web (`[op+0x18] == web`)
+  and whose operand flag `[op+0x11] & 0x80` is set. In the TexHeap trace these are the reloads after a call
+  (`free()` blocks) and the reloads in 65535 edge blocks, not the piece's entry load.
+- For that block B, walk B's **successor** list (`[B+0xc]`, edge `+0xc` = the block; traced: b37 -> b38,
+  b42 -> b43, b45 -> b46).
+- For each successor S whose live-in web set (`[S+0x40]`, §61) has the web's id (`[web+0x1c]`):
+  - place a single marker for the web at S's start: after S's first tuple, or after the second when the
+    second has kind byte 0x1a;
+  - set S's flag `[S+0x18] |= 0x40000`;
+  - delete the 0x163 tuple (0x107020fe with ecx = the tuple).
+- In effect: **an unserved piece loses its post-call and edge reloads, and the cut moves to the start of the
+  block after the reload.** The cut points are the call sites and critical edges in the piece's range; they
+  do not depend on which registers are free (unlike §75.5) or on the serving order.
+
+**When it runs.** The traced calls are the re-splits that follow an unserved piece (`-> unserved` in
+resplit output: pass 3 `const 0#29`, pass 4 `const 0#7`). It produces the markers that §75.5's per-web placer
+does not.
+
+**TexHeap::configure 0x635050 (traced; class 0, SP3).**
+
+| re-split | web | 0x163 reload in | successor marked |
+|---|---|---|---|
+| after pass 3 | `const 0#29` (id 0x29) | b37 (free(base_)), b42 (free(blocks_[i])), b45 (free(blocks_)) | b38, b43, b46 |
+| after pass 4 | `const 0#7` (id 7) | edge block (depth 1, loop), edge block (b44 path) | b41, b44 |
+
+- That is exactly W3's "single(1073ff92) b38,43,46" and "b41,44". The cuts sit after the three `free()`
+  calls of the inlined `release_allocations()` and on the two critical edges of its loop and its
+  `if (blocks_ != 0)`.
+- **So the cuts are fixed by the shared inline body.** Every one of them comes from a call or an edge
+  inside `release_allocations()`/`shutdown()`. No spelling at the configure call site moves them, and the
+  inline bodies are byte-exact elsewhere, so they cannot change. This explains the 7 site-local spellings
+  and the 400-iteration permute that left fe at 9 (r35).
+- **What sets the 0x80 flag (w1 r37; read RTM 0x10711a56, traced).** Only the edge-reload routine
+  0x10711a56 (§57) sets it: right after each 0x163 it creates, at 0x10711d16 (constants, return 0x11d13)
+  and 0x10711d71 (variables, return 0x11d57), it does `or byte [op+0x11], 0x80`. The first-use reload
+  that the rebuild 0x10724868 puts in front of a piece's first reference after a marker (return 0x249e1,
+  SP3 0x3f751) is never flagged. So **this placer only ever removes edge reloads**: arm-tail reloads at
+  the end of a one-successor block (§57 case 1) and reloads in critical-edge blocks (case 2). Its marker
+  then goes at the start of the join, so the join gets a first-use reload instead, which is unflagged and
+  survives every later pass.
+- TexHeap trace (reload hook): after pass 2 the three reloads of `#29` are edge reloads (SP3 return
+  0x21195, placed in front of the end tuple 0x1af) at the ends of the `free()` blocks b37, b42 and b45. The
+  pass-2 per-web placer had cut `#29` at those calls (call kills eax-edx, carried set {eax ecx edx}), so
+  b45 does not deliver the constant to the join b46 while b44's `je` does. The pass-3 placer turns the b45
+  edge reload into a marker at b46, and the rebuild gives `#7` a first-use reload in b46. In pass 4 only
+  `#7`'s two edge-block reloads are flagged, hence the markers at b41 and b44 and nothing at b46.
+- **Child pieces (0x10723db6 and the rebuild, partly read).** The pass-5 weights of `#2b` have two 0x163s,
+  b38 (-1) and b46 (-1): two runs, each with its own first-use reload, in one child. So a re-split does not
+  make one child per run. The id-7 markers at b41 and b44 drop the runs between them (b41, b44: one
+  reference each, so they go to memory), and the surviving runs b38-39 and b46-47 stay one piece. Earlier
+  markers do not have to be inherited for this: the b46 run exists because of the pass-3 first-use reload.
+  The rule that groups runs into children (draw_expenses' `_energy` gets three children in one re-split,
+  TexHeap's `#7` one) was not read.
+- **Benefit, per run.** `#2b` = run b38-39 (reload -1, compare 0, index copy 0, compare 0: -1) + run
+  b46-47 (reload -1, three stores +3: +2) = 1. The image's piece has benefit <= 0 or is never built. Either
+  the b46-47 run is split (b47 cut), or a third run with a reload and no store survives (for example b44's
+  compare run with a second reference). Both are inside the inlined `release_allocations()`.
+- **No lever at the call site.** The flags and runs come from the calls and edges of the inline body.
+  The only input from configure's own code is the carried free set entering b34-b47: the outer loop's
+  b33 uses ebx (cursor), ebp (count) and edi (index), which leaves {eax ecx edx} and makes every `free()`
+  call a pass-2 cut. The image uses the same registers there, so changing that set means changing code the
+  image has. A spelling that keeps the code identical cannot move these cuts, consistent with r35's
+  screens and permute.
+
+**decode_frame 0x637910.** This placer does not apply: `_top#13`/`_left#14` are served whole in pass 4 with no
+call or edge reload in block 23, so neither web is ever re-split there. The image's ebp copies need a
+re-split of those webs (a starving served candidate in block 23), which is a §75.4/§75.5 question.
+
+**Tool.** `.opensmacx/work/w1/r36/sp3_map_r36.json` adds the four hook addresses for SP3
+(`VC6TRACE_SP3_MAP`); run vc6trace with
+`--hook "rse 24dc7 - <cand ecx>" --hook "rsb 24e1b - esi [esi+6c] ebp [ebp+4]"
+--hook "rsp 24e32 - esi [esi+6c] eax ebx" --hook "rsm 24e45 - esi [esi+6c] edx ecx"`
+(block number = `[b+0x6c] & 0xffff`; rsb = block with the reload, rsp/rsm = successor tested/marked).
+
+
+### 75.9 What puts a block after the labelled exit: the loop pull and 9.4's first sub-pass (w3 r59, 2026-12-03) **[probes: r59/q1-q3, gen.py (128 shapes); vc6trace 9.4 placement on sub_5cae80 base and the flipped variant; fe decks r58/d_s3g-i]**
+
+Two mechanisms put a block after a labelled mid-function exit. They have different preconditions.
+
+**1. The loop pull (§9.5, 0x10743d11). This is add_offer's mechanism.**
+- Reduced add_offer (q1.py): a `for` loop whose body holds `if (match) { if (a3 <= 0) { kill(); return; } goto found; }`.
+- The whole then-arm is laid out after the epilogue, with its own copy (`call kill; pops; ret`).
+- Written without the loop (`i = a3; { ... }`), the arm stays in line. With `break` instead of `goto found`, it still moves.
+- 9.4 does not move it. Its trace shows only the usual copy.
+- The loop pull cuts every run of non-member blocks out of the span between the loop's first and last member. It puts each run back after the last member, before the first later non-member block with a larger RPO number. A block that leaves the loop from the middle of its body (by return or goto) has the largest numbers, so it ends up after the function's exit.
+- Rule: **an arm that leaves a loop from inside its body is laid out after the exit.**
+- It needs a real loop with a back edge around the blocks. sub_5cae80 has none around `initialize_stream`/`free`; its loops are inside the success region.
+
+**2. 9.4's first sub-pass. This is the one that fits sub_5cae80.**
+- The case: a `jmp L` directly followed by a label, L later in the layout, and the tuple before L an unconditional jump or return-like.
+- Then the range from L to the first unconditional jump or return is moved behind the `jmp`. Inner labels are carried along.
+- Traced on sub_5cae80 with the async/sync test flipped (`if ((flags & 0x10000) == 0) { sync } else { async }`). The free path's `jmp` to the shared `return 0` block is moved this way: "move (jmp followed by a label)". The result has the image's exit: `free; L: pop edi; pop esi; pop ebp; xor eax,eax; pop ebx; ret`, the je branches target it, and the xor comes after `pop ebp`.
+- In the base the same `jmp` falls to the main pass ("not moved: inner label") and is copied.
+- What differs is the block in front of the `return 0` block. Before 9.4 that is the block that finishes first in the depth-first search of the init subtree. The search visits the jump target first, and the `return 0` block was already finished from the entry's `runtime == 0` branch.
+- The base visits the sync arm first. Its `if (bg) _endthread();` tail falls into `return 0`, so the precondition fails.
+- The flip visits the async arm first. Its `return descriptor` block is return-like, so the move happens.
+- The flip costs fe 63: the arms change places. In the image the async arm falls through after the test.
+
+**Probe census (gen.py).** 128 combinations of seven choices:
+- arm order of the flag test and of the init test;
+- whether `thread == -1`, `descriptor == 0` and `runtime == 0` are guards or nested;
+- `return 0` after the free path and after the sync tail.
+
+The image's exit placement (`free; label: epilogue; success`) appears in 28 of them. Every one has the sync arm first, and the shared exit is never reached with the async arm laid out first.
+- `__declspec(noreturn)` on `_endthread` also gives the exit with the async arm first. But the image has `call _endthread` followed by an epilogue copy, and with noreturn VC6 emits `jmp _endt`. So the original's `_endthread` was not noreturn.
+
+**Why the image's order looks unreachable.** The image has three properties at once:
+- (a) the async arm falls through after the flag test, so the sync arm is first in the DFS;
+- (b) the sync tail falls into the shared `return 0` (je over `call _endthread`);
+- (c) the `return 0` block still sits right behind the free path.
+
+Under §9.5 RPO plus §9.4, (a) and (b) make the `_endthread` block the last one before `return 0`. That blocks the sub-pass, and the inner epilogue label blocks the main pass. Spellings tried in the full function, all fe 6 except where noted:
+- gotos either way around the flag test (G1 63, G2 6);
+- `return descriptor` as the textually last return with `goto fail` into the free arm (V1-V3; V1 74);
+- the flip (63).
+
+So in the original, either `return 0` was reached from the free path first (no earlier edge into it when blocks were ordered), or the sync tail ended in a jump. Neither shape has been found.
+
 ## 76. Dead compare-select chains are removed three branch layers deep (w1 r29-r30, 2026-12-03) **[probes: vc6trace --file on synthetic chains, project flags; draw_status 0x4B6570 fe screens; the optimiser's code not read]**
 
 Probes: `.opensmacx/work/w1/r29/probe/` (`chain<N>.cpp`, `tern8.cpp`, `add8.cpp`, `ifadd8.cpp`, `p<N>_*.cpp`),
@@ -7322,3 +7530,82 @@ Open: a source change that moves the const-0 entry load past the arms (block 25)
 rows found no other in-place versus fresh-destination row on an expanded multiply. The other scaled-lea
 destination rows (can_terraform `lea eax/edx,[esi+esi*8]`, get_basic_defense `lea edx/eax,[ecx+ecx*2]`)
 are single-lea temporaries and belong to the ordinary scratch rules.
+
+## 78. The REFUSED and UNRESOLVED rows of r152 (w6 r26, 2026-12-03) **[component check-binary; strict measure in a linked worktree; image scan for IAT jump thunks]**
+
+r152 has three such rows: draw_sat REFUSED (fixed in §71), and two UNRESOLVED.
+
+**zlib `_uncompress` 0x00634330: a missing literal binding.**
+- Its only unknown relocation is the version string `??_C@_05CDBM@1?40?42?$AA@` ("1.0.2").
+- Vendor (upstream-source) components had no way to bind compiled literals. Fix: an optional `literals` list in
+  `VendorManifest` (`VendorLiteral`: unit, symbol, origin, span, evidence).
+- `verify_component` checks the literals with `literal_data.check_literals` against the fresh compiled COFF before
+  any relocation may use them. A span named by several units is declared as one linker-folded (merged) constant.
+- zlib.recovery.h now binds the version string (0x00697F28, in deflate.c, inflate.c, uncompr.c and compress.c)
+  and the six inflate error strings (0x006A5C78..0x006A5D3C). Each address is read from the original operand at
+  the compiled relocation offset.
+- Result: `_uncompress` is BYTE_EXACT (historical claim restored). `_compress`, `_inflateInit2_` and
+  `_inflate_trees_bits` also pass; they have no historical byte claim.
+- Still unknown, because they need initialised-data section bindings rather than literals: `_deflateInit2_`
+  (`_z_errmsg`), `_inflate_fast` (`_inflate_mask`) and `_inflate_trees_dynamic` (`_cplens` etc.).
+**zlib data sections (w6 r27).** `VendorManifest` also gains an optional `data_sections` list, which reuses the
+toolchain section binding. A bound section passes only if:
+- the whole compiled section equals its original span;
+- the anchors equal the section's symbol inventory;
+- any relocated field resolves to a bound literal of the same unit and has an original loader fixup.
+
+A passing section places its own unit's statics through `section_bases`, and its external anchors are the only
+cross-unit data targets.
+
+Three sections were bound, each placed from the original operands:
+
+| Section | Original span | Symbols |
+|---|---|---|
+| infutil.c `.data` | 0x006A5D3C, 68 bytes | `_inflate_mask` |
+| inftrees.c `.data` | 0x006A5A60, 536 bytes | `_cplens`/`_cplext`/`_cpdist`/`_cpdext`, `_inflate_copyright` |
+| zutil.c `.data` | 0x00698E10, 40 bytes | `_z_errmsg` (ten pointers) |
+
+The ten `_z_errmsg` pointers reference nine string literals, which are bound too. One of them is the folded `""`
+at 0x00939FF0, the same byte the game source models as `ConsoleEmptyText`.
+
+Result: `_deflateInit2_`, `_inflate_fast` and `_inflate_trees_dynamic` measure BYTE_EXACT.
+
+Still open:
+- trees.c `.data` relocates into its own `.bss`, and deflate.c `_configuration_table` relocates to static function
+  pointers. Both need relocation targets other than literals.
+- `.bss` placements (`fixed_*`, `static_ltree`, etc.) have no content to compare, so they need a data-start-style
+  witness.
+- `_zcalloc`/`_zcfree` need the CRT `calloc`/`free` entries.
+
+**Evidence-only gaps left after r27** (from r154 and a strict measure of every unclaimed component marker):
+- 39 unclaimed component functions now measure BYTE_EXACT and only need `recover record`: 35 in zlib and 4
+  vc6-runtime helpers (0x0064D725, 0x0064D73B, 0x0064D751, 0x0064D77E).
+- `_inflate` 0x0063E110, `_inflate_blocks` 0x00642C20 and `_inflate_codes` 0x00644180 compile byte-identical to
+  the image, with 0 non-relocation differences. Their recorded extents stop before the switch jump table that
+  VC6 places at the end of the same COMDAT. They need either an extended extent or associated-data support for
+  vendor bindings.
+- No game function is non-exact only for evidence reasons. Every strict-route MISMATCH in r154 has a mnemonic
+  or non-relocation byte difference, and the masked route ignores bindings.
+
+
+**winmm `timeGetTime` 0x005A58D0: a misattribution, not a framework gap.**
+- The system-import route always returns UNRESOLVED by design: it proves the WINMM.LIB record, not a current
+  emitted thunk.
+- The current build never links the `_timeGetTime@0` thunk. The map has only `__imp__timeGetTime@0`. It does
+  emit probe.cpp's out-of-line `?probe_time@@YAKXZ`, which compiles to the same `jmp [__imp__timeGetTime@0]`.
+- The image says 0x005A58D0 is that COMDAT:
+  - it sits between probe's own contributions (switch data ending 0x005A5878, parse_set at 0x005A58E0);
+  - it is 16-byte aligned with 0x90 fill;
+  - only probe calls it.
+- The image's real linker import thunks are contiguous 6-byte runs in the library area (0x00644DC0..,
+  0x006501F0..0x0065021A), and none of them uses the timeGetTime slot 0x00669368.
+- f9298747be reverted the probe_time marker only because the target became ambiguous with the component.
+- The fix is a claim-ownership move, for the coordinator:
+  - move the `ORIGINAL: 0x005A58D0 ... BYTE_EXACT` marker verbatim from recovery/components/winmm.recovery.h to
+    probe_time in src/probe.cpp;
+  - retire the winmm component and its recovery/project.json archive entry;
+  - then `recover correct-symbol 0x005A58D0 --in src/probe.cpp --to ?probe_time@@YAKXZ --allow-identity-change`.
+
+**pow and acos.** No function with switch data calls pow (0x00646A99, `__CIpow` 0x00646A80) or acos
+(0x00647AC4, `__CIacos` 0x00647AB0). The callers are Gamma::adjust_palette, Gamma::adjust_pal and sub_63fca0
+(zlib-area), none with associated data. So `__infinity` and `_NAME_` block no strict measurement now.
