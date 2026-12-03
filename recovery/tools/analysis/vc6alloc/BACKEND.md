@@ -9895,6 +9895,92 @@ arm (0x534013: `PlayersData[faction1]` is indexed by eax):
   faction1's defining tuple is in a later block than faction2's **without** a new block at the 0x16 arm,
   and where faction1's home is [ebp-0x30].
 
+### 90.2 Round 71: synch's three facts and where each comes from (w2b r71, 2026-12-03) **[traced: fe on 82 placement variants of case 0x16 (lanes 10-18), slotmodel walk order (slotpack's trace, lane 12) on 13 of them, tracecorpus + passmodel on the 312 probe, rungs.py on 4, xjmodel --inverse on the 312 probe]**
+
+The image needs three things at once:
+- faction1 homed at [ebp-0x30] and faction2 at [ebp-0x2c];
+- faction1 in eax (it wins the priority-135 tie);
+- two edge blocks into the post-loop chain.
+
+The image's case 0x16 stores both at the top of the arm (0x533610 `mov [ebp-0x30], ebx`, 0x533615
+`mov [ebp-0x2c], edx`), so its source assigns both before `if (outgoing)`.
+
+- **Homes come from the walk order alone.** The frame is 0x7c, so it is not sorted, and faction1 and faction2
+  have equal size and count (4, 3). The first of the two in the packer's walk takes -0x2c. The walk is the
+  order of the symbols' C2 records (`sym` addresses ascend with it).
+- **The register comes from the tie key.** passmodel (r70): dkey on one of the two swaps exactly their
+  registers. In the 312 probe the keys read faction2 1417 / faction1 1416 (faction2 wins eax).
+- **Measured, assignment placement in case 0x16.** Positions: top of the arm, after `src =`, after `length =`,
+  after the `if (outgoing)` block.
+
+  | placement | walk first | wins eax | edge blocks | rows |
+  |---|---|---|---|---|
+  | both in the top part, faction1 first (ours) | faction1 | faction1 | 1 | 262-263 |
+  | both in the top part, faction2 first | faction2 | faction2 | 1 | 293-299 |
+  | faction2 top, faction1 after the if (r70's 312 probe) | faction1 | faction2 | 2 | 312-313 |
+  | faction1 top, faction2 after the if | **faction2** | **faction1** | **2** | 525-526 |
+  | both after the if | the later-assigned | the earlier-assigned | 2 (stub in the image's order) | 524 / 555 |
+
+  - In the top part the walk and the key move together: both follow the textual order.
+  - Across the if block they split. The walk puts the later-assigned symbol first; the key still favours
+    the earlier-assigned.
+  - So "faction1 top, faction2 after the if" (p03) is the only placement with all three image facts.
+  - Its cost: rungs blocks 281/282 (the store after the if is a block of its own), a frame 4 bytes larger
+    (every home below -8 shifts by 4: `_i` at -0x10), and three other rung-4 differences at L3688.
+- **xjmodel --inverse** on the 312 probe reports no branch-optimiser decision for the extra block. It is an
+  IL block (the join after `if (outgoing)` that now holds a store), not a cross-jump or placement fact.
+  (The run then stops in `calibrate`: model_93a gets an empty jump side. That is a tool issue for W6b.)
+- **Neutral:**
+  - declaration order;
+  - the `if (outgoing)` body reading faction1/faction2 instead of a2/a3 (all 64 placements, both ways).
+- **Worse:**
+  - either assignment hoisted out of the switch (before `header =`, after `size = 8;` or before
+    `total =`): 502-631 rows. Copy propagation removes the stores.
+
+**What is left.** A source with both stores at the top of the arm, the walk putting faction2 first, and
+the key favouring faction1. In every placement tried, the walk and the key are decoupled only by putting a
+block between the two assignments, so the walk order (C2 symbol-record creation) needs a cause other than
+the assignment's block. Candidates: a reference to faction2 before faction1 elsewhere in the IL that is not
+an assignment, or a temporary that makes C2 create faction2's record first. To check them: read the
+symbol-record creation order (the `sym` address order in slotmodel's dump) against the IL tuple stream.
+
+### 90.3 Round 72: synch's join is a symbol-counter fact; a pad of 44 gives the image's layout (w2b r72, 2026-12-03) **[traced: slotmodel stkref events (lane 12); vc6trace idsec on synch; reloadmodel joins on pads 13 and 44; padany.py and unitpad.py --at 0x00532E00 (full compiles, FE_SLIM=0, lanes 10-18); rungs.py]**
+
+- **The home order is not set by symbol-record order or by first reference.** In synch the image never
+  touches [ebp-0x2c] / [ebp-0x30] before case 0x16: the only references are the two stores at
+  0x533610 / 0x533615 and the four edge-block loads. The packer's walk ties (equal size and count) are
+  ordered by each symbol's **last counted reference** in stack.c's stream (SLOTS.md, "Walk order", w6 r3 /
+  w4 r33). Here those are the edge-block loads: in our base the counted references are faction1 and
+  faction2 stores, then the loads of the two edge blocks in creation order (both blocks count, the
+  cross-jumped copy included).
+- So the homes and the edge-block load order are **one fact**: the edge loads' creation order. By R1 that is
+  ascending piece id. At the epoch-1 re-split the ids are the reverse of the pass-0 web ids (90.1), and
+  the pass-0 web ids come from the sweep stack (section 21). In the base, faction1 pops #36 and faction2
+  pops #12 (adjacent pops: `... #33 #36 #12 #39 ...`).
+- The tie key that gives faction1 eax follows the assignment order inside case 0x16 (90.2), so the source
+  keeps `faction1 = a2; faction2 = a3;`.
+- **The pad.** A pad shifts the symbol numbers of the addresses used once, and so the sweep order and the
+  web ids (section 21).
+  - padany (full compiles): pad 44 gives 256 rows, the best of 0..63 (262 at 0).
+  - Pad 13: epoch-1 loads faction2#52, opcode#71, faction1#72 (258 rows). Pad 44: opcode#3d, faction2#52,
+    faction1#72.
+  - At 44, the latch exit and the zero-trip stub are both byte-equal to the image (0x533F78-0x533F9F):
+    `dx, ecx [-0x2c], eax [-0x30]` and `eax [-0x30], ecx [-0x2c], dx, jmp`, with faction1 homed at
+    [-0x30].
+  - unitpad --at 0x00532E00: every other marker of daemon.cpp is fe-exact at every count 0..63.
+  - rungs: synch moves from **rung 4** (blocks 281/279, jmp 111/110) to **rung 5 (slots)**: EH, calls, frame
+    and layout now equal the image.
+  - Landed as a `WORKAROUND(decl)` CANARY-PADS block (SynchDeclFnPad, 44).
+- **What is left in synch** (slotpack need, unchanged by the pad):
+  - `_header`/`_total` share the image's -4 home with sym8; ours interferes;
+  - `syme` at -36 in the image;
+  - four walk inversions that `_remainder` count 4 -> 5 removes.
+- **prune_protos 0x57F4B0 does not move with a pad.** padany gives 39 rows at every count 0..63. Its two
+  edge blocks into B202 are made in the same epoch-12 decision group, so the id permutation reorders both
+  blocks together and they still cross-jump. It needs the generation-parity lever (one block's pieces
+  re-created by one more re-split), not the counter.
+- Lane note: slotmodel traces on lanes 10 and 11 fail at once ("trace failed"); lane 12 works.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict

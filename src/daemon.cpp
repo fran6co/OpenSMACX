@@ -3378,6 +3378,57 @@ static union {
     RulesSocialCategory social_category[MaxSocialCatNum];
 } NetDaemonRulesSyncStaging;
 
+// WORKAROUND(decl): synch's post-loop edge blocks hold faction1/faction2 loads in an
+// order set by their piece ids, which follow the unit symbol counter (BACKEND 21, 90.3).
+// Pads swept with padany.py (w2b r72, 2026-12-03): 44 gives the image's two edge blocks
+// and faction homes (262 -> 256 rows); every other marker of the unit is fe-exact at
+// every count 0..63 (unitpad --at 0x00532E00).
+// CANARY-PADS: function SynchDeclFnPad
+void SynchDeclFnPad0();
+void SynchDeclFnPad1();
+void SynchDeclFnPad2();
+void SynchDeclFnPad3();
+void SynchDeclFnPad4();
+void SynchDeclFnPad5();
+void SynchDeclFnPad6();
+void SynchDeclFnPad7();
+void SynchDeclFnPad8();
+void SynchDeclFnPad9();
+void SynchDeclFnPad10();
+void SynchDeclFnPad11();
+void SynchDeclFnPad12();
+void SynchDeclFnPad13();
+void SynchDeclFnPad14();
+void SynchDeclFnPad15();
+void SynchDeclFnPad16();
+void SynchDeclFnPad17();
+void SynchDeclFnPad18();
+void SynchDeclFnPad19();
+void SynchDeclFnPad20();
+void SynchDeclFnPad21();
+void SynchDeclFnPad22();
+void SynchDeclFnPad23();
+void SynchDeclFnPad24();
+void SynchDeclFnPad25();
+void SynchDeclFnPad26();
+void SynchDeclFnPad27();
+void SynchDeclFnPad28();
+void SynchDeclFnPad29();
+void SynchDeclFnPad30();
+void SynchDeclFnPad31();
+void SynchDeclFnPad32();
+void SynchDeclFnPad33();
+void SynchDeclFnPad34();
+void SynchDeclFnPad35();
+void SynchDeclFnPad36();
+void SynchDeclFnPad37();
+void SynchDeclFnPad38();
+void SynchDeclFnPad39();
+void SynchDeclFnPad40();
+void SynchDeclFnPad41();
+void SynchDeclFnPad42();
+void SynchDeclFnPad43();
+
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053412C 0x005341D4 0x00532E4E
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x005341D4 0x0053420C 0x005331E5
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x00532E00 0x0053420C 0x005342B4 0x0053344D
@@ -4145,20 +4196,12 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
     }
 
-    // OPEN (w2b r68-r70, layout 279/281 blocks, 110/111 jmp): the image enters
-    // this chain through two edge blocks: the loop exit loads opcode, faction2,
-    // faction1 at 0x00533F78 and the zero-trip edge (0x00533376 jle) has its
-    // own stub at 0x00533F95 (faction1, faction2, opcode; jmp 0x00533F82).
-    // Ours makes both edge blocks too, but the zero-trip one ends with the same
-    // three loads and is cross-jumped into the loop exit (BACKEND 90.1). The
-    // image's two orders mean the loads come from re-split generations of
-    // different parity (each re-split reverses the piece ids). The image also
-    // homes faction1 at [ebp-0x30] and faction2 at [ebp-0x2c] (ours the other
-    // way round). Probe: faction2 = a3 first and faction1 = a2 after the
-    // `if (outgoing)` block gives the two edge blocks (jmp 111/111) but adds a
-    // block at that arm (281/282, 312 rows). Neutral or worse: the plain
-    // assignment swap (293), declaration order, block-local copies in the 0x16
-    // arm, `(int)opcode`; a switch is worse (423 rows, rung 3).
+    // w2b r68-r72: the image enters this chain through two edge blocks (loop exit
+    // 0x00533F78: opcode, faction2, faction1; zero-trip stub 0x00533F95: faction1,
+    // faction2, opcode; jmp 0x00533F82). Their load order follows the faction
+    // pieces' ids, which follow the unit symbol counter; the SynchDeclFnPad block
+    // above gives both blocks and the faction homes (BACKEND 90.3). faction1 = a2
+    // must stay first in case 0x16: it wins eax by the tie key (90.2).
     if (opcode == 0) {
         prefs_use();
     } else if (opcode == 0x02) {
