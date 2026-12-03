@@ -8436,3 +8436,144 @@ first-use load of 16 (child created at the join, all predecessors without the pi
 - Separately, the first register row (0x57FD67) is the rid row offset tmpf83#ee: eax in the image, esi in
   ours, by its copy preference to rid's esi (score eax 0, esi -1); the image's `test [eax+..],1` needs no
   `mov eax,esi` copy. Six spellings of rid and the two tests change nothing or worsen it.
+
+**84.11 prune_protos: what places the b197 walk marker (w3 r79).** Traced with r72/atrace.py (walk hooks
+wd/wm/strip) and r60/wdem.py; log .opensmacx/work/w3/r79/at.log.
+- The pass-12 trigger is `tmpe4a#96` -> edx: the CSE of `VehPrototypes[rid].chassis_id` (dl), referenced at
+  L1744 (b193, the triad compare) and L1787 (b212, `chassis_id ==`), live through b194-211. The image keeps
+  it in dl over the same span (0x5800A9 .. 0x580206 `cmp dl,[edi+..]`), so this web is the image's too.
+- Its colouring walk reaches demand 3 at three statements and places a walk marker (0x1074cf61, caller
+  0x1074cfcb) at each; there is no strip event, so §84.5's intersection test failed for `tmpe4a`:
+  - b193 st d3c43c and db0980 (L1744, the two `Chassis[..].triad` byte loads);
+  - b197 st d53db0, `VehPrototypes[m].reactor_id >= VehPrototypes[rid].reactor_id` (L1762): demand
+    = [esp+0x1c] 1 (ecx held at block entry by `tmp870#73`, m's ability_flags, served at pass 4; the image
+    also has it in ecx, 0x580118 `and eax,ecx`) + [esp+0x38] 0 + max([esp+0x24] 0, [esp+0x34] 2) (both
+    operands of the compare are byte loads).
+- The b197 marker's set is the statement's unserved operand webs plus the walk's other unserved live webs,
+  so it carries the m and rid row offsets `tmp7ec#cd`/`tmp8ed`. The pass-16 re-split then gives b195-197
+  and b202-222 separate pieces with b198-201 in memory, so the join's load is a first-use load (84.10).
+- Mechanism probes (wrong code, screening only, `deck_p1.py`): replacing that compare with a byte-against-
+  constant test, or an int compare, gives the image's jmp count (38) and a split reload at the join (skip
+  edges to `mov esi,[ebp-0x10]`, the A==B edge past it), with large changes elsewhere (fe 728).
+- Not the difference: the statement's code, the ecx holder and the walked web are the image's. What is left
+  is the *order*: the marker only names webs still unserved when `tmpe4a` is walked. If the image served the
+  offset webs (or their pass-7 pieces) before `tmpe4a`, or walked `tmpe4a` before ecx held m's flags at
+  b197, the marker would not cut them. Next: dump the pass-1..12 priorities of `tmp7ec#68/#cd`,
+  `tmp8ed`, `tmp870#73` and `tmpe4a#96`, and look for a source spelling that changes their relative order
+  without changing the code (the L1744/L1787 chassis CSE and the L1757/L1764 ability_flags reads are the
+  candidates).
+
+**84.12 prune_protos: the service order is not reachable by local spellings (w3 r80).** Priorities from
+the r79 trace (r80/pri.py, `ins` and `pick` events):
+
+| Web | Pass 1 priority | Served |
+|---|---|---|
+| `tmp870#73` (m ability_flags) | 92 | pass 4, pick 27, ecx |
+| `tmp95c#7c` (rid ability_flags) | 92 | pass 4, pick 28, esi |
+| `tmpe4a#96` (rid chassis_id) | -60 | pass 12, pick 16, edx |
+| `tmp7ec#68` (m row offset) | -596 | pass-7 child `#cd` -532 (pass 8); pieces only from pass 17 |
+| `tmp8ed#75` (rid row offset) | -1600 | pass-8 child `#4d` -1456; pieces only from pass 18 |
+
+The two row offsets live through the whole `rwalk` body (b151-290), so their whole-web priorities are far
+below everything else and they cannot be served before `tmpe4a`. The b197 marker therefore cuts them
+whenever `tmpe4a` is walked with ecx already holding m's flags. Both facts hold in the image (same code at
+b195-198, flags in ecx/esi, chassis in dl).
+
+Mac twin `.prune_protos__Fiii` (0x16ADBC-0x16AF68): r17 = m, r18 = rid, r16 = &VehPrototypes[m], 0x98(r1) =
+m * 0x34. The rid chassis byte is read once (0x16ADF8, through a saved field address) and reused at the
+`chassis_id ==` test (0x16AF60); the reactor bytes stay in r0/r4 for all four reactor tests. MrC keeps
+these as common subexpressions in registers, so the Mac cannot distinguish a named local from a repeated read.
+The one oddity: the subset test re-reads m's flags as base + 0x98(r1) + 0x20 (0x16AE84, again at
+0x16AEF4) instead of 0x20(r16), so that expression is spelt differently from the `!=` test.
+
+Screens (r80/deck1.py, base fe 39): a `uint8_t` or `int` local for rid's chassis id breaks the layout
+(fe 809/771, 312 blocks); locals for the two ability_flags reads (fe 51) or m's reactor byte (fe 43) change
+registers only and keep 305/37. Parked: the remaining lever is a source fact that changes which webs exist
+across b193-212 (for example the subset test's spelling above), not the local spellings tried.
+Subset-test spellings (r80/deck2.py): swapping the `&` operands at either test changes nothing (fe 39);
+`m != (rid & m)` gives fe 40; `m & ~rid` gives fe 68; `bit_count` on both sides adds calls (rung 2). None
+gives 306/38.
+Accessor screen (r81/deck_acc.py): the subset test through an inline `proto_abil(int)` or
+`proto_abil(uint32_t)` (at m only, at m and rid, or at the first test only) and through
+`has_all_abil(id, flags)` all compile to the base code (fe 39, 305/37). Parked with a source note.
+
+**84.13 world_rivers 0x005C38B0: the x latch reloads y at its head (w3 r81, open).** fe 102, layout rung:
+the image has 120 blocks, ours 121, first at the x-loop latch (image 0x5C3F02, ours 0x656/0x659). The image's
+latch is one block, `mov esi,[x]; mov eax,[MapLongitudeBounds]; mov ebx,[y]; add esi,2; ..; jl head`, and
+every `continue` of the riverbed test jumps to it, so y is reloaded on all paths. Ours splits it: the river
+walk's exit path ends with `mov ebx,[y]` (an edge reload) and the continue jumps land behind it at
+`mov eax,[x]`.
+- Ours: `_y#7c` (pass 2, ebx, priority 962) covers b6-15 and b131-132; the latch b131 is live-through
+  in the piece via the continue edges, and the river walk (b16-130) is cut by the pass-1 markers (region
+  b107-108, b110-114, b117-118, walk b111), so the walk's exit gets the edge reload. The pass-1 partition
+  keeps b7-107 and b115-136 in one region (r2), so the latch never opens a region.
+- The image's y piece therefore stops before the latch on the continue edges too. Its register picture
+  of the loop head also differs: MapTiles is a served candidate in edi (`mov edi,[MapTiles]` at
+  0x5C3906 and at the head 0x5C3920, `[edi+eax*4+8]` for `map_loc(x, y)`), MapArea is in edx, while ours
+  reads MapTiles at each use and gives edi to MapArea (`sym24#41`, the first differing decision, pass 3,
+  image edx 5 of 5 votes).
+- Screens (r81/deck_wr.py, deck_wr2.py): the riverbed test as an enclosing `if`, as two `continue`s,
+  and x/y at function scope in four orders compile to the base code. Not resolved; the MapTiles global
+  piece is the next lead.
+
+## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
+
+**The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the
+21/39 tie key descending, then by candidate id descending (§59: a batch goes in in ascending id, and an equal
+entry is placed in front). Constants and addresses always have tie key 0. So two constant pieces with the
+same use pattern always tie on priority and key, and the **id** decides. The dump's serving order shows
+this directly: pass 20 serves const 195#2e, 102#2c and 619#2b in that order (descending id), and pass 31
+serves const 325#11a ahead of 323#60, 177#48, 471#e2 and 473#e1, all at priority 180, key 0. No hash or
+operand-sort key (§79) is involved.
+
+**Why 4f ("the later first reference wins") usually holds.** The id order normally works out that way:
+- In the first numbering (§21), ids follow first appearance, so a constant that first appears later has the
+  larger id. base_editor 0x0041C7A0's pair is of this kind: addr #31 against #30, both from the first
+  numbering. That function is now exact (reginverse: 0 of 45 pieces disagree), so 4f's open note on it is
+  closed.
+- A re-split creates its pieces in a run, in tuple order, popping a free-id stack (§59). When the stack top
+  is one ascending deletion run, the earliest tuple gets the largest id.
+- Inside a `set_rect` row, the first reference of a constant is its argument copy, and arguments are
+  evaluated right to left. So in the row `set_rect(&r[10], 0x145, top, 0x1d7, bottom)`, 0x145 comes last.
+  This is why the field-store order changes the winner (r30, d5: left stored first gives 0x145, right
+  stored first gives 0x1d7), and why it is not the store order.
+
+**When it fails: single frees on top of the run.** Ids freed one at a time while earlier pieces are
+served sit above the ascending deletion run. The first pieces of the creation run take those ids, and the
+alignment shifts.
+
+SocialWin::init now (r31 trace):
+- The run at stream 562-567 creates 0xb1, 0x143, 0x145, 0x1d7, 0x1d9 and 4 (tuple order).
+- The stack, top first, is #48, #60, #11a, #e2, #e1, #e0:
+  - #48 was freed by a const 3 piece at 561 and #60 by a const 4 piece at 552;
+  - #11a down to #dd form the ascending deletion run of 536-547.
+- So 0x145 takes #11a, the run's largest id, and wins edi. The image's register (0x143 in edi) requires
+  exactly **one** single free on top: 0xb1 takes it and 0x143 takes #11a. Either removing one of the two
+  frees, or one piece fewer ahead of 0x143 in the run, would give that.
+- The two frees come from churn of const 3 and const 4 pieces while pass 31 is served (stream 548-561). It
+  follows the drops of three `rect`-field pieces from L2234-2248 (local12#1f, local12#cd, localf#14:
+  priority 182-192, benefit -2, "not served").
+
+**Lever, by diagnostic.** I changed every 3 or 4 of the insets between L2210 and L2340 to another value,
+one at a time (34 variants, diagnostics only, not candidates):
+- Only the two `-4` of `expand_rect(&tooltipEffects_, -4, -4)` (L2284) flip edi to 0x143.
+- Traced, that variant has a single free on top (#34, a const 3 piece at 559). The run then gives
+  0x143 #11b, which is served into edi as in the image.
+- So the lever is the structure of the -4 web around the tooltipEffects_ inset: one const-4 split fewer.
+
+Code-preserving spellings of that inset do not move it (all fe 43, 0x145): a `RECT *` receiver, a named
+inset local, and the returned pointer. Neither do 14 spellings of the rect arithmetic above the model rows,
+because they fold to the same tuples:
+- offset_rect forms: the 0xa5 constant, `rect_width + 3`, `3 + w`, and direct `+=`;
+- a centred set_rect.
+Spellings that do flip it also change the code, so they are not candidates:
+- the inset written as four field updates (`+= 4`/`-= 4`, or `-= -4`/`+= -4`): fe 406;
+- the inset computed in `rect` and copied: fe 401.
+
+**Use.** For a constant tie, read the ids:
+- `reginverse.py UNIT ADDR --all` prints each id-order tie with its creation run, the free stack before it
+  (each id with the deletion that pushed it), and the local flips.
+- Do not respell the tied rows. The flip is in the event history: the number of single frees between the
+  deletion run and the creation run, or the number of pieces ahead in the run.
+- Find the web whose split or drop pushes those frees, then try one-reference diagnostics on that web's
+  sites to locate the source lever.

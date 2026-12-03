@@ -2240,6 +2240,10 @@ void SocialWin::init(int faction_id) {
     set_rect(&categoryHeaders_[1], 0x1a, 0x4d, 0x26e, 0x93);
     set_rect(&categoryHeaders_[2], 0x1a, 0x96, 0x26e, 0xdc);
     set_rect(&categoryHeaders_[3], 0x1a, 0xdf, 0x26e, 0x125);
+    // PARKED (w2b r30-r31): the image serves 0x143 in edi over rows 3-4 (0x4B2AAF), ours 0x145. It is a
+    // key-0 id-order tie (BACKEND 85): ours has two single frees (const 3 and const 4 pieces) on top of the
+    // deletion run that feeds this re-split; the image's order needs one. The -4 web of the
+    // tooltipEffects_ inset below is the lever. Code-preserving spellings do not move it.
     set_rect(&modelRects_[0], 0x1d, 0x1d, 0xaf, 0x31);
     set_rect(&modelRects_[1], 0xb1, 0x1d, 0x143, 0x31);
     set_rect(&modelRects_[2], 0x145, 0x1d, 0x1d7, 0x31);
@@ -2318,6 +2322,9 @@ void SocialWin::init(int faction_id) {
     tutRects1_[6] = rect;
 
     // Lock boxes in each panel's lower-left corner.
+    // PARKED (w2b r30): the image loads the labs box's left edge ([eax], +3) before the psych box's last
+    // store (0x4B2F27); ours loads it after. It is a scheduler order difference with the same dependences.
+    // Swapped right/top, written-out insets and direct targets do not move it.
     rect = tooltipEconomy_;
     expand_rect(&rect, -3, -3);
     rect.right = rect.left + 0x18;

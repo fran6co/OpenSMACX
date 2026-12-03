@@ -92,6 +92,11 @@ an explicit `--pfx` is only needed to pick another lane.
   exact functions after fixing Caviar::init_class (claimed; colour stride and depth buffer in swapped registers);
   6 hits left in 2 functions, both the open commutative-pair tie (consider_designs, probe, MATCHING_GUIDE 4.0zn);
   `--near` 108 rows in 38 functions, the ones read were alignment.
+- `analysis/callsites.py FE_FILE...` (2026-12-03, w1 r61) every image call site in `fe.py --all` listings
+  with its callee (ORIGINAL markers, else the raw operand) and its argument window classed ok / REG (register
+  renames only: a round-robin step, first fit against round robin) / shape; per-callee totals at the end. Finds
+  argument sites to route through an inline overload or out of a named local (MATCHING_GUIDE "A round-robin
+  step off at a call"). Generalises W6's StringTable-only sites.py.
 - `analysis/argchk.py <unit> <addr[,..]> [--src ALT] [--v] [--all] [--shift]` / `--tree [unit ..] [--json F]`
   call-argument screen (MATCHING_GUIDE 4.0zo). relchk only sees relocated operands, so the right values passed in
   the wrong order through registers and immediates (pick_map `parse_num(count, 0)` for the image's

@@ -514,6 +514,9 @@ void __cdecl spot_all(int veh_id, int toggle) {
         for (i = 0; i < (sensor ? 49 : 25); i++) {
             x = wrap_map_x(x0 + RadiusOffsetX[i]);
             y = y0 + RadiusOffsetY[i];
+            // PARKED (w2b r29): on_map(x, y) here (pads 12/2/2) matches the loop's registers but moves the
+            // prologue zero into edi, which costs the image's memory-homed `i` and adds a preheader jmp at
+            // 0x5B645D (BACKEND 75.4).
             if (!(y >= 0 && y < (int)MapLatitudeBounds && x >= 0 && x < (int)MapLongitudeBounds)) {
                 continue;
             }

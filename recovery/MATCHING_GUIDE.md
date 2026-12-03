@@ -1496,10 +1496,13 @@ loop2d and armd were the "ties"). Rerun: `python3 ties.py ties.spec --n 1-30`.
    0x669754; [obj+K] = 0x66974c`) 0x66974c therefore wins. `candset.py`
    uses it (exact functions with both constants: rank constraints its own
    scores explain 275 -> 331 of 402; a random 120 exact functions 709 ->
-   717 of 869). Open: base_editor 0x0041C7A0's last 10 rows are this pair
-   ordered the other way in the image with identical code around it (candset
-   flags the image's `#<r>` as NOT EXPLAINED); `return` -> `break`, the
-   switch under `if (action >= 0)` and declaration order did not flip it.
+   717 of 869). The real key is the candidate id (BACKEND 85, 59): equal
+   priority and tie key 0, so the larger id is served first. "Later first
+   reference" is the id order that first numbering and an undisturbed re-split
+   run produce. Single frees left on the free-id stack between a deletion run
+   and the next creation run can reverse it (SocialWin::init 0x143/0x145).
+   For such a tie, read `reginverse.py --all`'s id-order ties; do not respell
+   the tied rows.
 4g. **A constant reference weighs half a variable reference** (medium; probe
    grid `t_cNN_kMM`: p and q hold esi/edi, a variable with c references
    against one constant with k stores for ebx, one block). The constant
@@ -5710,6 +5713,16 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   BaseButton::init's RECT overload for three buttons (40 -> 28, the width and
   height become the inline's own). update_cursor's `&rect` at UnionRect is the
   same symptom.
+  The same lens applies to named locals feeding an argument (w1 r61,
+  config_game 0x00589D30, 262 -> 63): a block-scoped `LPSTR *const strings =
+  Labels.strings_ptr;` read in the ternary argument of `table_text(...)` was
+  a stand-in for "one strings_ptr load before the test". VC6 shares that load
+  without the local, and dropping it (both sites) put the next call's
+  `&gender_text` lea back on the image's round-robin step. Sweep with
+  `analysis/callsites.py` (every image call site in fe listings, classed ok /
+  register-only / shape, summed per callee) and reginverse's "first
+  divergence" line; the r61 pass over the 42 unowned non-exact functions found
+  no other site where an existing overload applies.
 - **Struct copy after in-place edits.** A whole RECT/vector assignment shows
   as dword moves through a pointer that reload some fields and forward
   others; stores back into a local block before such a copy mean the

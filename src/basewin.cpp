@@ -2032,6 +2032,7 @@ draw_map:
         // The image doubles twice (`lea eax,[ecx+ecx]; add eax,eax`) where
         // this folded product gives `lea eax,[ecx*4]`; every tile_w-based
         // definition of it keeps a slot (vc6trace r60).
+        // PARKED (w4 r62): 2 rows, this doubling form; the `lea [r+r]; add r,r` pair occurs only here in the image.
         const int span = half_tile * 4;
         const int origin_x = (rect->right - rect->left) / 2
             - tile_w + rect1_.left;
