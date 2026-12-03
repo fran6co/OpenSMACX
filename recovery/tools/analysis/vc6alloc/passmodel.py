@@ -289,6 +289,33 @@ def region_rule(steps, cls, held_of, preds):
     return out
 
 
+def region_markers(reg, preds, bare=(), succs=None):
+    """the marker step after the partition (0x10725482-0x1072560d, w4i r111, BACKEND 104.16): for each block B with
+    a region, over its predecessor edges ([B+8]) and then its successor edges ([B+0xc]); a neighbour with no region
+    counts as foreign. If some but not all predecessors share B's region: none shares it -> one marker at B's start,
+    else a marker at the END of each foreign predecessor. The same over the successors: none shares it -> a marker
+    at B's end, else one at the START of each foreign successor. reg {block: region}, preds {block: [pred blocks]}
+    (any keys: records or numbers). A visited block with no free register (no region; `bare`) gets a marker at its
+    start and one at its end (0x1072543d). -> {('start'|'end', block)}"""
+    succ = collections.defaultdict(list)
+    if succs is not None: succ.update(succs)   # the block's own successor list when known (traced [B+0xc])
+    else:
+        for b, ps in preds.items():
+            for x in ps: succ[x].append(b)
+    out = set()
+    for B in bare:
+        out.add(('start', B)); out.add(('end', B))
+    for B, r in reg.items():
+        if not r: continue
+        for edges, mine, other in ((preds.get(B, ()), 'start', 'end'), (succ.get(B, ()), 'end', 'start')):
+            if not edges: continue
+            same = sum(1 for x in edges if reg.get(x) == r)
+            if same >= len(edges): continue
+            if not same: out.add((mine, B))
+            else: out.update((other, x) for x in edges if reg.get(x) != r)
+    return out
+
+
 def held_model(tr, parts):
     """held set of a block at a partition = a per-block base (calls and fixed registers: read once from the
     first traced partition of that class) plus the registers of the pieces served up to the trigger, from their
@@ -1501,7 +1528,32 @@ class Predict:
             order = sorted(known, key=lambda st: AT[st['b']]['pos'])
             it = iter(order)
             steps = [next(it) if st['b'] in AT else st for st in steps]
-        return {st['num']: (d[1] if d else None) for st, d in region_rule(steps, set(cls), held_of, {}) if not st.get('pseudo')}
+        res = region_rule(steps, set(cls), held_of, {})
+        # BACKEND 104.16: the marker step, on block records with this partition's edge lists (a pseudo record is a
+        # node of its own); markers on real blocks by number, a marker on a pseudo record as the edges it cuts
+        recreg = {st['b']: d[1] for st, d in res if d}
+        rp = {st['b']: list(st.get('preds') or po(st['b'])) for st, _ in res}
+        rs = collections.defaultdict(list)
+        for r, ps in rp.items():
+            for x in ps: rs[x].append(r)
+        for st, _ in res:   # a visited record's successors outside the partition: from the merged edge lists
+            for y, ps in G['po'].items():
+                if st['b'] in ps and y not in rs[st['b']]: rs[st['b']].append(y)
+        mk = region_markers(recreg, rp, [st['b'] for st, d in res if not d], rs)
+        num = lambda r: G['num'].get(r, r[1] if isinstance(r, tuple) else None)
+        def reals(r, nxt, seen):
+            if num(r) != 65535: return [num(r)]
+            if r in seen: return []
+            seen.add(r); return [z for y in nxt(r) for z in reals(y, nxt, seen)]
+        self._markers = set()
+        for kind, r in mk:
+            if num(r) is None: continue
+            if num(r) != 65535: self._markers.add((kind, num(r))); continue
+            ins = reals(r, lambda x: rp.get(x) or po(x), set()) if kind == 'end' else [num(x) for x in (rp.get(r) or po(r))]
+            outs = [num(y) for y in rs.get(r, ())] if kind == 'end' else reals(r, lambda x: rs.get(x, ()), set())
+            for x in ins:
+                for y in outs: self._markers.add(('edge', x, y))
+        return {st['num']: (d[1] if d else None) for st, d in res if not st.get('pseudo')}
 
     def _records(self):
         """the base log's block records: num per record, block -> record, each record's predecessor edge list (its `f`
@@ -1535,12 +1587,16 @@ class Predict:
         self._k = p - 1
         cls = trig_cls or set(REG6)
         out = []
-        groups_of = {}
+        groups_of = {}; markers_of = {}
         byte = [w for w in starved if self._class(w) != set(REG6)]
         for part in ([byte, [w for w in starved if w not in byte]] if byte else [starved]):
             if not part: continue
             rg = self.regions(part, self._class(part[0]) if part is byte else cls)
             for w in part: groups_of[w] = rg
+            # BACKEND 104.16: the partition's markers (region_markers on block numbers; a visited block with no
+            # region gets both); an edge x -> y is cut by a marker at x's end or at y's start
+            if not getattr(self, 'no_markers', False):
+                for w in part: markers_of[w] = set(self._markers)
         for w in starved:
             if not self.L.web(w, p - 1): continue
             rg = groups_of[w]
@@ -1564,7 +1620,7 @@ class Predict:
                 inner = set()
                 if g[0] == 'r':
                     inside = {b for b in live if rg.get(b) == g[1]} | set(R)
-                    inner = self._between(set(R), inside) - set(R)
+                    inner = self._between(set(R), inside, markers_of.get(w, ())) - set(R)
                 n += 1; kept |= set(R)
                 out.append(dict(label='%s@%d.%d' % (w, p, n), parent=w, R=set(R), L=inner,
                                 refs=[x for x in d['refs'] if x[0] in R], trefs={b: tref.get(b, []) for b in R}))
@@ -1572,8 +1628,9 @@ class Predict:
                 self._nbdrop[(p, b)] += 1
         return out
 
-    def _between(self, R, inside):
-        """blocks of `inside` on a path from a block of R to a block of R that stays inside"""
+    def _between(self, R, inside, markers=()):
+        """blocks of `inside` on a path from a block of R to a block of R that stays inside, not crossing an edge a
+        region marker cuts (a marker at the source's end or at the target's start; BACKEND 104.16)"""
         P = self._preds()
         succ = collections.defaultdict(set)
         for b, ps in P.items():
@@ -1585,8 +1642,10 @@ class Predict:
                 for y in nxt(b):
                     if y in inside and y not in seen: seen.add(y); st.append(y)
             return seen
-        fwd = reach(R, lambda b: succ.get(b, ()))
-        bwd = reach(R, lambda b: P.get(b, ()))
+        mk = set(markers)
+        cut = lambda x, y: ('end', x) in mk or ('start', y) in mk or ('edge', x, y) in mk
+        fwd = reach(R, lambda b: [y for y in succ.get(b, ()) if not cut(b, y)])
+        bwd = reach(R, lambda b: [x for x in P.get(b, ()) if not cut(x, b)])
         return fwd & bwd
 
     def _new_piece(self, pc, p):

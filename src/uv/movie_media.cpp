@@ -692,14 +692,27 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
   BYTE *surface = 0;
   BYTE *alternate = 0;
   DWORD pitch; // the image leaves it unset for other queue kinds
-  RECT fill_rectangle;
-  DWORD fourcc_codes[64]; // not cleared by the original
-  DDBLTFX fill_effects;
-  DDSURFACEDESC surface_description;
-  DDSURFACEDESC locked;
-  memset(&locked, 0, sizeof(locked));
+  // One local aggregate, in the image's frame order (-0x26C fourcc codes,
+  // -0x16C fill effects, -0x108 surface description, -0x9C lock description,
+  // -0x30 fill rectangle). 9.4 sizes a frame operand by its displacement
+  // inside its symbol, not by its frame offset (BACKEND 100.23): only with
+  // the lock description at +0xD0 do the Lock join's two loads count 6 bytes
+  // each, so the 23-byte join is not copied into the surface_18 arm and that
+  // arm keeps its `jmp 0x5CCDA0` (0x5CCD82), as in the image. The fourcc
+  // codes and the rectangle in the same aggregate give the case-3 locals'
+  // slots (-0x20/-0x1C) the image's order (w1h r117).
+  // WORKAROUND(type): one aggregate stands in for the original declarations until
+  // their real type is known; evidence: the 9.3/9.4 displacement size estimate above.
+  struct {
+    DWORD fourcc_codes[64]; // not cleared by the original
+    DDBLTFX fill_effects;
+    DDSURFACEDESC surface_description;
+    DDSURFACEDESC locked;
+    RECT fill_rectangle;
+  } dd;
+  memset(&dd.locked, 0, sizeof(dd.locked));
   runtime->selected_record_kind_39c = record_kind;
-  locked.dwSize = sizeof(locked);
+  dd.locked.dwSize = sizeof(dd.locked);
 
   switch (record_kind) {
   case 3:
@@ -758,7 +771,7 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     if ((runtime->descriptor->flags & 0x400) != 0) {
       if (runtime->queue_record_kind != 1 && runtime->descriptor->surface_1c == 0) {
         if (runtime->descriptor->draw_device_10->GetFourCCCodes(
-                &fourcc_count, fourcc_codes) == DD_OK) {
+                &fourcc_count, dd.fourcc_codes) == DD_OK) {
           if (runtime->queue_record_kind == 4) {
             if (sub_5cdad0(runtime->descriptor->draw_device_10,
                            &runtime->descriptor->surface_1c,
@@ -776,15 +789,15 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
             runtime->owned_heap_638 = (BYTE *)malloc(
                 runtime->descriptor->output_width_64 *
                 runtime->descriptor->output_height_60 * 2);
-            memset(&fill_effects, 0, sizeof(fill_effects));
-            fill_effects.dwSize = sizeof(fill_effects);
-            fill_effects.dwFillColor = 1;
-            fill_rectangle.left = runtime->output_rect_left_14;
-            fill_rectangle.right = runtime->output_rect_extent_0c + fill_rectangle.left;
-            fill_rectangle.top = runtime->output_rect_top_18;
-            fill_rectangle.bottom = runtime->output_rect_height_10 + fill_rectangle.top;
-            runtime->descriptor->surface_14->Blt(&fill_rectangle, 0, 0, 0x01000400,
-                                                 &fill_effects);
+            memset(&dd.fill_effects, 0, sizeof(dd.fill_effects));
+            dd.fill_effects.dwSize = sizeof(dd.fill_effects);
+            dd.fill_effects.dwFillColor = 1;
+            dd.fill_rectangle.left = runtime->output_rect_left_14;
+            dd.fill_rectangle.right = runtime->output_rect_extent_0c + dd.fill_rectangle.left;
+            dd.fill_rectangle.top = runtime->output_rect_top_18;
+            dd.fill_rectangle.bottom = runtime->output_rect_height_10 + dd.fill_rectangle.top;
+            runtime->descriptor->surface_14->Blt(&dd.fill_rectangle, 0, 0, 0x01000400,
+                                                 &dd.fill_effects);
             runtime->output_handle_candidate = 1;
           }
         } else {
@@ -793,20 +806,20 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       }
     } else if (runtime->descriptor->surface_1c == 0) {
       // The original sets only these fields; dwSize stays uninitialized.
-      surface_description.dwFlags = 7;
-      surface_description.ddsCaps.dwCaps = 0x40;
+      dd.surface_description.dwFlags = 7;
+      dd.surface_description.ddsCaps.dwCaps = 0x40;
       if ((runtime->descriptor->flags & 0x180) != 0)
-        surface_description.ddsCaps.dwCaps = 0x840;
-      surface_description.dwWidth = runtime->descriptor->output_width_64;
-      surface_description.dwHeight = runtime->descriptor->output_height_60;
+        dd.surface_description.ddsCaps.dwCaps = 0x840;
+      dd.surface_description.dwWidth = runtime->descriptor->output_width_64;
+      dd.surface_description.dwHeight = runtime->descriptor->output_height_60;
       if ((runtime->descriptor->flags & 0x40) != 0)
-        surface_description.dwWidth *= 2;
+        dd.surface_description.dwWidth *= 2;
       if (runtime->descriptor->draw_device_10->CreateSurface(
-              &surface_description, &created, 0) == DD_OK) {
+              &dd.surface_description, &created, 0) == DD_OK) {
         created->QueryInterface(IID_IDirectDrawSurface2,
                                 (void **)&runtime->descriptor->surface_1c);
         if (runtime->descriptor->draw_device_10->CreateSurface(
-                &surface_description, &created, 0) == DD_OK)
+                &dd.surface_description, &created, 0) == DD_OK)
           created->QueryInterface(IID_IDirectDrawSurface2,
                                   (void **)&runtime->descriptor->surface_20);
       }
@@ -836,27 +849,29 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
     switch (runtime->queue_record_kind) {
     case 1:
       if ((runtime->descriptor->flags & 0x400) != 0) {
-        // OPEN (w6b r25, first layout row 0x5CCD82): the image's surface_18 arm ends in
-        // `jmp 0x5CCDA0`, the join after the surface_14 Lock. Ours has 9.4 copy that join
-        // (17 bytes, under the 20-byte limit) into the arm. The image join is instruction-identical
-        // to case 4's tail (0x5CCDCD) but is neither merged with it nor copied, so it differed
-        // at tuple level when 9.3/9.4 ran. Every spelling that makes the tails identical (`alternate =
-        // surface =` here, copies written into both arms, a `break` in the arm) cross-jumps the
-        // Lock calls too (indirect calls 22 -> 20/21). Neutral: else-block, an hr temporary, pitch
-        // first.
+        // The surface_18 arm ends in `jmp 0x5CCDA0`, the join after the surface_14 Lock
+        // (0x5CCD82). 9.4 keeps that jmp only while the join estimates over 20 bytes, which
+        // needs the lock description deep inside the `dd` aggregate (see its declaration);
+        // as a separate local the join counted 17 bytes and was copied into the arm (w6b r25,
+        // w1h r117). The three Lock tails must also stay tuple-different, or 9.3b merges the
+        // Lock calls (indirect calls 22 -> 20/21).
         if ((runtime->descriptor->flags & 0x08000000) != 0) {
-          if (runtime->descriptor->surface_18->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK)
+          if (runtime->descriptor->surface_18->Lock(0, &dd.locked, DDLOCK_WAIT, 0) != DD_OK)
             return;
-        } else if (runtime->descriptor->surface_14->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK) {
+        } else if (runtime->descriptor->surface_14->Lock(0, &dd.locked, DDLOCK_WAIT, 0) != DD_OK) {
           return;
         }
-        surface = alternate = (BYTE *)locked.lpSurface;
-        pitch = (DWORD)locked.lPitch;
+        // 0x005CCDA0: [ebp-0xc] stored before [ebp-4], as the other Lock
+        // tails; spelled apart from them (alternate copied after pitch) so
+        // 9.3b does not merge the Lock calls (w1g r113).
+        surface = (BYTE *)dd.locked.lpSurface;
+        pitch = (DWORD)dd.locked.lPitch;
+        alternate = surface;
       } else {
-        if (runtime->descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK)
+        if (runtime->descriptor->surface_1c->Lock(0, &dd.locked, DDLOCK_WAIT, 0) != DD_OK)
           return;
-        pitch = (DWORD)locked.lPitch;
-        alternate = surface = (BYTE *)locked.lpSurface;  // 0x005CCDD6: [ebp-0xc] first
+        pitch = (DWORD)dd.locked.lPitch;
+        alternate = surface = (BYTE *)dd.locked.lpSurface;  // 0x005CCDD6: [ebp-0xc] first
       }
       break;
     case 2:
@@ -865,11 +880,11 @@ extern "C" void __fastcall sub_5cc940(MediaRuntime *runtime,
       pitch = runtime->descriptor->output_width_64 << 1;
       break;
     case 4:
-      if (runtime->descriptor->surface_1c->Lock(0, &locked, DDLOCK_WAIT, 0) != DD_OK)
+      if (runtime->descriptor->surface_1c->Lock(0, &dd.locked, DDLOCK_WAIT, 0) != DD_OK)
         return;
-      surface = (BYTE *)locked.lpSurface;
+      surface = (BYTE *)dd.locked.lpSurface;
       alternate = surface;
-      pitch = (DWORD)locked.lPitch;
+      pitch = (DWORD)dd.locked.lPitch;
       break;
     }
   } else {

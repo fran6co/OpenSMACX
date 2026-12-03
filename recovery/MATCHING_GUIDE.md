@@ -8984,6 +8984,13 @@ this kind.
   inline member of batch 161 flipped boom 0 -> 8 fe rows and capture_base
   2 -> 0 with no edit to either body, and both are exact again at main's
   counts. Check them in the per-batch re-tune with the AGENTS.md list.
+- **Symbol-count canary (w7i r24-r25, 2026-12-03):** `base_production`
+  0x004F07E0 (base.cpp). Its HQ-loop `set_fac` row order (0x4F2059) holds
+  iff 2 * (IV mod 1024) > (_offset mod 2048) (BACKEND 107.10). That needs
+  +76..838 symbols after the set_fac expansion, a TU-level count, so header
+  recovery may supply it. Its 0x4F3919 reload order also flips with one
+  added local elsewhere in base.cpp (2 -> 5 rows with base_terraform's
+  `level`, BACKEND 107.11). Do not probe it per change; re-tune after headers.
   `recover canary` knows only the `CANARY` line of a block: for the other
   functions (sat_attack, action_airdrop, base_kill, draw_vehicle, the
   vehdraw pair) sweep the block with `analysis/unitpad.py <unit> --block

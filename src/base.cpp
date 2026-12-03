@@ -5056,14 +5056,20 @@ void __cdecl base_terraform(int force_improve) {
                 }
             }
             int ocean_left = ocean_tiles;
-            // No level variable: the image reloads elevation after the loop
-            // guard (0x004EDEC2) to start the strength-reduced elevation - r + 1.
+            // No level variable outside the r loop: the image reloads
+            // elevation after the loop guard (0x004EDEC2) to start the
+            // strength-reduced elevation - r + 1.
             for (int r = 1; r < elevation + 1; r++) {
+                // The ring's height threshold is named per ring. Its countdown
+                // candidate then comes after the RadiusRange pointer's (id 0x203
+                // against 0x204), so the drop walk loads the pointer first and
+                // the latch at 0x004EE066 takes esi for it, edi for the countdown.
+                int level = elevation - r + 1;
                 int found = FALSE;
                 for (int k = RadiusRange[r - 1]; k < RadiusRange[r]; k++) {
                     int x2 = wrap_map_x(x + RadiusOffsetX[k]);
                     int y2 = y + RadiusOffsetY[k];
-                    if (!on_map(x2, y2) || (map_loc(x2, y2)->climate >> 5) >= elevation - r + 1) {
+                    if (!on_map(x2, y2) || (map_loc(x2, y2)->climate >> 5) >= level) {
                         continue;
                     }
                     found = TRUE;
@@ -8601,7 +8607,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65434 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
