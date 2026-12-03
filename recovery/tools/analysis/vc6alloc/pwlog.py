@@ -211,8 +211,8 @@ def walk_once(stm):
     `stm` holds every copy"""
     out = {}
     for b, sts in stm.items():
-        n = len(sts); ts = [st['t'] for st in sts]
-        out[b] = sts[:next(L for L in range(1, n + 1) if n % L == 0 and all(ts[i] == ts[i % L] for i in range(n)))] if n else sts
+        cut = [i for i, st in enumerate(sts) if i and st['t'] == sts[0]['t']]
+        out[b] = sts[:cut[0]] if cut else sts
     return out
 
 

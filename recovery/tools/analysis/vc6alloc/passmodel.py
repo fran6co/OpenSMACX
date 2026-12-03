@@ -610,9 +610,9 @@ def run_start(wid, order, stm, succ, carries, summ=None):
             if not st['b9'] & 1:
                 if st['b8'] == 0x1b and carries(st): ev.append(('m', st['t']))
                 continue
-            if ref(st['src']):
-                rmw = any(o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid and o['fl'] & 0xf for o in st['src'])
-                ev.append(('U' if rmw else 'u', st['t']))
+            for o in st['src']:                        # each operand is one use: a second one in the same tuple
+                if o['kind'] == 1 and o['ck'] == 2 and o['cid'] == wid:     # finds the first one's piece
+                    ev.append(('U' if o['fl'] & 0xf else 'u', st['t']))
             if ref(st['dst']): ev.append(('d', st['t']))
         live = b in ain
         for i, (k, t) in enumerate(ev):

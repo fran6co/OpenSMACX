@@ -15270,7 +15270,7 @@ Nothing lands.
 | live / avail fixpoints from the traced walk bits | 434,092 of 434,092 block × web × set exact |
 | walk bits from pwlog statement records | 415,068 of 415,348 exact where no marker set is truncated |
 | piece partition (pf) from the traced bits | 920 of 920 webs exact |
-| reload in front of a use (rx + rn), per block and web | 339 both, 7 model only, 4 trace only |
+| reload in front of a use (rx + rn), per block and web | 343 of 343, after §102.28's two fixes (was 339 both, 7 model only, 4 trace only) |
 
 - A web's markers have to come from resplit.collect's `mk`. pwlog's `st` records keep only 4 set words, and the
   first batch's walk sees a marker before its set is built. A block's statements are also listed once per batch.
@@ -15335,6 +15335,52 @@ Nothing lands.
 - `pwlog.py runs PKL TRIGGER WEB [LO HI]`.
 - w3m/r1: rs.py (the hooks above), val2.py, val3.py, val4.py (the checks), sem6.py (the census), bf1.py and val5.py
   (W1j's cases and the next-pass check).
+
+Nothing lands in C++.
+
+### 102.28 Round 2 (W3m): the whole-function reload pass and the hoist never touch `_plan#80`; run_start's 11 misses were two model bugs, now 343 of 343 (w3m r2, 2026-12-04, open) **[read: RTM C2.DLL 0x10717b24-0x10717f26 (the setup reload pass) and its call to 0x10711a56 with flag 0; traced: w3m/r2/rs2.py hooks `sb0` 0x17b6b (per block: [b+0x40] and [b+0x44] set words, predecessors), `su` 0x17c2f (the pass's own reload in front of a tuple), `hz` 0x17aee (the hoist's load), `er` 0x11d2c on enemy.cpp 0x561080 (lane 25, SP3 0x2b8e2 / 0x2b9a6 / 0x2b865 from c2match; `l25/trace/w3m_su1.rs.pkl`); rechecked run_start against `w3m_rs3.rs.pkl` (w3m/r1/val4b.py, dbg2.py) and the seven-pickle census (sem6.py); no compile of a variant]**
+
+**Step 1: does 0x10717b24 or 0x10717912 make plan's b246-b248 reloads?** No.
+- Before the first `pick` (the setup passes), the trace has 538 flag-0 edge reloads, 56 of the pass's own reloads
+  (`su`) and 104 hoist loads (`hz`). None is for `_plan#80`. Plan is in neither [b+0x40] nor [b+0x44] of any block
+  b226-b256 at that point.
+- What the setup passes do reload is the loop-carried and hoisted values: `_v_2c#81` (74 edge reloads), `_enemy#df`,
+  `_veh_plan#85`, sym23/25/2a, and every constant once through the hoist.
+- None of the 538 flag-0 edge reloads goes into a block with one predecessor (469 into blocks with three or more,
+  69 into blocks with two). With the 2,497 rebuild edge reloads of round 1, no traced path of 0x10711a56 puts a
+  reload into a single-predecessor block.
+
+**Step 2: the 11 per-use disagreements are model bugs, not this pass.** Seven cases were read one by one
+(w3m/r1/dbg2.py). Two causes:
+- `pwlog.walk_once` took the shortest period of the whole statement list. When a batch's last copy is cut short (for
+  example tmp25a2#230 at b434, where the third copy differs in one flag), no period divides the list, and the whole
+  list, all copies, came back. Fixed: cut at the first repeat of the block's first tuple.
+- run_start counted one use per tuple. A tuple that reads the web twice (`op=12` / `op=21` with two `0x4030`
+  operands: `_y#6d` b55, `_their_combat#24d` b361, `symaa8#1e6` b491, local1237#160 b825) makes the first operand
+  a new piece and the second a hit in it. Fixed: one event per operand, each RMW operand an 'U'.
+- After both: reload in front of a use 343 of 343, no model-only or trace-only block. The census is unchanged:
+  variables 205 of 205, constants 219 of 239.
+- So the round-1 model is exact on everything it was checked on, and the whole-function reload pass plays no part
+  in plan's pieces.
+
+**Step 3: what the image's shape needs.**
+- Image: b247 `mov edi,[ebp-0xc]; mov edx,[ebp-0x24]; inc [edi+..]; jmp b253`, b248 `mov edx,[ebp-0x24]; cmp eax,2;
+  jne`, b249 `test edx,edx` with no load, and the b248 -> b253 path (0x5622F2) reloads only edi, then b253 reloads
+  ebx and tests edx. So in the image plan is in a register from the head of b247 and the head of b248 onward, and
+  neither out-edge of b248 needs a plan reload.
+- In run_start's terms that is a piece starting at the top of both successors of b246, with b246 cut. The only
+  start kinds the builder has are a reload at a use (exit / new) and an edge reload into the predecessor's end or a
+  65535 block. Neither puts a load at the head of a block whose only predecessor does not deliver: b247 has no plan
+  use, and b248's first plan use is in b249.
+- So the image's loads at b247 and b248 are not made by any traced placement rule (splitter, rebuild, setup pass,
+  hoist). The remaining candidates are a later mover of loads across a fall-through (the image's b248 load sits
+  where ours' b249 reload would be, one block up), or a different block structure in the image's source (b247/b248
+  each with a plan use at their head, for example a switch on plan or a re-read `plan` there). Neither was probed.
+- A scan for conditional jumps whose two successors start with the same memory load (w3m/r2/heads.py): 748 in the
+  image, 62 in ours' enemy.obj. It does not separate the cases above.
+
+**Tools.** w3m/r2/rs2.py (setup-pass hooks), s1.py (per-web setup events and sets), heads.py; w3m/r1/val4b.py and
+dbg2.py (per-case diff of run_start against the rebuild trace).
 
 Nothing lands in C++.
 
