@@ -3250,6 +3250,16 @@ parse_factions:
                 special_a = 0;
                 special_b = 0;
             } else if (!special_count && rand() % 2) {
+                // PARKED (w1 r63): the image hoists `1 - start` out of this loop
+                // (0x58B546: `mov eax,1; sub eax,edi; mov [ebp-0x2C],eax`, then
+                // `add ecx,edi; cmp ecx,8` per pass), so `start` is never stored and
+                // -0x2C is that hoisted temporary, which shares a home with `picked`.
+                // Every spelling of this test is reassociated by the front end to
+                // `attempt - start + 1` (no invariant subtree); a separate counter
+                // `k` (the Mac twin's `for (k = 1; k < 8; ++k)`, i = (k + start - 1) % 7)
+                // becomes a countdown, and a named `bias = 1 - start` takes ebx from
+                // `pick` (105 fe rows). The construct that yields an eliminated test
+                // IV without the countdown is still open.
                 int start = rand() % 7;
                 int attempt = start;
                 do {

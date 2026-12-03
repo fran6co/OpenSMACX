@@ -419,6 +419,9 @@ int __cdecl alt_get_ocean_detail(int x, int y, int corner, int point) {
     // VC6 still copies the shore test into the centre arm, reusing the arm's
     // map index; the image's centre block jumps into the shared test at
     // 0x462498 and recomputes it (open).
+    // PARKED (w2b r37): these keep the copy (fe 133): the shore test nested
+    // in an else, or behind an inline alt_is_water(x, y) helper. The Mac twin
+    // has the same chain (`cmpwi r6,2; bne` after the join).
     if (point == 0) {
         detail = map_loc(x, y)->contour;
     } else if (point & 1) {

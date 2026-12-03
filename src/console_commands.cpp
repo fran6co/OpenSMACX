@@ -1838,7 +1838,12 @@ void Console::terraform(int vehicle_id, int terraform_id) {
         } else {
             int level = range(alt_at(x, y) - 1, 0, 6);
             if (level < 3) {
-                level = 3 - level >= 0 ? 3 - level : level - 3;
+                // The game's ABS macro (alpha.h); the Mac twin takes |3 - level|
+                // too (0x000A4248 subfic/srawi/xor/subf). Same code as the
+                // spelled-out ternary; the image's negative arm still reads
+                // `add eax,-3` (0x004D48AA) where ours has `sub eax,3`: 20
+                // spellings (neg, -3 + x, CSE-d tests, locals, index forms) tried.
+                level = ABS(3 - level);
                 steps = RadiusRange[level + 1];
             }
         }

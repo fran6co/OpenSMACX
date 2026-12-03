@@ -6570,6 +6570,10 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         DiploScratchFA34 = 0;
     }
     // OPEN (fe 1, 0x54F21B): the ~Popup vtordisp adds sort this (sym 0x46c) against the vbtable-load temporaries (0x809/0x811, key (n<<6)&0xffff); the image's split needs the +4 temporary at n mod 0x400 in 0x3f8..0x3ff (10-17 fewer temporaries; W2b r24).
+    // (w1 r64) Not the member-reference counter tie of MATCHING_GUIDE (`this + field` base/index order):
+    // 1-6 extra distinct `q->f = q->f` references just before the teardown leave this store as it is
+    // (at 4-6 they flip the earlier 0x54EF03 byte load instead), and removing 1-15 spend arms or making
+    // 1-8 of them `{ x = x; }` is neutral. The temporary numbering above is still the open lever.
     proposal_menu_closing_spend(7);  // WORKAROUND(inline): see proposal_menu_closing_spend
     return DiploScratchFA34;
 }

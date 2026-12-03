@@ -8604,6 +8604,34 @@ basepop.cpp moves.
   and nothing else in the operands changed, which fits an operand-key order that depends on the temporary
   numbers (§79). They should move again with the next numbering change; not chased.
 
+### 84.19 The six base/index rows of calculate_dimensions are the member-reference counter, not the temporary hash (w3 r86, 2026-12-03) **[measured: fe on 7 spellings of the else arm and 5 of the tail sum]**
+
+- The flip of §84.18 is MATCHING_GUIDE's "`lea` base/index order of `this + field` is a counter tie":
+  the r85 spelling `x = 0; y = 0;` dropped the folded load that `y = 0; x = y;` made, one member reference
+  fewer before `field_21D0_`'s first use. `x = 0; y = x;` keeps the image's store order (0x30D8 then 0x30DC,
+  both from the zero register) and restores the reference: all six rows match (fe 145 -> 134). The chained
+  forms `y = x = 0` and `x = y = 0` make no load and give 145, like two zero stores.
+- Which field is reloaded matters elsewhere: with `y = x` (load of x) the tail sum `padding_ + field_30D4_
+  + margin_top_` loads 0x30E8 into edx and 0x30D4 into ecx (image: 0x30D4 into edx, 0x30E8 into ecx,
+  0x006042B1/B7); with `x = y` (load of y) it matched. The source order of that sum does not matter (four
+  orders and a parenthesised form compile alike), so this pair is an operand-key tie (§79) that moved with
+  the numbering; not chased. The sprite/scale register tie of §84.18 is unchanged.
+
+### 84.20 calculate_dimensions parked: what the image's b14-b16 show (w3 r87, 2026-12-03) **[measured: fe on 11 spellings; image and Mac twin read]**
+
+- In the image, top_extra and const 0 share ebp: b15 tests `cmp [esi+0x2190],ebp` with no `xor`, b16
+  writes ebp, and const 0 is rematerialised after the arm (0x00603A2F `xor ebp,ebp`). Ours gives const 0
+  ebx and top_extra its own `xor ebp,ebp` in b15. So the first difference is which web gets ebp, before
+  the sprite/scale pair; b14's different instruction order (image: sprite, left and right loaded into
+  three registers, then the test and the stores) follows from the registers, not from the source order
+  (`sprite` declared first gives fe 162).
+- b15/b16 have no visible extra code in the image, so a missing candidate there has to be code-free.
+  Tried, none moves this block: `num() > 0`, bare `num()`, `this->button_gap_`, `top_extra +=
+  button_gap_`, top_extra declared outside or set in an else arm, the sprite reread from
+  `caller_sprite_`, no scale/divide locals, left read back from `margin_left_`. The Mac twin
+  (0x4E524..0x4E59C) reads every member again, tests `num()` out of line and selects top_extra with a
+  ternary; it shows no extra value either.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

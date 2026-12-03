@@ -5481,6 +5481,10 @@ void ReportIF::on_status(int mode) {
         // width (0x4A439D, held in edi) and again for the centre (0x4A43C4); a
         // plain read lets VC6 reuse the first load.
         int center = ((*(volatile LONG *)&panel.right) + panel.left) / 2;
+        // PARKED (w2b r36): fe 13. The first register row is regasg temporary
+        // t16fa (panel.right, image edi, ours edx). reginverse finds no
+        // round-robin temporary off. Plain reads, a width local, a centre
+        // helper and a RECT pointer all give 21-27.
         strcat(StringTemp, label_get(0x21B));
         set_rectangle_dimensions(&draw_workspace_rect_, frame.left, frame.top,
                                  center - frame.left - 1, 20);
@@ -6983,6 +6987,12 @@ void ReportIF::draw_ops() {
                              rect_width(&main_panel_rect_) - 12, 26);
     RECT *const workspace = &draw_workspace_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
+    // PARKED (w2b r35): the image reads and stores bottom through this
+    // (0x4A9101 and 0x4A911E, [esi+0x1e1d4]); ours goes through workspace
+    // ([edi+0xc]), fe 2. Writing either access through draw_workspace_rect_,
+    // or taking workspace from set_rectangle_dimensions' return, drops edi's
+    // weight. ebx then changes in the header block (fe 105). `workspace->top`
+    // gives fe 14.
     draw_workspace_rect_.top = workspace->bottom;
     workspace->bottom = main_panel_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
@@ -7635,6 +7645,13 @@ void ReportIF::draw_sat() {
                 FlatButton *button = &flatButtonsD_[i];
                 // Edges spelled at the call (not the RECT overload): the
                 // image reads top before left here; 25 -> 17 fe rows.
+                // PARKED (w2b r36): one round-robin step. The image's i*3 at
+                // 0x4AB37F is in ecx (first fit); ours t81d is in edx (round
+                // robin), and its pointer is one step ahead since t82b
+                // (reginverse). These stay at 13 or worse: the RECT overload,
+                // top-first inline twins, draw_x_/draw_y_ edges, a reference or
+                // helper for the button, and the name local folded, joined or
+                // made a ternary.
                 button->init(StringTemp, i + 65, draw_workspace_rect_.left, draw_workspace_rect_.top,
                              rect_width(&draw_workspace_rect_), rect_height(&draw_workspace_rect_),
                              &MainInterfaceGlobal, 0);

@@ -30,9 +30,8 @@
 #include "text.h"  // text_open / text_get / text_close - start's script reader
 #include <cstring>
 
-// WORKAROUND(inline): identity inline levels found by the vc6alloc search
-// (acc probes); the original accessors at these sites are unknown.
-template <class T> inline T &acc_obj_probe(T &o) { return o; }
+// WORKAROUND(inline): an identity inline level found by the vc6alloc search
+// (acc probe); the original accessor at this site is unknown.
 template <class T> inline T acc_val_probe(const T &v) { return v; }
 
 // RECOVERY_OBJECT: v2 0x009B8D7C 0x009B8D80 ?WinModalFocus@@3PAVWin@@A 0x0043F293
@@ -806,7 +805,10 @@ int BasePop::exec(int flags, int (__cdecl *callback)()) {
     // reference or pointer binds, a count local. Qualified-field set_width and
     // set_height (instead of set_field_2C/30) and BorderSizing spellings keep
     // them too. Open: which reference the original's entry block lacks.
-    if (acc_obj_probe(dialogs_).Dialog::item_list_.num() == 0) {
+    // Through BasePop's own dialogs() accessor (basepop.h), the identity
+    // inline level the vc6alloc search had found as acc_obj_probe (w2b r35:
+    // the same object bytes).
+    if (dialogs().Dialog::item_list_.num() == 0) {
         dialogs_.kind_ = -1;
     }
     if (dialogs_.SpriteBox::list_.num() > 1 && external_window_ == 0) {
@@ -3638,6 +3640,10 @@ int BasePop::calculate_dimensions() {
     margin_left_ = left;
     margin_right_ = default_margin_right_;
     Sprite *const sprite = caller_sprite_;
+    // PARKED (w3 r87): registers only. The image keeps const 0 in ebp, sprite in
+    // ebx and scale in ecx (ours ebx/ecx/ebp); sprite needs one priority less
+    // (BACKEND 84.18/84.19). No b15/b16 spelling adds a candidate: num locals,
+    // ternaries, `> 0`, `+=`, sprite/scale/divide rereads all fold or move rows.
     if (sprite != 0) {
         // The caller's picture scales the dialog: its width sets the left
         // edge, its height the top one, both through the shared pair at
@@ -3654,8 +3660,11 @@ int BasePop::calculate_dimensions() {
         picture_inset_y_ = sprite->iHeight_ * scale / divide;
     } else {
         // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44).
+        // y copies x: the folded load of x is the member reference that sets
+        // the base/index order of the six `[esi+edx+0x21D0]` operands
+        // (0x00603B60..0x00603D3C); two zero stores leave all six reversed.
         picture_inset_x_ = 0;
-        picture_inset_y_ = 0;
+        picture_inset_y_ = picture_inset_x_;
     }
 
     // The row pitch comes from the first button font's height, read whether
