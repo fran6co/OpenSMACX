@@ -708,11 +708,13 @@ an explicit `--pfx` is only needed to pick another lane.
   `.opensmacx/work/census/census.tsv`). Our side is compiled twice: as built, and at /Od /Ob0 (no cross-jumping, so
   the calls our source spells, in source order; runtime callees the twin links statically are dropped before
   aligning). Leads: `DUP` an if/else in the twin (conditional branch into the else arm, `b` past it) whose arms make
-  the same calls where our source, between the aligned calls around the pair, spells the run once and calls it
-  fewer times than the twin (draw_status's elevation and turns labels, SocialWin::init's two font sets);
+  the same calls (same `bl` targets, so overloads such as Texture::draw_trans do not pair) where our source, between
+  the aligned calls around the pair, spells the run once and calls it fewer times than the twin (draw_status's
+  elevation and turns labels, SocialWin::init's two font sets);
   `ORDER[=mac]` a call pair the image and ours issue in opposite order; `LOOP-IV` matched image/our loops whose
   latch kind differs (const / down / ptr = relocated immediate / reg / mem), with the twin's induction register,
-  step and bound; `LOOP-N` back-edge counts; `RECOMP[+]` the twin calls a callee more often than our source.
+  step and bound; `LOOP-N` natural-loop counts (distinct headers, as rungs.loopset: dominating back edges plus loops entered by a jump to
+  their test; an out-of-line arm jumping back to its join is not a loop, r49); `RECOMP[+]` the twin calls a callee more often than our source.
   Ranked by the best lead (DUP 14, ORDER=mac 8, LOOP-IV 6-8, LOOP-N 4, RECOMP 2-5). First pass: 27 of 88 rows
   with leads, 9 DUP; output `.opensmacx/work/census/macstruct.txt`. Leads, not facts: the image decides.
 - `analysis/cfgshape.py [--from FEALL.json] [unit ..] [--addr A,..] [--src ALT.cpp] [--json F] [--md F] [--top N] [-v]`

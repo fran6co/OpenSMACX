@@ -20,7 +20,9 @@ source writes twice shows once in the image. Lead kinds, most concrete first:
             to zero, compare against a register/memory bound, compare against a relocated address =
             a pointer induction variable). The Mac loop with the same calls is printed with its
             induction register's step and bound: it usually names the original's counter.
-  LOOP-N    the image and ours have a different number of loops (back edges); the Mac count is shown.
+  LOOP-N    the image and ours have a different number of natural loops (back edges to a dominating
+            header, as rungs counts them; an out-of-line arm jumping back to its join is not one); the
+            Mac count is shown.
   RECOMP    the Mac calls a function more often than our source does (outside DUP runs): a value the
             original recomputes where ours reuses a local. `+` when the image also calls it more
             often than ours does.
@@ -31,7 +33,7 @@ anchor the alignment (runtime calls the Mac links statically are invisible on it
 non-call recomputations are not seen); the Mac twin is the 2003 source and the image decides.
 
 Lanes: FE_PFX_BASE..FE_PFX_BASE+FE_JOBS-1 (one compile as built and one /Od compile per unit)."""
-import argparse, collections, difflib, json, os, re, struct, sys
+import argparse, bisect, collections, difflib, json, os, re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__))
 T = os.path.dirname(H)
@@ -56,6 +58,78 @@ def ppc():
         import capstone
         _PPC = capstone.Cs(capstone.CS_ARCH_PPC, capstone.CS_MODE_32 | capstone.CS_MODE_BIG_ENDIAN)
     return _PPC
+
+
+# ---------------------------------------------------------------- natural loops
+def dominating_edges(flow, entry):
+    """flow: [(addr, next_addr, targets, falls_through, kind)] in address order, kind 'jmp' for an
+    unconditional direct jump, 'jt' for an indirect one (jump table). -> set of (src_addr, target)
+    back edges, counted as rungs.loopset does: the target block dominates the source block, or the
+    loop is entered by a `jmp` to its test from at most two blocks above the body (so the body
+    head does not dominate the latch). A backward jump from an out-of-line arm to its join is not
+    a loop; jump-table targets are successors of the table's block."""
+    if not flow:
+        return set()
+    addrs = [f[0] for f in flow]
+    inside = set(addrs)
+    leaders = {entry}
+    for a, nx, ts, ft, kd in flow:
+        for t in ts:
+            if t in inside:
+                leaders.add(t)
+        if ts or not ft or kd:
+            leaders.add(nx)
+    starts = sorted(x for x in leaders if x in inside)
+    bid = {a: max(bisect.bisect_right(starts, a) - 1, 0) for a in addrs}
+    nb = len(starts)
+    succ = [set() for _ in range(nb)]
+    jt = set()
+    jmps = []
+    for k, (a, nx, ts, ft, kd) in enumerate(flow):
+        if not (k + 1 == len(flow) or flow[k + 1][0] in leaders):
+            continue
+        x = bid[a]
+        for t in ts:
+            if t in bid:
+                succ[x].add(bid[t])
+                if kd == 'jmp' and bid[t] > x + 1:
+                    jmps.append((x, bid[t]))
+        if ft and nx in bid:
+            succ[x].add(bid[nx])
+        if kd == 'jt':
+            jt.add(x)
+    e = bid.get(entry, 0)
+    has = set(y for v in succ for y in v)
+    orphans = [y for y in range(nb) if y != e and y not in has]
+    for x in jt:
+        succ[x].update(orphans)
+    pred = [set() for _ in range(nb)]
+    for x in range(nb):
+        for y in succ[x]:
+            pred[y].add(x)
+    full = set(range(nb))
+    dom = [set(full) for _ in range(nb)]
+    dom[e] = {e}
+    changed = True
+    while changed:
+        changed = False
+        for x in range(nb):
+            if x == e:
+                continue
+            ps = [dom[q] for q in pred[x]]
+            nd = (set.intersection(*ps) if ps else set()) | {x}
+            if nd != dom[x]:
+                dom[x] = nd
+                changed = True
+    mid = lambda j, i: any(q < j < t <= i and q >= j - 2 for q, t in jmps)
+    out = set()
+    for a, nx, ts, ft, kd in flow:
+        if kd == 'jt':
+            continue
+        for t in ts:
+            if t in bid and t <= a and (bid[t] in dom[bid[a]] or mid(bid[t], bid[a])):
+                out.add((a, t))
+    return out
 
 
 # ---------------------------------------------------------------- Mac side
@@ -85,8 +159,21 @@ def mac_loops(ins, mc):
     an `addi rN,rN,K` register"""
     out = []
     byaddr = {i.address: i for i in ins}
-    for pc, t, _ in mac_branches(ins):
-        if t >= pc:
+    mbr = mac_branches(ins)
+    bt = {}
+    for pc, t, c in mbr:
+        bt[pc] = (t, c)
+    flow = []
+    for i in ins:
+        m = i.mnemonic.rstrip('+-')
+        if i.address in bt:
+            t, c = bt[i.address]
+            flow.append((i.address, i.address + 4, [t], c, '' if c else 'jmp'))
+        else:
+            flow.append((i.address, i.address + 4, [], m not in ('blr', 'bctr'), 'jt' if m == 'bctr' else ''))
+    nat = dominating_edges(flow, ins[0].address) if ins else set()
+    for pc, t, _ in mbr:
+        if t >= pc or (pc, t) not in nat:
             continue
         calls = [n for p, n in mc if t <= p <= pc]
         iv = ''
@@ -120,11 +207,19 @@ def mac_loops(ins, mc):
     return out
 
 
-def dup_runs(mc, src, mbr):
+def dup_runs(mc, src, mbr, ins):
     """if/else pairs in the Mac twin whose two arms make the same calls (a conditional branch into
     the else arm, an unconditional `b` from the end of the then arm past it) where our source does
-    not spell the run twice in a row"""
+    not spell the run twice in a row. Arms are compared by `bl` target, so two overloads of one
+    name (Texture::draw_trans 0x26E4B0 / 0x26CE4C) are not a duplicate."""
     out = []
+    blt = {}
+    for i in ins:
+        if i.mnemonic == 'bl':
+            try:
+                blt[i.address] = int(i.op_str.split(',')[-1].strip(), 16)
+            except ValueError:
+                pass
     conds = [(p, t) for p, t, c in mbr if c]
     amap = {}
     sm = difflib.SequenceMatcher(None, [x for _, x in mc], src, autojunk=False)
@@ -142,6 +237,8 @@ def dup_runs(mc, src, mbr):
         arm1 = [n for a, n in mc if c0 < a < p]
         arm2 = [n for a, n in mc if e <= a < j]
         if not arm1 or arm1 != arm2:
+            continue
+        if [blt.get(a) for a, n in mc if c0 < a < p] != [blt.get(a) for a, n in mc if e <= a < j]:
             continue
         k = len(arm1)
         # our source between the aligned calls just outside the pair: does it spell the run twice?
@@ -168,6 +265,19 @@ def x86_view(ins, lo, hi, callname, relocated=None):
             if n:
                 calls.append((i.address, n))
     loops = []
+    flow = []
+    for i in ins:
+        m = i.mnemonic
+        t = None
+        if m.startswith('j') and not (m == 'jmp' and i.bytes[0] == 0xFF):
+            try:
+                t = int(i.op_str, 16)
+            except ValueError:
+                t = None
+        stop = m in ('ret', 'retn', 'jmp')
+        kd = ('jmp' if t is not None else 'jt') if m == 'jmp' else ''
+        flow.append((i.address, i.address + i.size, [t] if t is not None else [], not stop, kd))
+    nat = dominating_edges(flow, ins[0].address) if ins else set()
     for k, i in enumerate(ins):
         if not i.mnemonic.startswith('j') or i.mnemonic == 'jmp' and i.bytes[0] == 0xFF:
             continue
@@ -175,7 +285,7 @@ def x86_view(ins, lo, hi, callname, relocated=None):
             t = int(i.op_str, 16)
         except ValueError:
             continue
-        if not lo <= t < i.address:
+        if not lo <= t < i.address or (i.address, t) not in nat:
             continue
         kind = 'other'
         prev = ins[k - 1] if k else None
@@ -420,7 +530,7 @@ def main():
             O = collections.Counter(x for _, x in oseq)
             leads = []
             dupnames = collections.Counter()
-            for d in dup_runs(mc, src_m, mbr):
+            for d in dup_runs(mc, src_m, mbr, ins):
                 n0 = d['run'][0]
                 if not all(S[x] < M[x] for x in set(d['run'])):
                     continue   # our source already spells as many of these calls as the Mac twin
@@ -438,9 +548,10 @@ def main():
                                       text='image %s | ours %s at %s' % (
                                           ','.join(x[:20] for x in o['image'][:4]),
                                           ','.join(x[:20] for x in o['ours'][:4]), o['at'])))
-                if len(iloops) != len(oloops):
+                nh = lambda ls: len(set(l_['head'] for l_ in ls))   # loops = distinct headers, as rungs
+                if nh(iloops) != nh(oloops):
                     leads.append(dict(kind='LOOP-N', score=4, text='image %d ours %d mac %d' % (
-                        len(iloops), len(oloops), len(mloops))))
+                        nh(iloops), nh(oloops), nh(mloops))))
                 known = {'const', 'down', 'ptr', 'reg', 'mem'}
                 for il, ol in match_loops(iloops, oloops):
                     if il['kind'] != ol['kind'] and il['kind'] in known and ol['kind'] in known:
@@ -465,7 +576,7 @@ def main():
             out.append(dict(unit=unit, addr='0x%08X' % ad, sym=sym, rows=r.get('rows'), rung=r.get('rung'),
                             mac=tw[2], mac_off='0x%X' % tw[0], best=leads[0]['score'],
                             total=sum(l['score'] for l in leads), leads=leads,
-                            loops=dict(image=len(iloops), ours=len(oloops), mac=len(mloops))))
+                            loops=dict(image=len(set(l_['head'] for l_ in iloops)), ours=len(set(l_['head'] for l_ in oloops)), mac=len(set(l_['head'] for l_ in mloops)))))
             if a.show:
                 print('== %s %s mac %s @0x%X' % (out[-1]['addr'], sym, tw[2], tw[0]))
                 for m in mloops:

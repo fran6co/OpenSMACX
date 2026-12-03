@@ -2489,6 +2489,9 @@ L_4fd912:
     l_6c = BaseCurrent->specialist_total - BaseCurrent->specialist_auto_count;
     bonus = l_40;
     value = 999;
+    // The governor mask gains its facility bit with `|=` in each arm (Mac twin:
+    // lis r20,1 here, ori/oris r20 at 0x259BE4, 0x259E98, 0x25A014, 0x25A0F0,
+    // 0x25A7D8); VC6 folds each to an immediate store.
     need = 0x10000;
     w = 0x100;
     // Jump table 0x500048 through the byte index table 0x5000d8. Bodies past 0x4fe99d are
@@ -2810,7 +2813,7 @@ L_4fd912:
         value = (l_ec - l_60) * 2 + 6
                     - ((GameDataStateStorage.fields_.lock_masks_.human_mask_ & l_1c) ? 0 : l_7c)
                     + l_120;
-        need = 0x90000;
+        need |= 0x80000;
         if (has_fac_built(FAC_COMMAND_CENTER)) {
             value--;
         }
@@ -2878,7 +2881,7 @@ L_4fd912:
     case FAC_COMMAND_CENTER:
     case FAC_BIOENHANCEMENT_CENTER:
     case FAC_BROOD_PIT: {
-        need = 0x10200;
+        need |= 0x200;
         l_90 = 1;
         l_14 = 1;
         if (fac_id == FAC_COMMAND_CENTER) {
@@ -2918,7 +2921,7 @@ L_4fd912:
 
     case FAC_NAVAL_YARD:
         if (naval_base(BaseIDCurrentSelected)) {
-            need = 0x10400;
+            need |= 0x400;
             l_90 = 1;
             // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
             int c = (l_58 - l_7c - l_60 + l_a4) * 2 + 24 - Bases[base_id].population_size / 3
@@ -2934,7 +2937,7 @@ L_4fd912:
         goto L_4feef7;  // chunk 4's identical tail at 0x4feef7
 
     case FAC_AEROSPACE_COMPLEX: {
-        need = 0x10800;
+        need |= 0x800;
         l_90 = 1;
         l_14 = 1;
         // BUG(original): base_id holds the base loop index of chunk 0 here (stale base).
@@ -3101,7 +3104,7 @@ L_4fe99d:
     case FAC_ORBITAL_DEFENSE_POD:
         {
             int best = 1;  // ebx: largest enemy planet-buster / ODP threat
-            need = 0x12000;
+            need |= 0x2000;
             l_90 = 1;
             for (l_5c = 1; l_5c < 8; l_5c++) {
                 if (l_5c != l_8) {

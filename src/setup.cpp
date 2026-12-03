@@ -470,6 +470,13 @@ void __cdecl time_warp() {
             (PlayersData[faction_id].ai_wealth * 9 + PlayersData[faction_id].ai_growth * 5
              + PlayersData[faction_id].ai_tech + 1) * 25;
 
+        // PARKED (w2b r49): 0x5AF14A `je 0x5AF158` joins the found arm to the
+        // not-found `or eax,-1` and one `mov [ebp-0x70],eax`; ours sinks the
+        // store into both arms (`mov [home],-1` / `mov [home],eax; jmp`), the
+        // rung-4c first block (+0x3A7) and macstruct's LOOP-N 30/31 and
+        // LOOP-IV 0x5AFCB9 pairing (that latch itself matches). Neutral: const,
+        // function-scope or split declaration, `= -1` pre-init (top or loop),
+        // declared after foil_proto, unsigned (163), re-test form (193).
         int naval_proto = get_plan(faction_id, PLAN_NAVAL_SUPERIORITY);
         int foil_proto = has_tech(VehPrototypes[BSC_TRANSPORT_FOIL].preq_tech, faction_id)
             ? BSC_TRANSPORT_FOIL : BSC_UNITY_FOIL;

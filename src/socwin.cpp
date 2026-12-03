@@ -2341,25 +2341,35 @@ void SocialWin::init(int faction_id) {
     rect.top = rect.bottom - 0xe;
     tutRects1_[2] = rect;
 
-    // 0x4B2FB0: the screen-width test survives as a dead `test` before the
-    // first Font::init; both arms are the same size.
-    // WORKAROUND(decl): a literal `wide_screen ? 0xe : 0xe` size folds in the
-    // front end and drops the 0x4B2806 setne; a size ternary on a constant
-    // local keeps the setne but loses the test, so wide_screen dies at once
-    // and lands in faction_id's dead slot. A ternary on the receiver keeps
-    // the test right before the call (0x4B2FB0) and wide_screen in its own
-    // home [ebp-0x2C] until there, as in the image.
-    (wide_screen ? font1_ : font1_).init(DefaultFontFace, 0xe, 1);
-    font2_.init(DefaultFontFace, 0xe, 1);
-    font3_.init(DefaultLargeFontFace, 0xe, 1);
-    font4_.init(DefaultLargeFontFace, 0xe, 1);
-    font5_.init(DefaultFontFace, 0xc, 0);
-    font6_.init(DefaultFontFace, 0xb, 1);
-    font6_.unk_1_ = 3;
-    font7_.init(DefaultFontFace, 0xb, 0);
-    font7_.unk_1_ = 3;
-    font8_.init(DefaultLargeFontFace, 0xe, 1);
-    font9_.init(DefaultLargeFontFace, 0xe, 1);
+    // 0x4B2FB0: the Mac twin (0x1C9660) tests the screen width and runs two
+    // identical nine-font arms; VC6 cross-jumps them into one copy and leaves
+    // the dead `test` before the first Font::init. Keeping wide_screen live
+    // until here also gives the image's 0x143/0x145 register choice.
+    if (!wide_screen) {
+        font1_.init(DefaultFontFace, 0xe, 1);
+        font2_.init(DefaultFontFace, 0xe, 1);
+        font3_.init(DefaultLargeFontFace, 0xe, 1);
+        font4_.init(DefaultLargeFontFace, 0xe, 1);
+        font5_.init(DefaultFontFace, 0xc, 0);
+        font6_.init(DefaultFontFace, 0xb, 1);
+        font6_.unk_1_ = 3;
+        font7_.init(DefaultFontFace, 0xb, 0);
+        font7_.unk_1_ = 3;
+        font8_.init(DefaultLargeFontFace, 0xe, 1);
+        font9_.init(DefaultLargeFontFace, 0xe, 1);
+    } else {
+        font1_.init(DefaultFontFace, 0xe, 1);
+        font2_.init(DefaultFontFace, 0xe, 1);
+        font3_.init(DefaultLargeFontFace, 0xe, 1);
+        font4_.init(DefaultLargeFontFace, 0xe, 1);
+        font5_.init(DefaultFontFace, 0xc, 0);
+        font6_.init(DefaultFontFace, 0xb, 1);
+        font6_.unk_1_ = 3;
+        font7_.init(DefaultFontFace, 0xb, 0);
+        font7_.unk_1_ = 3;
+        font8_.init(DefaultLargeFontFace, 0xe, 1);
+        font9_.init(DefaultLargeFontFace, 0xe, 1);
+    }
 
     if (!effectIcons_[0].has_pixel_pointer()) {
 // RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59380 0x004B2740
