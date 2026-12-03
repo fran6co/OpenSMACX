@@ -2460,11 +2460,15 @@ void SocialWin::init(int faction_id) {
             // the id) and indexes models_[faction_id] at the loop end
             // (0x4B34AF); with a local VC6 walks models_ by a pointer kept in
             // an extra frame slot.
+            // The init receiver is the array element itself: the image forms
+            // the button address after the cell loads (0x4B341D), as the Mac
+            // does (r29 at 0x1C9C3C, after the four edge loads), and the
+            // later calls reuse it.
             RECT *cell = &modelRects_[a1 + faction_id * 4];
-            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
-            static_cast<BaseButton *>(button)->init(StringTemp, a1 + faction_id * 4,
-                cell->left, cell->top, cell->right - cell->left,
+            static_cast<BaseButton *>(&flatButtons_[a1 + faction_id * 4])->init(StringTemp,
+                a1 + faction_id * 4, cell->left, cell->top, cell->right - cell->left,
                 cell->bottom - cell->top, this, 0);
+            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
             button->hide();
             button->set_font(&font2_, 0, 0, 0);
             button->redraw();

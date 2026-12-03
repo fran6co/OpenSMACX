@@ -805,11 +805,11 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     strcat(StringTemp, StringTable.get(Natural[11].name_short));
                 }
                 if ((map_loc(x, y)->visible[0] & 0x80002000) == BIT2_NEXUS) {
-                    strcat(StringTemp, table_text(Natural[13].name_short));
+                    strcat(StringTemp, StringTable.get(Natural[13].name_short));
                 }
                 if (ExpansionEnabled
                     && (map_loc(x, y)->visible[0] & 0x80004000) == BIT2_UNITY) {
-                    strcat(StringTemp, table_text(Natural[14].name_short));
+                    strcat(StringTemp, StringTable.get(Natural[14].name_short));
                 }
                 if (strlen(StringTemp)) {
                     MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -829,7 +829,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x48c / 4]));
+                    strcat(StringTemp, label_get(0x48c / 4));
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);
@@ -854,7 +854,7 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
                     if (strlen(StringTemp)) {
                         say_comma();
                     }
-                    strcat(StringTemp, StringTable.get(Labels.strings_ptr[0x398 / 4]));
+                    strcat(StringTemp, label_get(0x398 / 4));
                 }
                 if (strlen(StringTemp)) {
                     col = MainInterfaceGlobal.write_l(StringTemp, text_x, line_y);

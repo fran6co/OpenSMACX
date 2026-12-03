@@ -2097,9 +2097,17 @@ draw_map:
                     // 0x40F661: the empty test is kept in its own local (EBP-2C).
                     const int empty = total == 0;
                     int width;
+                    // Both arms start the sum at 0 (0x40F68B/0x40F6A1 store the
+                    // null icon's scaled width to the sum's home, never through a
+                    // register). Assigned straight from by_zoom, the arm's result
+                    // web outranks the half-tile reload at the cursor for ecx;
+                    // as `+=` the result is a temporary, the sprite width takes
+                    // ecx before the zoom global's esi, and the sum stays in
+                    // memory as in the image (vc6trace r59: fe 68 -> 28).
                     if (empty) {
                         const int sw = g_NULL_RESOURCE_ICON_SPRITE.width();
-                        width = by_zoom(sw, 1);
+                        width = 0;
+                        width += by_zoom(sw, 1);
                     } else {
                         width = 0;
                         for (resource = 0; resource < 4; ++resource) {

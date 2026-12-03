@@ -8847,6 +8847,18 @@ this kind.
   terraforming_actions.cpp with both blocks emptied and 26 prototypes before
   the first line gives action_give 0x004CEDE0 and keeps action_airdrop.
 - **console_commands.cpp:** `corner_the_market` 0x004E2000.
+- **Also counter canaries (w6 r36, 2026-12-03):** `boom` 0x00504AA0
+  (battle.cpp, HEADER-PADS BattleTopPad) and `capture_base` 0x0050C510
+  (aggression.cpp, CANARY-PADS CaptureBaseDeclFnPad). The one GraphicWin
+  inline member of batch 161 flipped boom 0 -> 8 fe rows and capture_base
+  2 -> 0 with no edit to either body, and both are exact again at main's
+  counts. Check them in the per-batch re-tune with the AGENTS.md list.
+  `recover canary` knows only the `CANARY` line of a block: for the other
+  functions (sat_attack, action_airdrop, base_kill, draw_vehicle, the
+  vehdraw pair) sweep the block with `analysis/unitpad.py <unit> --block
+  <pad name>` and confirm with `recover measure`. The canary tool's own
+  sweep checks only its canary: in console_commands.cpp it wrote 25, where
+  Console::upgrade goes from 2 to 24 rows (33 keeps both).
 - **Header vetting:** `action_give`, `capture_base`, `setup_player`,
   `base_production`, `battle_fight`, `enemy_move`, `game_data`,
   `load_interface`, `SocialWin::init`, `tech_achieved`.

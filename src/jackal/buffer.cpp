@@ -420,6 +420,7 @@ static inline void draw_pie_budget_probe(int x) {
     if (x == 15) x = 46;
 }
 
+// PARKED (w1 r56): the 0x005DF44C join reloads area, dc, this in ascending piece id; ours has this#1f (popped from the pass-2 re-split stack, all ids below dc#4a) < area#3c < dc#4a, so the image's this piece is made later; 27 spellings and probe moves neutral; trace in .opensmacx/work/w1/r56.
 // ORIGINAL: 0x005DEFE0 sub_5defe0 0x005DEFE0-0x005DF56B FILE
 // symbol    ?draw_pie@Buffer@@QAEHPAUtagRECT@@HHHHHH@Z
 // TRIED: MISMATCH #4 (push vs mov, prologue). `this` is a Buffer* (this->get_hdc()/release_hdc-equivalent at fields 0x58/0x60/ 0x64/0x68 via slot17/26, matching every other Buffer HDC-lock site this batch touched); the *second*, separate pixel-lock at fields 0x50/0x58/0x6c via slot32 (offset 0x80) matches the 0x005E07A0-shaped Lock/Unlock pattern, not the HDC one - transcribed as its own inline block rather than reusing release_hdc, since it unlocks through a different slot and counter field. a4/a5 are read via `fild`/`fidiv` (integer loads), not native floats - Ghidra's own `float param_4` typing is wrong; the raw asm is authoritative there. Ghidra's local_XX names also do not track 1:1 with this function's real ebp offsets (verified by hand for the dx/dy/cx/cy/angle block: local_1c looked like "cx" per the disassembly, not "dx" as Ghidra's own text order implied), so the geometry section is transcribed from the raw asm, not the decompiled text.

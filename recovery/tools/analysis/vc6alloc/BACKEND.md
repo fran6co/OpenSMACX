@@ -8226,3 +8226,66 @@ differs: the best placement leaves only the volatile load's own rows.
   Gained: capture_base 2 -> 0, Console::terraform 6 -> 2.
 - Literals: the member adds a front-end symbol in every unit that includes graphicwin.h, so `$SG`
   numbers shift (+5/+6): `recover rebind-literals --since HEAD --write` re-identified 63 units, all pass.
+
+## 84. Variable identity read from spills: a temporary across a call, a shadowing block local, and the strip test (w3 r73, 2026-12-03) **[fe decks (r73/d1.py, dp1.py, dp2.py); reginverse --region/--piece/--resplit; r72/strace.py and r72/atrace.py on the r73 no-byte probe; disassembly of 0x107164a2-0x10716556 and 0x10711ecd; Mac twin of probe; recover measure]**
+
+**84.1 A value spilled across a call into a dead parameter home was a temporary, not a named local.**
+air_power L3386-3388: `int units = stack_check(i, 1, ...) - artifacts; if (stack_check(i, 3, 2, ...) >= units)`.
+The image computes the difference into edx, stores it into a2's home across the third call and reloads it
+into a fresh register: `mov edx,eax; sub edx,edi; ...; mov [ebp+0xc],edx; call; mov ecx,[ebp+0xc];
+cmp eax,ecx; jl` (0x568D0B-0x568D26). Ours served the named `units` in esi over the call. VC6 never serves an
+expression temporary across a call: it spills it, and the spill slot is packed into any dead home, here a2's
+(a2 is read only in another branch). Writing the difference in the condition,
+`stack_check(i, 3, 2, ...) >= stack_check(i, 1, ...) - artifacts`, reproduces the image's spill, reload and
+`cmp eax,X; jl` with the call order unchanged (0x13, 1, 3). Spelled `X - artifacts <= stack_check(..)` it is
+the same spill but `cmp edx,eax; jg`, so the operand order is the one written above. fe 740 -> 756: the slot
+rung is fixed; the new rows are i's register in that block (esi in the image, edi in ours, 84.4) and a §79
+operand-order flip upstream (0x567BEA `add ecx,edx`), which moves because the named local no longer takes a
+symbol number. enemy_move 3909 -> 3904 (counter canary).
+**Reading rule:** a value that the image stores into a frame slot right before a call and reloads into a
+scratch register right after it, with no other use of that slot, is a temporary of the expression that
+spans the call. A named local in the same place is served (esi/edi/ebx) or gets its own home.
+
+**84.2 probe: the vehicle subversion cost is the function-scope `cost`.** probe L995 declared a block local
+`int cost` shadowing the function-scope `cost` (whose comment already says the image keeps the action cost
+and the stolen energy in one slot). Dropping the `int` gives the image's block and jump counts (1051/156
+against 1048/153; layout sub-rung b:jmp -> c) and fe 594 -> 546. The rows it fixes are the later block
+layout around 0x5A27xx-0x5A31xx; the cost rows themselves are unchanged (84.3). No other function in
+probe.cpp or enemy.cpp moved (feall on both units: 0 lost, 0 gained).
+Tried and dropped: merging `dist` into `cost` (`cost = vulnerable(..); ... / (cost + 2)`, the
+mind_control spelling) gives fe 543 and puts dist in cost's home, but the Mac twin keeps dist (r28) and cost
+(r30) in different registers (0x183AE4/0x183B6C), so they are two variables.
+
+**84.3 probe's `cost` in esi: open, located.** The image serves the inlined vulnerable's result in esi
+(0x5A16D8/0x5A16F2), computes `dist + 2` in place (`add esi,2`, §81: the same piece), divides by esi and
+puts the cost in esi (0x5A154A), with store-through to [ebp-0x10], through the switch and has_abil
+(0x5A17D2 `add esi,esi`). faction_tgt is unserved there (reloaded into eax/ecx at 0x5A1517, 0x5A157E,
+0x5A15A5). Ours serves `_faction_tgt#c5` (a pass-4 re-split piece over L998-1004, priority 276, refs 9) in
+esi, and the cost web is only served as small late pieces (pass 33+, priority <= 40). The faction_tgt piece
+comes from the pass-3 re-split (trigger `tmp1e8a#187` -> edi, the Vehs[veh_id_tgt] base, edi in the image
+too): its partition puts b326-328,330,332-373 in one region (r9, held {ebx edi}), and faction_tgt's web is
+cut into seven pieces, #e8 being b335-339 (L998-1004). So the image's cost web was either served before
+pass 4 (it is a function-scope web after 84.2; its pass-1 terms are the next thing to read) or the image's
+partition did not give faction_tgt a piece over b335-339.
+
+**84.4 air_power `i` after 84.1.** The image reloads i into esi at the start of both `base_id >= 0` arms
+(0x568C0A, 0x568C28) and at the else arm (0x568C3A), so its i piece runs from the arms through b307 (the
+stack_check block) in esi, and artifacts takes edi. Ours: `_artifacts#a7` (pass 26, priority 56) takes esi
+before `_i#14d` (pass 29, 48, b307 only). The pass-17 re-split (trigger `_veh_id#246` -> edi) partitions
+r6 = b276-300,307-314 and r7 = b301-306, so the arm blocks b303-306 fall in the else arm's region and cut
+i (`_i#27f` b301-302, `_i#14d` b307, memory in b303-306). The image needs b305-306 in b307's region.
+
+**84.5 The strip test at demand 3 is an intersection (corrects §82).** At 0x107164b6 the walk calls
+0x10711ecd(candidate set, [0x107ac190]); 0x10711ecd returns nonzero when the two sets share a register
+(`test [eax+8],esi` per word). Nonzero: and-not the whole byte set from the candidate (0x10702b67) and go on.
+Zero: place a marker at the statement (0x107164e0: split there, flag +0x12 |= 2). So a candidate that holds
+any byte register when it crosses a demand-3 statement loses all of them, even if that empties its set;
+only a candidate already limited to esi/edi gets a split instead. Consequence for §82: the image's val in eax
+across b310 (where ebx, the `1u << r` byte temporary and physical ecx are all present) cannot come from
+val's own walk at demand 3. Either val was walked while the demand was at most 2 (the Vehs offset piece not
+yet held in b310), or b310 was outside the walked piece (val cut at b310 and the next piece given eax again,
+so the cut leaves no instruction).
+**The no-byte probe does not settle it.** With `(mask >> r) & 1` (wrong code, probe only) val is still not in
+eax: `tmp143c#23f` (priority 42) is served first and takes eax over val's range, and gd removes eax from
+val (at pick the set is already {esi edi}); the byte temporary is no longer the deciding unit there, but
+the probe changes the CSE pieces, so it neither confirms nor excludes the byte temporary in the real source.

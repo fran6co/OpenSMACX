@@ -461,8 +461,8 @@ static int probe_size_pad;
 // ORIGINAL: 0x0059F120 ?probe@@YAHHHHH@Z 0x0059F120-0x005A5837;0x006613D0-0x00661B3D
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned original instructions establish distinct actor, target-base and fallback-vehicle roles, genuine PlayerData/Map/Base/Veh owners and one automatic Popup with class-owned teardown.", "The actor lock/state edge skips strategy scoring and energy checks before its shared mode/selector tail. Action-six raw UI results and normalized remote bit tests have distinct threshold stores; false edges retain the original path-local value, with no eager initialization.", "Bounded actual-source controls and native compilation are not full CFG, VC6 unwind-state, linked-preservation or game-runtime proof. Ordered comparison/reload fidelity and historical matching remain restoration obligations.", "Pinned5A292F..5A2961 operands96CD3C equal PlayersData96C9E0+35C, the signed tech_ranking word; trade_source actually begins36C, so its former+8 alias selected the wrong374 word. Preserve target rank/2 > actor rank/2+4 with truncation toward zero and the existing facility/action/pact short-circuit guards."], "reason": "Complete typed Probe action/UI owner in its existing translation unit, retaining the four-argument ABI and both original main/unwind spans."}
 int __cdecl probe(int veh_id, int base_id, int veh_id_tgt, int mode) {
-    // One function-scope variable for the action cost and the stolen energy:
-    // the image keeps both in one frame slot.
+    // One function-scope variable for the action cost, the vehicle subversion
+    // cost and the stolen energy: the image keeps them in one frame slot.
     int cost;
     Popup popup;
     int local_58 = 0;
@@ -992,7 +992,9 @@ L_59fb64:
                 && has_fac(FAC_PUNISHMENT_SPHERE, Vehs[veh_id_tgt].home_base_id, 0)) {
                 dist /= 2;
             }
-            int cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
+            // The function-scope cost, not a block local: a shadowing local leaves the
+            // image's block and jump counts 3 short (1048/153 against 1051/156).
+            cost = (PlayersData[faction_tgt].energy_reserves + 800) / (dist + 2)
                 * VehPrototypes[Vehs[veh_id_tgt].proto_id].cost;
             int human_mask = GameDataStateStorage.fields_.lock_masks_.human_mask_;
             if (!(human_mask & (1 << faction)) && (human_mask & (1 << faction_tgt))

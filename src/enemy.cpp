@@ -3384,8 +3384,9 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         }
                     }
                     int artifacts = stack_check(i, 0x13, -1, -1, -1);
-                    int units = stack_check(i, 1, -1, -1, -1) - artifacts;
-                    if (stack_check(i, 3, 2, -1, -1) >= units) {
+                    // No named local: the image spills the difference across the third call
+                    // into a2's dead home (0x568D16 `mov [ebp+0xc],edx`), as a temporary.
+                    if (stack_check(i, 3, 2, -1, -1) >= stack_check(i, 1, -1, -1, -1) - artifacts) {
                         odds *= 2;
                         val *= 2;
                         pods++;

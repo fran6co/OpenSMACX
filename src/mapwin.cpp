@@ -5327,7 +5327,7 @@ void MapWin::draw_base_names() {
 // Original0x0046C0D0 builds the quick/context menu from live map owners, then
 // revalidates the selected base, vehicle and cursor before dispatching an
 // action. PullDown and MenuEntry own the modal menu and nested submenus.
-// ORIGINAL: 0x0046C0D0 ?right_menu@MapWin@@QAEXHHHH@Z 0x0046C0D0-0x0046D552;0x00655944-0x00655959 FILE
+// ORIGINAL: 0x0046C0D0 ?right_menu@MapWin@@QAEXHHHH@Z 0x0046C0D0-0x0046D552;0x00655944-0x00655959 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046c0d0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
 // symbol    ?right_menu@MapWin@@QAEHHHHH@Z
 // TRIED: full transcription of both menu-build paths (quick 6-item and the full context menu) and the whole 3-level action dispatch (39 item ids across 4 jump-table ranges); MISMATCH #15 is in the SEH/PullDown-construction prologue, not the menu logic - coverage is close to 100% of the original's ~5270 bytes. A few multi-arg call orderings (e.g. lock_veh) were derived from push order rather than re-verified against a second source.
@@ -5560,12 +5560,12 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         } else {
             menu.add_item(9, StringTable.get(Labels.strings_ptr[0x8F4 / 4]));
         }
+    }
     // 0x0046CCE4: the preference test skips only the landmark entries; this
     // separator and items 7 and 0xA are added unconditionally.
     menu.add_separator(0x63);
     menu.add_item(7, StringTable.get(Labels.strings_ptr[0x8F8 / 4]));
     menu.add_item(0xA, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
-    }
 
     if (ConsoleControlTurnActive != 0) {
         menu.disable_item(1);
