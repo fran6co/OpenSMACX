@@ -348,14 +348,47 @@ class Fn:
 
 
 # --------------------------------------------------------------------------------------------- the targets
+R32 = {'al': 'eax', 'ah': 'eax', 'ax': 'eax', 'bl': 'ebx', 'bh': 'ebx', 'bx': 'ebx', 'cl': 'ecx', 'ch': 'ecx',
+       'cx': 'ecx', 'dl': 'edx', 'dh': 'edx', 'dx': 'edx', 'si': 'esi', 'di': 'edi'}
+_REGRX = re.compile(r'\b(e[abcd]x|e[sd]i|ebp|[abcd][lhx]|[sd]i)\b')
+
+
+def _shape(t):
+    """an instruction with its registers and numbers blanked: two aligned rows of the same shape pair operands"""
+    return re.sub(r'\b(0x[0-9a-f]+|\d+)\b', 'N', _REGRX.sub('R', t))
+
+
+def _own_lines(tr, i):
+    """the source lines (trace-relative) of piece i's own references: its blocks' records at its weight pass"""
+    s = tr['served'][i]
+    mb = set(s['mblocks'] or ())
+    out = set()
+    for b in tr.get('blocks', ()):
+        if int(b['npass']) != int(s['npass']) or int(b['num']) not in mb:
+            continue
+        for x in b['refs'].get(s['label'], ()):
+            if len(x) > 3 and x[3] is not None:
+                out.add(x[3])
+    return out
+
+
 def targets(f, tr):
-    """served index -> image register (majority of its matched webs)"""
+    """served index -> image register (majority of its matched webs).
+
+    BACKEND 100.13: a listing web whose references are not all in equal rows votes for a piece only if one of them sits on a source line of the
+    piece's own references (its blocks at its weight pass); match_side's line pairing alone also binds webs of other
+    code on a shared line (inline expansions, macro-wide lines). Each kept web votes per aligned row: the image
+    register in the same operand position of the paired instruction (same shape: registers and numbers blanked),
+    when one register has a majority of those rows; otherwise the image web paired by truthleads.match_webs. Pieces
+    with no own-line record (no block reference with a line at their weight pass) keep the earlier rule.
+    INVERSE_TARGETS_OLD=1 restores the earlier rule (all match_side webs, web-pair votes) for comparison."""
     import binmodel
     import truthleads
     Xo = binmodel.extract(f, 'ours')
     Xi = binmodel.extract(f, 'image')
     if Xo is None or Xi is None:
         return None
+    old = os.environ.get('INVERSE_TARGETS_OLD') == '1'
     m, st = truth.match_side(Xo, tr)
     o2i = truthleads.match_webs(Xo, Xi, f['rows'])
     votes = collections.defaultdict(collections.Counter)
@@ -366,11 +399,43 @@ def targets(f, tr):
     regtok = lambda t: sorted(re.findall(r'\b(e[abcd]x|e[sd]i|ebp|[abcd][lh])\b', t))
     eq = {c[0] for flag, o, c in f['rows'] if c is not None and o is not None and (flag == '  ' or (
         o[1].split(' ')[0] == c[1].split(' ')[0] and regtok(o[1]) == regtok(c[1])))}
+    pair = {c[0]: o[1] for flag, o, c in f['rows'] if c is not None and o is not None}
+    d = tr.get('_lineoff')
+    own = {}
     for k, i in m.items():
         w = Xo['webs'][k]
         if all(Xo['code'].ins[j][0] in eq for j in w['refs']):
             votes[i][w['reg']] += len(w['refs'])
             continue
+        known = False
+        if not old and d is not None:
+            # a web voting through differing rows must share a source line with the piece's own references
+            if i not in own:
+                own[i] = _own_lines(tr, i)
+            wl = {Xo['code'].lines[j] - d for j in w['refs'] if j in Xo['code'].lines}
+            if own[i] and wl and not (wl & own[i]):
+                continue
+            known = bool(own[i] and wl)
+        if known:   # without the piece's own lines, the earlier web-pair vote stays (fallback)
+            rv = collections.Counter()
+            for j in w['refs']:
+                ot = Xo['code'].ins[j][1]
+                it = pair.get(Xo['code'].ins[j][0])
+                if it is None or _shape(it) != _shape(ot):
+                    continue
+                to = [R32.get(x, x) for x in _REGRX.findall(ot)]
+                ti = [R32.get(x, x) for x in _REGRX.findall(it)]
+                if len(to) != len(ti):
+                    continue
+                for a, b in zip(to, ti):
+                    if a == w['reg']:
+                        rv[b] += 1
+            if rv and rv.most_common(1)[0][1] * 2 > sum(rv.values()):
+                votes[i][rv.most_common(1)[0][0]] += rv.most_common(1)[0][1]   # one vote per paired row
+                q = o2i.get(k)
+                if q is not None:
+                    tcls[i][Xi['webs'][q]['cls']] += 1
+                continue
         q = o2i.get(k)
         if q is not None:
             votes[i][Xi['webs'][q]['reg']] += len(w['refs'])

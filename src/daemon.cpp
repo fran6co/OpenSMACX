@@ -977,8 +977,7 @@ unsigned char *NetDaemonFileTransferReceiveBuffer;
 // RECOVERY_OBJECT: v1 0x0068C11C ?NetDaemonTransferResetWord@@3HA
 int NetDaemonTransferResetWord = -1;
 
-// Open (w2g r100): one row, the end pointer's `lea` operand order (image [capacity+compressed]); ten spellings of the sum and the declaration order give the same row.
-// ORIGINAL: 0x0052ED40 ?send_files@NetDaemon@@QAEHXZ 0x0052ED40-0x0052F517;0x0065E0B0-0x0065E0C2
+// ORIGINAL: 0x0052ED40 ?send_files@NetDaemon@@QAEHXZ 0x0052ED40-0x0052F517;0x0065E0B0-0x0065E0C2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned52ED40..52F517 and cold65E0B0..65E0C2; retained git:06163ca7db005f89326ea0681a26af574b6ae2c3:src/unrecovered/0052ed40.cpp.", "Coupled F05..F0F receiver recovery and Net group methods are reviewed together under netdaemon-player-lifecycle-recovery; native protocol anomalies remain explicit."], "reason": "Recover the complete file-transfer producer on the genuine daemon, player, group and file-map owners; packet intervals retain the native protocol rather than fixed executable aliases."}
 // TRIED: automatic `Filemap fm;` local (real ctor/dtor, matching the draw_facilities Font precedent) for the compiler-generated SEH frame; retyped the scaffold's `_mkdir`/`sub_634280` externs (declared nullary) to the params the call sites need; IAT slots identified by matching Ghidra's WinAPI names to arg count/order: 0x669110 GetModuleFileNameA, 0x6690e4 GetCurrentDirectoryA, 0x669114 SetCurrentDirectoryA, 0x6690e0 FindFirstFileA, 0x669118 FindNextFileA, 0x66911c FindClose, 0x669130 GetFileSize, 0x669330 GetAsyncKeyState. Ghidra's local_50/uStack_4c/local_48 naming for the FILD operand looked offset from the real ebp deltas (same SEH-prolog quirk seen on other functions this batch); traced the real bytes instead and the fild reduces to plain (double)GetFileSize()*ratio. Not chased to byte-exact given size (2025 bytes, largest in batch).
 // Every lobby slot's transfer status has reached the given level.
@@ -1133,10 +1132,12 @@ int NetDaemon::send_files() {
 
             if (filemap.open_read(
                     NetDaemonNet.file_index_records_[file_index].filename, TRUE) != 0) {
-                compressed_capacity = static_cast<unsigned long>(
-                    GetFileSize(filemap.get_handle(), 0) * 1.01f);
+                // One expression, `compressed` mentioned first: its symbol number is then
+                // below compressed_capacity's, so capacity is the base of the end
+                // pointer's `lea eax,[edx+esi]` (0x52F2F2; BACKEND 36).
                 unsigned char *compressed =
-                    static_cast<unsigned char *>(mem_get(static_cast<int>(compressed_capacity)));
+                    static_cast<unsigned char *>(mem_get(static_cast<int>(compressed_capacity =
+                        static_cast<unsigned long>(GetFileSize(filemap.get_handle(), 0) * 1.01f))));
                 // Named first: the image calls GetFileSize through a cached
                 // import pointer (`mov ebx,[imp]; call ebx` twice, 0x52F299)
                 // and reads the view after the call; the nested call leaves
@@ -3733,8 +3734,15 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 src = reinterpret_cast<char *>(header->index * 0x800);
                 size = 0x800;
             }
-            // One `i = total - 1` store after the if, as the Mac twin
-            // (synch__9NetDaemonFsiiiPcis cbe88-cbeb4). With the 0x12/0x14/chunk_done
+            // `i = total - 1` in each arm of the mask test (w2h r108, BACKEND 90.39).
+            // VC6 cross-jumps the two stores into the one at image 0x5333FB, after
+            // the mask block. With a use in the mask body the `total - 1` temporary
+            // is not live through it; it takes edi (image 0x53339D-0x5333FB), and
+            // remainder is reloaded from its home in this arm (0x5333A8/0x5333B4/
+            // 0x5333C0). This arm now matches the image. One store after the if (the
+            // Mac twin's form, synch__9NetDaemonFsiiiPcis cbeac-cbeb4; CodeWarrior
+            // does not cross-jump) gives 144 rows.
+            // Earlier, with one store after the if: with the 0x12/0x14/chunk_done
             // tests below recomputing `total - 1` (no CSE temporary), header's
             // loop-top piece is no longer served and is reloaded from its home at
             // each use, as at image 0x53339A/0x5333E1 (w2b r77, BACKEND 90.8).
@@ -3745,8 +3753,10 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             // loop give 256-435 rows, none with both.
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
+                i = total - 1;
+            } else {
+                i = total - 1;
             }
-            i = total - 1;
         } else {
             if (!(i == total - 1 && remainder)) {
                 src = reinterpret_cast<char *>(i * 0x800);
@@ -3989,13 +3999,15 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             const int packet_length = size + sizeof(SyncHeaderPrefix);
             SyncHeaderPrefix *message =
                 static_cast<SyncHeaderPrefix *>(mem_get(packet_length));
+            // header takes the buffer right after mem_get: total then gets an eax copy
+            // preference and the loop head gives total eax, i esi and a3 edx (BACKEND 90.37).
+            header = message;
             message->flags = flags;
             message->opcode = opcode;
             message->faction = ConsoleGlobal.faction_id_;
             message->sequence = deletion_list_.sequence_bits();
             message->argument_4 = a4;
             message->argument_2 = a2;
-            header = message;
             message->argument_3 = a3;
             message->index = static_cast<int16_t>(i);
             if (size) memcpy(message + 1, src, size);

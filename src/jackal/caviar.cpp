@@ -1019,6 +1019,11 @@ Purpose: Build the renderer's per-instance table and seed the scene state.
 // zeroing through a copied pointer is that struct copy from the just-zeroed
 // scene offset. Left: VC5/VC6 schedules scene_rotation_[0][2]..[1][0] before
 // the shadow-copy loads; zeros-then-ones and shadow-copy positions are flat.
+// r9 (w7e, BACKEND 101.11): a VC6 SP3 unit, not VC5. Window 5 needs three facts at once:
+// loads right after rotation [0][1] (this pointer form), store x after all three loads
+// (a direct copy), and a z store with no edge to the 1.0f stores (a late direct copy).
+// r11 (BACKEND 101.13): unconfirmed. vc6trace merged SP3 window 5 across calls and shifted
+// x87 node texts, so the three-fact reading above needs a corrected SP3 window trace.
 Return Value: n/a
 Status: Complete
 */

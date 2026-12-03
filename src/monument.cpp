@@ -814,6 +814,9 @@ void MonuWin::on_redraw() {
       // home of its own (-0x10) but also homes the counting loop and adds movsx (12);
       // `short last` 22, `unsigned char count` 20; `&count` escaping to a call 149-152;
       // the decrement through a call's return 19; `count` as the function-scope `row` 2.
+      // r9 (w7e, BACKEND 101.11): not interference. Ours deletes the `last` and post-decrement
+      // `count` webs into the `count - 1` CSE temporary; the image keeps `count = tmp` as an
+      // unforwarded copy (§58 rule 2b) packed with `type` at -0x10. 31 more spellings at 2 or worse.
       if (--count) {
         scratch_rect_ = icon_rects_[(count - 1) / 2 * 2 + 1];
         sprites_3244_[(count - 1) / 2 * 2 + 1].draw(this, scratch_rect_.left, scratch_rect_.top);

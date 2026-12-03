@@ -144,7 +144,10 @@ SP3_EXTRA = {0x251e5: 0x3fa53, 0x25345: 0x3fbb3, 0x2536b: 0x3fbd9, 0x25311: 0x3f
              0x168b8: 0x24766, 0x16f58: 0x24510, 0x15923: 0x2371b, 0x208a5: 0x2d684, 0x207eb: 0x2d5ca, 0x243f6: 0x3f166,
              # reginverse's re-fold and scheduler hooks (c2match n=6, w2b r34; same neighbourhoods, globals and stack offsets)
              0x3f6c9: 0x3bf98, 0x3f710: 0x3bfdf, 0x3f728: 0x3bff7, 0x3f73a: 0x3c009, 0x3f765: 0x3c034,
-             0x3f640: 0x3bf0f, 0x3f69f: 0x3bf6e, 0x3f6a6: 0x3bf75, 0x3c05e: 0x39628}
+             0x3f640: 0x3bf0f, 0x3f69f: 0x3bf6e, 0x3f6a6: 0x3bf75, 0x3c05e: 0x39628,
+             # scheduler window function 0x3a715 = 0x3825e (BACKEND 31, same body): after the skipped 0x1b5 marker, and
+             # its return (eax = the window's last tuple) (w7f r12)
+             0x3a71e: 0x38267, 0x3a767: 0x382b0}
 SP3_EXPR = {0x3ffd1: '[esp+18] esi edi [esi+8] [edi+8] [esi+10] [edi+10] [esi+4] [edi+4]'}   # matched count at [esp+0x18] in SP3
 def sp3_table():
     path = os.environ.get('VC6TRACE_SP3_MAP') or HERE + '/sp3_map.json'
@@ -449,7 +452,11 @@ def emission(ev, lst):
         elif name == 'emz' and walk and walk[-1]['t'] == v[0]: walk[-1]['size'] = (v[1] or 0) & 0xff
     walk = max(walks, key=lambda w: sum(x['real'] for x in w))   # the walk of the function (not the trailing marker)
     offs = sorted(lst.get('lines', {})) if lst else []
-    reals = [w for w in walk if w['real']]
+    # a real tuple whose encoded size is 0 emits no bytes (SP3 x87 opcode 0x162 in Caviar::init, w7f r12): it gets no
+    # listed instruction, else every later tuple is shifted by one
+    for w in walk:
+        if w['real'] and w['size'] == 0: w['off'] = None; w['empty'] = True
+    reals = [w for w in walk if w['real'] and not w.get('empty')]
     if offs and len(offs) == len(reals):
         for w, o in zip(reals, offs): w['off'] = o
         how = 'by instruction index'
@@ -468,6 +475,7 @@ def emission(ev, lst):
         how = 'by encoded size (listing has %d instructions, walk %d)' % (len(offs), len(reals))
     tmap = {}; labs = {}; pend = []
     for w in walk:
+        if w.get('empty'): w['text'] = 'op%x (no bytes)' % w['op']; tmap[w['t']] = w; continue
         if w['real'] and w.get('off') is None: continue   # past the listed instructions (switch table entries)
         if w['real']:
             w['text'] = (lst or {}).get('text', {}).get(w['off'], 'op%x' % w['op'])
@@ -480,6 +488,7 @@ def emission(ev, lst):
 def where(t, tmap, lst=None, op=None):
     w = tmap.get(t)
     if not w or (op is not None and w['op'] != op): return 'deleted %x' % (t or 0)
+    if w.get('empty'): return 'empty %x %s' % (t or 0, w['text'])
     ln = (lst or {}).get('lines', {}).get(w['off'], ('?', ''))[0]
     return '@%x (line %s) %s' % (w['off'], ln, w['text'])
 def idsec(ev):
@@ -741,7 +750,8 @@ def schedsec(ev, tmap, lst):
         elif name == 'slat' and hcur is not None: hcur['e'].append((v[0], v[2], (v[3] or 0) & 0xffff, v[4] or 0))
         elif name == 'shgt' and hcur is not None: hcur['n'][v[0]] = dict(h=(v[1] or 0) & 0xffff, pos=(v[2] or 0) & 0xffff, t=v[3], lat=(v[4] or 0) & 0xff)
         elif name == 'siss' and noswin:
-            # no window hook (SP3: 0x3a715 has no counterpart): a window restarts its cycles and positions
+            # no window hook in the log (a hook table without swin; SP3 maps 0x3a715 to 0x3825e, BACKEND 31):
+            # a window restarts its cycles and positions
             hp = v[3] or 0
             if cur is None or (cur and ((v[1] or 0) < (cur[-1]['cyc'] or 0) or (hp >> 16) in set(x['pos'] for x in cur))): cur = []; wins.append(cur)
         if name == 'siss' and cur is not None:
@@ -864,6 +874,9 @@ def listing_lines(asm, sym, text=None):
         if not on and ' PROC' in l and sym in l.split(' PROC')[0] and not l.startswith(';'): on = True; continue
         if on and ' ENDP' in l: break
         if not on: continue
+        # the EH unwind funclets follow in their own segment (text$x) with offsets from 0 again: they are not
+        # the function's tuples and would overwrite its first offsets (w7f r12)
+        if re.match(r'\S+\s+ENDS\b', l): break
         k = re.match(r'; (\d+)\s+: (.*)', l)
         if k: cur = (int(k.group(1)), k.group(2).strip()); continue
         k = re.match(r'  ([0-9a-f]{5})\t[^\t]*(?:\t(.*))?', l)

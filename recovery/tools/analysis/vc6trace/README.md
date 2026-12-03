@@ -66,8 +66,9 @@ want of headers, link `INCLUDE LIB CRT ATL MFC` to `~/opt/vc6` and copy the RTM-
 is build independent). Every hook is translated through `sp3_map.json` beside this file (BACKEND 27,
 `c2match.py --json`; `VC6TRACE_SP3_MAP` overrides the path) plus `SP3_EXTRA` for the round-3/4 hooks and
 `SP3_EXPR` for sites whose stack layout differs (the pair matcher's run count is at [esp+0x18] in SP3).
-The scheduler window hook has no SP3 counterpart; windows are then split where the issue cycle or the
-original position restarts. `--file ... --sp3` traces a probe with the SP3 back end. VC5 SP3 (Caviar)
+The scheduler window hook 0x3a715 is 0x3825e in SP3 (BACKEND 31) and fires; the `siss` split (a window
+restarts where the issue cycle or the original position restarts) is only a fallback for a log without
+`swin` events (w7f r12). `--file ... --sp3` traces a probe with the SP3 back end. VC5 SP3 (Caviar)
 units trace through the VC5 launcher since round 30 (section "VC5 (round 30)"). Compiler warnings (C4715, D4025) are tolerated: only `error`/`fatal error` lines are reported, and
 "no log" now says whether the compile failed or the traced copy is missing (the round-3 "no log" reports were
 the SP3/VC5 units, which compiled through an untraced back end).
@@ -268,8 +269,8 @@ predicted weight, so the function cannot be exact with it: it only shows whether
 ## Round 5: SP3 (Jackal) functions, readings
 
 Tool fix: the edge-reload creation's return address is build specific (RTM 0x11d57, SP3 0x21195); round 4
-listed no join reloads for SP3 units. Caveat: SP3 scheduler windows are split heuristically (no window hook),
-and windows that span a call are sometimes merged; read their order differences with care.
+listed no join reloads for SP3 units. (The caveat once written here, that SP3 windows
+were split heuristically and merged across calls, was wrong: see "SP3" under the edge table, w7f r12.)
 fe census of the 24 non-exact `src/jackal` functions (rows): update_screen 2, join_session 2,
 pulldown_update 3, fade_to 4, decode_frame 4, Caviar::init 7, ListBox::UNK1 7, polygon 9, polygon_dest 9,
 TexHeap::configure 9, update_cursor 13, draw_pie 19, GraphicWin::fill 22, gouraud 25, line(5) 26,
@@ -689,8 +690,20 @@ copies edges for the earliest-cycle computation) and does not change them. Heigh
 values on every node of the probes and of MonuWin::init.
 
 SP3: the window hook 0x3a715 is mapped to 0x3825e (BACKEND 31; same body), so SP3 windows are now real windows
-and carry their graphs. The SP3 tuple -> listing text mapping is less reliable than RTM's (some rows show
-another instruction's text; positions and heights are right).
+and carry their graphs. The SP3 tuple -> listing text mapping was less reliable than RTM's (some rows showed
+another instruction's text; positions and heights were right). **Fixed (w7f r12):** two causes, neither SP3
+specific. (1) A real tuple of encoded size 0 (opcode 0x162, the x87 no-op conversion after `call _cos` in
+Caviar::init, also in Caviar::render) took a listed instruction, so every later tuple showed its
+predecessor's text; such tuples now get none and print as `empty <tuple> op162 (no bytes)`. (2) The EH unwind
+funclets after `_TEXT ENDS` (segment `text$x`, offsets from 0 again) overwrote the function's first offsets
+in `listing_lines` (and schedtrace's `listing`); both now stop at the first `ENDS`. With both, Caviar::init
+and the EH functions checked (draw_production, colortables_init_faction, Console::go_to) map by
+instruction index or by size without shifted texts; draw_status (index mapping before) is unchanged.
+Windows do not end at calls (RTM or SP3): a window ends at a jump, label, end or 0x1b5 marker tuple, or
+after 81 tuples (0x3a727: `cmp esi,0x50`), whichever comes first; Caviar::init's 81-node window is that cap.
+Hooks 0x3a71e (after the skipped 0x1b5 marker; = SP3 0x38267) and 0x3a767 (the return, eax = the last tuple;
+= SP3 0x382b0) are mapped in `SP3_EXTRA` for `--hook` use, e.g. `--hook "swt 3a71e - ecx:T"` and
+`--hook "swe 3a767 - eax [eax+4] [eax+8]"`.
 
 Readings with the graph (r121e):
 - **NetWin::pick_map 0x0047D300** (24 -> 0, exact): the size formed in the memcpy call (a named size or source

@@ -6190,7 +6190,7 @@ void __cdecl battle_routine(int base_id) {
     PlanWindow.on_redraw();
 }
 
-// ORIGINAL: 0x0054DCF0 ?proposal_menu@@YAHHH@Z 0x0054DCF0-0x0054F412;0x0065FAE9-0x0065FD5F
+// ORIGINAL: 0x0054DCF0 ?proposal_menu@@YAHHH@Z 0x0054DCF0-0x0054F412;0x0065FAE9-0x0065FD5F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["task:diplomacy-actions-owner-coverage", "Pinned54DCF0-54F412 body and65FAE9-65FD5F generated cleanup; native modal keys and selection CFG", "Native54E25F proposalFA34;54EE5D counterofferFAB0;54E419 loopindex8=>other.agenda0;54E9A8/54EFB9 ListBox selection callback54B140", "Fresh COFF Base.visibility0A,facilities8C; Player59C;PlayerData20CC; existing Popup/Dialogs/PlanWin owners", "historical seed:src/unrecovered/0054dcf0.cpp"], "reason": "Recover the complete staged faction proposal and counteroffer menus with a real lexical Popup, typed faction/base/project filters, shared original proposal and counteroffer selectors, PlanWin base previews and ListBox selection notifications. Preserve original loop-index reuse through the declared agenda word rather than an out-of-bounds treaty array view. Preserve both original body and generated cleanup spans and seed findings; compiling coverage is not byte-exact or game acceptance."}
 // symbol    ?proposal_menu@@YAHHH@Z
 // TRIED: byte-exact prologue global-write order (a64cc load/cmp interleaved between fa30/fa7c/f7cc/fab0/fa34/fa5c in the original, sequential here); the six-panel Popup/Dialogs dispatch, item()/exec() gating and faction-loop strides are transcribed from raw disasm + the (uncorrupted for this function) Ghidra hypothesis cross-checked against it - diverges first at #11, in the prologue.
@@ -6413,17 +6413,17 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         commlink_count = 0;
         popup.start("PROPOSEBASE", 0x100040);
         popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
-        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-            if (Bases[i].faction_id_current == faction_id_with
-                && (Bases[i].faction_id_current == faction_id
-                    || Bases[i].visibility & (1 << faction_id))
-                && !has_fac(FAC_HEADQUARTERS, i, 0)) {
+        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+            if (Bases[base_id].faction_id_current == faction_id_with
+                && (Bases[base_id].faction_id_current == faction_id
+                    || Bases[base_id].visibility & (1 << faction_id))
+                && !has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                 clear();
-                say_base(StringTemp, i);
-                popup.item(StringTemp, i);
+                say_base(StringTemp, base_id);
+                popup.item(StringTemp, base_id);
                 if (!commlink_count) {
                     commlink_count = 1;
-                    sub_54dc90(i);
+                    sub_54dc90(base_id);
                 }
             }
         }
@@ -6525,15 +6525,15 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
         commlink_count = 0;
         popup.start("COUNTERBASE", 0x100040);
         popup.set_picture(FactionDiplomacyPortraits[faction_id_with], 0, nullptr);
-        for (i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
-            if (Bases[i].faction_id_current == faction_id
-                && !has_fac(FAC_HEADQUARTERS, i, 0)) {
+        for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
+            if (Bases[base_id].faction_id_current == faction_id
+                && !has_fac(FAC_HEADQUARTERS, base_id, 0)) {
                 clear();
-                say_base(StringTemp, i);
-                popup.item(StringTemp, i);
+                say_base(StringTemp, base_id);
+                popup.item(StringTemp, base_id);
                 if (!commlink_count) {
                     commlink_count = 1;
-                    sub_54dc90(i);
+                    sub_54dc90(base_id);
                 }
             }
         }
@@ -6548,11 +6548,10 @@ int __cdecl proposal_menu(int faction_id, int faction_id_with) {
     if (!DiplomacyProposalMode) {
         DiploScratchFA34 = 0;
     }
-    // OPEN (fe 1, 0x54F21B): the ~Popup vtordisp adds sort this (sym 0x46c) against the vbtable-load temporaries (0x809/0x811, key (n<<6)&0xffff); the image's split needs the +4 temporary at n mod 0x400 in 0x3f8..0x3ff (10-17 fewer temporaries; W2b r24).
-    // (w1 r64) Not the member-reference counter tie of MATCHING_GUIDE (`this + field` base/index order):
-    // 1-6 extra distinct `q->f = q->f` references just before the teardown leave this store as it is
-    // (at 4-6 they flip the earlier 0x54EF03 byte load instead), and removing 1-15 spend arms or making
-    // 1-8 of them `{ x = x; }` is neutral. The temporary numbering above is still the open lever.
+    // The two later base loops count with base_id, not i (w4f r102, BACKEND 104.7): their
+    // Bases[base_id] expressions then reuse the first loop's value numbers, 15 fewer ahead of this
+    // teardown, so the ~Popup vtordisp temporary lands at 0x7fa and the first store takes the image's
+    // [eax+esi-4] order (0x54F21B).
     proposal_menu_closing_spend(7);  // WORKAROUND(inline): see proposal_menu_closing_spend
     return DiploScratchFA34;
 }

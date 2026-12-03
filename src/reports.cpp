@@ -7479,8 +7479,8 @@ void ReportIF::draw_sat() {
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
-        for (int faction = 1; faction < 8; ++faction) {
-            if (faction != ConsoleGlobal.faction_id_) flatButtonsC_[faction - 1].hide();
+        for (i = 1; i < 8; ++i) {
+            if (i != ConsoleGlobal.faction_id_) flatButtonsC_[i - 1].hide();
         }
         strcpy(paragraph, ReportSatelliteScratchUpperText);
         strcpy(line, ReportSatelliteScratchUpperLine);
@@ -7587,7 +7587,7 @@ void ReportIF::draw_sat() {
         draw_x_ += 4;
         draw_y_ += 4;
         draw_width_ -= 8;
-        for (elevators = 0; elevators < 5; ++elevators) flatButtonsD_[elevators].hide();
+        for (i = 0; i < 5; ++i) flatButtonsD_[i].hide();
         strcpy(paragraph, ReportSatelliteScratchLowerText);
         strcpy(line, ReportSatelliteScratchLowerLine);
         StringTemp[0] = 0;
@@ -7662,8 +7662,16 @@ void ReportIF::draw_sat() {
                     strcat(StringTemp, StringTable.get(name));
                 }
                 set_rectangle_dimensions(&draw_workspace_rect_, draw_x_, draw_y_, draw_width_, 20);
+                RECT *r = &draw_workspace_rect_;
                 FlatButton *button = &flatButtonsD_[i];
-                // Edges spelled at the call (not the RECT overload): the
+                // The edges are read through a pointer, not the member (w4f r103, BACKEND 104.8):
+                // through the member, VC6 forwards set_rectangle_dimensions' stored right into the
+                // width and loads top twice. The image reloads right and loads top and left once,
+                // through edi. Together with the counter changes above (i for the two hide loops),
+                // this also gives the 0x4AB418 has_fac order. OPEN: the image loads top before
+                // left (ecx, edx; i*3 in eax). Ours loads left first in every spelling tried
+                // (member/pointer mixes, the RECT overload, local twins reading top first).
+                // (Before w4f r103.) Edges spelled at the call (not the RECT overload): the
                 // image reads top before left here; 25 -> 17 fe rows.
                 // PARKED (w2b r36): one round-robin step. The image's i*3 at
                 // 0x4AB37F is in ecx (first fit); ours t81d is in edx (round
@@ -7672,8 +7680,8 @@ void ReportIF::draw_sat() {
                 // top-first inline twins, draw_x_/draw_y_ edges, a reference or
                 // helper for the button, and the name local folded, joined or
                 // made a ternary.
-                button->init(StringTemp, i + 65, draw_workspace_rect_.left, draw_workspace_rect_.top,
-                             rect_width(&draw_workspace_rect_), rect_height(&draw_workspace_rect_),
+                button->init(StringTemp, i + 65, r->left, r->top,
+                             rect_width(r), rect_height(r),
                              &MainInterfaceGlobal, 0);
                 button->Buffer::set_font(&TutWinBaseWindow.font1_, 0, 0, 0);
                 button->redraw();

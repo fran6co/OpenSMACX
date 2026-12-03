@@ -49,6 +49,9 @@ def listing(asm):
                 cur = dict(offs=[], text={}, line={}); out[l.split(' PROC')[0].strip()] = cur
             continue
         if ' ENDP' in l: cur = None; continue
+        if cur.get('done'): continue
+        # EH unwind funclets: their own segment (text$x), offsets from 0 again; not the function's tuples (w7f r12)
+        if re.match(r'\S+\s+ENDS\b', l): cur['done'] = True; continue
         k = re.match(r'; (\d+)\s+:', l)
         if k: ln = int(k.group(1)); continue
         k = re.match(r'  ([0-9a-f]{5})\t[^\t]*(?:\t(.*))?', l)
@@ -82,7 +85,8 @@ def emission(ev, lst):
         elif name == 'emz' and walk and walk[-1]['t'] == v[0]: walk[-1]['size'] = (v[1] or 0) & 0xff
     walk = max(walks, key=lambda w: sum(x['real'] for x in w))
     offs = lst['offs'] if lst else []
-    reals = [w for w in walk if w['real']]
+    # a real tuple of encoded size 0 emits no bytes (SP3 x87 opcode 0x162, w7f r12): it takes no listed instruction
+    reals = [w for w in walk if w['real'] and w['size'] != 0]
     if offs and len(offs) == len(reals):
         for w, o in zip(reals, offs): w['off'] = o
     elif offs:
