@@ -10419,6 +10419,54 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - In ours, total#68 is in that set because it overlaps payload#7 and edi is in its own register set at that point.
   - passmodel.visit_set (91/92) can list the conflict edges and register wants of i#56 and remainder#57 at those commits. That is the screen for a source change.
 
+### 90.18 Round 87: the pass-2/3 route is closed; i and remainder can only be re-starved in the loop head (w2d r87, 2026-12-03) **[traced: passmodel.conflicts / visit_set and partitions / region_rule on W2c's r85 log (r86/col.pkl, current source); tracecorpus `served` on the current source and 3 probes (lanes 10-12); W4c's deltasearch (read-only, `--depth 10 --beam 48`); fe (FE_SLIM=0)]**
+
+- **Visit sets at the pass-2 and pass-3 commits** (passmodel.visit_set on the conflict edges):
+  - Pass 2 (trigger tmpea7#c4 -> edx): visit set const 4#7b, tmpea5, tmpedb, tmpee3, tmpee5. total#68 is not in it.
+  - total#68's initial set is {esi, edi}. eax, ecx and edx are excluded because its pass-1 group reaches b213: `synch_display(..., total, a2)` in the incoming path. So the group spans the loop body's calls.
+  - At pass 2, tmp5d0#8e (b213) takes esi from total#68; size#34 and tmpe94#c1 are logged against it too. Then pass 3's payload#7 (b208-b238) takes edi. total#68 is left with no register and is in pass 3's visit set (20 webs).
+  - i#56 and remainder#57 start with {eax, ecx, edx, esi, edi}. They have **no conflict edge** with tmp5d0#8e, size#34, tmpe94#c1, tmpea7#c4 or payload#7. The commit never logs them before pass 9.
+  - The first serves that touch them are in pass 9:
+    - total#41 takes esi, and total#87 and tmp5ff#97 take eax.
+    - i#56 takes ecx (avail ecx, edx, edi; prio 16, benefit 4).
+    - remainder#57 takes edx (avail edx, edi; prio 16, benefit 16).
+    - tmp600#98 (prio 8) takes edi and ends the pass.
+- **The image rules out an incoming-path conflict.** Every image reference to i [ebp-0xc] and remainder [ebp-0x10] is in the pre-loop code, the loop head, the outgoing arm, `message->index` (0x533AC6) or the latch (0x533F66).
+  - In the incoming path, esi is src and edi is payload or message.
+  - So the image's i and remainder pieces cannot overlap tmp5d0, size or payload either. No faithful spelling puts them into a pass-2/3 visit set.
+- **A pass-1 partition cannot give the cut either.** I replayed region_rule on the pass-1 steps and added held registers to the pre-loop blocks.
+  - With esi and edi held over b2-b101 (the image's const 8/size and `this`), the new region opens at **b102**, not b106: b102-b107 and b116/b122 all join it.
+  - With edi only, b106 stays in region 1.
+  - b102-b105 hold only ebx (plus eax/edx at the cdq in b102), so nothing separates b104 from b106 before the pass-1 edge block exists.
+  - So the image's loop-head pieces of i and remainder come from a re-split at pass 2 or later, as 90.17 said. That re-split's visit set must be in the loop-head area, because those are the only blocks where they have references.
+- **What that needs.** At some trigger, i#56 and remainder#57 must still be undecided and have every register taken by loop-head neighbours decided before them.
+  - The image's loop head holds total (eax), outgoing (ecx), a3 (edx), i (esi) and remainder (edi). The preheader reloads a3, i and remainder; the latch edge reloads a3, remainder, i and total.
+  - So the image also has **loop-head pieces of a3 and outgoing** that are decided before i and remainder.
+  - Ours has none. a3#6e (b2-b149, prio -40, benefit 0) and outgoing#29 are only starved by the pass-9 trigger tmp600#98. Their later pieces are a3#7a (b149, ecx), a3#36 (first switch, edx, pass-11 trigger) and outgoing#6d (first switch, ecx). By then i and remainder are decided whole.
+- **deltasearch** (targets `_i@L3704-3750=esi`, `_remainder@L3704-3750=edi`, `_total@L3704-3750=eax`): 79/79 with 6 deltas.
+  - `block _total#41 esi`; `block _remainder#57 edx`; `apart _src#35/_i#56` over b122 (the image's `shl esi,0xb` at 0x533427 computes src in i's register).
+  - It adds the b149 pair of 90.14. Alternatives: `prio _remainder#57 -8`, `prio tmp600#98 +8` or `pass _remainder#57 ->10`.
+  - It models whole pieces only, so it cannot propose the loop-head cut.
+- **Probes on the current source** (rows; pass-9 trigger):
+
+  | probe | change | rows | pass-9 trigger | i / remainder / total |
+  |---|---|---|---|---|
+  | base | current | 313 | tmp600#98 8 -> edi | ecx / edx / esi (#41) |
+  | q1 | outgoing arm: `length = remainder` in each inner arm (as the !outgoing arm, 90.13) | 403 | const 6#43 -7 -> edi | `this` lost (pass 12, eax) |
+  | q3 | !outgoing arm: `length = remainder;` before `src = ...` in both arms | 312 | tmp600#98 | unchanged (scheduling only) |
+  | q4 | outgoing arm: `length = remainder;` hoisted above the inner if | 403 | const 6#43 | remainder#57 38 -> ecx, i#56 -> edx, tmp600 -> edx; `this` lost |
+
+  - q1 and q4 raise remainder#57's priority (16 -> 38 in q4). That is the wrong direction (deltasearch wants -8), and const 6 ends pass 9 again (90.11-90.13).
+- **Next fact.** Find the trigger, at pass 2 or later, that cuts a3 and outgoing at the loop head before pass 9.
+  - In the image those pieces hold edx and ecx in the loop head. With total in eax, they would leave i and remainder starved, so they are cut at the loop head with the edge block in place.
+  - Screen: passmodel.visit_set on a3#6e and outgoing#29 at each commit from pass 2 to pass 8. Their sets and conflict edges show which loop-head serve would starve them first.
+  - The 90.14 sizing (`prio _remainder#57 -8`) is the whole-piece view of the same thing: remainder must not be served whole at pass 9.
+  - First run of that screen (same log):
+    - a3#6e starts with {esi, edi}. size#34 (pass 2) takes esi, so from pass 2 on edi is its only register.
+    - outgoing#29 starts with {eax, edi}. The pass-8 eax serves (tmp5dc#90, tmp5d0#8d, tmp5c1#66) leave it edi only.
+    - Both are starved by the first serve that takes edi while it conflicts with them. In ours that is tmp600#98 at pass 9: no earlier edi serve overlaps b2-b149 (payload#7 is at b208 onward).
+    - So the source fact is an edi serve in the a3/outgoing range (b2-b149) before pass 9. The image's `this` edi piece over the first switch would be one, if it were decided at or before pass 8 (ours: this#55 at pass 10).
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
