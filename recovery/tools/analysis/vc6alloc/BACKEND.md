@@ -7156,6 +7156,61 @@ is live through. When the run is too short, do the reverse.
 and per block: the carried set, per statement the free set and the block's taken set, the uses and
 definitions, and the markers. Its hooks are mapped for SP3 in vc6trace's SP3_EXTRA.
 
+### 75.6 The §75.5 lever across the near-exact rows (w3 r57, 2026-12-03) **[reginverse on 23 functions (lanes 22-24, SP3 copies for jackal/uv); --resplit on tech_rate, sub_5cae80, TexHeap::configure; fe decks]**
+
+Census: `.opensmacx/work/w3/r57/ri/` holds reginverse output for every function in r154 (MNEMONIC_ONLY,
+SHAPE_EXACT, MISMATCH) with at most 10 fe rows, excluding battle_report, battlewin, statwin, W2b's rows
+and the count canaries. The question for each row: is the residue a re-split run that is too long or
+too short?
+
+**Most rows are not register rows.** Their residue is something else:
+- operand order: proposal_menu `[eax+esi]`, base_production, sub_5cdd10's imul;
+- store or load scheduling: draw_commerce, update_screen, pulldown_update, upgrade, farm_click,
+  Caviar::init;
+- frame slots: MonuWin::on_redraw;
+- code-generator forms: Console::terraform `add -3`/`sub 3`, draw_ops' CSE base, Buffer::copy's
+  branch shape;
+- round-robin temporaries, where no served piece disagrees: join_session `t24f`, veh_draw, draw_pop,
+  game_data, double_cross.
+
+Only tech_rate, propose_proto and polygon(+dest) have a served piece that disagrees, and §63.1 already
+covers all three (a guard and two ties).
+
+**A re-split run that should not exist: sub_5cae80 0x005CAE80 (fixed structurally).**
+- `MediaDescriptor *result = 0` made a web live across every call.
+- The pass-1 trigger `__imp__InterlockedExchange@8#14` took ebp and left `_result#4` with ebp only.
+- The re-split's first piece (`_result#1d`, b1-b3: the initial 0 through the free path's return)
+  was then served ebp in pass 2: `xor ebp,ebp` in the prologue and `mov eax,ebp` at the shared exit.
+- The image has neither, so in the image the initial 0 never reaches the exit as a web value. The
+  source change is `return descriptor;` on the success path and `return 0;` at the end, with no local.
+- Result: 160 -> 159 instructions (the image's count), still fe 6. All six rows are the one known
+  difference: the shared exit's `xor eax,eax` before the pops where the image puts it after
+  `pop ebp` (MATCHING_GUIDE S3, the uV epilogue family). The four je rows follow from it.
+- Every way to place the zero gives the same S3 residue: a `result = 0` in each failing arm, or an
+  early `return 0` from the synchronous arm. A shared exit with a constant return value does not
+  move the xor.
+
+**A piece the image does not serve: TexHeap::configure 0x00635050 (open).**
+- `const 0` is re-split three times (pass-2 trigger `_count#4` -> ebp, then pass 3, then pass 4).
+  It ends in piece `const 0#2b` (b38-39, b46-47; weights b38 `-1 0`, b39 `0`, b46 `-1 1`,
+  b47 `1 1`; benefit 1). Pass 5 serves it edi.
+- At this shutdown site that piece is the test of `blocks_` (`cmp eax,edi`), the loop index's `= 0`
+  (coalesced) and the three closing stores.
+- The image has `test eax,eax`, its own `xor edi,edi` for the index, and immediate stores, so it has
+  no const-0 piece over b38-b47. Two things would remove it: a benefit of at most 0 (one fewer
+  weight-1 store use in the piece), or a cut at b38 and b46-47 (no free register at those uses in
+  the per-web placer).
+- Both stores and the test come from the shared inline `shutdown()`/`release_allocations()`, which
+  are byte-exact elsewhere. A source lever has to be local to this site. None was tried.
+
+**Possibly a re-split in the image: Video::decode_frame 0x00637910 (open).**
+- The image copies `top` and `left` into ebp just for the two subtractions of the inlined
+  `copy(Buffer*, RECT*)` (`mov ebp,eax; sub edi,ebp; mov ebp,edx; ... sub edi,ebp`).
+- In the image, then, each web has a piece that holds only its subtraction use, separate from the
+  pushes. In ours neither web is re-split: pass 4 serves `_top#13` eax and `_left#14` edx whole.
+- Spellings that leave the pass-4 order unchanged also leave fe at 4: direct fields, a five-argument
+  inline layer, named w/h. Loading left before top is worse (fe 8).
+
 ## 76. Dead compare-select chains are removed three branch layers deep (w1 r29-r30, 2026-12-03) **[probes: vc6trace --file on synthetic chains, project flags; draw_status 0x4B6570 fe screens; the optimiser's code not read]**
 
 Probes: `.opensmacx/work/w1/r29/probe/` (`chain<N>.cpp`, `tern8.cpp`, `add8.cpp`, `ifadd8.cpp`, `p<N>_*.cpp`),

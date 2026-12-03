@@ -2380,16 +2380,18 @@ finish_worker:
 // symbol    _sub_5cae80
 // kind      game
 // TRIED: 0x005CB050's scaffolded prototype takes only one fastcall param, but the real callee reads its object from EDX (`mov esi, edx` at its own entry) with ECX dead - called here through an explicit fastcall(LPSTR, int*) function-pointer cast rather than by name, since a second extern "C" declaration for the same symbol conflicts. The four thiscall callees (sub_5ce340/sub_5cbe30/sub_5cb220/sub_5ce450/ sub_5cc710) are similarly unreachable by name (VC6 C4234 on a free __thiscall) and go through the Dummy member-function- pointer trick. Landing the closest control-flow-faithful form (divergence starts at instruction #12, inside the calloc/zero preamble).
-// NOTE (2026-12-03): one `result` with a single return (nested if/else)
-//        puts the shared `return 0` exit right after the free path, as the
-//        image does (0x005CAECC; the 0x005CAE97 je now lands there). Left:
-//        VC6 keeps result in ebp (`xor ebp,ebp`, `mov eax,ebp` where the
-//        image has `xor eax,eax`), and the descriptor, thread and background
-//        tests still branch to the trailing epilogue. Before: the free path
-//        had its own epilogue copy (0.994). An int result is identical.
+// NOTE (2026-12-03): nested if/else with one shared `return 0` at the end
+//        puts that exit right after the free path, as the image does
+//        (0x005CAECC; the 0x005CAE97 je lands there). Before: the free path
+//        had its own epilogue copy (0.994). The success path returns
+//        `descriptor` in place: a `result = 0` local made a web live across
+//        every call, starved by the InterlockedExchange pointer's ebp
+//        (BACKEND 75.5), and its first piece took ebp (`xor ebp,ebp` ...
+//        `mov eax,ebp`). Left: the shared exit's `xor eax,eax` comes before
+//        the pops where the image has it after `pop ebp` (MATCHING_GUIDE S3,
+//        the uV epilogue family); the four je rows follow from it.
 extern "C" MediaDescriptor *__cdecl sub_5cae80(
     LPSTR filename, HWND window, MediaDescriptor *descriptor) {
-  MediaDescriptor *result = 0;
   MediaRuntime *runtime = (MediaRuntime *)calloc(1, 0x660);
   if (runtime != 0) {
     memset(runtime, 0, 0x660); // native body explicitly repeats calloc zeroing
@@ -2415,7 +2417,7 @@ extern "C" MediaDescriptor *__cdecl sub_5cae80(
               } while (InterlockedExchange(state, 1) != 2);
             }
             InterlockedExchange(state, 2);
-            result = descriptor;
+            return descriptor;
           }
         } else {
           // Synchronous playback. The image reads the background flag through
@@ -2439,7 +2441,7 @@ extern "C" MediaDescriptor *__cdecl sub_5cae80(
       }
     }
   }
-  return result;
+  return 0;
 }
 
 // ORIGINAL: 0x005CB610 sub_5cb610 0x005CB610-0x005CB652 BYTE_EXACT

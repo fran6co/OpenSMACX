@@ -296,18 +296,13 @@ again:
         veh_draw(&MainInterfaceGlobal, first_vehicle_id,
                  text_x + (half_width - panel_height) / 2, text_y,
                  WinScreenWidth == 800 ? -5 : 0, 0, 0);
-        // WORKAROUND(noinline): the image expands proto_power here but calls
-        // both range() copies out of line (0x00422F00); the later written-out
-        // sum expands them. The original spent more /Ob2 budget before this.
-        // MEASURED 2026-11-19 (par-1): !veh_health(id), a range(proto_power(id) - dmg) owner
-        // (battle.cpp veh_cur_hp) and the written-out form all expand both ranges
-        // (357 -> 493 rows); 1-16 dead probes refuse neither. Kept.
-        int (__cdecl *const range_call)(int, int, int) = range;
-        if (!range_call((VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == PLAN_ALIEN_ARTIFACT
-                             ? 1
-                             : range_call(VehPrototypes[Vehs[first_vehicle_id].proto_id].reactor_id, 1, 100) * 10)
-                            - Vehs[first_vehicle_id].dmg_incurred,
-                        0, 9999)) {
+        // veh_health expanded, its two range() calls out of line (0x00422F00):
+        // nested sites share veh_health's body budget, divided by the inline
+        // sites after it in battle_report (MATCHING_GUIDE 2.8 rule 8). The
+        // says() rows below supply that count; with the plain strcat spelling
+        // the outer range expands. The later written-out sum stays at level 1
+        // and expands both.
+        if (!veh_health(first_vehicle_id)) {
             // Image 0x4221EB..0x422202 and Mac 0x754: the label's y is computed
             // right after the hit-point test, before set_font (edi in the image).
             int label_y = text_y + panel_height / 2 / 2;
@@ -315,11 +310,11 @@ again:
             MainInterfaceGlobal.set_text_color(0x6A, 0, 1, 1);
             StringTemp[0] = '\0';
             if (VehPrototypes[Vehs[first_vehicle_id].proto_id].plan == 0x0C) {
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x4A0 / 4]));
+                says(table_text(Labels.strings_ptr[0x4A0 / 4]));
             } else if (!Vehs[first_vehicle_id].faction_id) {
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x49C / 4]));
+                says(table_text(Labels.strings_ptr[0x49C / 4]));
             } else {
-                strcat(StringTemp, table_text(Labels.strings_ptr[0x498 / 4]));
+                says(table_text(Labels.strings_ptr[0x498 / 4]));
             }
             // The repeated `width / 2` CSEs into half_width: the image reloads its
             // slot (0x42229E) after spilling it at 0x42216A; naming half_width
@@ -335,16 +330,19 @@ again:
     StringTemp[0] = '\0';
     if (Vehs[first_vehicle_id].faction_id
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && !Language) {
-        strcat(StringTemp, Players[Vehs[first_vehicle_id].faction_id].adj_name_faction);
+        // says() here gives the image's extra round-robin temporary (0x422315).
+        says(Players[Vehs[first_vehicle_id].faction_id].adj_name_faction);
         space();
     }
-    strcat(StringTemp, VehPrototypes[Vehs[first_vehicle_id].proto_id].veh_name);
+    says(VehPrototypes[Vehs[first_vehicle_id].proto_id].veh_name);
     if (Vehs[first_vehicle_id].faction_id
         && Vehs[first_vehicle_id].faction_id != ConsoleGlobal.faction_id_ && Language) {
         space();
         paren_on();
         parse_set(Players[Vehs[first_vehicle_id].faction_id].noun_gender,
                   Players[Vehs[first_vehicle_id].faction_id].is_noun_plural);
+        // A plain strcat here: says() at this row costs 42 fe rows (parse_set's
+        // stores are scheduled around its argument).
         strcat(StringTemp, Players[Vehs[first_vehicle_id].faction_id].noun_faction);
         paren_off();
     }
@@ -382,7 +380,7 @@ again:
         } else {
             name = Weapon[VehPrototypes[Vehs[first_vehicle_id].proto_id].weapon_id].name;
         }
-        strcat(StringTemp, table_text(name));
+        says(table_text(name));
         if (attack_odds >= 0 && defense_odds >= 0) {
             say_colon();
             if (first_vehicle_id == second_vehicle_id
@@ -392,7 +390,7 @@ again:
                     char number[0x50];
                     _itoa(Rules.psi_combat_ratio_def[
                         Chassis[VehPrototypes[Vehs[second_vehicle_id].proto_id].chassis_id].triad], number, 10);
-                    strcat(StringTemp, number);
+                    says(number);
                 } else {
                     say_num(armor_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
                 }
@@ -412,10 +410,10 @@ again:
     say_colon();
     const int morale = (VehBasicBattleMorale[first_vehicle_id == second_vehicle_id] - 2) * 100 / 8;
     if (morale >= 0) {
-        strcat(StringTemp, "+");
+        says("+");
     }
     say_num(morale);
-    strcat(StringTemp, "%");
+    says("%");
     space();
     space();
     row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
@@ -433,38 +431,38 @@ again:
     const int side = first_vehicle_id == second_vehicle_id;
     StringTemp[0] = '\0';
     for (int i = 0; i < (int)VehBattleModCount[side]; i++) {
-        strcat(StringTemp, VehBattleDisplay[side * 4 + i]);
+        says(VehBattleDisplay[side * 4 + i]);
         space();
         if (VehBattleModifier[side * 4 + i] >= 0) {
-            strcat(StringTemp, "+");
+            says("+");
         }
         say_num(VehBattleModifier[side * 4 + i]);
-        strcat(StringTemp, "%");
+        says("%");
         row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
         StringTemp[0] = '\0';
     }
 
     StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x520 / 4));
+    says(label_get(0x520 / 4));
     say_colon();
-    strcat(StringTemp, "{");
+    says("{");
     say_num((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) >> 8);
-    strcat(StringTemp, ".");
+    says(".");
     const int hundredths =
         ((first_vehicle_id == second_vehicle_id ? defense_odds : attack_odds) & 0xFF) * 100 >> 8;
     if (hundredths < 10) {
-        strcat(StringTemp, "0");
+        says("0");
     }
     say_num(hundredths);
-    strcat(StringTemp, "}");
+    says("}");
     row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
 
     StringTemp[0] = '\0';
-    strcat(StringTemp, label_get(0x1E4 / 4));
+    says(label_get(0x1E4 / 4));
     say_colon();
-    strcat(StringTemp, "{");
+    says("{");
     say_num(range(proto_power(first_vehicle_id) - Vehs[first_vehicle_id].dmg_incurred, 0, 9999));
-    strcat(StringTemp, "}");
+    says("}");
     MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
 
     if (first_vehicle_id != second_vehicle_id) {
