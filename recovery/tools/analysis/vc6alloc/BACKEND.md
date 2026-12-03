@@ -17380,6 +17380,14 @@ Inline levers that did not pay (fe rows):
   - world_rivers: a cut before the 3057 loop.
 - The offset_x lever (106.21) costs the MapLongitudeBounds piece 2 (b57's A goes 10 -> 12, live-through). So the n_b lever and the global-range fact pull against each other in editor_natural.
 
+### 106.23 Round 134: a source read of MapLongitudeBounds at the top of editor_natural's wrap does not put a load in b57; VC6 sinks it to the arm (w2p r134, 2026-12-04) **[fe deck `w2p/r132/gen12.py` (4 spellings), lanes 10-13; no trace, no src change lands]**
+
+- Ours has no load in b57. The bound is loaded inside the not-flat arm (ours 0x461, after the flag test). The image loads it into ebx at 0x4E191B, before `and eax,1`.
+- Probes, with and without the 106.21 offset_x local:
+  - a file-local `xrange_bounds_first` that reads the bound before the flag test: 22 / 54, code-identical to xrange (the read is propagated into the arm's uses);
+  - the wrap written inline at the call site with `const int bounds = MapLongitudeBounds;` first: 69 / 69. The flag now goes to ebx, and the bound is still loaded in the arm (esi).
+- So no source read adds the image's b57 load. VC6 copy-propagates a global read held in a local down to its first use (as 106.18 found for draw_map's named bounds). The b57 load in the image is the start of a piece after a cut, not a read in the source. The editor_natural lead is closed at this rung. The same check on world_rivers and draw_map was not run: it rests on the same propagation, and 106.18 already measured draw_map's arm-head local (206-208).
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
