@@ -16953,6 +16953,21 @@ Inline levers that did not pay (fe rows):
 - multi-fact on inspection: sub_5d35b0 0x5D35B0 (33: also a runtime `or al,6` constant and a slot row), draw_expenses 0x412AA0 (420), tour (200), draw_tech (237), tut_win (67).
 - None was a fresh single fact. Not probed further.
 
+### 106.19 Round 130: no region input of re-split 1 or 2 cuts draw_map's MapLongitudeBounds web at the arm's end with a single held register; the arm piece is not a cut fact (w2o r130, 2026-12-04) **[traced: marker-step hooks plus resplit hooks on mapwin.cpp 0x46A550 (`w2o/r130/mk2.py`, lane 13, `mk_dm.log`; region_rule + region_markers reproduce the traced markers); `wi.py` partition dump; `ask.py` (single and pair held additions) on the re-split-1 partition; `pwlog.py runs` on the r129 pickle; image/ours count of arm MapLongitudeBounds reads; no src change, no fe deck]**
+
+- **Use count (step 2 of the round):** the image reads MapLongitudeBounds once in the arm (0x46A621, hoisted to the arm head) and uses it in two leaves. Ours does the same (one hoisted load, two leaf uses). There is no second read to add weight.
+- **Partitions:** the marker log has only two region re-splits: altitude_y#24 (worklist 1, 114 blocks) and tmp414#72 (26 blocks, near b103-b109; b18 is outside it). In re-split 1, b1-b28 form one region r1 with only esi held. The class's free callee-saved registers there are ebx and edi.
+- **ask.py**, criterion: a start marker at b18 or an end marker on any of its predecessors (b13, b14, b16, b17), which would cut `sym21#26` between the arm and the wraps.
+  - Singles: 0.
+  - Pairs: 217, and each one needs ebx held in one block and edi in another, among b1-b18.
+- So the cut needs two worklist-1 holders over the arm, one in ebx and one in edi. In the image those are old_x (edi) and the diff temporary (ebx), which are the result being explained. The input is circular, as in §102.24.
+- **`pwlog.py runs`:** at altitude_y's re-split, `sym21#26` stays one piece, b11-b27. old_x's piece is b7-9, b11-17, the same as the traced cut.
+- **Conclusion:** the one-fact reading of §106.18 (`pass sym21#2f` into worklist 2 or earlier) has no region-rule cause at re-splits 1-2, and no weight cause from the use count. The remaining routes:
+  - a different worklist-1 set over the arm, which is several facts;
+  - the arm piece being served from a weight-pass state other than the re-split order (a model question).
+  
+  Parked as multi-fact.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
