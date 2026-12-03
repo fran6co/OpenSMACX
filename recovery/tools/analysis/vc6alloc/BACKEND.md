@@ -17603,3 +17603,63 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
   - Narrow forms (`int8_t`/`int16_t` offset_x) drop out at pass 2 (n_b back to 5, priorities unchanged, 22 rows).
   - A named sum or index is merged away (22); `offset_y`/`offxy`/a `uint8_t` index: 31-177.
   - Lesson: a narrow local helps only where the decision is weighted at pass 1 (editor_edit_veh). For a later weight pass, check `blocks[npass]` that the new candidate is still counted.
+
+### 107.16 Round 1 (w7m): the 0-delta residues by class; SocialWin::init's latch order is an id-stack fact no count shift reaches; terraform's `add eax,-3` is a lea-form subtraction into a second web (w7m r1, 2026-12-04) **[fe `--all` of 20 functions on main's tree (`w7m/r1/fe/`); `inverse.py temps solve` on W7l's r2 traces (`w7m/r1/temps/`); vc6sched schedtrace + apply.py on basewin and socwin (lane 6, `w7m/r1/st/`); vc6trace dump, reloadmodel trace + joins, idsim trace / what / pads of SocialWin::init (lanes 6-7, `w7m/r1/sw/`); padany (FE_SLIM=0); fe decks `w7m/r1/sw/d1-d3.py` (15 spellings), `tf/d1-d4.py` (24), `df/d1.py` (8), `okc/d1.py` (6), lanes 6-9/23/24; no src change lands]**
+
+**Census of the residues the register model agrees with** (table: `w7m/r1/classes.md`). Of the 20 functions with
+deltasearch 0 deltas and at most about 15 fe rows (veh_draw added, 104/105):
+- **T, round-robin temporaries (§104)**: join_session, help_tech_info, can_terraform, update_cursor, on_key_click
+  (site 1), maybe upgrade. invtemps' best sets are cost 2-3 everywhere (a class change plus an extra or a moved
+  phantom pick); no single edit.
+- **O, operand order / key**: upgrade, veh_draw, base_production, farm_click.
+- **R, reload order (piece ids)**: SocialWin::init, base_production, game_data.
+- **S, scheduler position**: draw_commerce (§98: impossible as a statement order), update_screen.
+- **E, encoding**: draw_farm, terraform. **F, frame slot**: on_redraw, battle_compute.
+- **X, one-off**: draw_ops (CSE base), decode_frame (coalescing), game_data's hoisted pointer, on_status.
+T is the largest class, and every member needs two facts. R holds the one function whose single fact could be
+read to the end (below).
+
+**SocialWin::init 0x4B2740 (2 rows): the latch order is R1 over ids that come from the previous loop.**
+- vc6sched window 35: the three latch loads (0x4B35FE-0x4B3604) are a pure position tie (pos 52-54, equal
+  priority). Their positions are reloadmodel's R1 order at B55 <- P54 (epoch 21): `?#4 ?#5 ?#7 ?#9
+  _faction_id#bf`, ascending piece id. `#4` = symd41 (button IV, -0x30, edi), `#7` = symd4b (cell IV, -0x28,
+  ebx), `#9` = symd60 (effect IV, -0x2c, ecx). The image loads button, effect, cell.
+- The preheader setups are in the same order on both sides (-0x30, -0x28, -0x2c), so SR creates the three IV
+  symbols in the same order in the image. Its ids differ, not its symbols.
+- The ids are stack pops. The previous section's six pass-18 ebx temporaries tmp7ba..tmp7c7 (priority 404 each)
+  are deleted in symbol order with ids #9 #7 #4 #3 #6 #5. The loop entry then pops bf, be, 5, 6, 3 (faction_id and
+  four constants) and 4, 7, 9 (d41, d4b, d60).
+- The image needs three consecutive pops a < c < b. The sequence 5, 6, 3, 4, 7, 9, 87 has no such window, also
+  with any one pop removed, so no count shift reaches it. idsim `what`: no single-use constant moves an
+  id-ordered decision. padany (FE_SLIM=0): 2 rows at pads 0-16, 20-58, 62-63, 4 at 17-19 and 59-61, matching
+  idsim's two classes.
+- What would reach it: tmp7ba's second-generation piece taking a lower id than tmp7bd's (their re-split creates
+  7ba, 7bd, 7c5, 7c7, 7c0, 7c2 from pops 9, 7, 6, 5, 4, 3). That is the re-split history of code before the loop,
+  which is byte-exact, so nothing observable there names it.
+- Spellings (rows): cell/button declaration order 2; `RECT &cell` 2; `17 + index` / `index + 17` 2; cell computed
+  in each arm before strcat 10 (the preheader order moves, the latch does not); after strcat 19; arms swapped 11;
+  `<= 2` 4; tutRects2_ written out 31; index set after the strcat 65-99.
+
+**Console::terraform 0x4D3470 (2): `add eax,-3` is a lea-form subtraction.**
+- In VC6 a constant subtraction whose result is a new web is emitted as `lea r,[src-k]`. When the allocator gives
+  the new web the source's register, the lea becomes `add r,-k`. A subtraction in place (`level = level - 3`)
+  is `sub r,k`. The unit's listings show both: `selected_effect = effect_hover_button_id_ - 0x11` and
+  `scroll_rect.left = scroll_rect.right - 12` give `add eax,-17` / `add eax,-12`.
+- So the image's negative ABS arm writes a different web than `level`, and that web takes level's eax. Ours writes
+  `level` in place.
+- A separate result variable gives the lea (`lea ecx,[eax-3]`), but it coalesces with the `3 - level` temporary in
+  ecx and the arms change shape (`jns`, the RadiusRange load moved into the arm): 11 rows for `dist`
+  (const/non-const), a ternary or a two-step dist, a `&RadiusRange[1]` pointer, and an `alt` clamp with `level` as
+  the result; 15 for a function-scope shared result or source; 17 for `level -= 3` in the raise branch.
+- The ternary forms (`level - 3`, `-(3 - level)`, `level + -3`, `-3 + level`, `< 0` test) give 2-3; if/else forms
+  33-34; inline abs helpers 204-241 (the /Ob2 budget); `abs()` 18.
+- Open: a second variable whose copy preference puts it in eax rather than ecx. In the `dist` trace, `_dist#ce`
+  (pass 4, priority 12) has every register available and own preference ecx 1 (the positive arm's copy of the
+  `3 - level` temporary), so it takes ecx; it needs an eax preference of at least 1 (tie order eax first).
+
+**Smaller reads.**
+- **draw_farm:** an inline `twice()` helper folds too. `twice(twice(half_tile))` gives `lea [x*4]` (2 rows);
+  `twice(tile_w)`, `tile_w * 2`, `2 * tile_w`, `span += span` and a negated form each give 106 (they keep a slot).
+  Unsigned `* 4` gives 2.
+- **on_key_click:** the `fid` local (§104.11) gives 10 again; site 1 is then exact. x/y locals in either order, an
+  index local, and fid before focus_y give 12-17.
