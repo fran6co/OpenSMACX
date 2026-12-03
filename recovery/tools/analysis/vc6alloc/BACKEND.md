@@ -15433,6 +15433,64 @@ dbg2.py (per-case diff of run_start against the rebuild trace).
 
 Nothing lands in C++.
 
+### 102.29 Round 3 (W3m): the image's b248 load is 9.2's head hoisting (0x1073cdb9), not an allocation start; it fires there only if plan's reload comes first in the b248 -> b253 edge block (w3m r3, 2026-12-04, open) **[fe probes of 7 spellings of L683-692 (w3m/r3/v_*.cpp, lane 22); read: RTM C2.DLL 0x10711a56-0x10711d84 (edge reload order) and 0x1073cdb9-0x1073ced3 (9.2 hoisting); traced: w3m/r3/rs3.py hook `hs` 0x1073ce38 (SP3 0x364a2, hoist taken: count, jump tuple, first moved tuple) on enemy.cpp (lane 25, `l25/trace/w3m_hs1.rs.pkl`); edge-reload order from `w3m_rs3.rs.pkl`]**
+
+**Candidate 1, source shape: no.** Seven spellings of the SEA/AIR tests (L683-692 only), fe on enemy_strategy:
+
+| spelling | rows | b248-b253 |
+|---|---|---|
+| baseline | 1475 | ours' shape |
+| `else if (v_2c == TRIAD_AIR)` | 1475 | identical code |
+| `if (v_2c == TRIAD_AIR && !plan)` / `&& plan == 4` | 1475 | identical code |
+| the same as an else-if chain | 1475 | identical code |
+| `switch (plan)` inside the AIR test | 1472 | `je` instead of `jne` at b249, b249's arms reordered; b248 unchanged |
+| `!plan && v_2c == TRIAD_AIR` (plan first) | 1546 | tests reordered |
+| `switch (v_2c)` | 1634 | `dec eax` switch |
+| `switch (v_2c)` with `switch (plan)` | 1624 | the same |
+
+None gives a plan load in b248. The front end folds the if / else-if / && forms to the same code. The image's
+b247 and b248 hold no instruction that reads plan for itself (b247 `inc`s a counter, b248 compares eax).
+
+**Candidate 2, a later mover: yes, 9.2's hoisting.** §9.2 item 3 lists 0x1073cdb9 (second 9.x run only, after
+allocation and frame layout). Read:
+- It applies to a conditional jump whose label is referenced once (0x1073ce7a: [label+0x3a] == 1) and that follows
+  a compare.
+- It walks the fall-through and the label's block in step, skipping line tuples (0x1bc), while the two
+  instructions are identical (0x1073d20d) and movable (0x1073fdbe). It counts them.
+- If the count is above 0, it moves the fall-through's copies above the jump (0x1070210d) and deletes the label
+  side's copies (0x1073d96d).
+- Traced on ours' enemy.cpp: it fires 11 times, each time on one instruction (op 1 `mov` 6 times, 0x2f / 0x30 /
+  0x2d / 0x1ae).
+
+Applied to b248:
+- Ours after allocation: b249 (fall-through) `mov edx,[plan]; test edx,edx`. The b248 -> b253 edge block (the
+  `jne` target, referenced once) holds `mov edi; mov ebx; mov edx,[plan]`. The first instructions differ, so nothing
+  is hoisted.
+- If the edge block began with `mov edx,[plan]`, both copies would match, and the result would be the image's shape:
+  - one `mov edx,[ebp-0x24]` at b248's compare;
+  - b249 `test edx,edx` with no load;
+  - an edge block of `mov edi; mov ebx` (image 0x5622F2/0x5622F5).
+  - b247's own edge reloads would become `mov edx; mov ebx`. Their `mov ebx` tail merges with the edge block's
+    (9.3a), which gives the image's `jmp 0x5622F5`.
+  - The image's `mov edx` above b247's `inc` is then a scheduling difference, not checked.
+- So the allocation is the same as ours. Only the order of the reloads in that edge block differs.
+
+**The order is the piece id.** 0x10711a56 takes the edge set S (B's [+0x40] minus P's [+0x44]) and walks it with
+0x1070233f, which returns ascending bit numbers. Each reload goes in front of the edge block's closing jump.
+- So reloads come out in ascending web id. This is traced: every `er` group in `w3m_rs3.rs.pkl` is sorted.
+- Ours: the edi and ebx pieces have ids below `#194` (plan's piece from the pass-9 split), so plan is last.
+- The image needs plan's piece to have the lowest id of the three. That means one of:
+  - plan's run from b248 keeps a low id (the parent's #80, if the builder lets one component keep the parent);
+  - the edi or ebx webs are re-split after pass 9 (new ids above plan's).
+
+**Next.**
+- Read which component keeps the parent id in 0x10724278 / 0x10711907.
+- Identify the edi web ([ebp-0x1c], the PlayersData row offset) and the ebx web ([ebp-0x10]) at the final rebuild,
+  with their split passes.
+- Then ask the model which input splits edi or ebx after pass 9, or keeps plan's b248 component as the parent.
+
+Nothing lands in C++.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
