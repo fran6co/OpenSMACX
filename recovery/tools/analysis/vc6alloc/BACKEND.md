@@ -16374,3 +16374,31 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
   - Read which web the two b620 markers carry (the `mk` sets of the statement records), and whether the pass-19 region partition (W4i's §111 region-marker step) puts a carrying marker at b620's head for faction_bit in the image's case.
   - Then find the source input that changes the pass-19 regions around the bore test.
   - Not probed this round.
+
+### 107.13 Round 28: base_terraform's byte-load pair is one serve-order fact: the bore pieces against the pass-19 trigger `_food_want#192` (w7j r28) **[traced: tracecorpus, reginverse `--resplit ""` and pwlog on main's base.cpp (lanes 6-8, `w7j/r28/tr`, `rs.log`, `l8/trace/pw_bt28.pw.pkl`); `passmodel regions --dump 18` and step listings (`w7j/tools/steps.py`); what-ifs on the region rule and marker step (`w7j/tools/regwhatif*.py`) and on the per-web placer (`w7j/tools/pwwhatif.py`); tracecorpus and `--resplit _faction_bit` on two flipping probes (`trnl`, `rs_nl.txt`, `rs_bt.txt`); fe decks `w7j/r28/h/d1-d11.py` (about 60 spellings), lanes 6-9/23/24]**
+
+- **Why the pass-19 partition (trigger `_food_want#192 -> ebx`, class {eax ecx edx ebx}) is shaped as it is.** The model replays all 568 decisions exactly.
+  - b598-600 (the `best_idx <= 0` test and `base_connect(2)`) join r19 because b598's one predecessor is b564 (the `best_idx > 0` test, r19), and r19 never holds ebx (the trigger's ebx is in b225-271 only).
+  - b601 does not open r28 itself. Its first four predecessor records are pseudo edge blocks out of the force_improve switch arms; their own predecessors are outside the visit set, so each opens a region (r25-r28), and b601 joins the first. From there r28 holds only eax/ecx/edx, so every block to b713 has ebx free and joins: one region, no boundary between b620 and b645.
+- **The per-web placer at pass 20 (`_bore_y#1f4 -> ebx`), what-if.** The b620 restart (F = {eax ecx edx}) reaches b649 through the condenser chain's early exits (b624/b625 -> b649) and carries the web to b653 in edx, so the b620 piece has two uses and survives; the b645 restart finds b649 already reached (pm5) and is a one-use piece that goes to memory.
+  - The image's shape (b620 alone, b645 + b653 in one piece) comes out only if the b620 walk stops before b649: all of eax/ecx/edx taken at b620, b621 or b624 (a call there), or an earlier marker carrying the web at the end of b620, at b621, or at b624's start. Any single register taken elsewhere does not do it.
+- **Region what-if: ebx held over b607-623 at pass 19 gives such markers.** That is `_bore_y#1f4` (ebx, b607-623) already served when the pass-19 partition runs. Then b620 opens its own region (r30 = b620-622), its two pseudo exits to b624 get end markers, b617/b619/b623 have no region, and b645 and b653 fall in different regions from b620.
+- **Confirmed by compiles.** Four code-changing probes flip both rows to the image's order, and each one does it through this swap. In the traces, `_bore_y#1f4 -> ebx` is served at pass 19 and the `_food_want` split moves to pass 21 (or 20). The final pieces are then `_faction_bit` b645 alone (a dropped piece, as in the image) with b620 and b653 in memory.
+
+  | probe | rows | how it moves the order |
+  |---|---|---|
+  | fungus test as `E - fungus_yield < 0` / `== 0` (`diffnl`) | 10 | b249's n_b 7 -> 6 at pass 16: `_food_want#192` priority 6 -> 2 |
+  | `int fungus = 0; if (items & BIT_FUNGUS) { if (climate >= shelf) fungus = 4; }` | 5 | (the 0 store moves before the test) |
+  | `fungus = 0; if (...) fungus = 4;` | 5 | same |
+  | bore test `turn_current_num_ >= 201` | 2 | the bore and condenser `> 200` share `const 200#3d`; a distinct constant reorders pass 19 |
+
+- **So the fact is one serve-order inequality.** `_bore_x#1f3` and `_bore_y#1f4` have priority 5 (fixed since pass 2: +18 at b607, +16 at b623, -29 over the live-through blocks b608-622). `_food_want#192` has 6 (pass 16: about 40 blocks, net margin small). At equal priority the larger key serves first (bore 2221/2220 against 1095). So the image needs `_food_want#192` at 5 or less, or the bore pieces at 6 or more.
+  - n_b moves in steps of 2 in the depth-1 tile loop (bw 2). One more distinct candidate in a live-through block of b226-271, or one fewer in a referencing block (b225, b236, b240, b249, b266, b271), is enough.
+  - On the bore side, one fewer distinct candidate in a live-through block b608-622, or one more in b607/b623, is enough.
+- **Neutral (4 rows, order unchanged)** or code-changing without the flip:
+  - fungus test: `fungus_yield > E`, both `==` orders, `!sensor`, reversed sum, `!(E >= fy)`, a dead `int fungus = 0` before the ternary or earlier in the body, if/else with 4 or 0, `!cond` form, `zero_else`: 4 rows each. `fungus = 4` first then the 0 test: 6. Nested ternaries: 21.
+  - Types in the tile loop: `int` farm/improvements, `BOOL sensor`, `(uint8_t)` val3, `(climate & 0xE0) >> 5`, `(climate & 0x18) >> 3`: 4 rows.
+  - Compare-constant spellings: `rocky >= 2`, `rocky <= 1`, `pop > 7`, `population_size > 7` / `> 1`, `energy_need >= 2`, `crappy(..) > 0`, `bore_score >= 1`, `score >= 5`: 6-8 rows, no flip. Constant spellings of the bore or condenser `200` (`200L`, `(long)200`, `0xC8`, `(short)200`, `(int16_t)200`, `(uint8_t)200`, `200UL`): folded, 4-5 rows.
+  - An extra reference to `no_raise` in the bore add_goal: folded (no_raise is known 0 there), 4 rows. Other argument changes there: 75-480 rows.
+  - A loop-scoped `int food_want` (shadowing, or renaming the outer one): 25 rows.
+- Next: find a spelling with the image's code that adds or removes one distinct candidate in `_food_want#192`'s blocks (b225-271, L4903-4975) or in b607-623 (the bore chain, L5352-5366). The `diffnl` trace shows the b249 route works; the image's b249 code is the shared CSE `lea eax,[edx+ebx]; cmp eax,ecx; jl; jne`.
