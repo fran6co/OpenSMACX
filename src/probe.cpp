@@ -1603,8 +1603,9 @@ L_5a2dcd:
     if (action == 3) {
         cost = steal_energy(base_id);
         morale = morale_veh(veh_id, 1, 0) * cost / 6;
-        cost = range(morale + (int)rnd(cost - morale, "PROBEENERGY") / 2, 0,
-                       PlayersData[faction_tgt].energy_reserves);
+        // Two statements: the image calls rnd before pushing range's other arguments (one add esp, 0x24).
+        cost = morale + (int)rnd(cost - morale, "PROBEENERGY") / 2;
+        cost = range(cost, 0, PlayersData[faction_tgt].energy_reserves);
         if (cost == 1) {
             cost = 0;
         }

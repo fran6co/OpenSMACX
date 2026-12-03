@@ -4369,6 +4369,112 @@ high-id suffix of another). Which pieces exist is the whole allocator (prioritie
 re-splits), so a script can explain a `+r` / `b:jmp` row from a trace, but not predict it from
 source without running the compiler.
 
+### 57.1 Edge or join: a single reload "at the join" is a cross-jumped tail, and id order decides it (w2 r20, 2026-12-03) **[traced on probe; pad controls]**
+
+**Question.** At probe's `for (i < 21)` latch (L1268, image 0x5A27A5..0x5A27C4), the image reloads the `Bases[base_id]`
+offset temporary (`mov edi,[ebp-0x10]`) in three edge blocks:
+- A `{ecx, edi, edx}; jmp`, after a failed stack_check;
+- B `{edi, ecx, edx}; jmp`, for the `continue` and is_ocean misses;
+- C `{edi}`, shared by the four on_map misses, which falls into the latch.
+
+Ours has `{ecx, edx}; jmp L`, `{edx, ecx}`, then one `L: mov edi,[ebp-0x10]` that every path runs.
+
+**What the trace shows** (hooks on the return of each reload creator, mapped to final offsets through the emission walk;
+`.opensmacx/work/w2/r20/rmap.py`).
+- Our surviving `mov edi` at +0x3696 is an ordinary edge reload (0x10711a56, return 0x11d57). Its join is the latch
+  (L61147, the for's continue label). It sits in the shared edge block of the critical on_map edges, case 2 of section 57.
+- No reload is created at the join itself, and no rule in 0x10711a56 picks join over edge. Placement is always per
+  edge, as section 57 says: at the end of a single-successor predecessor, otherwise in an edge block, shared only when
+  the sets are equal.
+- The single copy comes later, from the cross-jumper against the fall-through copy (9.3a). The report lists two merges
+  `jmp blk 816 -> L61147: 1 instruction(s) merged into the code that falls into L61147`. A and B each ended with
+  `mov edi,[ebp-0x10]; jmp latch`, and C, which falls into the latch, is exactly that load. Both tails merge into C,
+  and A and B then jump to C's new label (L64622).
+
+**The rule.** Edge reloads are emitted in ascending piece id (section 22). The cross-jumper merges a predecessor's
+trailing loads into the falling block when they are identical. So the image's "reload on every edge" and our "one
+reload at the join" differ only in **whether the shared piece has the highest id in every edge set**:
+- Ours: edx (i) < ecx < edi in B, and ecx < edx < edi in A. edi is last everywhere, so its copies merge.
+- Image: edi < ecx < edx in B, and ecx < edi < edx in A. edx is last, the sets differ in their last load, and
+  nothing merges.
+
+The two orders differ by exchanging the ids of the i piece and the temporary's piece. The coordinator's candidate
+conditions are not what decides it:
+- liveness on each edge is the same on both sides;
+- whether a predecessor already holds the value is the same on both sides;
+- the edge count is the same on both sides.
+
+**Control.** One diagnostic single-use constant at the top of probe (`dbg_pad_ = K`, never source) shifts the
+section 21 id stack.
+- K = 3, 5 or 1000 give the image's three edge blocks: A `ecx, edi, edx`, B `edi, edx, ecx`, C `edi`. B still has
+  edx and ecx swapped.
+- K = 51, 53 or 57 keep our layout.
+- Every pad costs rows elsewhere (fe 584 -> 622). So the original's id order comes from a different function-wide set
+  of single-use constants and addresses, or a different symbol order, somewhere in probe. It does not come from this
+  loop's spelling.
+- Local spellings left the latch unchanged:
+  - the `continue` nested, `&&`-joined or split;
+  - `continue` hoisted;
+  - the loop as `do`/`while`;
+  - x and y swapped or declared outside;
+  - i reused from function-scope ints (`morale`, `diff_modifier`, a block-scope `int i`).
+
+**Which class-A sites this explains.** A layout hunk next to an allocator reload (round 17's class A) is one of two
+kinds:
+- *id-order*: the same pieces exist on both sides, and only their ids, and so the tail sharing, differ. A pad removes
+  the hunk.
+- *piece*: different candidates hold registers over the region, so the reload sets differ. No pad touches it.
+
+`analysis/padscreen.py` screens a function for this, 34 pads, about 3 minutes on 9 lanes. Results:
+
+| Function | Hunks | Id-order | Piece |
+|---|---|---|---|
+| probe | 1 | the latch, 5A27B1 (pads 3, 5, 1000) | - |
+| enemy_move (wip at 1092a13447) | 24 | only 577339..57735C, with its ours-only `jne, jmp` (most pads) | 56D62C, 5703EA, 573136, 573F5C, 5786E3 and the rest, unchanged under every pad |
+| order_veh | 12 | none (jseq 12 under every pad) | e.g. 5974B6, where the image keeps veh_id ([ebp+8]) out of a register and reloads it at each use while ours holds it in edi; 594DFC, where the image's three edge sets {ebx,edi,esi}/{ebx,esi}/{ebx} reload param 0x10 into ebx and ours has one set of other pieces |
+| communicate | 3 | none | h1 (553260) is a `push <r>; jmp` tail, not a reload |
+
+So for every remaining class-A site except probe's latch and enemy_move 577339, the lever is upstream: which
+candidate gets the register over the region (sections 3.3, 16, 57's "which piece is live into the block"), not reload
+placement.
+
+**Predictor.** Placement plus tail sharing can be predicted from the piece ids:
+- each edge set is emitted in ascending id;
+- a set merges into the falling block when the falling block's set is its highest-id suffix;
+- the merge needs 9.3a's size test.
+
+`rmap.py` gives the ids from a trace. They cannot be predicted from source without the compiler, because the id stack
+is function-wide. padscreen answers the practical question, whether a hunk is id-order at all, without a trace.
+
+**Round 21: the probe lever is real.** A row census of probe found one call-order difference: the steal-energy arm
+(probe.cpp:1606). In the image, rnd is called before range's other arguments are pushed. `push "PROBEENERGY"` comes
+early, `energy_reserves` and `0` are pushed after rnd, and one `add esp, 0x24` covers steal_energy, morale_veh, rnd
+and range. In ours, `energy_reserves` and `0` are pushed first and the cleanup is split (`add esp, 0x10` and
+`add esp, 0xc`). The original therefore wrote two statements:
+
+    cost = morale + (int)rnd(cost - morale, "PROBEENERGY") / 2;
+    cost = range(cost, 0, PlayersData[faction_tgt].energy_reserves);
+
+The extra definition of `cost` adds a web and shifts the section 21 ids. Results:
+- probe fe 584 -> 545 and jseq 1 -> 0.
+- The latch now has the image's three edge blocks (A `ecx, edi, edx`, B `edi, ecx, edx`, C `edi`); only i's frame
+  slot differs (-0x2c against -0x1c).
+- The other 9 functions of the unit stay fe-exact.
+- `recover measure` 0x0059F120: 0.99376 MISMATCH.
+
+As in section 21, the lever was a web or constant set elsewhere in the function, not the loop's spelling.
+
+**order_veh 5974B6 (round 21, not solved).** reginverse `--region 1316-1324`:
+- Ours serves `_veh_id#2b6`: pass 28, priority 33, benefit 14, 17 refs over L1233-L1359 with about 30 live-through
+  blocks. It gets edi with [edi, ebx] available.
+- `_faction#7a` (pass 51) then gets only ebx. Its image votes are edi 9 of 16.
+- The image has no long veh_id piece in this region. There is no load at L_597345 (ours: `mov edi,[ebp+8]` there),
+  and every use reloads `[ebp+8]` into ebx, esi or eax: 59738B, 59745D, 5974B8, 59758D, 59763B. faction is loaded
+  into edi at 597350.
+
+So in the original, the region's veh_id web is dropped or split before pass 28: its benefit there is <= 0, or its
+range is cut at L_597345. The source fact behind that is not found yet.
+
 ## 58. Inline return values: when the callee's result lands in the caller's variable (w3 r7, 2026-12-02) **[A: controlled compiles; image reading on write_vertical]**
 
 Control (`.opensmacx/work/w3/r7`, scratch cc.cpp, /Og /Ot /Gs /Gy /Ob2 /Oy-): `int adv = tlh();` where `tlh()` is an
@@ -4986,6 +5092,45 @@ piece of x, y, x0 and y0 in the first re-split from those cuts.
     globals.
 - Not solved; no source change measured.
 
+**61.6 addendum: control_turn 0x5275B0, faction's edi (w3 rounds 23-27, 2026-12-03). Parked.** **[traced;
+diagnostic probe]**
+- **Symptom.** The image keeps `faction` in edi from L4208 through the loop latch (0x5276B0..0x5282B5) with no
+  home slot. The password-hash CSE `PlayersData[faction].extension_words_` stays in esi across the `for(;;)`
+  head at 0x527AA9, and `other` (L4382) lives in [ebp-0x2c] with ecx temporaries. Ours gives faction a home
+  [ebp-0x2c], stores it at the loop top and latch, reloads it at 0x528209, and lets `_other` and the search-loop
+  counts use edi.
+- **Mechanism (pass 1).**
+  - `_faction#82` has 26 refs but is live through the whole human arm, so it scores -672 (plus 972, minus
+    1644) and is never served.
+  - `_other#77` (priority 316, benefit 104, edi its only free register) is served before `const 0#1` (294).
+  - `const 0#1` takes ebx and starves `_faction#82` ("has only ebx").
+  - Because `_other` holds edi in b80-81, the region, walk and single builders put markers carrying
+    `_faction` at b75 and b77-90.
+  - The piece `_faction#22` is live only in b19-47, b88 and b103-118, which gives the home slot and the
+    spill.
+- **Diagnostic.** With `volatile int other` (not a candidate; 455 rows), the trigger changes to `tmp765 ->
+  ebx` and `_faction` is cut only at b55 (all three builders) and at b78 by a pass-3 walk marker. So `_other`
+  holding edi at re-split time causes the b75-90 cuts. The image's shape needs `_other` served after the
+  re-split: at least 23 lower in priority, counting the tie key.
+- **What does not differ.**
+  - The image and ours each use the zero register 109 times, with the same mnemonics, and the `0` immediates
+    match, so `const 0` has the same uses.
+  - `other` is used at the same sites in both: the Pending index `lea` twice, cmp, `shl cl` for is_human, the
+    OfferResetCells index, the diplo and communicate arguments, `inc`.
+  - In both, the index `[other + f*8]` is recomputed at each use. In ours that is CSE temporary `tmp7b2#a1`:
+    3 refs in b77 and 2 in b80, never colouring-significant.
+  - Per-block pass-1 candidates: b77 {_other, sym26, tmp7b2, tmpca4, const 0}; b81 n_b 13 (the parse chain:
+    tmpcae Players pointer, four parse_set locals, constants).
+  - Respellings, all 127 rows or worse:
+    - the Pending read/clear through a reference, a pointer or a row pointer;
+    - `&= 0`, `^=`;
+    - `faction_id_ != other`;
+    - `int other` declared before the loop, `< 8`, `other++`;
+    - a `Player *` local;
+    - removing the `flags` local, a non-const `flags`.
+- **Open.** An n_b difference in b77/b78/b81 (a distinct candidate one side has and the other lacks), or an
+  earlier re-split trigger in the image among the 28 candidates served before `_other`.
+
 ## 62. Global CSE of `this + K`: what seeds it, what does not end it (w6, 2026-12-03) **[probes on the SP3 back end; compiled variants; the optimiser's code not read]**
 
 Question (BasePop::exec 0x00602600): the image keeps `&dialogs_` (`this+0x21d0`) in a register only
@@ -5536,3 +5681,51 @@ constants (mod 64): a count-sensitive tie.
 Scripts: hooks for a unit build `.opensmacx/work/w1/r7/hk.sh` (RTM), `.opensmacx/work/w1/r8/hku.sh` (any unit;
 with `VC6TRACE_SP3_MAP=.opensmacx/work/w6/sp3_map_cse.json` for SP3 units such as jackal), probes
 `.opensmacx/work/w1/r7/vnp.sh`.
+
+### 65.1 Strength-reduced induction temporaries: the has_fac sites are section 36, not 65 (w1 r10-r11, 2026-12-03) **[traced: tempnum.py --pairs / opord.py on 5 functions; 11 has_fac body spellings, 9 loop spellings, 6 spend shapes compiled]**
+
+**Census.** The image has 158 expanded `facilities_built[offset]` sites (`[r+r+0x97d0cc]` after `call bitmask`)
+in 61 functions: 118 put `offset` second (`[stride+offset]`), 40 first. The current has_fac/set_fac body
+reproduces both orders in every exact function (about 45) and in 9 of the 15 open ones. The misses go both
+ways: base_production (set_fac HQ loop), proposal_menu, enemy_strategy and ReportIf::draw_sat's second
+elevator loop want `offset` second; order_veh wants it first. No body change moves any site: a `row` copy
+of `base_id` before or after bitmask, `offset[...]`, `*(p + offset)` and `mask & ...` change nothing;
+initialised `offset`/`mask` changes /Ob2 expansions. So the header is not the lever.
+
+**What decides the order.** The two operands are the expansion's `offset` (a variable, key
+`n * 32`) and the loop's strength-reduced index, a value-number temporary created by the loop optimiser
+(key `(n mod 1024) * 64`, section 36). It is the **first** number its loop creates (draw_sat 0x816 =
+first of loop 6; proposal_menu 0xc57/0xcd8 = first of loops 4/5; enemy_strategy 0x214d = first of loop 3).
+The larger key is the base (first register). Being created later does make the temporary's number higher,
+but its key wraps every 1024 numbers, so "later" is not "larger".
+
+ReportIf::draw_sat 0x004AA970, the controlled case. The two loops are textually identical:
+
+| Loop | Index temporary | Key | `offset` | Key | Base | Image |
+|---|---|---|---|---|---|---|
+| first (target), loop 2 | 0x709 | 0xc240 | 0x349 | 0x6920 | temporary | temporary |
+| second (`i`), loop 6 | 0x816 | 0x0580 | 0x3b0 | 0x7600 | `offset` | temporary |
+
+0x816 has just crossed 0x800, so its key collapsed. The image's second loop needs the temporary at or below
+0x7ff: **23 to 356 fewer numbers created ahead of it** (uniform shift; up to 574 if only after loop 2), or
+668 to 1001 more. Loop form changes nothing (`while`, post-increment, nested `if`, `+= 1`), nor does the
+index's scope (a block-local `b2` shifts by +10 and costs 23 rows), nor an inline `sat_elevators()` helper
+(+0x37). 183 single rewrites from search.py's generators (110 within 3 fe rows): none moves the number.
+Writing `rect_width`/`rect_height` out gives -41 and flips the site but changes 200 rows elsewhere. Open.
+
+Windows for the others (shift of the temporaries, variables fixed): proposal_menu -653..-217 (or
++371..+807); enemy_strategy -347..-334 (not a multiple of 32, so not one pool chunk); order_veh -400..-362
+or +624..+662.
+
+**Where the count comes from.** Pools of 32 numbers (MAPPING.md 6), then the early value-number pass over
+the whole function, then the loops in visiting order. A statement **after** the site still counts if it
+creates value numbers in the early pass. In proposal_menu that is the WORKAROUND(inline) closing spend: its
+64 `if (x == k) x = 3k+1;` arms create about 230 more numbers than **empty arms** `if (x == k) {}`, which keep the
+/Ob2 charge (all four teardowns stay right, 50 to 100 arms all give the same result):
+the index temporaries move to 0xb70/0xbf1 and both has_fac sites take the image's `[stride+offset]`
+order (fe 3 -> 1 row). `x = x;`, `x = x*3+k` and `if (x == k) x = k;` do not (139, 139 and 3 rows). The
+remaining row is the `~Popup` teardown store `[eax+esi-4]` at 0x54F21B, which no spend size in 50..100
+moves. So a replacement for this stand-in has to spend the budget while creating few value numbers.
+
+Tools: `.opensmacx/work/w1/r10/scan2.py` (image census), `oursite.py` (image vs ours per function),
+`tnp.sh`/`ptn.py` (tempnum pairs plus fe for variants, one lane or several), `win.py` (shift windows).

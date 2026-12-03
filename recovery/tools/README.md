@@ -1757,6 +1757,14 @@ an explicit `--pfx` is only needed to pick another lane.
   xrange (per-arm stores), base_ecology 0x4F6BFA -> wrap_map_x (the H14 in-place form stored at the join). Most
   DISAGREE sites already spell wrap_map_x and compile INPLACE because ours lets the argument die: no helper swap
   moves them (spot_all, gen_terrain_poly, setup_player, pixel_to_tile); they are dataflow / allocation sites.
+- `analysis/padscreen.py <unit.cpp> <0xADDR> [--pads K,..] [--line N] [--rows]` (w2 r20, BACKEND 57.1): is a
+  function's layout hunk id-order driven? Writes one variant per pad K with a diagnostic single-use constant
+  (`dbg_pad_ = K`, never source) after the function's opening brace, which shifts the section 21 id stack. It
+  measures each variant with fe and jseq on lanes FE_PFX_BASE.. (9 jobs), and lists for every base jseq hunk the pads
+  that remove it. `--rows` does the same for fe hunks, ignoring frame offsets. A hunk some pad removes is id-order
+  (edge-reload order, cross-jumped reload tails): its lever is the function-wide constant/address set or symbol order.
+  A hunk no pad touches is a piece/register difference. Runs about 3 min on probe with the default 34 pads. Variants go
+  to `build/recovery/padscreen/`.
 - `analysis/reloadmap.py <unit> <addr> [--src ALT.cpp] [--trace SCRATCH] [--line lo-hi[,..]] [--win lo-hi[,..]] [--all]
   [--edges] [--json F]` (w3, 2026-12-02; BACKEND 57): the reload pieces of one function, image against ours. From both
   sides' code (fe's disassembly, fe's row alignment) it lists every frame-slot reload group: `E` edge block (a block of

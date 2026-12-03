@@ -6218,22 +6218,25 @@ void __cdecl battle_routine(int base_id) {
 // nothing, 55-90 give all four teardowns the image's split (fe 61 -> 3 rows),
 // 120 expand too little again. 64 (2026-11-25 r44-a), not 70: propose_attack
 // is a front-end counter tie (161 rows at 58, 62, 64-66; 167 at 60, 63,
-// 68-78); 64 restores its round-41 161 rows.
+// 68-78); 64 restores its round-41 161 rows. Empty arms (w1 r11,
+// 2026-12-03; BACKEND 65.1): the same charge with about 230 fewer symbol
+// numbers ahead of the loop temporaries, so the two has_fac sites take the
+// image's [stride+offset] order (fe 3 -> 1 row); assigning arms do not.
 static inline int proposal_menu_closing_spend(int x)
 {
-    if (x == 0) x = 1; if (x == 1) x = 4; if (x == 2) x = 7; if (x == 3) x = 10; if (x == 4) x = 13;
-    if (x == 5) x = 16; if (x == 6) x = 19; if (x == 7) x = 22; if (x == 8) x = 25; if (x == 9) x = 28;
-    if (x == 10) x = 31; if (x == 11) x = 34; if (x == 12) x = 37; if (x == 13) x = 40; if (x == 14) x = 43;
-    if (x == 15) x = 46; if (x == 16) x = 49; if (x == 17) x = 52; if (x == 18) x = 55; if (x == 19) x = 58;
-    if (x == 20) x = 61; if (x == 21) x = 64; if (x == 22) x = 67; if (x == 23) x = 70; if (x == 24) x = 73;
-    if (x == 25) x = 76; if (x == 26) x = 79; if (x == 27) x = 82; if (x == 28) x = 85; if (x == 29) x = 88;
-    if (x == 30) x = 91; if (x == 31) x = 94; if (x == 32) x = 97; if (x == 33) x = 100; if (x == 34) x = 103;
-    if (x == 35) x = 106; if (x == 36) x = 109; if (x == 37) x = 112; if (x == 38) x = 115; if (x == 39) x = 118;
-    if (x == 40) x = 121; if (x == 41) x = 124; if (x == 42) x = 127; if (x == 43) x = 130; if (x == 44) x = 133;
-    if (x == 45) x = 136; if (x == 46) x = 139; if (x == 47) x = 142; if (x == 48) x = 145; if (x == 49) x = 148;
-    if (x == 50) x = 151; if (x == 51) x = 154; if (x == 52) x = 157; if (x == 53) x = 160; if (x == 54) x = 163;
-    if (x == 55) x = 166; if (x == 56) x = 169; if (x == 57) x = 172; if (x == 58) x = 175; if (x == 59) x = 178;
-    if (x == 60) x = 181; if (x == 61) x = 184; if (x == 62) x = 187; if (x == 63) x = 190;
+    if (x == 0) {} if (x == 1) {} if (x == 2) {} if (x == 3) {} if (x == 4) {}
+    if (x == 5) {} if (x == 6) {} if (x == 7) {} if (x == 8) {} if (x == 9) {}
+    if (x == 10) {} if (x == 11) {} if (x == 12) {} if (x == 13) {} if (x == 14) {}
+    if (x == 15) {} if (x == 16) {} if (x == 17) {} if (x == 18) {} if (x == 19) {}
+    if (x == 20) {} if (x == 21) {} if (x == 22) {} if (x == 23) {} if (x == 24) {}
+    if (x == 25) {} if (x == 26) {} if (x == 27) {} if (x == 28) {} if (x == 29) {}
+    if (x == 30) {} if (x == 31) {} if (x == 32) {} if (x == 33) {} if (x == 34) {}
+    if (x == 35) {} if (x == 36) {} if (x == 37) {} if (x == 38) {} if (x == 39) {}
+    if (x == 40) {} if (x == 41) {} if (x == 42) {} if (x == 43) {} if (x == 44) {}
+    if (x == 45) {} if (x == 46) {} if (x == 47) {} if (x == 48) {} if (x == 49) {}
+    if (x == 50) {} if (x == 51) {} if (x == 52) {} if (x == 53) {} if (x == 54) {}
+    if (x == 55) {} if (x == 56) {} if (x == 57) {} if (x == 58) {} if (x == 59) {}
+    if (x == 60) {} if (x == 61) {} if (x == 62) {} if (x == 63) {}
     return x;
 }
 int __cdecl proposal_menu(int faction_id, int faction_id_with) {
