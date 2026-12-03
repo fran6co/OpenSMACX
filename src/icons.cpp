@@ -25,6 +25,9 @@
 // fe sweep of this block (IconsDeclFnPad at 14): every fe-exact marker exact at 0 and 31-35, load_box_sprites
 // 6 rows at 32, 33 and 35 (37 at 0, 31, 34), so 33. Re-tune after header batches.
 // Re-tuned after DiploWin::set_offer_state removal: all others exact at 6-18, 21-26; so 26.
+// After the set_specialist/say_num header batch (w4 r78), with IconsDeclFnPad at 2: whole-unit fe sweep of
+// this block: load_vehicles 0x00454270, load_interface 0x00455610 and every fe-exact marker exact at 1-2, 4-8,
+// 10-21 and 23, so 23.
 // HEADER-PADS: function IconsHeaderPad
 void IconsHeaderPad0();
 void IconsHeaderPad1();
@@ -49,9 +52,6 @@ void IconsHeaderPad19();
 void IconsHeaderPad20();
 void IconsHeaderPad21();
 void IconsHeaderPad22();
-void IconsHeaderPad23();
-void IconsHeaderPad24();
-void IconsHeaderPad25();
 #include "buffer.h"
 #include "graphicwin.h"
 #include "filemap.h"
@@ -1171,10 +1171,10 @@ Sprite g_UNUSED_SPRITE_VAR83;  // 0x007ACC20
 // RECOVERY_OBJECT: v2 0x0077A5C8 0x0077AA6C ?g_BASEWIN_SPRITES@@3PAVSprite@@A 0x00450D90
 Sprite g_BASEWIN_SPRITES[27];
 
-// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69298 0x00455400
-// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69312 0x00455400
-// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69242 0x00454FC0
-// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69282 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685148 0x00685150 $SG69305 0x00455400
+// RECOVERY_LITERAL: v1 0x00685158 0x00685165 $SG69319 0x00455400
+// RECOVERY_LITERAL: v1 0x0068511C 0x00685127 $SG69249 0x00454FC0
+// RECOVERY_LITERAL: v1 0x00685138 0x00685145 $SG69289 0x00454FC0
 // Equal filename contents retain separate original source-owned storage.
 // RECOVERY_OBJECT: v2 0x00685064 0x00685071 _InterfaceIconSheetName 0x004547E0
 static char InterfaceIconSheetName[] = "NEWICONS.PCX";
@@ -4081,7 +4081,7 @@ void __cdecl load_terrain() {
     unsigned char remap[256];
 
     TextureRasterKey = 9;
-    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68818 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FBC 0x00684FC8 $SG68827 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TEXTURE.PCX", 0, 10, 236);
     scratch.init(28, 28, 0, 0);
     g_RADIUS1_TEXTURE.extract(&g_PCX_PARSE_TEMP_BUFFER1, 1, 571, 56, 56, 0);
@@ -4172,7 +4172,7 @@ void __cdecl load_terrain() {
         }
     }
 
-    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68903 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FC8 0x00684FD5 $SG68912 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("RAINFALL.PCX", 0, 10, 236);
     sub_450ed0(&g_RAINFALL_DOUBLE_TILE_SPRITES[0], 1, 52, 100, 100);
     remapped[0].extract(&g_PCX_PARSE_TEMP_BUFFER1, 265, 2, 333, 113, 56, 0);
@@ -4206,7 +4206,7 @@ void __cdecl load_terrain() {
     remapped[0].draw(&scratch, remapped[0].transparent_index(), 0, 0, remap);
     g_RAINFALL_SINGLE_TILE_TEXTURE.extract(&scratch, 0, 0, 60, 60, 0);
 
-    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68928 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FD8 0x00684FE1 $SG68937 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("glow.pcx", 0, 0, 256);
     sub_450e30(&g_GLOW_SPRITES[0], 1, 1);
     sub_450e30(&g_GLOW_SPRITES[1], 102, 1);
@@ -4236,7 +4236,7 @@ void __cdecl load_terrain() {
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[4], 329, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[3], 430, 84);
     sub_450e30(&g_FOSSIL_FIELD_RIDGE_SPRITES[2], 531, 84);
-    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68929 0x00451C50
+    // RECOVERY_LITERAL: v1 0x00684FF4 0x00684FFD $SG68938 0x00451C50
     g_PCX_PARSE_TEMP_BUFFER1.load_pcx("TER1.PCX", 0, 10, 236);
     scratch.init(100, 62, 0, 0);
     for (n = 0, x = 1; n < 3; ++n, x += 101) {
@@ -4453,7 +4453,7 @@ void __cdecl load_box_sprites() {
     Buffer &canvas = g_PCX_PARSE_TEMP_BUFFER1;
     // Original ignores failure and continues the full publication sequence.
     // Original 0x453A82 names this 14-byte NUL-terminated literal.
-    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG68995 0x00453A70
+    // RECOVERY_LITERAL: v1 0x00685014 0x00685022 $SG69004 0x00453A70
     canvas.load_pcx("interface.pcx", 0, 10, 236);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[0], 247, 71, 15, 19);
     extract_interface_box_sprite(g_IFACE_LOCK_SPRITES[1], 263, 71, 15, 19);
@@ -4587,12 +4587,12 @@ BoxSpriteParams InterfaceBoxStyles[51];
 // load_interface 0x00455610 and load_vehicles 0x00454270 included, exact at 0-8 and 62-63; so 8.
 // After 1c8dc191ac (map.h), whole-unit fe sweep of this block: every fe-exact marker, load_interface 0x00455610
 // and load_vehicles 0x00454270 included, exact at 0-4 and 58-63; so 4.
+// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: load_interface
+// 0x00455610 exact at 0-2, 21-25, 27-32, 40-52 and 54-63 (5-10 rows elsewhere), so 2; then the top block.
 // HEADER-PADS: function IconsDeclFnPad
 
 void IconsDeclFnPad0();
 void IconsDeclFnPad1();
-void IconsDeclFnPad2();
-void IconsDeclFnPad3();
 // ORIGINAL: 0x00453F70 ?load_flags@@YAXXZ 0x00453F70-0x00454261;0x0065513A-0x0065515A FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"reason":"Recover the complete faction flag sprite loader with real local lifetimes and shared palette/asset owners.","evidence":["Original453F70..454261 and unwind65513A..65515A construct fourteen local Sprites and destroy successful constructions in reverse. UNITS extracts seven pairs at y700/731; FLAGS extracts the same locals at y1/32, with repeated recolors before each extraction.","Every faction receives fourteen copies from UNITS, each followed by foreground then shadow recoloring. FLAGS replaces only factions whose live Players.rule_flags contains RFLAG_ALIEN; no expansion-aware extra guard. Color entries are reloaded after the preceding service call.","The shared PCX buffer closes once on ordinary completion, not during local Sprite exception cleanup. All service return values are ignored. Existing empty placeholder and obsolete image-string aliases are replaced; separate original-only callers and asset startup remain unfinished."]}
 
@@ -4605,7 +4605,7 @@ static const char FlagUnitSheet[] = "UNITS.PCX";
 static const char VehicleUnitSheet[] = "UNITS.PCX";
 
 void __cdecl load_flags() {
-    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69057 0x00453F70
+    // RECOVERY_LITERAL: v1 0x00685030 0x0068503A $SG69064 0x00453F70
     Sprite source[7][2];
     Buffer &sheet = g_PCX_PARSE_TEMP_BUFFER1;
     sheet.load_pcx(FlagUnitSheet, 0, 10, 236);
@@ -4655,9 +4655,9 @@ void __cdecl load_flags() {
 // ORIGINAL: 0x00454270 ?load_vehicles@@YAXXZ 0x00454270-0x004547DB;0x0065515A-0x00655182 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Original454270..4547DB plus unwind65515A..655182 constructs Sprite[2] then a singleton, and destroys them in reverse including partial unwind. All are real even though apparently unused; the shared PCX buffer is not a local lifetime.", "XI is9x16 sprites, XF is4 pairs of8 with receiver indices16*row+column and +8, not seed pointer+0x98. Original CRT construction/destruction independently bounds each Sprite bank. Four sheets perform244 extracts,74 Buffer recolors and37354 pixel queries before load_flags.", "Original palette loop only updates faction0, publishing each of four get_pixel results immediately into distinct eight-color owners. Two UNITS.PCX strings have distinct original storage685024 and685058; named constant arrays preserve the identities without old-image access or forced literal pooling.", "UNITS rows populate chassis9..18 with1,7 or3 variants; marker defaults and repeated get_pixel calls follow original order. The vertical marker scan uses sourceX-2/-1, not seed sourceY. Final chassis0..8 marker-Y stores target slot1 at4546CC while X uses slot0; no normalization or omitted ignored probes.", "load_flags is called after all marker scans; it closes the shared buffer once, followed by two further closes here. Service errors are ignored as in the original and exceptions only destroy locals. Existing unfinished loader/callee/runtime work remains separate; no byte claim or whole asset-startup acceptance."], "reason": "Recover the complete vehicle asset loader through genuine Sprite banks, chassis marker fields and shared palette owners."}
 void __cdecl load_vehicles() {
-    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69081 0x00454270
-    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69099 0x00454270
-    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69106 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068503C 0x00685043 $SG69088 0x00454270
+    // RECOVERY_LITERAL: v1 0x00685044 0x0068504B $SG69106 0x00454270
+    // RECOVERY_LITERAL: v1 0x0068504C 0x00685058 $SG69113 0x00454270
     // These apparently unused objects are real original lifetimes: two array
     // elements first, then a separate Sprite; exception cleanup reverses this.
     Sprite scratch[2];
@@ -4841,7 +4841,7 @@ void __cdecl load_icons() {
     buffer.load_pcx(IconWreckSheetName, 0, 10, 236);
     sub_450ed0(&g_RED_ALIEN_HEAD_ICON_SPRITE, 768, 148, 28, 42);
 
-    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69189 0x004547E0
+    // RECOVERY_LITERAL: v1 0x00685084 0x0068508E $SG69196 0x004547E0
     buffer.load_pcx("ICONS.PCX", 0, 10, 236);
     sub_450de0(&g_ICON_TILE_SQUARE_SPRITE, 1, 1);
 

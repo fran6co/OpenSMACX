@@ -33,6 +33,8 @@
 // Canary re-tune after the header batches (wip ba02b9c16a), whole-unit fe sweep of this block: base_energy
 // 0x004EB560 exact at all but 37-39 and 53; base_production 0x004F07E0 152 rows (not 154) at 1-2, 8, 10-11, 21-22,
 // 28, 31-32, 46, 48, 57, 59, 62-63; 21 checked unit-wide (every exact marker kept), so 21.
+// After the set_specialist/say_num header batch (w4 r78), whole-unit fe sweep of this block: base_kill
+// 0x004E5250 and every fe-exact marker exact at 0-2, 8-9, 35-38 and 63, so 9.
 // HEADER-PADS: function BaseTopPad
 void BaseTopPad0();
 void BaseTopPad1();
@@ -43,18 +45,6 @@ void BaseTopPad5();
 void BaseTopPad6();
 void BaseTopPad7();
 void BaseTopPad8();
-void BaseTopPad9();
-void BaseTopPad10();
-void BaseTopPad11();
-void BaseTopPad12();
-void BaseTopPad13();
-void BaseTopPad14();
-void BaseTopPad15();
-void BaseTopPad16();
-void BaseTopPad17();
-void BaseTopPad18();
-void BaseTopPad19();
-void BaseTopPad20();
 #include "stdafx.h"
 #include "popup.h"
 #include "base.h"
@@ -2737,17 +2727,6 @@ MEASURED inline int __cdecl farm_unyield(int radius_index) {
     return sum;
 }
 
-// Recovery name (original name unknown; the Mac has no out-of-line setter):
-// stores a packed specialist nibble of the selected base, the counterpart of
-// get_specialist (base.h). Writes past the sixteen stored nibbles are dropped.
-// base_yield expands it inline.
-static inline void base_specialist_set(int index, int type) {
-    if (index < 16) {
-        int word = index >> 3;
-        BaseCurrent->spec[word] &= ~(0xF << ((index & 7) * 4));
-        BaseCurrent->spec[word] |= type << ((index & 7) * 4);
-    }
-}
 // WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
 // argument folds it away. base_yield spends this much more budget in the image:
 // without it the farm_yield for best_position in the reassignment loop expands
@@ -2849,7 +2828,7 @@ void __cdecl base_yield() {
         for (i = 0; i < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; i++) {
             if (!Citizen[get_specialist(i)].bonus[1]) {
                 for (int j = i; j < BaseCurrent->specialist_auto_count + BaseCurrent->specialist_total; j++) {
-                    base_specialist_set(j, get_specialist(j + 1));
+                    set_specialist(j, get_specialist(j + 1));
                 }
                 if (BaseCurrent->specialist_auto_count) {
                     BaseCurrent->specialist_auto_count--;
@@ -3016,7 +2995,7 @@ void __cdecl base_yield() {
         if (!replacing) {
             if (i_c < 0) {
                 i_c = ABS(i_c);
-                base_specialist_set(BaseCurrent->specialist_auto_count, i_c - 1);
+                set_specialist(BaseCurrent->specialist_auto_count, i_c - 1);
                 BaseCurrent->specialist_auto_count++;
             } else if (i_c > 0) {
                 worked |= 1 << i_c;
@@ -3051,7 +3030,7 @@ void __cdecl base_yield() {
 
 assign_specialists:
     for (i = BaseCurrent->specialist_total; i < BasePopulationUnassigned; i++) {
-        base_specialist_set(i, best_specialist());
+        set_specialist(i, best_specialist());
     }
     BaseCurrent->resource_sqr_radius = worked;
     BaseCurrent->specialist_total = BasePopulationUnassigned;
@@ -4227,7 +4206,7 @@ void __cdecl base_energy() {
                     && !has_tech(Citizen[candidate].obsol_tech, faction)) {
                     if (citizen_covers(candidate, specialist)) {
                         specialist = candidate;
-                        base_specialist_set(citizen, specialist);
+                        set_specialist(citizen, specialist);
                         break;
                     }
                 }
@@ -7915,7 +7894,7 @@ void __cdecl base_doctors() {
         if (BaseNutrientAdequate
             && BaseCurrent->drone_total + riot_adjust > BaseCurrent->talent_total
             && !has_project(SP_TELEPATHIC_MATRIX, faction)) {
-            base_specialist_set(BaseCurrent->specialist_total++, best_specialist());
+            set_specialist(BaseCurrent->specialist_total++, best_specialist());
             base_compute(1);
             if (BaseCurrent->drone_total + riot_adjust <= BaseCurrent->talent_total) {
                 if (FactionUpkeepActive == 0) return;
@@ -7946,7 +7925,7 @@ void __cdecl base_doctors() {
             base_compute(1);
             if (BaseCurrent->drone_total + riot_adjust > BaseCurrent->talent_total
                 && !has_project(SP_TELEPATHIC_MATRIX, faction)) {
-                base_specialist_set(BaseCurrent->specialist_total++, best_specialist());
+                set_specialist(BaseCurrent->specialist_total++, best_specialist());
                 return;
             }
             if (old_total <= BaseCurrent->specialist_total) return;
@@ -8600,7 +8579,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65442 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

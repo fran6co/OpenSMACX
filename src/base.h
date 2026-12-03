@@ -688,6 +688,19 @@ inline int __cdecl get_specialist(int i) {
     i = (i & 7) * 4;
     return (BaseCurrent->spec[word] >> i) & 15;
 }
+// Store counterpart of get_specialist: writes the specialist type of slot i
+// of the selected base into its packed nibble; slots past the sixteen stored
+// ones are dropped. Name provisional (the Mac build expands every store and
+// keeps no out-of-line copy). Shared by base_yield, base_energy, base_doctors
+// (base.cpp), farm_click and pop_click (basewin.cpp); its expansion spends
+// /Ob2 budget at each host (pop_click needs it: w4 r76-r77).
+inline void __cdecl set_specialist(int i, int type) {
+    if (i < 16) {
+        int word = i >> 3;
+        BaseCurrent->spec[word] &= ~(0xF << ((i & 7) * 4));
+        BaseCurrent->spec[word] |= type << ((i & 7) * 4);
+    }
+}
 void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final,
                                  BOOL is_sea_base);
 void __cdecl base_mark(int base_id);

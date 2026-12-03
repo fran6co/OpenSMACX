@@ -491,6 +491,14 @@ void __cdecl time_warp() {
         // r52: a `result = -1; ... result = proto_id; break; return result;` get_plan
         // (still exact alone) gives this site its single join store but sets -1 before
         // the loop, and breaks the other sites (737, 383/377 blocks).
+        // r58 (BACKEND 86, r57 correction): the image's not-found arm puts -1 in
+        // eax (`or eax,-1`), so both arms end `mov [ebp-0x70],eax` and the stores
+        // cross-jump into one. Ours stores the immediate. Re-split view: the arm's
+        // -1 (b51) is on const -1#a0 [b26 b51]; pass 24 gives ebx to _base_id#e,
+        // which starves #a0, and the re-cut sends b51 to memory (only b26 keeps a
+        // piece). The image needs a const -1 piece at b51 holding eax. That is a
+        // re-split outcome, not a priority delta (reginverse: no served piece
+        // disagrees).
         int naval_proto = get_plan(faction_id, PLAN_NAVAL_SUPERIORITY);
         int foil_proto = has_tech(VehPrototypes[BSC_TRANSPORT_FOIL].preq_tech, faction_id)
             ? BSC_TRANSPORT_FOIL : BSC_UNITY_FOIL;

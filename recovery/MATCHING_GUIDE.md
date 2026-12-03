@@ -136,6 +136,10 @@ each statement sits) can be enumerated exhaustively: 288 forms take 12 s on
 14 compiler prefixes. Restrict the score to the image address window being
 worked on so that unrelated ties do not hide a structural match.
 
+Count-sensitive ties need `FE_SLIM=0`: `fe.py --batch`, `perm.run_deck` and rundeck compile a slimmed copy of the
+unit by default, which moves the front-end symbol counter, so a counter tie can read exact there and not in `fe.py`
+or `recover measure` (w4 r77: pop_click exact in a slim deck, 3 rows unslimmed).
+
 ### 1.2 Rewrite sweeps (2026-11-18)
 
 `recovery/tools/ruleall.py <rule> --write` tries one rewrite at every site
