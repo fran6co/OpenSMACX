@@ -17213,3 +17213,15 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
   - a copy of new_weapon for the loop: 123;
   - the test order `new_armor >= 0 || new_weapon >= 0`: 119.
 - Still a multi-fact case: serving reactor_power needs its benefit raised above 0, together with the slot rows (`[ebp-0x20]`/`[ebp-0x24]`/`[ebp-0xc]` swaps from 0x58243e) and the reactor lift.
+
+**Round 2 (w7l r2): census-wide sweep for ties and 1-2 point gaps.**
+- Census: fresh tracecorpus + corpus of the 20 units holding rung-5/6/7 rows (lane 6, one at a time; `w7l/r2/units/`), deltasearch `--lift-auto` on 34 functions (`w7l/r2/summ.txt`), and the census `ri.txt` first-decision margins.
+- The lever's targets (a same-priority tie or a 1-2 point gap, not owned elsewhere):
+  - editor_natural 0x4E14D0, `_place` 13 against `_y` 14 (pass 6);
+  - calculate_dimensions 0x603800, `_scale#e` +1, but deltasearch needs 3 deltas (60/64: `block _sprite#2 edi` and an order fact on `_left#9`), so it is not one fact.
+- Every other rung-6/7 function has no priority fact. Most have 0 deltas (operand order or placer facts). base_ecology, GraphicWin::fill and polygon/polygon_dest have `apart`/`pass` facts. veh_draw and update_cursor have one unresolved disagreeing piece. tech_rate needs -14.
+- **editor_natural, the n_b count is taken at the weight pass.** `_place#19` is weighted at pass 4, so only candidates still counted there move it.
+  - A named `int offset_x = RadiusOffsetX[place]` in b57 survives to pass 4 (n_b 5 -> 6). place goes 13 -> 17 and y 14 -> 12, so place takes ecx as in the image. But offset_x itself is served at pass 3 (priority 48, eax), and the rows go 22 -> 54. y then takes ebx, where the image keeps it in memory over the loop: deltasearch's `apart _y / _place` over b54-b67 still stands.
+  - Narrow forms (`int8_t`/`int16_t` offset_x) drop out at pass 2 (n_b back to 5, priorities unchanged, 22 rows).
+  - A named sum or index is merged away (22); `offset_y`/`offxy`/a `uint8_t` index: 31-177.
+  - Lesson: a narrow local helps only where the decision is weighted at pass 1 (editor_edit_veh). For a later weight pass, check `blocks[npass]` that the new candidate is still counted.
