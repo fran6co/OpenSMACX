@@ -3714,33 +3714,20 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
                 src = reinterpret_cast<char *>(header->index * 0x800);
                 length = 0x800;
             }
-            // NOTE(stand-in, cleanup pass): the Mac twin has ONE `i = total - 1`
-            // store after the if (synch__9NetDaemonFsiiiPcis cbe88-cbeb4); this
-            // copy in both arms came from the tailcopy sweep (a64339adda, 384 ->
-            // 254 rows) and VC6 cross-jumps it back to one store. Restoring the
-            // single store (2026-12-03) costs `this` its register (slot -4,
-            // 30 refs) and 256 -> 390 rows: the original's count source for
-            // i/total is still unidentified.
-            // w2b r42: the copy is load-bearing through n_b. With it, the then-arm
-            // block b115 holds header, const 1 and the `total - 1` temporary (n_b 4,
-            // A8), so header#43 ends pass 9 at -6 and is served ahead of const 6#7b
-            // (-7); the re-split keeps a 26-ref `this` piece that takes edi. With the
-            // single store b115 has n_b 3, header ends at -10, const 6 is served,
-            // and the finer partition cuts `this` to 13 refs, which loses ecx to a3.
-            // The single store does give the image's header (-8) and y (-20) slots.
-            // Parked (w1 r45-r47): the image recomputes `total - 1` at the 0x12,
-            // 0x14 and chunk_done tests (`mov eax,[ebp-4]; dec eax`); only a
-            // `total - 1u` subtrahend there breaks our CSE (411 rows: total takes
-            // a2's home, `this` spills). The image's a2 home also carries the
-            // 0x8D loop's k*0xD4 IV (29 refs vs our 12) with an unreduced
-            // model_effect destination and a `cmp eax,0xb0` j*0x2C test; 16
-            // spellings of that loop give 256-435 rows, none with both.
+            // One `i = total - 1` store after the if, as the Mac twin
+            // (synch__9NetDaemonFsiiiPcis cbe88-cbeb4). With the 0x12/0x14/chunk_done
+            // tests below recomputing `total - 1` (no CSE temporary), header's
+            // loop-top piece is no longer served and is reloaded from its home at
+            // each use, as at image 0x53339A/0x5333E1 (w2b r77, BACKEND 90.8).
+            // The single store alone keeps the CSE temporary (389 rows, slot -0x18).
+            // Still open (w1 r45-r47): the image's a2 home also carries the 0x8D
+            // loop's k*0xD4 IV (29 refs vs our 12) with an unreduced model_effect
+            // destination and a `cmp eax,0xb0` j*0x2C test; 16 spellings of that
+            // loop give 256-435 rows, none with both.
             if (header->index == total - 1) {
                 field_1BBC_ &= ~(1 << header->faction);
-                i = total - 1;
-            } else {
-                i = total - 1;
             }
+            i = total - 1;
         } else {
             if (!(i == total - 1 && remainder)) {
                 src = reinterpret_cast<char *>(i * 0x800);
@@ -4061,13 +4048,19 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
             }
             memcpy(src, payload, length);
         }
+        // WORKAROUND(type): the image recomputes `total - 1` at these three tests
+        // (`mov eax,[ebp-4]; dec eax` at 0x533C54/0x533C70/0x533C84) instead of
+        // reusing the loop-top value; only an unsigned-typed `total - 1` here stops
+        // VC6's CSE (BACKEND 90.5-90.6: `+ -1`, int wrappers, casts to long/short
+        // fold back). total itself is int (jle/jl, signed division); the original's
+        // unsigned operand (helper, macro or constant) is unidentified.
         if (opcode == 0x12) {
-            if (header->index == total - 1) rebuild_vehicle_bits();
+            if (header->index == total - 1u) rebuild_vehicle_bits();
         } else if (opcode == 0x14) {
-            if (header->index == total - 1) rebuild_base_bits();
+            if (header->index == total - 1u) rebuild_base_bits();
         }
     chunk_done:
-        if (header->index == total - 1) {
+        if (header->index == total - 1u) {
             switch (opcode) {
             case 0x80: {
                 RulesTechnology *stage = NetDaemonRulesSyncStaging.technology;

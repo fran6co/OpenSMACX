@@ -10137,6 +10137,33 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
 - **The unsigned type.** daemon.cpp's file-transfer code has `uint32_t chunk_count` and `chunk_index` (NetDaemonFileIndexRecord +0xC, NetDaemonFileChunkPacket +0xC). synch has no unsigned helper or macro, and nothing in the tree spells `- 1u`. The form stays a stand-in.
 - **Not landed.** p12 stays at rung 4. Next: route (b) through header#7c's benefit. Its 2 comes from the b107 and b115 references against the entry load, so a one-weight change in b105-b115 decides it.
 
+### 90.8 Round 77: header's loop-top piece goes with the single `i = total - 1` store; synch lands at rung 5 without the CSE temporary (w2b r77, 2026-12-03) **[traced: tracecorpus on 5 probes (lanes 10-14, header#7c priority and benefit read from `served`), fe (FE_SLIM=0), rungs.py on synch and on all of daemon.cpp (lanes 10-18), slotpack need (lane 10)]**
+
+- **header#7c on p12.**
+  - Its pieces: an entry load in b105 (weight -2, f 1, depth 0); `header->index` in b107 (weight 2, f 2); `header->faction` in b115 (weight 2, f 2).
+  - It is served at pass 9 with prio -6 and benefit 2, and takes edx.
+- **Probes on p12** (rows; header#7c and a3's first piece):
+
+  | probe | change | rows | header#7c | a3 |
+  |---|---|---|---|---|
+  | p12 | none | 411 | prio -6, ben 2 -> edx (pass-9 trigger) | #3b prio 142 -> edi |
+  | q5 | `header->faction` through a cast of header | 411 | unchanged | unchanged |
+  | q6 | `field_1BBC_ = field_1BBC_ & ...` | 411 | unchanged | unchanged |
+  | q3 | single `i = total - 1;` after `if (...) { field_1BBC_ &= ...; }` | 390 | **not served** at or before pass 11 | #2b prio 314 -> edi (pass 10), #2a -> ecx |
+  | q4 | q3 with an unbraced if | 390 | as q3 | as q3 |
+
+  - q3 is the Mac twin's form (one store after the if, synch__9NetDaemonFsiiiPcis cbe88-cbeb4). It removes the tailcopy stand-in of a64339adda.
+  - Without the copy, b115's n_b drops, as the w2b r42 note says. Combined with p12's missing temporary, header's loop-top piece is no longer served.
+  - header is then loaded from its home at each loop-top use, as at image 0x53339A and 0x5333E1. a3's region cut comes back (#2b/#2a).
+- **Landed** (src/daemon.cpp): the single store, plus `total - 1u` at the 0x12, 0x14 and chunk_done tests marked `WORKAROUND(type)`.
+  - synch stays at rung 5 (slots; p12 alone was rung 4), 256 -> 390 rows; slot references changed 16 -> 18.
+  - Frame 0x7c equals the image's. No CSE temporary is stored any more (the -0x14/-0x20 slot is gone).
+  - The three tests have the image's instruction sequence (`mov; mov; dec; movsx; cmp`).
+  - The rest of daemon.cpp is unchanged at every marker: process_message 70 rows, send_files 37, no broken claims, no canaries.
+- **Next: `this`.** It still has no register over b1-b98: `need` counts 30 references (slot -4), while the image keeps it at -24 with about 5. The walk search names `_this` count 30 -> <= 4.
+  - Other slot moves: total sits in a2's home +0xc and length at -8 (image: length +0xc, total -4); header is at -12 (image -8).
+  - These follow from `this` and total taking memory homes first. Next: availtrace on this's b1-b98 pieces in the landed source.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
