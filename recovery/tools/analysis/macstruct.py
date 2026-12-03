@@ -306,6 +306,21 @@ def x86_view(ins, lo, hi, callname, relocated=None):
                 kind = 'test'
         loops.append(dict(head=t, latch=i.address, kind=kind,
                           calls=[n for a, n in calls if t <= a <= i.address]))
+    # a reload-only header just above the loop's real header is that loop (rungs.loopset, +r)
+    last = {}
+    for l_ in loops:
+        last[l_['head']] = max(last.get(l_['head'], 0), l_['latch'])
+    movs = ('mov', 'lea', 'movsx', 'movzx', 'xor')
+    for h in sorted(last):
+        nxt = [g for g in last if h < g <= last[h]]
+        if not nxt:
+            continue
+        g = min(nxt)
+        if all(i.mnemonic in movs for i in ins if h <= i.address < g):
+            for l_ in loops:
+                if l_['head'] == h:
+                    l_['head'] = g
+            last[g] = max(last[g], last.pop(h))
     return calls, loops
 
 

@@ -664,7 +664,8 @@ an explicit `--pfx` is only needed to pick another lane.
   function for the detail.
   Rung 4 is split by cause in the `4x` column (`layout.sub`): a return tails, b block count (`b:jcc`, `b:jmp`, `b:mix`,
   `b:tgt` = a jump lands inside a block, `b:sw` jump tables), c order only, p prologue-save class, `+d` loop set (headers,
-  back edges by dominance, `jmp`-closed back edges, entry by a jump to the test), `+r` loop-head reload skips only; each
+  back edges by dominance, `jmp`-closed back edges, entry by a jump to the test), `+r` loop-head reloads only (skipped by the entry, or a
+  reload-only header that some latches re-enter just above the real one, merged into it: battle_fight, r51); each
   line ends with the first block where the block sequences stop aligning (image address, our offset, our source line).
 - `analysis/probes/looptest/run.py [name ...]` loop-test probes (guard + bottom test, top test with `jmp` back, no guard)
   and `analysis/probes/switchlower/run.py [name ...]` switch lowering by case count and span (subtract chain, direct
@@ -717,6 +718,19 @@ an explicit `--pfx` is only needed to pick another lane.
   their test; an out-of-line arm jumping back to its join is not a loop, r49); `RECOMP[+]` the twin calls a callee more often than our source.
   Ranked by the best lead (DUP 14, ORDER=mac 8, LOOP-IV 6-8, LOOP-N 4, RECOMP 2-5). First pass: 27 of 88 rows
   with leads, 9 DUP; output `.opensmacx/work/census/macstruct.txt`. Leads, not facts: the image decides.
+- `analysis/vc6alloc/arrays.py S UNIT 0xADDR [--src ALT.cpp] [--fe FE_ALL]` or
+  `arrays.py --census TSV --lanes L:DIR,... [--work D] [--out F] [--all]` array screen on the slot model's inverse
+  (2026-12-03, w1 r80; slotmodel.py does the tracing, so each lane needs its own vc6trace scratch directory).
+  `ARRAY` pairs two locals of one size, or a local and a temporary, whose image homes are adjacent (the higher one
+  element above the lower). It merges them into one symbol of twice the size, with summed counts and joined
+  interference, replays the frame, and prints the slot rows off before and after. `PAIR` reports a -k/+k count
+  pair that beats every single change. battle_report 0x00421B50 is the calibration: its slot model asked for
+  `inner_second` -1 and a buffer +1 (PAIR 22 -> 0), and the ARRAY lead `inner_first[0] + inner_second[1]` (22 -> 0) is
+  the source fix (`RECT inner_rects[2]`, byte-exact). Leads list only merges that lower the rows (`--all` lists
+  every adjacent pair). Merges of 4-byte locals are mostly noise. First pass (91 census rows, six lanes, about
+  15 minutes): 36 rows have no slot residue, and no other ARRAY merge reaches 0. The largest drops are communicate's
+  two 80-byte texts and its `late_contact_tech_mask`/`_offset` pair, and probe's `sabotage_id`/`tech_id`. Output:
+  `.opensmacx/work/w1/r80/arrays.txt`. Leads, not facts.
 - `analysis/cfgshape.py [--from FEALL.json] [unit ..] [--addr A,..] [--src ALT.cpp] [--json F] [--md F] [--top N] [-v]`
   (run `feall.py --out FEALL.json` first; the checked-in `feall.json` is stale) lever L1 automated (2026-11-29, r54): the Mac twin's BRANCH SHAPE per differing image window. Three CFG views: the
   twin (capstone PPC: blocks, bc/b/bdnz, back-edges, epilogue entries, `bl` names via pef.py, TOC string literals,

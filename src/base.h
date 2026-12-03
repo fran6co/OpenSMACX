@@ -673,9 +673,20 @@ uint32_t  __cdecl best_specialist();
 // base_doctors, psych_row, farm_click, draw_pop, on_mouse_move,
 // on_iface_mouse_move and ReportWin::draw_ops; the Windows image has no
 // out-of-line copy (every best_specialist call lies inside those hosts).
+// The body reuses `i` for the nibble shift (w3 r99): an inline parameter
+// that is written cannot share the caller's argument web, so a caller whose
+// index stays live gets the image's copies (draw_pop `add eax, ecx; mov ecx,
+// eax`, pop_click `mov eax, esi; mov ecx, esi`), and ReportWin::draw_ops's
+// shift no longer competes with BaseCurrent for ecx. Measured over every
+// expanding host: draw_ops and draw_pop exact, pop_click 174 -> 70, the five
+// exact hosts unchanged; `(i & 7) * 4` written in place, a `shift` or `word`
+// local alone, `>>= 3` on i, unsigned/short parameters and a Base* parameter
+// do not give it.
 inline int __cdecl get_specialist(int i) {
     if (i >= 16) return best_specialist();
-    return (BaseCurrent->spec[i >> 3] >> ((i & 7) * 4)) & 15;
+    int word = i >> 3;
+    i = (i & 7) * 4;
+    return (BaseCurrent->spec[word] >> i) & 15;
 }
 void __cdecl name_base(int faction_id, LPSTR name_out, BOOL is_final,
                                  BOOL is_sea_base);

@@ -3502,6 +3502,20 @@ L_50835D:
     // back edges re-enter at its reload) and target_y in ebx at the booms, the image
     // src_x/src_y in edi/ebx; the 0x50A94B stack loop differs only by the image's
     // hoisted target_x in ebx. No loop, switch or inline difference was found.
+    // r50: this is the whole LOOP-N 25/26 (rungs: 25/26 headers, 33/33 back edges):
+    // the image's def_step ebx piece ends before `withdraw -= def_step`, which reads
+    // [ebp-0x68] from memory (0x5093E1); ours (piece live b513-545,559-628) keeps that
+    // use in ebx, so the piece wraps the back edge and loads at the loop head (0x5091DE
+    // has the image's load). Neutral: while/while(1)/|| loop tops, `x = x - def_step`
+    // or `(withdraw -= def_step) > 0`, dmg_incurred cast spellings. def_step is no
+    // array member: the image holds it in ebx in the damage arm.
+    // r51: the block-count difference (jcc 679/676, jmp 166/167) is the 0x509D42
+    // veh_health copy below. The image's copy keeps the damage byte in ecx and the
+    // 0x509DC8 copy in edx, so cross-jumping merges only from 0x509E1A; ours has two
+    // identical copies and merges the whole inline (+3 jcc, +2 jmp in the image).
+    // The ecx/edx split follows the boom call before it: the image loads target_y into
+    // edx there (`mov edx,[ebp+0x14]`), ours holds it in ebx. Downstream of that
+    // allocation, not a source fold.
     // The two loop-top tests jump to 0x509983, i.e. L_509980 without its reload.
     for (;;) {
         if (veh_health(veh_id) == 0) break;

@@ -28,7 +28,8 @@ duplicates, `b:jmp` unconditional jumps = a merged / duplicated tail, `b:mix` bo
 a jump lands inside a block = a tail cross-jumped at another depth); c = equal counts, the order
 signature differs (which arm falls through); p = prologue-save class only; `+d` = the loop set differs (headers,
 back edges, `jmp`-closed back edges = unrotated loop, loops entered by a jump to their test); `+r` = only the
-number of loop-head reloads the entry jumps over differs (fifth loop number: an allocation fact, not a loop form).  `first` is
+number of loop-head reloads differs (fifth loop number: an allocation fact, not a loop form: reloads the entry jumps
+over, and reload-only headers some latches re-enter just above the loop's real header, which merge into it).  `first` is
 the first block where the two block sequences (terminator kind and call count per block) stop aligning: image
 address, our offset and our source line (/FAsc, one more compile for units with a rung-4 function).
 Image callees without a marker are named `sub_<addr>` and never pair with ours; when the only call difference
@@ -188,8 +189,20 @@ def loopset(B):
     heads = {}
     for i, h in back:
         heads[h] = max(heads.get(h, h), i)
-    jb = sum(1 for i, h in back if B[i]['kind'] == 'jmp')
+    # a header whose blocks up to the loop's next header only load registers is that loop's head
+    # reload, re-entered by the latches that clobbered the register (battle_fight 0x5090D7: ours
+    # `mov ebx,[def_step]` at the head, two back edges to it and the rest past it): an allocation
+    # fact, counted as a reload (+r), not as a second loop (+d)
     ent = rel = 0
+    for h in sorted(heads):
+        nxt = [g for g in heads if h < g <= heads[h]]
+        if not nxt:
+            continue
+        g = min(nxt)
+        if all(B[k]['mov'] and B[k]['kind'] == 'fall' for k in range(h, g)):
+            heads[g] = max(heads[g], heads.pop(h))
+            rel += 1
+    jb = sum(1 for i, h in back if B[i]['kind'] == 'jmp')
     for h, latch in heads.items():
         for a, t in fwd:
             if a < h < t <= latch and a >= h - 2:

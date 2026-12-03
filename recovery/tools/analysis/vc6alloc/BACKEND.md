@@ -8863,6 +8863,71 @@ basepop.cpp moves.
   BaseCurrent's piece. The Mac twin's order (y, x, buffer conversion, then BaseCurrent and the index) is
   ours.
 
+### 84.32 get_specialist writes its parameter: draw_ops and draw_pop exact, pop_click 174 -> 70 (w3 r99, 2026-12-03, header hypothesis) **[measured: 18 header bodies x 9 hosts with fe (r99/hscreen.py, variants.py); feall --all before/after; recover measure; rebind-literals]**
+
+- **Hosts.** get_specialist (base.h) expands in base_yield and base_energy (base.cpp); psych_row, farm_click,
+  pop_click, draw_pop, on_mouse_move and on_iface_mouse_move (basewin.cpp); ReportWin::draw_ops (reports.cpp).
+  Before: exact base_yield, base_energy, psych_row, on_mouse_move, on_iface_mouse_move; open farm_click 7,
+  pop_click 174, draw_pop 6, draw_ops 32.
+- **The fact.** `int word = i >> 3; i = (i & 7) * 4; return (BaseCurrent->spec[word] >> i) & 15;`. Because the
+  inline writes its parameter, the parameter cannot share the caller's argument web. A caller whose index
+  stays live then gets a copy, as in the image: draw_pop's `add eax, ecx; mov ecx, eax`, and pop_click's
+  `mov eax, esi; mov ecx, esi` (`word` and the shift each copy `i`). In draw_ops, the shift no longer
+  takes ecx ahead of BaseCurrent (§84.31). `(i & 7) << 2`, `4 * (i & 7)`, and `i &= 7; i *= 4` compile
+  to the same object.
+- **Forms that do not give it** (per host, base -> variant):
+  - A plain copy `int slot = i`: same object.
+  - `uint32_t` parameter: +2..+6 everywhere.
+  - `short` parameter: base_yield 557.
+  - `Base *base = BaseCurrent` default parameter: base_yield 86.
+  - if/else value form: pop_click 182.
+  - `i < 16` first: +5..+25.
+  - A `shift` local: draw_pop 67, draw_ops 38.
+  - A `word` local alone: pop_click 195.
+  - `i >>= 3` after the shift: pop_click 70, draw_pop 67, draw_ops 38.
+  - `i &= 7` in place: draw_pop 30, draw_ops 30.
+- **draw_pop's call site.** draw_pop recomputed the index in the call (`get_specialist(i - (population_size -
+  specialist_total))`) next to `specialist = <same>`. With the new body, `get_specialist(specialist)` is
+  exact at both sites. The index is live afterwards (`spot1_.add(specialist, ...)`), which is where the
+  copy comes from.
+- **The counter.** `word` is one more front-end symbol in every unit that includes base.h. `$SG` literals
+  shift by 1 (`rebind-literals --since HEAD --write`: 682 rebinds in 63 units, literal lines only). Exact
+  functions that flip:
+  - the counter canaries sat_attack (0 -> 2), DesignWin::draw_vehicle (0 -> 3) and action_airdrop (0 -> 3);
+  - no others.
+
+  Open functions that move: go_to 96 -> 105, probe 546 -> 585, battle_fight 1729 -> 1732,
+  setup_player 257 -> 258, game_data 7 -> 5, goody_box 98 -> 94, diplomacy_check 503 -> 502 and
+  enemy_move 3905 -> 3904.
+- **pop_click (70).** Its expansion now matches. The next row is the 0x2C8 label: the image has the
+  label_get form (offset in eax, pushed after `mov ecx, StringTable`, §83), ours the at-call form. Not
+  changed (outside the hypothesis's sites).
+
+### 84.33 macstruct leads in w3's units (w3 r100, 2026-12-03) **[measured: fe on 27 spellings; ACX Mac twin read; feall console_commands]**
+
+- **editor_edit_veh 0x004DDA50: 29 -> 11, rung 4 -> 6 (kept).** The morale menu's label is two arms in the
+  Mac (`Strings::get` at 0x491FC and 0x49218); ours had one call on a ternary argument (109 blocks against
+  108). An if/else with `table_text(Morale[m].name_lifecycle)` / `table_text(Morale[m].name)` gives the
+  image's 108 blocks; a ternary of two strcat calls through table_text, and the negated test, give the same
+  object. At-call `StringTable.get` in the arms is rung 1 (900 bytes); a ternary of two at-call strcats is
+  40 rows. The 11 rows left are the parked rank/flags rows (§84.14-84.16): the Mac's two-store
+  `flags &= ~0x18; flags |= (rank -+ 1) << 3`, `* 8`, and the `(flags & ~0x18) | ...` order compile to the
+  same object. No other console_commands function moves.
+- **communicate: the x_pops/net_set_treaty/net_treaty_on/net_energy DUP is budget only.** The Mac's two
+  arms (0x21A90C / 0x21A98C) cross-jump to the image's one copy. Written as two arms, the function
+  compiles to exactly the one-arm object (cd9a11) when the budget probes before INTRODUCEENEMY are 4 x 8
+  tests + 2 x 4 instead of 5 x 8 + 1 x 4. With the old probes the last probe is refused (rung 2, 1059
+  rows). It is not kept: it changes no byte, only the mix of stand-in probes.
+- **draw_labs's social-model DUP (Mac 0x193368 / 0x193384).** The two Mac arms are identical calls; the
+  image has the ternary's branchless test. if/else through table_text (either test sense) and a ternary
+  of strcats are 538 rows; at-call arms are 586 (rung 4). The current ternary stays.
+- **ReportWin::on_key_click LOOP-N (image 6, ours 4).** The Mac calls report_labs twice (src 1, the
+  `goto labs`). A second expansion in the F2 arm (with `return`, `break` or the chain) spends the inline
+  budget: two `range` calls go out of line (rung 2, 81-146 rows). The back-edge count is the cross-jump
+  pair of §84.29 and §84.30.
+- **Not reached:** prune_protos LOOP-N (17/16: the first rows are a pointer temporary in eax against esi
+  at 0x57FD67) and enemy_move's LOOP-IV (a counter canary).
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the
