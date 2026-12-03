@@ -16507,6 +16507,27 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
     (depth 10) still finds only §104.27's three deltas, 60/64, and proposes no lift for either piece.
 - give_hints was not reached.
 
+### 104.29 Round 124: calculate_dimensions' const 0 piece ends at the `dialogs_.calculate_dimensions` call in the image; after it the image tests 0 with `test` and holds `&dialogs_` in edi (w4m r124, 2026-12-04, partial) **[read: fe --all of calculate_dimensions on main 129c42d0c7 (w4m/r124/cd.txt, lane 34); W7l's tracecorpus pieces (w7l/r2/units/jackal__basepop/tr); no probe, no src change]**
+
+- **Correction to §104.28.** ebp is not const 0 throughout.
+  - The image keeps const 0 in ebp from 0x603920 to the `dialogs_.calculate_dimensions` call (`mov ecx,edi; call`
+    at 0x603B40, L3689), with `xor ebp,ebp` again after the sprite arm (0x603A2F).
+  - After the call, every compare against 0 in the image is `test edx,edx` (0x603B47, 0x603B6E, 0x603B8F,
+    0x603BCF, 0x603C35, ...). Ours is `cmp edx,ebx` / `cmp eax,ebx`. In this window 13 `!!` rows are these
+    compares.
+  - From 0x603BAE the image's ebp holds `control_x_` (`[esi+0x21cc]`); ours puts it in edi.
+- **tmp505 (`&dialogs_`) has the same shape on both sides.** It is computed once (`mov ecx,edi` for the call),
+  and each virtual-base access reloads the vbptr through it (`mov eax,[edi]` / `[ebp]`, `add eax,8`,
+  `lea ecx,[esi+edx+0x21d0]`). There is no per-use recomputation. It differs only in the register: image edi,
+  ours ebp.
+- **The piece-shape fact is const 0's range.** Ours serves `const 0#18` in ebx over b5-b52 (worklist 5,
+  priority -30, 18 refs), across the call and its post-call compares. The image's const 0 piece stops at the
+  call, and the later zero compares are not uses of a register constant.
+  - Next step: find what cuts a constant web at a call, or keeps the post-call compares out of it (the
+    `test`-against-0 form: a zero compare that never becomes a constant candidate). Then check whether ebp is
+    then free for const 0 before the call and edi for `&dialogs_` after it.
+- give_hints was not reached.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
