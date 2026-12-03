@@ -10248,6 +10248,22 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
     - The pre-r77 tailcopy gave header -6 through b115's n_b. One more candidate in b105-b115 (n_b +1 at f 2) is the size of that change.
 - **Not landed.** No faithful spelling found yet. Next: list b105-b115's candidates (n_b) and b2-b58's const 6 range against the image's blocks. Use predict for arbitrary edits when W1b's r99 lands.
 
+### 90.12 Round 81: route (a) closed; route (b) sized by n_b (w2b r81, 2026-12-03) **[traced: synch's image backward branches; r78 tracecorpus block records b104-b116]**
+
+- **Route (a), const 6 in a loop: closed.** synch's image has no back edge around the first `switch (opcode)` (0x532E2F-0x53334C).
+  - Its backward branches are the loop latch (0x533F72 -> 0x533387) and the chunk_done/0x8x staging loops (0x533CE9-0x533F64).
+  - It also has the zero-trip stub's `jmp 0x533F82` (0x533F9F) and one `je 0x5338E6` (0x533A7C).
+  - So the case 0x19/0x21 blocks are at depth 0 (f 1) in the original too, and const 6's entry cost cannot be -2. Its benefit of 1 is the same in both compiles.
+- **Route (b): header's priority from n_b** (r78 trace, landed source; block f and n_b at the last weight pass <= 9).
+  - Referenced: b107 (n_b 4, f 2) and b115 (n_b 3, f 2), each with weight 2: +16 +12.
+  - Live through: b105 (6, f 1), b106 (2), b108 (2), b109 (2), b110 (2), b111 (3), b112 (1), b113 (3), b114 (2), all f 2 except b105: -40.
+  - Net -12 against the traced -10. The 2 come from the entry and partial-block terms.
+  - To end pass 9 ahead of const 6#43 (-7), header needs about +4. That is one more candidate in b107 or b115 (n_b +1 at f 2, weight 2 = +4), or two fewer in the live-through blocks (2 each).
+  - The pre-r77 tailcopy store gave exactly the b115 +1 (header -6). The image's b115 (0x5333E1-0x5333F5) holds header, const 1, the faction value and `this` from [ebp-0x18]. That is the same set as ours, so the extra candidate must be in b107 or come from fewer live-through candidates.
+- **Next.**
+  - Compare b106-b114's candidates (n_b) with the image's blocks 0x533393-0x5333DD. The image keeps a3 (edx), i (esi), remainder/`total - 1` (edi) and total (eax) live there.
+  - A candidate ours has there and the image does not, for example a constant 0x800 web (`const 2048`) or `const 0#80`, would be the source fact.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
