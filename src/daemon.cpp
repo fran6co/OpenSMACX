@@ -977,7 +977,7 @@ unsigned char *NetDaemonFileTransferReceiveBuffer;
 // RECOVERY_OBJECT: v1 0x0068C11C ?NetDaemonTransferResetWord@@3HA
 int NetDaemonTransferResetWord = -1;
 
-// PARKED (w1 r57): source (280) must outrank send_buffer (291) for esi; 17 loop, step and end-pointer spellings give 37-209 rows.
+// Open (w2g r100): one row, the end pointer's `lea` operand order (image [capacity+compressed]); ten spellings of the sum and the declaration order give the same row.
 // ORIGINAL: 0x0052ED40 ?send_files@NetDaemon@@QAEHXZ 0x0052ED40-0x0052F517;0x0065E0B0-0x0065E0C2
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned52ED40..52F517 and cold65E0B0..65E0C2; retained git:06163ca7db005f89326ea0681a26af574b6ae2c3:src/unrecovered/0052ed40.cpp.", "Coupled F05..F0F receiver recovery and Net group methods are reviewed together under netdaemon-player-lifecycle-recovery; native protocol anomalies remain explicit."], "reason": "Recover the complete file-transfer producer on the genuine daemon, player, group and file-map owners; packet intervals retain the native protocol rather than fixed executable aliases."}
 // TRIED: automatic `Filemap fm;` local (real ctor/dtor, matching the draw_facilities Font precedent) for the compiler-generated SEH frame; retyped the scaffold's `_mkdir`/`sub_634280` externs (declared nullary) to the params the call sites need; IAT slots identified by matching Ghidra's WinAPI names to arg count/order: 0x669110 GetModuleFileNameA, 0x6690e4 GetCurrentDirectoryA, 0x669114 SetCurrentDirectoryA, 0x6690e0 FindFirstFileA, 0x669118 FindNextFileA, 0x66911c FindClose, 0x669130 GetFileSize, 0x669330 GetAsyncKeyState. Ghidra's local_50/uStack_4c/local_48 naming for the FILD operand looked offset from the real ebp deltas (same SEH-prolog quirk seen on other functions this batch); traced the real bytes instead and the fild reduces to plain (double)GetFileSize()*ratio. Not chased to byte-exact given size (2025 bytes, largest in batch).
@@ -1104,6 +1104,9 @@ int NetDaemon::send_files() {
         NetDaemonFileChunkPacket *send_buffer =
             static_cast<NetDaemonFileChunkPacket *>(mem_get(0x820));
         send_buffer->opcode = 0xF0B;
+        // Named once per buffer: the loop's payload address is then no hoisted
+        // send_buffer reference, so source outranks send_buffer for esi (0x52F2CB).
+        unsigned char *const payload = send_buffer->payload;
         for (int file_index = 0; file_index < file_count; ++file_index) {
             if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0) {
                 NetDaemonNet.field_1BDC_ = 1;
@@ -1148,7 +1151,7 @@ int NetDaemon::send_files() {
                 int chunk_index = 0;
                 while (end - source >= 0x800) {
                     do_draw();
-                    memcpy(send_buffer->payload, source, 0x800);
+                    memcpy(payload, source, 0x800);
                     // 0x52F337: `add src; mov [buf+0xc],ebx; push; inc ebx`
                     // before the call: the step is the store's post-increment.
                     source += 0x800;
@@ -1158,7 +1161,6 @@ int NetDaemon::send_files() {
                 send_buffer->chunk_index = chunk_index;
                 if (end > source) {
                     const int tail_length = end - source;
-                    unsigned char *const payload = send_buffer->payload;
                     memcpy(payload, source, tail_length);
                     send_group(send_buffer, tail_length + 0x20, group_handle, 1);
                 }

@@ -170,7 +170,7 @@ void __cdecl intervention(int target_faction, int actor_faction) {
     }
 }
 
-// ORIGINAL: 0x0050BCC0 ?double_cross@@YAXHHH@Z 0x0050BCC0-0x0050C2D7
+// ORIGINAL: 0x0050BCC0 ?double_cross@@YAXHHH@Z 0x0050BCC0-0x0050C2D7 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0050bcc0.cpp retains original identity/spans and contradictory scaffold history.", "Pinned full-span review and genuine Player/PlayerData/Base/Veh/Map declarations own the field interpretation; Popup uses the real C++ lifecycle.", "Related intervention50BA50/pact_withdraw53C370 bodies own the coupled helper behavior. Shared proposal cell93FAB0 and map outcome93FAD8 have native producer/consumer evidence; seed-only workflow producers remain explicit obligations."], "reason": "Recover this original diplomacy identity in its genuine faction owner, preserving typed game records, shared-state lifetimes and every seed obligation. This binding is not a byte or runtime claim."}
 // TRIED: exact register-cached reuse of the 2099*a1/2099*a2 index products across the whole tail (rebuilt recomputes idxE/idxF locally at each site instead); structure (message section + three-index diplomacy-effects section, both branches of the cVarFlags&1 split) transcribed field-by-field from the disasm with parse_says/set_agenda/set_treaty/pact_ends/treaty_on/ cause_friction/great_satan/intervention argument order matched from each call's own push sequence.
 void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
@@ -223,8 +223,12 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
     }
     if (PlayersData[faction_id].diplo_treaties[partner_id] & 1) {
         if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
-            int &reputation = PlayersData[faction_id].global_reputation;
-            reputation = reputation - 1 < 0 ? 0 : reputation - 1;
+            // A value copy, stored back directly: a store through an int&
+            // kills the human-mask global's range here, so L241's test
+            // collapses to a memory operand (`test dl,al`) instead of the
+            // image's temporary (`test al,dl`). BACKEND 104.4.
+            int reputation = PlayersData[faction_id].global_reputation;
+            PlayersData[faction_id].global_reputation = reputation - 1 < 0 ? 0 : reputation - 1;
             if (PlayersData[faction_id].diff_level && !treaty_active && !friction_flag) {
                 PlayersData[faction_id].integrity_blemishes++;
                 PlayersData[partner_id].diplo_betrayed[faction_id]++;
@@ -255,8 +259,8 @@ void __cdecl double_cross(int faction_id, int partner_id, int victim_id) {
     if (!(PlayersData[faction_id].diplo_agenda[partner_id] & 0x20)) {
         if (PlayersData[faction_id].diplo_treaties[partner_id] & 6) {
             if (!(PlayersData[faction_id].diplo_treaties[partner_id] & 0x10000)) {
-                int &reputation = PlayersData[faction_id].global_reputation;
-                reputation = reputation - 1 < 0 ? 0 : reputation - 1;
+                int reputation = PlayersData[faction_id].global_reputation;
+                PlayersData[faction_id].global_reputation = reputation - 1 < 0 ? 0 : reputation - 1;
                 if ((great_satan(faction_id, 0)
                         || (PlayersData[faction_id].ranking >= 6
                             && PlayersData[partner_id].ranking <= 4))
