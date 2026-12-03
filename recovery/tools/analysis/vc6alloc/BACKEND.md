@@ -10192,6 +10192,33 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - So the question is what gives const 6 its +1 over them: its entry block b2, or the third reference at L4001, `parse_num(6, a2)` in the loop (weight 0).
   - Next probes: that third reference, and the order of the case 0x19 and 0x21 bodies against the image's block order.
 
+### 90.10 Round 79: const 6's candidate exists because of `parse_num(6, a2)`; the 6u spellings fold (w2b r79, 2026-12-03) **[traced: fe (FE_SLIM=0) and tracecorpus on 4 probes (lanes 10-13); passmodel.PFn.prio_all; the image's pushes and its [edi+0x1b48] accesses]**
+
+- **Probes on the r77 source** (rows; this's slot references; const 6 and this from `served` and `prio_all`):
+
+  | probe | change | rows | this refs | pass-9 trigger | this |
+  |---|---|---|---|---|---|
+  | land | none | 390 | 30 | const 6#43 prio -7, ben 1 -> edi | #51 prio -103, never served; #7f (b115) -> eax |
+  | d1 | `parse_num(6, a2)` -> `parse_num(a4, a2)` (diagnostic only) | 248 | 15 | header#86 prio -10, ben 2 -> edi | #50 pass 10, prio 80, ben 50, 26 refs -> edi; #77 -> eax |
+  | d2 | `trailing_words_[1] = 6u` (case 0x19) | 390 | 30 | as land | as land |
+  | d3 | `trailing_words_[1] == 6u` (case 0x21) | 390 | 30 | as land | as land |
+  | d4 | d1 + d2 | 248 | 15 | as d1 | as d1 |
+
+  - With the literal at L4001 gone, no `const 6` candidate exists at any pass. The store/compare pair alone does not form one, so the third reference is what makes the web.
+  - `this` then keeps a 26-reference edi piece over b1-b98, as in the image.
+  - Unsigned literals at the store or the compare fold into the int constant, because the field is `int`. Unlike `total - 1u`, they do not split the symbol.
+- **The image has the same three references.**
+  - `push 6` at 0x533997 is parse_num(6, a2), next to `push 5`/`push 4`; ours emits them identically.
+  - The store and compare are `mov/cmp dword ptr [edi+0x1b48],6`.
+  - trailing_words_[1] is signed: L3471's `>= 0` is `test eax,eax; jl` at 0x532E5F.
+  - The image has no 6 at entry. b2's -1 is only the web's entry-load term.
+  - So the web is the same in the original. What differs is the order of the pass-9 decisions: const 6 must not be served before this#51, or this#51 must not be starved by it.
+- **d1 is not faithful**, since the push stays in the image, but it fixes the target.
+  - With const 6 absent, the pass-9 trigger is header#86 (-10) -> edi, and the cut keeps this's 26-ref piece.
+  - That is the pre-r77 shape (90.8, r42 note), now without the CSE temporary.
+  - The next source fact must lower const 6#43 below this#51's cut, or make header (or another candidate) the pass-9 trigger ahead of it. const 6's prio -7 against header's -10 decides which one ends pass 9.
+- **Next.** passmodel's new `predict` CLI (d4b423899a) covers literal-only edits. A literal edit to L3588/L3597 (`6` -> `5`, diagnostic) would size how much const 6's priority must move. Then look in blocks b54/b58 for a faithful reference change.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
