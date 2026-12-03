@@ -21,6 +21,11 @@ Deltas (one unit of cost each), all on our traced pieces:
                     states (a re-split piece the serve loop never reached) whose own benefit is positive, the +B is only
                     the replay's mechanism (it holds such a piece at benefit <= 0): the delta is an ORDER fact, reported
                     as `order`: the piece decided before the trigger that ends its worklist (w1g r116)
+  lift   i (k, d)   cross-worklist order (w2l r125): a synthesized piece that sits unreached across worklists
+                    wpass..npass is decided in worklist k at priority +d, above that worklist's trigger and the pieces
+                    served ahead of it that hold the target register; reported with the margin d and the piece whose
+                    register it takes (draw_production _max_cell_index#55: worklist 13, +23, displaces
+                    _available_height#59). Proposed only for --target pieces, so untargeted runs are unchanged
 prio/drop/pass are passmodel.served_pieces(tr, **edits) inputs (dprio, dben, dpass; State.edits); the others
 change the replay's conflict / base / note inputs for one run and are restored after.
 
@@ -64,9 +69,10 @@ ORDER = inverse.ORDER
 class State:
     """a set of per-piece deltas: prio {i: d}, drop {i}, dpass {i: P}, apart {(i, j)}, unnote {(i, who)},
     unfix {(i, R)} (R no longer excluded from i's range), block {(i, R)} (R taken from i by a value the trace lacks)"""
-    __slots__ = ('prio', 'drop', 'dpass', 'apart', 'unnote', 'unfix', 'block', 'serve')
+    __slots__ = ('prio', 'drop', 'dpass', 'apart', 'unnote', 'unfix', 'block', 'serve', 'lift')
 
-    def __init__(self, prio=None, drop=None, dpass=None, apart=None, unnote=None, unfix=None, block=None, serve=None):
+    def __init__(self, prio=None, drop=None, dpass=None, apart=None, unnote=None, unfix=None, block=None, serve=None,
+                 lift=None):
         self.prio = dict(prio or {})
         self.drop = set(drop or ())
         self.dpass = dict(dpass or {})
@@ -75,14 +81,16 @@ class State:
         self.unfix = set(unfix or ())
         self.block = set(block or ())
         self.serve = dict(serve or {})
+        self.lift = dict(lift or {})   # i -> (worklist k, priority delta d): cross-worklist order (w2l r125)
 
     def copy(self):
-        return State(self.prio, self.drop, self.dpass, self.apart, self.unnote, self.unfix, self.block, self.serve)
+        return State(self.prio, self.drop, self.dpass, self.apart, self.unnote, self.unfix, self.block, self.serve,
+                     self.lift)
 
     def key(self):
         return (tuple(sorted(self.prio.items())), tuple(sorted(self.drop)), tuple(sorted(self.dpass.items())),
                 tuple(sorted(self.apart)), tuple(sorted(self.unnote)), tuple(sorted(self.unfix)), tuple(sorted(self.block)),
-                tuple(sorted(self.serve.items())))
+                tuple(sorted(self.serve.items())), tuple(sorted(self.lift.items())))
 
     def with_(self, kind, i, v=None):
         s = self.copy()
@@ -104,6 +112,8 @@ class State:
             s.block.add((i, v))
         elif kind == 'serve':
             s.serve[i] = v
+        elif kind == 'lift':
+            s.lift[i] = v
         return s
 
     def without(self, kind, i, v=None):
@@ -122,21 +132,24 @@ class State:
             s.unfix.discard((i, v))
         elif kind == 'serve':
             del s.serve[i]
+        elif kind == 'lift':
+            del s.lift[i]
         else:
             s.block.discard((i, v))
         return s
 
     def cost(self):
-        return len(self.prio) + len(self.drop) + len(self.dpass) + len(self.apart) + len(self.unnote) + len(self.unfix) + len(self.block) + len(self.serve)
+        return len(self.prio) + len(self.drop) + len(self.dpass) + len(self.apart) + len(self.unnote) + len(self.unfix) + len(self.block) + len(self.serve) + len(self.lift)
 
     def mag(self):
-        return sum(abs(v) for v in self.prio.values())
+        return sum(abs(v) for v in self.prio.values()) + sum(abs(d) for k, d in self.lift.values())
 
     def items(self):
         return [('prio', i, d) for i, d in sorted(self.prio.items())] + [('drop', i, None) for i in sorted(self.drop)] + \
                [('pass', i, p) for i, p in sorted(self.dpass.items())] + [('apart', i, j) for i, j in sorted(self.apart)] + \
                [('unnote', i, w) for i, w in sorted(self.unnote)] + [('unfix', i, r) for i, r in sorted(self.unfix)] + \
-               [('block', i, r) for i, r in sorted(self.block)] + [('serve', i, b) for i, b in sorted(self.serve.items())]
+               [('block', i, r) for i, r in sorted(self.block)] + [('serve', i, b) for i, b in sorted(self.serve.items())] + \
+               [('lift', i, v) for i, v in sorted(self.lift.items())]
 
     def edits(self, F):
         """the state as passmodel.served_pieces(tr, **edits) keyword arguments (prio, benefit, worklist deltas;
@@ -155,6 +168,19 @@ def run(F, st, extra=None):
             dprio[i] = dprio.get(i, 0) + d
         for i, d in extra[1].items():
             dben[i] = dben.get(i, 0) + d
+    dpass = st.dpass
+    serve = st.serve
+    if st.lift:
+        # a lift is a serve (as an order delta) decided in worklist k at priority +d
+        dpass = dict(st.dpass)
+        serve = dict(st.serve)
+        for i, (k, d) in st.lift.items():
+            dpass[i] = k
+            dprio[i] = dprio.get(i, 0) + d
+            serve.setdefault(i, 1)
+            # decided before its starving re-split, the piece is never cut: its re-split children are not made
+            for j in lift_children(F, i):
+                dben[j] = -S[j]['benefit'] - 1
     saved_nb = {}
     for i, j in st.apart:
         F.conf[i].discard(j)
@@ -165,7 +191,7 @@ def run(F, st, extra=None):
         S[i]['nb'] = [x for x in S[i]['nb'] if x[1] != who]
     saved_base = {}
     saved_srv = {}
-    for i, b in st.serve.items():
+    for i, b in serve.items():
         # an unserved piece given benefit > 0: served over its weight-pass range, against every served piece whose
         # register is busy there; base = every register but ebp (its fixed exclusions are not traced)
         rng = F.label_range(S[i]['label'], F.q[i]) if F.q[i] is not None else set(S[i]['mblocks'])
@@ -177,7 +203,7 @@ def run(F, st, extra=None):
             if j != i and S[j]['reg'] and F.mb[j] & F.mb[i]:
                 F.conf[i].add(j)
                 F.conf[j].add(i)
-        if is_order(F, i):
+        if is_order(F, i) and i not in st.lift:
             # an order delta (w1g r116): the piece is decided before the trigger that ends its worklist, so it is
             # replayed with the priority that puts it above that trigger (its own benefit is already positive)
             j = starver_of(F, i)
@@ -192,11 +218,11 @@ def run(F, st, extra=None):
     for i, r in st.block:
         F.base[i].discard(r)
     try:
-        reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=st.dpass)
+        reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=dpass)
         if getattr(F, 'cuts', None):
             # the pressure cut's gate on this replay's order (cutgate): restore the registers whose cuts no longer
             # apply and replay again, until the set is stable
-            extra = set(st.serve)   # pieces the trace left unserved count only once a serve delta serves them
+            extra = set(serve)   # pieces the trace left unserved count only once a serve delta serves them
             seen = set()
             for _ in range(4):
                 lift = cutgate.lifted(F, reg, order, extra)
@@ -208,8 +234,12 @@ def run(F, st, extra=None):
                     if k not in saved_base:
                         saved_base[k] = F.base[k]
                     F.base[k] = set(saved_base[k] or ()) | regs
-                reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=st.dpass)
+                reg, order, _ = F.simulate(dprio, None, dben, trace=True, dpass=dpass)
                 F.last_lift = lift
+        for i in st.lift:
+            # the children's code is the lifted piece's: they read as its register
+            for j in lift_children(F, i):
+                reg[j] = reg.get(i)
     finally:
         for i, b in saved_base.items():
             F.base[i] = b
@@ -269,7 +299,7 @@ def moves(F, st, tgt, reg, order, nfirst=3):
             if (min(a, b), max(a, b)) not in st.apart and F.mb[a] & F.mb[b]:
                 out.add(('apart', a, b))
     for i in tgt:
-        if not S[i]['reg'] and i not in st.serve and reg.get(i) != tgt[i]:
+        if not S[i]['reg'] and i not in st.serve and i not in st.lift and reg.get(i) != tgt[i]:
             out.add(('serve', i, 1 - S[i]['benefit']))
             # the starver (w4c r93, W2b r80): a re-split trigger at or after the unserved piece's weight pass that took
             # the target register; with its benefit <= 0 it is not served, so it neither holds the register nor ends
@@ -281,6 +311,10 @@ def moves(F, st, tgt, reg, order, nfirst=3):
                     # with the serve in one step: neither alone moves a target (the starver dropped leaves the piece
                     # unserved; the piece served alone still meets the starver's register)
                     out.add(('starve', (j, i), 1 - S[i]['benefit']))
+    for i, R in tgt.items():
+        if R is not None and is_order(F, i) and reg.get(i) != R and i not in st.lift:
+            for k, d, j in lift_moves(F, i, R):
+                out.add(('lift', i, (k, d)))
     for i, R in tgt.items():
         # a =mem target the replay serves: the image does not serve it (benefit <= 0: fewer uses or a dearer spill;
         # w7b, tut_win's y and x)
@@ -543,6 +577,74 @@ def starver_of(F, i):
     return js[0] if js else None
 
 
+def blocks_of(F, i):
+    """the blocks a piece occupies once served (as run() serves it: its weight-pass range)"""
+    S = F.S
+    return set(F.label_range(S[i]['label'], F.q[i]) if F.q[i] is not None else S[i]['mblocks']) or set(F.mb[i])
+
+
+def lift_children(F, i):
+    """the traced pieces of i's symbol made by later re-splits over i's blocks (draw_production _max_cell_index#55 ->
+    #b9, #1e): a lift decides i before the re-split, so they do not exist"""
+    S = F.S
+    s = S[i]
+    key = ('lc', i)
+    if key not in F.__dict__.setdefault('_lc', {}):
+        mine = blocks_of(F, i) - {65535}
+        w = s.get('wpass', s['npass'])
+        F._lc[key] = [j for j, t in enumerate(S) if j != i and not t.get('synthetic') and t['name'] == s['name']
+                      and F.q[j] is not None and F.q[j] > w and blocks_of(F, j) & mine]
+    return F._lc[key]
+
+
+def lift_moves(F, i, R, cap=6):
+    """cross-worklist order deltas (w2l r125) for a synthesized never-reached piece i with target register R: for each
+    worklist k from its weight pass to its own worklist, the priorities that put it above k's trigger and above each
+    piece served ahead of the trigger in k that overlaps it and holds R (the trace's register) -> [(k, d, j)], the
+    smallest margins first, j = the piece it must pass"""
+    S = F.S
+    s = S[i]
+    lo, hi = s.get('wpass', s['npass']), s['npass']
+    mine = blocks_of(F, i)
+    out = []
+    for k in sorted({t['npass'] for t in S if lo <= t['npass'] <= hi}):
+        trig = [j for j, t in enumerate(S) if t['npass'] == k and t['split'] and j != i]
+        if not trig:
+            continue
+        tp = max(S[j]['prio'] for j in trig)
+        need = {}
+        for j, t in enumerate(S):
+            if j == i or t['npass'] != k or t['prio'] < tp:
+                continue
+            if t['split'] or (t['reg'] == R and F.mb[j] & mine):
+                d = t['prio'] - s['prio'] + (0 if s['key'] > t['key'] else 1)
+                if d > 0 and (d not in need or t['split']):
+                    need[d] = j
+        out += [(k, d, j) for d, j in need.items()]
+    out.sort(key=lambda x: (x[1], x[0]))
+    return out[:cap]
+
+
+def read_lift(F, i, v, reg0=None, reg=None):
+    S = F.S
+    k, d = v
+    s = S[i]
+    trig = [j for j, t in enumerate(S) if t['npass'] == k and t['split']]
+    tw = ('%s (priority %d)' % (S[trig[0]]['label'], S[trig[0]]['prio'])) if trig else '-'
+    shown = ''
+    if reg0 is not None and reg is not None:
+        R = reg.get(i)
+        mine = blocks_of(F, i)
+        took = [j for j in range(len(S)) if j != i and reg0.get(j) == R and reg.get(j) != R and F.mb[j] & mine]
+        if took:
+            shown = '; displaces %s' % ', '.join('%s (priority %d, worklist %d, %s -> %s)' % (
+                S[j]['label'], S[j]['prio'], S[j]['npass'], reg0.get(j), reg.get(j)) for j in took[:3])
+    return ('CROSS-WORKLIST ORDER: never reached in worklists %d-%d (weight-pass benefit %+d, priority %d); decided in '
+            'worklist %d (trigger %s) at priority %d -> %d: margin %+d (more uses in its blocks, fewer live-through '
+            'blocks, or the competitor lower)%s' % (s.get('wpass', s['npass']), s['npass'], s.get('wben', 0), s['prio'],
+                                                    k, tw, s['prio'], s['prio'] + d, d, shown))
+
+
 def read_serve(F, i, b):
     S = F.S
     lab = S[i]['label']
@@ -649,6 +751,8 @@ def report(F, tgt, res, head, realize_on=True):
             out.append('  DELTA unfix %-21s %s' % (s['label'], read_fix(F, i, v, True)))
         elif kind == 'serve':
             out.append('  DELTA %s %-21s %s' % ('order' if is_order(F, i) else 'serve', s['label'], read_serve(F, i, v)))
+        elif kind == 'lift':
+            out.append('  DELTA lift %-22s %s' % (s['label'], read_lift(F, i, v, reg0, reg)))
         else:
             out.append('  DELTA block %-21s %s' % (s['label'], read_fix(F, i, v, False)))
     still = [i for i in order if i in tgt and reg.get(i) != tgt[i]]
@@ -677,6 +781,8 @@ def fmt(F, st):
             return 'serve %s +%d' % (S[i]['label'], v)
         if k in ('unfix', 'block'):
             return '%s %s %s' % (k, S[i]['label'], v)
+        if k == 'lift':
+            return 'lift %s worklist %d %+d' % (S[i]['label'], v[0], v[1])
         return 'unnote %s <- %s' % (S[i]['label'], v)
     return '; '.join(one(k, i, v) for k, i, v in st.items())
 
@@ -792,7 +898,7 @@ def load_fn(d, sym):
     return hits[0]
 
 
-def unserved_piece(F, spec):
+def unserved_piece(F, spec, wpass=None):
     """a target label the serving order lacks -> a synthetic unserved piece dict (served-piece format), or None.
     spec is a block-state label (name#id, e.g. a re-split piece that was starved) or NAME@LO-HI: the piece of
     symbol NAME (label prefix NAME#) whose weight-pass blocks overlap blocks LO..HI most (latest pass on ties), or
@@ -813,6 +919,8 @@ def unserved_piece(F, spec):
         match = lambda l: l == spec
     best = None
     for q, bl in F.passes.items():
+        if wpass is not None and q != wpass:
+            continue
         labs = {l for b in bl for l in list(b['R']) + list(b['L']) if match(l)}
         for l in labs:
             nums = {b['num'] for b in bl if l in b['R'] or l in b['L']} - {65535}
@@ -853,6 +961,42 @@ def unserved_piece(F, spec):
                 lines=[(ln, 0) for ln in lines], synthetic=True)
 
 
+def lift_parents(F, f, tr):
+    """--lift-auto (w2l r125): for each image target the unchanged replay misses, the never-served piece of the same
+    symbol in an earlier weight pass whose blocks cover the target's (the region piece a later re-split cut it from,
+    e.g. draw_production _max_cell_index#55 over #b9) -> [(synthetic piece, register)]; only pieces with a positive
+    weight-pass benefit (never reached: an order fact)"""
+    tt = inverse.targets(f, tr)
+    if not tt:
+        return []
+    tgt, _ = clean_targets(F, tt[0])
+    reg, order = run(F, State())
+    out, seen = [], set()
+    for i, R in tgt.items():
+        if R is None or reg.get(i) == R or F.q[i] is None:
+            continue
+        nm = F.S[i]['name']
+        mine = F.label_range(F.S[i]['label'], F.q[i])
+        if not mine:
+            continue
+        best = None
+        for q in sorted(F.passes):
+            if q >= F.q[i]:
+                break
+            for l in {l for b in F.passes[q] for l in list(b['R']) + list(b['L']) if l.split('#')[0] == nm}:
+                if l in F.lab2i and F.q[F.lab2i[l]] == q:
+                    continue   # served from this weight pass: not a never-reached piece
+                if mine <= F.label_range(l, q):
+                    best = (q, l)   # the latest such pass wins
+        if best is None or best in seen:
+            continue
+        seen.add(best)
+        p = unserved_piece(F, best[1], wpass=best[0])
+        if p is not None and p['wben'] > 0:
+            out.append((p, R))
+    return out
+
+
 def span_of(F, s):
     nums = sorted({b['num'] for b in F.passes[s.get('wpass', s['npass'])] if s['label'] in b['R'] or s['label'] in b['L']} - {65535})
     return 'b%d-b%d (%d)' % (nums[0], nums[-1], len(nums)) if nums else '-'
@@ -873,6 +1017,11 @@ def cmd_solve(a):
     # targets on pieces the serve loop never reached (starved or displaced by a re-split): synthesize them from the
     # weight-pass block states, then rebuild the replay with them as unserved pieces (w4c r93)
     synth = []
+    if getattr(a, 'lift_auto', False):
+        for p, R in lift_parents(F, f, tr):
+            if p['label'] not in F.lab2i and p['label'] not in {s['label'] for s in synth}:
+                synth.append(p)
+                a.target.append('%s=%s' % (p['label'], R))
     for k, x in enumerate(a.target):
         lab, r = x.split('=')
         if lab.startswith('@') or lab in F.lab2i:
@@ -1018,6 +1167,9 @@ def main():
     c.add_argument('--src', nargs=2, metavar=('BEFORE.cpp', 'AFTER.cpp'), help='the two sources: map traced lines through their diff')
     s.add_argument('--avail', metavar='LOG', help='a kept availtrace log of the same source: model the byte-register pressure '
                    'cut and its gate (BACKEND 95.1, cutgate.py) instead of holding the cut registers fixed')
+    s.add_argument('--lift-auto', action='store_true', help='synthesize the never-reached parent piece of each missed '
+                   'target (a region piece a later re-split cut it from) and target it with the same register, so the '
+                   'search can propose cross-worklist order deltas (lift; w2l r125)')
     s.add_argument('--target', action='append', default=[], metavar='LABEL=REG',
                    help='add a target the image votes cannot give (a constant the image keeps in a register): '
                         'LABEL is a label (name#id, served or not: a piece the serve loop never reached is taken from '

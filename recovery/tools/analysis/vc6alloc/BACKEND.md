@@ -15883,6 +15883,48 @@ The census's 17 rung-5 functions have the same rows on current main as in the ce
 - join_session 2, veh_draw 3, decode_frame 4, help_tech_info 5, game_data 7, farm_click 7, tech_rate 9, polygon / polygon_dest 9, editor_edit_veh 11, Console::on_key_click 12, update_cursor 12, on_status 13, can_terraform 14.
 - Each one already has a parked multi-fact or temporary round-robin reading in 102.8 / 102.14 / 102.15 / 104.9 / 104.11. This round adds nothing to them.
 
+### 106.14 Cross-worklist order deltas in deltasearch (`lift`, `--lift-auto`); census rerun; available_height has no single-tuple spelling (w2l r125, 2026-12-03) **[deltasearch.py extended (`lift`, `--lift-auto`, untargeted output checked identical on draw_production and process_message); tracecorpus + corpus of the 43 units holding the 79 non-exact functions on main's tree (lanes 10-18, `w2l/r125/units/`); `deltasearch.py solve --lift-auto --budget 120` on all 79 (`w2l/r125/ds/`); fe deck draw_production 7 spellings (`w2l/r125/v/`); no src change lands]**
+
+**The tool.**
+- The gap (106.13): `order` lifts a synthesized piece only past the trigger of its own (last) worklist. A region piece can sit unreached across many worklists, because each of them ends at a trigger above it, until a later re-split starves it and cuts it again.
+- `lift i (k, d)`: the synthesized piece is decided in worklist k (any from its weight pass to its own) at priority +d.
+  - The proposed margins put it above k's trigger, or above a piece served ahead of that trigger in k that overlaps it and holds the target register (key tie included).
+  - Its traced re-split children (same symbol, later weight pass, overlapping blocks) are not made: they are held unserved and read as the lifted piece's register.
+  - It counts as one delta. Its magnitude is |d|.
+  - The reading names the worklists it sat unreached in, the trigger, the margin, and the pieces whose register it takes ("displaces").
+- `--lift-auto`: for each image target the unchanged replay misses, the never-served piece of the same symbol in an earlier weight pass whose blocks cover the target's is synthesized and targeted with the same register. Only pieces with a positive weight-pass benefit qualify, so this is an order fact.
+- Without `--target` or `--lift-auto` the output is unchanged (checked byte-for-byte, state counts and times aside).
+- draw_production with `--lift-auto`: 75/76 with one delta, `lift _max_cell_index#55 worklist 13 +23` (38 -> 61, displaces `_available_height#59` 60, ecx -> esi). The alternatives are worklist 12 +33, 10/11 +37 and 8 +53. This is 106.13's margin, found automatically. The plain run gives `block available_height ecx` (74/75).
+
+**Census rerun** (79 functions, fresh traces of main's tree; 77 ran, sub_5d3980 and draw_pie are not in their unit's corpus).
+- `--lift-auto` synthesized a never-reached parent in 23 functions. A lift is in the best set of 5 and in an alternative of 6.
+- Single-fact readings (one delta, a lift):
+  - **draw_production** (unowned): +23, as above.
+  - **social_ai** 0x5B4790 (W1h): `lift tmp4e4#ea worklist 21 +37`, 111 -> 113/116. It displaces `_wealth_val#14` and `_power_val#de` (edi -> memory). This is w1g r116's order fact, now with its worklist and margin.
+- In multi-fact sets:
+  - enemy_strategy (W3j): `lift _best_region#1ee worklist 22 +24`, together with 4 aparts and a +185 lift;
+  - draw_map 0x46A550 (rung 4): `local18#1a worklist 2 +62` with three pass deltas and a drop;
+  - diplomacy_check: `sym10c#63 worklist 34 +33` with six others;
+  - enemy_move: an alternative `tmp4825#3df worklist 61 +108`.
+- None of them is a small-margin single fact that a named local or one extra use could pay. The smallest margins are +23 and +24.
+  - A named local adds at most n_b f_b x 2 per referenced block where only the lifted piece is referenced (+2..+4 in draw_production's sizing blocks).
+  - An extra use adds 2 A. In draw_production's loop block that is +12, less the competitor's +4 n_b term.
+
+**draw_production: the single-tuple available_height route is closed.**
+- Seven spellings of L1853 all give the same 83 rows, with 0x40EB5D still `mov esi, ebx`:
+  - `rect_height(&content)` (win.h's inline);
+  - `-content.top + content.bottom`;
+  - `content.bottom + -content.top`;
+  - `-(content.top - content.bottom)`;
+  - parenthesised operands;
+  - a separate declaration and assignment;
+  - `= content.bottom; -= content.top`.
+- The front end lowers every one of them to the same def / use+def pair on available_height (weight 8 in b31).
+- A copy definition (cost 0/1) would need the value in an existing candidate first. The only one is a CSE of `content.bottom - content.top`, and that expression is not computed earlier in the image (L1865 recomputes it).
+- So the +23 has no source reading inside L1835-1863. What remains:
+  - something upstream makes #55's split earlier or its range shorter;
+  - or the image's available_height is not a candidate at worklist 13. W2b's inline-in-test spelling showed that then available_width takes ecx, so that alone is not enough either.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order

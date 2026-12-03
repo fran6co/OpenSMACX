@@ -2078,6 +2078,17 @@ call exclusion across set_center, not a cut) and `block tmp7c1 ecx`. Candidates 
 order are added as unserved pieces; they count towards demand only once a serve delta serves them. `--target LABEL=mem` (w7) asks
 for a piece kept out of registers.
 
+`lift` and `--lift-auto` (w2l r125) cover cross-worklist order. A region piece a re-split makes can sit unreached across
+several worklists (each one ends at a trigger above it), until a later re-split starves it and cuts it again. The `order`
+delta only lifts a piece past its own worklist's trigger. `lift i (k, d)` instead decides the synthesized piece in worklist
+k (any from its weight pass to its own) at priority +d: above that worklist's trigger, or above a piece served ahead of
+the trigger that overlaps it and holds the target register. The piece's re-split children are not made (they read as its
+register). The reading gives the margin d and the piece whose register it takes. `--lift-auto` synthesizes, for each image
+target the unchanged replay misses, the never-served piece of the same symbol in an earlier weight pass whose blocks cover
+the target's (with a positive weight-pass benefit), and targets it with the same register. Without `--target` or
+`--lift-auto` the output is unchanged. draw_production with `--lift-auto`: 75/76 with one delta,
+`lift _max_cell_index#55 worklist 13 +23` (38 -> 61, displaces `_available_height#59` 60, ecx -> esi).
+
 `deltasearch.py check BEFORE_DIR AFTER_DIR SYM [--src B.cpp A.cpp] [--line-offset N]` is the calibration mode.
 It uses AFTER's registers as targets on BEFORE's trace.
 
