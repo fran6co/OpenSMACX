@@ -1658,13 +1658,10 @@ void BaseWin::draw_flash(int redraw_mode) {
     Buffer::set_clip(&saved_clip);
 }
 
-// ORIGINAL: 0x0040E360 ?draw_production@BaseWin@@QAEXH@Z 0x0040E360-0x0040F0E5;0x00651ACD-0x00651AF8 FILE
+// ORIGINAL: 0x0040E360 ?draw_production@BaseWin@@QAEXH@Z 0x0040E360-0x0040F0E5;0x00651ACD-0x00651AF8 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:b2a28d37f78fd7c77acb7da456247d2c9aac7cb8:src/unrecovered/0040e360.cpp", "pinned:40E360..40F0E5 and651ACD..651AF8; native grid40EB3F..40EDF4", "source:src/basewin.h;src/base.h;src/caviar.h;src/interface_palette.cpp", "source:recovery/tests/test_basewin_production_actual_source.py"], "reason": "Recover the complete production panel through genuine BaseWin members, source-owned Base/Veh/Facility records, MainInterface Buffer operations and automatic two-Font/one-Sprite lifetimes. Both primary and exception-cleanup spans and the seed transcription lessons remain historical obligations. The original nested mineral grid, signed production selection, callback-sensitive live BaseCurrent reads, caption override lifetime and unclamped-surplus numerator are retained; no intentional bug fix or byte claim is granted. The embedded Caviar count is reset through its existing owner, not a new BaseWin field. Text colours use the existing initialized palette table, not executable-address aliases."}
 // TRIED: BaseWin is opaque past field_40b10_ in this scaffold, so every `this`-relative access below 0x40C6C etc. is a raw I32/B8 cast rather than a named member; the two Font locals + one Sprite local (matching the two Font ctor calls and the single Sprite ctor/close pair in the disassembly) reproduce that RAII shape. The header/border setup and the unit-vs-facility info panel are transcribed from the disassembly; the queue-grid cell-size search and its per-item draw loop (~110 instructions) are replaced with a single representative call rather than the original's two-pass sizing + nested row/column loop, since the unnamed FUN_ callees for that section have no recovered signature to transcribe against.
 void BaseWin::draw_production(int update_mode) {
-    // The unit preview width and the grid column counter share one variable
-    // (one frame slot in the image).
-    int render_width;
     int has_proto_cost = 0;
     Font unit_font;
     Font detail_font;
@@ -1740,7 +1737,7 @@ void BaseWin::draw_production(int update_mode) {
     int factor;
     int item_cost;
     if (vehicle_id >= 0) {
-        render_width = ((content.right - content.left) * 3) / 4;
+        const int render_width = ((content.right - content.left) * 3) / 4;
         const int render_height = (render_width * 75) / 100;
         const int display = veh_fake(vehicle_id, BaseCurrent->faction_id_current);
         if (vehicle_id < 0x40 &&
@@ -1841,17 +1838,14 @@ void BaseWin::draw_production(int update_mode) {
         }
         // The native dimension search and row-major cell walk keep their
         // unguarded integer divisions and signed limits.
-        const int available_width = content.right - content.left;
         int columns;
-        if (2 * factor < available_width) {
+        // The width and height are not named locals: their common
+        // subexpressions (image ebx / esi) are not register candidates, so
+        // current_minerals (ebx over the min/max arms) is decided first and
+        // max_cell_index keeps ecx (w2m r126; BACKEND 106.15).
+        if (2 * factor < content.right - content.left) {
             columns = factor;
-            // PARKED (w2b r43, first register decision): available_height#59 (pass 13,
-            // 60) takes ecx by class order; the image serves max_cell_index#b9 there
-            // first (ours pass 16, 22: needs +39, four more uses in the while block).
-            // Writing the height into the test moves the first decision on to
-            // available_width (ecx, image ebx; max_cell_index still needs +27), fe 83 -> 109.
-            const int available_height = content.bottom - content.top;
-            while ((max_cell_index / columns) * 2 > available_height) {
+            while ((max_cell_index / columns) * 2 > content.bottom - content.top) {
                 columns += columns;
             }
         } else {
@@ -1861,17 +1855,22 @@ void BaseWin::draw_production(int update_mode) {
         }
         int rows = max_cell_index / columns;
         if (rows * columns < max_cell_index) ++rows;
-        const int cell_width = available_width / columns;
+        const int cell_width = (content.right - content.left) / columns;
         const int cell_height = (content.bottom - content.top) / rows;
+        // A named product: held in ecx across the height division (0x40EBE0),
+        // which leaves cell_width ebx and spills cell_height as the image does.
+        const int grid_width = cell_width * columns;
         const int start_y = (content.bottom - content.top - cell_height * rows) / 2
             + content.top;
-        const int start_x = (content.right - content.left - cell_width * columns) / 2
+        const int start_x = (content.right - content.left - grid_width) / 2
             + content.left;
         RECT cell;
+        // Horizontal edges first, bottom before top: the inner loop's head
+        // reloads cell.top before cell.bottom (0x40EC87) only in this order.
         cell.left = start_x;
-        cell.top = start_y;
         cell.right = start_x + cell_width;
         cell.bottom = start_y + cell_height;
+        cell.top = start_y;
         // Mac twin (0x7520C..0x7525C): the bottom inset is written in both
         // arms (code-identical; VC6 merges the copies).
         if (cell_height < 8) {
@@ -1886,7 +1885,9 @@ void BaseWin::draw_production(int update_mode) {
         RECT row_cell = cell;
         int cell_index = 0;
         for (int row = 0; row < rows; ++row) {
-            for (render_width = 0; render_width < columns; ++render_width) {
+            // Its own counter: the packer shares the preview width's home with
+            // it ([ebp-0x4c]); as one variable the count (5) misorders the slots.
+            for (int column = 0; column < columns; ++column) {
                 if (cell_index < progress_boundary) {
                     if (cell_height < 8) {
                         MainInterfaceGlobal.fill(&cell, 0x42);
