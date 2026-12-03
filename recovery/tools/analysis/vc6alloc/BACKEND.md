@@ -9695,3 +9695,63 @@ r57 correction (w2b, 2026-12-03): **the store "at the join" is cross-jumping, no
 - **Still open (step 2).** Predict the pass end without the trace's npass, carry the pieces below
   it into the next pass, and cut the starved webs into pieces by the §75.5 range walk. The
   calibration targets are W6b r22 (r18 vs C_R, passes 27/28) and the r19 tmpe61 chain.
+
+## 88. The region partition replayed and predicted across a source change (w1 r94, 2026-12-03) **[traced: resplit.py region hooks with predecessor records (gf, gx), vc6trace `mark` with block records, tracecorpus; spot_all base and W6b's r18 / C_R (w6b/r18/m2.cpp, w6b/r20/C_R.cpp), lanes 0-2]**
+
+- **Held sets.** Each block's held set at a partition (`[block+0x4c]`) has two parts:
+  - a per-block base (calls and fixed registers), which does not change between passes;
+  - the registers of the pieces served up to the trigger, read from the blocks each piece's register is
+    marked busy in.
+
+  This reproduces 3504/3508 traced held sets. Pseudo blocks are several block records that all carry the
+  number 65535, so they must be keyed by record (vc6trace's `mark` now logs it as `mrecs`).
+- **Region rule (0x107251e5), complete.**
+  - Blocks are taken in visit order. A block with no free register gets no region.
+  - Otherwise it walks its predecessor edge list (`[block+8]`: node+8 is the block, node+4 the next node)
+    and skips predecessors that have no region yet. It joins the first region whose held set lacks one of
+    the block's free registers. If none qualifies, it opens a new region (0x10725375-0x107253f1).
+  - A region's held set is the union of its blocks' held sets.
+  - With traced held sets and the traced per-partition predecessor lists, the rule replays 4617/4622
+    decisions on spot_all.
+  - The predecessor lists must be read per partition. Re-splits insert pseudo blocks on edges, so one
+    block's list changes between passes (b496 at passes 2 and 3).
+- **Prediction across a source change (r18 -> C_R).**
+  - Method: take r18's traced partitions (visit order, predecessor lists, held sets). Remove r18's
+    served registers per block record and add C_R's, with blocks aligned by visit order. Then run the
+    rule.
+  - 17 of 17 partitions that do not change between r18 and C_R are reproduced.
+  - Pass 26's 6-register partition changes: b140 joins region 1 in C_R, against region 2 in r18. The
+    model predicts this change. Its cause is `const 0#1de`: r18 served it edi at pass 25 over b1-14, and
+    C_R does not. Region 1 then lacks edi, and b140's free set {eax ecx edx edi} has a register region 1
+    does not hold.
+  - Pass 26's 4-register partition is not predicted. Its visit set (the blocks of the starved webs) differs:
+    C_R's has 239 blocks against r18's 263, because C_R's visit set lacks `const 16#e`. Predicting the
+    visit set (which webs a trigger starves) is the open step. The served pieces are still inputs
+    (traced C_R pieces), not yet the replay's own.
+
+## 89. r18 -> C_R explained end to end: one const 0 piece, a starved const 16 and a region join (w1 r95, 2026-12-03) **[traced: resplit `gd` with the displaced webs' remaining registers, tracecorpus r18 / C_R, lanes 0 and 2; passmodel replay with deltas]**
+
+- **The edit.** C_R initialises `count`, `enc_a`, `enc_b`, `encounter_mask` and `radius_tier` to 5
+  instead of 0 (stack.cpp L489-510).
+- **Changes to the served pieces, in serving order.** With pieces aligned by (name, pass, priority,
+  benefit), these are the only differences up to pass 26:
+  - four priorities move: `tmp1489` 224 -> 240, `tmpe98` 84 -> 90, `tmpe9b` 60 -> 64, `_faction_id`
+    47 -> 49. The new const 5 candidates change those blocks' n_b.
+  - r18's `const 0#1de` (pass 25, benefit 3, edi over b1-14) has benefit 0 in C_R (`const 0#1df`, pass
+    26) and is not served.
+- **Replay with those deltas.** Running `passmodel.PFn(r18).simulate(dprio=..., dben={const 0#1de: -3})`
+  reproduces C_R's registers on all 415 aligned pieces through pass 27, and drops `const 0#1de`.
+- **Visit set.** resplit's `gd` hook now logs each displaced web's remaining registers, not just
+  empty or not.
+  - In r18, `const 16#e` is down to {ebx} when `_i` (pass 26) takes ebx, so it starves and enters the
+    visit set.
+  - In C_R, `const 16#f` still has edi, so it is displaced but not starved. That leaves a visit set of
+    239 blocks instead of 263, which is §88's unpredicted 4-register partition.
+  - The edi that const 16 loses in r18 is the edi of the piece C_R does not serve.
+  - A block-level conflict model (blocks shared with served pieces' busy blocks) cannot show this: the
+    pseudo blocks make every piece overlap. The exact conflict edges come from the commit 0x107169c9,
+    which removes the chosen register from every conflicting range. Tracing those removals is the next
+    step for predicting visit sets.
+- **What is still an input.** The priority and benefit deltas above were read from the C_R trace. Deriving
+  them from the source edit means recomputing n_b, priority and benefit from the reference changes
+  (inverse.Fn.prio_all with block edits), then predicting which pieces are cut.

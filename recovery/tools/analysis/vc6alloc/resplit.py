@@ -45,7 +45,9 @@ MARKER_HOOKS = ['mc 23b1b - eax', 'me 24e7c - [esp] ecx', 'm1 24c87 - [esp] ecx 
 # BACKEND 75.4: the region partition itself. 0x10716b8b/0x10716c12 call it (gc: visit set edx, class ecx);
 # 0x1072533b/0x10725345 is the per-block visit test (gv: block, result), 0x1072536b the block's held/free
 # registers (gf), 0x10725311 the free set left after a predecessor region's held set (gx), 0x1072531b a join
-# (gj: block, region), 0x107253f1 a new region (gn). 0x10716a19 (gd): a web the trigger displaced and the
+# (gj: block, region), 0x107253f1 a new region (gn). gx also logs the predecessor block ([[esp+28]+8]: the
+# edge node's block; the loop at 0x10725375 walks [block+8], the predecessor edges, in list order, skipping
+# predecessors with no region yet). 0x10716a19 (gd): a web the trigger displaced and the
 # registers it has left once the trigger's register is removed (empty = starved, it enters the visit set).
 def _nodes(r, n=2):
     out = []; p = '[%s]' % r
@@ -56,10 +58,11 @@ def _nodes(r, n=2):
 
 REGION_HOOKS = ['gc 251e5 - ecx edx',
                 'gv 25345 - ebx eax',
-                'gf 2536b - ebx ' + _nodes('[ebx+4c]') + ' ' + _nodes('ebp'),
-                'gx 25311 - ebx ' + _nodes('[esi+4]') + ' ' + _nodes('ebp'),
+                'gf 2536b - ebx ' + _nodes('[ebx+4c]') + ' ' + _nodes('ebp')
+                + ' [[ebx+8]+8] [[[ebx+8]+4]+8] [[[[ebx+8]+4]+4]+8] [[[[[ebx+8]+4]+4]+4]+8]',
+                'gx 25311 - ebx ' + _nodes('[esi+4]') + ' ' + _nodes('ebp') + ' [[esp+28]+8]',
                 'gj 2531b - ebx edi', 'gn 253f1 - ebx eax',
-                'gd 16a19 - ebx [edi] ' + T.cand('esi')]
+                'gd 16a19 - ebx [edi] ' + _nodes('edi') + ' ' + T.cand('esi')]
 MARKER_HOOKS = MARKER_HOOKS + REGION_HOOKS
 REGNAME = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
 
@@ -107,14 +110,20 @@ def collect(log):
         elif name in ('gc', 'gv', 'gf', 'gx', 'gj', 'gn', 'gd') and served and served[-1]:
             t = served[-1][-1]; parts = t.setdefault('parts', [])
             if name == 'gd':
-                t.setdefault('displaced', []).append((T.label(T.Cand(v[2:]), names), not v[1]))
+                # (label, starved, registers left as the vc6trace register bit mask: [web+0x20] after the trigger's
+                # register is removed)
+                t.setdefault('displaced', []).append((T.label(T.Cand(v[6:]), names), not v[1], _regs(v[2:6])))
             elif name == 'gc': parts.append(dict(visit=0, ev=[]))
             elif parts:
                 b = blkno.get(v[0], -1); P = parts[-1]
                 if name == 'gv' and v[1]: P['visit'] += 1
-                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9])))
-                elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9])))
-                elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1]))
+                # the last field is the block record itself: the pseudo blocks numbered 65535 are several
+                # gf also logs the block's first four predecessor records ([block+8] = the predecessor edge list:
+                # node+8 block, node+4 next). The pseudo blocks (65535) are edge blocks a re-split inserts, so the
+                # predecessor lists change between passes.
+                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], [x for x in v[9:13] if x]))
+                elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9]), blkno.get(v[9], -1) if len(v) > 9 else None, v[0], v[9] if len(v) > 9 else None))
+                elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1], v[0]))
         elif name == 'mb' and served and served[-1] and v[1]:
             cut = served[-1][-1].setdefault('cuts', [])
             for (bt, b), lb in bits.items():
@@ -159,7 +168,7 @@ def show_web(lb, d):
 def show_partition(t):
     """BACKEND 75.4: per partition call, the regions (block spans) and why each new region opened."""
     out = []
-    starved = [lb for lb, empty in t.get('displaced', ()) if empty]
+    starved = [lb for lb, empty, *_ in t.get('displaced', ()) if empty]
     if starved: out.append('  displaced and starved (the visit set): ' + ' '.join(starved[:40]) + (' ...' if len(starved) > 40 else ''))
     for k, P in enumerate(t.get('parts', ()), 1):
         reg = collections.OrderedDict(); held = {}; tried = collections.defaultdict(list); why = []

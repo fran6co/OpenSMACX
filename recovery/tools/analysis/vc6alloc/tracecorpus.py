@@ -7,7 +7,8 @@ first), ONE compile per unit with the hooks active for all functions, parsed int
   blocks  weight pass 1 (and later passes) per block: (pass, number, depth, n_b, {candidate label: [(weight, is
           definition, opcode, source line)]})
   served  serving order: label, kind (var/tmp/local/const/param), prio, benefit, refs, key, reg | None, avail (list),
-          own (register -> count), score (register -> value), nb (neighbour notes), split, pass, mblocks (block
+          own (register -> count), score (register -> value), nb (neighbour notes), split, pass, mrecs (block records,
+          as resplit.py's region events give them), mblocks (block
           numbers the register was marked busy in)
   walk    frame packing walk (name, size, kind); slots (offset, group, name, size)
   temps   regasg.c: per temporary needing a register (pointer register before, hint, temp id, busy = registers
@@ -89,7 +90,7 @@ def structured(ev):
                 cur['kind'] = 'param' if kind == 5 else 'var'
             served.append(cur)
         elif name == 'mark':
-            marks[v[0]].add(((v[1] or 0) & 0xffff, v[2]))
+            marks[v[0]].add(((v[1] or 0) & 0xffff, v[2], v[3] if len(v) > 3 else None))
         elif name == 'score' and cur:
             avail = v[1] or 0
             cur['avail'] = [VT.REGS[r] for r in VT.ORDER if avail >> r & 1]
@@ -147,7 +148,9 @@ def structured(ev):
             else:
                 temps.append(dict(ptr=None, temp=v[2], hint=None, op=None, reg=VT.REGS.get(v[0], v[0]), direct=True))
     for s in served:
-        s['mblocks'] = sorted({b for b, r in marks.get(s['ptr'], ())})
+        s['mblocks'] = sorted({m[0] for m in marks.get(s['ptr'], ())})
+        # block records (the pseudo blocks numbered 65535 are several; passmodel's region model needs them apart)
+        s['mrecs'] = sorted({m[2] for m in marks.get(s['ptr'], ()) if m[2]})
         s['lines'] = clines.get(s['ptr'], [])
     return dict(blocks=blocks, served=served, walk=walk, slots=slots, temps=temps)
 

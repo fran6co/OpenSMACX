@@ -1960,3 +1960,34 @@ traces back (40 rows) to a reload from one frame home, or to a definition stored
 rows, with at least two definitions, one a reload (w6b r23 spot_all `_i#39`, [ebp-0x18] over
 L600-637). Such pieces are listed on the second line and left out of the disagreements and the order
 inversions.
+
+### passmodel.py step 2a and the shared served-piece format (w1 r94, 2026-12-03)
+
+**Interface (used by reloadmodel, deltasearch and slotpack).**
+- `served_pieces(tr, **edits)` returns one dict per piece, in serving order. A piece is keyed by
+  `(id, epoch)`, because candidate ids (`[cand+0x1c]`) are recycled across re-splits.
+- `epoch` = `npass - 1` (one re-split ends every pass).
+- `fate` is one of:
+  - the register;
+  - `memory`;
+  - `gone`;
+  - the trace's outcome for an unserved piece (`skip`, `nolive`, `deferred`).
+- `mblocks` / `mrecs` give the blocks its register is busy in, as numbers and as block records.
+- `memory_symbols(tr)` gives, per candidate name, its pieces with their fates and blocks, plus the frame
+  homes the packing walk gives it. A temporary's spill home `sym<hex>` is filed under `tmp<hex>`.
+- `passmodel.py dump TRACE.pkl SYM [--what pieces|memory]` prints either as JSON.
+- The field list is in the module docstring. A trace needs tracecorpus from r94 on to carry `mrecs`:
+  vc6trace's `mark` hook now also logs the block record.
+
+**Region partitions.** `passmodel.py regions TRACE.pkl SYM LOG` replays every region partition of a
+resplit.py log (reginverse `--resplit ''`) with the rule of BACKEND 88, once from the traced held sets
+and once from modelled ones. On spot_all:
+- traced held sets: 4617/4622 decisions;
+- modelled held sets: 4610/4622 decisions.
+
+resplit's `gf` hook now logs each block's first four predecessor records, and `gx` logs the tried
+predecessor. Both are needed because the predecessor lists change between passes: a re-split inserts
+pseudo blocks (numbered 65535) on edges.
+
+resplit `gd` (w1 r95) now logs each displaced web's remaining registers. A `displaced` entry is
+`(label, starved, [registers left])`. See BACKEND 89 for the r18 -> C_R chain.

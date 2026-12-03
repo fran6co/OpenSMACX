@@ -44,9 +44,9 @@ HOOKS = [
     ('score',  0x16771, '-',  'ebx [[[ebx+20]]+8] M+9d868:24 [[[ebx+34]+4]+1c] [[ebx+34]+8] [[[[ebx+34]]+4]+1c] [[[ebx+34]]+8] [[[[[ebx+34]]]+4]+1c] [[[[ebx+34]]]+8]'),
     ('nbpref', 0x167b7, '-',  'ebp edi [esi+8]'),              # an unserved neighbour prefers register edi
     ('nbone',  0x16823, '-',  'ebp esi [esp+1c]'),             # an unserved neighbour has only register esi left
-    ('mark',   0x168d5, '-',  'ebx [esi+6c] edi'),              # the chosen register marked busy at the end of block esi
-    ('mark',   0x168f4, '-',  'ebx [esi+6c] edi'),              # ... inside the block
-    ('mark',   0x1690c, '-',  'ebx [esi+6c] edi'),              # ... at the block entry
+    ('mark',   0x168d5, '-',  'ebx [esi+6c] edi esi'),              # the chosen register marked busy at the end of block esi
+    ('mark',   0x168f4, '-',  'ebx [esi+6c] edi esi'),              # ... inside the block
+    ('mark',   0x1690c, '-',  'ebx [esi+6c] edi esi'),              # ... at the block entry
     ('assign', 0x168b3, '-',  'ebx edx [edx+1c]'),              # the register descriptor stored in the candidate
     ('commit', 0x20930, '-',  'eax esi'),
     ('slot',   0x26e8e, '-',  'ebp [esp+28] esi [[esi]+18]:s [[esi]+10] [esi+1c]'),   # frame offset given to a symbol of slot group [esp+28]
