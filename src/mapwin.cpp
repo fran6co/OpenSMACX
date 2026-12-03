@@ -4303,6 +4303,7 @@ LAB_0046441f:
         if ((local_24 & 0x200000) != 0 && (int)local_8c >= 3 &&
             (a6 & 1) != 0 && local_70 == 0) {
             uVar12 = 0;  // esi in the image
+            // PARKED: 0x464FCA reload = pass-48 range-walk cut at the imul; nx-first fixes it, wrong order.
             for (int k = 0; k < 4; k++) {
                 int nx = wrap_map_x(RiverStepX[k] + a7);
                 const int ny = RiverStepY[k] + a8;
@@ -7404,8 +7405,15 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
     }
     // The image keeps two values: the tile column in [ebp-4]/esi and a copy
     // (0x4630ED) that becomes the corner offset below.
+    // wrap_map_x (flat test first, its own `x` result) rather than xrange:
+    // the flat arm then defines tile_x first, so the per-web placer starts
+    // tile_x's piece there and sends the three wrap arms to the home, as the
+    // image does (stores 0x4630DA/0x4630E5, reload 0x4630E8). Open: the flat
+    // arm's `mov esi,eax` (ours gives tile_x#26 ecx, the wrap input's
+    // register, so the arm empties and its je is inverted; the left corner's
+    // inline argument local13#14 needs +10 priority to take ecx first).
     int tile_x =
-        xrange(view_origin_x_ + (x_pixel / tile_pixel_width_) * 2 + 1);
+        wrap_map_x(view_origin_x_ + (x_pixel / tile_pixel_width_) * 2 + 1);
     int column = tile_x;
     int row = view_origin_y_ + (y_pixel / tile_pixel_height_) * 2 + 1;
     int upper;

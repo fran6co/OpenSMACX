@@ -56,7 +56,7 @@ Purpose: THE BLITTER. Copy a rectangle out of this buffer into `buffer`,
          clipping the read against this buffer's own extent and the write
          against the destination's clip rectangle, and handling the case
          where source and destination are the same object.
-// ORIGINAL: 0x005DFF00 ?copy@Buffer@@QAEHPAVBuffer@@HHHHHH@Z 0x005DFF00-0x005E079B
+// ORIGINAL: 0x005DFF00 ?copy@Buffer@@QAEHPAVBuffer@@HHHHHH@Z 0x005DFF00-0x005E079B BYTE_EXACT
 // symbol    ?copy@Buffer@@QAEHPAV1@HHHHHH@Z
 // size      2203 bytes
 // prototype int (__thiscall ?copy@Buffer@@QAEHPAVBuffer@@HHHHHH@Z)(Buffer* this, Buffer*, int, int, int, int, int, int)
@@ -67,14 +67,15 @@ Purpose: THE BLITTER. Copy a rectangle out of this buffer into `buffer`,
 // indirect  0x005DFFDD 0x005E0705
 Return Value: 0 for a completed or fully clipped copy, 3 for a bad argument
               or a surface that would not lock, 7 for no pixel storage
-Status: WIP
+Status: Complete (one marked stand-in: the `pixels` local, see below)
 
 The row copies are original hand-written assembly (pushf/cld or std,
 rep movsd/movsb, EBP as the dword count, popf). The image writes the
 same-buffer case as four arms, one per copy direction, each with its own
-get_data(x, y) expansions, which call get_data() out of line. Remaining
-gap (similarity 0.92): the image keeps the two final free_data calls out of
-line and shares one surface-release tail across the failure paths.
+get_data(x, y) expansions, which call get_data() out of line. The two
+final free_data calls stay out of line through the inline budget (see
+set_rectangle_dimensions below); arms 4 and 5 route the source pointer
+through `pixels` (WORKAROUND(decl)).
 */
 // HISTORICAL HYPOTHESIS (2026-09-17): The body was moved in-class based on a
 // proposed PAU/PAV Flic COMDAT explanation for observed mangled names. No
@@ -88,13 +89,7 @@ static int BufferCopyRemainder;
 // (rectangle_operations.h); its expansion spends the /Ob2 room that keeps the
 // two closing free_data calls out of line as in the image (0x005E0781,
 // 0x005E078B) while the five failure-path copies still expand. It replaces
-// two dead four-test budget probes with the same code, calls and EH. What
-// remains is block sharing: the image keeps one surface-release tail for all
-// five arms after the last arm and a separate no-surface copy in arms 1 to 3.
-// WORKAROUND(inline): identity inline level around the bottom-up source
-// pointer (found by the vc6alloc search, cw probe); the original helper at
-// this site is unknown.
-static inline unsigned char *copy_identity(unsigned char *v) { return v; }
+// two dead four-test budget probes with the same code, calls and EH.
 
 int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
                  int width, int height) {
@@ -139,6 +134,12 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
 
     unsigned char *destination;
     unsigned char *source;
+    // WORKAROUND(decl): arms 4 and 5 (width >= 4) chain the source pointer
+    // through this otherwise unread local. Without it the inlined
+    // get_data(x, y) join holds eax and the failure path's zero changes
+    // pieces (BACKEND §68.10); with it both arms allocate as in the image.
+    // The original's use of the variable is unknown.
+    unsigned char *pixels;
     int destination_stride;
     int source_stride;
     if (buffer != this) {
@@ -284,7 +285,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
             source = get_data(xCoord + width - 1, yCoord);
         } else {
             destination = buffer->get_data(clipped.left + width - 4, clipped.top);
-            source = get_data(xCoord + width - 4, yCoord);
+            source = pixels = get_data(xCoord + width - 4, yCoord);
         }
         if (destination == 0) {
             return 3;
@@ -338,7 +339,7 @@ int Buffer::copy(Buffer *buffer, int xCoord, int yCoord, int wx, int wy,
             source = get_data(xCoord + width - 1, yCoord + height - 1);
         } else {
             destination = buffer->get_data(clipped.left + width - 4, clipped.top + height - 1);
-            source = copy_identity(get_data(xCoord + width - 4, yCoord + height - 1));
+            source = pixels = get_data(xCoord + width - 4, yCoord + height - 1);
         }
         if (destination == 0) {
             return 3;
@@ -2133,7 +2134,7 @@ int Buffer::load_pcx(const char *filename, Palette *palette, int tgl, int height
         --scan;
     }
     if (scan == path) {
-// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43403 0x005D7DE0
+// RECOVERY_LITERAL: v1 0x00696C88 0x00696C8D $SG43401 0x005D7DE0
         strcat(path, ".pcx");
     }
 
@@ -2680,7 +2681,7 @@ int Buffer::set_clip(int left, int top, int width, int height) {
 // RECOVERY_ASSOCIATED: v1 switch_selector 0x005DC7C0 0x005DCA20 0x005DCA7A 0x005DC8B2
 /*
 Purpose: Measure `len` bytes of a string, following the buffer's markup.
-// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43567 0x005DC7C0
+// RECOVERY_LITERAL: v1 0x00696C98 0x00696C9F $SG43565 0x005DC7C0
 // ORIGINAL: 0x005DC7C0 ?text_width@Buffer@@QAEHPADH@Z 0x005DC7C0-0x005DCA02 BYTE_EXACT
 // TRIED: THE HELPER SHAPE, spelled and refused. The image's scan is one
 //            helper INLINED TWICE - specialised on font slot 3, the '='
@@ -3511,13 +3512,13 @@ int Buffer::write_multi_font_raw_l(LPSTR text, int x_coord, int y_coord,
             next_slot = write_font_slot_;
             break;
         case '$':
-            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43852 0x005DCAE0
+            // RECOVERY_LITERAL: v1 0x00696CA0 0x00696CA7 $SG43850 0x005DCAE0
             if (strncmp(stop, "$LINK<", 6) == 0) {
                 markup_pending_ = 1;
                 next_slot = 3;
                 if ((++link_count_) > 20) {
-                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43854 0x005DCAE0
-                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43855 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CA8 0x00696CB1 $SG43852 0x005DCAE0
+                    // RECOVERY_LITERAL: v1 0x00696CB4 0x00696CD6 $SG43853 0x005DCAE0
                     MessageBoxA(nullptr, "Maximum hypertext links exceeded!",
                                 "WARNING!", 0);
                 }
@@ -5109,11 +5110,11 @@ int __stdcall Buffer::load_tga(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44349 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C58 0x00696C5D $SG44347 0x005D7B40
         case 1: strcat(path, ".tgf"); break;
-// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44351 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C60 0x00696C65 $SG44349 0x005D7B40
         case 2: strcat(path, ".tgg"); break;
-// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44353 0x005D7B40
+// RECOVERY_LITERAL: v1 0x00696C68 0x00696C6D $SG44351 0x005D7B40
         default: strcat(path, ".tga"); break;
     }
   has_ext:
@@ -6928,7 +6929,7 @@ char *Buffer::find_line_break_l(char * a1, int * a2, int a3) {
                 next_slot = field_514_;
                 break;
             case '$':
-// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44991 0x005DC410
+// RECOVERY_LITERAL: v1 0x00696C90 0x00696C97 $SG44989 0x005DC410
                 if (strncmp(cursor, "$LINK<", 6) == 0) {
                     markup_pending_ = 1;
                     next_slot = 3;
@@ -7496,11 +7497,11 @@ int __stdcall Buffer::load_bmp(const char * a1, Palette * a2, int a3, int a4) {
         goto has_ext;
     }
     switch (Language) {
-// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45190 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C70 0x00696C75 $SG45188 0x005D7CA0
         case 1: strcat(path, ".bmf"); break;
-// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45192 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C78 0x00696C7D $SG45190 0x005D7CA0
         case 2: strcat(path, ".bmg"); break;
-// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45194 0x005D7CA0
+// RECOVERY_LITERAL: v1 0x00696C80 0x00696C85 $SG45192 0x005D7CA0
         default: strcat(path, ".bmp"); break;
     }
   has_ext:
@@ -9513,29 +9514,29 @@ int __cdecl setup_buffer_gouraud_edge(EdgeScan *edge, int vertex) {
     return 1;
 }
 
-// ORIGINAL: 0x005DEB20 sub_5deb20 0x005DEB20-0x005DEF8F FILE
-// symbol    ?gouraud@Buffer@@QAEHPAUVert@@PAHHHE@Z
+// ORIGINAL: 0x005DEB20 sub_5deb20 0x005DEB20-0x005DEF8F FILE BYTE_EXACT
+// symbol    ?gouraud@Buffer@@QAEHPAUVert@@PAHHHH@Z
 // Original method receiver is Buffer, and five explicit stack args are vertex
-// pointer, light pointer, vertex count, mode DWORD, alpha BYTE. Mode/alpha are
-// published/read scratch even though this native raster arm ignores them.
+// pointer, light pointer, vertex count, mode DWORD, alpha DWORD (only its low
+// byte is published). Mode/alpha are published/read scratch even though this
+// native raster arm ignores them.
 // Extrema must establish both indices (-32765<Y<32767 somewhere), arithmetic
 // and fixed division must fit, and row addresses retain signed native order.
 // Out-of-domain uninitialized/stale indices are NOT replaced with vertex0.
 // FINIT, the control-word and FILD/FDIVP/FISTP blocks and the clipped span
 // loop (shrd, EBP as the pixel counter) are original hand-written assembly.
-// Remaining gap (25 fe rows): the scan's `done` lives in max_y's home (+0xc)
-// and `control` in span's (+0x12) in the image; ours packs them into max_x's
-// (+0x18/+0x1a). A separate `done` variable groups like the image but takes
-// other homes (54 rows); `done` as max_y 37. The loop-top loads schedule
-// right.accumC into edx in the image.
+// alpha is 4 bytes: the frame packer (SLOTS.md) walks a byte parameter's home
+// first, and then `control` would join alpha's home (+0x1a); the image has it
+// in count's (+0x12), so all five parameters walk as 4-byte symbols. With that,
+// separate `done` and `max_x` locals take the image's homes (+0xc, +0x18).
 // Stores: Pitch written before Mode schedules the stride load as the image
-// (relchk clean; 30 -> 25). Edge step: accumC before accumD (47 -> 30).
+// (relchk clean; 30 -> 25). Edge step: accumC before accumD (47 -> 30). The
+// loop top publishes Left, Light, then Right (w1 r44: 25 -> 0).
 int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
-                     unsigned char alpha) {
+                     int alpha) {
     int min_y;
     int max_y;
     int min_x;
-    // the right bound (max_x) reuses done, dead until the scan (rolesplit, round 54)
     int top;
     EdgeScan left;
     EdgeScan right;
@@ -9543,6 +9544,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
     int span;
     int delta;
     int done;
+    int max_x;
     if (vertices == 0) return 16; // Native does not validate lights.
     BufferGouraudPixels = static_cast<unsigned char *>(get_data());
     if (BufferGouraudPixels != 0) {
@@ -9563,7 +9565,7 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
             max_y = -0x7ffd;
             min_y = 0x7fff;
             min_x = 0x7fff;
-            done = -0x7ffd;
+            max_x = -0x7ffd;
             for (int i = 0; i < count; ++i) {
                 if (vertices[i].y < min_y) {
                     min_y = vertices[i].y;
@@ -9576,8 +9578,8 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                 if (vertices[i].x < min_x) {
                     min_x = vertices[i].x;
                 }
-                if (vertices[i].x > done) {
-                    done = vertices[i].x;
+                if (vertices[i].x > max_x) {
+                    max_x = vertices[i].x;
                 }
             }
             if (min_y < max_y) {
@@ -9614,9 +9616,9 @@ int Buffer::gouraud(Vert *vertices, int *lights, int count, int mode,
                         if (BufferGouraudY.coordinate < BufferGouraudClipBottom.coordinate) {
                             done = 0;
                             for (;;) {
-                                BufferGouraudRight = right.accumC;
                                 BufferGouraudLeft = left.accumC;
                                 BufferGouraudLight = left.accumD;
+                                BufferGouraudRight = right.accumC;
                                 if (--left.counter == 0) {
                                     if (!setup_buffer_gouraud_edge(&left, left.id)) {
                                         done = 1;

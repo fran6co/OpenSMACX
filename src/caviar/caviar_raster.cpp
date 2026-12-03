@@ -11,6 +11,17 @@
 // the image, grouped by address (CPU detection at 0x0063E860 keeps
 // caviar_cpu.cpp). This grouping does not assert the original
 // translation-unit boundary.
+// WORKAROUND(decl): VC5 sorts the terms of a sum by a key whose low half is
+// a leaf's front-end symbol id; a negated term's key is that id XOR 0x137
+// (BACKEND5 11.8). With the headers first CaviarFixedPointProjection's id is
+// about 0x3914 (bit 8 set), so `-Z` terms sort after the positive ones and
+// fill_delta_tab_ex 0x006404F0 pairs the z cells as (+Zi+Zj)-Zk. Declared
+// before the headers it gets an id below 0x100 (bit 8 clear) and the image's
+// pairs: (Z2-Z0)+Z1, (Z2-Z1)+Z0, (Z1-Z2)+Z0, Z0 reloaded 7 times, Z1 in edi,
+// frame 0x34 (281 -> 18 fe rows; up to 91 earlier declarations keep it).
+// The original unit's own include set is unknown, as in caviar_scene.cpp.
+struct CaviarFixedPointProjectionMatrix;
+extern CaviarFixedPointProjectionMatrix CaviarFixedPointProjection;
 #include "stdafx.h"
 #include "caviar.h"
 #include "caviar_io.h"
@@ -903,10 +914,10 @@ void __cdecl fill_delta_tab_ex() {
     // Each cell is written as the plain signed sum, terms in basis order -
     // the SMAC 1.5.2 Mac fill_delta_tab_ex's formulas (-b0 - b1 + b2 reads
     // there as b2 - (b0 + b1), -b0 + b1 - b2 as (b1 - b0) - b2). VC5
-    // re-associates the sums against the cells already computed itself:
-    // every grouping of a cell compiles the same, so the operand order is
-    // not a lever (the earlier per-cell permutation screen, 364 fe rows,
-    // was a stand-in for that key).
+    // re-associates each sum: grouping is flattened, and the terms are
+    // ordered by their keys (see the WORKAROUND(decl) at the top of the file),
+    // so with the image's key order the plain basis-order spelling gives the
+    // image's pair temporaries.
     // The three unit cells' float copies follow each component's store, as
     // on the Mac and in the image (the fild of cells 13 and 15 precede the
     // cell 16..21 stores, 0x640817..0x6408EA): 364 -> 281 fe rows with the
@@ -1004,15 +1015,19 @@ void __cdecl fill_delta_tab_ex() {
     // [edi+ecx+K] accesses) and a row cursor (esi), with the 26-trip counter
     // kept as a dec/jne slot. Of the 64 pointer/index mixes of the six
     // accesses only both cursors give the counter; an index loop lets VC6
-    // test one shared byte offset instead (cmp eax, 0x1A0).
+    // test one shared byte offset instead (cmp eax, 0x1A0). The stores
+    // follow the row's field order, packed_x, depth, packed_z, as in the Mac
+    // twin (stw 0/4/8(r23)): with depth first the cell cursor took the depth
+    // store and the row cursor packed_x (18 -> 2 fe rows; the left 2 are the
+    // base/index order of [edi+ecx+K], not moved by declaration ids).
     CaviarProjectionCell *cell = &PROJ_CELL(0);
     CaviarProjectionOutputRowCandidate *row = CaviarOutputMessageWindow.projection_rows_;
     for (i = 0; i < 0x1A; i++, cell++, row++) {
+        (*row).packed_x_ =
+            ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
         (*row).depth_offset_ =
             ((*cell).y_ >> 8) * (int32_t)vox_setup_copy_.depth_row_step_ +
             ((*cell).x_ >> 8);
-        (*row).packed_x_ =
-            ((*cell).x_ << 24) + ((*cell).y_ & 0xff);
         (*row).packed_z_ =
             (((uint32_t)(*cell).z_ >> 16) + ((*cell).z_ << 16)) & 0xff00ffff;
     }

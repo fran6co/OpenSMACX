@@ -78,6 +78,10 @@ WALK_CALLERS = {0x1071635a, 0x1074cfcb}
 # the same call sites in the SP3 back end (Jackal units; w1 r26 sp3_map_r26)
 REGION_CALLERS |= {0x1073fcc4, 0x1073fd5d, 0x1073fd86, 0x1073fdde, 0x1073fe3f, 0x1073fe79}
 WALK_CALLERS |= {0x10724152, 0x1074c58a}
+# the VC5 SP3 C2.EXE (Caviar units; ../vc6trace/vc5_map.json): the region partition 0x438f79 and the range walk 0x41a985 /
+# 0x45a444 call the set builder 0x437d7c; VC5 has no single-web builder (its callers use the set builder too)
+REGION_CALLERS |= {0x4391ab, 0x4391e4, 0x43924a, 0x43927e, 0x4392c2}
+WALK_CALLERS |= {0x41b2fa, 0x45a4f7}
 
 
 def _origin(builder):

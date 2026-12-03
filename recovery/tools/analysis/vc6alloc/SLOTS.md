@@ -722,3 +722,16 @@ both functions. Only two values trade homes.
 
 - The product keys are hashes of tuples whose operands are loop-optimiser temporaries. Which product sorts
   first follows those temporaries' creation, not a source spelling found here.
+
+## A byte parameter opens the first parameter home (w1 r44, 2026-12-03)
+
+Parameters sit in the walk like any symbol, so a `char`/`short` parameter (size 1 or 2) opens its home
+slot before every 4-byte one. Every later symbol tries the parameter homes in that order, so the byte
+parameter's dead home is the first one a small local meets. Evidence from the image:
+- Buffer::gouraud 0x005DEB20 (`sub_5deb20`): the 2-byte `control` sits at +0x12 (high end of `count`'s
+  home) in the image. With `unsigned char alpha` it joined alpha's home (+0x1a) first. With a 4-byte
+  `alpha` all five homes walk as size 4 (count first, by count), and `control` joins count's home.
+- The slot rung needs the parameter's declared size, not its uses: the image reads alpha with
+  `mov dl, byte ptr [ebp+0x18]` either way.
+- Screen: positive-offset slot rows where a small local lands in the wrong parameter home. Check whether a
+  byte/short parameter (mangled `D`/`E`/`F`/`G`) is in front of the home the image uses.

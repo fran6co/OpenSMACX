@@ -817,7 +817,7 @@ int __cdecl get_basic_offense(int veh_id_atk, int veh_id_def, int psi_combat_typ
 
 /*
 Purpose: Get the basic defense value for a defending unit with an optional attacker unit parameter.
-// ORIGINAL: 0x00501940 ?get_basic_defense@@YAHHHHH@Z 0x00501940-0x00501D26
+// ORIGINAL: 0x00501940 ?get_basic_defense@@YAHHHHH@Z 0x00501940-0x00501D26 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:501B3C-501B5D increments only for pending morale2..3; no Headquarters check before501B5E attacker path", "pinned:501C4C-501C79 defender plan11 path reads attacker prototype/plan without new negative-ID guard; earlier501C03 join does not protect it"], "reason": "Restore original defense morale and information-warfare predicate. The manual Headquarters bonus and added attacker-index short-circuit are not present in the pinned body. Preserve existing earlier attacker guards; invalid-index effects, full matching and runtime remain unverified."}
 // LEVER: same asymmetric crèche/brood-pit fix as get_basic_offense above -
 //        see its comment for the disassembly evidence.
@@ -884,7 +884,9 @@ int __cdecl get_basic_defense(int veh_id_def, int veh_id_atk, int psi_combat_typ
     }
     morale = range(morale, 1, 6);
     VehBasicBattleMorale[1] = morale;
-    morale += 6;
+    // A separate factor, as in get_basic_offense: morale's web ends here, so
+    // its pass-1 re-split runs before the attacker offset takes edi.
+    int morale_factor = morale + 6;
     int proto_id_def = Vehs[veh_id_def].proto_id;
     if (VehPrototypes[proto_id_def].plan == PLAN_ALIEN_ARTIFACT) {
         return 1;
@@ -898,7 +900,7 @@ int __cdecl get_basic_defense(int veh_id_def, int veh_id_atk, int psi_combat_typ
     if (psi_combat_type) {
         defense = psi_factor_expanded(defense, faction_id_def, false, Vehs[veh_id_def].proto_id == BSC_FUNGAL_TOWER);
     }
-    return defense * morale;
+    return defense * morale_factor;
 }
 
 /*
@@ -2683,6 +2685,8 @@ inline void battle_nerve_gas_choice(int &att_faction, int &att_bit, int &veh_id,
 // calls     0x00405140 0x004055A0 0x00415DD0 0x00421670 0x00421B20 0x00421B40 0x00422C50 0x00422F00 0x0045D310 0x0046AF40 0x0046AF90 0x0046B040 0x0046B190 0x004712A0 0x00477210 0x0047A890 0x0048BEE0 0x0048C0A0 0x004B8830 0x004B8970 0x004B9EA0 0x004BA650 0x004BE650 0x004E3A50 0x004E3B80 0x004E3D50 0x004E5250 0x004E5FE0 0x004F80D0 0x00500120 0x00500130 0x005001E0 0x00500250 0x005002F0 0x00500B60 0x00501DA0 0x005044D0 0x00504AA0 0x00505D80 0x00506130 0x005062B0 0x00506490 0x00506650 0x0050B8A0 0x0050B8D0 0x0050B8F0 0x0050B910 0x0050B930 0x0050B970 0x0050B9A0 0x0050B9C0 0x0050B9E0 0x0050BA00 0x0050C2E0 0x0050DD90 0x005108A0 0x00514880 0x005230E0 0x0053A030 0x0055A150 0x0055B870 0x0055EEE0 0x0055F770 0x00579A30 0x0057D7D0 0x00581170 0x00591B10 0x00591D60 0x00591E50 0x00592140 0x00593220 0x0059E5D0 0x005AC060 0x005B3380 0x005B57D0 0x005B8AF0 0x005B8E10 0x005B8EE0 0x005B9510 0x005B9580 0x005BF1F0 0x005BFE90 0x005C0B00 0x005C0DB0 0x005C0E40 0x005C1540 0x005C1760 0x005C1D20 0x005C8D40 0x005D5A70 0x005FCBB0 0x005FD120 0x006169A0 0x00625E30 0x00625E50 0x00625EC0 0x006262F0 0x006453E0 0x00645460 0x00645470 0x0064601D 0x0064FC88
 // indirect  0x005089D9 0x00508C43
 // TRIED: mismatch #3 - this is a heavy approximation of a 19875-byte, ~2400-line-of-pseudocode combat resolver. Only the arty/declare-war guard and the offense/defense value clamp (attacker/defender via Vehs[]/VehPrototypes[] at 0x952828/0x9AB868, stride 0x34) are transcribed with real confidence; best_defender()'s argument order is guessed, the a6==0 "odds only" formula is reconstructed from the Ghidra hypothesis rather than the raw disassembly, and the a6!=0 combat-execution path (auto-war declaration, diplomacy-table updates at 0x96C9F8 stride 0x20CC, nerve-gas prompts, combat log) is replaced with a plain battle_compute()+morale_veh() call rather than transcribed.
+// PARKED (BACKEND 75.10-75.12): the image's per-block reloads at b231-249 need an esi piece of the Vehs[def_id] offset
+// (b210-212) served before the pass-23 re-split, i.e. an earlier re-split cutting that web at the alien-attacker block.
 int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
                          int mode, int allow_interceptor, int *odds_out) {
     // One report-base variable (same-name pass) for the five combat-report

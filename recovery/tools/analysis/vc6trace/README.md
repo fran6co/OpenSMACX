@@ -67,8 +67,8 @@ is build independent). Every hook is translated through `sp3_map.json` beside th
 `c2match.py --json`; `VC6TRACE_SP3_MAP` overrides the path) plus `SP3_EXTRA` for the round-3/4 hooks and
 `SP3_EXPR` for sites whose stack layout differs (the pair matcher's run count is at [esp+0x18] in SP3).
 The scheduler window hook has no SP3 counterpart; windows are then split where the issue cycle or the
-original position restarts. `--file ... --sp3` traces a probe with the SP3 back end. VC5 (Caviar) units are
-refused. Compiler warnings (C4715, D4025) are tolerated: only `error`/`fatal error` lines are reported, and
+original position restarts. `--file ... --sp3` traces a probe with the SP3 back end. VC5 SP3 (Caviar)
+units trace through the VC5 launcher since round 30 (section "VC5 (round 30)"). Compiler warnings (C4715, D4025) are tolerated: only `error`/`fatal error` lines are reported, and
 "no log" now says whether the compile failed or the traced copy is missing (the round-3 "no log" reports were
 the SP3/VC5 units, which compiled through an untraced back end).
 
@@ -476,6 +476,76 @@ INCLUDE/LIB/CRT/ATL/MFC to `~/opt/vc6` and rerun `./build.sh` with the RTM compi
   arm 5 without `copy_identity` 53; `width >= 4` with swapped branches in arm 4 15, arm 5 58, both 63;
   `else if (source == 0)` 41; `!source` 10; a merged `destination == 0 || source == 0` test 74.
 
+## VC5 (round 30, w6, 2026-12-03): Caviar units through the VC5 SP3 C2.EXE
+
+Units with `--compiler=vc5sp3` (the Caviar/VOX library) are traced too. VC5's back end is the separate process
+`C2.EXE` (image base 0x00400000, no relocations), so the hooks run in `../vc5trace`'s stand-in: the launcher
+starts `C2REAL.EXE` suspended and loads `C5TRACE.DLL` (c2proxy's engine, same script language) before its entry
+point. One traced copy per scratch, at `<scratch>/vc5/vc5t`:
+
+    mkdir -p $S/vc5/src5/BIN && cp ~/opt/vc5/SP3BIN/* $S/vc5/src5/BIN/      # a real copy: never a symlink to ~/opt
+    VC5_SRC=$S/vc5/src5 ../vc5trace/build.sh $S/vc5 $LANE
+    uv run python vc6trace.py $S src/caviar/caviar_raster.cpp 0x0063F9B0     # dump, --diff, --explain as for VC6
+    uv run python ../vc6alloc/reginverse.py src/caviar/caviar_raster.cpp 0x006404F0 --scratch $S --lane $LANE
+    uv run python vc6trace.py $S --file probe.cpp '?f@@YAHHH@Z' --vc5 --flags "/O2 /Ob2 /Ob1 /Z7"
+
+**The map.** The VC5 code is VC6's predecessor built by an older compiler: the same functions, but block order,
+registers, stack offsets, some struct offsets and the tuple opcodes differ, so `c2match.py`'s whole-image n-grams
+place only 36 hooks (most of them in unrelated code). `c5match.py` matches at function level first (n-gram entry
+seeds, then call-graph propagation: 1324 of 2091 RTM functions; hand seeds for the colourer's pieces) and proposes
+each hook's instruction inside the matched function with a voted expression. Every entry of `vc5_map.json`
+(`VC6TRACE_VC5_MAP` overrides the path) was then read against the two listings side by side
+(`c5match.py ctx <rtm> <vc5>`); each entry carries its VC5 address, the replacement expression (same values in
+the same order as the RTM one) and a note. Hooks without an entry are left out (vc6trace names them on stderr).
+
+| group | RTM function | VC5 function | hooks |
+| --- | --- | --- | --- |
+| function gate | main.c 0x10758287 | 0x4533cf | fn |
+| weight pass | 0x1071431d | 0x40ee1d | class blk refd refs pen164 pen163 upd updl thru |
+| serving loop | 0x10720610 | 0x416e6a | pick skip chk chkr nolive chosen commit resplit (+ idsim ipk irs) |
+| sorted insert, preference | 0x10715922, 0x10714f83 | 0x41b6fa, 0x40fba9 | ins pref |
+| range analysis / choose | 0x107159af | 0x41a985 | choose sconf sconf |
+| register scores, busy marks | 0x10716715 | 0x41b785 | score nbpref nbone assign mark x3 |
+| regasg temporaries | 0x10734e4b, 0x10735143 | 0x435c37, 0x435f38 | tneed tgot |
+| emission walk | 0x1073f2b7 | 0x433c72 | em emz x4 |
+| re-split markers | 0x10723afc, 0x10724e7c, 0x10723b3e, 0x10723db6 | 0x41a5eb, 0x437d7c, 0x437e67, 0x4380cf | mc me sx bt sb mb |
+
+What differs, and how the map absorbs it:
+- **Block record:** number at +0x84 (RTM +0x6c); the loop-depth word at +0x86 is -1 outside loops and the factor
+  is `1 << (depth + 1)`; `blk` reads `[[esp+20]+84]+10000`, which turns the depth into RTM's meaning (factor
+  `1 << depth`). The weight pass keeps the block at [esp+0x20] and multiplies `imul edi,esi` (factor x n_b).
+- **Candidate record:** the same offsets (+c priority, +3c benefit, +24 refs, +40 key, +14 next, +10 descriptor,
+  +1c number, +34 preferences); the register descriptor table is 0x494758 with stride 0x50 (RTM 0x107ac730,
+  0x54); the report decodes temporary hints with it.
+- **Scores:** VC5 adds the neighbours' preferences first and the candidate's own last, so `score` sits at the end
+  of both loops (0x41b894); the score array is 0x4931d8. In the busy marks the candidate is at [esp+0x10].
+- **Serving loop:** the head is read at 0x4171fa (ecx); a benefit <= 0 candidate takes the branch at 0x417013
+  (VC5 also queues deferred candidates there; not separated); the commit result that requests a re-split is in edi.
+- **Tuple opcodes and kinds** are VC5's numbers (penalty opcodes 0x13a/0x139 = RTM 0x164/0x163; a label tuple is
+  kind 0x19, RTM 0x1a). The emission walk reads `[esi+8]+1` so the report sees RTM kinds; `--refs` opcodes stay VC5's.
+- **Re-split:** VC5 has no single-web marker builder (RTM 0x10724c87); the callers that use it in RTM (region
+  pieces 0x439385 and 0x439619) call the set builder, so `m1` never fires. resplit.py knows the VC5 return
+  addresses of the region partition and the range walk.
+- **Not mapped (left out):** stack.c slots and reference counts (VC5 walks its symbol list through +0x2c and keeps
+  other locals), cross-jumping and block placement, the scheduler (vc5trace.py covers it), the id records, the
+  inline-budget test, the region-partition internals (gc..gd), the refold pass, edge reloads. reginverse's
+  sections that read them are empty for VC5 units, and its weight-pass replay is VC6's model: on VC5 it does not
+  reproduce our own colouring (it says so), while the margins it prints come from the traced priorities.
+
+**Validation** (lane 19): VOX_MakeBufStrAddrTab 0x0063F9B0 (exact, 194 bytes): every served candidate has the
+listing's register (`record` esi, `accum_bits` eax, `index` ecx, `base_bits` edi, `step_bits` ebx, `info` edx), the
+emission walk maps by instruction index, the block multipliers are 1 outside and 4 inside the loop. fill_delta_tab_ex
+0x006404F0 reproduces BACKEND5 11.3 / 11.6 (X2/Y2 temporaries 1036 eax/ecx, Z0 `sym32` 962 edx, X1/Y1 814 esi/edi,
+then the re-split). The object is unchanged by tracing (vc5trace control).
+
+**fill_delta_tab_ex, first wrong decision** (reginverse, min 2 votes): serving #50, pass 6, `tmp368#2f` (a
+cell-sum temporary of lines 915-920, priority 232, copy preference edi) takes edx; the image has edi (2 of 2
+votes, rows 0x4b `lea edi,[esi+ecx]` and 0x59). edi is held by `tmp367#11` (the Y1 CSE, pass 1, 814; margin
++583, i.e. 6 more uses in block 1) and `tmp486#2b` (pass 5, 320; margin +88). reginverse flags a shape row before
+it (0x15 L916 `movsx edi,word ptr`): the earlier decision is the one with one vote, serving #3, Z0 `sym32#3`
+(13 references, 962) given edx where the image reloads Z0 and keeps Z1 in edi; that is BACKEND5 11.6's verdict
+(Z0 must fall to 11 references or fewer, which needs the image's pair temporaries), now read from the trace.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not
@@ -493,6 +563,8 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | build.sh | builds the traced toolchain copy in a scratch directory |
 | run.sh | one compile through that copy with a hook script |
 | vc6trace.py | hook table for the allocator, unit recipe, report |
+| vc5_map.json | the hooks in the VC5 SP3 C2.EXE (Caviar units), hand-checked (round 30) |
+| c5match.py | function-level match RTM C2.DLL -> VC5 SP3 C2.EXE and per-hook proposals; side-by-side listings |
 | eiptrace.py | single-step trace reader: call tree, per-callee counts, trace diff, disassembly screen |
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |

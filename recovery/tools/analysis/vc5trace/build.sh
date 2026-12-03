@@ -12,7 +12,9 @@ VC6=${VC6_ROOT:-$HOME/opt/vc6}
 export VC6_PREFIX=$MAIN/.opensmacx/wine/worker-$LANE
 mkdir -p "$S/vc5t" "$S/c5build"
 if [ ! -f "$S/vc5t/BIN/C2REAL.EXE" ]; then
-  cp -r "$VC5/BIN" "$S/vc5t/BIN"
+  # -L: VC5_SRC's BIN may be a link to ~/opt/...; without it the link itself is copied and the
+  # rename below would rename the real C2.EXE under ~/opt (round 30)
+  cp -rL "$VC5/BIN" "$S/vc5t/BIN"
   chmod u+w "$S/vc5t/BIN"/*
   mv "$S/vc5t/BIN/C2.EXE" "$S/vc5t/BIN/C2REAL.EXE"
 fi

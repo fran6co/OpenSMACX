@@ -568,3 +568,103 @@ What it says about fill_delta_tab_ex (281 rows, not fixed):
   references, whatever the X/Y order, so no load order can give Z1 edi with
   Z0 unregistered. Getting there needs Z0 at 11 or fewer references, which
   needs the pair temporaries of 11.4. Refuted by the rule, not tried.
+
+### 11.7 fill_delta_tab_ex: pair edges per cell and the Mac twin's grouping (r31)
+
+- Measure. A symbolic pass over the straight-line part (linear forms over
+  X0..Z2 through registers and `[esp+k]`, ignoring the shifts) lists every
+  z-only add/sub/neg as "value = operand & operand". The image has 23 such
+  edges; a variant's distance is the multiset difference. It separates
+  groupings that fe rows and load counts blur, compiles in about 1 s and
+  needs no trace. Current source: 6 missing / 6 extra; `(short)` probe: 0 / 0.
+- The six wrong edges are the six mixed-sign three-term cells. With field
+  symbols (`<< 8`), all six term orders of each cell, one cell at a time:
+  - cells 2, 6 and 17 (one positive term) follow the term order. The image's
+    pairs come from `(Z2 - Z1 - Z0)`, `(Z1 - Z2 - Z0)` and `(Z0 - Z2 - Z1)`
+    (two orders each also work). This corrects 11.3's "every permutation gives
+    the same pairs".
+  - cells 8, 19 and 23 (two positive terms) always pair the two positives:
+    (Z1+Z2)-Z0, (Z0+Z2)-Z1, (Z0+Z1)-Z2. The image forms (Z2-Z0)+Z1,
+    (Z2-Z1)+Z0 and (Z1-Z2)+Z0. Unaffected by term order, explicit grouping,
+    `+ -Zk`, `+ (0 - Zk)`, `* 256`, separate globals, array members,
+    `const int &`/pointer-local reads, a const/class/array-of-one holder, and
+    int round trips through pointer, `__int64`, `unsigned`, `long double`
+    (every one folds). Under the `(short)` probe the same three cells do follow
+    the term order (pair = first and last written term), and the source
+    order gives the image. Only non-symbol leaves reach the image's grouping
+    there.
+- The three order fixes together (cells 2, 6, 17 as above): edges 3 / 3,
+  Z0 12 references and unserved (8 global loads; image 7), X1 edx and Y1
+  esi as in the image, but Z2 takes edi (image: Z1) and the frame drops to
+  0x30 (the long-lived (Z2-Z1)/(Z1-Z2) pairs of 11.4 belong to cells 19 and
+  23). 258 rows. Frame is a higher rung than registers, so not landed.
+- Mac twin (SMAC Carbon `fill_delta_tab_ex__Fv`, code 0x89A0; r27/r28/r29 =
+  Z0/Z1/Z2). Its z trees, cell by cell: 0 -((Z0+Z1)+Z2), 1 -(Z0+Z1),
+  2 Z2-(Z0+Z1), 3 -(Z0+Z2), 4 -Z0, 5 Z2-Z0, 6 (Z1-Z0)-Z2, 7 Z1-Z0,
+  8 Z2+(Z1-Z0), 9 -(Z1+Z2), 10 -Z1, 11 Z2-Z1, 12 -Z2, 13 Z2, 14 Z1-Z2,
+  15 Z1, 16 Z1+Z2, 17 (Z0-Z1)-Z2, 18 Z0-Z1, 19 Z2+(Z0-Z1), 20 Z0-Z2, 21 Z0,
+  22 Z0+Z2, 23 (Z0+Z1)-Z2, 24 Z0+Z1, 25 Z2+(Z0+Z1). That is the source order
+  `±Z0 ±Z1 ±Z2` with CodeWarrior's own CSE (the current spelling), plus
+  whole-sum negations for cells 0, 1, 3 and 9. Spelled that way for VC5:
+  same code as the current source (281 rows, 6 / 6 edges).
+- Z0 references from the trace (first weight line, `sym32#3` when Z0 is the
+  first Z read): current 14, Mac spelling 14, image term order 14,
+  Mac spelling with `* 256` 12, the three order fixes 12.
+
+### 11.8 Sum term order: the negation key and bit 8 of the symbol id (r32)
+
+Read with the `canon` hooks (key/leaf/cmp) on probes and on the unit; it
+corrects the "symbol leaf" explanation of 11.4 and 11.7.
+
+- The canonicaliser flattens a `+`/`-` chain into one n-ary sum (op 0x141)
+  and sorts its terms by key, largest first (section 1). A subtracted term is
+  a negate node (op 0x137) over its operand. Its key is rank 0 / size 1, like
+  a leaf, with hash16 = operand hash ^ 0x137 (the XOR rule of 11.2). A sign
+  conversion (op 0x135, the X/Y `(int)short` loads) has hash = operand hash
+  ^ 0x135.
+- There is nothing special about symbol leaves. A field of a global struct
+  hashes to the struct global's front-end id h, the same for all its fields
+  (so Z0, Z1 and Z2 tie and keep their source order). For a plain int field,
+  the sort compares h (a `+Z` term) with h ^ 0x137 (a `-Z` term). Bit 8 is the
+  highest bit of 0x137, so it decides:
+  - bit 8 of h clear: `-Z` terms sort before the `+Z` terms;
+  - bit 8 of h set: `-Z` terms sort after them.
+  The pair temporaries VC5 forms (and CSE then shares) follow that order. With
+  the negations after the positives, every `+Zi +Zj -Zk` cell pairs the two
+  positives ((Z1+Z2)-Z0, (Z0+Z2)-Z1, (Z0+Z1)-Z2: the term order cannot change
+  it, hence 11.7's invariant). With the negations first, the source order
+  decides and the basis order gives the image's pairs.
+- Why `(short)` escapes. The leaves become cvt(h) with hash h ^ 0x135, and
+  their negations have hash h ^ 0x135 ^ 0x137 = h ^ 2. Comparing h ^ 0x135 with
+  h ^ 2 is again decided by bit 8, but with the opposite sense: the conversion
+  flips the outcome. That is why the probe fixed the pairs; its loads say
+  nothing about the original's field type.
+- Checked:
+  - probe struct with h = 0xAA: `-m.z0 + m.z1 + m.z2` sorts the negation
+    first (0x19D > 0xAA); the `(short)` version sorts it last
+    (0xA8 < 0x19F);
+  - fill_delta_tab_ex with N unused `extern int` declarations before the
+    headers (h = 0x3914 + N): 281 rows and 6/6 edges for N 0..235,
+    36 rows and 0/0 edges with frame 0x34 and Z loads 7/1/4 (the image) for
+    236..491 (h 0x3A00..0x3AFF), then 281 again, in a period of 512 up to
+    2400;
+  - CaviarFixedPointProjection forward-declared before the headers gets an
+    id near 0xA4. The image's pairing holds with up to 91 declarations ahead
+    of it and flips at 92 (h = 0x100). The other nine unit functions stay
+    exact.
+- Faithful construct. A field reached through a computed pointer, an inline
+  function's return or a struct copy is not needed: the field reads are
+  plain. What differs is the global's id, that is, where the original unit
+  declared CaviarFixedPointProjection relative to its headers. The source
+  now declares the global before stdafx.h (WORKAROUND(decl), like
+  CaviarSceneProjectionScratch in caviar_scene.cpp).
+- Loop. With the pairs fixed, the remaining 18 rows were the 26-trip loop.
+  Storing packed_x, depth, packed_z in the row's field order (the Mac twin's
+  `stw 0/4/8(r23)` order) gives the image's cursor split (row cursor for
+  depth and packed_z, cell cursor for packed_x): 2 rows. What is left is the
+  base/index order of `[edi+ecx+K]` (ours `[ecx+edi+K]`, two instructions).
+  It does not move with 0..1100 declarations after the forward declaration,
+  0..520 before the function, forward declarations of either window global,
+  cursor declaration order, `->`/`[0]`/locals/post-increment/do-while
+  spellings, or the packed expression operand orders. Not explained.
+  `recover measure` 0x006404F0: MISMATCH -> MNEMONIC_ONLY.

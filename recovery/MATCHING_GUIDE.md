@@ -6091,6 +6091,10 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   in the function (`f(&x)`) before tuning the loop form. communicate's two
   ransom scans counted on `communicate_territory_base_id`, which goes to
   `territory()` (0x553525/0x553565, 0x5561CF/0x55620F).
+- **`test byte [..+k],m` versus a dword `test` on the same field is chosen per site, not by the header** (w2b r13).
+  Map.bit is tested in both widths with the same masks; world_rainfall (exact) has both in one function.
+  The narrowing follows the register state around the test (e.g. gen_terrain_poly 0x464FBA goes byte
+  only when the bounds piece stays live). Do not change field types or add byte accessors for it.
 - **`G[i]++` on a loaded counter inlines as `mov r2,r1; inc r1`**;
   `G[i] = loaded + 1` inlines as `lea r2,[r1+1]` (same standalone body):
   pick by the image's inlined copies.

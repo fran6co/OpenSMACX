@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""vc6trace.py: dump the VC6 back end's own register-allocation decisions for one function.
+"""vc6trace.py: dump the VC6 (and, for Caviar units, the VC5 SP3) back end's own register-allocation decisions for one function.
 
   uv run python vc6trace.py <scratch> <unit> <0xADDR | decorated-name> [--src ALT] [--raw] [--refs] [--keep]
   uv run python vc6trace.py <scratch> --file probe.cpp <decorated-name-substring> [--flags "/Og /Ot ..."]
@@ -148,16 +148,29 @@ def sp3_table():
         for k, v in list(d.get('functions', {}).items()) + list(d.get('hooks', {}).items()): m[int(k, 16)] = int(v, 16)
     m.update(SP3_EXTRA)
     return m
-def write_cfg(path, name, extra=(), build='rtm'):
+# VC5 SP3 back end (Caviar units, --compiler=vc5sp3): a separate process, C2.EXE (image base 0x00400000), traced through
+# ../vc5trace's launcher and C5TRACE.DLL (same script language). Its code is VC6's predecessor compiled by an older
+# compiler: the same functions with other registers, stack offsets, struct offsets and tuple opcodes, so n-grams match
+# only 36 hooks. vc5_map.json (or VC6TRACE_VC5_MAP) gives each checked hook its VC5 address and expression (same values in
+# the same order); see README "VC5 (round 30)". Hooks without an entry are left out.
+def vc5_map():
+    return json.load(open(os.environ.get('VC6TRACE_VC5_MAP') or HERE + '/vc5_map.json'))
+def write_cfg(path, name, extra=(), build='rtm', log=None):
     tab = sp3_table() if build == 'sp3' else None; dropped = []
+    v5 = vc5_map()['hooks'] if build == 'vc5' else None
     with open(path, 'w') as f:
+        if log: f.write('log %s\n' % log)
         f.write('fn %s\n' % name)
         for n, rva, fl, ex in list(HOOKS) + list(extra):
             if tab is not None:
                 if rva not in tab: dropped.append(n); continue
                 ex = SP3_EXPR.get(rva, ex); rva = tab[rva]
+            elif v5 is not None:
+                e = v5.get('%x' % rva)
+                if e is None: dropped.append(n); continue
+                ex = e['expr']; rva = int(e['to'], 16)
             f.write('b %x %s %s %s\n' % (rva, n, fl, ex))
-    if dropped: sys.stderr.write('SP3: no mapped address for hooks %s (left out)\n' % ' '.join(sorted(set(dropped))))
+    if dropped: sys.stderr.write('%s: no mapped address for hooks %s (left out)\n' % (build.upper(), ' '.join(sorted(set(dropped)))))
 def parse(logpath):
     ev = []
     for l in open(logpath, errors='replace'):
@@ -280,7 +293,8 @@ def report(ev, show_refs):
     RR = ['eax', 'ecx', 'edx', 'esi', 'edi', 'ebx', 'ebp']
     for t in temps:
         hint = t['hint']; t['regn'] = REGS.get(t['reg'], t['reg'])
-        t['hr'] = REGS.get((hint - 0x107ac730) // 0x54) if hint and 0x107ac730 <= hint < 0x107ac730 + 0x54 * 21 else None
+        hb, hs = (0x494758, 0x50) if getattr(run_trace, 'build', '') == 'vc5' else (0x107ac730, 0x54)   # register descriptor table
+        t['hr'] = REGS.get((hint - hb) // hs) if hint and hb <= hint < hb + hs * 21 else None
         t['p1'] = RR[t['ptr']] if t['ptr'] is not None and 0 <= t['ptr'] < 7 else t['ptr']; t['p2'] = RR[t['ptr2']] if t['ptr2'] is not None and 0 <= t['ptr2'] < 7 else t['ptr2']
         t['path'] = ('hint' if t['hr'] and t['hr'] == t['regn'] and t['ptr'] == t['ptr2'] else ('round robin' if t['ptr'] != t['ptr2'] else 'first fit / other')) if t['reg'] is not None else 'no direct assignment'
         w = tmap.get(t['tup']); t['off'] = w['off'] if w and w['op'] == t['op'] else None
@@ -809,13 +823,13 @@ def unit_command(unit, src, obj, lst):
         if e['file'] == MAIN + '/' + unit: cmd = e['command'].split()
     if not cmd: sys.exit('unit not in compile_commands.json')
     comp = [t for t in cmd if t.startswith('--compiler=')]
-    if comp and comp[0] != '--compiler=vc6sp3':
-        sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL only' % (unit, comp[0]))
-    unit_command.build = 'sp3' if comp else 'rtm'
+    if comp and comp[0] not in ('--compiler=vc6sp3', '--compiler=vc5sp3'):
+        sys.exit('%s is compiled by another back end (%s); the tracer handles the VC6 RTM and SP3 C2.DLL and the VC5 SP3 C2.EXE only' % (unit, comp[0]))
+    unit_command.build = {'--compiler=vc6sp3': 'sp3', '--compiler=vc5sp3': 'vc5'}[comp[0]] if comp else 'rtm'
     if os.environ.get('VC6TRACE_BUILD') in ('rtm', 'sp3'): unit_command.build = os.environ['VC6TRACE_BUILD']   # trace a unit through the other back end (diagnostic)
     out = []
     for t in cmd[1:]:
-        if t.startswith('--compiler='): continue   # the traced copy (VC6_ROOT) is selected by run.sh
+        if t.startswith('--compiler=') and unit_command.build != 'vc5': continue   # the traced copy (VC6_ROOT) is selected by run.sh
         if t.startswith('/Fo'): t = '/Fo' + obj
         elif t.startswith('/Fd') or t.startswith('--repro-root') or t == '/W4': continue
         elif t == MAIN + '/' + unit: t = src
@@ -1088,7 +1102,8 @@ def run_trace(a, S, work, srcpath, tag, extra):
     if a.file:
         src = os.path.abspath(srcpath or a.file); name = a.func
         cmd = ['/nologo', '/c', '/TP'] + a.flags.split() + ['/Fo%s/%s.obj' % (work, tag), '/FAsc', '/Fa%s/%s.asm' % (work, tag), src]
-        build = 'sp3' if a.sp3 else 'rtm'
+        build = 'sp3' if a.sp3 else 'vc5' if getattr(a, 'vc5', False) else 'rtm'
+        if build == 'vc5': cmd.insert(3, '--compiler=vc5sp3')
     else:
         src = os.path.abspath(srcpath) if srcpath else ROOT + '/' + a.unit
         name = decorated(open(src, errors='replace').read(), int(a.func, 16)) if a.func.lower().startswith('0x') else a.func
@@ -1099,11 +1114,24 @@ def run_trace(a, S, work, srcpath, tag, extra):
         if not os.path.exists(TS + '/vc6t/BIN/C2REAL.DLL'):
             sys.exit('SP3 unit: build the traced SP3 copy first: VC6_ROOT=~/opt/vc6sp3 ./build.sh %s/sp3 <lane> '
                      '(or copy %s/vc6t/BIN/C2.DLL, the proxy, over %s/sp3/vc6t/BIN/C2.DLL)' % (S, S, S))
+    if build == 'vc5':
+        TS = S + '/vc5'
+        if not os.path.exists(TS + '/vc5t/BIN/C2REAL.EXE'):
+            sys.exit('VC5 unit: build the traced VC5 SP3 copy first: mkdir -p %s/src5/BIN && cp ~/opt/vc5/SP3BIN/* %s/src5/BIN/ && '
+                     'VC5_SRC=%s/src5 ../vc5trace/build.sh %s <lane>' % (TS, TS, TS, TS))
     run_trace.build = build
     SP3_RET.clear(); SP3_RET.update(SP3_RETS if build == 'sp3' else {})
-    cfg = '%s/%s.cfg' % (work, tag); write_cfg(cfg, name, extra, build); log = '%s/%s.log' % (work, tag)
+    cfg = '%s/%s.cfg' % (work, tag); log = '%s/%s.log' % (work, tag)
+    w = lambda q: 'Z:' + q.replace('/', '\\')
+    write_cfg(cfg, name, extra, build, log=w(log) if build == 'vc5' else None)
     if os.path.exists(log): os.remove(log)
-    p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)
+    if build == 'vc5':   # C2.EXE in its own process: the launcher stands in for it and loads C5TRACE.DLL (../vc5trace)
+        lane = os.environ['VC6TRACE_LANE']
+        env = dict(os.environ, VC5TRACE=w(cfg), VC5SP3_BIN=TS + '/vc5t/BIN', VC5_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane),
+                   VC6_PREFIX='%s/.opensmacx/wine/worker-%s' % (MAIN, lane))
+        p = subprocess.run([ROOT + '/recovery/environment/vc6-cl'] + cmd, cwd=work, capture_output=True, text=True, env=env)
+    else:
+        p = subprocess.run([HERE + '/run.sh', TS, cfg] + cmd, cwd=work, capture_output=True, text=True)
     msgs = p.stdout + p.stderr
     # compiler warnings (C4715, D4025 ...) are not failures: only a missing log or a real error is
     errs = [l for l in msgs.splitlines() if re.search(r'\b(error|fatal error) [CDL]\d{4}', l)]
@@ -1117,7 +1145,7 @@ def run_trace(a, S, work, srcpath, tag, extra):
     return text, list(report.stream), log
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('scratch'); ap.add_argument('unit', nargs='?'); ap.add_argument('func')
-    ap.add_argument('--file'); ap.add_argument('--sp3', action='store_true', help='with --file: trace the SP3 back end'); ap.add_argument('--flags', default='/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7'); ap.add_argument('--src'); ap.add_argument('--raw', action='store_true')
+    ap.add_argument('--file'); ap.add_argument('--sp3', action='store_true', help='with --file: trace the SP3 back end'); ap.add_argument('--vc5', action='store_true', help='with --file: trace the VC5 SP3 back end (C2.EXE; give VC5 flags with --flags)'); ap.add_argument('--flags', default='/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7'); ap.add_argument('--src'); ap.add_argument('--raw', action='store_true')
     ap.add_argument('--refs', action='store_true'); ap.add_argument('--tag'); ap.add_argument('--hook', action='append', default=[], help='extra hook "name rva flags exprs"')
     ap.add_argument('--diff', metavar='ALT', help='trace ALT too and print the first decisions that differ (A = --src or the unit, B = ALT)'); ap.add_argument('--ndiff', type=int, default=3); ap.add_argument('--decisions', action='store_true', help='with --diff: compare outcomes only (served candidates, temporaries, slots, merges, inlines), not the weight arithmetic')
     ap.add_argument('--explain', action='store_true', help='compare with the image through fe and explain the first register disagreement')

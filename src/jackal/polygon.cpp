@@ -225,8 +225,7 @@ int __cdecl polygon(Buffer *buffer, Vert *vertices, int count, int color) {
                         minimum_y = vertices[vertex].y;
                         minimum_vertex = vertex;
                     }
-                    // Open: the image reloads vertices[vertex].y here (0x006266D1); a
-                    // volatile read reproduces it but splits the free_data tails.
+                    // Parked (w1 r41-42): the image re-reads y here (0x006266D1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
                     if (vertices[vertex].y > maximum_y) {
                         maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;
@@ -645,8 +644,7 @@ int __cdecl polygon_dest(Buffer *buffer, Vert *vertices, int count, unsigned cha
                         minimum_y = vertices[vertex].y;
                         minimum_vertex = vertex;
                     }
-                    // Open: the image reloads vertices[vertex].y here (0x00626EC1); a
-                    // volatile read reproduces it but splits the free_data tails.
+                    // Parked (w1 r41-42): the image re-reads y here (0x00626EC1), a cut load-CSE piece (BACKEND 75.13); what cuts it is not found.
                     if (vertices[vertex].y > maximum_y) {
                         maximum_y = vertices[vertex].y;
                         PolygonBottomVertex = vertex;

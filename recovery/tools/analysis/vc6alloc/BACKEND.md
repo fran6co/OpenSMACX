@@ -6524,6 +6524,17 @@ r39 (w1), run by run (§68.1 weights, §75.8 reading; `.opensmacx/work/w1/r39/`:
 - **The lever.** A spelling that removes the stand-in has to leave eax unheld at arm 5's get_data join,
   as the stand-in's extra block does, and do the same for arm 4's. Spellings at the call arguments
   (W3 r41's list) do not touch the join.
+- **Resolved (w1 r40): `source = pixels = get_data(...)` in arms 4 and 5, BYTE_EXACT** (`recover measure`;
+  get_data(x, y) 0x5E33F3 stays exact). The Mac twin calls get_data(x, y) out of line at all 12 sites with
+  no wrapper, so the inline layer has no original counterpart. One extra variable between get_data's
+  result and `source` is enough for the allocation: a block local `s = get_data(...); source = s;` in both
+  arms already matches every register and slot (fe 31). But its two extra statements per arm raise copy's
+  /Ob2 budget (limit 3375 vs 3345), so a closing free_data expands. The chained assignment is one
+  statement and keeps the image's budget. Arm 5 alone gives 10 rows (arm 4's run stays +1); both arms
+  give 0. Rewriting get_data(x, y) itself (guard clauses, nested ifs, a named result: fe 138-147, inline
+  size 90 -> 103) and null-check spellings (53-187) do not help. The final variant was screened by fe
+  and measure, not traced; that the chain leaves eax unheld at the join is inferred from 68.10.
+  Data: `.opensmacx/work/w1/r40/` (`v/`, `tr_l45.txt` budget trace).
 
 Data: `.opensmacx/work/w3/r34/`, `r35/` (variants, `pad1024.txt`), `r36/` (menu_proc variants m1-m9), `r39/` (vr.py decks, copy_trace.txt), `r38/` (sep.py, try.py, unit checks), `r37/` (tails.py, classify.py, tails_16*.json, traces, probes in p/) (`dt_trace.txt`, `mp_trace.txt`, `wr_trace.txt`, `dt_rs.txt`, probes in
 `p/`, `zuse.py` image counter); upgrade from `r32/corp` and `r32/up_rs.txt`.
@@ -7419,6 +7430,292 @@ Under §9.5 RPO plus §9.4, (a) and (b) make the `_endthread` block the last one
 
 So in the original, either `return 0` was reached from the free path first (no earlier edge into it when blocks were ordered), or the sync tail ended in a jump. Neither shape has been found.
 
+### 75.10 Round 60: spot_all's i cuts and battle_fight's walk demand (w3 r60, 2026-12-03) **[traced: vc6trace l23/l24 with the resplit hooks, plus the new walk-demand hooks wd 0x10716175 and wm 0x107164a2; fe decks r60/d1-d3; Mac twin .spot_all__Fii]**
+
+**spot_all: what the image's i pieces are.** The image has four kinds of i pieces:
+- **Definition (b24).** `i = 0` is a memory store from const 0 in ecx (0x5B6449).
+- **Head piece.** It starts at the loop head with a reload, `mov ebx,[ebp-0x18]` at 0x5B645D. That reload is the target of the back edge (0x5B695D `jl 0x5B645D`), and the piece runs to b39.
+- **Latch (b139).** The latch is a piece of its own in eax: load, inc, store. `_i#49` gets 2 eax votes from it.
+- **Tail.** The tail uses are one-load runs in eax.
+
+So the head piece is b25/26-39, not b24-39. The coordinator's "b24-39 served before y2" does not hold: the definition goes to memory.
+
+In ours, `_i#49` covers b24, b26-39 and b139. It is served ebx at pass 41, through the latch. Its copy preference with const 0 (`i ~ const 0`) then pulls const 0 into ebx at the top of the function: ours `xor ebx,ebx`, image `xor ecx,ecx` at 0x5B63FF. So the top-of-function const-0 difference comes from the same cut.
+
+**What the region rule needs to produce the image's cuts.**
+- To cut i at b24|b25 and b139|b25, the loop head b25 must open a region. The alternative is that b24 and b139 sit in regions foreign to b25.
+- Dump of the pass-37 partitions (r60/regdump.py):
+  - Both classes keep one region from b14 (byte class) or b1 (6-register class) to b49.
+  - ebx is never held before b50. The held sets are {eax ecx edx esi} at b14-16, {} at b21-25, {eax} at b26-32 and {ecx} at b37-39.
+  - So every block joins region 1.
+- b25 opens a region only if region 1 already holds every class register by b24. That needs a candidate in ebx somewhere in b1/b14-b24 when the partition runs.
+- In the image, ebx in b14-24 holds only temporaries (`setl bl`, `mov bl,[edi+..]`). No candidate is visible there. Not resolved.
+
+**Value-preserving variants (fe; base 1087 rows).** None changes the structure: in every one the head has no reload, i is ebx through the latch, and the top is `xor ebx`.
+
+| Variant | fe rows |
+|---|---|
+| j at function scope | 1087 |
+| x2/y2 at function scope | 1087 |
+| hoisted limit local | 1094 |
+| tier local | 1143 |
+| extra j-loop variable | 1095 |
+| `ii` copy index | 1071 |
+| block-scoped pre-scan i (two spellings) | 1075 |
+| loop-local x/y | 1052 (slot shift only) |
+| reordered encounter_mask/radius_tier/visibility inits | 1091-1178 |
+| sensor as an if | 1117 |
+| hoisted `i = 0` | 1087 |
+| reversed condition | 1087 |
+
+**Mac twin (.spot_all__Fii).** Registers: i r13, j r27, x r14, y r25, x2 r16, y2 r17, v_30 r28.
+- r17 is reused for the stack walk's v only after y2 is dead.
+- No register is shared between i and j, or between the pre-scan i and another variable. So the Mac gives no support for a j-loop variable change or an i reuse.
+- The Mac stores sensor as a byte (`clrlwi` 0x18 before `stw`) and caches `!sensor` (0xc8). Noted, not tried.
+
+**battle_fight: range-walk demand at b231-249.** The new hooks record:
+- per walked statement, the demand before its operand term (`[esp+0x58]`) and the counters `[esp+0x1c]`, `[esp+0x38]`, `[esp+0x24]`, `[esp+0x34]`;
+- at the marker test, the final demand.
+
+Results:
+- The pass-42 trigger `_veh_id#27b` (esi) walks only from b441. It never visits b231-249. Its final demand reaches 3 only at b451 and b452.
+- 40 walks visit b225-255. The final demand at the statements of b231-249 is at most 2:
+  - 1 under `_att_strength#62` (pass 3) and `_def_strength#66` (pass 38);
+  - 2 under `sym38#2a` (pass 39) and under the piece's own walk (`tmp1a41#367`, pass 44).
+- **So no walk marker can cut the offset web at b231-249; this route is closed.**
+
+**battle_fight: the region route fits the image.**
+- The image keeps the offset per block. At 0x507E42-0x507E58 it loads `mov eax,[ebp-4]` once and uses `[eax+..]` three times inside b244; the other uses reload. That is what results when each of b231-249 opens its own region.
+- In ours, the pass-23 re-split (trigger `tmp1b2f#61` ebx) is the one that created `#1e8`. In its partition 2, region r5 spans b206-250. It holds {eax ecx edx ebx edi}, and esi is free in every block up to b250, so every block joins.
+- The image holds esi just before that, in the alien-attacker block: 0x507AF5 `mov esi,[ebp-8]`, the `Vehs[def_id]` offset (ours slot [ebp-4], tmp1a84 family) at L3077-3086.
+- Ours serves that piece late (`tmp1a84#2cf`, pass 40, eax). Instead it keeps `ConsoleGlobal.faction_id_` (`sym38#2a`, pass 39, esi, 14 references, L3085-3127) in esi. The image loads that global at each use: `mov ecx/edx,[0x939284]` at 0x507B2D, 0x507B90 and 0x507CCD.
+- **Prediction.** If a def-offset piece in esi over L3077-3086 is served before pass 23:
+  - r5 holds all six registers by b230;
+  - b231-249 then open one region each;
+  - the offset web is cut per block, which gives the image's reloads and the b244 eax piece.
+  - This is not yet tied to a source fact.
+
+**Tools (r60).**
+- wtrace.py: reginverse's trace plus the wd/wm walk-demand hooks.
+- wdem.py: per-walk demand by block.
+- regdump.py: per-block held/free sets for one re-split's partitions.
+- macdump.py: Mac twin disassembly by traceback name.
+
+### 75.11 battle_fight: ConsoleGlobal.faction_id_ is cut, not spelled differently (w3 r61, 2026-12-03) **[Mac twin .battle_fight__FiiiiiiPi; fe deck r61/d1; resplit/regdump of the pass-23 partition]**
+
+**Mac twin (CodeWarrior), lines 3075-3135.**
+- The Mac reads `faction_id_` as `lwz rX,0x3e30(rB)` at f17b0, f1860, f19f4, f1ac0 and f1af4.
+- rB is a cached Console base, stack slot 0x148(r1). It is formed once as `lwz -0x7108(r2); addis 2` (f0d78). This is how CodeWarrior addresses a large object, not a source pointer.
+- Within one statement the loaded value is reused. At f17b0, r4 serves both the `!=` test and the `1 << console` shift.
+- Across statements it is always reloaded. The Mac reloads every stack-homed local the same way (0xc8, 0x158, 0x160), so this is its normal code shape. It carries no hint of an accessor, a call or an alias.
+
+**Pointer and reference spellings** (fe; base 1736 rows):
+
+| Spelling | fe rows | Effect |
+|---|---|---|
+| `Console *console = &ConsoleGlobal;` over the 0x507AD3-0x507E7E region | 1729 | same esi CSE |
+| the same pointer, function-wide | 1959 | same esi CSE |
+| `Console &console = ConsoleGlobal;`, function-wide | 1959 | same esi CSE |
+
+VC6 folds the constant address, so the candidate is the same symbol and none of these stops the CSE.
+
+**What the image's reload shape means.**
+- At 0x507B2D, 0x507B90 and 0x507CCD the image loads the global into a register, `mov ecx/edx,[0x939284]`, and then compares register to register. At 0x507B2D it keeps ecx for the `shl` in the same statement.
+- An unserved global would be folded into the compare instead: `cmp eax,[global]`.
+- So in the image the global is a served piece, one per block. That is the per-block cut that the pass-23 partition would give to `sym38#1c`, which is in that partition's visit set.
+- The global and the offset web (`#13` -> `#1e8`) are therefore cut by the same mechanism. A different source spelling for the global is neither needed nor supported.
+
+**What the cut needs (pass 23: trigger `tmp1b2f#61` = PlayersData[def_faction] offset, ebx).**
+
+Partition 2 held sets:
+
+| Blocks | Held / region event |
+|---|---|
+| b197-199 | {.. esi}, from `_diff_floor#7c`, served at pass 3 in esi; the image also has esi |
+| b200 | opens r2 |
+| b202 | opens r4 |
+| b206 | opens r5: its free set {eax edx esi} is already held by the predecessor region r3, which holds everything except ecx |
+| b207-232 | r5 accumulates {eax ecx edx ebx edi}; esi is free in every block, so every block joins |
+
+The image's per-block cuts follow if r5 fills before b231. Either of these would do it:
+- (a) a candidate holds esi in some block of b206-230 when pass 23 runs. In the image's final code the only esi user there is the def offset (0x507AF5, b210-212, a block-start reload), but that piece is itself produced by the cut;
+- (b) b206 joins r3 instead of opening r5. That needs ecx free at b206, which would leave r3 full and make every later block open short regions.
+
+Neither (a) nor (b) is yet tied to a source fact.
+
+### 75.12 battle_fight: fact (b) is ruled out; what (a) needs (w3 r62, 2026-12-03) **[existing l24 trace: resplit.collect served pieces and references per block (r62/holders.py, blkrefs.py); image 0x507AD3]**
+
+**(b) is ruled out: ecx at b206 is the shift count of `1 << def_faction`.**
+- b206 is the alien attacker's first test, L3076: `human_mask & (1 << def_faction)`.
+- Its pass-1 references are `const 1#2`, `_def_faction#39` and `sym1a09#192` (human_mask).
+- No piece served up to pass 23 holds ecx in b205-207. The only served pieces live there are `_att_strength#62` (edi) and the trigger `tmp1b2f#61` (ebx).
+- So ecx in the block's held set comes from the variable shift's fixed cl operand.
+- The image does the same at 0x507ADE-0x507AEB: `mov ecx,[ebp-0xc]; mov al,[0x9A64E8]; mov edx,1; shl edx,cl; test al,dl`.
+- A variable shift in VC6 always needs cl, so no value-preserving spelling leaves ecx free at b206. The original held ecx there too.
+
+**(a), written down and not searched.** r5 (b206 onward) holds {eax ecx edx ebx edi} at pass 23. It fills only if some candidate already served in esi is live in a block of b206-230 when pass 23 runs.
+- In the image, the only esi user in b206-230 is the `Vehs[def_id]` offset (the tmp1a84 family, slot [ebp-8]) at b210-212, L3077-3086: `mov esi,[ebp-8]` at 0x507AF5, then `[esi+..]` up to 0x507B5A.
+- In ours, b210-212 get esi only at pass 39, from `sym38#2a` (ConsoleGlobal.faction_id_, range b210-326).
+- Both the def-offset web (`tmp1a84#5d`) and `sym38#1c` are in the pass-23 visit set, so at pass 23 they are still unserved.
+- So (a) requires an esi piece of the def offset over b210-212 to exist and be served before pass 23. That means an earlier re-split must cut the def-offset web at the alien-attacker block.
+- `_diff_floor#7c` (esi, served at pass 3) ends at b201, and in the image esi is reused after it, so it cannot be the holder.
+
+### 75.13 A re-split load CSE is re-read from its source, not reloaded from a frame slot (w1 r42, 2026-12-03) **[probes: polygon 0x626620's body replaced by a pointer-walk min/max loop with 2-6 accumulators (r42/mkprobe.py); reginverse --resplit; hooks on RTM 0x10711d85 and 0x1072561a (SP3 0x107212f9, 0x1074032d)]**
+
+This answers §59's open check: **yes.** When a common-subexpression temporary whose definition is a memory
+load is cut, VC6 recomputes the load at the cut. It does not give the temporary a frame home.
+
+- **Probe m5** (y = `vertices[i].y` tested against `a`, five accumulators updated, then y tested against `b`):
+  - The y temporary `tmped#10` (b4 def+compare, b5 copy, b6 compare, b7 copy) is cut by the colouring walk at
+    b6 (`walk b6`).
+  - The children are `tmped#14` (b4-5) and `tmped#13` = `b6:du b7:u`. The second child starts with a
+    **definition**, not with a 0x163 reload.
+  - The code reloads the induction pointer from its own slot, then re-reads y through it
+    (`mov ebx,[esp+0x2c]; mov ebp,[ebx]`). There is no store of y anywhere, and the reload creator
+    0x10711d85 is never called in this function.
+  - The rebuild 0x10724868 tests the symbol's kind (`cmp byte [sym+4], 2` at 0x10724a92, then
+    `[sym+5] & 2`) and takes a separate path for kind-2 temporaries. That path was only partly read.
+- **Probe k5** (the accumulators inside the second arm, between the test and `b = y`): the copy alone is past
+  the cut, and it becomes a load from the source straight into `b`'s register
+  (`mov ebx,[esp+0x2c]; mov ebx,[ebx]`). The compares keep the first piece's register.
+  - **This is polygon's image shape:** 0x6266D1 `mov ebx,[ecx]` with y still in edi for both compares.
+- **Reading rule.** Look for a register-held value that is re-read from its address at one later use, with no
+  intervening store and no frame slot. That means the value's load-CSE temporary was cut before that use.
+  It is not a front-end kill.
+  - The front end merges every spelling: 30+ variants in §59, §63 and r41.
+  - A real kill puts the re-read after the killing store, as in r41's p1/p2 (34 rows).
+- **polygon / polygon_dest (still 9 rows).** In the image y (`tmp15b`) is cut between b10 and b11. In ours
+  it is served whole in pass 1, third, at priority 60.
+  - Cuts of this kind come from the colouring walk (§16, victims are the lowest-priority uncoloured
+    candidates at a saturated statement) or from the per-web placer of a starved web (§75.5).
+  - Either way y must still be uncoloured when a higher-priority candidate's walk saturates at b11. With
+    ours' references nothing outranks it there except clip (76) and vertex (60, larger key).
+  - Ours' only cut point in pass 1 is b9 (maximum_y's walk: count, buffer and both constants).
+  - So the original either had a lower-priority y or more values live at b11. That is what is left to find.
+  - With y cut there, the order follows: tmp158 gains the b11 reference (priority 12 -> 30) and is served
+    before minimum_y (28). The y piece then finds ecx and edx taken and esi penalised (+1200), so it takes
+    edi, as in the image.
+  - Neither extra accumulators in the loop (r41 pa1-pa3) nor a call in the arm reproduces that cut.
+  - Data: `.opensmacx/work/w1/r42/` (v/m*, v/k*, rs_m5.txt, rltrace.py), `r41/` (variant decks).
+
+### 75.14 Low-similarity rows with a region or reload cut first (w3 r63, 2026-12-03) **[fe baselines on 16 unowned r154 rows; reginverse, resplit, pwtrace (r56) and holders (r62) on get_basic_defense, ReportWin::on_left_click, tut_win, world_rivers; Mac witness for on_left_click and tut_win; measured: get_basic_defense BYTE_EXACT]**
+
+**get_basic_defense 0x00501940 (fixed, fe 27 -> 0, measured BYTE_EXACT).**
+- First difference: the image keeps the attacker's `Vehs[]` offset (tmp207, L882) in memory, using its
+  dead parameter slot [ebp+0xc] with one eax piece at b40. The image keeps `veh_id_atk` in edi from b39
+  to the end, reloading it at b39. Ours serves tmp207 edi in pass 1 (priority 17). veh_id_atk's pieces
+  (#2c b36-40, #2d b55-57) then come from a per-web placer run that stops at b44, where the has_abil
+  call leaves `free` empty.
+- The pass-1 trigger is `_morale#11` -> ebx at priority -6, below tmp207. It starves veh_id_atk#3,
+  whose only register left is ebx. morale's priority is low because `morale += 6; ... return defense
+  * morale;` keeps its web live through the expanded psi_factor blocks, and each block it spans without a
+  reference costs N.
+- Fix: `int morale_factor = morale + 6; ... return defense * morale_factor;`, the same spelling as the
+  byte-exact sibling get_basic_offense. morale's web ends at the VehBasicBattleMorale store, its
+  priority rises above 17, and its re-split runs before tmp207 is served. veh_id_atk's run then keeps
+  edi through b40-57 and is served edi in pass 2, and tmp207 is starved to the image's eax piece plus
+  memory.
+- Writing the factor before the store (`mf2`) gives fe 10.
+- **Lever, the reverse of §75.5's:** if a CSE temporary takes the last register that a starved web's run
+  needs, raise the trigger's priority above the temporary's. A variable kept alive only to be bumped and
+  returned is the usual cause: split it into a new local at the bump.
+
+**ReportWin::on_left_click 0x00496E10 (open, fe 38).**
+- In the shift-select loop (`for base_id = report_selection_; base_id <= id`), the image holds the
+  `Bases[base_id]` pointer in esi. Its bound is an eax piece copied from id at the preheader, stored to
+  [ebp+0xc] and reloaded only at the end of the if-body.
+- In ours `_id#1d` (priority 225, the highest in pass 1) holds esi over the whole case-4 web, the loop
+  included. The pointer (tmp5ea) is starved in pass 2 behind `_base_id#22` (edi), and region b51 cuts it
+  to benefit 0.
+- The image's loop body also uses load/or/store (`mov ecx,[eax]; or ecx,edx; mov [eax],ecx`) where ours
+  uses `or [eax],edx`. The other `|=` sites use the RMW form in both. This is probably a side effect of the
+  bound's reload placed there.
+- No effect (fe 38 each):
+  - the compare order `faction_id_ == Bases[..]` (the Mac witness loads the faction first);
+  - the spelling `x = x | m`;
+  - `if (id >= 1024)` / `id -= 1024`;
+  - a separate `last`, `const last` or reused parameter `y` as the bound.
+- `id >= base_id` gives fe 38 with jt 9. `& 31` is worse.
+- What is needed: id's web must not cover the loop when the pointer is served. Either the loop bound is
+  a different web in the original, or an earlier trigger displaces id. Neither is tied to a source
+  fact yet.
+
+**TutWin::tut_win 0x004BDFE0 (open, fe 67).**
+- The image keeps the recomputed `x`/`y` in memory (their parameter slots). It has `flags` in ebx from
+  the `flags == 0` test (b58) to `flags == 1` (b81), and a const-0 piece in edi from draw_arrow on.
+- Ours serves `_y#13` edi (pass 4, priority 16) and `_x#6` ebx (pass 5). The late flags piece `_flags#44`
+  starts at b54 (a single marker at `popup_flags_ = flags`) and stays in memory.
+- In the image the flags run starts at b58. So at the pass-1 re-split (trigger `_height_eighth#1d` ->
+  ebx), `free` was empty across b54-56 in the image but not in ours.
+- No effect (fe 67): new locals `left`/`top` (in two declaration places) and `!flags`.
+- Mac: the y result takes r16 (owner's register, reused), not y's r19. CodeWarrior colours by
+  liveness, so this does not decide anything.
+
+**world_rivers 0x005C38B0 (open, fe 102).**
+- First decision that differs: `sym24#41` (MapArea), pass 3, is the piece that triggers the re-split. It
+  spans b1-133, so it crosses calls, has only edi left and gets it. The image has MapArea in edx at all
+  five uses, so its pieces avoid calls: the web was re-split before it was served.
+- In ours sym24 is in no visit set in passes 1-2: neither trigger takes its last register.
+- Not pursued further.
+
+**Census (fe base, r154 unowned rows):**
+- Not allocator work:
+  - ReportWin::on_key_click 0x00498280 (fe 20): a virtual `call [eax+0xe4]` where ours calls directly.
+    This is structural, in the expanded report_* bodies.
+  - draw_energy 0x0049BCD0: a block-copy chain of spills.
+- Slot order or round-robin (§75.6 classes): synch, social_ai, time_warp, config_game,
+  diplomacy_check, SocialWin::init, help_tech_info, MessageWin::on_selected.
+
+### 75.15 ReportWin::on_key_click 0x00498280 is a host choice, not a calls-rung difference (w3 r64, 2026-12-03) **[image/ours call listings, jump tables 0x4986B4/0x498694, xjrule.py, 6 fe decks (36 variants)]**
+
+**Calls.** Both sides make the same calls:
+- one virtual `call [eax+0xe4]`: Win::set_modal on ReportWinGlobal (0x876478), args `(0, pop_wait, &MainInterfaceGlobal)`;
+- seven `ReportIf::report` calls (0x4A3950);
+- `[eax+0xb0]`, `[edx+0xf8]` and the three direct calls.
+
+The virtual call is the only set_modal copy left after cross-jumping, on both sides. Nothing is devirtualised: the inlined `Win &modal_window = ReportWinGlobal;` keeps it virtual.
+
+**What differs** (xjrule: one FALL site, img 0x498402 <- ours 0x287). The rotation switch's targets in the image are:
+- 2 -> 0x4984AF;
+- 3-6 -> the F3-F6 blocks of the else-if chain;
+- 7 -> its own block 0x4984ED;
+- 8 -> the F8 block.
+
+Only the k = 7 pair keeps two heads, in the image and in ours alike. The image hosts set_modal behind the chain's F7 head (`je` to case 7's `report(7)`). Case 7 hosts `report(7)` (`jne` to F7's set_modal). Ours is the mirror: F7 hosts report(7) and case 7 hosts set_modal. This is BACKEND 9.4's open item ("Two more host choices traced").
+
+**Screened (fe 20 base). Nothing at or below 20:**
+
+| Spelling | fe |
+|---|---|
+| F keys as `return 1` per arm | 87 |
+| F keys as a switch | 208 |
+| switch cases `return 1` | 90 |
+| both of the above | 90 |
+| per-case `return 1` on case 7 / F7 / case 8 / F8 | 56 / 63 / 68 / 72 |
+| F7 `goto` into case 7 | 34 |
+| case order 7 first | 43 |
+| case order 2,7,3,... | 21 |
+| other case orders | 74-103 |
+| `goto done` from the switch end to a label on the chain's `return 1` | 28 |
+
+The `goto done` row reproduces F7's set_modal host, but case 7 then merges whole into F7 (the 9.4 note's 20 -> 28).
+
+Further screens:
+- Second labels at the chain's return (`done:`/`done2:` in both orders, jumped to from case 7, F7, case 8 or the switch end): 21-28.
+- Report bodies with an early `return` (`report(k); return;` or `set_modal; return;`), for report_security alone or all seven, with and without `goto done`: 20-127.
+
+In the image the two arms are hosted on opposite sides. Every spelling above either merges both arms the same way or merges the heads.
+
+### Census for the §75.14 lever (a variable bumped late and then used once)
+
+- A regex screen of all 102 r154 rows (`X op= k` with at most 2 later uses, no reassignment) finds only counters and accumulators. The only one that is bumped and then only returned is `abil_index` (inside the propose_proto row); it is an inline helper and not this shape.
+- base_ecology `prob *= 10; rnd(prob)` -> `rnd(prob * 10)`: fe 66 = base. Its residue is frame-slot order.
+- Rows checked for the lever's signature (a low-priority trigger whose late web starves another web's run):
+  - battle_compute 0x00501DA0 (fe 13): only the dead-parameter-home pair `sensor_def` / induction temporary is swapped ([ebp+0xc] <-> [ebp+0x18]). This is SLOTS.md's parked item (w4 r22-23). Declaring `sensor_def` at function scope (two places) leaves fe 13.
+  - MessageWin::on_selected (fe 17): round-robin (t2f4), no served piece disagrees.
+  - draw_energy (fe 136): call multiset equal (calldiff 0). Its first rows are a block of stores in a different order.
+- No new application found. The lever stays specific to a variable kept live through a long tail after its last real use. get_basic_defense is the only instance among the open rows.
+
 ## 76. Dead compare-select chains are removed three branch layers deep (w1 r29-r30, 2026-12-03) **[probes: vc6trace --file on synthetic chains, project flags; draw_status 0x4B6570 fe screens; the optimiser's code not read]**
 
 Probes: `.opensmacx/work/w1/r29/probe/` (`chain<N>.cpp`, `tern8.cpp`, `add8.cpp`, `ifadd8.cpp`, `p<N>_*.cpp`),
@@ -7609,3 +7906,62 @@ Still open:
 **pow and acos.** No function with switch data calls pow (0x00646A99, `__CIpow` 0x00646A80) or acos
 (0x00647AC4, `__CIacos` 0x00647AB0). The callers are Gamma::adjust_palette, Gamma::adjust_pal and sub_63fca0
 (zlib-area), none with associated data. So `__infinity` and `_NAME_` block no strict measurement now.
+
+## 79. Call order in a compare: the operand sort key, and the temporary number inside it (w4 r45-r46, 2026-12-03) **[traced: tuple walks between pipeline passes, link watchpoints, the operand-order decision hooked at 0x10709cdb/0x10709ce4; sweeps: 159 dead-block variants of wants_prototype; probes: W2b r12 nb4]**
+
+**Where.** The lowering pass called from the per-function driver at 0x107584d6 (0x1070bb6b) runs twice per
+function (edx = 1, then 2). For each statement tuple it moves the tuples that define its operands (a call
+and its argument pushes, for example) down to just before the use, through 0x10709f45 -> 0x10709ad3 ->
+0x10702120 (insert before). The operands are visited in list order (0x10709b71 loop), except:
+- 0x10709f1f says the opcode may have its two sources evaluated in either order (a jump table over opcodes
+  0x16d..0x183; the integer compare 0x17d is in it);
+- 0x10709cdf compares the two source operands with the operand-key comparator 0x1070af30 (section 32: label,
+  then leaf count, then 16-bit hash; larger first);
+- if the result is > 0 and the type is not floating (`[tuple+0xa] & 0xf000 != 0x4000`), the second source is
+  materialised first (0x10709d04, then 0x10709d0d) and the list is relinked.
+
+So of `f(a) < f(b)` the call with the larger key is evaluated first; equal keys keep source order.
+
+**The key of a call result.** For a call-result operand the key describes the call tree: here label 8,
+leaf count 7, and a hash that is a constant for the callee and the shared arguments plus **twice the hash of
+the differing argument** (mod 0x10000). wants_prototype, `armor_val(cmp, faction) < armor_val(proto, faction)`:
+- proto call: 0xcd4a (proto_id is parameter 2, leaf hash 0x40);
+- cmp call, pass 1 (argument still the named local proto_id_cmp, number 4, leaf hash 0x80): 0xcdca, larger,
+  source order kept;
+- cmp call, pass 2 (after strength reduction the argument is the induction temporary n, leaf hash
+  `(n << 6) & 0xffff`): `0xccca + 128 * (n mod 0x200)` mod 0x10000.
+
+**Rule (exact on 159 traced variants).** cmp's call stays first iff `1 <= (n mod 0x200) <= 0x66`, n = the induction
+temporary's number (the `sym<n>` stack temporary in vc6trace's frame-packing line). Measured edges: 0x1ff
+proto-first, 0x203 cmp-first, 0x264 cmp-first, 0x267 proto-first, and the same band at 0x403-0x443,
+0x603-0x643, 0x803-0x843.
+
+**The number is a whole-function count.** The induction temporary is created by the loop optimiser after
+every front-end symbol of the function. So dead code anywhere moves it, including code after the call:
+- a dead `VehPrototypes[f + k].cost = ...` statement adds 4, with occasional jumps of 0x20-0x24;
+- repeated identical statements add about nothing;
+- the existing inline accessors (get_proto_triad, get_proto_offense_rating, get_proto_defense_rating, 15
+  combinations) leave it at 0x1a4, except that dropping the proto-side offense accessor lowers it to 0x184;
+- a function placed before it in the unit changes nothing (the count is per function).
+
+**W2b's register rule, reconciled.** A loop probe in which the cmp argument is an induction register
+(nb4 r2/r3) puts cmp first at every dead-block size from 0 to 198 statements. It does not cross the band
+because its call-tree constant and numbers differ. A named local as the argument (leaf hash k*32, k >= 2)
+always sorts first. "The call whose argument is already in a register goes first" is what this key
+produces in small probes, not a separate rule.
+
+**wants_prototype 0x005BE100.**
+- Ours: n = 0x1a4, so the proto call goes first. That keeps proto_id live at the loop head (the edx piece,
+  entry jmp and reload; see §75 r31), which is 26 fe rows.
+- The image's order needs n in 0x201..0x266 (or 0x401..0x466, ...). That is 93..194 more numbered symbols
+  in the original body than in ours (about 23..48 statements of the dead-store kind), with the same machine
+  code.
+- A named counter (`int proto_id_cmp = faction_id * 64;` before the loop, `proto_id_cmp++` in the step)
+  gives the image's call order through the local's leaf hash. But the pointer is then derived from the
+  counter (`lea esi,[eax*4+..]`) instead of the image's `faction * 0xd00` form: 43 rows.
+- Open: which original construct produced the extra symbols.
+
+**Census lead.** The swap only happens for opcodes in 0x10709f1f's table, with two non-float subtrees whose
+keys differ only in the hash. When an image evaluates the right call of a compare (or of another listed
+opcode) first, the rule above predicts it from the argument leaves. Temporary arguments flip with the
+function's symbol count. Named variables and parameters flip with their numbers (section 36).

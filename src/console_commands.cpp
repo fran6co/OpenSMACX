@@ -2265,6 +2265,11 @@ static int go_to_budget_probe(int x) {
 // invented go_to_* helpers) EH and the named call multiset equal the image's;
 // the closing teardown's remove_all call/expansion order needs the
 // go_to_budget_probe spend above.
+// Pad classes (w6 r29, padany: N dummy declarations before the marker, N mod
+// 64): fe 96 rows {0,6-14,16,18,19,23,28,31,35,37,40,54,58-63}, 98
+// {5,15,27,30,32-34,38,39,41-43,49,52,55,56}, 103 {1-4,17,22,36,44-48},
+// 105 {20,21,24-26,29,50,51,53,57}; none exact (slot walk-order and register
+// ties, BACKEND 63.4), so go_to is a count-sensitive canary.
 void Console::go_to(int subject, int order, int grouped) {
     // WORKAROUND(inline): budget spend, see go_to_budget_probe.
     go_to_budget_probe(9);

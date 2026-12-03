@@ -453,7 +453,7 @@ def main():
     # No shared default: a lane and a scratch belong to one worker (lanes are leased per worker).
     if not a.lane: sys.exit('reginverse: give --lane N or VC6TRACE_LANE (your own fe/tracer lane)')
     a.scratch = a.scratch or default_scratch(a.lane)
-    if not os.path.isfile(os.path.join(a.scratch, 'vc6t/BIN/C2REAL.DLL')):
+    if not any(os.path.isfile(os.path.join(a.scratch, q)) for q in ('vc6t/BIN/C2REAL.DLL', 'sp3/vc6t/BIN/C2REAL.DLL', 'vc5/vc5t/BIN/C2REAL.EXE')):
         sys.exit('reginverse: no traced toolchain in %s; make it with recovery/tools/analysis/vc6trace/build.sh %s %s, or give --scratch' % (a.scratch, a.scratch, a.lane))
     os.environ['VC6TRACE_LANE'] = a.lane
     os.chdir(ROOT)

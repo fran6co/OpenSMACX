@@ -176,7 +176,7 @@ int write_right(char *text, int x_coord, int y_coord, int width) {
 }
 void select_text_slot(int);
 int draw_pie(RECT *, int, int, int, int, int, int);
-int gouraud(Vert *, int *, int, int, unsigned char);
+int gouraud(Vert *, int *, int, int, int);
 
 
 // New descriptive names below are role names, not original mangled evidence.

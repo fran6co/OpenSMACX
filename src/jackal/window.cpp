@@ -5496,11 +5496,14 @@ void Win::on_char(char param2, int param3) {
 // make_rect in an expanded restore_flip_sprite gets that copy's share of the
 // budget, divided by the inline sites after it in update_cursor
 // (MATCHING_GUIDE 2.8 rule 8). The image expands it in the window==0 path and
-// the first three arms and calls it from the fourth arm on, in the tail and
-// with the sprite-path make_rect still expanded; that needs 6-7 more later
-// sites that charge nothing before the sprite-path make_rect (5 and 8 miss;
-// Sprite/Buffer accessors and ShowCursor-loop helpers charge too much). The
-// original's sites are not identified.
+// the first three arms and calls it from the fourth arm on and in the tail,
+// with the sprite-path make_rect still expanded. That needs six later sites
+// after the arms (six to eight with nothing else; five and nine miss). Four
+// are the Sprite::width/height and Buffer::pixel_width/pixel_height reads in
+// the sprite path, folded into single loads; these two stand in for the
+// rest. ShowCursor-loop helpers and an inline SetCursor/LoadCursor helper
+// were screened and do not fit, and the Mac twin shows no out-of-line
+// helper here. The original's last two sites are not identified.
 inline void update_cursor_share_probe() {}
 
 
@@ -5609,17 +5612,16 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
         }
 
         if (WinMouseDirect == 0 && window->cursor_sprite_ == 0) {
-            restore_flip_sprite(1);
+            // The Mac twin tests WinFlipSprite twice here (0x914/0x91C):
+            // this test, then restore_flip_sprite's own.
+            if (WinFlipSprite != 0) {
+                restore_flip_sprite(1);
+            }
             while (ShowCursor(1) <= 0) {
             }
         }
-        // WORKAROUND(inline): seven free inline sites, see
+        // WORKAROUND(inline): two free inline sites, see
         // update_cursor_share_probe.
-        update_cursor_share_probe();
-        update_cursor_share_probe();
-        update_cursor_share_probe();
-        update_cursor_share_probe();
-        update_cursor_share_probe();
         update_cursor_share_probe();
         update_cursor_share_probe();
     } else {
@@ -5631,12 +5633,12 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
                 restore_flip_sprite(0);
             }
             if (window->cursor_sprite_ != WinFlipSprite) {
-                WinClipWidth = window->cursor_sprite_->iWidth_;
-                WinClipHeight = window->cursor_sprite_->iHeight_;
+                WinClipWidth = window->cursor_sprite_->width();
+                WinClipHeight = window->cursor_sprite_->height();
                 WinDragOffsetX = window->cursor_hot_x_;
                 WinDragOffsetY = window->cursor_hot_y_;
-                if (Win::drawing_buffer_.dib_.bmiHeader.biWidth != WinClipWidth ||
-                    -Win::drawing_buffer_.dib_.bmiHeader.biHeight != WinClipHeight) {
+                if (Win::drawing_buffer_.pixel_width() != WinClipWidth ||
+                    Win::drawing_buffer_.pixel_height() != WinClipHeight) {
                     Win::drawing_buffer_.init(WinClipWidth, WinClipHeight, 0, 0);
                 }
             }
@@ -9314,7 +9316,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51963 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51964 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;
