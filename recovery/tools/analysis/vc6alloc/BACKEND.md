@@ -17051,6 +17051,21 @@ Inline levers that did not pay (fe rows):
   
   Parked as multi-fact.
 
+### 106.20 Round 131 (partial): sub_5d35b0's `or al,6` is VC6's code for `X | 6` when X's low byte is known zero; the image's X is a backend-propagated constant (w2o r131, 2026-12-04) **[fe decks `w2o/r131/gen1-gen3.py` (17 spellings), lanes 10-18; image listing 0x5D37C0-0x5D3816; no trace, no src change lands]**
+
+**sub_5d35b0 0x5D35B0 (33 rows):** the first rows are the last block_prefix entry (0x5D37FE-0x5D3814). The rest are not classified yet: a [ebp-4] / [ebp-8] slot pair and the register rows from 0x5D38FD.
+- The image does `mov eax,0xfc000000; mov ecx,0x9c450c (block_prefix+48); or al,6; gate store; mov [ecx],eax`. Ours folds this to `mov [ecx],0xfc000006` through the live loop pointer.
+- `or al,6` is how VC6 emits `X | 6` when X comes from a shift by 22, so its low byte is zero. Spellings with a runtime shift reproduce it:
+  - `((k - 33) << 22) | 6` after a k loop (46 rows): `add eax,0x3df; shl eax,0x16; or al,6`;
+  - `((i - 64) << 22) | 6` (95 rows).
+- In the image both X and the address are constants held in registers. So the front end did not fold them; the values became constant later, in the optimiser.
+- Spellings that fold fully and stay at 33:
+  - a const or plain local `last` declared before the 32-entry loop;
+  - a `last_entry = block_prefix + 48` pointer;
+  - `step - 0x8400000` and its variants;
+  - the loop as `k * 0x400000` (k < 17 gives the image's loop exactly, still 33); with `<= 16` or a tail derived from the k exit value, 35.
+- Open: which construct leaves the shift's operand constant only after tuple folding, together with a constant-propagated pointer. The slot row and the register rows are not started.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
