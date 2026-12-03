@@ -11098,6 +11098,88 @@ region allocator / passmodel (W1b).
   where it lands relative to the block's last statement.
 - Statement-order and declaration decks for draw_commerce remain closed (§98).
 
+### 98.2 Home stores follow the definition, not the region entry; the 0x8D loop's outer shape from the split and unify rules (w3 r123, 2026-12-03) **[traced: reginverse `--piece row_y --piece report` on draw_commerce 0x410870 (lane 22); vc6trace `--file` probes w3/r123/sv/*.cpp (11 spellings of synch's 0x8D loop in a two-call wrapper; lanes 22/25) and w3/r122/pv/*.cpp (3 row_y-use probes); image 0x533EEE-0x533F64 read with llvm-objdump; W2c's r84 g1/base listings; no new disassembly]**
+
+**1. draw_commerce: the region-entry store hypothesis of 98.1 is refuted.**
+
+- reginverse on draw_commerce: `row_y` has no candidate covering its definition. The only web is the latch
+  piece `_row_y#6a` (L2591, benefit 0, unserved at passes 4 and 8). There is no `row_y` piece in ecx ahead of
+  the loop that could end at the loop region.
+- Probes (p1 with `int row_y = rep->top;` and one or two `col(row_y)` uses before the loop, or one guarded use):
+  `row_y` is served (esi, or eax), and its home store comes right after the definition, ahead of the calls and of
+  every setup. It does not wait for the piece's end or the loop entry. This is the same as §86 (VC6 never moves
+  a store) and §90.16 (`xor ecx,ecx; mov [ebp-0xc],ecx`, made and stored at once).
+- So no allocator piece can put the `row_y` store after the P setup, and none of the back-end passes known so
+  far explains the image's order.
+
+  | stage | mechanism | where it sits | ruled out in |
+  |---|---|---|---|
+  | statement order | user statement before the loop | before every setup | §98 |
+  | loop optimiser | SR / split / bound | sequenced as §98.1 | §98.1 |
+  | allocator | home store | follows the definition | here |
+  | scheduler | aliasing / position | — | §98.1 |
+
+- What is left: the image's tuple order holds the store in the preheader block itself. That would take a
+  `row_y` definition that the front end emits after the loop's own setup. No known C++ form does that
+  (decks in §98 and §98.1).
+- draw_commerce stays at fe 2 and rung 7, and it is parked. Any further trace would have to start from the
+  front end's statement list, not the back end.
+
+**2. synch 0x8D: the image's loop read as strength-reduction products.**
+
+Image 0x533EEE-0x533F64:
+
+- Outer loop:
+  - `[ebp-0x28]` = `&staging.social_category[k].preq_tech` (0x93AD90, += 0xD4). This is the stage-pointer IV
+    plus 4, so a `stage` pointer is walked.
+  - `[ebp+0xc]` (a2's home) = `k*0xD4`, an index IV with init 0. Test replacement compares it, `cmp ecx,0x350`.
+- Inner loop:
+  - src preq: pointer edx.
+  - dest preq: pointer `[ebp-0x20] = k*0xD4 + &SocialCategories[0].preq_tech`.
+  - src model: pointer `[ebp-0x24] = edx + 0x20`, which is `stage->model_effect`.
+  - j: index IV eax = `j*0x2C` with init 0. Test replacement compares it, `cmp eax,0xb0`.
+  - dest model: unreduced, `lea edi,[k*0xD4 + j*0x2C + &SocialCategories[0].model_effect]`.
+
+Rules measured on the probes; all follow from §98.1's rounds and the 0x107638e4 split:
+
+- **Test replacement.** The exit test becomes a compare against a constant only on an index IV whose init is
+  a constant (`k*0xD4` from 0 gives `cmp 0x350`). Otherwise the pass makes a `dec` trip counter.
+  - Every inner-loop probe gets a `dec` counter. Its index, when there is one, has `k*0xD4` folded into its
+    init (base: `eax = koff + j*0x2C`).
+  - The image's `cmp eax,0xb0` therefore proves a pure `j*0x2C` index (init 0), kept apart from `k*0xD4`.
+- **Split versus unify.** IVs with the same stride on different symbols are split into one index IV, with the
+  symbols as displacements (BaseCommerce*; outer `k*0xD4` in `base`, `row`, `kstage`). The same symbol at
+  different constant offsets is unified into one pointer with constant offsets.
+  - Example of unify: g1's outer `SocialCategories+4` pointer, with model at `+32`.
+  - Different symbols on the two destination sides also let VC6 prove there is no aliasing. It then rewrites
+    the inner loop into block copies (`sym2`, `sym2p`: `rep movsd` of 44 dwords plus four unrolled preq
+    moves). The image does not do that, so its destinations share `SocialCategories`.
+
+Probe results:
+
+| probe (src preq / src model) | outer | inner |
+|---|---|---|
+| base (stage / staging row) | `k*0xD4` from 0, `cmp 0x350`, plus the stage pointer: **the image's outer** | combined `koff + j*0x2C` index for both models, preq pointers, `dec` |
+| row (row / row) | `k*0xD4`, `cmp 0x350`, no stage pointer | combined index, `dec` |
+| b_inv (row / stage) | the image's outer | combined `koff + j*4` index for the preq pair, model pointers, `dec` (the image's roles, swapped) |
+| b_swap (base, statements swapped) | the image's outer | as base |
+| g1 / b_ref (stage / stage) | unified SC pointer, exit on it | four pointers, `dec` |
+| kstage (`stage = &staging[k]` per k) | `k*0xD4`, `cmp 0x350`, no stage pointer | four pointers, `dec` |
+
+- The outer shape is the image's whenever the staging row is indexed by `k` somewhere in the inner body and
+  `stage` is still walked. Our current source (base) already has it. The outer side is therefore not the gap.
+- The gap is the inner index. The image needs a `j*0x2C` index that `k*0xD4` is not folded into, used only by
+  the destination model, while the source model goes through the stage pointer.
+  - In every probe, an index IV sharing the stride across two symbols has `koff` folded into its init (base,
+    b_inv).
+  - A single symbol-based address is reduced to a pointer (g1).
+- No probed spelling leaves the destination model unreduced next to three pointers. Of the probes:
+  - base and b_swap keep the image's outer and frame class.
+  - g1, b_ref and kstage cost rung 3 in synch (W2c's 0x80 frames, §90.15).
+- No source spelling is named for the inner loop yet. The next step is a trace of 0x107638e4 / 0x107669b3 on
+  `base`: which candidate the split takes and where `koff` enters the index init. That tells what keeps the
+  index pure.
+
 ## 99. Any edit, from the candidate's front end; the literal route's two synch misses fixed (w1 r99, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and r77 p12/q3; W2b's e1-e3 and q3 traces reused), base_build r81/r82 from w1 r98; lanes 0-2; no disassembly]**
 
 **What changed.** `predict` was literal-only. `passmodel.predict_frontend` (CLI `predict ... --cand-trace TR`)
