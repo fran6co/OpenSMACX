@@ -95,8 +95,10 @@ def _origin(builder):
     return 'set(%x)' % caller
 
 
-def collect(log):
-    names = {}; passes = []; served = []; cur = None; pend = []; curblk = None; last = {}
+def collect(log, order=False):
+    """-> (passes, served); with order=True also orders: per weight pass {block: [(tuple, label, 'd'|'u'), ...]} in
+    the weight pass's walk order (statement order inside the block; BACKEND 92)"""
+    names = {}; passes = []; served = []; cur = None; pend = []; curblk = None; last = {}; orders = []
     blkno = {}; origin = {}; builder = None; bits = {}; batch = 0; sblk = None
     for name, v in T.parse(log):
         if name == 'blk' and v[0] is not None and v[1] is not None: blkno[v[0]] = v[1] & 0xffff
@@ -112,7 +114,11 @@ def collect(log):
             if name == 'gd':
                 # (label, starved, registers left as the vc6trace register bit mask: [web+0x20] after the trigger's
                 # register is removed)
-                t.setdefault('displaced', []).append((T.label(T.Cand(v[6:]), names), not v[1], _regs(v[2:6])))
+                c = T.Cand(v[6:]); lb = T.label(c, names)
+                t.setdefault('displaced', []).append((lb, not v[1], _regs(v[2:6])))
+                # the web's flag byte [web+5] and kind ([[web]+4] & 0xff, 0xd = constant): the commit sends a starved
+                # web with flag 0x80 that is not a constant to the byte-register partition (BACKEND 92)
+                t.setdefault('wflags', {})[lb] = (((c.flags or 0) >> 8) & 0xff, (c.symkind or 0) & 0xff)
             elif name == 'gc': parts.append(dict(visit=0, ev=[]))
             elif parts:
                 b = blkno.get(v[0], -1); P = parts[-1]
@@ -129,7 +135,7 @@ def collect(log):
             for (bt, b), lb in bits.items():
                 if bt == batch and v[1] & b: cut.append((lb, sblk, origin.get(v[0], '?')))
         if name == 'class':
-            cur = collections.OrderedDict(); passes.append(cur); served.append([]); pend = []
+            cur = collections.OrderedDict(); passes.append(cur); served.append([]); pend = []; orders.append({})
         elif cur is None:
             continue
         elif name in ('refd', 'refs'):
@@ -138,10 +144,14 @@ def collect(log):
             curblk = (v[1] or 0) & 0xffff if v[1] is not None else -1
             for lb, tup, k in pend:
                 cur.setdefault(lb, dict(refs=[], live=set()))['refs'].append((curblk, tup, k))
+            if order: orders[-1].setdefault(curblk, []).extend(pend)
             pend = []
         elif name in ('upd', 'updl', 'thru'):
             c = T.Cand(v[1:] if name == 'thru' else v[2:]); lb = T.label(c, names)
-            cur.setdefault(lb, dict(refs=[], live=set()))['live'].add(curblk)
+            d = cur.setdefault(lb, dict(refs=[], live=set())); d['live'].add(curblk)
+            # live into the block (updl: referenced and live in; thru: live through, not referenced)
+            if name != 'upd': d.setdefault('livein', set()).add(curblk)
+            if name == 'thru': d.setdefault('thru', set()).add(curblk)
         elif name == 'ins':
             T.label(T.Cand(v[1:]), names)
         elif name == 'pick':
@@ -155,6 +165,7 @@ def collect(log):
             served[-1][-1]['starved'].append('%s(%s)' % (names.get(v[0], '%x' % v[0]), T.REGS.get(v[1], v[1])))
         elif name == 'resplit' and served and served[-1]:
             served[-1][-1]['split'] = True
+    if order: return passes, served, orders
     return passes, served
 
 

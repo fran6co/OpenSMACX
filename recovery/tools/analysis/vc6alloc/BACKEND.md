@@ -9895,6 +9895,97 @@ arm (0x534013: `PlayersData[faction1]` is indexed by eax):
   faction1's defining tuple is in a later block than faction2's **without** a new block at the 0x16 arm,
   and where faction1's home is [ebp-0x30].
 
+## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
+
+- **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
+  with the piece just served. For each web it removes the served register from that web's set
+  (`[web+0x20]`, call at 0x10716a14), and `gd` (0x10716a19) logs the web and the registers it has left.
+  - This runs on every serve that has an undecided neighbour: 338 of the 376 serves in r18's spot_all.
+    So the trace gives the interference edges directly, with no block-overlap approximation.
+  - A web's initial set is its first logged set plus the register that first serve removed. Replaying
+    the removals reproduces 9461 of 9472 logged remaining sets.
+- **Visit set.** A trigger's visit set is the displaced webs left with no register.
+  - Replaying the removals reproduces 40/43 trigger visit sets in r18 and 43/44 in C_R.
+- **Prediction.** I replayed r18's conflict edges with the registers from §89's delta replay (const 0#1de
+  unserved). This predicts C_R's pass-26 visit set exactly (25 webs; r18 has 26). `const 16` drops out
+  because no served piece takes its edi.
+- **Open.**
+  - Which blocks a partition visits. They are a subset of the union of the visit webs' blocks; the visit
+    test 0x10725345 is not modelled yet. r18's 4-register partition visits b14 on, not b1-13.
+  - The priority and benefit deltas are still read from the C_R trace (§89), not derived from the edit.
+  - Pass end, carry-over and the per-web cut (diplomacy_check `tmpfe7#69` in b71) are not started.
+
+## 92. r18 + a source edit -> C_R's passes 27 and 28 predicted (w1 r97, 2026-12-03) **[traced: resplit `gd` with weight-pass walk orders and web flags, r18 / C_R logs and tracecorpus traces from w1 r94; passmodel visit_sets, Live, edit_deltas, Predict; no new compiles]**
+
+Closes the first two open points of §91 and most of the third. From the r18 trace and the literal-only source
+edit alone (spot_all lines 489-491 and 509-510, `0` -> `5`), the model predicts every register and pass end of
+C_R's passes 27 and 28.
+
+- **The visit test 0x10725345.** It calls 0x10711ecd, the intersection of the block's member set
+  `[block+0x48]` with the partition's visit set. The commit builds two visit sets from the trigger's starved webs:
+  - set10: the webs with the byte flag `[web+5]&0x80` that are not constants (`[[web]+4]&0xff != 0xd`). It is
+    partitioned first, on the byte class `[0x107ac18c]` (eax ecx edx ebx).
+  - the rest: set14 and-not set10 (0x10702b18), partitioned on the trigger's class.
+  - A set of fewer than 3 webs takes the per-web fallback. Flagged constants go to 0x10725131.
+  - A partition visits exactly the union of its visit webs' blocks: r18 43/43 partitions, C_R 44/44.
+  - r18's byte partition starts at b14 because none of the webs live in b1-13 carry the byte flag. The
+    263 vs 239 blocks W1 saw at pass 26 were partition A against partition B; the same partition visits the
+    same blocks in both compiles.
+- **Deltas from the edit.** Trace lines are function-relative (offset 482 for spot_all; the offset is chosen by
+  the identifiers on the edited line). The edit becomes block edits: n_b +1 in b1 and b19 where `5` appears, and
+  the old constants' per-block weights lose the moved references' weights (const 0#1ed and 0#1de: -2 in b1, -1
+  in b19). The new web is const 5 (R b1 x3, b19 x2, L b2-18).
+  - Priority = Σ n_b·f·w over the blocks it references minus Σ n_b·f over the blocks it is only live through.
+  - The benefit delta of an old-constant piece is minus Σ ref[0]·f of its moved references at its own weight pass.
+  - Result: W1's four traced priority deltas (tmp1489 +16, tmpe98 +6, tmpe9b +4, _faction_id#34 +2), and
+    tmpe61 150 -> 149 and const 0#1de prio -27 -> -45 / benefit 3 -> 0, all as in C_R. Against inverse.align,
+    392/394 priorities and 392/394 benefits match; the other two pairs are misalignments that are correct by hand.
+- **Interference (Live).** It works at statement level: a web's interval in a block starts at -1 when it is
+  live in, else at its first reference, and ends at the block end when the range continues, else at its last
+  reference. One position order per block is merged from every weight pass's walk (the walk is statement order;
+  tuple pointer order is not).
+  - Whole function: r18 recall 9453/9466, 134 false edges; C_R 9450/9465.
+  - From pass 21 on: r18 289/289 with 3 false edges; C_R 280/280 with 5 false edges.
+- **Predict.** It replays the trace serve by serve while the edit leaves each pass end unchanged. A serve's
+  remaining sets are the logged ones, corrected for the decided pieces whose register changed. Four r18 pass ends
+  that no logged displaced web explains (§87: starved unseen neighbours) are kept as traced. The first changed pass
+  end is tmpe61#104 at pass 27 (trace index 420). From there the model steps passes: pick in priority order;
+  starve the interfering webs that lose their last register; cut the starved webs into runs broken by fully held
+  blocks, with a constant's references in a held block as their own piece; carry over the undecided pieces.
+  - Cut pieces: the benefit is the references' weights plus an entry load (-1 constant, -2 variable) when the first
+    block has neither a load nor a definition. A store of the new constant weighs 0 when its destination is an
+    undecided candidate or holds a register, else 1 (§68). The priority comes from the parent's latest block weights
+    with the edit applied.
+- **Result.** Replayed part (index < 420): 334 registers match C_R, 85 pieces are unserved in both, and 1 piece
+  is unmatched by name and blocks. Stepped part:
+
+  | pass | piece | predicted | C_R |
+  |---|---|---|---|
+  | 27 | tmpe61 | edi | edi (#111) |
+  | 27 | _veh_id | eax | eax |
+  | 27 | _x0 | ebx, split | ebx, split |
+  | 28 | const 5 (b19) | ecx | ecx (#f9) |
+  | 28 | _faction_id | edi | edi |
+  | 28 | tmpe93#93 | eax | eax |
+  | 28 | _veh_id#e0 | eax | eax |
+  | 28 | const 5 (b1) | eax | eax (#147) |
+  | 28 | tmpe93#191 | edx | edx |
+  | 28 | _count, const 0#64, const 0#1de (b16) | memory | memory |
+  | 28 | _sensor | edx, split | edx, split |
+
+  13/13 predicted serves that have a C_R counterpart match on register, pass and split. At pass 28, sensor
+  starves the cut piece const 0#1de (R b17,19,24; L b18,20-23), which is C_R's const 0#17f.
+- **Approximations.**
+  - The pass-26 cut is kept from r18. Its visit set differs only by const 16#e, which is the noted join.
+  - Over-cutting: the model makes 7 extra pieces, all unserved and with no C_R serve: _y0#3c b3/b19 and the held-block
+    fragments of const 1, const 2, const -32 and const 0#1de (b17-24). C_R folds these references into memory
+    instead of making pieces. Which references become pieces is open: a constant's held-block run becomes a piece
+    in some cases (const 0#17f, const 5#f9) and not in others.
+  - The pick's tie terms are the trace's own preference counters (step 1). They are not re-derived for the cut
+    pieces.
+- **Open.** The per-web placer cut (W3's diplomacy_check `tmpfe7#69`, which should cut inside b71 after the
+  helper call) is not modelled. The cut rule above is per run, not per statement.
+
 ## 93. The frame layout predicted: packer replay calibrated, image layouts of the slot-rung functions, symbol set from the allocation (w3 r116, 2026-12-03) **[traced: slotmodel hooks on BYTE_EXACT functions (lanes 22-25), fe binding of the 16 rung-5 functions of the w2b r67 census, tracecorpus statwin/goals/monument with passmodel.memory_symbols (w1 r94)]**
 
 - **Replay calibration (our compiles).**

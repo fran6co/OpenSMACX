@@ -2168,3 +2168,20 @@ comparable across spellings even though `sym` numbers shift.
 `ties --diff A.json B.json` lists the walk pairs that flipped between two spellings and marks which of them are
 ties. To screen a deck for a tie flip without reading bytes, run `ties --json` on each variant and diff it against
 the base.
+
+passmodel `conflicts(LOG)` / `visit_set(serves, cls, k, regof)` (w1 r96, BACKEND 91) give the exact
+conflict edges logged by the commit and the visit set of pass k's trigger under any register
+assignment. Driven by a delta replay of r18, they predict C_R's pass-26 visit set.
+
+passmodel steps 3 and 4 (w1 r97, BACKEND 92):
+- `visit_sets(starved, wflags)` splits a trigger's starved webs into the commit's two visit sets (byte-flagged
+  non-constants, class eax ecx edx ebx; the rest on the trigger's class); `visit_blocks(webs, blocks_of)` is the
+  union of their blocks, which is the set the visit test 0x10725345 passes (r18 43/43, C_R 44/44 partitions).
+- `Live(...)` answers statement-level interference per weight pass (r18 9453/9466 logged edges recalled).
+- `source_edit(before, after)`, `const_moves(tr, edit, src)`, `edit_deltas(tr, moves)` turn a literal-only edit into
+  block edits and the priority/benefit deltas `served_pieces(tr, **edits)` and `PFn.simulate` accept, plus the new
+  constant web.
+- `Predict(tr, collect, deltas).run(last_pass)` replays the trace up to the first serve whose pass end changes, then
+  steps passes itself (pick, starvation, cut of the starved webs, carry-over).
+- resplit `collect(LOG, order=True)` also returns each weight pass's per-block walk order; the gd handler records
+  `wflags` per serve, and the web dicts carry `livein` and `thru` block sets.
