@@ -14814,6 +14814,74 @@ Nothing lands.
 
 Nothing lands except the resplit.py hook depth.
 
+### 102.24 Round 5 (W3k): only edx held at b64 gives base_build's join a start marker, and no b64 value supplies it; enemy_strategy's first layout row is unchanged, and b246 is the TRIAD_SEA test after all (w3k r5, 2026-12-03) **[traced: marker-step hooks plus resplit hooks with the 14-deep `gf` (w3k/r5/mk2.py) on base_build.cpp 0x4F81A0 (lane 22, w3k/r5/mk_bb.log; chkgf: gf lists equal to kb 64/64, region_rule 61/64, markers 55/64); w3k/r5/wi.py (partition dump with kb edges) and ask.py (held additions, singles and pairs, region_rule + region_markers) on the pass-60 partition (trigger `_j#10c`); per-block refs of the w3j r1 enemy tracecorpus pickle; w3j/ev.py on main's enemy.cpp (lane 22/25, after 246fa6504a); no source probe compiled]**
+
+**base_build 0x4F81A0: the pass-60 partition around the L408 join.**
+- The traced regions (`_j#10c` takes edi; it starves `_l_94#104`, `_l_150#10a`, `_l_cc#16d`, `tmp3681#34a` and
+  `tmp3693#350`):
+  - r2: b38-59 and b64-84;
+  - b60 (the `1 << scan` visibility test, all six registers held): no region;
+  - r3: b61-62 (the inner loop's normal exit);
+  - r4: b63 (`l_f4 = 1; break`).
+  - b64's predecessors are b55 (r2, the zero-trip test), b62 (r3) and b63 (r4). So b64 gets end markers at b62 and
+    b63, not a start marker. The model reproduces all of this exactly.
+- At the trigger, b64 is held by only two pieces: ebx (`_l_8#6e`) and esi (`_scan#b7`). r2's held set lacks only edx, so
+  b64, whose free set includes edx, joins r2 through b55.
+- **The search (ask.py).** Over every block of the partition I tried one held-register addition, and all pairs. The
+  criterion was a start marker at b64.
+  - Single: edx held at b64. b64 then cannot join r2, and b55's successor rule (same-region b56, foreign b64) puts the
+    start marker at b64.
+  - Pairs: only edx at b55 plus ecx at b64. Nothing else gives a start marker at b64.
+  - Both also add cuts at b69-82 (end b70, b72-75, b79-81; start b69, b76, b82). Those blocks hold the other four starved
+    webs' references.
+- **Source reason: none found.** The input needs a value in edx over the L408 join, served before weight pass 61. In
+  the image at b64, edx is the pointer's own reload (0x4F8666) and eax is `l_150` from memory. No other value is live into
+  the join. The image's edx at b64 is therefore the piece being cut, not an earlier holder. That is circular under this
+  partition, so either the image cuts the pointer at another pass/trigger, or the cut is not the region rule (§104.17's
+  per-web placer, which takes over when fewer than 3 webs are starved; this trigger starves 5). I wrote no probe: there
+  is no value to spell.
+- Next: check whether the image's pointer piece can come from the per-web placer. That needs the trigger to starve two
+  webs or fewer, which means three of `_l_94`, `_l_150`, `_l_cc` and `tmp3693` keeping a register past `_j`'s serve.
+
+**enemy_strategy 0x561080.**
+- With the slot-normalised fe (246fa6504a): 1475 rows, rung 4, first layout difference at img +0x1272 / ours +0x127B
+  (`ours+1`), blocks 862/863, jmp 83/84. This is the same place as §102.20 (img 0x5622F2, the non-AIR join of L693's
+  tests), so the first fact is unchanged.
+- **Correction to §102.23.** By the first weight pass's references, b246 is L679 `v_2c == TRIAD_SEA`. The neighbouring
+  blocks (source lines from tracecorpus lines + 301):
+
+  | block | source |
+  |---|---|
+  | b241 | `plan <= 7` |
+  | b247 | the SEA arm |
+  | b248 | `v_2c == TRIAD_AIR` |
+  | b249 | `!plan` |
+  | b251 | `plan == 4` |
+  | b253 | `plan == 7` |
+
+  - b246's 10 predecessors are the `plan <= 7` paths plus the arms b202, b205, b226-228, b233 and b235. Those arms
+    jump past the `plan <= 7` test because plan is known to be above 7 there (jump threading). So W3j's name was right.
+- **Plan reloads, image against ours:**
+  - Image: edx reloaded at the head of the SEA arm b247 (0x56217C) and at the head of b248 (0x5622BE, before
+    `cmp eax, 2`). The non-AIR path (0x5622F2) reloads only edi and ebx.
+  - Ours: `_plan#7e` (edx) is busy in b236-245, 247, 249, 251 and 253. The reload sits after the AIR test (+0x124C, the
+    head of b249), and the non-AIR path needs its own block (+0x1280, which reloads edi, ebx and edx).
+  - So both cut plan's entry into b246 (start b246, from b226's successor rule). They differ in where the entry into
+    b248's path is reloaded:
+    - the image reloads it in b248, so the piece is live in b248;
+    - ours reloads it in b249, and b248 is not in the piece.
+  - Under the piece rule (live through a region block only between two reference blocks, not across a marker), b248 can
+    be live only if a reference block reaches it without crossing the marker. b248's only predecessor is b246, so in
+    ours nothing does.
+  - The image's form needs either a plan reference in b246 or b248, or the cut on b246's out-edges with b246 inside the
+    piece. The source has neither reference: the SEA and AIR tests read v_2c only.
+- Open: the reload placement for a piece whose first reference block (b249) has a single-predecessor chain back to the
+  cut (b248 <- b246). The model has not been read at that level. Next: the per-web/reload placement of `_plan` at the
+  pass-12 re-split (`tmp17ca#17d`) with pwlog statement records, to see whether the image's reload at b248's head is
+  the walk placing the load at the first block after the cut rather than at the first reference.
+
+Nothing lands.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
