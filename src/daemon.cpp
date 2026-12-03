@@ -4563,8 +4563,14 @@ void NetDaemon::process_message(char *message, unsigned long message_size, int s
         // 0x0053780E lea r,[r+r*2+0xD2]; MATCHING_GUIDE 3.4).
         const int project_facility = FacilitySPStart + project_id;
         RulesFacility *project = &Facility[project_facility];
-        process_message_log_say("Received PROJECT", project->name,
-                                project_faction, packet->payload_14_, related_id);
+        // The log line indexes Facility and re-reads payload_18_ itself (w2e
+        // r95, BACKEND 90.26): the image builds the pointer as lea eax,[edx+F]
+        // from the idx*48 temporary (0x537781-0x537792). Either one alone
+        // (`project->name`, or `related_id` as the last argument) serves the
+        // ack loop's mask byte in cl (case 0x2213, 0x535E1D), which the image
+        // re-reads per record.
+        process_message_log_say("Received PROJECT", Facility[project_facility].name,
+                                project_faction, packet->payload_14_, packet->payload_18_);
         if (project_faction == ConsoleGlobal.faction_id_) {
             break;
         }
