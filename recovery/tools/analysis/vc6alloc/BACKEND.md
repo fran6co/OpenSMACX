@@ -8799,6 +8799,41 @@ basepop.cpp moves.
   (separate `if`/`return`s, an F-key `switch`, `return` in case 7 or in every case, case 8 before case 7,
   `return` in the F7 arm) all undo the merge (63 -> 70-74 blocks); which copy survives is the open question.
 
+### 84.30 on_key_click's two cheap tests; draw_energy's round-robin picks; draw_labs's frame already matches (w3 r97, 2026-12-03) **[measured: fe on 27 spellings (r97/deck_*.py); slotmodel inverse, imgkeys/imgorder; image and Mac twin read]**
+
+- **on_key_click 0x00498280 (20 rows, open).** (a) The F-key chain moved after the rotate switch (the range
+  test becomes `goto fkeys`, the chain sits after the scroll tail) compiles to the same object (cdfe28): the
+  block order follows the flow graph, not the source position. Putting it in the `code < 0x21 || code > 0x28`
+  arm changes the test order (62 blocks, 248 rows). (b) Negating the F7 test
+  (`else if (code != 0x76) { if (code == 0x77) ... } else report_security();`) loses an inline expansion
+  (ReportIF::report 7 -> 13 calls, rung 2); negating only the F8 test gives the same object. Neither swaps
+  which copy of the pair survives.
+- **draw_energy 0x0049BCD0 (116 -> 85, registers).** Two count facts in the loan loop, read with §83 and the
+  `truth.py rot` k rule (vc6alloc README, v8 round 3). (1) get_title/get_name/get_noun's temporaries were one
+  register ahead (ours ecx/edx/eax ..., image eax/ecx/edx ...: k = 1, one extra pick). The last pick before
+  them is the sanction arm's label offset: `StringTable.get(Labels.strings_ptr[0x708 / 4])` makes two picks,
+  `label_get(0x708 / 4)` one (the offset is the inline's parameter, first fit eax). The image's arm keeps the
+  at-call shape (`push eax` before `mov ecx, StringTable`) either way; the 0x604 arm was label_get already.
+  (2) That moved the `parse_num(1, a ? a : b)` rows one register behind (k = 2). The Mac twin has two
+  parse_num calls (+0xb8c..+0xbac); the if/else form, whose `push eax; push 1; call` tails VC6 cross-jumps,
+  restores them. What is left is the two maintenance loops: the `volatile odd` stand-in blocks the
+  scheduling the image does (`and eax, 1` and its [ebp-4] store between the itoa pushes, the reload before
+  `add esp`), and `total` (a memory read-modify-write, not a round-robin pick) takes ecx where the image has
+  eax. A plain/unsigned/char/zero-initialised `odd` still folds to a byte test of maint (288 rows); `total =
+  total + maint` / `maint + total` give the same object.
+- **draw_labs 0x00498B30 (517, slots by rungs.py's refs count).** slotmodel inverse binds all 33 named locals
+  to their image offsets (membership pairs off 0, replay residue 9 rows), and the replay with the unbound
+  temporaries (syme..sym28 in -4 and -44) gives the image's frame. imgkeys/imgorder report rises at -8, -48,
+  -56 and 12 misplaced slots only because they drop those unbound temporaries from the counts: not a frame
+  fact. Most of the 517 rows are repeated prerequisite-box blocks that difflib aligns to the wrong copy; the
+  real differences are register rotations. One lead: the Datalink arm's header zeros. Ours makes 0 a
+  constant candidate in edi (`xor edi, edi; cmp eax, edi` for `if (datalink)`, four `mov [header], edi`);
+  the image tests `eax` and zeroes through `xor eax, eax`, and keeps the CSE'd width `right - left` in edi
+  (`sub edi, ebx`, `lea ebx, [edi + ecx - 6]`, `add edi, -6`). Writing the width in place twice gives the
+  image's test and zero (517 -> 514) but the second read is not CSE'd: the header and bar stores between the
+  two uses kill it (header is address-taken). Moving frame.right, bar.right or the header zeros (7
+  orders) and `width - 6` as the local (516) do not give both. Not kept.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

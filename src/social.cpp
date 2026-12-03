@@ -795,6 +795,18 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         // reaches 4 rows with the PlayersData[faction_id] CSE temporary (sym7,
         // count 12) at 3-4 fewer and rank_factor at +1. That points to fewer
         // CSE'd PlayersData[faction_id] references in the original.
+        // r74: the Mac twin recomputes `faction * 0x20cc` at each site off the
+        // PlayersData base (0x1C2530, 0x1C2590, 0x1C2644) and caches the offset
+        // in its own stack temporary. No source pointer or reference, and no
+        // sub-struct path. The temporary is the faction offset CSE (defined at
+        // 0x5B48C0 and 0x5B4C84, homed -0x14 in the image). symc is the
+        // soc_cat.models_ pointer (0x5B4A62/0x5B4ACA). In the image's walk,
+        // rank_factor (-0xC) comes before fight_val (-0x10) and the CSE (-0x14).
+        // Tried, none flips it:
+        // - `rank_factor++` or `+= 1` for `= 2`: 183;
+        // - `= 3` for `++`: 179;
+        // - a region-loop `bases` local: 739;
+        // - `plan <= PLAN_DEFENSIVE`: 184.
         score += talent_weight;
         // planet: the image forms the weight here, after the talent score
         // (0x5B5172), not before the talent lookup.

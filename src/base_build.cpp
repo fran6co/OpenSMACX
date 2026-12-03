@@ -201,7 +201,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     int l_cc;
     int l_c8;
     int l_c4;
-    int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the home-base support count from L511 (was an l_c4 web), the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
+    int score;  // one image home (rolesplit 2026-11-26; slot membership, r109d): the production score (was l_18) and the recycling-tanks group's need before range(.., 1, 4) (was need)
     int l_c0;
     int l_bc;
     int l_b8;
@@ -517,7 +517,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
     l_164 = 24;
     l_d0 = 0;
     surplus_count = 0;
-    score = 0;
+    // The home-base support count is an l_c4 web: the image keeps it in l_c4's
+    // home [ebp-0xc4] (0x4F89F9, 0x4F945F, 0x4F9473), not in score's.
+    l_c4 = 0;
     l_d8 = 0;
     for (base_id = 0; base_id < GameDataStateStorage.fields_.base_current_count_; base_id++) {
         // param slot reused: base loop index
@@ -716,10 +718,10 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
                     || Vehs[j].home_base_id == BaseIDCurrentSelected)) {
                 if (Vehs[j].home_base_id == BaseIDCurrentSelected) {
                     l_94++;
-                    if (l_94 > score) {
+                    if (l_94 > l_c4) {
                         continue;
                     }
-                    score++;
+                    l_c4++;
                 }
                 def++;
             }
@@ -752,13 +754,15 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
             continue;
         }
         l_68++;
-        l_c4 = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
+        // The unit's triad is l_20, as in the prototype loop: image [ebp-0x20]
+        // (0x4F9570, 0x4F95AF).
+        l_20 = Chassis[VehPrototypes[Vehs[l_4c].proto_id].chassis_id].triad;
         int plan = VehPrototypes[Vehs[l_4c].proto_id].plan;
         if (plan == 7
             && (veh_cargo(l_4c) < 2 || veh_cargo(l_4c) < PlayersData[l_8].naval_census_packed / 0x400000)) {
             plan = 15;
         }
-        if (!l_c4 && has_abil(Vehs[l_4c].proto_id, 0x8000)) {
+        if (!l_20 && has_abil(Vehs[l_4c].proto_id, 0x8000)) {
             plan = 16;
         }
         if (VehPrototypes[Vehs[l_4c].proto_id].category == 0x15) {
@@ -767,9 +771,9 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         if (Vehs[l_4c].state & 0x10000000) {
             plan = 2;
         }
-        a_2ec[l_c4 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
+        a_2ec[l_20 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
         if (Vehs[l_4c].home_base_id == BaseIDCurrentSelected) {
-            a_76c[l_c4 + plan * 3]++;
+            a_76c[l_20 + plan * 3]++;
             if (VehPrototypes[Vehs[l_4c].proto_id].plan == 3
                 && has_abil(Vehs[l_4c].proto_id, 0x40000)
                 && l_10 == region_at(Vehs[l_4c].x, Vehs[l_4c].y)) {
@@ -778,7 +782,7 @@ int __cdecl base_build(int base_id, int *out_secondary, int *out_tertiary, int *
         }
         if (l_10 == region_at(Vehs[l_4c].x, Vehs[l_4c].y)) {
             a_176c[Vehs[l_4c].proto_id]++;
-            a_4bc[l_c4 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
+            a_4bc[l_20 + plan * 3] += (VehPrototypes[Vehs[l_4c].proto_id].reactor_id >= l_100) + 1;
             if (base_who(Vehs[l_4c].x, Vehs[l_4c].y) < 0 && plan <= 3) {
                 l_e8++;
             }
@@ -1147,7 +1151,11 @@ L_4f9e89:
     b_50 = VehPrototypes[l_14].plan;
     // Plan switch (jump table 0x4fffb8). Its bodies for plans 9-11 lie in chunk 2 and
     // its end is 0x4fc68f (chunk 2), so `break` is spelled `goto L_4fc68f` here.
-    switch (b_50) {
+    // The switch operand is the loaded plan, not b_50 read back: 0x4FA55B copies
+    // edx (`mov eax, edx`) where `switch (b_50)` reloads the byte slot. With one
+    // reference fewer, b_50 packs with l_50 and the has_fac is_built temporaries
+    // (image [ebp-0x50]).
+    switch (VehPrototypes[l_14].plan) {
     case 0:  // offense
         w *= (l_c <= 2 || ((l_c == 7 || l_38) && l_cc)) ? 32 : 64;
         if (l_88 && !l_5c
