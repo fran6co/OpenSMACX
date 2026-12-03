@@ -896,10 +896,8 @@ void __cdecl enemy_strategy(int faction_id) {
                 path = !their_bases || PlayersData[faction_id].region_base_plan[region] <= 2;
                 reach = path;
             } else {
-                reach = 1;
-                if (their_bases && !contiguous(faction_id, other, region, 0)) {
-                    reach = 0;
-                }
+                // A truth value too (Mac 0x1a690..0x1a6bc `clrlwi.` of the `||`).
+                reach = !their_bases || contiguous(faction_id, other, region, 0);
                 path = reach || contiguous(faction_id, other, region, 1);
             }
             if (has_treaty(faction_id, other, 0xC10)) {

@@ -70,7 +70,7 @@ Sprite g_IFACE_GREEN_RIGHT_ARROW_SPRITE[1];
 // slot's action ID, whose bits mean navigate (1) and remove (2). The three
 // menu labels are Labels words 0x44C..0x44E.
 // Superseded seed deleted; seed paths below are historical Git provenance.
-// ORIGINAL: 0x004718C0 ?on_selected@MessageWin@@QAEXHH@Z 0x004718C0-0x00471D36;0x00655F60-0x00655F75
+// ORIGINAL: 0x004718C0 ?on_selected@MessageWin@@QAEXHH@Z 0x004718C0-0x00471D36;0x00655F60-0x00655F75 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004718c0.cpp", "image:0x004718C0"], "reason": "The archived selection handler owns the three-action PullDown, map/base navigation and embedded ListBox row removal."}
 void MessageWin::on_selected(int code, int) {
     // Function-local busy flag: the Mac twin guards and zero-initialises a
@@ -85,10 +85,15 @@ void MessageWin::on_selected(int code, int) {
 
     int mouse_x, mouse_y;
     ConsoleGlobal.get_mouse_pos(&mouse_x, &mouse_y);
-    ConsoleGlobal.client_to_screen(&mouse_x, &mouse_y);
+    // WORKAROUND(inline): through GraphicWin's forwarder the virtual-base
+    // receiver is converted as the inline's `this`, before the argument
+    // addresses (image 0x0047193E: vbptr load in eax, &mouse_y in edx).
+    ConsoleGlobal.client_to_screen_fwd(&mouse_x, &mouse_y);
     menu.init(0);
-    menu.add_item(1, label_get(0x44C));
-    menu.add_item(2, label_get(0x44D));
+    // The three labels are written at the call: two round-robin temporaries
+    // each (Labels base, then the offset), as the image rotates them.
+    menu.add_item(1, StringTable.get(Labels.strings_ptr[0x44C]));
+    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x44D]));
     menu.add_item(3, StringTable.get(Labels.strings_ptr[0x44E]));
     menu.show(mouse_x, mouse_y, 0);
     const int selected = menu.get_selected();

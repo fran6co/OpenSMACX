@@ -418,9 +418,10 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    // label_text here: the image holds the label value as an
-                    // anonymous temporary (inverse.py: the named local's pick gives eax, the image ecx / edx).
-                    char *s = label_text(0x128 / 4);
+                    // label_get here (named local, first fit, no round-robin pick)
+                    // and the armor name written at the call below (one pick):
+                    // the image's idbuf lea takes eax and the name ecx (0x0044BEBD).
+                    char *s = label_get(0x128 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {
@@ -431,7 +432,7 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             }
             DatalinkMain.construct_id(idbuf, 7,
                                                                   idx);
-            char *link = table_text(Armor[idx].name);
+            char *link = StringTable.get(Armor[idx].name);
             help_create_link(buf, link, idbuf);
             TechnologyHelpEntryKind = 0x64;
             TechnologyHelpEntryName = Armor[idx].name;
@@ -556,12 +557,11 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             DatalinkMain.construct_id(idbuf,
                                                                   category,
                                                                   ctr);
-            char *link = table_text(record.name);
+            char *link = StringTable.get(record.name);
             help_create_link(buf, link, idbuf);
             if (record.free_tech == a2) {
                 strcat_space(buf);
-                char *s2 = StringTable.get(Labels.strings_ptr[0x4DC / 4]);
-                strcat(buf, s2);
+                strcat(buf, label_get(0x4DC / 4));
                 paren_off(buf);
             }
             if (a4 >= 0 && *buf != 0) {
@@ -1072,7 +1072,7 @@ Status: Complete
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54740 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54744 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }

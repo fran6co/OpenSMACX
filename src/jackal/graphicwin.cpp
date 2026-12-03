@@ -583,6 +583,7 @@ void GraphicWin::fill(int color) {
 // ORIGINAL: 0x005D5350 ?fill@GraphicWin@@QAEHPAURECT@@H@Z 0x005D5350-0x005D543E FILE
 // RECOVERY_BINDING: v1 {"evidence": ["5D5373 queries Win slotF4;5D53D2 reloads parent before5D53E6 Buffer copy;5D53EB loads the shared table and5D53F5..5417 reread RECT and remap right/bottom-minus-one. Transparent exit returns0, opaque5D5435 returns Buffer fill result, both ret8."], "reason": "This rectangle fill uses the real Win hierarchy and Buffer base. Transparent admission queries the parent, but the reloaded actual parent supplies the copied pixels; opaque fill delegates and returns its result."}
 // symbol    ?fill@GraphicWin@@QAEHPAUtagRECT@@H@Z
+// PARKED (w1 r53): the image keeps (b - t) + t - 1 and (r - l) + l - 1 unfolded with no RECT local; 13 spellings fold or reassociate them.
 int GraphicWin::fill(RECT *area, int color) {
     if ((iFlags_ & 0x80000) == 0 ||
         win_parent_ == nullptr ||

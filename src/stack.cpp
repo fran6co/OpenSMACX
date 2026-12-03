@@ -657,10 +657,8 @@ void __cdecl spot_all(int veh_id, int toggle) {
                 hidden++;
             }
         }
-        int limit = 4;
-        if (sensor || is_ocean(x, y)) {
-            limit = 6;
-        }
+        // A select on a truth value, as the Mac twin (0x1CC3A4..0x1CC3D8).
+        int limit = (sensor || is_ocean(x, y)) ? 6 : 4;
         if (hidden >= limit) {
             continue;
         }

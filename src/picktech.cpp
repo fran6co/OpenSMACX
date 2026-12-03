@@ -286,6 +286,7 @@ inline void draw_tech_icon_mono(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.draw_mono(
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484C60; retired seed git:288b790f:src/unrecovered/00484c60.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
 // symbol    ?draw_tech@PickTech@@QAEHHPAUtagRECT@@H@Z
 // TRIED: full transcription of all branches/tables/calls (~95% of instructions); approximated the StringStruct/StringList entry-teardown loop (~0x00485EB0-0x00485F9C, ~9% of the function) as a simplified linked-list walk instead of the adjustor-thunk virtual dispatch the disassembly performs, since the scaffold's StringStruct/StringList carry no vtable to reproduce it exactly; find_font/mandate_color call sites re-derived from raw push/pop counts against the declared 2-arg/1-arg signatures rather than Ghidra's (wrong) 3-arg/4-arg attribution of leftover stack pushes.
+// PARKED (w1 r53): a probe taking &rect and &tech gives the image's entry zero in ebx; the source fact that ranks the zero above both parameters is open.
 int PickTech::draw_tech(int tech, RECT *rect, int) {
     int i;
     char number_buffer[80];

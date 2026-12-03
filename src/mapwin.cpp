@@ -5081,37 +5081,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62517 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62522 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62519 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62524 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62521 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62526 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62523 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62528 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62525 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62530 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62527 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62532 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62529 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62534 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5331,9 +5331,13 @@ void MapWin::draw_base_names() {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/0046c0d0.cpp", "Pinned original image review controls route precedence, cursor sprite dispatch, signed zoom, actual API imports and original member/data dependencies. Bounded compile and host controls do not establish game acceptance."], "reason": "Recover the genuine MapWin/Console owner operation using typed members, actual shared storage, virtual base APIs and full original branch evidence; keep seed and historical obligations."}
 // symbol    ?right_menu@MapWin@@QAEHHHHH@Z
 // TRIED: full transcription of both menu-build paths (quick 6-item and the full context menu) and the whole 3-level action dispatch (39 item ids across 4 jump-table ranges); MISMATCH #15 is in the SEH/PullDown-construction prologue, not the menu logic - coverage is close to 100% of the original's ~5270 bytes. A few multi-arg call orderings (e.g. lock_veh) were derived from push order rather than re-verified against a second source.
+    // Label forms follow the image per site (BACKEND, round-robin counts from
+    // string arguments): written at the call, a label is two round-robin
+    // temporaries; label_get and say_label keep the offset in a named local
+    // (first fit, no pick). client_to_screen_fwd: see graphicwin.h.
 int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     PullDown menu;
-    client_to_screen(&screen_x, &screen_y);
+    client_to_screen_fwd(&screen_x, &screen_y);
     int base_id = base_at(tile_x, tile_y);
     int vehicle_id = veh_at(tile_x, tile_y);
     // Address-taken by lock_veh below, so every use reloads it from the frame.
@@ -5344,12 +5348,12 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     if (map_view_index_ == 1) {
         menu.add_item(0x320, StringTable.get(Labels.strings_ptr[0xC04 / 4]));
         menu.add_separator(0x63);
-        menu.add_item(0x323, label_get(0xC68 / 4));
-        menu.add_item(0x324, label_get(0xC6C / 4));
-        menu.add_item(0x325, label_get(0xC70 / 4));
+        menu.add_item(0x323, StringTable.get(Labels.strings_ptr[0xC68 / 4]));
+        menu.add_item(0x324, StringTable.get(Labels.strings_ptr[0xC6C / 4]));
+        menu.add_item(0x325, StringTable.get(Labels.strings_ptr[0xC70 / 4]));
         menu.add_separator(0x63);
-        menu.add_item(0x321, label_get(0x910 / 4));
-        menu.add_item(0x322, label_get(0x914 / 4));
+        menu.add_item(0x321, StringTable.get(Labels.strings_ptr[0x910 / 4]));
+        menu.add_item(0x322, StringTable.get(Labels.strings_ptr[0x914 / 4]));
         menu.show(screen_x, screen_y, pop_expire);
         if ((GameDataStateStorage.fields_.game_state_ & 0x800U) != 0) return 0;
 
@@ -5367,7 +5371,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         }
         // 0x0046C32F: the mouse position is read through this window.
         get_mouse_pos(&screen_x, &screen_y);
-        client_to_screen(&screen_x, &screen_y);
+        client_to_screen_fwd(&screen_x, &screen_y);
         switch (item_id) {
         case 0x320:
             WorldClimateWorldWin.set_center(tile_x, tile_y);
@@ -5414,22 +5418,23 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
     // The original indexes its vehicle/prototype/chassis tables directly.
     if (ConsoleGlobal.cursor_active_ != 0 &&
         Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad == TRIAD_AIR) {
-        menu.add_item(0x6E, label_text(0xB18 / 4));
+        menu.add_item(0x6E, StringTable.get(Labels.strings_ptr[0xB18 / 4]));
     }
-    menu.add_item(2, label_text(0x8D4 / 4));
+    menu.add_item(2, StringTable.get(Labels.strings_ptr[0x8D4 / 4]));
     // 0x0046C4A6: byte test of bit 0x40 (scenario editor), not 0x4000.
     if ((GameDataStateStorage.fields_.game_state_ & STATE_SCENARIO_EDITOR) != 0 &&
         vehicle_id >= 0) {
-        menu.add_item(0x29A, label_get(0xDFC / 4));
-        menu.add_item(0x29B, label_get(0x104C / 4));
+        menu.add_item(0x29A, StringTable.get(Labels.strings_ptr[0xDFC / 4]));
+        menu.add_item(0x29B, StringTable.get(Labels.strings_ptr[0x104C / 4]));
     }
     if (base_id >= 0 && vehicle_id >= 0 &&
         stack_check(vehicle_id, 0xA, ConsoleGlobal.faction_id_, -1, -1) != 0 &&
         ConsoleGlobal.edit_lock() == 0) {
-        // 0x0046C549: each arm pushes its own label string; one get call.
-        menu.add_item(6, StringTable.get(stack_check(vehicle_id, 1, -1, -1, -1) == 1
-                                             ? Labels.strings_ptr[0x8E0 / 4]
-                                             : Labels.strings_ptr[0x8E4 / 4]));
+        // 0x0046C549: each arm loads and pushes its own label string and the
+        // two StringTable::get calls are cross-jumped into one.
+        menu.add_item(6, stack_check(vehicle_id, 1, -1, -1, -1) == 1
+                             ? StringTable.get(Labels.strings_ptr[0x8E0 / 4])
+                             : StringTable.get(Labels.strings_ptr[0x8E4 / 4]));
     }
     menu.add_separator(0x63);
 
@@ -5479,19 +5484,19 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
 
             ::clear();
             space();
-            strcat(StringTemp, label_get(0x8A8 / 4));
+            say_label(0x8A8 / 4);
             menu.add_item(0x37, StringTemp);
 
             ::clear();
             space();
-            strcat(StringTemp, label_get(0x8AC / 4));
+            say_label(0x8AC / 4);
             menu.add_item(0x38, StringTemp);
 
             if ((GameDataStateStorage.fields_.game_more_preferences_ &
                  MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
                 ::clear();
                 space();
-                strcat(StringTemp, label_get(0x8B0 / 4));
+                say_label(0x8B0 / 4);
                 menu.add_item(0x39, StringTemp);
             }
             menu.add_separator(0x63);
@@ -5503,7 +5508,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         if (tile_x != Vehs[selected_vehicle].x || tile_y != Vehs[selected_vehicle].y) {
             if ((GameDataStateStorage.fields_.game_more_preferences_ &
                  MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
-                menu.add_item(0x69, label_get(0x8B8 / 4));
+                menu.add_item(0x69, StringTable.get(Labels.strings_ptr[0x8B8 / 4]));
                 if (Chassis[VehPrototypes[Vehs[selected_vehicle].proto_id].chassis_id].triad ==
                         TRIAD_AIR &&
                     Weapon[VehPrototypes[Vehs[selected_vehicle].proto_id].weapon_id]
@@ -5512,7 +5517,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
                 }
             }
             if (has_abil(Vehs[selected_vehicle].proto_id, ABL_DROP_POD)) {
-                menu.add_item(0x67, label_get(0x8C0 / 4));
+                menu.add_item(0x67, StringTable.get(Labels.strings_ptr[0x8C0 / 4]));
             }
             if (can_arty(Vehs[selected_vehicle].proto_id, 1) &&
                 cursor_dist(tile_x, tile_y, Vehs[selected_vehicle].x,
@@ -5528,36 +5533,38 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
                 menu.add_item(0x66, StringTable.get(Labels.strings_ptr[0x8D0 / 4]));
             }
         }
-        menu.add_item(0xC7, label_get(0xE1C / 4));
-        menu.add_item(0xC8, label_get(0x1098 / 4));
+        menu.add_item(0xC7, StringTable.get(Labels.strings_ptr[0xE1C / 4]));
+        menu.add_item(0xC8, StringTable.get(Labels.strings_ptr[0x1098 / 4]));
         menu.add_separator(0x63);
     }
     if (ConsoleGlobal.cursor_active_ != 0) {
-        menu.add_item(4, label_get(0x8D8 / 4));
+        menu.add_item(4, StringTable.get(Labels.strings_ptr[0x8D8 / 4]));
     } else if (ConsoleGlobal.edit_lock() == 0) {
-        menu.add_item(3, label_get(0x8DC / 4));
+        menu.add_item(3, StringTable.get(Labels.strings_ptr[0x8DC / 4]));
     }
 
     if (base_id < 0 && vehicle_id >= 0 &&
         stack_check(vehicle_id, 0xA, ConsoleGlobal.faction_id_, -1, -1) != 0 &&
         ConsoleGlobal.edit_lock() == 0) {
-        menu.add_item(6, StringTable.get(stack_check(vehicle_id, 1, -1, -1, -1) == 1
-                                             ? Labels.strings_ptr[0x8E0 / 4]
-                                             : Labels.strings_ptr[0x8E4 / 4]));
+        menu.add_item(6, stack_check(vehicle_id, 1, -1, -1, -1) == 1
+                             ? StringTable.get(Labels.strings_ptr[0x8E0 / 4])
+                             : StringTable.get(Labels.strings_ptr[0x8E4 / 4]));
     }
-    menu.add_item(8, label_get(0x8E8 / 4));
+    menu.add_item(8, StringTable.get(Labels.strings_ptr[0x8E8 / 4]));
     if ((GameDataStateStorage.fields_.game_more_preferences_ &
          MPREF_ADV_DETAIL_RIGHT_CLICK_MENUS) != 0) {
         menu.add_separator(0x63);
         if (find_landmark(tile_x, tile_y, 1) >= 0) {
-            menu.add_item(9, label_get(0x8EC / 4));
-            menu.add_item(0xB, label_get(0x8F0 / 4));
+            menu.add_item(9, StringTable.get(Labels.strings_ptr[0x8EC / 4]));
+            menu.add_item(0xB, StringTable.get(Labels.strings_ptr[0x8F0 / 4]));
         } else {
-            menu.add_item(9, label_get(0x8F4 / 4));
+            menu.add_item(9, StringTable.get(Labels.strings_ptr[0x8F4 / 4]));
         }
-        menu.add_separator(0x63);
-        menu.add_item(7, label_get(0x8F8 / 4));
-        menu.add_item(0xA, label_get(0x8FC / 4));
+    // 0x0046CCE4: the preference test skips only the landmark entries; this
+    // separator and items 7 and 0xA are added unconditionally.
+    menu.add_separator(0x63);
+    menu.add_item(7, StringTable.get(Labels.strings_ptr[0x8F8 / 4]));
+    menu.add_item(0xA, StringTable.get(Labels.strings_ptr[0x8FC / 4]));
     }
 
     if (ConsoleControlTurnActive != 0) {
@@ -5600,7 +5607,7 @@ int MapWin::right_menu(int tile_x, int tile_y, int screen_x, int screen_y) {
         net_blocked = 0;
     }
     get_mouse_pos(&screen_x, &screen_y);
-    client_to_screen(&screen_x, &screen_y);
+    client_to_screen_fwd(&screen_x, &screen_y);
 
     // Case bodies follow the image's address order (0xA before 9, 0xC8
     // before 0xC7, 0x65 after 0x39); 0x35-0x38 are four separate bodies.
@@ -5887,11 +5894,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62871 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62876 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62890 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62895 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

@@ -126,8 +126,8 @@ char InvertEntries[8][32];
 
 // BaseWin::init independently passes this same file/section pair at
 // 0x0041F2A6/0x0041F2AB; the two bounded literals are shared in this TU.
-// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62210 0x0041E8D0
-// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62211 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682824 0x0068282F $SG62215 0x0041E8D0
+// RECOVERY_LITERAL: v1 0x00682830 0x00682839 $SG62216 0x0041E8D0
 void __cdecl load_inverts() {
     if (text_open("BASENAME", "INVERTLIST") == 0) {
         text_get();
@@ -1020,12 +1020,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62719 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62724 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62723 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62728 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1053,12 +1053,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62734 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62739 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62738 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62743 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1069,7 +1069,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62746 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62751 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -1934,8 +1934,10 @@ void BaseWin::draw_production(int update_mode) {
                 say_colon();
                 space();
                 if (text_y > current_minerals) {
-                    const int remaining = text_y - current_minerals;
-                    say_num(range((BaseCurrent->surplus[RSC_MINERALS] + remaining - 1)
+                    // The gross cost becomes the remainder in place, as the
+                    // Mac twin's `subf r29, r27, r29` (0x755E0).
+                    text_y -= current_minerals;
+                    say_num(range((BaseCurrent->surplus[RSC_MINERALS] + text_y - 1)
                                     / range(BaseCurrent->surplus[RSC_MINERALS], 1, 0x1869F),
                                 0, 0xF423F));
                 } else {
@@ -1969,9 +1971,11 @@ void BaseWin::draw_production(int update_mode) {
 // One sum, as MapWin's tile_to_pixel and gen_terrain_poly spell it: VC6
 // orders the four calls 4, 3, 2, 1 whatever the source order (the Mac's
 // CodeWarrior keeps its own 4, 2, 1, 3 at 0x75FF4..0x7603C).
+// It returns the corner average: the image shifts the tile's sum (`sar esi,2`
+// at 0x40F5BA) before the base's four calls begin, as an inline's return.
 static inline int farm_alt(int x, int y) {
-    return FarmMapWindow.get_alt(x, y, 4) + FarmMapWindow.get_alt(x, y, 3)
-        + FarmMapWindow.get_alt(x, y, 2) + FarmMapWindow.get_alt(x, y, 1);
+    return (FarmMapWindow.get_alt(x, y, 4) + FarmMapWindow.get_alt(x, y, 3)
+        + FarmMapWindow.get_alt(x, y, 2) + FarmMapWindow.get_alt(x, y, 1)) >> 2;
 }
 // ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
@@ -2079,8 +2083,8 @@ draw_map:
                     px = dx * tile_w + origin_x;
                     // The row offset is read again here (0x40F606), as the Mac
                     // does (0x760B4).
-                    const int py = BaseRadiusOffsetY[tile] * half_tile - (farm_alt(x, y) >> 2)
-                        + (farm_alt(BaseCurrent->x, BaseCurrent->y) >> 2) + origin_y;
+                    const int py = BaseRadiusOffsetY[tile] * half_tile - farm_alt(x, y)
+                        + farm_alt(BaseCurrent->x, BaseCurrent->y) + origin_y;
                     int yield[4], restricted[4];
                     int total = 0;
                     for (resource = 0; resource < 4; ++resource) {
@@ -4597,10 +4601,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64100 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64104 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64102 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64106 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4639,7 +4643,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64122 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64126 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -4975,7 +4979,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64279 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64283 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

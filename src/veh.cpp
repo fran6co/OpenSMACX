@@ -493,32 +493,32 @@ Status: Complete
 void __cdecl say_defense(LPSTR stat, int proto_id) {
     char num_buf[80];
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61704 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F118 0x0068F11A $SG61709 0x0057D6D0
         strcat(stat, "<");
     }
     int def_rating = armor_proto(proto_id, -1, 0);
     _itoa(def_rating, num_buf, 10);
     strcat(stat, num_buf);
     if (has_abil(proto_id, ABL_COMM_JAMMER)) {
-// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61707 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F11C 0x0068F11E $SG61712 0x0057D6D0
         strcat(stat, "+");
     }
     if (has_abil(proto_id, ABL_TRANCE)) {
-// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61709 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F120 0x0068F122 $SG61714 0x0057D6D0
         strcat(stat, "t");
     }
     if (has_abil(proto_id, ABL_AAA)) {
-// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61711 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F124 0x0068F126 $SG61716 0x0057D6D0
         strcat(stat, ">");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_PULSE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_PULSE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61714 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F128 0x0068F12A $SG61719 0x0057D6D0
         strcat(stat, "p");
     }
     if (VehPrototypes[proto_id].armor_id == ARM_RESONANCE_3_ARMOR
         || VehPrototypes[proto_id].armor_id == ARM_RESONANCE_8_ARMOR) {
-// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61717 0x0057D6D0
+// RECOVERY_LITERAL: v1 0x0068F12C 0x0068F12E $SG61722 0x0057D6D0
         strcat(stat, "r");
     }
 }
@@ -551,29 +551,29 @@ void __cdecl say_stats_3(LPSTR stat, int proto_id) {
     char num_buf[80];
     int8_t off_rating = get_proto_offense_rating(proto_id);
     if (off_rating < 0) {
-// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61725 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F130 0x0068F132 $SG61730 0x0057D7D0
         strcat(stat, "?"); // PSI
     } else if (off_rating >= 99) {
-// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61728 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F134 0x0068F136 $SG61733 0x0057D7D0
         strcat(stat, "*");
     } else {
         say_offense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61730 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F138 0x0068F13A $SG61735 0x0057D7D0
     strcat(stat, "-");
     if (get_proto_defense_rating(proto_id) < 0) {
-// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61732 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F13C 0x0068F13E $SG61737 0x0057D7D0
         strcat(stat, "?");
     } else {
         say_defense(stat, proto_id);
     }
-// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61734 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F140 0x0068F142 $SG61739 0x0057D7D0
     strcat(stat, "-");
     int speed = speed_proto(proto_id) / Rules.move_rate_roads;
     _itoa(speed, num_buf, 10);
     strcat(stat, num_buf);
     if (VehPrototypes[proto_id].reactor_id > RECT_FISSION) {
-// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61737 0x0057D7D0
+// RECOVERY_LITERAL: v1 0x0068F144 0x0068F146 $SG61742 0x0057D7D0
         strcat(stat, "*");
         _itoa(VehPrototypes[proto_id].reactor_id, num_buf, 10);
         strcat(stat, num_buf);
@@ -1482,8 +1482,11 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
     // m is the AI candidate and the upgrade target id ([ebp-0x8]).
     int k;
     int m;
-    if (prototype_id < MaxVehProtoFactionNum
-        || VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE) {
+    // The Mac twin materialises both typed tests as values (0x10CCD0 and
+    // 0x10CF6C `clrlwi.` of the `||` result), so they are int locals here.
+    int prototype_typed = prototype_id < MaxVehProtoFactionNum
+        || VehPrototypes[prototype_id].flags & PROTO_TYPED_COMPLETE;
+    if (prototype_typed) {
         for (int i = 0; i < MaxVehProtoFactionNum; i++) {
             if (!(VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_ACTIVE)
                 || VehPrototypes[faction_id * MaxVehProtoFactionNum + i].flags & PROTO_TYPED_COMPLETE) {
@@ -1545,10 +1548,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 && !has_tech(VehPrototypes[k].preq_tech, faction_id)) {
                 continue;
             }
-            int typed;
-            if (k < MaxVehProtoFactionNum
-                || VehPrototypes[k].flags & PROTO_TYPED_COMPLETE) {
-                typed = 1;
+            int typed = k < MaxVehProtoFactionNum
+                || VehPrototypes[k].flags & PROTO_TYPED_COMPLETE;
+            if (typed) {
                 for (m = 0; m < MaxVehProtoFactionNum; m++) {
                     if (!(VehPrototypes[m].flags & PROTO_ACTIVE)) continue;
                     if (m == k) continue;
@@ -1606,8 +1608,6 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                     VehPrototypes[m].obsolete_factions |= 1 << faction_id;
                     if (options) synch_obs(m);
                 }
-            } else {
-                typed = 0;
             }
             for (int j = 0; j < MaxVehProtoFactionNum; j++) {
                 const int peer = faction_id * MaxVehProtoFactionNum + j;
@@ -1695,7 +1695,9 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
                 continue;
             }
             if (VehPrototypes[m].flags & 0x200) continue;
-            int prototyped = (VehPrototypes[m].flags & 8u) >> 3;
+            // A select, as the Mac twin (0x10D620..0x10D630 li 1 / li 0); VC6
+            // emits the same `and; shr` as the shift spelling.
+            int prototyped = (VehPrototypes[m].flags & 8) ? 1 : 0;
             if (rid >= MaxVehProtoFactionNum
                 && !(VehPrototypes[rid].flags & PROTO_TYPED_COMPLETE)
                 && (m < MaxVehProtoFactionNum
@@ -1749,8 +1751,6 @@ void __cdecl prune_protos(int faction_id, int prototype_id, int options) {
             if (VehPrototypes[m].ability_flags != VehPrototypes[rid].ability_flags) {
                 // Two masked equalities, as the Mac twin (0x10D8B8..0x10D8E4);
                 // VC6 merges them into `test eax, 0xFFFBD5FC` (0x5800FB).
-                // Open: since this split the two Chassis speed compares
-                // (0x57F976, 0x57FC26) evaluate the other operand first.
                 if ((VehPrototypes[m].ability_flags & 0x408418)
                         != (VehPrototypes[rid].ability_flags & 0x408418)
                     || (VehPrototypes[m].ability_flags & 0xFFBB51E4)

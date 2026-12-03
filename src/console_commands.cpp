@@ -3159,8 +3159,8 @@ void Console::explore(int veh_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d8fa0.cpp", "source:src/alpha.h", "pinned:0x004D8FF4 dword value 3 store before supply_options at 0x004D8FFE", "source:src/netdaemon.h:flat member action_mode_ at NetDaemon+0x1B74", "source:src/console.cpp:supply_options reads the same source-owned action flags"], "reason": "Seed 004d8fa0 identifies the Console convoy order and lock lifecycle; typed Veh, Base and RulesResource records replace receiver and table offsets. The resource label run at 0x0094615C is Resource[0].name_plural, with the singular member selected for a yield of one. The original pre-panel dword value 3 write at 0x004D8FF4 targets the already-owned NetDaemonNet.action_mode_, whose singleton-relative offset 0x1B74 identifies 0x0093E904. Preserve that write before supply_options without adding duplicate storage or claiming full matching/acceptance."}
 // Original convoy pushes at 004D9057/004D911D select distinct writable strings.
 // Current NUL-terminated literals have separate complete COMDATs, not lifetime proof.
-// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63910 0x004D8FA0
-// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63918 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688ED4 0x00688EDF $SG63915 0x004D8FA0
+// RECOVERY_LITERAL: v1 0x00688EE0 0x00688EEE $SG63923 0x004D8FA0
 void Console::convoy(int veh_id) {
     if (NetDaemonNet.lock_veh(&veh_id, 0, -1, -1, 0) != 0) {
         return;
@@ -3408,10 +3408,10 @@ void Console::assemble() { // 0x004D95F0
 // Superseded seed deleted; seed paths below are historical Git provenance.
 // ORIGINAL: 0x004D9970 ?editor_on@Console@@QAEXXZ 0x004D9970-0x004D9AC5 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["source:src/recovered/units/004d9970.cpp: original identity and complete spans", "source:src/console.h: Console owner declarations and layout", "source:src/console.cpp: coupled navigation, selection and lifecycle caller relationships"], "reason": "The original Console operation is expressed by the corresponding real Console owner definition, using its recovered members and source-owned callees rather than the retained seed scaffold."}
-// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64040 0x004D999D
-// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64042 0x004D99B4
-// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64045 0x004D99F9
-// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64047 0x004D9A11
+// RECOVERY_LITERAL: v1 0x00688F3C 0x00688F46 $SG64045 0x004D999D
+// RECOVERY_LITERAL: v1 0x00688F48 0x00688F53 $SG64047 0x004D99B4
+// RECOVERY_LITERAL: v1 0x00688F54 0x00688F5D $SG64050 0x004D99F9
+// RECOVERY_LITERAL: v1 0x00688F60 0x00688F6A $SG64052 0x004D9A11
 void Console::editor_on() {
     if ((IsMultiplayerNet || IsMultiplayerPBEM) &&
         !(GameDataStateStorage.fields_.game_state_ & 0x61) &&
@@ -6450,6 +6450,7 @@ static inline void natural_budget_probe(int x) {
 // ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
+// PARKED (w1 r52-53): the image starves y in weight pass 6 of the search loop (r51 spelling: y 14, place 13, map width 4), so the width must outrank y; evidence in .opensmacx/work/w1/r53.
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6494,11 +6495,16 @@ void Console::editor_natural(int place) {
     if (selected == LM_FRESH) {
         // Only a fresh-water ocean tile names a lake; clear every tile of
         // its region (each row's own checkerboard parity).
-        Map *center = map_loc(x, y);
-        if (!(center->visible[0] & BIT2_FRESH) || (center->climate & ~0x1F) >= 0x60) {
+        // Three tile reads, not one Map pointer: the extra counted uses of
+        // y are what leave its search-loop piece in memory, so y is homed
+        // at the cursor load (0x4E1609) as in the image (fe 87 -> 22 rows
+        // with the shared tile locals below). UNSURE: the image tests the
+        // fresh bit with a byte load (0x4E1763); bit2_at's return gives a
+        // dword load, and every byte-load spelling keeps y in a register.
+        if (!(bit2_at(x, y) & BIT2_FRESH) || !is_ocean(x, y)) {
             return;
         }
-        const int region = center->region;
+        const int region = map_loc(x, y)->region;
         for (int row = 0; row < static_cast<int>(MapLatitudeBounds); ++row) {
             for (int column = row & 1; column < static_cast<int>(MapLongitudeBounds); column += 2) {
                 if (map_loc(column, row)->region == region) {
@@ -6532,17 +6538,20 @@ void Console::editor_natural(int place) {
         // A found flag, as in the Mac twin (editor_natural 0x4C330 `li r10,1`, 0x4C344
         // test): VC6 threads the constant flag, so the break goes straight to the clearing
         // pass (0x4E1A85, no compare, no entry test) and the loop's exit is the not-found
-        // return (0x4E19B5). The found column is its own variable (home [ebp-0x10], stored
-        // at 0x4E1A8B); the found row reuses `y` ([ebp-0x18]).
-        int center_x;
+        // return (0x4E19B5). As in the Mac twin (0x4C328 `mr r28,r0`, 0x4C32C
+        // `addi r27,r11,0`), the found tile overwrites the cursor's x and y (homes
+        // [ebp-0x10] and [ebp-0x18], stored at 0x4E1A8B), and both loops share one
+        // pair of tile locals.
+        int tile_x;
+        int tile_y;
         int found = 0;
         for (place = 0; place < limit; ++place) {
-            const int tile_x = xrange(x + RadiusOffsetX[place]);
-            const int tile_y = y + RadiusOffsetY[place];
+            tile_x = xrange(x + RadiusOffsetX[place]);
+            tile_y = y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y)) {
                 const uint32_t bits = map_loc(tile_x, tile_y)->visible[0];
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
-                    center_x = tile_x;
+                    x = tile_x;
                     y = tile_y;
                     found = 1;
                     break;
@@ -6553,8 +6562,8 @@ void Console::editor_natural(int place) {
             return;
         }
         for (place = 0; place < limit; ++place) {
-            const int tile_x = wrap_map_x(center_x + RadiusOffsetX[place]);
-            const int tile_y = y + RadiusOffsetY[place];
+            tile_x = wrap_map_x(x + RadiusOffsetX[place]);
+            tile_y = y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y) && (bit2_at(tile_x, tile_y) & (1u << selected))) {
                 bit2_set(tile_x, tile_y, 1u << selected, 0);
                 code_set(tile_x, tile_y, 0);

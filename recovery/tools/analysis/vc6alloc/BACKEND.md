@@ -8007,6 +8007,48 @@ function's symbol count. Named variables and parameters flip with their numbers 
   use instead of a local, or an accessor applied to it. Each repeated tuple group moves the temporary number,
   while front-end-folded code does not.
 
+**r53 addendum: which leaf moves a sub-expression key, and prune_protos's speed compares (w4 r52-r53, 2026-12-03)**
+**[traced: key function 0x10709459 hooked with its return, trees rebuilt at the 0x10709cdb decision; every
+symbol-record allocation (0x10702677 return sites) logged and aligned between two sources; 23 spellings through
+the census; confirmed with `recover measure`]**
+
+- **A memory operand carries its address tuple's key.** At the comparator the two operands of a compare are memory
+  operands (kind 5/6) whose +0x0c is the key of the address tuple (`add`, opcode 0x16d), not a key from
+  0x10709459. Its hash is the 0x10709518 sum over the sorted list `(key_i & 0xffff) << i` plus the opcode. In
+  prune_protos's `Chassis[VehPrototypes[x].chassis_id].speed` the 5-leaf tree is
+  `add(mul(cvt(load [row]), size), &Chassis.speed)`. The `load [row]` leaf hashes as `7 + (hash(row) << 8)`,
+  and `row` is the strength-reduced VehPrototypes row pointer, a temporary: `(n << 6) << 8`, i.e.
+  **`(n mod 4) << 14`**. The `&Chassis.speed` leaf is a constant temporary (hash 0x5d1 or 0x5f1, i.e.
+  +0x40 in the sum).
+- **So the decision is the row temporaries' numbers mod 4.** The two sides are the loop row (0xbdc, and 0xdbc in
+  the second loop) and the hoisted `rid`/`k` row (0xe46). They differ by 2 mod 4, so the keys always differ by
+  0x8000. The image's order (second operand loaded first, `mov al; mov dl; cmp al,dl`) holds when the loop
+  row is 0 or 1 mod 4. The "+0xC040" of r52 is +3 temporaries (0xc000) plus the constant leaf (+0x40).
+- **Where the +3 came from.** The row temporaries come from the tuple-temporary pool (pool kind 0xf, allocated
+  for every tuple by the builder 0x1070d580 -> 0x1070d61b). That pool takes 32 numbers at a time from the
+  shared counter. Splitting the merged mask test into two masked equalities adds three tuple temporaries in
+  the tuple conversion (aligned allocation logs: one run of three extra 0x1070d625 allocations). Every later
+  temporary, including the strength-reduction rows, moves by 3. Equal masks are hash-consed by the builder,
+  which is why D1 restored SWAP.
+- **The faithful fact: the two typed tests are int locals.** The Mac twin materialises both
+  `x < 64 || VehPrototypes[x].flags & PROTO_TYPED_COMPLETE` tests as values (`li r0,1 ... li r0,0;
+  clrlwi. rN, r0, 0x18` at 0x10CCD0 and 0x10CF6C, the second kept in r25 for the later `!typed` test). Ours
+  had an `if` for the first and `typed = 1` / `else typed = 0` for the second.
+  - Written as `int prototype_typed = ... || ...; if (prototype_typed)` and `int typed = ... || ...; if (typed)`,
+    with no else, the rows become 0xc04 / 0xe6e (+0x25, so 0 mod 4) and both speed compares are SWAP again.
+  - fe goes 58 -> 39, below the pre-split 49, because the split's own rows at 0x5800DD..0x58010C now match too.
+    Instructions are 1403 against 1404. `recover measure`: matching instructions 654 (first divergence 611).
+    propose_proto still passes.
+  - `bool` locals for either test give 59..81 (VC6 codegen differs); the `int` local only at the second site
+    gives 40, with a new operand-order hunk at 0x580009..0x580033 that the first site's local removes.
+  - Left: the 0x57FD67 register choice (`lea eax` against our `lea esi`) and the 0x580168/0x5801D9 tail block
+    (the image's `jmp; mov edi,[ebp-0x10]; mov ebx,[ebp-0xc]`). Both predate the split.
+- **Rule.** When a sub-expression compare flips with an unrelated edit, rebuild both trees at 0x10709cdb.
+  If the deciding leaf is a memory load whose base is a loop temporary, the flip is the function's tuple
+  count mod 4 at the tuple conversion. Look for the place where the original makes a different number of
+  tuples with the same code. The Mac twin shows materialised conditions (`clrlwi.` of a `||`/`&&` result)
+  as locals, and those are one such place.
+
 ## 80. Cause census of the non-exact rows, and the layout rung read without reload blocks (w3 r65-r66, 2026-12-03) **[rungs.py tree-wide (lanes 22-25); reginverse/slotmodel inverse on the 39 untraced slot and register rows; block counts with mov-only blocks excluded; fe windows on every 4b:tgt row; W2b's 4b:jmp readings]**
 
 Census table: `.opensmacx/work/w3/r65/census.tsv` (100 rows: r154's 98 non-exact game rows less the four since
@@ -8067,3 +8109,120 @@ the tools are the reload-web traces (§22 id order for edge-reload order, §57, 
 starts), and the layout rung is expected to settle when the register and slot decisions do. jseq decks apply
 only to the eight remaining rows; the three 4c rows (calculate_dimensions, on_key_click, sub_5cae80) are
 block-order questions (9.4 host choice, §75.7 exit placement).
+
+## 81. In-place `add r,r` / `add r,K` versus `lea d,[s+s]` / `lea d,[s+K]`: which piece the definition is in (w3 r71, 2026-12-03) **[probes: q1/q2 (`x *= 2`, `x += 100000` in arms, with and without register pressure); reginverse on air_power `_val`; listing lines of probe `cost` and air_power `val`; five spellings of air_power's `val *= 2` compiled]**
+
+The pattern recurs at about a dozen layout and register rows: give_hints, gen_terrain_poly, spot_all,
+air_power ×4, probe ×2, base_build and sub_5cc940. The image updates a variable in place in one register
+(`add eax,eax`, `add esi,0x186A0`); ours writes the result into a different register through `lea`, often
+from a reload. It is one rule, and the rule belongs to the allocator, not to the source.
+
+**The rule.** For `x = x op y`, VC6 emits the two-address in-place form only when the definition and its
+operand lie in **the same served piece of x**: the result register is the piece's register and the operand
+dies into it. In every other case the result is a separate temporary or a new piece, and the code uses the
+three-address `lea`:
+- x is unserved at the arm (its value is in the frame). Then `mov t1,[x]; lea t2,[t1+t1]; mov [x],t2`, with
+  two different round-robin temporaries. VC6 does not reuse the load's temporary for the result. For a
+  constant K it uses `add dword ptr [x],K` instead (probe q2 f4).
+- x is served up to the use, but the piece is cut before the definition (§64, §75.8). The definition then
+  starts nothing served, or starts a new piece. Then `lea t,[r+r]` from the old piece's register (air_power
+  `val *= 2` at L3400: `lea edx,[edi+edi]`), or `mov eax,esi; lea esi,[eax+K]` when the new piece happens to
+  take the same register (base_build `s += 100000`).
+
+**Probes.** q1 (`x *= 2` in two arms, x served, no pressure): both arms are `add eax,eax`. q2 f3 (the same
+arms under six live values and calls, x left in its home): each arm is `mov eax,[x]; lea ecx,[eax+eax];
+mov [x],ecx`. q2 f4 (`x += 100000`, x in its home): `add dword ptr [x],0x186A0`.
+
+**Real sites.**
+- **air_power** L3397/L3400 (`if (pods) { if (is_human) val *= 2; if (ranking == 7) val *= 2; }`). In the
+  image val is one piece in eax from the join reload (0x568D40) through both arms: `add eax,eax` twice.
+  Ours: piece `_val#118` (edi) runs from L3392 through L3397 and is cut before L3400, so the first arm is
+  `add edi,edi` and the second `lea edx,[edi+edi]`.
+- **probe** L1049 `cost *= 2`. The image keeps cost in esi through the switch and the has_abil call
+  (`add esi,esi`). Ours has cost in its home ([ebp-0x10]) there: `mov ecx,[cost]; lea edx,[ecx+ecx]`.
+
+**Source does not select it.** `val *= 2`, `val += val`, `val = val * 2`, `val = val + val` and
+`val = 2 * val` compile to identical code (same mnemonic hash, fe 740). `val <<= 1` changes the operation to
+`shl`, and the image has `add`. A helper that assigns its parameter (§72) changes this only through the web
+and piece structure, not through the instruction choice.
+
+**Consequence.** Every listed site is a piece-cut or serving item. Work it with the reload-web traces (where
+the piece of x starts and where it is cut: §57, §64, §75.5, §75.8). The census's `lea`/`add` hunks are
+allocation, as §80 classified them.
+
+## 82. air_power's `_val#118`: the range walk strips the byte registers at demand 3 (w3 r72, 2026-12-03) **[traced: r72/strace.py (register set [[[c+20]]+8] at weight-pass block ends, pick, gd), r72/atrace.py (walk counters, demand contributors, strip site); disassembly of 0x107159af/0x10716715]**
+
+**The cut is not the difference.** The pass-20 re-split (trigger `_artifacts#a7` edi) makes `_val#118` (b308-313), `_odds#27a` (b308-315) and `_pods#1fd` (b308-309). Its region partition opens region 3 at b308, because b307 (the `stack_check` call block) holds all six registers. The image has the same cut: the edge reload at 0x568D40 on the `jl` edge, and b308's `jmp` to 0x568D46. The image's val piece is the same b308 + edge + b309-313 run, in eax. Ours is in edi.
+
+**How val loses eax and edx (the deciding fact).**
+- The piece's set [web+0x20] is {eax ecx edx esi edi} when it is created.
+- Pass 21 (weights): the `shl ..,cl` of the inlined `is_human` (b310) removes ecx. This is §3's physical-register rule.
+- Pass 42: `tmp143c#283` (esi) removes esi through gd.
+- At pick (pass 47) the set is 0x10a, {eax edx edi}. At score it is 0x100, {edi}.
+- What removes eax and edx is the candidate's own range walk 0x107159af, at 0x107164b6-0x107164d6. At a statement whose demand is exactly 3, when the walked candidate is live into the block and a byte-sized temporary is live, the walk does not place a marker. Instead it removes the set at 0x107ac190 from the candidate's own registers (and-not 0x10702b67).
+- This corrects §61.6's reading, which said "unless the candidate is in 0x107ac190". 0x107ac190 is a register set, and the test asks whether the candidate's registers intersect it.
+- Demand = [esp+0x1c] + [esp+0x38] + max([esp+0x24], [esp+0x34]). The parts:
+  - [esp+0x1c] starts each block as the popcount of [block+0x28] minus esi, edi and ebp, so it counts byte-capable registers held at block entry. It is incremented for each physical byte-register operand in the set at 0x107ac18c (0x1071613e).
+  - [esp+0x38] counts live temporaries with a byte-sized reference (entity +5 & 0x80, 0x10715ea9).
+- At statement 11e34e4, `mov ecx, here_region` before the shift in b310 (L3396), the parts are:
+  - 1: ebx, `tmp1438#19c`, the Vehs[i] offset, served at pass 3 over b255-350;
+  - 1: the `1u << here_region` temporary, which has a byte reference (`test byte ptr [human_mask_], al`);
+  - 1: physical ecx.
+  - Total demand 3, so val is stripped and only edi is left.
+- At pass 3 the same statement had demand 2, because ebx was not yet held.
+
+**Open: why the image keeps eax.**
+- The image has all three contributors at that statement:
+  - ebx holds the Vehs offset from 0x568C7C to 0x568D9B with no reload;
+  - the byte test `test byte ptr [..], dl` is there;
+  - `mov ecx, esi` is there.
+- So in the original, when val's piece was walked, either ebx was not held in b310 (the offset piece was served after val's piece, or was cut around b308-313), or the shift temporary carried no byte reference.
+- The Vehs-offset web is a compiler CSE, not a source local, and it exists in the image, so W4's lens finds no extra web to remove.
+- Next step: run r72/pr/enemy_nobyte.cpp. It is a mechanism probe only, with `(mask >> r) & 1` at L3396, and wrong code. If val takes eax there, the byte temporary is confirmed as the third unit. Then check the `_odds#27a`/`_pods#1fd` benefit (-4: b316 has no region, so the odds piece is cut at b315|b316, while the image's odds stays in edi through `value = odds/2`).
+
+## 83. Round-robin counts from string arguments: inline parameter versus argument written at the call (w6 r34, 2026-12-03) **[vc6trace temporaries; one-pick placement sweeps (volatile reads) as a diagnostic only; fe decks; recover measure]**
+
+**The rule.** regasg gives a round-robin pick only to expression temporaries. A string-table argument
+written at the call, `StringTable.get(Labels.strings_ptr[k])` or `StringTable.get(E)`, costs one pick per
+load (the Labels base, then the offset: two picks for a label, one for `E`), and the value is pushed
+before `mov ecx, StringTable` when it lands in ecx. Through an inline (`table_text(E)`, `label_get(k)`)
+the offset becomes the inline's parameter or named local, an allocator candidate: no pick, first fit
+(eax), pushed after `mov ecx`. `label_text(k)` (no named local) is a temporary like the written-out form.
+So each such site moves the cursor by 0, 1 or 2, and the image's shape at each site (which register the
+offset lands in, and whether its push comes before or after `mov ecx, StringTable`) reads the form back.
+
+**Diagnostic.** One `(void)*(volatile int *)&G;` placed between statements adds exactly one pick there
+(and one load). Sweeping it over the statements before the first divergence shows where the count
+differs: the best placement leaves only the volatile load's own rows.
+
+- **call_council 0x0052C880 (15 -> 0, BYTE_EXACT, recorded).** Ours had two picks too many: the name and
+  description loads at the proposal list (`StringTable.get(Proposal[proposal].name/description)`).
+  Through `table_text` both are candidates (eax), as in the image. The two new inline sites move the
+  /Ob2 split of the teardowns: the caller-size stand-ins go from 4 to 16 (window 13..19) and the late
+  sites from 2 to 3. 12 `$SG` literals bound (strict REFUSED before).
+- **MessageWin::on_selected 0x004718C0 (17 -> 0, BYTE_EXACT; header hypothesis).** Two facts. (1) The
+  receiver: the image converts ConsoleGlobal to the virtual Win base before the argument addresses, as an
+  inline's `this` does. A member forwarder `GraphicWin::client_to_screen_fwd(int *, int *)` gives that;
+  a free inline taking `Win *` or `Win &` adds VC6's null test on the conversion (5 instructions).
+  (2) With the receiver right, all three labels are at-call (two picks each).
+- **MapWin::right_menu 0x0046C0D0 (143 -> 0, BYTE_EXACT; same header hypothesis).** The forwarder at
+  the three client_to_screen sites; the 0x8E0/0x8E4 ternary as two at-call `StringTable.get` arms (the
+  image pushes in each arm and cross-jumps the call); per-site label forms read from the image (at-call
+  for the menu items, label_get for 0x898, `say_label` for 0x8A8/0x8AC/0x8B0); and one source fact
+  that was wrong, not a count: the advanced-menu preference (0x0046CCE4 `je 0x0046CD72`) guards only the
+  landmark entries, while the second separator and items 7/0xA are unconditional.
+- **help_tech_info 0x0044B9E0 (16 -> 11).** Armor section: label_get for 0x128 (no pick) and the name
+  at the call (one pick) put idbuf in eax and the name in ecx as in the image. The weapon section wants
+  the same pair, but changing it moves the global allocation (idx loses ebx to a4: 92-95 rows); the
+  third site (0x0044C36D, the section after) is the opposite rotation. Open.
+- **Not count rows (checked):** on_status (reginverse: no round-robin temporary differs; first-fit edi),
+  game_data (the §51 IL order of the items/name pointers), draw_sat (§65.1 numbering; no label/at-call
+  form moves it, greedy descent over its 6 sites), draw_pop (§70: `get_specialist(specialist)` and the
+  sum spellings give 6-91).
+- Tree-wide (feall --all, forwarder member only): an inline member in GraphicWin shifts the unit counter
+  in every unit that includes it. A body-less dummy member does not flip boom; any member with an inline
+  body does. Lost: boom 0 -> 8, action_airdrop 0 -> 3, vehdraw_construct_chassis 0 -> 2,
+  vehdraw_construct_armor 0 -> 12 (counter canaries), DesignWin::draw_vehicle 3 -> 5, game_data 5 -> 7.
+  Gained: capture_base 2 -> 0, Console::terraform 6 -> 2.
+- Literals: the member adds a front-end symbol in every unit that includes graphicwin.h, so `$SG`
+  numbers shift (+5/+6): `recover rebind-literals --since HEAD --write` re-identified 63 units, all pass.

@@ -314,7 +314,7 @@ int __cdecl base_at(int x, int y) {
     }
     if (!BaseAtErrorGuard) {
         // This base_at diagnostic passes its own format literal to log_say, with x and y as separate values.
-// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61946 0x004E3A50
+// RECOVERY_LITERAL: v1 0x00689390 0x006893A8 $SG61951 0x004E3A50
         log_say("Base Bits Error  (x, y)", x, y, 0);
     }
     if (!(GameDataStateStorage.fields_.game_state_ & STATE_DEBUG_MODE)) {
@@ -329,7 +329,7 @@ int __cdecl base_at(int x, int y) {
         parse_num(0, x);
         parse_num(1, y);
         // This base_at popup key is a separate literal argument from the diagnostic format string above.
-// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61950 0x004E3A50
+// RECOVERY_LITERAL: v1 0x006893A8 0x006893B0 $SG61955 0x004E3A50
         X_pop("BASEBIT", NULL);
     }
     BaseAtErrorGuard = 0;
@@ -6676,6 +6676,7 @@ production_again:
     BaseCurrent->minerals_accumulated_2 = BaseCurrent->minerals_accumulated;
     BaseCurrent->state |= BSTATE_PRODUCTION_DONE;
     BaseCurrent->state &= ~0x80000000u;
+    // OPEN (fe 5, 0x4F2059): set_fac's [i*0x134 + offset] order is the loop IV temporary (n=0x1cba) against _offset (sym 0xa0b); the image needs n mod 0x400 in 0x106..0x3ff (76-837 more temporaries; W2b r24).
     if (facility_id == FAC_HEADQUARTERS) {
         for (int i = 0; i < GameDataStateStorage.fields_.base_current_count_; i++) {
             if (Bases[i].faction_id_current == faction_id) {
@@ -8583,7 +8584,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65437 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65442 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

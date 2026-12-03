@@ -1669,6 +1669,7 @@ extern "C" void __cdecl sub_5cdd10(int count, int *cursor,
       // The dead byte count holds the left filter's first coefficient (its
       // register web; a fresh local: 11 fe rows, this: 2). Table a is read
       // first, as in sub_5cdb90 (the image stores it first, edx).
+      // OPEN (fe 2): 0x5CDE1D's imul order is a variable-key leaf (BACKEND 79): param count #8 sorts after left_prev #a; a fresh local flips it but its web takes ebx (fe 57).
       count = media_decoder_lookup_a[hi];
       int hi_b = media_decoder_lookup_b[hi];
       int lo_a = media_decoder_lookup_a[lo];

@@ -1223,6 +1223,9 @@ int __cdecl setup_player(int faction, int conqueror, int retry) {
 
     int attempts = 0;
     int x, y, region, nearest, occupied, isolation;
+    // PARKED (setup_player, slot rung): the image pairs `duplicate` with the faction*0x59C
+    // temporary at -0xC and `attempts` alone at -0x14; that needs attempts -2 or duplicate +2
+    // counted references with no instruction, which no source form found supplies (W2b r21).
     // 5B1C57: area quality and the spacing relaxation share one slot.
     int score;
 search:

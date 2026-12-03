@@ -88,6 +88,14 @@ typedef int (__cdecl *GraphicWinCaptionDraw)(GraphicWin *, char *, Buffer *);
 // state. Their access labels do not establish the original source visibility.
 class GraphicWin : public Win, public Buffer {
  public:
+  // WORKAROUND(decl): name and owner unknown. Called through a derived
+  // object with a virtual GraphicWin base (Console, MapWin), the receiver is
+  // converted as this inline's `this`, before the argument addresses, as the
+  // image does at MessageWin::on_selected 0x0047193E and MapWin::right_menu
+  // 0x0046C101. A free inline taking Win * or Win & adds VC6's null test;
+  // an overload named client_to_screen hides Win's at every GraphicWin call
+  // site (vc6alloc README, client_to_screen family).
+  void client_to_screen_fwd(int *x, int *y) { Win::client_to_screen(x, y); }
   int probe_image_file(const char *, Palette *, int, int);
   int check_pcx_input_data(PcxInputView *, int, int, int);
   int load_pcx_from_source(PcxInputView *, Palette *, int, int);
