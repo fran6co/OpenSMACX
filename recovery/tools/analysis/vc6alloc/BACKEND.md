@@ -10169,3 +10169,48 @@ References are prepended as jumps are created (0x107025c8, called from 0x10702de
 - **communicate** (W3's variant): at 0x552331 the image keeps A's store tail where ours deletes it into the copy at
   line 8574 (9.3b, B = later goto). At 0x55276b both merge, but the image's host is 0x552331 (the earliest
   copy). Both are the list order above.
+
+## 95. Every excluded register named; the byte-register pressure cut at 0x164b6 (w4 r88, 2026-12-03) **[traced: availtrace.py (C2 set helpers 0x107018fc / 0x107023f9 / 0x10702b18 / 0x10702b67 / 0x10702ac8 / 0x10702a4a with call sites; contexts 0x107143bc, 0x10714753, 0x10714b95, 0x10714a09, 0x107148e2, 0x107158c6, 0x10716a0d, 0x107161e1, 0x107164b6, 0x1071653a, 0x1074d456, 0x107171ba); world_rivers, control_turn, spot_all, battle_fight, stack_sort, battle_kill_stack; lanes 34-38]**
+
+- **Where the available sets change.** Calibration: 4,409 excluded registers on 1,271 served pieces, every one named,
+  and the modelled set equals the scored set each time. The changes:
+  - **Initial set.** The class set, made at candidate creation.
+  - **Weight pass 0x1431d, a backward walk per block.** `busy` starts as a copy of the block's live-out registers
+    (+0x24, filled by the pick's marks).
+    - An operand that is a piece decided in an earlier pass (cand+0x10 set) adds its register to busy and removes it
+      from every live candidate (0x14790; 0x14834 spares the copy partner).
+    - A physical-register operand does the same (0x149b8, 0x149f6, busy 0x149de).
+    - A register-set operand (opcode 0xa, a call's clobbers) is subtracted (0x14a11). Its set is built by 0x1071fcd1
+      from mask 0x1079901c, minus the registers 0x10713f53 finds the call keeps.
+    - A candidate that becomes live loses everything in busy (0x148ec).
+  - **Insert trim 0x158c6.** byte / ebp / flag6, as §3.3.
+  - **Range analysis 0x159af (the pressure cut).** At each tuple of the piece's range it counts:
+    - byte-capable registers held by decided pieces live there ([esp+1c]);
+    - byte-sized candidates live ([esp+38]: + at a definition 0x15ea9, - at a last use 0x15aef);
+    - max(byte registers used at the tuple [esp+24], defined at it [esp+34]).
+
+    At a count of exactly 3 (0x164a6; more is an internal error), or at a tuple flagged +0x12 & 2, the piece's set
+    is intersected with {ebp, esi, edi} (0x164d6), provided it has one of them. Otherwise 0x1074cf61 applies the cut
+    to the undecided live neighbours at that tuple (0x1074d0ce). This is the "fixed" exclusion the block-level model
+    could not explain: it depends on the serving order, because only pieces decided earlier count as busy.
+  - **Commit 0x16a14.** As §3.5.
+  - **No-register path 0x1071715c.** A piece of benefit <= 0 whose preferred register is free is cleared (0x10702a4a)
+    and given that one register.
+- **world_rivers: MapArea (sym24#41, pass 3) loses edx** to the pressure cut at line 2863,
+  `|| (map_loc(x, y)->climate & ~0x1F) < ALT_BIT_SHORE_LINE`. The tuple is the opcode 1 copy in block 10 that defines
+  eax. The count is 3: eax = tmp28f#55 (pass 1) and ebx = _y#7c (pass 2) are busy, the climate byte temporary is live,
+  and eax is defined there. In the image MapArea is edx across that same line (5c38b9..5c395a), next to the `mov cl`
+  byte load. So when the image served it, the count there was below 3, which means MapArea was served before the
+  eax/ebx pieces. Ours is a pass-3 re-split piece. The source search target is MapArea's priority and splitting
+  over lines 2857-2868, not the mask line.
+- **control_turn.**
+  - **tmp765#98** (the Bases[i] offset, lines 4463-4464) loses eax and edx to set_center's clobber set at 4463
+    (opcode e), and ecx to its `this` load at 4463 (opcode 1 into ecx). esi = _i#7a and ebx = const 0#1 leave edi.
+    The image spills it to [ebp-0x24] across the call instead, so edi must be held across 4463 there.
+  - **sym167#5a** (vehicle_current_count_, 4469) loses ecx and edx to the pressure cut at line 4470,
+    `if (Vehs[i].faction_id == ConsoleGlobal.faction_id_)`. The tuple is opcode 2f, block 59, the byte load
+    (`mov dl, byte ptr [eax]`). eax = tmpc71#b9 (pass 7, the &Vehs[].faction_id walker) and ebx = const 0#1 are busy,
+    and the byte temporary is defined and live.
+  - **sym164#5c** (base_current_count_, the Bases loop) is cut the same way at line 4462 (block 52, eax = tmpc5a#b5).
+  - In the image both bounds are ecx, so they were served before the eax walkers. Ours are pass 8/9 pieces after the
+    walkers (pass 7). The targets are lines 4462 and 4470 together with the bounds' serving order.

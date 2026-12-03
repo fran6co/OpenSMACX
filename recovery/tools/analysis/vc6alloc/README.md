@@ -2185,3 +2185,29 @@ passmodel steps 3 and 4 (w1 r97, BACKEND 92):
   steps passes itself (pick, starvation, cut of the starved webs, carry-over).
 - resplit `collect(LOG, order=True)` also returns each weight pass's per-block walk order; the gd handler records
   `wflags` per serve, and the web dicts carry `livein` and `thru` block sets.
+
+## availtrace.py: why a register is missing from a piece's available set (w4 r88, 2026-12-03)
+
+`VC6TRACE_LANE=N uv run python availtrace.py SCRATCH UNIT ADDR [--src ALT] [--piece RE] [--line-offset N] [--json OUT]`,
+or `--log LOG UNIT ADDR` to re-read a kept log. One compile, about 40-80 s. For every served piece it lists the registers
+of the class missing from the set the pick scored, each with one named cause:
+
+- `holder P (pass N, reg) commit`: the commit 0x107169c9 removed P's register (the conflict edge).
+- `holder P ... operand at line L`: P (decided in an earlier pass) is an operand while this piece is live (weight pass).
+- `holder P ... marked via live`: the register was busy when this piece became live (the block's live-out set, or a
+  decided operand further down the backward walk).
+- `fixed register operand: opcode X block B line L (reg)`: a physical register operand (a call's `this` in ecx, a
+  return in eax, a divide's edx ...). `fixed register-set operand`: a call's clobber set (opcode e).
+- `fixed byte-register pressure 3 at a tuple ...`: range analysis 0x159af found three of eax/ecx/edx/ebx needed at
+  that tuple and cut the piece to {esi, edi, ebp}. The count is shown as busy byte registers + byte-sized candidates
+  live + max(byte registers used, defined) at the tuple, with the holders of the live registers. The same cut on a
+  live neighbour (0x1074cf61) names the piece being range-analysed.
+- `trim byte | frame | flag6` (0x158c6); `benefit <= 0, kept only in its preferred register` (0x1071715c);
+  re-split walk 0x1074d2e5 sites name their tuple.
+
+Every C2 bit-set operation (add, remove, subtract, intersect, copy, clear) is logged with its call site while the
+function compiles, and each set is followed with the reason each register is absent or present. Calibration:
+world_rivers, control_turn, spot_all, battle_fight, stack_sort and battle_kill_stack give 4,409 excluded registers
+on 1,271 served pieces. Every one has a named cause, and the modelled set equals the scored set every time.
+Lines are the tuple's line + 1. They are function-relative in these units; pass `--line-offset`, which deltasearch.line_offset
+calibrates on the corpus listing. See BACKEND §95 for the world_rivers and control_turn answers.
