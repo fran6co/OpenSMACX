@@ -10467,6 +10467,44 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
     - Both are starved by the first serve that takes edi while it conflicts with them. In ours that is tmp600#98 at pass 9: no earlier edi serve overlaps b2-b149 (payload#7 is at b208 onward).
     - So the source fact is an edi serve in the a3/outgoing range (b2-b149) before pass 9. The image's `this` edi piece over the first switch would be one, if it were decided at or before pass 8 (ours: this#55 at pass 10).
 
+### 90.19 Round 88: no edi serve can reach this or a3 before pass 9 without one already existing; the image's tmp600 needs a3's loop-head edx first (w2d r88, 2026-12-03) **[traced: passmodel.conflicts / Live on W2c's r85 log (r86/col.pkl, current source); passmodel.Predict with priority deltas (dprio) from the r85 trace; tracecorpus `served` and fe (FE_SLIM=0) on 7 probes (lanes 10-14)]**
+
+- **this's pieces (current source).**
+  - Pass 1 (trigger a2#19 -> ebx) starves the whole web this#3a ({ebx, esi}). It is cut into this#51: b1-b114 plus the exit blocks b295-b298, with set {esi, edi}.
+  - At pass 2, size#34 takes esi, so from then on edi is this#51's only register. That is the same state as a3#6e (b2-b149), see 90.18.
+  - this#51's priority is negative (-107 at pass 2) because it is live through b99-b113. It is never served whole.
+  - Before pass 9 the only edi serves are message#2c (b204 on) and payload#7 (b208 on). Neither overlaps b1-b149, so this#51 and a3#6e wait for tmp600#98 at pass 9.
+  - this#55 (b1-b98, prio 83, benefit 50, 26 refs, edi) already has the image's shape. It exists only from the pass-9 cut.
+- **The edi holders over b1-b149 in the image** are this (b1-b98), remainder (the loop head) and tmp600 (the !outgoing arm). this and remainder are themselves products of a cut. So the only edi serve that could come first is tmp600, served before i and remainder instead of after them.
+- **The predictor says priority alone does not do it** (Predict on the r85 trace with dprio):
+
+  | deltas | tmp600 | pass-9 / pass-10 trigger | remainder |
+  |---|---|---|---|
+  | tmp600#98 +9 | **edx**, ends pass 9 | remainder#57 -> edi ends pass 10 | edi (whole) |
+  | remainder#57 -9 (with or without i#56 -9) | edx (pass 10) | tmp5c1#b9 ends pass 9 | edi, ends pass 10 |
+  | tmp600 +9, total#41 -50 | edx | as the first row | edi |
+
+  - Once remainder is no longer decided ahead of tmp600, edx is free over b107-b115, and tmp600 takes it.
+  - The image's tmp600 is edi (0x53339D) because **edx is held across the !outgoing arm by a3's loop-head piece**. The image loads a3 into edx in the preheader and at the loop head, and its arm code never uses edx.
+  - So the image orders it: a3 is cut and its loop-head piece takes edx, then tmp600 takes edi (its last register), then i and remainder are left in the loop head.
+  - a3#6e can only be cut by an edi serve over b2-b149. That is the same loop as this#51.
+- **Probes** (current source; rows; result):
+
+  | probe | change | rows | effect |
+  |---|---|---|---|
+  | p1 | `total - 1 == header->index` | 313 | no change |
+  | p2 | `static_cast<int>(header->index) == total - 1` | 313 | no change |
+  | p3 | `i = total - 1;` before the field_1BBC_ if (a different store order from the Mac twin) | 426 | tmp600 prio 22, range b107-b113. It no longer spans the shift block, so ecx is free and it takes ecx. a3#2b (prio 314) -> edi ends pass 10 |
+  | p4 | p3 with `header->index == i` | 426 | as p3; the new i#3c (b113) takes ecx |
+  | d1, d2 | diagnostic: `+ X - X` on the index (a new b107 candidate) | 313 | folded, no new candidate |
+  | d3 | diagnostic, unfaithful: field_1BBC_ through `NetDaemonNet` (no `this` reference in b114) | 373 | this#3a gets no pass-1 piece. It is decided unserved at pass 11 (benefit -72) and fragments into 2-reference pieces |
+
+  - d3 shows that the b113/b114 `this` reference is what gives this a pass-1 piece. It cannot be removed.
+- **Next fact.** The loop (this#51 and a3#6e both wait for one edi serve) has to be broken before pass 9, or at pass 1.
+  - The earliest fe row is in the first switch's default arm. The image loads a2 from its home there (`mov esi,[ebp+0xc]`, 0x533349), and ours copies ebx (`mov esi,ebx`).
+  - So in the image, a2's ebx piece does not cover that block. a2 is not served whole at pass 1, so the image's pass-1 trigger and partition differ from ours.
+  - Screen: which pass-1 trigger, above a2's priority 461, leaves a2 starved and cut at the default block. With that partition, check whether this's pass-1 piece ends at b98 and gets a positive priority, which would give the early edi serve.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
