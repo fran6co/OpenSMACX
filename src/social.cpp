@@ -438,9 +438,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         fight_val = PlayersData[faction_id].ai_fight;
     }
     // Four models for each of the four categories: 4^4 combinations.
+    // A shift, like the best_combo >>= 2 decode below: `*= 4` gives the
+    // counter ecx and combo_count eax; the image (0x5B4831) has the reverse.
     int combo_count = MaxSocialModelNum;
     for (int i = 1; i < MaxSocialCatNum; i++) {
-        combo_count *= MaxSocialModelNum;
+        combo_count <<= 2;
     }
     // Population still to grow toward each base's goal.
     int pop_growth = 0;
@@ -826,11 +828,15 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                 research_weight /= 2;
             }
         }
-        // industry (computed before the research score is added: the image's
-        // branch layout, one jmp fewer)
+        // The image adds the research score first (0x5B5272 `add esi,edx`,
+        // before the industry clamp); its range(rank_factor, 1, 2) then keeps
+        // the in-range arm as its own reload block (0x5B5288 `mov eax,[ebp-0xc];
+        // jmp`). Adding it after the industry weight saves that jmp and
+        // misplaces the block.
+        score += research_weight;
+        // industry
         int industry_weight = soc_eff.values_[SocialEffect::INDUSTRY] * range(rank_factor, 1, 2)
             * PlayersData[faction_id].pop_total * (2 * (wealth_val + threat) + 1) / 10;
-        score += research_weight;
         if (power_val) {
             industry_weight *= 2;
         }

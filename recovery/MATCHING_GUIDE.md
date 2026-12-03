@@ -13057,6 +13057,21 @@ d83a232632):
   function: the Mac's `next_slot = field_514_` in each escape case (no
   `goto chosen`/`goto zero`) gives the image's `this` = edi and the segment
   at [ebp-4].
+- **A duplicated store arm sets a frame slot's density rank (r20, 2026-12-03).**
+  For frames over 0x80, stack.c counts every copy of a store before VC6
+  cross-jumps identical arms. So a source arm written twice adds counts with
+  no instruction, and those counts move the slot's density rank (SLOTS.md
+  quicksort). MapWin::gen_terrain_poly 0x004632D0: listed reference counts
+  for `land_uv`, `edge_uv`+numbuf and `edge_vertices` matched the image, but
+  `land_uv` sorted last (key 83 against 93/85). A count replay (`land_uv`
+  +2, no other one-symbol change) gives the image's order. The Mac twin
+  (0x13F044..0x13F0A4) has three stores:
+  `if (local_18 || local_24 & 0x8000) plain; else if (local_84 && !local_20)
+  rotated; else plain;`. Written that way, the bytes are unchanged apart
+  from offsets and registers, and `land_uv`/`edge_uv`/`edge_vertices` take the
+  image's -0x1E8/-0x268/-0x2E8. Recipe: when a frame symbol needs +N counts
+  and its emitted references already match, look in the Mac twin for an arm
+  that is written out more often than ours writes it.
 
 Measured neutral (do not retry without new evidence):
 - The `for (;;)` <-> `while (1)` single-site sweep over all non-exact

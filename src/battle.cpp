@@ -2744,7 +2744,14 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int target_veh;         // esi: veh_at(target), then stack_fix()
     uint32_t nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
     // display (show this battle on screen) is allow_interceptor's [ebp+0x1c] home itself
-    int rx;                 // [ebp+0x20] withdraw candidate x
+    // WORKAROUND(type): rx lives in odds_out's home ([ebp+0x20], 0x50995A,
+    // 0x509A25); the parameter is dead after the odds-only path. A plain local
+    // packs withdraw there instead (slot membership 13 -> 6 pairs off with the
+    // alias). The original spelling of the reuse is unknown (odds_out mangles
+    // as int *). VC6 packs locals into dead parameter homes (SLOTS: shared
+    // parameter home), so the original was probably a plain `int rx` that won
+    // +0x20; ours gives it to withdraw, so the real fix is a count/order change.
+    int &rx = *reinterpret_cast<int *>(&odds_out);  // withdraw candidate x
     int old_def_faction;    // [ebp+0x0c] defender faction before the capture
     int atk_left;           // [ebp+0x0c] attacker HP after the rounds (0..9999)
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom

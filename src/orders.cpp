@@ -896,12 +896,14 @@ L_595083:
             }
         }
 L_59512c:
-        // rposim (BACKEND 9.5): `if (c) goto L` reaches L only after the code that follows it, an if's
-        // closing label straight away. Opening this if (closed just above L_596052) is what makes
-        // L_596052's region, and L_597345 with it, finish before L_59724d in the DFS, as the image's
-        // 5971ce/597216/59724d/59729d/597345 order needs. It also moves the tests below out of line
-        // (jseq 0x595131-0x59519d): provisional, until a spelling fixes both.
-        if (target_veh >= 0) {
+        // A goto, not an if around the target tests (closed just above L_596052): the image runs
+        // the tests below straight after the air-superiority chain (0x59512C-0x5951FB). The if
+        // laid those 20 blocks out of line behind 0x59575F; with the goto the 5971ce/597216/
+        // 59724d/59729d/597345 order still holds (rposim: user labels in image order). 2026-12-03:
+        // 1870 -> 1747 fe rows, jseq hunks 64 -> 26 blocks.
+        if (target_veh < 0)
+            goto L_596052;
+        {
         if (!(Vehs[target_veh].flags & 0x400)) {
             if (faction == owner)
                 goto L_596052;
@@ -1220,7 +1222,7 @@ L_59724d:
             selector = battle_fight(veh_id, direction, 0, 1, 0) == 0;
             goto done;
             } // action_mode & 2
-        } // target_veh >= 0
+        } // target tests (target_veh >= 0)
 
 
 L_596052:

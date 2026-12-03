@@ -1683,7 +1683,7 @@ int Palette::get_nearest_palette_index(const HSV *query, const HSV *hsv_block,
     return best_index;
 }
 
-// ORIGINAL: 0x005FF930 ?UNK8@Palette@@QAEHHHHHH@Z 0x005FF930-0x005FFB0B
+// ORIGINAL: 0x005FF930 ?UNK8@Palette@@QAEHHHHHH@Z 0x005FF930-0x005FFB0B BYTE_EXACT
 // symbol    ?fade_to@Palette@@QAEHPAV1@HHHH@Z
 // TRIED: the third RGB channel is written through a pair of pointers precomputed once before the loop (`stackA_adj`/`stackB_adj` plus the destination pointer) rather than a fresh `k*4+2` index each iteration; kept as a direct index into the two 1024-byte stack copies, which is semantically the same value. `seed_` at offset 0x400 (right after `field_3FC_`) matches the reseed loop exactly. Landing the closest control-flow- faithful form (divergence starts at instruction #2, on the `this`-copy prologue).
 // size      475 bytes
@@ -1711,6 +1711,22 @@ int Palette::get_nearest_palette_index(const HSV *query, const HSV *hsv_block,
 //   swap ([esp+0x1c]/[esp+0x20]).
 int Palette::fade_to(Palette *other, int start, int count, int steps,
                      int min_frame_ms) {
+  // WORKAROUND(decl): a dead local that spends 145 compiler temporaries
+  // (2 per term, minus one) and emits no code. It moves the numbers of the
+  // loop-address temporaries so their commutative keys order the blue-channel
+  // product as the image does (BACKEND 70; 4 rows -> 0). The original source
+  // fact that set these numbers is unknown.
+  int spend =
+      (steps ^ 1) + (steps ^ 2) + (steps ^ 3) + (steps ^ 4) + (steps ^ 5) + (steps ^ 6) + (steps ^ 7) + (steps ^ 8) +
+      (steps ^ 9) + (steps ^ 10) + (steps ^ 11) + (steps ^ 12) + (steps ^ 13) + (steps ^ 14) + (steps ^ 15) + (steps ^ 16) +
+      (steps ^ 17) + (steps ^ 18) + (steps ^ 19) + (steps ^ 20) + (steps ^ 21) + (steps ^ 22) + (steps ^ 23) + (steps ^ 24) +
+      (steps ^ 25) + (steps ^ 26) + (steps ^ 27) + (steps ^ 28) + (steps ^ 29) + (steps ^ 30) + (steps ^ 31) + (steps ^ 32) +
+      (steps ^ 33) + (steps ^ 34) + (steps ^ 35) + (steps ^ 36) + (steps ^ 37) + (steps ^ 38) + (steps ^ 39) + (steps ^ 40) +
+      (steps ^ 41) + (steps ^ 42) + (steps ^ 43) + (steps ^ 44) + (steps ^ 45) + (steps ^ 46) + (steps ^ 47) + (steps ^ 48) +
+      (steps ^ 49) + (steps ^ 50) + (steps ^ 51) + (steps ^ 52) + (steps ^ 53) + (steps ^ 54) + (steps ^ 55) + (steps ^ 56) +
+      (steps ^ 57) + (steps ^ 58) + (steps ^ 59) + (steps ^ 60) + (steps ^ 61) + (steps ^ 62) + (steps ^ 63) + (steps ^ 64) +
+      (steps ^ 65) + (steps ^ 66) + (steps ^ 67) + (steps ^ 68) + (steps ^ 69) + (steps ^ 70) + (steps ^ 71) + (steps ^ 72) +
+      (steps ^ 73);
   if (PaletteUsesSystemColours != 0) {
     return 0;
   }

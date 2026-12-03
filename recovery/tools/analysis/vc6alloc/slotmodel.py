@@ -531,6 +531,11 @@ def main():
                            (['--src', a.src] if a.src else []), capture_output=True, text=True, cwd=ROOT)
         open(fe, 'w').write(r.stdout)
     fsym = re.search(r'^FE \S+ (\S+)', open(fe).read(), re.M).group(1)
+    # fe.py prints the symbol cut to 40 characters: take the listing's full PROC name with that prefix
+    procs = [m.group(1) for m in re.finditer(r'^(\S+)\s+PROC', open(asm, errors='replace').read(), re.M)]
+    full = [p for p in procs if p.startswith(fsym)]
+    if fsym not in procs and len(full) == 1:
+        fsym = full[0]
     print(re.search(r'^FE .*', open(fe).read(), re.M).group(0))
     img, lines = image_offsets(fe, asm, fsym, listing_offsets(asm, fsym))
     homes = param_homes(asm, fsym)

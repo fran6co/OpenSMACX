@@ -282,13 +282,16 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   tail_.first_label_rect_.right = margin_x * -2 - cancel_button_.pixel_width()
       + width;
   tail_.first_label_rect_.bottom = margin_y + cancel_button_.pixel_height();
-  tail_.second_label_rect_.right = width - margin_x;
+  // The second label's four edges in order, then the panel's bottom: with
+  // this order second_left is spilled and reloaded as the image does
+  // ([esp+0x30], 0x0063C1E6/0x0063C1FC; frame slots equal, 58 -> 50 fe rows).
   tail_.panel_rect_.left = margin_x;
   const int second_left = tail_.first_label_rect_.right + margin_x;
   tail_.second_label_rect_.left = second_left;
-  tail_.panel_rect_.bottom = height - margin_y;
+  tail_.second_label_rect_.right = width - margin_x;
   tail_.second_label_rect_.top = margin_y;
   tail_.second_label_rect_.bottom = tail_.first_label_rect_.bottom;
+  tail_.panel_rect_.bottom = height - margin_y;
   tail_.panel_rect_.top = tail_.first_label_rect_.bottom;
   tail_.panel_rect_.right = tail_.first_label_rect_.right;
   tail_.rows_rect_.left = second_left;

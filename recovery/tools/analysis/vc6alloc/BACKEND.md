@@ -6427,6 +6427,78 @@ spellings belong to the unit's counter levers (36), and their cleanup goes with 
 Data: `.opensmacx/work/w3/r34/`, `r35/` (variants, `pad1024.txt`), `r36/` (menu_proc variants m1-m9), `r38/` (sep.py, try.py, unit checks), `r37/` (tails.py, classify.py, tails_16*.json, traces, probes in p/) (`dt_trace.txt`, `mp_trace.txt`, `wr_trace.txt`, `dt_rs.txt`, probes in
 `p/`, `zuse.py` image counter); upgrade from `r32/corp` and `r32/up_rs.txt`.
 
+### 68.10 A zero piece that blocks a cross-jump: Buffer::copy 0x5DFF00 (w3 r39)
+
+Buffer::copy is a rung-4 function: 124 blocks in the image and 126 in ours. The four same-buffer arms
+expand `buffer->free_data(1); return 3;` on their source-null path. In the image, arm 4 (std,
+downward) keeps only the surface test. It then jumps into arm 5's two expansions (0x5E04F0
+`jne 0x5E06ED; jmp 0x5E06CC`). In ours, arm 4 keeps its own surface path, because that path is
+not identical to arm 5's. Ours:
+
+- `mov eax,[esi+0x6c]; dec; mov [esi+0x6c],eax; mov edi,eax; mov eax,[esi+0x50]; cmp eax,edx; je; cmp edi,edx`
+
+The image's (arm 5) form: `mov ebx,..; dec ebx; ...; mov edx,ebx; test eax,eax; ...; test edx,edx`.
+
+The tracer shows the cause is the zero piece. Arm 4's zero piece `const 0#b` comes out of the pass-3
+re-split already covering blocks 96-103. Two of those are stores (block 101, the no-surface reset), so
+its benefit is +2. It is therefore still unserved and live when arm 4's lock-count copy `tmp310#5a` is
+served in pass 15. Its only free register is edx, so edx scores 100 for `tmp310#5a`, the copy takes
+edi, and the surface-path compares keep the zero.
+
+Arm 5's zero web forms only in pass 19, after its copy `tmp310#5c` has taken edx in pass 14. Its
+surface path therefore uses `test`, and arm 4 cannot match it. The difference lies in which re-split
+pass forms each arm's zero piece, not in the two arms' source.
+
+Tried with no gain:
+- `copy_identity` on any of arm 4's get_data calls (31-41 rows);
+- removing `copy_identity` from arm 5 (53);
+- swapping arm 4's width branches (15);
+- swapping the stride stores (15);
+- one `edge = width < 4 ? 1 : 4` (312).
+
+Open. A lever has to move arm 4's zero piece to a later pass, or end it before the surface path.
+
+r40 follow-up: the stores are not asymmetric. The image's arm 4 has no stores of its own: it jumps into
+arm 5's copy, so before the merge it held arm 5's code, `mov [esi+0x50],edx; mov [esi+0x6c],edx`. The
+source of the two failure paths is also identical. The asymmetry is in how the zero pieces form:
+
+- Arm 5's failure blocks (128-136) belong to one long piece, `const 0#a`. It also covers the zero
+  compares of arm 4's inlined get_data calls (blocks 89-95) and stays negative (priority -5). It is
+  not cut until pass 19, so in pass 14 arm 5's count copy sees no zero neighbour and takes edx.
+- Arm 4's failure blocks become a short positive piece `#b` as early as pass 4.
+
+Arm 5's `copy_identity` is what produces this. Without it (any arm-5 spelling: plain, a shared
+`last = height - 1`, swapped width branches, `copy_identity` on the narrow branch):
+- arm 4 merges into arm 5 as in the image (blocks 124/125);
+- but arm 5's surface path then keeps the zero register, arms 2 and 3 merge into arm 1's copy, and
+  the return tails drop from 8 to 6 (53-58 rows).
+
+Ways of writing arm 4's failure path (`!source`, `else if`, a copied buffer pointer) either compile
+the same or change the inline budget (793 instructions, free_data calls 2/1). Still open.
+
+r41, looking for the original spelling behind arm 5's `copy_identity`:
+
+- **The Mac twin gives no asymmetry.** `.copy__6BufferFP6Bufferiiiiii` 0x21930, PEF
+  disassembly in `r39/mac_copy.txt`. It writes arms 3, 4 and 5 alike: an if/else on width, the
+  destination call before the source call, and `height - 1` formed fresh at each call. There is
+  no extra helper, no `last` local and no other get_data overload.
+- **What the stand-in does here.** In the inline-budget trace it costs only 16 units, and the
+  calls rung is equal without it. Its only effect is the extra inline-return temporary. That
+  temporary keeps arm 5's failure blocks inside the long negative zero piece.
+- **Spellings tried in its place** (none keeps 8 return tails with 124 blocks):
+  - Canonical: the d form again (53 rows, 742 instructions, blocks 124/125, tails 8/6):
+    reordered operands, `(height - 1)`, `this->`, `Buffer::`, a cast or `static_cast`, `+ 0`,
+    `&...[0]`, parentheses.
+  - They change the inline budget (793 instructions, final free_data calls expanded):
+    a named block-local row pointer, `const` or not.
+  - Per-arm declarations of destination, source and strides: 34 rows with the stand-in,
+    77 without it.
+
+The original construct is still unknown. The stand-in stays.
+
+Data: `.opensmacx/work/w3/r34/`, `r35/` (variants, `pad1024.txt`), `r36/` (menu_proc variants m1-m9), `r39/` (vr.py decks, copy_trace.txt), `r38/` (sep.py, try.py, unit checks), `r37/` (tails.py, classify.py, tails_16*.json, traces, probes in p/) (`dt_trace.txt`, `mp_trace.txt`, `wr_trace.txt`, `dt_rs.txt`, probes in
+`p/`, `zuse.py` image counter); upgrade from `r32/corp` and `r32/up_rs.txt`.
+
 ## 69. Copy and reload placement: Console::terraform, BaseWin::draw_pop, ReportWin::draw_ops (w6 r20, 2026-12-03) **[fe decks; vc6trace --explain]**
 
 Decks: `.opensmacx/work/w6/r20/{tf,dp,do}`.
@@ -6503,3 +6575,80 @@ placement.**
   | `level = ABS(3 - level)` | 2, the same as now |
 
 - With a separate result, ours coalesces it with the temporary (`jns; lea ecx,[eax-3]`).
+
+
+## 70. Temporary-key spends: a dead initialised local is the +1 step (w6 r21, 2026-12-03) **[measured: opord.py temporary numbers on draw_pop; fe sweeps over the full 1024 period on 9 functions]**
+
+**Which constructs spend a temporary.** Counted with `opord.py` on draw_pop (the number of the `disp 132`
+address temporary, 0x131 in the base). Each construct was placed 1-4 times ahead of the site:
+
+| Construct | Step per copy |
+|---|---|
+| `(void)(short)v;`, `(void)(char)v;`, `(void)(v, 0);`, `(void)(v + 1);`, `(void)(v * 3);`, `(void)-v;`, `(void)(v ? 1 : 0);`, `(void)(v + v);` | 0 (fe and temporary numbers unchanged) |
+| `int dead = v + 1;` | **+1** |
+| `int dead = v * 3 + G->f;` | +3 |
+| `int dead = (v ^ 1) + (v ^ 2) + ... (m terms);` | **2m - 1** (m = 10: +19, m = 50: +99) |
+
+Discarded expressions are dropped before temporaries are numbered. A dead *initialised local* keeps its tree
+until after numbering, and then it is removed as a dead store. It emits no code and leaves the frame unchanged.
+Each binary node costs one temporary, and each non-leaf operand costs one more. A local inside a `case` without
+braces needs `{ ... }`, but the block perturbs the result by itself (random_events case 19). The spend counts only for
+temporaries created after it. Variables keep their numbers (`n * 32`), so a pair of two variables never
+moves. Tools: `.opensmacx/work/w6/r21/spend.py` (d lines of `+1`) and `chain.py` (one chain of m terms,
+a list for fe --batch).
+
+**Results (full-period sweeps, chain at the function top unless noted).**
+- Palette::fade_to 0x5FF930: m = 73 (145 temporaries) gives **4 -> 0, BYTE_EXACT** (`recover measure`).
+  It is a one-value window: m = 180..190 gives 1 row, every other m gives 4. Palette unit (feall): 29/29
+  exact, LOST 0.
+- random_events 0x51F2E0: one chain at the top reaches 12 rows (m 445..480). The case-21 imul pairs then
+  need a second chain after `case 21: {` (m >= 484): **30 -> 2** over a band (grid m1 443..482 by m2 484..520,
+  143 of 208 cells at 2; the 6-row cells lie on an anti-diagonal, i.e. the total count). m1 = 476, m2 = 505
+  through local `RANDOM_EVENTS_SPEND{1,8,64}` macros measures the same; not landed (about 980 dead terms).
+  The case-19 row left is not a key order; see 70.1.
+- draw_pop 0x414B40 (6), not a key order: m = 1..520 at the top (the whole period), 1..40 `+1` lines at the
+  site, pre-mentions of `population_size`/`specialist_total`/`BaseCurrent`, `i` declared first and 7
+  spellings of the sum (`spec - pop + i`, `i + (spec - pop)`, ...) all give 6. The front end canonicalises
+  the sum to `(spec - pop) + i` whatever the spelling. The image forms it in the subtraction's register
+  (`add eax,ecx; mov ecx,eax`), ours in `i`'s (`add ecx,eax`). This is a target-register choice made after
+  the operand order, not the operand order itself.
+- sub_5cdd10 0x5CDD10 (2, with the queued r19 swap; screened in a scratch copy, file not edited): m =
+  1..520 at three places (top, loop head, inner loop) gives 2 everywhere. `count * left_prev` is a pair of
+  two variables (parameter and local), so a spend cannot move it.
+- Section 65.1's open sites, one chain at the top over the whole period: ReportIf::draw_sat (13) never goes
+  below 14, because a top chain shifts both loops together and 65.1 needs the second loop shifted alone.
+  proposal_menu (1) never goes below 1. enemy_strategy and order_veh were not screened in a meaningful
+  state (this worktree is before 72d4e2f2ae).
+
+### 70.1 random_events: the spend is not a missing count; the case-19 store goes through `Bases[]` (w6 r22, 2026-12-03) **[measured: chunk map of top spends over two periods, spend placement, tempnum chunk timelines, 30 open-code/hoist/spelling variants]**
+
+**The count hypothesis is refuted.** A top spend moves the counter in steps of one 32-number chunk: the fe
+result is flat between steps at m = 18, 30, 46, ... A map of k chunks over two periods (m = 8..1032 in steps of 16)
+reaches 12 rows only at +889..+959 (k = 28..29). The equivalent removal, -65..-135 numbers, lies at m = 952..1032
+(+1900..+2060, which is -150..+10 modulo 2048) and gives 30-34 rows. The two differ only modulo 2048. That is the period of a
+*variable's* key (`n * 32`, which wraps at n = 0x800), not of a temporary's (1024). The working shift
+moves MapLongitude's memory symbol (n = 0x7d1, key 0xfa20, in the globals chunk at 0x7c2) past 0x800, and its
+key becomes small, while the temporaries move by -73 modulo 1024. The original cannot have about 73 fewer
+temporaries: that would leave MapLongitude's key where ours is. The spend also has to come early. The same
+chain placed before `case 14:` gives 99-103 rows, and one at the end of the function gives 32-36.
+
+**Removals measured (temporaries invisible in code).** Each was screened with fe, with tempnum's chunk timeline
+for several:
+- Open-coding is_human, on_map, cursor_dist or is_ocean's inner map_loc: each moves the first value
+  number by -32 (one chunk; da1 -> d81). Three together give -64 / -94 at loop 0. fe stays at 30, apart from
+  combinations with cursor_dist (109).
+- Open-coding map_loc at its 24 sites gives 97 rows (the m = 55 plateau).
+- `HIBYTE(GetAsyncKeyState(VK_SHIFT))` (17 sites): only the `(BYTE)((WORD)x >> 8)` spelling keeps the code,
+  and it gives 30.
+- Hoisting the repeated block-scoped `x2/y2/owner/i/t/hit` (28 extra locals) to function scope: 30-35 rows.
+- Removing the `(void)(MapLongitudeBounds)` pre-mention: 38 rows.
+- wrap_map_x -> xrange / in-place / bounds-first, all sites or one at a time: 30-1225 rows.
+- Pre-mentions of MapLongitude, MapLongitudeBounds, MapTiles and MapIsFlat at all 172 statement starts before
+  the first map_loc (idlever premention.py --lines): none below 30.
+
+**Case 19 is a source fact.** `base.assimilation_turns_left = 5;` stores through the `Base &base` reference,
+and the scheduler keeps the following `ConsoleGlobal.faction_id_` load after it, because the store may alias.
+The image loads first (0x521B1C) and then stores to `Bases+7[edi]`. With `Bases[base_id].assimilation_turns_left = 5;`
+the store no longer blocks the load: 30 -> 28 rows with no spend (control unit: LOST 0), and with the r21
+spend the function is masked BYTE_EXACT, 3651/3651 instructions. The strict verdict is REFUSED for 81 unbound
+`$SG` literal relocations (RECOVERY_LITERAL), which is a separate obligation.

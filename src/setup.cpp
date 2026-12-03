@@ -1327,17 +1327,19 @@ search:
     if (!failed || retry) {
         if (!GameDataStateStorage.fields_.turn_current_num_ || conqueror == -282) {
             int best = -1, best_offset = 0;
-            for (nearest = 0; nearest < 21; ++nearest) {
-                int rx = wrap_map_x(x + RadiusOffsetX[nearest]);
-                attempts = y + RadiusOffsetY[nearest];
-                if (!on_map(rx, attempts)) continue;
-                Map &candidate = *map_loc(rx, attempts);
+            // The image counts this scan on attempts (home -0x14, 0x5B1F3F..0x5B2216)
+            // and keeps the candidate y in nearest (-0x2c, 0x5B1F7C, 0x5B20E1).
+            for (attempts = 0; attempts < 21; ++attempts) {
+                int rx = wrap_map_x(x + RadiusOffsetX[attempts]);
+                nearest = y + RadiusOffsetY[attempts];
+                if (!on_map(rx, nearest)) continue;
+                Map &candidate = *map_loc(rx, nearest);
                 int altitude = candidate.climate & ~0x1F;
                 if ((altitude < 0x60) != ((Players[faction].rule_flags >> 8) & 1)
                     || candidate.region != region || altitude >= 0xa0
                     || ((candidate.bit & 0x20) && altitude >= 0x40)
-                    || anything_at(rx, attempts) >= 0) continue;
-                base_find(rx, attempts);
+                    || anything_at(rx, nearest) >= 0) continue;
+                base_find(rx, nearest);
                 // Original 5B204E measures from the old centre, not from
                 // this candidate. Keep that quirk when choosing a site.
                 for (int vehicle3 = 0; vehicle3 < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle3) {
@@ -1349,19 +1351,19 @@ search:
                 if (BaseFindDist < 6) continue;
                 // 5B20F4: map_loc formed again after the calls.
                 int quality;
-                Map *site_tile = map_loc(rx, attempts);
+                Map *site_tile = map_loc(rx, nearest);
                 if (site_tile->bit & 0x1000) quality = 0;
                 else {
                     int site = site_tile->val2 >> 4;
                     if (site) quality = site;
                     else {
-                        quality = world_site(rx, attempts, 0);
-                        site_set(rx, attempts, quality);
+                        quality = world_site(rx, nearest, 0);
+                        site_set(rx, nearest, quality);
                     }
                 }
                 for (int neighbor = 0; neighbor < 8; ++neighbor) {
                     int nx = wrap_map_x(rx + VehMoveDeltaX[neighbor]);
-                    int ny = attempts + VehMoveDeltaY[neighbor];
+                    int ny = nearest + VehMoveDeltaY[neighbor];
                     if (!on_map(nx, ny)) continue;
                     if (Players[faction].rule_flags & 0x100) quality += 2 - (map_loc(nx, ny)->climate >> 5);
                     else {
@@ -1369,7 +1371,7 @@ search:
                         if ((map_loc(nx, ny)->climate >> 5) < ALT_SHORE_LINE) { ++quality; break; }
                     }
                 }
-                if (quality > best) { best = quality; best_offset = nearest; }
+                if (quality > best) { best = quality; best_offset = attempts; }
             }
             x = wrap_map_x(x + RadiusOffsetX[best_offset]);
             y += RadiusOffsetY[best_offset];

@@ -1678,7 +1678,10 @@ void __cdecl random_events(int mode) {
         if (base.assimilation_turns_left) {
             return;
         }
-        base.assimilation_turns_left = 5;
+        // Through the array, not the `base` reference: the image loads
+        // ConsoleGlobal.faction_id_ ahead of this store (0x521B1C), which a store
+        // through the reference, a possible alias, would forbid.
+        Bases[base_id].assimilation_turns_left = 5;
         if (faction == ConsoleGlobal.faction_id_) {
             ConsoleGlobal.focus(base.x, base.y, faction);
         }

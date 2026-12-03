@@ -230,6 +230,13 @@ A read-modify-write and a folded compare are neutral: they count exactly what th
 - +1 means adding one.
 - An emitted reference also changes the instructions, so it shows up in the register and offset rows too.
 
+4. **A duplicated arm that cross-jumping merges** is class 3 at the source level: each copy's stores
+   count, but only one copy is emitted. gen_terrain_poly (r20, 2026-12-03): `land_uv` 8 -> 10 with the
+   Mac twin's three-arm selection (plain / rotated / plain), which moves it from -0x2E8 to the image's
+   -0x1E8 and puts edge_uv and edge_vertices in the image's homes. Our two-arm `&&` form counted the plain
+   copy once. Probe: replay the count change (`slotmodel.replay(syms, {idx: count+d})`) and look for a +d
+   that gives the image's offsets, then look in the Mac twin for extra copies of that symbol's stores.
+
 **Inverse.** `slotmodel.py inverse` now ends with "carriers of the suggested symbols". For each symbol it
 prints the counted total, the listed total (weighted), the number of references with no instruction, and the
 kept/folded/gone split with source lines.

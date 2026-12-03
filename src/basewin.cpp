@@ -483,24 +483,38 @@ static inline void queue_click_delete_queue(BaseWin *win, int index) {
 // ORIGINAL: 0x00416FB0 ?delete_queue@BaseWin@@QAEXH@Z 0x00416FB0-0x0041703C FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00416FB0-0x0041703C removes one queue entry, shifts later ids, clamps the selected index to at least one, and redraws the queue", "source:src/base.h:Base::queue_size", "source:src/base.h:Base::queue_production_id"], "reason": "Delete a selected production queue entry through the typed Base queue representation; the drawing dependency remains explicitly unfinished."}
 // body src/basewin.h
-// ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA
+// ORIGINAL: 0x00409200 ?queue_click@BaseWin@@QAEXHHHH@Z 0x00409200-0x0040A1B9;0x0065158B-0x006518EA BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/00409200.cpp", "source:src/basewin.h", "image:0x409200"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
-// WORKAROUND(inline): dead /Ob2 budget probe for queue_click (folds away).
-// The first two return sites (image: ~Scroll expanded at 0x409306, called
-// at 0x4093EF) follow the count of inline sites between them: the left arm
-// reads ProdPicker's field directly (0x00409375 mov eax,[edi+0x1584]), not
-// through an accessor, and with `says("QUEUE")` two more inline sites
-// after them (any position from the left arm to case 2; free ones work
-// too) give the image's whole EH state tree. Still open: the closing
-// teardown calls ??_DStringList where the image calls ~StringList and
-// expands the rest; no count/position of free, charged or caller-size
-// spend reaches it without moving an earlier site. The original's two
-// sites are not identified.
-// The arm content is also a value-number-count stand-in (BACKEND 65.1);
-// `{}` or the assignment: 8 fe rows either way (w1 r12).
+// WORKAROUND(inline): dead /Ob2 budget probes for queue_click (fold away),
+// calibrated against the image's `proto = entry & 0xFFFF` spelling of the
+// case-5 template loop (0x409F3B: entry copied through eax). The original's
+// inline sites and caller size here are not identified; three probes and the
+// filler stand in for them. Measured (vc6trace inline tests, w1 r17):
+// - the first two return sites decide ~Scroll from their pass-2 room, which
+//   the image needs >= 94 at the first (expanded, 0x409306) and <= 93 at the
+//   second (called, 0x4093EF); with no inline site between them the second
+//   room is the first's minus 3, so the first must land on 94..96;
+// - each free inline call site after a return site takes ~9 from that site's
+//   room (whatever the callee's body); a statement anywhere adds ~1 to every
+//   early room and ~11 to the closing teardown's depth-4 rooms
+//   (??_DDialogs/??_DStringList, image: called);
+// - with this spelling: 2 probes give rooms 97/94 (both expanded, 80 EH
+//   states), 3 probes 88/90 (both called, 75), 3 probes + 6..8 statements
+//   94..96 (EH tree exact, but the closing teardown expands ??_DDialogs
+//   and ??_DStringList); a charged probe (9 ifs) in place of the third
+//   lowers the closing rooms back: exact at (9 ifs, 6 statements),
+//   (10, 7), (11, 8); one small + (4 ifs, 6) or (5, 8); none without the
+//   filler. Each cell is a knife edge on both axes.
+// The arm content is also a value-number-count stand-in (BACKEND 65.1).
 static inline int queue_click_budget_probe(int x) { if (x == 0) x = 1; return x; }
+static inline int queue_click_budget_big(int x) {
+    if (x == 0) x = 1; if (x == 2) x = 3; if (x == 4) x = 5; if (x == 6) x = 7; if (x == 8) x = 9;
+    if (x == 10) x = 11; if (x == 12) x = 13; if (x == 14) x = 15; if (x == 16) x = 17;
+    return x;
+}
 void BaseWin::queue_click(int row, int x, int y, int right) {
     PopMenu menu;
+    if (0) {} if (0) {} if (0) {} if (0) {} if (0) {} if (0) {}  // WORKAROUND(inline): caller-size filler
     const int faction = BaseCurrent->faction_id_current;
     if (row > 1) {
         const int position = row - 2;
@@ -528,6 +542,7 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
             _itoa(empty ? 2 : 1, number, 10);
             queue_click_budget_probe(1000);  // WORKAROUND(inline)
             queue_click_budget_probe(1001);  // WORKAROUND(inline)
+            queue_click_budget_big(1002);  // WORKAROUND(inline)
             strcat(StringTemp, number);
             int choice = popm(StringTemp, x + 2, y, 0) + 1;
             // QUEUE2 (empty slot) has no "remove item" entry.
@@ -598,10 +613,11 @@ void BaseWin::queue_click(int row, int x, int y, int right) {
                 for (i = 0; i <= BaseCurrent->queue_size; ++i) {
                     int entry = PlayersData[faction].saved_queue_items[picked][i];
                     if (entry >= 0) {
+                        int proto = entry & 0xFFFF;
                         const int category = entry >> 16;
-                        entry &= 0xFFFF;
-                        if (VehPrototypes[entry].category != category
-                            || (VehPrototypes[entry].obsolete_factions & (1 << faction))) {
+                        entry = proto;
+                        if (VehPrototypes[proto].category != category
+                            || (VehPrototypes[proto].obsolete_factions & (1 << faction))) {
                             for (int k = 0; k < 64; ++k) {
                                 if ((VehPrototypes[faction * 64 + k].flags & 1)
                                     && !(VehPrototypes[faction * 64 + k].obsolete_factions & (1 << faction))
@@ -1004,12 +1020,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62699 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62718 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62703 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62722 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1037,12 +1053,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62714 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62733 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62718 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62737 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1053,7 +1069,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62726 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62745 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4573,10 +4589,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64080 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64099 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64082 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64101 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4615,7 +4631,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64102 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64121 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -4951,7 +4967,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64259 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64278 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
