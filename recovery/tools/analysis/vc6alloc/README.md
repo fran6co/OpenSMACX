@@ -2027,6 +2027,19 @@ The step after passmodel: given the pieces, where each reload is placed and whic
   piece made by re-split e is often served several passes later (synch: faction1#52 is made in epoch 1 and
   served in epoch 5).
 
+## shapeinv.py: the shape rows read back to the decision that differs (w4c r94, BACKEND 103)
+
+    shapeinv.py UNIT 0xADDR [--src ALT.cpp] [--reload LOG] [--json OUT]     (lane: FE_PFX_BASE)
+
+Each differing hunk of the fe alignment, widened to its straight-line region, is evaluated symbolically on both
+sides and named by the first level at which the effects agree: `order` (scheduler), `operands` (commutative order,
+a flattened + / * chain, or the same linear value by other instructions: G11), `regs` (G4), `slots` (slotpack),
+`const` / `copy` / `reload` / `kept` (one side leaves another value in a register), or `presence`. With `--reload`
+(a `reloadmodel.py trace` log of the same source) every load of ours gets its creator, and a hunk of loads is read
+as a reload decision: R1 (edge-block creation order), R2/57.1 (two edge copies the cross-jumper keeps), R4 (edge
+versus first-use). census.py runs it (with a reloadmodel trace) on every function whose served pieces all agree,
+then follows the reading to slotpack or vc6sched.
+
 ## deltasearch.py: passmodel's replay inverted over the whole function (w4 r86, 2026-12-03)
 
 `deltasearch.py solve TRACE_DIR CORPUS_DIR ADDR [--target LABEL=REG]` searches for the smallest set of per-piece

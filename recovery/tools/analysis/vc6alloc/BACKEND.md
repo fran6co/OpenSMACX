@@ -11941,3 +11941,74 @@ gaps and upgrade / sub_5cdd10 to the operand-key class (79).
 - **PullDown::pulldown_update, Buffer::draw_pie, and G6 (NetSessionPickerWin::initialize, polygon,
   polygon_dest):** not worked in this round (w3b's context was full). pulldown_update's parked note (w2b r47)
   already covers field-by-field copies in every order and moving `row = base`.
+
+## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
+
+G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
+evaluator, the 8 functions (215 rows) were mostly other gaps. **shapeinv.py** takes each differing hunk of the fe
+alignment, widens it to its straight-line region (to the previous jump, return or call; through the next jump),
+evaluates both sides symbolically (live-in registers, loads as leaves, no store-to-load forwarding because
+relocated addresses are masked), and compares the effects (stores, compares, branches, call arguments) and the
+values left in registers at five levels: exact, commutative operands sorted, + and * chains flattened, integer-
+linear (x+x = x*2 = x<<1; add -K = sub K), frame offsets renamed. The first level at which the effects agree
+names the hunk:
+
+| reading | meaning | census phase / gap |
+|---|---|---|
+| order | the same instructions in another order | scheduler window (vc6sched apply, the unit's schedtrace made on demand) |
+| operands | equal once commutative operands are sorted (`[eax+esi]`/`[esi+eax]`), a chain flattened (`(x*a)*b` / `(x*b)*a`), or values compared as linear forms (`lea x+x; add` / `lea [x*4]`) | G11 |
+| regs | the same values; other registers on the way (a live-in renaming is tried too) | G4 |
+| slots | equal only once frame offsets are renamed | slotpack need (the slot rung) |
+| const / copy / reload / kept | the same effects, but one side leaves a constant, a copy, a load or another value in a register | G4 (const: a code-generator register content), G5k |
+| presence | instructions on one side only | G5 |
+
+With `--reload LOG` (reloadmodel.py trace of the same source) each of our loads in a hunk is matched to the
+creator that made it, and a hunk of loads is read as a reload decision:
+- **R1** (one edge decision, image order differs): the decision, its epoch and the group of loads created in
+  ascending piece id. The image's order needs the other id order, i.e. pieces from re-split generations of the
+  other parity (90.1), or a scheduler reorder inside the edge block (90).
+- **R2/57.1**: the image loads the same homes on two edges into one join, in different orders, so the
+  cross-jumper keeps both copies (synch's 90/90.1 shape); ours has one block, often with first-use loads (R4).
+- **R4**: ours loads at first use inside the block; the image loads before a `jmp` (an edge block).
+
+**The 8 G5 functions, re-read:**
+- **time_warp 0x5AEDE0 (161):** the shape rows begin with frame offsets: rung 5, not G5. slotpack need: 9
+  membership moves, first `syma` (a temporary) must share image slot -12 with `_cx`,`sym1e`; the walk fact
+  `_v_1c` later (count 8 -> <= 7). naval_proto has two image homes (-28 and -0x70): the image has a second
+  frame symbol for it, which is §86's join store (`or eax,-1; mov [ebp-0x70],eax`). The later hunks carry two
+  reload decisions: B144 <- P200 (epoch 4, new edge block) creates `_x#c, _y#f, ?#39` where the image emits
+  the `?#39` home ([ebp-0x2c]) first (R1); and the image's two edge copies of [ebp-0x1c], [ebp-0x4c], [ebp-0x54]
+  around a `jmp` (R2/57.1) where ours has one edge load and two first-use loads (R4). Before this round the
+  census step for it crashed (xjmodel `walk` on an unreadable x94 record; fixed).
+- **Console::on_key_click 0x5178C0 (18):** `const`. Ours keeps `mov eax,1` in eax to a later `push eax`; the image
+  reloads eax with the member load (`mov eax,[edi+0x23c00]`) and pushes the immediate. The constant has no piece
+  (the const 1 webs at L5659 are all unserved): it is the code generator's register content, and the decision
+  is which register the member-load temporary takes (ecx in ours, eax in the image): G4.
+- **ReportIF::on_status 0x4A41D0 (13):** regs (a temporary, edi/edx) then 6 order rows; G4 (§102).
+- **BaseWin::farm_click 0x40A1D0 (7):** operands, associative: `resource_yield(...) * population_size *
+  (wealth + tech + 2)` is computed `(r * sum) * pop` in ours and `(r * pop) * sum` in the image. The source
+  order does not move it: `* (wealth + tech + 2) * population_size`, `* (population_size * (...))` and
+  `(tech + wealth + 2)` all give the same 7 rows. VC6 reorders the chain itself (the operand key, §79;
+  MATCHING_GUIDE S4: first-reference order). G11.
+- **sub_5cae80 0x5CAE80 (6):** order: the shared exit's `xor eax,eax` before the pops where the image has it
+  after `pop ebp`. vc6sched: the image keeps it behind the pops (a dependence ours lacks), or a label before
+  it. This is the uV epilogue family (MATCHING_GUIDE S3), unresolved by every flag. The census lists the
+  vc6sched hypothesis as (a), but it is not a source fact.
+- **base_production 0x4F07E0 (5):** operands first (`[esi+eax]`, the temporary-number key: the OPEN note asks
+  for 76-837 more temporaries). Its other hunk is an R1 reload order: B578 <- P576 (epoch 20, new edge block)
+  creates `_scan_id#4b`, `?#b3` (the [ebp-0x2c] temporary); the image loads the temporary first. That needs the
+  other id order, i.e. a different re-split generation for one of the two (several changes, not one fact).
+- **Video::decode_frame 0x637910 (4):** the image copies the loaded left and top through ebp (`mov ebp,eax;
+  sub edi,ebp; mov ebp,edx`); ours subtracts eax/edx directly. deltasearch `--target _left#14=ebp` cannot reach
+  it (24/25, no move): the image's `left`/`top` are not coalesced with the loads (separate pieces in ebp), as
+  the parked note's re-split shape (75.4) says. G5k (coalescing; no model).
+- **proposal_menu 0x54DCF0 (1):** operands (`[eax+esi-4]`): G11, the temporary-number key of its OPEN note.
+
+Also re-read with the new step: TexHeap::configure (const: a const 0 web served in ours, as §102 says),
+BaseWin::draw_farm (selection: `lea x+x; add` / `lea [x*4]`), Console::terraform (selection: `add -3` / `sub 3`),
+sub_5cdd10 (operands), ReportIF::draw_ops (presence: the CSE base, §102). After the rerun G5 holds draw_ops
+alone and G5k decode_frame; time_warp moved to the slot rung (a), sub_5cae80 to a vc6sched hypothesis.
+
+**Open.** The R1 and R2/57.1 readings name the decision but not the source change: a generation-parity change
+needs a model of which re-split re-creates a piece (passmodel step 2, G1). The image side of a presence hunk is
+read only by instruction kind; there is no replay of the image's reload creators.

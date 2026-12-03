@@ -62,7 +62,8 @@ class T:
 
 def walk(v):
     """'{a b c}' walk text -> [T]; a :R walk -> [(mark, [T jump, T before, ..])]"""
-    if v is None: return []
+    # an unreadable walk arrives as a bare value (time_warp 0x5AEDE0's x94 records): no tuples
+    if v is None or not isinstance(v, str): return []
     if v.startswith('['):
         out = []
         for m in re.finditer(r'\[(\S+) ([^\]]*)\]', v): out.append((int(m.group(1), 16), [T(w) for w in m.group(2).split()]))

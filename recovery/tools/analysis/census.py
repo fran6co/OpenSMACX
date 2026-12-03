@@ -21,6 +21,10 @@ VC6TRACE_LANE = the lane, traced toolchain <main>/.opensmacx/work/vc6trace/l<lan
                      first decision's piece (why the image's register was excluded; --gates from the kept log)
   rung 7 bytes       vc6sched/apply.py (scheduler windows: position / height / edge / load hypotheses), then the
                      register stack's refold and shape rows
+  shape rows         when every served piece agrees (or no scheduler window differs): vc6alloc/reloadmodel.py trace,
+                     vc6alloc/shapeinv.py --reload (each hunk read as order / operands / regs / slots / const / copy /
+                     presence, our loads' creators and the R1 / R2 / R4 reload decision), then slotpack need or
+                     vc6sched apply when the first hunk reads as slots or order (BACKEND 103)
 
 Each function gets the FIRST structural requirement in source terms (phase, value or symbol, source lines, what
 must change) and a class:
@@ -64,7 +68,8 @@ SPLIT_KINDS = {'pass', 'apart', 'unfix', 'serve'}
 # --redo STEP: the kept outputs a step is skipped on (a rerun after that tool changed)
 REDO = {'xjmodel': ('xj.txt',), 'slotpack': ('sp.json', 'sp.txt'), 'sched': ('sched.txt',), 'reginverse': ('ri.json', 'ri.txt'),
         'deltasearch': ('ds.json', 'ds.txt', 'dsb.json', 'dsb.txt'), 'deltasearch_spilled': ('dsb.json', 'dsb.txt'),
-        'availtrace': ('av.json', 'av.txt', 'gates.txt', 'dsg.json', 'dsg.txt'), 'deltasearch_gate': ('dsg.json', 'dsg.txt')}
+        'availtrace': ('av.json', 'av.txt', 'gates.txt', 'dsg.json', 'dsg.txt'), 'deltasearch_gate': ('dsg.json', 'dsg.txt'),
+        'shapeinv': ('si.json', 'si.txt', 'rm.txt')}
 
 
 def utag(unit):
@@ -307,9 +312,138 @@ def fn_job(rec, lane, out, U, a, log):
                     pass
             R['av'] = p_avail(lj(d + '/av.json'), piece, reg, g)
     R.update(classify(rec, R))
+    if R.get('settled') or rec['rung'] == 7 and not (R.get('sched') or {}).get('windows'):
+        shape_steps(rec, R, lane, d, u, addr, U, out, step, lj, log)
+        R.update(classify(rec, R))
     json.dump(R, open(d + '/result.json', 'w'), indent=1, default=str)
     log('fn %s %s lane %s -> %s %s' % (addr, rec['sym'][:40], lane, R['cls'], ' '.join('%s=%s/%ss' % (k, v[0], v[1]) for k, v in R['steps'].items())))
     return R
+
+
+def shape_steps(rec, R, lane, d, u, addr, U, out, step, lj, log):
+    """every replay target agrees (or no scheduler window differs): read the shape rows (shapeinv.py), with the
+    reload creators of our loads (reloadmodel.py trace), and follow the reading to the tool that owns it:
+    slots -> slotpack need, order -> vc6sched apply (the unit's schedtrace made on demand)"""
+    rm = '%s/trace/rm_%s_%s.log' % (scratch(lane), os.path.basename(u).split('.')[0], addr[2:].upper())
+    if not os.path.exists(d + '/si.json'):
+        run([PY, 'reloadmodel.py', 'trace', scratch(lane), u, addr], lane, d + '/rm.txt', VA, a_timeout(R))
+    txt = step('shapeinv', [PY, 'shapeinv.py', u, addr, '--json', d + '/si.json'] + (['--reload', rm] if os.path.exists(rm) else []),
+               VA, 'si.txt', d + '/si.json')
+    try:
+        os.remove(rm)   # large; the creators are kept in si.json
+    except OSError:
+        pass
+    si = lj(d + '/si.json') or {}
+    R['si'] = dict(ok=bool(si), counts=si.get('counts'), first=si.get('first'),
+                   hunks=[h for h in si.get('hunks', []) if h['cls'] != 'jump'][:12],
+                   decisions=[('%x' % h['img_off'] if h.get('img_off') is not None else '-', h['decision'])
+                              for h in si.get('hunks', []) if h.get('decision')][:6])
+    f = si.get('first') or {}
+    if f.get('cls') == 'slots' and not R.get('slot'):
+        txt = step('slotpack', [PY, 'slotpack.py', 'need', u, addr, '--lane', str(lane), '--json', d + '/sp.json'], VA, 'sp.txt', d + '/sp.json')
+        R['slot'] = p_slot(lj(d + '/sp.json'), txt)
+    if f.get('cls') == 'order' and not R.get('sched'):
+        sd = U.get('sched') or ('%s/units/%s/sched' % (out, utag(u)))
+        gz = '%s/%s.json.gz' % (sd, re.sub(r'\W', '_', u))
+        lock = sd + '.lock'
+        os.makedirs(os.path.dirname(lock), exist_ok=True)
+        for _ in range(720):
+            if os.path.exists(gz):
+                break
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL)
+            except FileExistsError:
+                time.sleep(5)
+                continue
+            os.close(fd)
+            try:
+                rc = run([PY, 'schedtrace.py', scratch(lane), u, '--jobs', '1', '--out', sd], lane, sd + '.log', VS, a_timeout(R))
+                log('unit %s lane %s schedtrace (on demand) rc %s' % (u, lane, rc[0]))
+            finally:
+                os.remove(lock)
+            break
+        if os.path.exists(gz):
+            txt = step('sched', [PY, 'apply.py', sd, out + '/feall.json', '--addr', rec['addr'], '-v', '--pfx', str(lane)], VS, 'sched.txt', d + '/sched.txt')
+            R['sched'] = p_sched(txt)
+
+
+def a_timeout(R):
+    return R.get('_timeout', 2400)
+
+
+def shape_reading(rec, R, o, why):
+    r = _shape_reading(rec, R, o, why)
+    decs = (R.get('si') or {}).get('decisions') or []
+    if r is not None and decs:
+        r = dict(r)
+        r['second'] = ((r.get('second') or '') + ' | ' if r.get('second') else '') + 'reload decisions (shapeinv + reloadmodel): ' + \
+            ' || '.join('image %s: %s' % (a, t[:260]) for a, t in decs[:3])
+    return r
+
+
+def _shape_reading(rec, R, o, why):
+    """the census reading of a function whose served pieces all agree, from shapeinv's first hunk"""
+    si = R.get('si') or {}
+    f = si.get('first') or {}
+    c = f.get('cls')
+    if not c:
+        return None
+    d = f.get('d') or {}
+    rows = rec.get('diff') or 0
+    io, oo = f.get('img_off'), f.get('ours_off')
+    at = 'image %s / ours %s' % ('%x' % io if io is not None else '-', '%x' % oo if oo is not None else '-')
+    txt = 'image [%s] | ours [%s]' % (' ; '.join(f.get('I', [])[:6]), ' ; '.join(f.get('O', [])[:6]))
+    cnt = ', '.join('%s %s' % kv for kv in sorted((si.get('counts') or {}).items()))
+    why = why + '; shapeinv first hunk %s at %s (rows by reading: %s)' % (c, at, cnt)
+    cr = f.get('creators') or []
+    loads_only = cr and len(cr) == len([t for t in f.get('O', []) if t.startswith('mov ') and '[' in t.split(',', 1)[1]])
+    if c == 'slots':
+        if R.get('_inshape'):
+            return None
+        R['_inshape'] = True
+        try:
+            r = classify(dict(rec, rung=5), R)
+        finally:
+            R.pop('_inshape', None)
+        r = dict(r, why='shape rows begin with frame offsets (shapeinv): the slot rung, read by slotpack; ' + r['why'])
+        return r
+    if f.get('decision', '').startswith(('R1', 'R2')):
+        return dict(o, cls='c', phase='regs: edge-reload order (reloadmodel R1)', value=(cr[0].get('piece') if cr else '-'), lines='-',
+                    need=f['decision'], why=why + '; ' + txt, est=rows)
+    if c == 'order' and loads_only and any(x.get('join') for x in cr):
+        # loads of one edge-reload decision: their order is the creation order, ascending piece id (BACKEND 90 R1)
+        g = cr[0]
+        img_first = f.get('I', [''])[0]
+        return dict(o, cls='c', phase='regs: edge-reload order (reloadmodel R1)', value=g.get('piece'), lines='-',
+                    need='%s: ours creates %s (ascending piece id); the image emits %s first, so its piece ids at epoch %s are in the other order (ids reverse at each re-split: a generation-parity difference, BACKEND 90.1)' % (
+                        g.get('join'), ', '.join(g.get('group') or []), img_first, g.get('epoch')),
+                    why=why + '; ' + txt, est=rows)
+    if c == 'order':
+        sc = R.get('sched') or {}
+        ws = [w for w in sc.get('windows', []) if not w['textdiff']]
+        if ws and ws[0]['hyp']:
+            w = ws[0]; h = w['hyp'][0]
+            m = re.search(r'@\w+ L(\d+)', h)
+            return dict(o, cls='a', phase='bytes: scheduler window (vc6sched)', value='window %d' % w['win'], lines=m.group(1) if m else '?',
+                        need=h, why=why + '; %s; %d windows ordered differently' % (w['cls'], len(sc['windows'])), est=rows)
+        return dict(o, cls='c', phase='bytes: scheduler window (vc6sched)', value='-', need=txt,
+                    why=why + '; order differs, %s' % ('no single-change hypothesis: %s' % ws[0]['cls'] if ws else 'no vc6sched window reproduces it' if sc else 'vc6sched not run'))
+    if c == 'operands':
+        kind = 'the evaluation order of a + / * chain (which operand the chain starts from: MATCHING_GUIDE S4, BACKEND 79 key)' if d.get('assoc') \
+            else 'commutative operand order (BACKEND 79: the operand key, temporary numbers inside it)'
+        return dict(o, cls='c', phase='bytes: operand order', value='-', need=txt, why=why + '; ' + kind)
+    if c == 'regs':
+        mp = d.get('regs') or d.get('map') or {}
+        return dict(o, cls='c', phase='regs: regasg round robin (temporaries)', value=','.join('%s->%s' % kv for kv in sorted(mp.items())),
+                    need=txt, why=why + '; the same computation with other registers on the way (temporaries or copies no served piece covers)')
+    kept = 'kept in a register: image %s, ours %s' % (', '.join(d.get('kept_img', [])[:2]) or '-', ', '.join(d.get('kept_ours', [])[:2]) or '-')
+    ph = {'const': 'regs: a constant kept in a register on one side (a code-generator register content, no piece: which temporary overwrites it)',
+          'copy': 'regs: a copy kept in another register (coalescing)',
+          'reload': 'regs: a value loaded into a register on one side',
+          'kept': 'regs: other values left in registers (a piece kept live on one side)',
+          'presence': 'regs: shape rows (reload / spill / copy placement)'}[c]
+    crs = '; '.join('%s: %s %s%s' % (x.get('text'), x.get('kind'), x.get('piece'), (' ' + x['join']) if x.get('join') else '') for x in cr[:3])
+    return dict(o, cls='c', phase=ph, value='-', need=txt, why=why + '; ' + kept + ('; our loads: ' + crs if crs else ''))
 
 
 def failed(R, name):
@@ -428,6 +562,10 @@ def classify(rec, R):
             out['second'] = 'register stack: [%s] %s' % (reg['cls'], reg['need'])
         return out
     if rung == 7:
+        if (R.get('si') or {}).get('first') and not [w for w in (R.get('sched') or {}).get('windows', []) if not w['textdiff']]:
+            sr = shape_reading(rec, R, dict(out), 'no scheduler window ordered differently')
+            if sr is not None:
+                return sr
         sc = R.get('sched') or {}
         if failed(R, 'sched') or (sc and not sc.get('ok')):
             out.update(cls='d', phase='bytes: vc6sched apply', why='apply.py: %s' % (sc.get('err') or R['steps'].get('sched', (0, 0, '?'))[2][-200:]))
@@ -461,7 +599,12 @@ GAPS = [  # (phase prefix or marker, the model gap that blocks the function) - f
     ('regs: passmodel replay', 'G2 passmodel: no step-1 delta moves the first disagreement (model ceiling)'),
     ('regs: a value the trace lacks', 'G3 a register the image holds that no traced piece explains (a candidate or fixed use ours lacks): no model names the value'),
     ('regs: regasg round robin', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
-    ('regs: shape rows', 'G5 reload / spill / copy placement: every replay target agrees, the residue is a shape row; reloadmodel has no image comparison (inverse)'),
+    ('regs: edge-reload order', 'G14 reloadmodel: the creation order of an edge block\'s loads (ascending piece id, reversed at every re-split) has no inverse to the source'),
+    ('regs: a constant kept', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
+    ('regs: a copy kept', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
+    ('regs: a value loaded', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
+    ('regs: other values left', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
+    ('regs: shape rows', 'G5 reload / spill / copy placement: instructions on one side only after shapeinv\'s renamings (a load, store or copy the other side lacks); reloadmodel names our creators, the image side has no inverse'),
     ('regs: piece outside the replay targets', 'G6 a disagreeing piece that the replay targets do not cover (votes not bound by inverse.targets)'),
     ('regs: no disagreeing piece', 'G5 reload / spill / copy placement: every replay target agrees, the residue is a shape row; reloadmodel has no image comparison (inverse)'),
     ('regs: first colouring decision', 'G7 deltasearch could not run (no trace / corpus entry): reginverse only'),
@@ -529,11 +672,16 @@ def reg_reading(rec, ri, ds, av, R):
             # every target already agrees: the residue is not a served piece's register
             o['settled'] = True
             why = head + '; no served piece disagrees'
+            sr = shape_reading(rec, R, o, why)
+            if sr is not None and sr['phase'].startswith('slots'):
+                return dict(sr, settled=True)   # a frame difference is a higher rung than any register reading
             if ri.get('rr'):
                 return dict(o, phase='regs: regasg round robin (temporaries)', value=str(ri['rr']), why=why + '; first round-robin temporary differs (invtemps.py)')
             if first.get('piece'):
                 return dict(o, phase='regs: piece outside the replay targets', value=first['piece'], need='%s %s -> %s' % (first['piece'], first.get('ours'), first.get('img')),
                             why=why + '; reginverse first decision %s (votes the replay does not target: %s)' % (first.get('piece'), ri.get('hint')) + avs)
+            if sr is not None:
+                return dict(sr, settled=True)
             return dict(o, phase='regs: shape rows (reload / spill / copy placement)', value='-', lines=lines_in(ri.get('shape_row')),
                         need='first shape row (ours) %s' % ri.get('shape_row'),
                         why=why + '; first register row %s; reginverse disagree %s' % (ri.get('reg_row'), ri.get('disagree')))
@@ -766,6 +914,8 @@ def cmd_run(a):
             f = '%s/fn/0x%s/result.json' % (out, r['addr'])
             if r not in recs and os.path.exists(f):
                 R = json.load(open(f)); R.update(classify(r, R)); results[r['addr']] = R
+            elif r not in recs and int(r['addr'], 16) in KNOWN:
+                results[r['addr']] = known_result(r)
         table = allrecs
     else:
         table = recs
