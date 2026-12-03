@@ -10039,6 +10039,52 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - No source edit was tried this round. passmodel's Predict covers literal-only edits, and prune_protos has
     no literal whose change preserves behaviour at these blocks. Open.
 
+### 90.5 Round 74: what stops VC6 from CSEing synch's `total - 1` (w2b r74, 2026-12-03) **[traced: fe (FE_SLIM=0) on 13 probes, lanes 10-18; slotpack need on p12 (lane 10); the image's references to [ebp-4]]**
+
+- **Image check.**
+  - total's home [ebp-4] is never address-taken: no `lea` of it, and it is never passed by address. Its ten
+    references are plain loads and stores, two `cmp [ebp-4],1` tests, and the by-value argument to
+    synch_display (0x5338E9).
+  - The image's `total - 1` forms one CSE chain in the incoming first block: `lea edi,[eax-1]` at 0x53339D is
+    reused by `cmp ecx,edi` at 0x5333DD and by the `i = total - 1` store at 0x5333FB.
+  - Each of the three later tests (0x12, 0x14, chunk_done) recomputes it: `mov ecx,[header]; mov
+    eax,[total]; dec eax; movsx edx,[ecx+0x12]; cmp edx,eax`.
+  - The outgoing path `continue`s before those tests, so only the incoming first block's chain could reach them.
+- **Probes** (fe rows; base p0 = 256, which keeps the CSE temporary in its own slot):
+
+  | probe | change | rows | CSE kept |
+  |---|---|---|---|
+  | p1 | later three `total + -1` | 256 | yes (folded) |
+  | p2 | first block `total + -1` | 256 | yes |
+  | p3 | later three via `static inline int synch_last_chunk(int)` | 258 | yes |
+  | p4 | first block via the same wrapper | 258 | yes |
+  | p5 | later three operands swapped | 257 | yes |
+  | p6 | L3706/L3738 operands swapped | 256 | yes |
+  | p7 | `total = total;` before the 0x12 test | 256 | yes (dropped) |
+  | p8 | later three parenthesised | 256 | yes |
+  | p11 | `i = total; i--` in both arms | 256 | yes |
+  | p9 | later three `header->index + 1 == total` | 410 | no, but `inc edx` (the image has `dec eax` on total) |
+  | p10 | L3706 `header->index + 1 == total` | 576 | no |
+  | p12 | later three `total - 1u` | 411 | no |
+
+  - Calls between the uses do not kill the CSE: synch_display and rebuild_*_bits already sit between them in
+    ours. A self-assignment is dropped, and an int-typed inline wrapper or a macro (text-identical) folds into
+    the same expression.
+  - Only a different expression type at the later sites stops the CSE. p12 gives the image's instruction
+    sequence at all three tests (registers and homes aside).
+  - Reading: the original's three later tests are typed differently from the first block's `total - 1`.
+    Candidates are an unsigned count, an unsigned-typed helper or macro operand, or a field read. The bytes do
+    not tell which.
+- **Why p12 is not landed.**
+  - Without the temporary, the allocation changes:
+    - `this` loses its register (count 18, slot -4; the image has it at -24 with about 5 references);
+    - total takes a2's home +0xc (the image puts length there);
+    - `need` finds 5 moves and 12 inversions.
+  - The layout break (rung 4, first difference at image 0x5333D1) is an extra edge-reload block: `mov edi,[ebp+0x10]`,
+    a3 in edi. It is not a source block.
+  - It does not give u2's homes, so it stays a recorded fact for the next allocation step. The `this` piece
+    is the first decision to explain.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
