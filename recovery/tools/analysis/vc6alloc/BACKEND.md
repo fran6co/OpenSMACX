@@ -10397,6 +10397,28 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - The image's i piece starts after that definition, the same cut total got. The difference to explain is why i's pass-1 region cut keeps b104 when total's pass-3 cut drops it.
   - The next fact is the region rule (90.1, passmodel.regions) that decides it at pass 1 for i#33, read with `passmodel.py regions` on this trace and log.
 
+### 90.17 Round 86: i's loop-head cut is a matter of when it is starved, not of the loop's spelling (w2c r86, 2026-12-03) **[traced: resplit.collect(order=True) of the r85 reginverse log (r82 source, lane 13) read with passmodel.partitions (region events f/x/gj/gn, predecessor records); fe (FE_SLIM=0) and tracecorpus on 3 loop-form probes (lanes 10-12)]**
+
+- **The pass-1 partition (trigger a2#19 -> ebx).** b100-b124 are all one region (1). The latch b294 is region 2.
+  - b106 (the loop head) has predecessors [b105, b294] in that order. b105 is visited first (region 1), and b294 has no region yet when b106 is visited, so b106 joins region 1.
+  - i#33 (starved for ebx) is cut there into i#56 (b104 definition through the loop body) and i#99 (b294). So at pass 1 nothing separates i's `i = 0` from the loop head.
+  - remainder#32 is cut the same way into #57 (b102-b121).
+- **The pass-3 partition (trigger payload#7 -> edi).** b106's predecessors are now [pseudo block 65535 (record 14092116), b105].
+  - The pseudo block is an edge block made after pass 1. It is visited before b106 and opens region 2. b106 and the loop body join region 2; b100-b105 stay in region 1.
+  - total#68 is starved here (wanted edi) and is cut at the loop head: #87 (b102-b104) and #41 (b105...). That is the image's shape.
+- **Who is starved after pass 1** (each trigger's starved list, passes 1-15):
+  - total: pass 2 (tmp5d0#8e, size#34 and tmpe94#c1, each for edi) and pass 3 (payload#7, edi).
+  - i#56 and remainder#57: never. Both keep their pass-1 regions and are decided whole at pass 9 (ecx, edx).
+- **So the difference with the image is a starvation, not a block split.** The image's i (esi) and remainder (edi) pieces start at the loop head, which a pass-1 cut cannot produce. They must have been starved again at pass 2 or later, once the edge block exists, as total#68 was at pass 3 by payload#7.
+- **Loop spellings are normalised** (all 313 rows, every decision unchanged):
+  - w1: `i = 0; if (total > 0) do { ... } while (++i < total);`
+  - w2: the same with `0 < total`
+  - w3: `if ((i = 0) < total) do { ... } while (++i < total);`
+  - With 90.15's d3/d4/d9 and 90.16's k4/k5, no loop form changes the CFG or the predecessor order.
+- **Next fact.** What puts i#56 and remainder#57 in a pass-2/3 trigger's visit set: a conflict with tmp5d0#8e, size#34 or payload#7, wanting the trigger's register (edi).
+  - In ours, total#68 is in that set because it overlaps payload#7 and edi is in its own register set at that point.
+  - passmodel.visit_set (91/92) can list the conflict edges and register wants of i#56 and remainder#57 at those commits. That is the screen for a source change.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
