@@ -25,6 +25,7 @@ Diagnostic only: it compiles through the vc6trace stand-in C2.DLL and banks noth
 | evaluate.py | pairwise / window / function accuracy, train vs held-out, and issue-cycle agreement |
 | apply.py | fe alignment of ours with the image, window -> image order, single-change hypothesis search, one class per window |
 | stmtswap.py | moves the source line of a `pos` hypothesis before/after the other line (simple statements in one block) and measures |
+| preheader.py | named-local stores against loop-optimiser setups (BACKEND 98): `calibrate` counts, in tuple order, the windows with a setup and a named store; `sweep` lists apply.py windows whose image moves a named store across a setup |
 
 ## The scheduler (read from C2.DLL 12.00.8168; addresses at the preferred base)
 

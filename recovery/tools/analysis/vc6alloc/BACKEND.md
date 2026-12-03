@@ -10302,6 +10302,79 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Ours serves remainder#57 whole (b102-b119, edx), so remainder takes a separate slot, and total#41 takes esi.
   - The next fact is what cuts remainder#57 at the !outgoing entry, or lowers it below tmp600, while total#41 still takes eax.
 
+### 90.14 Round 83: synch's remainder cut and total's eax are sized, not found; the -0x28/-0x24 pair is the open 0x8D loop (w2c r83, 2026-12-03) **[traced: tracecorpus + passmodel.PFn.prio_all on the r82 source and 5 probes (lanes 10-14); W4c's deltasearch (read-only, `--depth 10 --beam 48`) with targets `_remainder@L3704-3705=edi`, `_total@L3706-3712=eax`, `_a3@L3704-3738=edx`; fe (FE_SLIM=0)]**
+
+- **The image's loop top** (0x533387-0x533393, also the preheader 0x53337C): a3 is in edx, remainder in edi, i in esi, total in eax.
+  - In the !outgoing branch, edi is re-used for `total - 1` (0x53339D), and remainder is reloaded at each use.
+  - So the image's remainder piece is cut around `total - 1`'s edi range. remainder is not served at pass 9; `total - 1` is.
+- **Ours (r82 source), pass 9.** remainder#57 (prio 16, weighed at pass 2) is served first, whole (b102-b121), to edx. Then tmp600#98 (`total - 1`, prio 8, weighed at pass 1) can only take edi and ends the pass.
+  - total#41 (prio 60, avail eax-edi) takes esi on its own preference {esi: 2}, which comes from the `src = total * 0x800 - 0x800` copies. i#56 then gets ecx.
+  - a3's whole web (#6e, b2-b149) is never served (prio -40, benefit 0). Its only register piece is #36 (first switch, edx, pass 11).
+- **remainder#57's priority, term by term** (A = n_b x f):
+  - referenced: b102 +6, b108 +8, b110 +16, b111 +20, b117 +8, b121 +8;
+  - live through: b103 -1, b104 -5, b105 -10, b106 -4, b107 -8, b109 -4, b116 -4, b118-b119 -8, b120 -6;
+  - total = 16.
+  - tmp600#98's terms: b107 +32 (weight 4), b113 +8, b115 +8; live through b108-b112 and b114: -40. Total = 8.
+- **deltasearch** (79/80; a3#6e=edx is left over in every set). Each set needs one of:
+  - `prio _remainder#57 -8`;
+  - `prio tmp600#98 +8`;
+  - `pass _remainder#57 ->10` (decided after the pass-9 re-split, which is the image's cut).
+
+  Each set also needs `block _total#41 esi`: in the image, something holds esi over b105-b120 before total's pick. i is a candidate (image esi), but ours serves i after total (16 < 60).
+  - Sizes: one weight-2 reference less for remainder in an A=4 block (b108, b117, b121), or one more candidate in b107 for tmp600 (+8, which also gives header +4).
+- **Probes on the r82 source** (rows; pass-9 trigger):
+
+  | probe | change | rows | pass-9 trigger | this |
+  |---|---|---|---|---|
+  | base | r82 | 313 | tmp600#98 prio 8 -> edi | #55 pass 10 -> edi |
+  | u1 | `remainder = size % 0x800` | 408 | const 6#43 | lost |
+  | u2 | `remainder = size & 0x7FF` | 407 | const 6#7d | lost |
+  | u3 | `remainder && header->index == total - 1` (diagnostic: the image tests index first at 0x5333A4) | 288 | header#7c prio 8, ben 6 -> edi | #5a pass 10 -> edi |
+  | u4 | `remainder` declared before `length` | 313 | as base | as base |
+  | u6 | outgoing if with arms swapped (positive test) | 562 | tmp600#98 | #55 at pass 11 |
+
+  - u1 and u2 also change the instructions of the remainder computation, so neither is faithful. u3 confirms that a remainder reference less in b108 is the right size, but it reorders the image's tests.
+- **The -0x28/-0x24 pair is not a tie.** It is the 0x8D loop's two induction variables. The image keeps the k*0xD4 IV in a2's home +0xc (0x533F46-0x533F61, shared with length) and the staging pointer at -0x28. Ours has them at -0x20/-0x24. This is the open w1 r45-r47 item (the comment above `field_1BBC_` in src/daemon.cpp), not a slotpack tie. It follows from the 0x8D loop's register/IV choice, not from the loop top.
+- **Gap, for the tools.** A faithful spelling must move one pass-9 decision: remainder#57 below tmp600#98, or remainder#57 not a whole web at pass 9. No body spelling tried does this.
+  - deltasearch sizes it, but it has no "new candidate" move for i or a3 that would occupy esi/edx. It would need to predict which existing web (i#56 or a3#6e) is served early, over b105-b120, when given a priority change.
+  - passmodel `predict` would need non-literal edits (a reference moved between blocks) to screen the b108/b117/b121 options without compiles.
+
+### 90.15 Round 84: synch, a deck of faithful spellings for remainder/i and seven 0x8D loop forms; none moves (w2c r84, 2026-12-03) **[traced: fe (FE_SLIM=0) and tracecorpus on 15 probes of the r82 source (lanes 10-17); pass-9 trigger, remainder/total/i serves read from `served`]**
+
+- **Deck 1: remainder references and i's order** (r82 source: 313 rows, pass-9 trigger tmp600#98 prio 8 -> edi, remainder#57 16 -> edx, total#41 60 -> esi, i#56 16 -> ecx):
+  - d2 `&& remainder != 0` (!outgoing): 313 rows, every decision unchanged.
+  - d5 outgoing test as `i != total - 1 || !remainder`: 313 rows, unchanged.
+  - d7 `unsigned int remainder`; d8 also `unsigned int length`: 313, unchanged.
+  - d3 `int i` declared first; d4 `i = 0;` just above `for (; ...)`: 313, unchanged.
+  - d9 `for (int i = 0; ...)`: 312, unchanged (new ids only).
+  - **d10, diagnostic: `i = 0;` above `total = size / 0x800`.** 261 rows. total#41 46 -> eax, remainder#56 21 -> ecx, pass-9 trigger i#68 (11) -> edi, this keeps edi.
+    - Not faithful: the image stores i = 0 as an immediate after `test eax,eax` (0x53336F, `mov [ebp-0xc],0`). d10 stores it before the cdq.
+    - It does show that total gets eax once i's web starts before total's definition.
+  - Note: ours stores `i = 0` from a register (`xor ecx,ecx; mov [ebp-0xc],ecx`); the image uses an immediate. That is a const 0 web the image does not serve there.
+  - No faithful spelling found to drop a remainder reference from b108, b117 or b121. Each one either needs `remainder` where length is not yet set, or changes the image's test order.
+- **Deck 2: the 0x8D loop (w1 r45-r47).** The image's code:
+  - Outer: k*0xD4 IV in a2's home +0xc, with `cmp ecx,0x350` (k eliminated); the stage pointer at -0x28 (+0xD4).
+  - Inner init: `lea esi,[edx+0x20]` (source model_effect pointer, -0x24); dest preq_tech pointer k*0xD4+K (-0x20, +4); eax = 0.
+  - Inner body: eax = j*0x2C IV with `cmp eax,0xb0`; dest model_effect through `lea edi,[ecx+eax+K]` (ecx = k*0xD4 reloaded from +0xc, not reduced). The source preq pointer is edx (+4).
+  - So the source side is a stage pointer and the destination is row-indexed with an unreduced k*0xD4 + j*0x2C.
+
+  | probe | model_effect copy | rows | frame | inner loop |
+  |---|---|---|---|---|
+  | base | src `NetDaemonRulesSyncStaging.social_category[k].model_effect[j]` | 313 | 0x7c | one combined k*0xD4+j*0x2C IV shared by src/dest, `dec` counter at -0x1c |
+  | g1 | src `stage->model_effect[j]` | 338 | 0x80 | both sides reduced to pointers, `dec` counter; -0x28 10/9 |
+  | g2 | g1 with the two statements swapped | 337 | 0x80 | as g1 |
+  | g3 | `(*stage).model_effect[j]` | 338 | 0x80 | as g1 |
+  | h1 | `SocialEffect *effect = stage->model_effect;` per k, `effect[j]` | 338 | 0x80 | as g1 |
+  | h2 | h1 with `effect++` in the j loop | 338 | 0x80 | as g1 |
+  | h3 | preq from the staging row, model from `stage->model_effect[j]` | 311 | 0x7c | src pointer +0x2C, dest pointer in +0xc, `dec` counter |
+  | h4 | `memcpy` of each model_effect | 350 | 0x80 | as g1 |
+
+  - None gives the image's j*0x2C IV with an exit test on it (`cmp eax,0xb0`), nor the unreduced row-indexed destination. Every stage-sourced form costs frame 0x80 (rung 3).
+  - The -0x28/-0x24 counts move toward the image (10/9) only in the 0x80 forms.
+- **Gaps.**
+  - Loop top: the image's i, or another candidate, must be served ahead of total#41 over b105-b120, without moving the `i = 0` store. d10 sizes it, but its spelling is not the image's.
+  - 0x8D loop: no tool models VC6's strength reduction. To screen spellings without compiles, a tool would have to predict which address gets its own induction variable, which counter is replaced by a test on it (linear function test replacement, LFTR), and when a `dec` counter is made instead.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
@@ -10847,6 +10920,76 @@ sub_5cdd10, TexHeap::configure): their rows are operands or registers. The six w
 
 No rung-7 window is a statement move: two need the loop optimiser's or the field candidates' creation order, two
 the reload id order, one a register choice.
+
+## 98. Where a loop's induction setups land; draw_commerce's `row_y` store is not a statement-order case (w3 r121, 2026-12-03) **[traced: vc6trace hooks on the loop-optimiser driver 0x10744e5b (phase returns 0x44ec7, 0x44ed0, 0x44ee0, 0x44ee9, 0x44ef0, 0x44ef9, 0x44f12, 0x44f62, 0x44f7c with `[[loop+10]+1c]:F40/:X` preheader walks), list primitives 0x1070130c / 0x10702120 / 0x1070210d, watchpoint on the preheader block head; draw_commerce 0x410870, load_vehicles 0x454270, probes p1/q2/qv (scratch w3/r121); vc6sched apply.py; scan over the schedtrace corpus (w3/r119/corpus); lane 22; disassembly of 0x10744e5b, 0x1074454c, 0x107459bf, 0x10743e37, 0x1070bb6b, 0x1070754b]**
+
+Question (round 121): draw_commerce's image puts the `row_y` store after the two induction-pointer setups
+(`[ebp-0x28] = &PlayersData[1]+192`, `[ebp-0x34] = &Players[1]+768`); ours puts it before them. What decides it?
+
+**Where the setups go.** For each loop the driver 0x10744e5b runs, in order: setup 0x10744f80, the pre-SR passes
+(0x10745185 ... 0x10745c14), strength reduction 0x10746964, the preheader relinearisation 0x10746ea2, then
+0x10746f83, 0x10746fe2, 0x107470d8, 0x107459bf, IV elimination / test replacement 0x10745c14 (again),
+0x107474d5, 0x10746fe2, 0x10747631 (globlopt.c:8464), 0x10747c6a, ... 0x107482b0, cleanup 0x1074850c.
+0x107459bf rebuilds per-candidate definition lists (record +0x50, pushed by 0x1074454c); it is not a block
+pending list (the r121 working note that said so is wrong).
+
+- The preheader is its own block B (op 0x1af block tuple), created before the header by 0x10743e37 and
+  present before SR. The statements written before the loop (`partner = 1`, `row_y = report.top`, ...) stay in
+  the block A that precedes it.
+- SR appends every setup to B in candidate order. In draw_commerce at SR return, B holds
+  `partner*8396 + PlayersData` (PD), `partner*4 + ...`, three `partner*1436 + ...` candidates, `partner*1436 +
+  Players` (P), one more Players candidate, `partner*4 - 4` (the slot offset) and two `+ BaseCommerce*` setups.
+- 0x10745c14 (second call, between phase returns 0x44ef0 and 0x44ef9) folds them with `partner = 1`, deletes the
+  dead ones and appends the surviving slot offset (`[ebp-0x10] = 0`) last. Exit-value and down-counter stores
+  are appended later still (load_vehicles' `variant = count` and `-60 = count` appear after 0x44f12).
+- After the optimiser, A and B are merged (0x10704211 unlinks B's block tuple), so the merged block is
+  A's statements, then B's setups in creation order. The final relinearisation (0x107584db -> 0x1070bbfe ->
+  0x1070754b per statement) rebuilds each statement's tree. It does not reorder statements.
+
+**The rule.** In the merged preheader, every statement the source writes before the loop precedes every
+setup the loop optimiser creates. The scheduler then only breaks ties by that position (apply.py: draw_commerce
+window 26 is a pure position tie; the image needs `row_y`'s store between P's store, pos 6, and the slot
+offset, pos 7).
+
+- Calibration (exact corpus, scan2.py, tuple positions): 46 of 46 exact windows with an induction setup and a
+  store to a named local put the named store first. The one flagged exception (draw_pop window 0) is a
+  false positive: an `ecx = OFFSET this` call argument, not a setup.
+- In exact code, the only named stores that sit after setups are the optimiser's own (load_vehicles window
+  14: `variant`'s exit value, appended by IV elimination).
+
+**draw_commerce.** No order of the statements before the loop can produce the image's order. Every
+spelling screened this round keeps the store in A, and statement and declaration spellings either stay at
+fe 2 / rung 7 or break structure:
+
+- comma / separate declarations, `row_y` first or last, do-while, `<= 7`, a `slot` or `i` counter, `row_y`
+  defined at function scope or before the alien branch, and `row_y` as a derived row counter (decks 1-5).
+
+So the image's store at `[ebp-0x14]` is created by the loop optimiser, or `row_y` is an optimiser candidate in
+the original, and its preheader store is produced between the P setup and the slot setup. The image rules out
+the plain IV route: its `continue` jumps (0x410D77, 0x410D97, 0x410DB2, 0x410DBF) all target 0x41112D, after
+the `row_y += row_pitch` at 0x41111F, so `row_y` is not incremented on every iteration. The route left is a
+store the optimiser emits for a user variable. Find which pass (0x107470d8, 0x10745c14 or 0x10747631) can emit
+a store whose value is a loop-entry copy rather than an exit value. That is the next trace, if the coordinator
+wants it.
+
+For draw_commerce this means: stop deck-searching statement order. The source fact is negative: with `row_y`
+assigned before the loop, its store cannot follow the setups.
+
+**Tool and sweep.** `vc6sched/preheader.py` provides `calibrate` (the tuple-order census above) and `sweep`
+(reads apply.py `-v` output and lists the windows whose image order moves a named-local store across a setup).
+The sweep ran over apply.py on the non-exact functions up to fe 442 (54 functions with order windows, 208
+windows), and only draw_commerce is blocked by this decision. Three other functions are flagged but are
+something else:
+
+- draw_status window 209 and process_message window 317: the setup is a `mov ecx, OFFSET` call argument
+  (this), so these are register / call-argument cases.
+- synch window 77: the `-40+[ebp]` temp is a CSE store, not a loop setup. This window stays with the synch
+  owners.
+
+One near case: draw_expenses 0x412AA0 windows 68, 127 and 138. The image puts `count` / `bar_count = ebx`
+*before* the `-16`/`-60` temps, while ours puts it after them. That fits the rule if the image's store is a user
+statement before the loop and ours is optimiser-made. It is a lead for the draw_expenses owner, not yet traced.
+The windows are classed multi/graph with dependent pairs, so registers come first.
 
 ## 99. Any edit, from the candidate's front end; the literal route's two synch misses fixed (w1 r99, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and r77 p12/q3; W2b's e1-e3 and q3 traces reused), base_build r81/r82 from w1 r98; lanes 0-2; no disassembly]**
 
