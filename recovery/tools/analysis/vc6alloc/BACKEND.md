@@ -13107,6 +13107,28 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
   - The other route is a separate front-end load at b11, which gives the pointer that reference in weight pass 1. Six address spellings of the max-arm read (`((int *)vertices)[vertex * 2 + 1]`, `(&v.x)[1]`, a char-pointer offset, `(vertices + vertex)->y`, ...) are all value-CSE'd into the one y web: 9/9 in both functions. This adds to §59/§75.13's 30+.
   - Parked as in §102.10.
 
+### 100.32 Round 132: an x,y,w,h box gives fill's `(b - t) + t - 1` but not its registers; tech_rate's `unnote` is b54's candidate count (w1k r132, 2026-12-04) **[fe decks on main's tree, lanes 0-5: fill 15 spellings (w1k/r131/d7-d9.py), tech_rate 18 (tr1-tr3.py), results in w1k/r131/v/; W7l r2 tracecorpus of tech.cpp (block refs, serve scores); `deltasearch solve` on tech_rate; no src change lands]**
+
+- **GraphicWin::fill 0x5D5350 (22).**
+  - No x,y,w,h rectangle type exists in src/jackal (headers grepped; only Video's codec parameters have width/height).
+  - A local `struct { int x, y, w, h; }`, filled from area with `w = rect_width(area)` and called as `map_colors(box.x, box.y, box.w + box.x - 1, box.h + box.y - 1, table)`, is the first spelling that gives the image's arithmetic: `sub esi,ecx; lea esi,[esi+ecx-1]`, i.e. `(b - t) + t - 1`, unfolded. This holds for six field orders and associations (33; one store order gives 39).
+  - It still misses on two counts:
+    - the field defs come before the table push, so table takes ebx and the edges esi/edx;
+    - ebp is only used around the copy call, so its save is shrink-wrapped (push at the copy, pop after it). The image saves ebp at 0x5D5394 and restores it at the exit.
+  - The current RECT + set_rectangle_dimensions source keeps the up-front save because ebp holds an edge temporary in the tail.
+  - Filling the w/h box through a pointer helper (`set_xywh(&box, ...)`, `rect_to_xywh(&box, area)`, or `set_rect` into a RECT holding w/h) changes neither fact: 33-36.
+  - A by-value `xywh_of(area)` in argument position evaluates every field ahead of the pushes: 42.
+  - So the w field is the fold blocker. The image also defines it after the table push, which still needs an argument-position spelling that keeps the field.
+- **tech_rate 0x5BE6B0 (9): the `unnote` fact is b54's candidate count.**
+  - `tmp1dc#2f` (the `diff_factor * MapAreaSqRoot` product, L50) is a worklist-2 serve with avail ecx, esi, edi, ebx. ecx carries +1000 from `_tech_stagnation#10`'s one-register note (its test is L51, in the same block). So the product takes esi, and esi/ebx are popped at the end rather than at 0x5BE898/0x5BE89C as in the image.
+  - Its priority is 60 = 5 weight-2 refs × n_b 6 (tmp1dc, diff_factor, tmp1d8, cost, tech_stagnation, const 0). The alternative deltas (`prio -14`, `pass -> 3`) both mean "decided after `_diff_factor#c` (47, a re-split trigger)", and that needs n_b <= 4 in b54. Moving the stagnation test out of the block does that, but every such spelling changes the code (ternary in the return: 21).
+  - Neutral (9):
+    - a global re-read for the test (CSE'd with the local);
+    - `int`, `!= 0` or a copy local for tech_stagnation;
+    - the product as a named local, a `diff_factor *=` statement, a separate `cost /= 56`, operand orders, an `(int)` cast;
+    - `cost = cost * 3 / 2` gives 17.
+  - Open: a source fact that removes two candidates from b54, or one that raises `_diff_factor#c` by 14.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
