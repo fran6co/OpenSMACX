@@ -10219,6 +10219,35 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - The next source fact must lower const 6#43 below this#51's cut, or make header (or another candidate) the pass-9 trigger ahead of it. const 6's prio -7 against header's -10 decides which one ends pass 9.
 - **Next.** passmodel's new `predict` CLI (d4b423899a) covers literal-only edits. A literal edit to L3588/L3597 (`6` -> `5`, diagnostic) would size how much const 6's priority must move. Then look in blocks b54/b58 for a faithful reference change.
 
+### 90.11 Round 80: const 6 sits exactly at the margin; any one of its three references less gives the target; type spellings cannot split a constant (w2b r80, 2026-12-03) **[traced: passmodel predict (d4b423899a) on 3 literal edits with the r78 trace and log; fe (FE_SLIM=0) and tracecorpus on 6 compiled probes (lanes 10-12); deltasearch from W4c's worktree (read-only, unserved targets)]**
+
+- **predict against compiles.** The diagnostic edits retarget one reference of 6 to 9.
+
+  | edit | predict | compile: rows, this refs, pass-9 trigger, this |
+  |---|---|---|
+  | e1 L3588 store `= 9` | no pass end changes (it chose line offset 3032, which is wrong) | 247, 15, header#85 (prio -10, ben 2) -> edi, this#4f prio 80, ben 50, 26 refs -> edi |
+  | e2 L3597 compare `== 9` | const 6#43 edi -> memory, _a3#2a ecx -> edi | 247, 15, as e1 |
+  | e3 L4001 `parse_num(9, a2)` | no change | 247, 15, as e1 (no `const 6` web at all) |
+
+  - All three edits give r79's d1 shape. const 6#43 is served on benefit 1 exactly: store +1, compare +1, the `push 6` 0, entry -1. One reference less makes it unserved (e1, e2) or not a web at all (e3).
+  - predict misses two of the three: a weight-0 reference that keeps a constant's web alive, and the line offset when the edited line holds only the literal. Reported to W1b with the three compiles as ground truth.
+- **Type spellings do not split a constant symbol** (all 390 rows, const 6#43 prio -7, ben 1 -> edi):
+  - u1: `reinterpret_cast<uint32_t &>` at both the store and the compare;
+  - u2: `parse_num(static_cast<int>(6u), a2)`;
+  - u3: `static_cast<uint32_t>(...) == 6`.
+
+  Constants are keyed by value and size. The `total - 1u` split of 90.5 was an expression-type split of the subtraction, not of its constant 1.
+  - trailing_words_[1] is primary_state_ (int, 0x1B48). It is outside the uint32_t channels_ view, which starts at 0x1B68.
+- **W4c's deltasearch** (`--target _this#51=edi`, unserved targets): 75/75 with `pass _a3#2a 11->8`, `pass _this#51 2->8` and `serve _this#51 +1`, plus three block deltas.
+  - It does not propose the compiled route, const 6 unserved, because it has no "drop a constant" move for an unserved target's starver. A note for W4c.
+- **The two faithful routes and their size.**
+  - (a) const 6#43's benefit drops by 1: one of its three references weighs less in the original. The image shows all three: `mov`/`cmp [edi+0x1b48],6` and `push 6`.
+    - So the difference would be a block weight. A reference in a block with a lower loop factor cannot go below f=1 here, since these blocks are at depth 0.
+    - Or a larger entry cost: the web's first block at depth 1 (f 2) gives -2.
+  - (b) header ends pass 9 first: header#7c prio -10 against const 6#43's -7, so +4 (ties go by the tie key).
+    - The pre-r77 tailcopy gave header -6 through b115's n_b. One more candidate in b105-b115 (n_b +1 at f 2) is the size of that change.
+- **Not landed.** No faithful spelling found yet. Next: list b105-b115's candidates (n_b) and b2-b58's const 6 range against the image's blocks. Use predict for arbitrary edits when W1b's r99 lands.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
