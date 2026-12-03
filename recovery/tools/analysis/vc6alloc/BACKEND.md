@@ -10600,6 +10600,24 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - rungs.py on daemon.cpp: synch stays at rung 5 (38/38 slots); slots with changed counts go from 22 to 20; process_message and send_files are unchanged; no broken claims.
 - **Next.** Size's slot is closed. The remainder slot (-0x30 against the image's -0x10, count 2 against 6) follows from the loop-head allocation (90.14-90.20), which is still the open item.
 
+### 90.24 Round 93: process_message's PROJECT log_say: table_text belongs inside the wrapper (w2d r93, 2026-12-03) **[measured: slotpack need --refs (W7b's binding, 519929f3fe) on lane 10; fe (FE_SLIM=0) on 2 probes (lanes 11-12); rungs.py on daemon.cpp (lanes 10-17)]**
+
+- **The `_related_id` / `_project` tie** (W7b: related_id's last reference must come after project's) is not about statement order. It comes from the order in which the `Received PROJECT` log_say evaluates its arguments.
+  - The image (0x537775-0x5377A8):
+    1. stores related_id into +8 and pushes it;
+    2. pushes payload_14_ and the faction (edi);
+    3. computes the facility pointer, stores it into +0xc, and only then calls table_text;
+    4. pushes the result.
+  - Ours calls table_text first, because the workaround wrapper takes `table_text(project->name)` as an argument. It stores related_id into +0xc and reloads it after the call, and the pointer goes to +8.
+  - A direct `log_say(...)` (n1) keeps the call-first order: 91 rows.
+- **Probe n2** (= the patch): the wrapper takes `project->name` and calls `log_say(p0, table_text(p1), p2, p3, p4)` in its body.
+  - The pushes and the stores now follow the image: related_id is at +8, the facility pointer at +0xc, and the later `[ebp+8]` / `[ebp+0xc]` reloads (0x537807, 0x53784F) name the same values.
+  - rungs.py: process_message stays at rung 5. Slots with changed counts go from 4 to 2; synch and send_files are unchanged.
+  - The rows rise from 70 to 114, all register choices in the 0x4D00 case (0x5377F9-0x537940: edx/eax/ecx swaps of the parse_say temporaries). The r-sr4 search had tuned the old wrapper to 70 rows around the wrong slot order. These rows are restoration work at rung 6.
+- **Still open: the two `_next_faction` ties** (L4857-4862 after sym8's L4863; L4807-4814 after syma's L4815).
+  - The image stores next_faction (edi) into +0xc three times per loop, and the spilled slot pointer sits at +0x10. Ours swaps the two: sym8/syma at +0xc, next_faction at +0x10.
+  - They have equal counts (5/5). The fact is the order of the last reference in the inner slot loop.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
@@ -11776,6 +11794,58 @@ Per function (fe rows; fact; status):
 | base_terraform 0x4ECBF0 | 89 | count at -0x10 `i`: ours reloads `i` at L4622. The image keeps i in edx and BaseCurrent in esi over both RadiusOffset reads (ours: BaseCurrent edx, i eax). The function also has the register sites L4778 (`_rocky`/`_rain`) and L4928 (`_value`) | several |
 | MonuWin::on_redraw 0x4736E0 | 2 | other home: the image copies `-0x14` into `type`'s home -0x10 at L817 and reads the copy at L819 | known: W1 r68/r69 PARKED note |
 
+### 101.6 Round 2-3: tut_win and on_left_click decks; first G3 readings (w7b r2-r3) **[fe decks .opensmacx/work/w7b/r3 (lanes 6-9, 23, 24); census reginverse/deltasearch/availtrace output; our listings; no new traces]**
+
+- **tut_win 0x4BDFE0 (67 rows).** None of these spellings keeps x and y in their parameter homes.
+
+  | spelling | rows |
+  | --- | --- |
+  | `volatile` x and y parameters | 71 |
+  | `volatile` y alone | 101 |
+  | the address taken through local pointers (a1) or `(void)&x` (a2) | 67 |
+  | an inline setter by reference (r3) | 67 |
+  | an inline setter by pointer (r4) | 67 |
+  | y and its origin as one ternary with assignments inside (t1) | 77 |
+  | the chained store `arrow_origin_y_ = y = ...` (t2) | 67 |
+
+  - VC6 resolves the inlined references and pointers completely, so an escaping address through an expanded inline
+    is not the mechanism.
+  - Helpers that also write `arrow_origin_*` cannot be screened from a free function: the members are private.
+  - The image's arm 1 stores y and jumps into arm 2's `mov [esi+0x5390], eax` with y in eax. This shared
+    `arrow_origin_y_` store is a consequence of y living in memory, not its cause.
+  - Open: the two drops (y benefit 14 -> <= 0, x 6 -> <= 0), or starvation by const 0 and the late flags piece
+    (W2b r45).
+- **on_left_click 0x496E10 (29 rows).** In the base_id loop the image serves the strength-reduced pointer
+  `tmp5ea#3` (benefit 0 in ours) in esi and keeps `id` in memory at +0xC.
+  - In the replay, serving the pointer and cutting `id` out of the loop still picks ecx, so ecx and edx must also
+    be busy in the loop.
+  - The image also keeps `mov ecx,[eax]; or ecx,edx; mov [eax],ecx` where ours folds to `or [eax],edx`.
+  - Neutral (29 rows):
+    - loop-bound copies (`int last = id`, const, for-init, a separate declaration);
+    - a while loop;
+    - `base_id++`;
+    - the operands of the faction test swapped;
+    - a `continue` form;
+    - `a = a | b`, `b | a`, and a `bit` local.
+  - Worse: `id >= base_id` (30 rows), `>> 5` / `& 31` (46 rows).
+  - Several facts; parked.
+- **G3 first readings.** The census's "block R: a value the trace lacks" names the register our piece took. The
+  image holds a value there that no traced piece explains:
+  - **editor_edit_veh 0x4DDA50 (11 rows).** The image's ecx is the loaded flags word (`tmp9d9#1c`) and its eax is
+    `rank`. This is the rank / flags tie (80 against 80) that w3 parked (r82-r84, BACKEND 84.14-84.16), not a
+    missing value. The difference shows as ours' `and al,0xe7` against the image's `and ecx,0xffffffe7`.
+  - **prune_protos 0x57F4B0 (39 rows).** The image computes rid's prototype offset as `lea eax,[esi+ecx*4]`,
+    keeping esi. Ours writes it into esi (`lea esi,[esi+ecx*4]`): the offset temporary `tmpf83#ee` has an own
+    copy preference for esi because rid's register piece ends there. The image's missing holder is rid itself,
+    still in esi after the obsolete-faction test, so the original has a use of rid's register value later in that
+    block. Not yet located.
+  - **Console::go_to 0x4D61A0 (103 rows).** The deltasearch fact is `_subject#56` priority -1 (16 -> 15), realized
+    by extending its range before through b15 (L2372) or after through b17 (L2379). `subject` is address-taken
+    (`NetDaemonNet.lock_veh(&subject, ...)`), so its served pieces are between reloads. The rung is 4 (slot and
+    order rows lead), and the register fact is secondary.
+  - **consider_designs 0x581260 (125 rows).** The first decision is the `_arty_weapon#20` / `_armor#53` order for esi
+    (margin 4), not yet read further.
+
 ## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
 
 G4 is "the first differing round-robin temporary is named, but no inverse says which source change moves the
@@ -11820,3 +11890,54 @@ Summary for the census: G4 proper is four functions (can_terraform, double_cross
 each a one-pick shift whose cause invtemps names as a class change; in three of them the class change costs a
 higher rung (idx's register, frame homes) and in join_session the image's extra pick has no instruction. BasePop::
 exec, draw_sat and game_data are not rotation cases; draw_energy waits on its volatile stand-in. No function moved.
+
+### 102.1 Census gap G11: the six operand-order / selection functions, read and screened; none moves (w3b r6, 2026-12-03) **[measured: fe decks (w3b/r6/*.py, 66 spellings) on lane 22; vc6trace `--file` probes w3b/r6/p/a.cpp, b.cpp (instruction selection of `x - 3`); image bytes; no trace hooks]**
+
+All six were already parked by earlier rounds with their spelling decks; this round adds the decks below and one
+selection rule. Each is a single code-generator choice:
+
+| function | rows | image | ours | screened here | reading |
+|---|---|---|---|---|---|
+| TexHeap::configure 0x635050 | 5 | `mov [esi+0xc],0; mov [esi+4],0` (in-loop shutdown join) | `xor eax,eax` + two register stores | none new (w1 r58: explicit stores, chained, Heap* local, single clear, `!p`) | a const 0 web served in the image's absence: allocator (Z1/Z2), not selection |
+| ReportIF::draw_ops 0x4A9050 | 2 | bottom read and stored through `this` ([esi+0x1e1d4]) | through `workspace` ([edi+0xc]) | none new (w2b r35) | which base the CSE keeps; writing the image's base costs edi's weight (fe 105) |
+| BaseWin::draw_farm 0x40F0F0 | 2 | `lea eax,[ecx+ecx]; add eax,eax` (span = half_tile*4) | `lea eax,[ecx*4]` | df.py, df2.py, df3.py: 18 spellings (`tile_w + tile_w`, `ht*2 + ht*2`, `(ht+ht)*2`, `(ht+ht)+(ht+ht)`, `ht*2*2`, `2*ht*2`, `<<1`, unsigned/short casts, `+0`, inline `v*2` / `v+v` helpers nested or on tile_w) | every form without its own slot folds to `ht*4` before code generation (2 rows); every form that keeps tile_w doubled separately gets a slot (115). The image's unfolded double doubling has no source spelling found |
+| Console::upgrade 0x4D06C0 | 2 | `mov dl,[ebp-0x14]; mov al,[mask]` | the reverse | none new (v8 round 7) | operand-key order (the bit's temporary number); structure of the function, not this site |
+| Console::terraform 0x4D3470 | 2 | ABS's negative arm `add eax,-3` | `sub eax,3` | tf.py ... tf5.py: 36 spellings (folded constant forms of `level - 3`, ABS argument and arm forms, a `d` local, `-(int)`, `~x + 1`, enum ALT_SHORE_LINE in the test, the arm and the RAISE index) | see the rule below |
+| sub_5cdd10 0x5CDD10 | 2 | `mov ecx,[count]; imul ecx,[left_prev]` | the reverse | mm.py, mm2.py: 12 (operand order of all three products; a fresh coefficient local declared at the top, before or after left_prev, in the block, after lo_b, or copied from count) | operand keys: source order is normalised (all 2 rows); a fresh local flips the order but takes ebx (57), as the parked note says |
+
+**Selection of `x - K` (probes a.cpp, b.cpp).** VC6 emits `add r,-K` only through its address-arithmetic (lea)
+pattern: `return x - 3` with x a parameter loads and adds (`mov eax,[x]; add eax,-3`), `g = x - 3` with x still
+live gives `lea ecx,[eax-3]`, and terraform's `ABS(level - 3)` gives `lea ecx,[eax-3]` for the tested value. A
+subtraction from a value already in a register as a call result or a join (f7, and all six ABS probes of b.cpp:
+`h(a) - 1` clamped, a parameter, a global, a call result, a byte field shifted) gives `sub eax,3`, and so does every
+spelling of the negated arm (`-(3 - level)` is folded to `level - 3` before code generation). The image's arm is
+the add form on a value in eax, so its `level - 3` reached code generation as an address-like ADD of -3, not as
+SUB: the source either computes it inside an address expression whose base was later dropped, or reads level
+from memory at that point. Neither shape was found in this function.
+
+Result: no G11 function is a one-line operand-order fact. TexHeap::configure and draw_ops are allocation choices
+(const 0 web, CSE base); upgrade and sub_5cdd10 are operand keys (numbering), where the only flipping spelling
+costs a higher rung; draw_farm and terraform are front-end folding (the image keeps two doublings and an ADD of -3
+that every source form folds or canonicalises). The census should move configure and draw_ops to the allocator
+gaps and upgrade / sub_5cdd10 to the operand-key class (79).
+
+### 102.2 terraform's ABS through pointer and index forms; update_screen's brace initialiser (w3b r6-r7, 2026-12-03) **[measured: fe decks w3b/r6/tf6.py (7) and w3b/r7/us.py (4), lane 22; headers read: alpha.h ABS, general.h range]**
+
+- **Console::terraform (2 rows).** The only arithmetic macro on the path is alpha.h's `ABS(x) ((x) >= 0 ? (x) :
+  -(x))`; `range` (general.h) is an inline over plain ints, and RadiusRange is a plain `const int[9]`. So no header
+  helper does the arithmetic on a pointer. Address-shaped spellings of the lower arm, to make `level - 3` reach code
+  generation as an ADD (102.1):
+  - `RadiusRange[ABS(3 - level) + 1]` written in place, and `*(&RadiusRange[1] + ABS(3 - level))`: 15 rows (the
+    test arm loses its own register copy);
+  - `(&RadiusRange[4])[ABS(level - 3) - 3]` and `ABS(level - 3)`: 18 (the tested value becomes `lea ecx,[eax-3]`,
+    the image's tests are on `3 - level`);
+  - `ABS(-(level - 3))`: 2, still `sub` (folded to `3 - level`);
+  - a pointer difference (`&RadiusRange[level] - &RadiusRange[3]`, either way round): 39 / 66.
+  Parked: the image tests `3 - level` and computes the negative arm as `add eax,-3`. Every form whose test is
+  `3 - level` gets `sub`, and every form that gets the lea/add tests `level - 3`.
+- **Win::update_screen (2 rows).** A brace initialiser `RECT rectangle = {X, Y, W + X, H + Y}` (either operand
+  order, with or without x/y const locals) puts left first but swaps the register plan back (22 rows; fy declared
+  before fx: 13). This is the same trade-off the parked note at the site records for all 24 statement orders.
+- **PullDown::pulldown_update, Buffer::draw_pie, and G6 (NetSessionPickerWin::initialize, polygon,
+  polygon_dest):** not worked in this round (w3b's context was full). pulldown_update's parked note (w2b r47)
+  already covers field-by-field copies in every order and moving `row = base`.
