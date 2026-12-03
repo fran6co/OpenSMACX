@@ -11858,6 +11858,27 @@ With no marker in BLOCK (a cut the image has and ours lacks), it prints why the 
 - PFn.simulate with `tmp12c0#19a` in pass 11 keeps every register. So the single fact is a 4-point priority gap between two triggers (`tmp12c0#19a` +4, or `_remaining#15` -4).
 - Predict cannot step it, because pass_of keeps triggers in their traced passes. Next: a source edit at L5659's `tmp12c0` (n_b in blocks it is live through) or `_remaining`'s blocks (L495-517 relative), screened with fe.
 
+### 100.10 Console::on_key_click: the whychain gap closed by a local; 18 -> 12 rows (w1d r104, 2026-12-03) **[traced: reginverse `--resplit ""` on the candidate (lane 2, `.opensmacx/work/w1d/r104/fy.log`); fe decks `r104/okc/mk*.py` (18 spellings, lanes 0-4); whole-unit fe (FE_SLIM=0) of console.cpp's 118 markers, base against candidate]**
+
+- §100.9's chain ends at a 4-point priority gap: `tmp12c0#19a` (113) under the pass-11 trigger `_remaining#15` (116). With `tmp12c0` holding edi in b227-228 before the split, b228 cannot join region 1, and `const 1#20`'s piece ends at the two reset_turn_view stores, as in the image.
+- **Landed** (`r104/r104_okc_src.patch`): in the `'v'` arm, `int focus_y = cursor_history_y_[index]; focus(cursor_history_x_[index], focus_y, faction_id_);`.
+  - Traced: pass 11's trigger is now `tmp12c0#19b -> edi`, and `_remaining#15` moves to pass 12.
+  - fe goes 18 -> 12 rows at the same instruction count (4157). Rows 0x518524-0x51854F (the [edi+0x23c00] / `push 1` group) are gone.
+  - Whole-unit fe: the exact set of console.cpp is unchanged (118 markers).
+- Screened:
+  - y, then x, then both read into locals in either order: 12 rows;
+  - with the index hoisted, before or after the y local: 12 rows;
+  - x alone into a local: 13 rows;
+  - both into locals, declared before reset_turn_view: 25 rows;
+  - the faction also into a local: 22 rows;
+  - the arm negated: 27 rows;
+  - neutral: the `remaining` loop spellings (`while (remaining && samples)`, `!remaining`), the hoisted index alone;
+  - worse: swapping `--remaining; ++consumed;` (23 rows), declaring `remaining` after `samples` (20 rows).
+- Left (12 rows):
+  - the x argument's temporary (image `mov edx,[eax*4+..]; push edx`, ours eax): a round-robin pick, no spelling found;
+  - the a2 copy at 0x51B081 (edx against eax);
+  - seven `jmp` target rows.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)

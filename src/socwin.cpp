@@ -2187,6 +2187,14 @@ void SocialWin::init(int faction_id) {
     // function scope. Both stay uninitialised, as in the image.
     int out_a;
     int out_b;
+    // One counter runs the modifier-digit loop and the inner model loop of
+    // the category rows. Its symbol number is taken at the digit loop: below
+    // the 0x4B33D1 index temporary's operand key, so that temporary is the
+    // base and the sum is formed in place (add eax,edi); its web is still
+    // made after a1's, which gives the 0x4B349C join reload order (counter,
+    // then faction_id). A counter first used at the model loop numbers above
+    // the temporary (lea ecx,[edi+eax]); a1 reused gives the other join order.
+    int j;
 
     for (int i = 0; i < 0x23; ++i) {
         flatButtons_[i].close();
@@ -2372,7 +2380,7 @@ void SocialWin::init(int faction_id) {
     }
 
     if (!effectIcons_[0].has_pixel_pointer()) {
-// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59393 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874B0 0x006874BB $SG59394 0x004B2740
         sheet.load_pcx("socwin.pcx", 0, 10, 0xec);
         // Ten rows of three triplets; x restarts in the row clause. The Mac twin
         // (0x1C9864) indexes the sprite by the three counters (0x18C / 0x84 / 0x2C);
@@ -2416,9 +2424,9 @@ void SocialWin::init(int faction_id) {
     }
     {
         int x = 0x115;
-        for (int i = 0; i < 5; ++i) {
-            socEngModifierNums_[2 * i].extract(&sheet, WinFillColour, x, 0x6f, 0xd, 0xd, 0);
-            socEngModifierNums_[2 * i + 1].extract(&sheet, WinFillColour, x, 0x7d, 0xd, 0xd, 0);
+        for (j = 0; j < 5; ++j) {
+            socEngModifierNums_[2 * j].extract(&sheet, WinFillColour, x, 0x6f, 0xd, 0xd, 0);
+            socEngModifierNums_[2 * j + 1].extract(&sheet, WinFillColour, x, 0x7d, 0xd, 0xd, 0);
             x += 0xe;
         }
     }
@@ -2462,12 +2470,12 @@ void SocialWin::init(int faction_id) {
 
     for (faction_id = 0; faction_id < 4; ++faction_id) {
         buttonGroups_[faction_id].init(faction_id, 0);
-        for (a1 = 0; a1 < 4; ++a1) {
-            if (society_avail(faction_id, a1, factionID_) == 0) {
+        for (j = 0; j < 4; ++j) {
+            if (society_avail(faction_id, j, factionID_) == 0) {
                 continue;
             }
             StringTemp[0] = 0;
-            LPSTR name = SocialCategories[faction_id].name[a1];
+            LPSTR name = SocialCategories[faction_id].name[j];
             strcat(StringTemp, StringTable.get(name));
             CharUpperA(StringTemp);
             // The button index is written out at each use, not held in a
@@ -2480,11 +2488,11 @@ void SocialWin::init(int faction_id) {
             // the button address after the cell loads (0x4B341D), as the Mac
             // does (r29 at 0x1C9C3C, after the four edge loads), and the
             // later calls reuse it.
-            RECT *cell = &modelRects_[a1 + faction_id * 4];
-            static_cast<BaseButton *>(&flatButtons_[a1 + faction_id * 4])->init(StringTemp,
-                a1 + faction_id * 4, cell->left, cell->top, cell->right - cell->left,
+            RECT *cell = &modelRects_[j + faction_id * 4];
+            static_cast<BaseButton *>(&flatButtons_[j + faction_id * 4])->init(StringTemp,
+                j + faction_id * 4, cell->left, cell->top, cell->right - cell->left,
                 cell->bottom - cell->top, this, 0);
-            FlatButton *button = &flatButtons_[a1 + faction_id * 4];
+            FlatButton *button = &flatButtons_[j + faction_id * 4];
             button->hide();
             button->set_font(&font2_, 0, 0, 0);
             button->redraw();

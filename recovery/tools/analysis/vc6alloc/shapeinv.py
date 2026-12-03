@@ -304,7 +304,7 @@ COMMUT = {'+', '*', '&', '|', '^', 'test'}
 
 
 def canon(e, sort=True, flat=False):
-    if not isinstance(e, tuple):
+    if not isinstance(e, tuple) or not e:   # () is a call's empty push list (calculate_dimensions 0x603800)
         return e
     if e and e[0] in ('k', 'in', 'sym'):
         return e
