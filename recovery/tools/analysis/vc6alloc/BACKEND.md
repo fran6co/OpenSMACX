@@ -16758,6 +16758,42 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   - **Status:** not started at source level. The first fact is why the image's cursor_y web keeps ebx, which
     lets `this` take edi in worklist 3.
 
+### 104.31 Round 126: give_hints' x and tmpc38 pieces are not the cursor_y fact; the enemy-vehicle scan's x is xrange's new value (w4n r126, 2026-12-04) **[traced: tracecorpus of main's console.cpp (`w4n/r125/trc`) and of the xrange variant (`w4n/r126/tr_xr`), the marker-step hooks on the variant (`mkx.log.pkl`); image disassembly 0x5136C7-0x513824 and 0x5138F7-0x5139A3; fe on the 118 markers of console.cpp, base and variant (lane 34); rungs.py on the variant; no other function moves]**
+
+- **The two pass 1-2 ebx holders.**
+  - `_x#4` (ebx, b26-b60, L2407-2441) is the colonization radius loop's x. The image's loop at 0x511F1D-0x512088
+    is ours row for row: x in ebx, y in esi, and both cursor values in memory (`[ebp-4]`, `[ebp-8]`). So this
+    piece and its serve are the image's, not the fact.
+  - `tmpc38#cb` (ebx, b352, L2959-2965, the pass-1 trigger) is the `Vehs[vehicle]` index CSE of the enemy-vehicle
+    parses. The image holds it in edi (`lea edi,[esi+eax*4]`, 0x513915), ours in ebx.
+    - Ours had only ebx left for it, because `local796#91` took edi first (pass 1, priority 155, b334-b352). That
+      piece is the inlined `wrap_x_in_place` argument coalesced with the loop's `x`.
+    - deltasearch's first delta was already "local796 not in worklist 1".
+- **The image's enemy-vehicle scan (0x5136B7) uses xrange.**
+  - Its wrap forms a new value in each arm:
+    - flat or in range: `mov ebx,eax` at 0x513815;
+    - negative: `lea ebx,[eax+edx]` at 0x5136F3;
+    - too large: `sub eax,edx` at 0x513813, then a jump to the shared `mov ebx,eax`.
+  - That is `xrange` (`return x + bounds` / `return x - bounds`), whose two returns tail-merge. It is not the
+    in-place helper.
+  - With `const int x = xrange(cursor_x + VehMoveDeltaX[enemy_veh_i]);`, the scan compiles to the image's arms,
+    with x in ebx. The layout row at 0x513815 is gone, and so are the three inserted fall blocks (image
+    0x513022, 0x5130D3, 0x5134E1). Block count is 368 against the image's 370 (base 372). Layout diffs go from 7
+    to 5.
+  - Two new rows (`delete fall` at 0x5135AA and 0x5136B4) are the image's `mov edi,[ebp-8]` loop-exit reloads:
+    cursor_y in edi for the scan, a register consequence.
+  - fe 466 -> 534 (more rows move, because the allocation reshuffles). No other function of console.cpp changes
+    (118 markers).
+  - Patch `w4n/r126/w4n_r126_console.patch`, offered as a structural fix (the image's arm shape).
+  - The map.h note lists "give_hints' enemy scan (0x00512D5E)" as in-place evidence. That address is another
+    give_hints loop; the 0x5136B7 scan is xrange's.
+- **`this` still esi.** In the variant `_this#119` (worklist 2) still avoids edi through `one _cursor_y#12b edi
+  40`. The early cursor_y piece references b5-b175, across the radius loop, where the image also keeps both cursor
+  values in memory, so the pass-1 holders there (x ebx, y esi) are the image's.
+  - Open: the image's early cursor pieces (cursor_x esi, cursor_y ebx, b5-b25) must be cut at the radius loop
+    before `this` is decided, or `this` decided before them. Next: the region partition at the pass-1 re-split
+    (`_x#4` in the variant), on the cut at b25/b26 (mkx.log.pkl with w4n/tools/wi.py and wif.py).
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**

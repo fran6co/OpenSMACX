@@ -2936,7 +2936,10 @@ void Console::give_hints() {
     // vehicle's faction byte for each parse.
     if ((GameDataStateStorage.fields_.tutorial_flags_ & 0x10000000) == 0) {
         for (int enemy_veh_i = 0; enemy_veh_i < 8; ++enemy_veh_i) {
-            const int x = wrap_x_in_place(cursor_x + VehMoveDeltaX[enemy_veh_i]);
+            // xrange, not the in-place wrap: the image forms a NEW value per arm
+            // (0x005136F3 `lea ebx,[eax+edx]`; 0x00513813 `sub eax,edx` joining
+            // the plain arm at 0x00513815 `mov ebx,eax`), x in ebx.
+            const int x = xrange(cursor_x + VehMoveDeltaX[enemy_veh_i]);
             // Its own y, as in the territory scan below: on_map tests the sum
             // just formed (`add ecx,edi; mov [ebp-0x10],ecx; js`, 0x0051381D),
             // where reusing best_site gave `test ecx,ecx; jl`.
