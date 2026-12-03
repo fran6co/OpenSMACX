@@ -17275,6 +17275,36 @@ Inline levers that did not pay (fe rows):
   - the loop as `k * 0x400000` (k < 17 gives the image's loop exactly, still 33); with `<= 16` or a tail derived from the k exit value, 35.
 - Open: which construct leaves the shift's operand constant only after tuple folding, together with a constant-propagated pointer. The slot row and the register rows are not started.
 
+### 106.21 Round 132: sub_5d35b0's loop-2 rows are one candidate-set fact (the stepped plane pointer is not a register candidate in the image); its slot row follows from it; the tail constant is still open; editor_natural's second fact is MapLongitudeBounds' loop piece benefit (w2p r132, 2026-12-04) **[tracecorpus + corpus of movie_media_decoder.cpp (base and the stepped-`selected` variant) and console_commands.cpp (base and `offset_x`), lanes 10-13 (`w2p/r132/{mm,st,cc,ccox}/`); deltasearch `--lift-auto` (with `--target _output_pitch@L6163-6168=edi` on the base); slotpack need; fe decks `w2p/r132/gen1-gen11.py` (about 75 spellings), lanes 10-18; no src change lands]**
+
+**sub_5d35b0 0x5D35B0 (33 rows), classified:**
+- 4 rows: the block_prefix tail constant (106.20).
+- 3 rows: `selected` at [ebp-8] where the image has [ebp-4] (L6140, L6148). slotpack need: one walk move (`_selected earlier`, count 4 -> 4, a tie). It follows from the register fact: once `selected` is stepped in memory it has the image's 6 counted references and shares index's home.
+- 2 rows at 0x5D38FD (`mov ecx,[ebx]; mov ecx,[ecx+0x64]`, ours edx then ecx): a scratch pick after the inner call. Four spellings of `width`/`half`/x's scope are code-identical (33).
+- 24 rows in the row-copy loop (0x5D3913-0x5D3955): image row esi, output_pitch edi (loaded at 0x5D3920), the plane pointer stepped in [ebp-4] and the destination in [ebp+8]. Ours: source_row esi, row edi, pitch read from [ebp+0xc] each pass.
+
+**The loop-2 fact.** deltasearch on the base: `drop _source_row#34` (benefit 14 -> <= 0), with the pitch then reached (pitch prio 28 at weight pass 1, never reached in ours; source_row 93, row 65, from b40's A 14 x costs 6 / 4 / 2).
+- The control: `unsigned int *volatile selected` stepped directly gives the image's loop-2 registers (row esi, pitch edi, runtime ebx), so dropping the pointer is the whole register fact. It is not landable: frame 0x14 -> 0x18 (volatile is not pooled with index) and serialised loads, 66 rows.
+- Stepping `selected` itself (no copy) makes it priority 128 over b28-b40 (edi, ahead of y and runtime): 90. Through an `if`, a reference, `*&`, a `unsigned int **`, a 1-element array, a block-scoped struct, an inline row-copy helper (3 signatures), an `int`-typed index reused as the pointer (VC6 splits it by web): 33 or 90. VC6 forwards all of these, so none is a non-candidate.
+- So the image's pointer is a memory variable that is neither volatile nor visibly address-taken. Open: which original construct makes it a non-candidate (or gives its loop-2 piece benefit <= 0) while it still pools with index.
+
+**The tail constant (about 45 more spellings, all 33 or worse).**
+- `or al,6` reading: the st variant (`(step - 0x8400000) | 6`) emits `add eax,0xf7c00000; or al,6`, while the loop emits `or edx,6`. So `or al,imm8` looks like VC6's short eax form, not evidence that the low byte is known zero.
+- The image's tail registers are the loop's: eax (the step IV) and ecx (the pointer IV) are overwritten with constants. That reads as a post-loop exit-value substitution that happened after folding.
+  - `for (i = 32; ...)` index loops (`a_reinit`, any index type) substitute i = 48 early: everything folds to `mov [abs],0xfc000006` (33).
+  - Continuing i from the rep-stos loop (`i48`, `sh5`) keeps i in a register (`mov edx,0x30` hoisted before the loop, then `lea; shl; or al,6`): 41-95.
+  - Index loops with stepped prefix/step locals: 40-110.
+  - An `int shift = 22` (const or not) and helpers (`media_store_prefix`, `media_prefix_word` in 4 forms) fold or worsen: 33-98.
+  - `while` / do-while: 33 / 34.
+
+**editor_natural 0x4E14D0 (22): two facts confirmed on a trace of the offset_x variant.**
+- `int offset_x = RadiusOffsetX[place]` (and const, outer-scope, operand-swapped forms) gives place 17 > y 12, so place takes ecx (54 rows). A named sum `x + RadiusOffsetX[place]` is merged (22).
+- With place fixed, deltasearch finds 0 deltas (38/40). The two pieces left:
+  - `_y#3` (pass 1, b9-b69): the image holds y in ecx for the world_* pushes, and ours now uses ebx;
+  - `_y#2a` (ebx).
+- At worklist 6 the MapLongitudeBounds loop piece `sym2e#26` is priority 12, equal to y, but benefit -6 (skip). The image serves it in ebx over loop 1, with the same 4 uses as ours. So the second fact is that piece's benefit, the world_rivers MapTiles picture (84.13/84.21). It is not an n_b lever.
+- offset_x is decided at pass 3 in eax and does not change emitted code. The rows come from y (ebx). So the candidate that the coordinator asked for already exists. The blocker is sym2e's benefit, and y's early piece moving off ecx.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
