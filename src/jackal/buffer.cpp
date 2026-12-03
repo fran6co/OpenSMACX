@@ -516,6 +516,11 @@ int Buffer::draw_pie(RECT *area, int first_color, int second_color,
 
     // The original expands change_color(RECT *) here (0x005DF313 tests the
     // local rectangle's address, then the hand-written search/replace loop).
+    // PARKED (r67): the join after this expansion reloads area, dc, then
+    // `this` in the image (0x005DF46C) but `this` first here: edge reloads go
+    // in ascending web id (BACKEND 22). Swapping width/height, center_x/y,
+    // the DeleteObject order, a split dc definition, `area = area;` and the
+    // Ellipse test order give no change or more rows (fe 5 -> 5..27).
     change_color(&remap, first_color, second_color);
     SelectObject(dc, GetStockObject(BLACK_PEN));
     if (amount == total || amount == 0) {

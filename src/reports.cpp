@@ -1531,6 +1531,11 @@ int ReportWin::on_key_click(int, int code) {
         // other two. Separate returns, a nested switch or reordered cases unmerge them.
         // r97: this chain placed after the rotate switch (goto) compiles to the
         // same object; a negated F7 test loses an inline (calls rung).
+        // r68 (w2b): image and ours each keep one arm per site, with opposite
+        // test polarity at the two sites. report_security written with the
+        // arms swapped (`== 5` report first) would fit "the then-arm survives in
+        // the later copy", but it breaks report_security itself (0 -> 15 rows)
+        // and on_key_click (20 -> 73): not the original spelling.
         else if (code == 0x76) report_security();
         else if (code == 0x77) report_score(0);
         return 1;

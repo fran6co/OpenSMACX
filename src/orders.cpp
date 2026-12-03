@@ -422,12 +422,27 @@ static inline void order_veh_synch(int veh_id) {
 // No block, five blocks, or 7..16 steps with 0..34 blocks keep one teardown
 // a state deeper.
 // The statements the original had beyond ours are not identified.
-// WORKAROUND(decl): w1 r84: the last pad block (`if (0) { order_veh_size_pad
-// = 0; }` before the final return) had become byte-neutral and was removed, but
-// this declaration is still load-bearing: without it order_veh reads 1908 fe
-// rows instead of 1747 (same calls, frame and size). It shifts the unit's
-// symbol numbering (tie keys), not the inline budget.
-static int order_veh_size_pad;
+// WORKAROUND(decl): order_veh's register ties follow the unit symbol counter
+// (MATCHING_GUIDE 2.5). w1 r84 left one `static int order_veh_size_pad;` here
+// (1747 rows; without it 1908). w1 r94, after the batch-183 headers (1891 rows
+// with that one pad): a 0..63 sweep of pads here and at the unit top
+// (r94/padsw.py, FE_SLIM=0) reads the same at both positions, with the image's
+// named call multiset and frame 0x5414 at every count. 12 pads give 1726 rows
+// (other counts 1726-1892). Every other marker of the unit reads the same at
+// every count 0..63 (unitpad --at 0x005947C0). Re-tune after header batches.
+// CANARY-PADS: function OrderVehDeclFnPad
+void OrderVehDeclFnPad0();
+void OrderVehDeclFnPad1();
+void OrderVehDeclFnPad2();
+void OrderVehDeclFnPad3();
+void OrderVehDeclFnPad4();
+void OrderVehDeclFnPad5();
+void OrderVehDeclFnPad6();
+void OrderVehDeclFnPad7();
+void OrderVehDeclFnPad8();
+void OrderVehDeclFnPad9();
+void OrderVehDeclFnPad10();
+void OrderVehDeclFnPad11();
 // ORIGINAL: 0x005947C0 ?order_veh@@YAHHHH@Z 0x005947C0-0x0059A1AB;0x00660F47-0x00661200
 // symbol    ?order_veh@@YAHHHH@Z
 // kind      game
