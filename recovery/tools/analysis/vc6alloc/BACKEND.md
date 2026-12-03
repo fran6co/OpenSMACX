@@ -11983,6 +11983,50 @@ spelling reaches.
     - Not kept. §84.23-84.25 stand: the packer must see mask interfering with the base-list variables.
   - The register fact (`_subject#56`, §101.6) stays secondary to the slot rung.
 
+### 101.8 G2 read per function: none is a colouring-order copy preference (w7c r5) **[fe decks .opensmacx/work/w7c/r5 (vdmk.py, swmk.py; lane 6); reginverse; passmodel replay on the census draw/window traces]**
+
+§101.7's mechanism is that an own copy preference exists only once the partner is coloured. I checked it first
+on all three G2 functions. In none of them is the first disagreement a copy preference: none has an own or
+neighbour preference term at that pick. So passmodel's preferences stay static (no flag added), and step 2 of
+the request was not needed.
+
+- **veh_draw 0x5594F0 (3 rows): an order margin, plus a found operand-order fact.**
+  - The pieces: `sym24#3c` is the CSE of `ConsoleGlobal.faction_id_` and `_faction#bb` is the local `faction`.
+    Both are pass 16 and both cover b80-83 and b88 (L330, L343).
+  - Ours serves sym24 first (priority 6 against 5) and gives it ecx; faction gets edx. The image is the reverse.
+  - The replay reproduces the swap with `_faction#bb` +2 or `sym24#3c` -2. The census deltasearch reported no
+    delta, so the gap is in its targets, not in the replay.
+  - The weights differ by pass: faction's b80 weight is A2 (pass 7), sym24's is A4 (pass 1). The fix needs one
+    more faction use in b80, or sym24 to drop its live-through b81 (A3).
+  - Image operand order: both compares are `cmp ecx(faction), edx(global)`. The source therefore reads
+    `faction != ConsoleGlobal.faction_id_` and `faction == ConsoleGlobal.faction_id_`, the style of L211 and
+    L413.
+    - That spelling alone gives 6 rows (`cmp edx, ecx` until the registers swap), so it is not landable alone.
+    - Neutral with it: the `else if` nested, `!(a == b)`, `exhausted` assigned separately.
+    - Worse: one merged `(net || mine) && !veh_moves` test (62).
+  - Open: the +2 weight.
+- **Win::update_cursor 0x5F1820 (12 rows): evaluation order, a G4 case.**
+  - `tmp2f5#32` is `window`'s vtable load for `on_nc_hittest(hit_x, hit_y)`. In reginverse's trace it is the
+    round-robin temporary t320.
+  - Ours loads the vtable first (eax), then hit_y and hit_x (ecx, edx). The image loads hit_y and hit_x first
+    (eax, ecx) and the vtable last (edx).
+  - This is the receiver-order class of MessageWin::on_selected (README v8 round 3). No candidate is involved.
+  - hit_x and hit_y are address-taken (`get_mouse_window(&hit_x, &hit_y)`), with benefit 0.
+- **SocialWin::init 0x4B2740: 26 -> 20 rows, patch `.opensmacx/work/w7c/r5/w7c_r5_socwin_init.patch`.**
+  - The census pick (`_label_value#c7` eax, image edx, with no score term) is reginverse's TEMP SIGNATURE: the
+    image's label is an anonymous temporary.
+  - `label_text(0xCF0 / 4)` in place of `label_get` gives edx. Written out as `StringTable.get(..)` it gives
+    the same; `table_text(Labels..)` does not.
+  - The following `set(models_[f] + f * 4, 1)` was then one round-robin step ahead (ecx against the image's eax).
+    A named `const int selected` makes the sum a candidate in eax. Operand order and dropping the cast are
+    neutral.
+  - Left: three reload and scheduling groups:
+    - 0x4B2F27, the `add ecx,3` order;
+    - 0x4B3407, a push and the button-address order;
+    - the loop latch's reload order (faction_id first in ours) and the 0x4B362F temporary.
+  - Every other socwin.cpp marker has the same fe result (52 markers, FE_SLIM=0).
+  - `recover measure` was not run: the w7 worktree has no build/compile_commands.json.
+
 ## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
 
 G4 is "the first differing round-robin temporary is named, but no inverse says which source change moves the

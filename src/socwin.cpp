@@ -2488,13 +2488,18 @@ void SocialWin::init(int faction_id) {
             button->hide();
             button->set_font(&font2_, 0, 0, 0);
             button->redraw();
+            // label_text: the image loads the label (0x4B347A) into edx, the
+            // round-robin register of an anonymous temporary, not label_get's
+            // named local (eax).
             static_cast<BaseButton *>(button)->set_bubble_text(
-                label_get(0xCF0 / 4));
+                label_text(0xCF0 / 4));
             buttonGroups_[faction_id].add(static_cast<BaseButton *>(button));
         }
-        // 0x4B34AF: the selected button id is the model plus row * 4.
-        buttonGroups_[faction_id].set(
-            static_cast<int>(socCategory_.models_[faction_id]) + faction_id * 4, 1);
+        // 0x4B34AF: the selected button id is the model plus row * 4. A named
+        // local, so the sum is a candidate: the image computes it in eax, not
+        // the next round-robin register.
+        const int selected = static_cast<int>(socCategory_.models_[faction_id]) + faction_id * 4;
+        buttonGroups_[faction_id].set(selected, 1);
     }
 
     // Effect column: eleven SocialEffects rows, row 3 skipped, so rows past
@@ -2689,7 +2694,7 @@ void SocialWin::init(int faction_id) {
             // 0x4B3C0B: test; jne to the vbase adjustment, null arm first.
             GraphicWin *graphics = MapWinTable[0] == 0
                 ? 0 : static_cast<GraphicWin *>(window);
-// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59498 0x004B2740
+// RECOVERY_LITERAL: v1 0x006874BC 0x006874C3 $SG59499 0x004B2740
             TutorialWindow.tut_win(graphics, "SOCWIN", out_a, out_b,
                 0, 1, -1, -1);
         }
