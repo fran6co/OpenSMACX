@@ -18000,3 +18000,61 @@ read to the end (below).
   Unsigned `* 4` gives 2.
 - **on_key_click:** the `fid` local (§104.11) gives 10 again; site 1 is then exact. x/y locals in either order, an
   index local, and fid before focus_y give 12-17.
+
+### 107.17 Round 1 (w7n): no pick-rule change explains the round-robin class; the "phantom picks" were invtemps alignment misses; help_tech_info's first pointer fact is label_get at L369 (w7n r1, 2026-12-04) **[traced: `inverse.py temps replay` over all 20 W7l r2 unit traces; `temps solve` on every r2 unit before and after an invtemps alignment fix (`w7n/r1/cmp/{old,new2}`); tracecorpus of two help.cpp variants (lanes 6-7, `w7n/r1/ht/tr_v1`, `tr_h`), corpus + `deltasearch.py solve` on both (lane 8); served/block-reference reads of the r2 traces (`w7n/tools/`); fe decks `w7n/r1/ht/{v1-v5,d_a-d_h,e_w1-e_w9}.cpp` (24 spellings), lanes 6-9; no src change lands]**
+
+**The pick rule is not the error.** Replayed over the 20 r2 unit traces, §104's rule reproduces 31,184 / 31,184
+round-robin picks in 1,795 functions. The image was compiled by the same C2, so a different pick rule cannot
+exist; any pointer difference is an input difference (which values reach regasg as temporaries).
+
+**The "phantom picks" are not picks without code.** Each one is an emitted instruction that invtemps' alignment
+(`temp_seq`, key = register + listing line) did not find, so its image register was unknown and the solver could
+move it for free:
+- join_session t43 (L1411) is the COM vtable load `mov ecx, [eax]`, scheduled after the `lea edx` (the web is
+  still unaligned: probably classed fixed by the `call [ecx+0x58]`).
+- can_terraform t113/t114 (L2308) are the 2nd and 3rd leas of the `Bases[base_id]` chain, listed at L2309.
+- update_cursor t19 (L5653) is make_rect's `mov ecx, [WinClipHeight]` (listed at L5654 after the `&rect` lea;
+  t18/t20 are the hinted `add ecx, edx` / `add eax, ecx`).
+- on_key_click t84 (trace line 71198, a header line) is focus's `mov edx, [esi-0x1c0]` (faction_id_), pushed first;
+  the image has edx too.
+
+invtemps now takes, for a scratch-register temporary with no web on its line, the one unclaimed web of its
+register after the previous temporary's, of the defining opcode's form, within one line (a header line: between
+the neighbouring temporaries' lines); none or several stays unaligned. Over all r2 units: unaligned temporaries
+67 -> 57, classes 5 full / 2 none / 12 partial -> 4 / 3 / 12. The one class change is Console::on_key_click,
+full (cost 2) -> no solution: its cost-2 set made the phantom t84 a candidate, which the image (t84 = edx)
+rules out. Best sets of the other functions keep their cost; tied counts grow by 2-23.
+
+**What each function needs, as pointer advances against ours** (image minus ours, mod 3):
+- **help_tech_info**: -1 before t18 (L383 `lea [ebp-0x48]`), +1 at the `table_text(Weapon[idx].name)` argument.
+  - The -1 is the label value at L369: `label_get(0x124 / 4)` (named local, first fit, no pick) instead of
+    `label_text` fixes 0x44BCDC (`lea eax`). fe 5 -> 54, because the second fact is then uncovered: the argument
+    load `mov ecx, [esi]` is a round-robin temporary in the image (ours: table_text's parameter `local1cd#64`, a
+    served candidate, eax).
+  - Writing the argument at the call (`StringTable.get(...)`, a reference parameter, a cast) makes it a
+    temporary but removes local1cd from block 41's candidate count (n_b 16 -> 15): tmp50d loses 12 priority,
+    link 8, and in pass 8 `_a4#40` takes ebx from `_idx` (84 rows). Parameter-type variants of the wrapper (int,
+    LPCSTR, unsigned long, an inner copy, a nested wrapper, `+ 0`) all keep local1cd served (54).
+  - So the image's argument is a candidate counted in block 41 whose value is still a round-robin temporary. In
+    our traces that is exactly an unserved candidate (benefit <= 0): GraphicWin::redraw's RECT-field locals
+    (`local6..b`, refs = entry load -2, use +2, def 0, exit -2: benefit -2) are counted in n_b and their values
+    travel through round-robin temporaries. A load-def + push-use local always weighs +2 +2 here, so the
+    open question is which original form gives that candidate a negative-weight reference.
+- **can_terraform**: +1 before t112 (L2308). invtemps' best is one extra pick there (cost 2), the candidate in the
+  window being `soil_tech`; with the alignment fix the leas t113/t114 agree with it. §104's frame fact (b210
+  needs n_b = 4) makes it the same shape as help_tech_info: a counted candidate carried by a temporary.
+- **update_cursor**: -1 before t22 (L5543 switch), i.e. the `&rect` lea t21 does not move the pointer in the
+  image (§104.27). No set of up to 3 edits in the model gives all: best 132/133, cost 3.
+- **on_key_click site 1**: -1 at t85 (x argument) with t86 in step. The `fid` local (§104.11, §107.16) is the known
+  fix for the site; the model's `cand` register for t84 (lowest free: ecx) is not what the compile gives.
+- **join_session**: t47 (L1434 password reload) takes eax without moving the pointer, plus +1 before t48.
+  Cost 3, unchanged.
+- **Console::upgrade** is not in the class: its temporaries agree; 0x4D0D11 is the operand order of the two byte
+  loads.
+
+**Reading.** Two of the six (help_tech_info, can_terraform; on_key_click only in its old phantom-based set)
+share one fact type, "a candidate of the block's count whose value is a round-robin temporary", and two
+(update_cursor, join_session) the reverse, "a temporary of ours that the image does not pick". Neither is a
+rule of the pick routine. Next: find a source form whose candidate gets a negative-weight reference in its block
+(an entry load or edge reload) without code, starting from help_tech_info with `label_get` at L369, where it
+is the only remaining fact.

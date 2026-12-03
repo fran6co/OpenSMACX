@@ -103,15 +103,39 @@ def temp_seq(f, tr):
     taken = set()
     last = -1
     seq = []
-    for t in tr['temps']:
+    prev_line = None
+    for ti, t in enumerate(tr['temps']):
         if t.get('direct') or t.get('line') is None:
             continue
         key = (t['reg'], t['line'] + off)
+        if t['line'] < 60000:
+            prev_line = key[1]
         lst = [x for x in byrl.get(key, []) if x['k'] not in taken]
         # several webs of one register on one line: the first whose instruction fits the defining opcode
         # (1 copy / load, 18 add / address, 196-197 sign extension, 194 zero extension, 282 / 414 byte load)
         want = OPCLS.get(t.get('op'))
         fit = [x for x in lst if want is None or icls(Xo['texts'][x['first']]) in want] or lst
+        if not fit and t['reg'] in SCR:
+            # w7n r1: the listing gives a scheduled instruction the line of its neighbour (update_cursor's
+            # `mov ecx, [H]` after L5654's lea is listed at 5654; can_terraform's L2308 lea chain), and an inline
+            # body's tuples carry the header's line (on_key_click t84, update_cursor t15). Such a temporary had no
+            # web, so its image register was unknown and the solver could move it for free: these were the
+            # "phantom picks", each in fact an emitted instruction. Take the one unclaimed web of the register
+            # after the previous temporary's, with the defining opcode's form, on a line within 1 of the trace's
+            # (a header line: between the neighbouring temporaries' own lines); none or several: unaligned.
+            if t['line'] >= 60000:
+                lo_l = prev_line if prev_line is not None else -1
+                hi_l = next((u['line'] + off for u in tr['temps'][ti + 1:] if not u.get('direct') and
+                             u.get('line') is not None and u['line'] < 60000), 1 << 30)
+                lo_l, hi_l = min(lo_l, hi_l), max(lo_l, hi_l)
+                ok_l = lambda ln: lo_l <= ln <= hi_l
+            else:
+                ok_l = lambda ln: abs(ln - key[1]) <= 1
+            near = [x for (r, ln), ws in byrl.items() if r == t['reg'] and ln is not None and ok_l(ln)
+                    for x in ws if x['k'] not in taken and x['first'] > last and
+                    (want is None or icls(Xo['texts'][x['first']]) in want)]
+            if len(near) == 1:
+                fit = near
         # round 12: among several, the first one after the previous temporary's web in listing order (regasg walks
         # the tuples in order; a line such as a closing brace also holds an earlier loop head's webs)
         w = next((x for x in fit if x['first'] > last), fit[0] if fit else None)
