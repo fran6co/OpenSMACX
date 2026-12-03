@@ -462,7 +462,10 @@ def const_moves(tr, edit, src=None):
     def named(o):
         if not text: return 0
         return sum(1 for line in want if set(re.findall(r'[A-Za-z_]\w*', text[line - 1])) & names.get(line - o, set()))
-    off = max(offs, key=lambda o: (named(o), -abs(o)))
+    # an edited line may name no candidate (`primary_state_.trailing_words_[1] = 6;`, w2b r80 e1): then the offset
+    # that puts the whole function's names on their lines decides (line_offset), not the smallest one
+    fo = line_offset(tr, src) if src else 0
+    off = max(offs, key=lambda o: (named(o), -abs(o - fo)))
     moves = []
     for b in tr['blocks']:
         for l, refs in b['refs'].items():
@@ -538,9 +541,32 @@ def edit_deltas(tr, moves, F=None):
         if s['label'] not in olds or F.q[i] is None: continue
         d = -sum(m['ref'][0] * m['f'] for m in moves if m['q'] == F.q[i] and m['label'] == s['label'])
         if d: dben[i] = d
+    # BACKEND 99: a constant is a candidate only while it has a reference of weight 0 (one that wants it in a
+    # register; stores and compares against memory weigh 1 and take an immediate). An old constant web that loses
+    # its last weight-0 reference is gone (w2b r80 e3: `parse_num(9, a2)` leaves const 6 no web), and a new
+    # literal gets a web only through a weight-0 reference (e1's `= 9` store makes none).
+    gone = set()
+    for lab in {m['label'] for m in q1}:
+        moved = {(m['num'], m['ref']) for m in q1 if m['label'] == lab}
+        rest = [x for num, bb in recs.items() for x in bb['refs'].get(lab, ()) if x[2] not in LOAD and (num, x) not in moved]
+        if not any(x[0] == 0 for x in rest):
+            name = lab.split('#')[0]
+            blocks = {b['num'] for b in F.passes[first] if lab in b['R'] or lab in b['L']} | \
+                     {num for num, bb in recs.items() if lab in bb['refs']}
+            for i, sv in enumerate(F.S):
+                if sv['label'].split('#')[0] == name and \
+                        set(F.label_range(sv['label'], F.q[i])) <= blocks | {65535}:
+                    gone.add(i)
+            for q, bl in F.passes.items():
+                for b in bl:
+                    for l in list(b['R']) + list(b['L']):
+                        if l.split('#')[0] == name and b['num'] in blocks: E[('gone', b['num'], l)] = 1
+    if gone:
+        dprio, _ = F.deltas(E)
     news = {}
     for m in q1:
         if m['new'] in exist: continue
+        if not any(x['ref'][0] == 0 for x in q1 if x['new'] == m['new']): continue
         w = news.setdefault(m['new'], dict(label=m['new'] + '#new', R=collections.defaultdict(list), L=set(), old=set()))
         w['R'][m['num']].append(m['ref']); w['old'].add(m['label'])
     for w in news.values():
@@ -549,8 +575,205 @@ def edit_deltas(tr, moves, F=None):
         w['L'] = {n for n in span if lo < n < hi and n not in w['R'] and n != 65535}
         w['R'] = dict(w['R'])
         w['benefit'] = sum(x[0] * m['f'] for m in q1 if m['new'] + '#new' == w['label'] for x in [m['ref']])
-    return dict(E=E, dprio=dprio, dben=dben, new=list(news.values()), joined={nv: lab for nv, (lab, g) in exist.items()})
+    return dict(E=E, dprio=dprio, dben=dben, new=list(news.values()), joined={nv: lab for nv, (lab, g) in exist.items()}, gone=gone)
 
+
+
+# ------------------------------------------------------------------ step 3b: any edit, from the candidate's front end (BACKEND 99)
+def _nclass(lb):
+    import re
+    n = lb.split('@')[0].split('#')[0]
+    m = re.match(r'(tmp|local|sym)[0-9a-f]+$', n)   # compiler-numbered names renumber between compiles
+    return m.group(1) if m else n
+
+
+def line_offset(tr, src, near=None):
+    """trace lines are function-relative: the offset (source line = trace line + offset) that puts the most named
+    candidates' names on their reference lines"""
+    import re
+    text = open(src, errors='replace').read().split('\n')
+    refs = collections.defaultdict(set)
+    for b in tr['blocks']:
+        if int(b['npass']) != 1: continue
+        for l, xs in b['refs'].items():
+            n = l.split('#')[0]
+            if not n.startswith('_'): continue
+            for x in xs:
+                if len(x) > 3 and x[3] is not None: refs[x[3]].add(n[1:].split('_L')[0])
+    lo = min(refs) if refs else 0
+    best = (0, 0)
+    rng = range(0, len(text)) if near is None else range(max(0, near - 80), near + 80)
+    for o in rng:
+        h = 0
+        for tl, names in list(refs.items())[:400]:
+            k = tl + o - 1
+            if 0 <= k < len(text):
+                ids = set(re.findall(r'[A-Za-z_]\w*', text[k]))
+                h += len(names & ids)
+        if h > best[0]: best = (h, o)
+    return best[1]
+
+
+def _linemap(srcA, srcB, offA, offB):
+    """trace line of A -> trace line of B (None: the line is gone), through a difflib alignment of the sources"""
+    import difflib
+    A = open(srcA, errors='replace').read().split('\n'); B = open(srcB, errors='replace').read().split('\n')
+    m = {}
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, A, B, autojunk=False).get_opcodes():
+        if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1): m[i1 + k + 1] = j1 + k + 1
+    return lambda tl: (m.get(tl + offA) - offB) if m.get(tl + offA) is not None else None
+
+
+def _sig(tr, q, lmap=None):
+    """{block: tuple of (class, line) of its non-load references at weight pass q}, lines through lmap"""
+    out = {}
+    for b in tr['blocks']:
+        if int(b['npass']) != q or int(b['num']) == 65535: continue
+        sg = []
+        for l, xs in b['refs'].items():
+            for x in xs:
+                if len(x) > 3 and x[3] is not None and x[2] not in (355, 356):
+                    sg.append((_nclass(l), lmap(x[3]) if lmap else x[3]))
+        out[int(b['num'])] = tuple(sorted(sg, key=repr))
+    return out
+
+
+def _lines(tr, q):
+    """{label: {(block, line)}} of the non-load references at weight pass q"""
+    out = collections.defaultdict(set)
+    for b in tr['blocks']:
+        if int(b['npass']) != q: continue
+        for l, xs in b['refs'].items():
+            for x in xs:
+                if len(x) > 3 and x[3] is not None and x[2] not in (355, 356): out[l].add((int(b['num']), x[3]))
+    return out
+
+
+def frontend_deltas(trA, trB, srcA, srcB, FA=None):
+    """the allocator inputs any edit changes, from the candidate's first weight pass (its front-end output: webs,
+    references and weights, live-through blocks, n_b) against the base's. Blocks are aligned by their references'
+    (class, mapped line) sequence, webs by class and mapped reference lines. -> the edit_deltas() dict (E, dprio, dben,
+    new) plus gone (base serve indices of webs the candidate no longer has), blockmap, webmap"""
+    import difflib
+    FA = FA or PFn(trA); FB = inverse.Fn(trB)
+    offA = line_offset(trA, srcA); offB = line_offset(trB, srcB)
+    lmap = _linemap(srcA, srcB, offA, offB)
+    sa = _sig(trA, 1, lmap); sb = _sig(trB, 1)
+    ka, kb = sorted(sa), sorted(sb)
+    bmap = {}
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, [sa[k] for k in ka], [sb[k] for k in kb], autojunk=False).get_opcodes():
+        if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1): bmap[ka[i1 + k]] = kb[j1 + k]
+    inv = {v: k for k, v in bmap.items()}
+    # webs at pass 1
+    la, lb_ = _lines(trA, 1), _lines(trB, 1)
+    blocksA = {b['num']: b for b in FA.passes[1] if b['num'] != 65535}; blocksB = {b['num']: b for b in FB.passes[1] if b['num'] != 65535}
+    webA = {l for b in FA.passes[1] for l in list(b['R']) + list(b['L'])}
+    webB = {l for b in FB.passes[1] for l in list(b['R']) + list(b['L'])}
+    wm = {}
+    byk = collections.defaultdict(list)
+    for l in sorted(webB): byk[(_nclass(l), frozenset(ln for _, ln in lb_.get(l, ())))].append(l)
+    for l in sorted(webA):
+        k = (_nclass(l), frozenset(lmap(ln) for _, ln in la.get(l, ())))
+        if byk.get(k): wm[l] = byk[k].pop(0)
+    # second round: same class, most shared lines
+    restB = {l for v in byk.values() for l in v}
+    for l in sorted(webA):
+        if l in wm: continue
+        mine = {lmap(ln) for _, ln in la.get(l, ())}
+        cands = [(len(mine & {ln for _, ln in lb_.get(x, ())}), x) for x in restB if _nclass(x) == _nclass(l)]
+        cands = [c for c in cands if c[0]]
+        if cands:
+            x = max(cands)[1]; wm[l] = x; restB.discard(x)
+    # block edits at pass 1, by pass-1 label
+    E1 = collections.defaultdict(int); gone1 = set()
+    for a in webA:
+        if a not in wm: gone1.add(a); continue
+        b = wm[a]
+        for na, ba in blocksA.items():
+            nb_ = bmap.get(na); bb = blocksB.get(nb_) if nb_ is not None else None
+            wa = ba['R'].get(a); wb = bb['R'].get(b) if bb else None
+            ina = wa is not None or a in ba['L']; inb = wb is not None or (bb is not None and b in bb['L'])
+            if wa is not None and wb is not None and wa != wb: E1[('w', na, a)] += wb - wa
+            elif wa is None and wb is not None and a in ba['L']: E1[('w', na, a)] += wb
+            elif wa is not None and wb is None and inb: E1[('drop', na, a)] = 1
+            elif ina and not inb: E1[('gone', na, a)] = 1
+            elif not ina and inb:
+                E1[('span', na, a)] = 1
+                if wb: E1[('w', na, a)] += wb
+    # propagate to the later passes: a later piece belongs to the pass-1 web of its class it shares most lines with
+    E = dict()
+    lq = {q: _lines(trA, q) for q in FA.passes}
+    root = {}
+    for q, ls in lq.items():
+        for l, xs in ls.items():
+            if q == 1: root[(q, l)] = l; continue
+            best = max(((len(xs & la.get(w, set())), w) for w in webA if _nclass(w) == _nclass(l)), default=(0, None))
+            if best[0]: root[(q, l)] = best[1]
+    for q, bl in FA.passes.items():
+        for blk in bl:
+            if blk['num'] == 65535: continue   # pseudo blocks: several records under one number
+            for l in list(blk['R']) + list(blk['L']):
+                r = root.get((q, l)) if q != 1 else l
+                if r is None: continue
+                for kind in ('w', 'drop', 'gone', 'span'):
+                    v = E1.get((kind, blk['num'], r))
+                    if v: E[(kind, blk['num'], l)] = E.get((kind, blk['num'], l), 0) + v if kind == 'w' else 1
+                if r in gone1: E[('gone', blk['num'], l)] = 1
+    # n_b: the residual the reference edits do not explain, per aligned block
+    for na, ba in blocksA.items():
+        nb_ = bmap.get(na)
+        if nb_ is None:
+            E[('nb', na)] = -ba['nb']; continue
+        R = dict(ba['R']); L = set(ba['L'])
+        for k, v in E.items():   # as prio_all applies them
+            if k[1] != na or k[0] == 'nb': continue
+            if k[0] == 'w' and (k[2] in R or k[2] in L):
+                if k[2] in L: L.discard(k[2]); R[k[2]] = 0
+            elif k[0] == 'drop' and k[2] in R: del R[k[2]]; L.add(k[2])
+            elif k[0] == 'gone': R.pop(k[2], None); L.discard(k[2])
+        d = blocksB[nb_]['nb'] - (len(R) + ba['extra'])
+        if d: E[('nb', na)] = d
+    dprio, dben = FA.deltas(E)
+    # pass 1 is the candidate's own: its priorities are exact even where blocks were inserted (no base number to key
+    # an edit on); E carries the edit into the later passes
+    PB1 = FB.prio_all({})
+    for i, sv in enumerate(FA.S):
+        m = wm.get(sv['label'])
+        if FA.q[i] == 1 and m is not None and (1, m) in PB1 and (1, sv['label']) in FA.base_prio:
+            d1 = PB1[(1, m)] - FA.base_prio[(1, sv['label'])]
+            if d1: dprio[i] = d1
+            else: dprio.pop(i, None)
+            ba_ = sum(b['ben'].get(sv['label'], 0) for b in FA.passes[1]); bb_ = sum(b['ben'].get(m, 0) for b in FB.passes[1])
+            if bb_ - ba_: dben[i] = bb_ - ba_
+            else: dben.pop(i, None)
+    gone = {i for i, s in enumerate(FA.S) if root.get((FA.q[i], s['label'])) in gone1 or s['label'] in gone1}
+    # the candidate's new webs: their pass-1 priority and benefit from its own blocks, references on base blocks
+    new = []
+    PB = FB.prio_all({})
+    for b in sorted(restB):
+        R = collections.defaultdict(list); L = set()
+        for nb_, bb in blocksB.items():
+            na = inv.get(nb_)
+            if na is None: continue
+            if b in bb['R']:
+                rec = next(x for x in trB['blocks'] if int(x['npass']) == 1 and int(x['num']) == nb_)
+                for x in rec['refs'].get(b, ()):
+                    if x[2] not in (355, 356):
+                        R[na].append((x[0], x[1], x[2], x[3]))
+            elif b in bb['L']: L.add(na)
+        if not R: continue
+        back = {}
+        for l2, xs in la.items():
+            for _, ln in xs:
+                m2 = lmap(ln)
+                if m2 is not None: back.setdefault(m2, ln)
+        R = {na: [(x[0], x[1], x[2], back.get(x[3], x[3])) for x in xs] for na, xs in R.items()}
+        ben = sum(blocksB[nb_]['ben'].get(b, 0) for nb_ in blocksB)
+        old = {a for a in webA for na in R if a in blocksA.get(na, {'R': {}})['R']}
+        new.append(dict(label=b.split('#')[0] + '#new' + b.split('#')[1], R=dict(R), L=L, old=old, benefit=ben, prio=PB.get((1, b))))
+    return dict(E=E, dprio=dprio, dben=dben, new=new, gone=gone, blockmap=bmap, webmap=wm, offsets=(offA, offB))
 
 # ------------------------------------------------------------------ step 4: pass ends, carry-over and the cut (BACKEND 92)
 class Predict:
@@ -581,6 +804,8 @@ class Predict:
         self.L = Live(col)
         self.d = deltas or dict(E={}, dprio={}, dben={}, new=[])
         self.P = F.prio_all(self.d['E'])
+        self._pq = collections.defaultdict(list)
+        for (q, l) in self.P: self._pq[l].append(q)
         self.S = F.S
         self.flat = [t for sv in col[1] for t in sv]
         self.keyof = {}
@@ -589,10 +814,11 @@ class Predict:
         self.wflags = {}
         for s in self.serves: self.wflags.update(s['wflags'])
         self.base = self._base()
-        self._pq = collections.defaultdict(list)
-        for (q, l) in self.P: self._pq[l].append(q)
         for w in self.d.get('new', ()):
             self._inject(w)
+            if w.get('prio') is not None:   # a front-end web (frontend_deltas): priced from the candidate's pass 1
+                self.P[(1, w['label'])] = w['prio']; self._pq[w['label']].append(1)
+                self._ben_new = getattr(self, '_ben_new', {}); self._ben_new[w['label']] = w['benefit']
 
     # -- inputs
     def _base(self):
@@ -656,7 +882,8 @@ class Predict:
         """-> list of serves dict(npass, label, reg, split, prio, starved) from the divergence to last_pass; sets
         self.div (trace index of the first serve whose pass end differs) and self.notes"""
         F, S, L = self.F, self.S, self.L
-        reg0 = F.simulate(dprio=self.d['dprio'], dben=self.d['dben'])
+        gone = self.d.get('gone', set())
+        reg0 = F.simulate(dprio=self.d['dprio'], dben=self.d['dben'], gone=gone)
         regnd = F.simulate()
         # the edit's effect only: where the delta replay agrees with the plain replay, the trace's register stands
         # (the plain replay is not exact on every function: base_build 0x4F81A0 differs at index 353)
@@ -666,6 +893,8 @@ class Predict:
         # corrected for the serves (this one and the earlier ones that displaced it) whose register the replay changed
         hist = collections.defaultdict(list); C = set(); div = None; self.notes = []
         cross = self._crossing() if getattr(self, 'cross', False) else None
+        nx = self._new_entry()
+        if nx is not None and (cross is None or nx < cross): cross = nx
         def left(i, w):
             x = set(self.serves[i]['left'][w])
             for j in hist[w] + [i]:
@@ -676,6 +905,11 @@ class Predict:
                 if j in C and regof(j): x.discard(regof(j))
             return x
         for i, s in enumerate(self.serves):
+            if S[i]['split'] and S[i]['reg'] and (i in gone or S[i]['benefit'] + self.d['dben'].get(i, 0) <= 0):
+                # the edit removes the pass's trigger (no web, or benefit <= 0: unserved): the pass runs on without it
+                div = i; self.notes.append('pass %d: the trigger %s is %s' % (S[i]['npass'], S[i]['label'],
+                                                                         'gone' if i in gone else 'unserved'))
+                break
             if cross is not None and i == cross:
                 div = i; self.notes.append('pass %d: the edit moves a piece across the pass end (trace index %d)' % (S[i]['npass'], i))
                 break
@@ -752,6 +986,24 @@ class Predict:
             p += 1
         return out
 
+    def _new_entry(self):
+        """the trace index where a priced new web (frontend_deltas) enters: the first serve of the first pass whose
+        trigger it outranks (benefit > 0), at the first serve it outranks"""
+        S = self.S
+        news = [w for w in self.d.get('new', ()) if w.get('prio') is not None and w['benefit'] > 0]
+        if not news: return None
+        bypass = collections.defaultdict(list)
+        for i, s in enumerate(S): bypass[s['npass']].append(i)
+        for p in sorted(bypass):
+            idx = bypass[p]
+            for w in news:
+                pw = self.prio(w['label'], p)
+                if pw is None: continue
+                for i in idx:
+                    pi = self.prio(S[i]['label'], p)
+                    if pi is not None and pw > pi: return i
+        return None
+
     def _crossing(self):
         """the first trace index from which a pass's serving order changes across its pass end: with the edit's
         priorities, a piece served before the trigger now ranks below it (carried to the next pass), or a piece the
@@ -801,9 +1053,10 @@ class Predict:
         for s in self.serves[:div + 1]:
             if s['k'] + 1 != p: continue
             out += [w for w in s['webs'] if w not in F.lab2i]
+        gl = {S[i]['label'] for i in self.d.get('gone', ())}
         seen = set(); res = []
         for lb in out:
-            if lb in seen or lb in decided: continue
+            if lb in seen or lb in decided or lb in gl: continue
             seen.add(lb); res.append(lb)
         return res
 
@@ -1044,6 +1297,21 @@ def predict(tr, col, base_src, cand_src, last_pass=1 << 20, cross=False):
                     step=[], notes=['no edit'], kept=[])
     off, moves = const_moves(tr, edit, base_src)
     d = edit_deltas(tr, moves)
+    r = predict_with(tr, col, d, last_pass, cross)
+    r.update(edit=edit, offset=off)
+    return r
+
+
+def predict_frontend(tr, col, base_src, cand_src, cand_tr, last_pass=1 << 20, cross=False):
+    """any edit: the deltas from the candidate's first weight pass (frontend_deltas; only its pass-1 block states are
+    read from cand_tr), then the same replay and stepping as predict()"""
+    d = frontend_deltas(tr, cand_tr, base_src, cand_src)
+    r = predict_with(tr, col, d, last_pass, cross)
+    r.update(edit='frontend', offset=d['offsets'])
+    return r
+
+
+def predict_with(tr, col, d, last_pass=1 << 20, cross=False):
     Pr = Predict(tr, col, d); Pr.cross = cross
     step = Pr.run(last_pass)
     S = tr['served']
@@ -1058,7 +1326,9 @@ def predict(tr, col, base_src, cand_src, last_pass=1 << 20, cross=False):
     reg = {}
     for i in range(len(S)): reg.setdefault(S[i]['label'], by_i[i])
     for o in step: reg.setdefault(o['label'], o['reg'])
-    return dict(edit=edit, offset=off, div=div, reg=reg, by_i=by_i, step=step, notes=Pr.notes, deltas=d, kept=kept)
+    for i in d.get('gone', ()):
+        if i < len(by_i): by_i[i] = None
+    return dict(div=div, reg=reg, by_i=by_i, step=step, notes=Pr.notes, deltas=d, kept=kept)
 
 
 def _symbol(src, addr):
@@ -1079,13 +1349,20 @@ def cmd_predict(a):
     if os.path.isdir(T): T = os.path.join(T, a.unit.replace('/', '__') + '.pkl')
     tr = pickle.load(open(T, 'rb'))[sym]
     col = pickle.load(open(a.log, 'rb')) if a.log.endswith('.pkl') else resplit.collect(a.log, order=True)
-    try:
-        r = predict(tr, col, base_src, a.cand, a.last_pass, cross=a.cross)
-    except ValueError as e:
-        raise SystemExit('predict: %s (only literal-only edits are predicted; anything else needs a compile)' % e)
+    if a.cand_trace:
+        CT = a.cand_trace
+        if os.path.isdir(CT): CT = os.path.join(CT, a.unit.replace('/', '__') + '.pkl')
+        r = predict_frontend(tr, col, base_src, a.cand, pickle.load(open(CT, 'rb'))[sym], a.last_pass, cross=a.cross)
+        what = 'front-end deltas (%d block edits, %d webs gone)' % (len(r['deltas']['E']), len(r['deltas']['gone']))
+    else:
+        try:
+            r = predict(tr, col, base_src, a.cand, a.last_pass, cross=a.cross)
+        except ValueError as e:
+            raise SystemExit('predict: %s (only literal-only edits are predicted without --cand-trace)' % e)
+        what = '%d literal change(s)' % len(r['edit'])
     S = tr['served']
-    print('predict %s %s: %d literal change(s) at line offset %s; first changed pass end: %s' % (
-        a.unit, a.addr, len(r['edit']), r['offset'],
+    print('predict %s %s: %s at line offset %s; first changed pass end: %s' % (
+        a.unit, a.addr, what, r['offset'],
         'none (the base trace\'s pass ends hold)' if r['div'] is None else 'trace index %d (%s, pass %d)' % (
             r['div'], S[r['div']]['label'], S[r['div']]['npass'])))
     for n in r['notes']: print('  note:', n)
@@ -1130,6 +1407,7 @@ def main():
     q.add_argument('--votes', help='reginverse.py --json of the base: compare with the image\'s register votes')
     q.add_argument('--min-votes', type=int, default=2); q.add_argument('--last-pass', type=int, default=1 << 20)
     q.add_argument('--show', type=int, default=40); q.add_argument('--json')
+    q.add_argument('--cand-trace', help='tracecorpus pickle (or directory) of the candidate: any edit, from its first weight pass (BACKEND 99)')
     q.add_argument('--cross', action='store_true', help='also start stepping where the edit moves a piece across a pass end (finds the first change; the stepping after it is not yet accurate, BACKEND 96)')
     a = ap.parse_args()
     if a.cmd == 'predict':

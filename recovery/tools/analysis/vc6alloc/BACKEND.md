@@ -10809,3 +10809,88 @@ sub_5cdd10, TexHeap::configure): their rows are operands or registers. The six w
 
 No rung-7 window is a statement move: two need the loop optimiser's or the field candidates' creation order, two
 the reload id order, one a register choice.
+
+## 99. Any edit, from the candidate's front end; the literal route's two synch misses fixed (w1 r99, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and r77 p12/q3; W2b's e1-e3 and q3 traces reused), base_build r81/r82 from w1 r98; lanes 0-2; no disassembly]**
+
+**What changed.** `predict` was literal-only. `passmodel.predict_frontend` (CLI `predict ... --cand-trace TR`)
+takes the candidate's tracecorpus pickle instead. Of that pickle it reads only weight pass 1: webs, references
+with block and weight, live-through blocks, n_b, benefits, and entry loads as references of opcode 355/356. Then
+`frontend_deltas`:
+
+1. maps lines with difflib over the two sources, plus a per-trace line offset (`line_offset`: the offset that puts
+   the most named candidates on their reference lines);
+2. aligns blocks by their non-load references' (class, mapped line) sequence;
+3. matches webs by class and mapped line set, with a most-shared-lines fallback. Compiler-numbered names
+   (tmp, local, sym) are compared by prefix only, because the numbers shift between compiles;
+4. writes the per-block differences as `inverse.prio_all` edits (`w`, `drop`, `gone`, `span`, plus the `nb`
+   residual taken after those edits are applied), and carries them to every later weight pass through the pieces
+   that share the pass-1 web's lines;
+5. sets the pass-1 priority and benefit of every matched pass-1 serve to the candidate's own values. Inserted
+   blocks have no base number for an edit to key on, so this is the only exact source for them.
+
+Unmatched base webs become `gone` serves. Unmatched candidate webs become priced `new` webs. They enter where they
+outrank a serve of a pass.
+
+**Pass-1 priorities.** Priorities are predicted from base plus block edits, scored on matched webs:
+
+| pair | webs | base = candidate | predicted = candidate |
+|---|---|---|---|
+| base_build r81 -> r82 | 899 | 799 | 898 |
+| synch p12 -> q3 | 185 | 73 | 185 |
+
+The remaining base_build miss is the web that gains references in inserted blocks (step 5 covers it). Two errors
+were removed on the way. Pseudo blocks (65535) appear as several records under one number, so they are excluded
+from alignment and edits. And the n_b residual has to be taken after gone webs are removed.
+
+**Whole-function result: no gain yet.** The metric is per-pass (name, register) multisets against the no-change
+baseline:
+
+| pair | baseline off by | prediction off by |
+|---|---|---|
+| synch p12 -> q3 (passes <= 13) | 5 | 6 |
+| base_build r81 -> r82 (passes <= 143) | 458 | 458 |
+
+Both pairs change for reasons that pass 1 does not show:
+
+- **base_build.** The first register change is serve 7: `tmp2ff1` (r81) / `tmp2fa5` (r82), the fac_id code. It is
+  served in pass 3 in r81 and in pass 2 in r82, at priority 440. That is a worklist-entry change, a web moving to an
+  earlier pass. The stepping does not model which pass's worklist a web joins.
+- **synch.** q3 makes const 6 a served pass-9 trigger. It was unserved in p12, and pass 1 is identical for it, so
+  the change comes from a later pass's piece benefits. Front-end deltas cannot see it.
+
+Pass-1 priorities and benefits are exact. What a whole-function prediction still lacks is the worklist membership
+per pass.
+
+**The literal route, W2b's r80 synch edits.** Ground truth is W2b §90.11. All three edits make const 6#43 unserved,
+and header ends pass 9 in edi.
+
+- **e1 (L3588 `= 9`).** The edited line names no candidate. `const_moves` used to pick the smallest offset among
+  equal hit counts (3032). It now breaks ties by distance from `line_offset`, and picks 3445.
+- **e3 (L4001 `parse_num(9, a2)`).** A constant is a register candidate only while it has a weight-0 reference.
+  Stores and compares against memory weigh 1 and take an immediate. The `push 6` was const 6's only weight-0
+  reference, so after the edit const 6 has no web (W2b: "not a web at all"). `edit_deltas` now marks such webs gone
+  in every pass and returns their serves as `gone`. A new literal gets a web only through a weight-0 reference.
+- **e1 and e2.** One weight-1 reference less leaves const 6#43 a benefit of 0 (dben -1 on benefit 1).
+- **The trigger rule.** `Predict.run` now starts stepping at a pass's split serve whose web is gone or whose
+  benefit falls to 0 or below ("the trigger ... is gone/unserved").
+
+Results, against W2b's traces of e1-e3 (passes <= 14):
+
+| edit | before | now |
+|---|---|---|
+| e1 | offset 3032, no change predicted | offset 3445, trigger const 6#43 unserved at pass 9 |
+| e2 | first change at pass 11 | trigger unserved at pass 9 |
+| e3 | no change | const 6 web gone, trigger gone at pass 9 |
+
+In all three, pass 9 then ends with `_header` in edi (split), as in W2b's traces, and pass 10 gives a3 ecx, also as
+traced. The multiset distance stays 5 (baseline 5). The miss is the traced `_this#4f` piece (prio 80, benefit 50,
+26 references) taking edi at pass 10. It comes from header's pass-9 region cut, which the stepping still
+reproduces only in part: it predicts `_outgoing` ecx (split) there, and `_this` gets a 2-reference piece in pass 11.
+
+**Unchanged.** `passmodel.py replay` on the w1 r93 corpus gives 4525/4528 registers and 295/296 functions, the same
+as main. The spot_all r18 -> C_R stepping gives 13 ok and 1 extra. The base_build literal variants v00/v11/v13/v22
+give 0/1/0/8 off, the same as the baseline. `served_pieces` and `memory_symbols` are unchanged. `--cross` stays
+off.
+
+**Not done.** Task 2, the per-marker position hook and the §75.5 walk inside regions (diplomacy_check tmpfe7#69),
+was not started this round. §96's analysis of why b71 gets no cut still stands.

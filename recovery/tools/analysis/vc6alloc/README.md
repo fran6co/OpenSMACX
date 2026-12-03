@@ -2202,6 +2202,12 @@ in 0.4-2 s, against the image's votes:
   the stepping after it is not yet accurate (BACKEND 96).
 - Predict.cut now uses the region rule on its own state plus §61.6's run filter. edit_deltas joins a literal that
   already has a web (moving its entry load).
+- `--cand-trace TR` (w1 r99) predicts any edit. Pass the candidate's tracecorpus pickle; only its first weight
+  pass is read. `frontend_deltas` aligns blocks and webs with the base (difflib over the sources, then over block
+  reference signatures). It turns the difference into block edits, takes the pass-1 priorities and benefits from
+  the candidate, and finds the webs that are gone and the new ones. The literal route now follows two rules:
+  a constant keeps its web only while it has a weight-0 reference, and a trigger whose web is gone or whose
+  benefit falls to 0 or below starts the stepping (BACKEND 99).
 
 ## availtrace.py: why a register is missing from a piece's available set (w4 r88, 2026-12-03)
 
