@@ -11487,6 +11487,44 @@ image's and our expression trees and spills can be compared directly).
   (GetSceneBoundBox, 5040 orders flat). fe does not mask post-link patched
   bytes (Caviar::init_class 20 fe rows, BYTE_EXACT in recover measure).
 
+### 3.9 Candidate-set levers that change no code (2026-12-04)
+Priority is the sum over blocks of n_b x 2^depth x cost, where n_b is the
+number of distinct register candidates in the block. Read n_b and each
+block's cost from the trace's `blocks[].refs` before choosing a lever.
+
+Three levers made functions exact without changing a byte of the emitted
+code:
+- **Narrow named intermediate** (BACKEND 107.15, editor_edit_veh). An
+  implicit narrowing such as `const uint8_t b = flags >> 3; int r = b & 3;`
+  adds one distinct candidate in the block. This settles a tie or a gap of
+  1-2 points in favour of the piece that carries more of that block's cost.
+  - An `int` intermediate leaves a `movsx`.
+  - Copies and pointer or reference locals add nothing, because they are
+    merged away before weighting.
+  - An explicit cast can move the inline budget.
+- **Inline a CSE-only named local** (106.15, draw_production). A named local
+  whose expression is otherwise a common subexpression is a candidate of
+  its own. Written inline it becomes a CSE temporary, so a different piece
+  is decided first, and the code is identical.
+- **Named product held across a divide** (106.15). For example
+  `grid_width = cell_width * columns`. It takes a scratch register over the
+  divide and moves the next piece's choice.
+
+Slot and order levers:
+- **Shared home slot** (106.15). One variable reused for two roles inflates
+  its count in the slot walk. Split it into two locals; slotpack
+  walk_search names this fact.
+- **Initialisation order of struct fields** (106.15) flips the order of a
+  reload pair.
+- **Declare a copy before its competitors** (106.16, draw_supported). The
+  copy's piece is then decided first.
+
+Not levers:
+- A constant used once outside loops is not a candidate.
+- A constant is identified by its value, so casts and suffixes change
+  nothing (107.14).
+- `- 1` becomes `dec` and references no constant.
+
 ## 4. Measured and neutral (do not retry without new evidence)
 
 ### 4.0a Near-exact residue pass (2026-11-21, the 79 functions within 12 fe rows)
