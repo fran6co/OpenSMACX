@@ -13080,6 +13080,33 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
   - So the block order is not a source-order fact. It follows the same piece-start difference as #491 (ours starts edi, esi and ebx at the join; the image starts them later).
   - Consistent with this: `goto found` with the arm written after the loop lays out exactly like ours. No orientation or condition-form spelling applies. No canary control was run, because nothing lands.
 
+### 100.31 Round 131: fill's `apart` is IL order, not a cut; base_ecology's two `apart` facts are the stale BaseCurrent vote; polygon's b11 read stays one CSE (w1k r131, 2026-12-04) **[traced: pwlog.py trace on GraphicWin::fill and polygon (lane 5, SP3; w1k/r131/w1k_gw0.pw.pkl, w1k_pg0.pw.pkl); W7l r2 tracecorpus pickles (units/jackal__graphicwin, jackal__polygon, base); `deltasearch solve` on base_ecology with `--target ?BaseCurrent@@3PAUBase@@A#a7=esi`; fe decks on main's tree, lanes 0-5 (fill 36 spellings in d1-d6.py, base_ecology 6 in b1.py, polygon/polygon_dest 6 in p1.py; w1k/r131/scr.py, results in v/); no src change lands]**
+
+- **GraphicWin::fill 0x5D5350 (22): the `apart _table#9 / localf#b` fact has no cut input.**
+  - The pwlog trace has one re-split, after weight pass 1 (trigger `_origin_y#5` -> ebx). Its visit set covers b2-b7 and cuts only `const 0#2`. There are no per-web placer calls.
+  - `localf#b` (box.right) and `locald#a` (box.bottom) are whole worklist-2 serves in b8 (prio 28, 2 refs each: def L37, push L38). No region or walk marker reaches b8. A region what-if on "the pass that serves localf" therefore has nothing to vary.
+  - They overlap `_table#9` because of IL order. The box defs (L37, set_rectangle_dimensions) come before the map_colors pushes (L38), and table is pushed first. In the image each edge is defined after the table push (`push edx` 0x5D53F8, then `mov edx,[esi+0xc]`). That is call-argument evaluation order, so the edges are computed inside the argument list.
+  - The fold is still the blocker. Every argument-position spelling folds `(r - l) + l - 1` to `dec` (34):
+    - an inline `edge_end(start, extent)` helper, in six operand and association orders;
+    - a post-call `width = rect_width(area)` reassignment;
+    - casts (`unsigned`, `(int)(unsigned)`) and regroupings (`(r - l - 1) + l`, `-1 - l + r + l`, ...);
+    - `short` and `unsigned short` give 39.
+  - Only a stored struct field blocks the fold. A top-level RECT box gives `(x - l) + r - 1` (22-24). The image's tree is `(r - l) + x - 1`, which no spelling reaches. Writing `width + x` or `x + width` inside the helper compiles to identical code.
+  - A box inside an inline that is called in the argument list (`right_edge(area)`, `inclusive(area).right`) folds again (29, 25). The by-value `inclusive` form (25) does give the image's push-first order, but the registers are ebx/esi/ebp, with `(t - t) + b`.
+  - By-value RECT width helpers give 48-54. The `RECT box = *area` copy gives 34.
+  - Open: a no-fold reason for an argument-position edge.
+- **base_ecology 0x4F67F0 (18): W7l's two `apart` facts are a target artifact.**
+  - W7l's summ.txt solves `?BaseCurrent#a7 edi->edx` with `apart tmp1d1#120` (b80) plus `apart sym2e1#10e` (b78-79, MapLongitudeBounds over the wrap).
+  - The edx is the §100.12 stale vote: the increment web on the shared line. The image loads BaseCurrent into esi at 0x4F6BCB and reads `[esi]` and `[esi+2]`.
+  - With `--target ?BaseCurrent@@3PAUBase@@A#a7=esi`, deltasearch finds no delta set (154/155, `left: edi->esi`).
+  - Ours spends esi on the WORKAROUND(type) `movsx esi,cx`, which stands in for the image's `mov esi,ecx` copy. So the leaf is still §86/§107.6's no-cost event_x conversion.
+  - A `Base *base = BaseCurrent` copy, declared before, between or after the ecology statements, is merged and stays at 18. Combined with the plain wrap it gives 40-41.
+- **polygon / polygon_dest (9 + 9): the b11 re-read is still one CSE.**
+  - Fresh pwlog trace (6 re-splits, 7 per-web placer calls): `tmp15b#1f` (y) is served at prio 60 in worklist 1. The first re-split's trigger is `_maximum_y#8` (prio 12), with the cut at walk b9, as in §102.10.
+  - W7l's 4-delta set (`pass tmp15b -> 2` plus three `block`s) is the same circular pair as §102.10. y has to be unserved at maximum_y's re-split, and the pointer `tmp158` has to gain the b11 reference that only the cut gives.
+  - The other route is a separate front-end load at b11, which gives the pointer that reference in weight pass 1. Six address spellings of the max-arm read (`((int *)vertices)[vertex * 2 + 1]`, `(&v.x)[1]`, a char-pointer offset, `(vertices + vertex)->y`, ...) are all value-CSE'd into the one y web: 9/9 in both functions. This adds to §59/§75.13's 30+.
+  - Parked as in §102.10.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
