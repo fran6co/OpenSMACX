@@ -16474,6 +16474,39 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   - **Status:** parked as w3 r87 left it. The const-0 order fact is the next target.
 - give_hints was not reached.
 
+### 104.28 Round 123: no make_rect helper shape gives update_cursor's store order on the nested call; calculate_dimensions' const 0 is 143 priority short of worklist 4, and zero_ok does not apply to constants (w4m r123, 2026-12-04) **[measured: fe decks w4m/r123/d1-d2 (20 spellings of update_cursor, lanes 34-38) and fe --all of one; read: W7l's tracecorpus pickle of basepop.cpp (w7l/r2/units/jackal__basepop/tr), worklists 3-5 of calculate_dimensions; `deltasearch.py solve --lift-auto --depth 10 --beam 24` on it; no src change lands]**
+
+- **update_cursor 0x5F1820, the nested `UnionRect(&WinDirtyRect, make_rect(&rect, ...), &WinDirtyRect)`.**
+  - Same-unit inline helpers in place of make_rect, each with two and three share probes:
+    - store order left/right/top/bottom: 38 / 16;
+    - left/top/right/bottom: 38 / 16;
+    - through a `RECT &` alias: 38 / 38;
+    - chained (`rect->right = (rect->left = x) + width`): 16 / 16.
+    In every one that keeps the call right, all four stores still precede the `&WinDirtyRect` push. In the image
+    the bottom store follows both pushes, and the `&rect` lea sits between the left and right stores. The
+    statement form gives exactly that order (it is the base's), but with the lea as a round-robin temporary
+    (§104.27).
+  - A helper that returns the RECT by value (`rect = uc_rect_v(...)`) gives 14 rows and jt 0 with either probe
+    count. But it loads all four values first and keeps one in edi (`add edi,eax`), so it is not the image.
+  - `RECT *dirty; UnionRect(&WinDirtyRect, dirty = make_rect(...), &WinDirtyRect)` gives the nested result (16,
+    every arm right) with the current two probes. The assignment spends the third probe's budget share.
+    `&*make_rect(...)` and a separate `result =` statement need three probes. A comma form
+    `(make_rect(...), &rect)` and a `const RECT *` local stay at 12, still round-robin.
+  - **Reading:** the store order follows evaluation order (return value in the argument), not the helper's
+    body. No helper shape tried gives the image's pair: statement-form schedule with the address as a served piece.
+- **calculate_dimensions 0x603800, `const 0#5e -> ebp`.**
+  - zero_ok (§100.27) refuses constants (node kind 0x0d), and the piece's benefit is already +9. So the question
+    is order, not benefit.
+  - Worklist 4 ends with the split trigger `tmp545#63` (priority -5, edi, L3702-3705). const 0#5e is at -147:
+    143 short. One more 0 use in a depth-0 block adds a few points, so no added use or shared zero reaches it.
+  - In the image ebp is const 0 throughout. It is cut around the sprite arm, where top_extra takes ebp and inherits
+    the 0, and `xor ebp,ebp` follows at 0x603A2F. The long piece is tmp505, the Dialog virtual-base pointer CSE of
+    L3689-3722: edi in the image (target tmp505#58, worklist 3, -188, benefit 26, never reached). Ours serves
+    tmp505#69 in ebp (worklist 4, priority 1, available edi and ebp).
+  - The open fact is which of tmp505 and const 0 is decided first for ebp, in worklists 3-4. deltasearch
+    (depth 10) still finds only §104.27's three deltas, 60/64, and proposes no lift for either piece.
+- give_hints was not reached.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
