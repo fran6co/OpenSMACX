@@ -4950,7 +4950,7 @@ static inline void editor_veh_set_faction(int vehicle_id, int faction) {
     ConsoleGlobal.update_data(0);
 }
 
-// ORIGINAL: 0x004DDA50 ?editor_edit_veh@Console@@QAEXH@Z 0x004DDA50-0x004DE95B;0x0065B97E-0x0065BC13
+// ORIGINAL: 0x004DDA50 ?editor_edit_veh@Console@@QAEXH@Z 0x004DDA50-0x004DE95B;0x0065B97E-0x0065BC13 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned4DDA50..4DE95B and65B97E..65BC13; retained git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004dda50.cpp", "Popup=-53DC; Scroll=-21AC and embedded Dialogs/Spot/Sprite/buttons/Heap account for native teardown. Ordinary Popup destructor replaces the entire cleanup, without an extra explicit close.", "Veh+E is faction_id. Mode2 loads prototype+24 chassis_id and Chassis+4A unsigned range, not weapon offense. Initial selection/history comes from ConsoleGlobal absolute storage, not the incoming receiver. Morale and faction menus retain current-value defaults; native tile call pushes type,y,x and reads coordinates after update callbacks.", "recovery/tasks/console-scenario-owner-wave.json; recovery/tests/test_console_editor_edit_veh_host.py actual-source behavior and lifecycle controls"], "reason": "Recover vehicle-editor modes in the genuine Console owner using typed vehicle, prototype, faction and base storage and a lexical Popup. Preserve original identity, seed and historical obligations; this is not current byte or runtime acceptance."}
 // TRIED: like 0x005AE120, this has a real SEH frame with ~40 widget destructor calls; used the same real-RAII-for-Popup + separate-approximate-locals-for-the-rest strategy. The harder problem here was call ARGUMENTS: this compiler emits /EHsc calls through a FIXED scratch-slot area (puStack_20, pcStack_24, ... one slot per 4 bytes, reused across every call) rather than push/pop, because esp must stay constant for the fs:[0] chain - so Ghidra shows every call as `FUN_xxx();` with the real arguments as separate slot assignments beforehand, in scratch-slot order rather than argument order. Confirmed against several call sites' raw asm (veh_at, X_pop, strcat) that argument order is the REVERSE of assignment order (nearest-to-the-call assignment is arg1), and used that rule mechanically to reconstruct all ~50 call sites; ONE callee (itoa) broke the rule and was fixed by hand from its own push sequence. The scratch slots were declared `void *` uniformly (with `int *`/ `unsigned char *` kept only where real pointer arithmetic or dereference was needed) since their type varies call to call - this is why the rebuilt prologue class already diverges at #0. Every FUN_ callee resolved to a real name from the disassembly's own comments; none were guessed.
 // WORKAROUND(inline): dead /Ob2 budget probe, not recovered code; a constant
@@ -5057,11 +5057,12 @@ void Console::editor_edit_veh(int vehicle_id) {
         }
         Vehs[vehicle_id].morale = static_cast<uint8_t>(morale);
         if (!Vehs[vehicle_id].faction_id) {
-            // PARKED (w3 r82-r84, BACKEND 84.14-84.16): the image serves rank before the
-            // flags temporary here (tie at 80, key 0x17d over 0x179) and reloads vehicle_id
-            // at the loop head; no same-code spelling found.
             while (selected && selected < morale_alien(vehicle_id, 0)) {
-                const int rank = (Vehs[vehicle_id].flags >> 3) & 3;
+                // A named byte of the shifted flags is one more candidate in
+                // the load block, so rank outranks the flags temporary and
+                // takes eax as in the image (w7l r1, BACKEND 107.15).
+                const uint8_t rank_bits = Vehs[vehicle_id].flags >> 3;
+                const int rank = rank_bits & 3;
                 if (!rank) {
                     break;
                 }

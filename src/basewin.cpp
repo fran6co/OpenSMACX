@@ -1266,7 +1266,7 @@ void BaseWin::facilities_click(int facility, int, int, int) {
 }
 
 // 0040C850..0040D24C, EH cleanup 00651A8D..00651AA2.
-// ORIGINAL: 0x0040C850 ?draw_supported@BaseWin@@QAEXH@Z 0x0040C850-0x0040D24C;0x00651A8D-0x00651AA2
+// ORIGINAL: 0x0040C850 ?draw_supported@BaseWin@@QAEXH@Z 0x0040C850-0x0040D24C;0x00651A8D-0x00651AA2 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040C850; retired seed provenance git:ac469904:src/unrecovered/0040c850.cpp; all original spans and historical obligations retained.", "image:41E8D0 initializes existing Font/FlatButton/Sprite/RECT and Caviar camera members; 420A70 tears down the same declaration order.", "image:41AF5B supplies ConsoleGlobal GraphicWin virtual-base receiver939444; qualified Console callback leaves the result intact.", "image:40B8F8 borrows the vehicle-ID pointer in NetDaemon row1 payload; normal menu cancel-1 reads inherited GraphicWinA0C. Undefined icon-spacing/invalid-index/modal-borrow inputs remain explicit."], "reason": "Genuine BaseWin owner with actual members, automatic base/member lifetimes and native callback receivers, not fixed executable-address forwarding or raw self-offset access."}
 // TRIED: literal per-instruction register/stack transcription (eax/ebx/ecx/edx/esi/edi + s_XX stack slots + RECT groups rectA/rectB/rect28/rectScroll), goto-based control flow mirroring every branch; diverges at instr #9 (early prologue push/mov shape), not chased further given function size (2577 bytes).
 void BaseWin::draw_supported(int update_mode) {
@@ -1319,18 +1319,22 @@ void BaseWin::draw_supported(int update_mode) {
         horizontal_offset = (content.right - content.left - min(count, columns) * vehicle_width) / 2;
         scroll2_.close(); supported_scrolling_ = 0;
     }
-    int y = content.top + (content.bottom - rows * vehicle_height - content.top) / 2;
-    const int start_x = horizontal_offset + content.left;
+    // A named vertical_offset, as horizontal_offset: y's add then takes ecx (0x40CCAB).
+    const int vertical_offset = (content.bottom - rows * vehicle_height - content.top) / 2;
+    int y = content.top + vertical_offset;
+    int x = horizontal_offset + content.left;
+    const int start_x = x;
+    // The image stores x before start_x and count before drawn_rows
+    // (0x40CCBC..0x40CCC5): x is defined first and start_x copies it.
+    count = 0;
     // Mac twin (0x72F2C..0x72FB8): ordinal starts at 0 and the scroll window
     // tests `ordinal - 1` after the increment; the image's -1 store at
     // 0x40CCD1 is VC6's induction variable for it, set after the loop guard.
     int ordinal = 0, drawn_rows = 0;
-    count = 0;
     // Native EBP-50 first reads40CF5B/40D023 precede the sole write40D05C.
     // Retain that uninitialized first use and previous-row pitch thereafter;
     // initialization would be a separately reviewed behavior change.
     int icon_pitch;
-    int x = start_x;
     for (int vehicle_id = 0; vehicle_id < GameDataStateStorage.fields_.vehicle_current_count_; ++vehicle_id) {
         if (Vehs[vehicle_id].faction_id != BaseCurrent->faction_id_current
             || Vehs[vehicle_id].home_base_id != BaseIDCurrentSelected) continue;
@@ -1344,6 +1348,9 @@ void BaseWin::draw_supported(int update_mode) {
             Sprite::set_global_scale(10, 16);
         }
         const int icon_y = y - icon_offset + vehicle_height;
+        // icon_x is set before the support/convoy totals: the image holds it in esi
+        // from the veh_draw push on (0x40CD4B), which leaves edi to faction.
+        int icon_x = x;
         int support, total = 0, convoy_yield; // native yield only read in convoy arm
         if (Vehs[vehicle_id].state & 0x10u) {
             const int level = PlayersData[faction].soc_effect_pending.values_[SocialEffect::SUPPORT];
@@ -1354,6 +1361,7 @@ void BaseWin::draw_supported(int update_mode) {
             support = 0;
         }
         if (Vehs[vehicle_id].state & 0x600000u) {
+            // RESOLVED (w2n r127): icon_x = x before the totals is the esi piece below.
             // PARKED (w2b r43): the image homes has_fac's base id across bitmask's call
             // ([ebp-0x40] store/reload) and the convoy's y for the resource_yield push
             // ([ebp-0x44]), and keeps the vehicle pointer in [ebp-0x10]; ours has a free
@@ -1378,7 +1386,6 @@ void BaseWin::draw_supported(int update_mode) {
             }
         }
         if (total != 0) {
-            int icon_x = x;
             if (Vehs[vehicle_id].state & 0x400000u) {
                 g_PEACE_SIGN_SPRITES[0].draw(&MainInterfaceGlobal, icon_x, icon_y);
                 icon_x += icon_pitch;
@@ -4652,10 +4659,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64112 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64113 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64114 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64115 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4694,7 +4701,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64134 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64135 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5030,7 +5037,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64291 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64292 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;
