@@ -10373,7 +10373,16 @@ The count is only tested after three earlier checks, in this order (0x10716151-0
 Then the count: [esp+58] (the byte registers busy at the tuple start plus the byte temporaries live) +
 max(byte registers used [esp+24], defined [esp+34]). At exactly 3, or with flag +0x12 & 2, the cut runs.
 
-- **The zero-extension supplies two of the three.** `xor r,r; mov rl,[m]` (an unsigned char compared as int) is a
+- **What makes up the 3 differs per site (r92).**
+  - world_rivers L2863: ebx = _y#7c, the byte temporary, and the zero-extension's physical eax definition
+    ([esp+34] = 1).
+  - control_turn L4462/L4470: two decided byte registers live into the block, eax = the walker (tmpc5a#b5 /
+    tmpc71#b9, pass 7) and ebx = const 0#1 (pass 1), plus the byte temporary. Here [esp+34] = 0 at the cut tuple.
+
+    In control_turn, a bound served before its walker would see a count of 2 and keep a byte register. That is the
+    order route r89 named; the image's ecx bounds are consistent with it.
+  - The r90 reading below applies to the world_rivers site.
+- **The zero-extension can supply two of the three.** `xor r,r; mov rl,[m]` (an unsigned char compared as int) is a
   byte temporary (opcode 1, live until the 0x11a use) plus a physical definition of eax. So any byte register
   held by a decided piece across such a compare reaches 3. VC6 then cuts every later piece that is live into that
   block, unless demand is 6 there.
@@ -10391,13 +10400,19 @@ max(byte registers used [esp+24], defined [esp+34]). At exactly 3, or with flag 
   differently at those tuples. Under this rule the only routes are:
   - demand 6 at the opcode-1 tuple (one more live value than ours: ours is 5/6);
   - the piece not live into the compare's block;
-  - the piece decided before every byte holder there. For control_turn that is ruled out, because const 0#1 is a
-    pass-1 piece.
+  - the piece decided before every byte holder there. (r92: for control_turn, before the walker is enough, because
+    const 0#1 alone gives a count of 2.)
   - world_rivers: the image keeps MapTiles (sym22) in edi across lines 2862-2867 (5c3906/5c3920 .. 5c395e). In ours
     sym22's pieces have priority below 0 or are cut late (pass 4: priority 8, benefit -8, not served), so the image
     has one more live candidate there. The byte-mask spellings that remove the zero-extension (r89) give MapArea
     edx and sym22#92 edi, the image's pair, but their compare instructions are wrong.
-  - control_turn: one more live value over blocks 52 and 59 would also be the "edi held across set_center" lead.
+  - control_turn (r92): the image does not use edi anywhere in 527bb4..527c60, so nothing holds edi across
+    set_center there. The image computes the &Bases[i] offset once (`shl eax,2`), stores it to [ebp-0x24] and
+    reloads it after the call; it does not re-derive it. A named `Base *base` / `Base &` local gives a different
+    shape (`lea edi,[edx*4+Bases]`, 127 -> 135 rows; with `Veh *` too, 148). So the image's offset is the same CSE
+    temporary as ours, left unserved across the call.
+  - control_turn (r90, superseded by the r92 line above): one more live value over blocks 52 and 59 would also be the
+    "edi held across set_center" lead.
     A test local (`int fid = ConsoleGlobal.faction_id_`, not faithful) went 127 -> 125, but it took ecx itself, so
     demand does not rise where the cut is.
   - The delta to size is demand +1 at the opcode-1 tuple: a candidate live across lines 4461-4471 (control_turn) or
