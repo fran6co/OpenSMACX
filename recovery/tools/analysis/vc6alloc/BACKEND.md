@@ -11013,6 +11013,69 @@ One near case: draw_expenses 0x412AA0 windows 68, 127 and 138. The image puts `c
 statement before the loop and ours is optimiser-made. It is a lead for the draw_expenses owner, not yet traced.
 The windows are classed multi/graph with dependent pairs, so registers come first.
 
+### 98.1 No loop-optimiser pass emits a loop-entry copy of a user variable; what does append after the setups (w3 r122, 2026-12-03) **[traced: vc6trace on draw_commerce 0x410870 and the screened variant `add_top` (scratch w3/r66/var/basewin.cpp_410870), hooks on the SR init creations 0x10746a49 / 0x10746b78 / 0x10746d5f / 0x10746e85, the SR round restart 0x10746d98, 0x10761edf (globlopt.c:3972), 0x107669b3 (entry and the init at 0x10766a0d), list primitives 0x1070130c / 0x10702120 / 0x1070210d between phase returns 0x44ef0 and 0x44ef9, preheader `:X` walks at 0x44ec7 / 0x44ef9 / 0x44f7c; fe screens of 16 variants on lanes 22 and 25; disassembly of 0x10746964, 0x107669b3, 0x10761edf, 0x10761d97, 0x107470d8, 0x10745c14, 0x107638e4]**
+
+Round 122 asked which optimiser pass can emit a loop-entry copy of a user variable after the induction setups,
+and what source shape triggers it for draw_commerce's `row_y`. The answer: none can emit one with the image's
+value. Every store that lands after the setups comes from one of the three mechanisms below.
+
+**1. Strength reduction runs in rounds** (0x10746964; inits created at 0x10746a44, the round restarts at 0x10746d98).
+
+- Round 1 creates scaled and offset temps straight from the basic IVs. In `add_top` they come in this order:
+  `partner*8396`, `x*4`, `partner*4`, `partner*1436`, `top + row`, `partner - 1`, then the stride constants.
+- Round 2 builds address IVs on top of the round-1 temps, in the order of their round-1 operands:
+  - PD (`+ PlayersData`, built on `partner*8396`)
+  - the `partner*4` group
+  - the four `partner*1436` candidates, P among them
+  - the `(partner - 1)*4` slot address
+- Round 3 builds the `BaseCommerce*` bases on the slot temp.
+- An IV derived from a variable that a `row += row_pitch` updates on some paths is accepted. SR takes
+  conditionally updated basic IVs. `const int top = report.top; ... row_y = top + row` (variant `add_top`, row
+  eliminated) gives the image's single `[ebp-0x14] = ecx` store with no user `row` store, but as a round-1
+  temp. It therefore lands before PD (fe 3, rung 6; lea operands swap too).
+- To land between P and the slot address, a temp would have to be a round-2 candidate on an operand ordered
+  after `partner*1436`. Its initial value would then be `top + row0 + c`, which is not the image's bare `ecx`.
+- Every declaration order screened gives the same result (row before or after partner, top before or after
+  row, `row + top` / `top + row`, defined at `wrote_row` or at `write_l`; deck2). `report.top + row` without the
+  `top` copy is not invariant, because report's address escapes earlier. That gives fe 242, no SR.
+
+**2. IV elimination re-creates split address IVs at the preheader end.** 0x10745c14 calls 0x107638e4, which
+calls 0x107669b3; the new init is created at 0x10766a08 and inserted before `[0x1079f0ec]`, the preheader end.
+
+- When an address IV `base + iv*k` is used as `[temp + SYMBOL]`, the pass builds a new index IV (`iv*k` folded
+  with `partner = 1`) and appends its init after every SR setup.
+- In draw_commerce this is the slot offset `[ebp-0x10] = 0` (from `BaseCommerceReceipts[slot]`), then one
+  more (`d52c50`). The slot setup's last position in §98 comes from here.
+- A temp made this way is an array index used with a displacement. `row_y` is read as a plain value
+  (`push`, `lea [eax+ecx+1]`), so it cannot be one.
+
+**3. Test replacement creates bound temps at the preheader end** (0x107470d8 calls 0x10761cee / 0x10761d97,
+inserting before `[0x1079f0ec]`).
+
+- These are loop-bound computations for the replaced exit test. draw_commerce's bound is an immediate
+  (`cmp eax, 0x949A30`), so nothing is created.
+- A bound temp is not stepped in the loop. `row_y` is stepped (`+= [ebp-0x58]` at 0x41111F), so it cannot be one.
+- Exit-value and down-counter stores (load_vehicles) come later still, after the slot setup.
+
+**Not the scheduler's aliasing either.** apply.py's alternative was a dependence from the P store to the `row_y`
+store. Taking `row_y`'s address (`(void)&row_y`, `*&row_y +=`, a reference) changes nothing (fe 2, rung 7),
+and in probe p1 an escaping `&row_y` keeps the store ahead of the setups.
+
+**Result for draw_commerce.** The image's order is shown impossible as a loop-optimiser product with
+`row_y` holding `report.top` and stepping by `row_pitch` on the drawn paths. The setups are sequenced by
+SR round, then address split, then bound. No pass places a copy of a user variable between P and the slot
+offset.
+
+What remains is outside the loop optimiser. The image's store is `mov [ebp-0x14], ecx`, with ecx the
+`report.top` value live in from the branch block. It looks like a region-boundary store from the register
+allocator: `row_y` held in ecx outside the loop and stored on entry to the loop region, at the end of the
+preheader. In that model the slot offset's immediate store would have to follow it. Who owns that: the
+region allocator / passmodel (W1b).
+
+- Test: trace whether the allocator ever inserts a home store for a coalesced copy at the region entry, and
+  where it lands relative to the block's last statement.
+- Statement-order and declaration decks for draw_commerce remain closed (§98).
+
 ## 99. Any edit, from the candidate's front end; the literal route's two synch misses fixed (w1 r99, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and r77 p12/q3; W2b's e1-e3 and q3 traces reused), base_build r81/r82 from w1 r98; lanes 0-2; no disassembly]**
 
 **What changed.** `predict` was literal-only. `passmodel.predict_frontend` (CLI `predict ... --cand-trace TR`)
