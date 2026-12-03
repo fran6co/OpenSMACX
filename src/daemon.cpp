@@ -4145,12 +4145,14 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
     }
 
-    // OPEN (w2b r68, layout 279/281 blocks, 110/111 jmp): the image enters
-    // this chain through edge reloads of opcode, faction1 and faction2: the
-    // loop exit loads them at 0x00533F78 and the zero-trip edge (0x00533376
-    // jle) goes to a separate stub at 0x00533F95 (faction1, faction2, opcode;
-    // jmp 0x00533F82). Ours makes one first-use load at the join (faction1#52
-    // eax, faction2#6e ecx, pass 6), the class of prune_protos' 84.10. Neutral:
+    // OPEN (w2b r68/r69, layout 279/281 blocks, 110/111 jmp): the image enters
+    // this chain through two edge blocks: the loop exit loads opcode, faction2,
+    // faction1 at 0x00533F78 and the zero-trip edge (0x00533376 jle) has its
+    // own stub at 0x00533F95 (faction1, faction2, opcode; jmp 0x00533F82).
+    // Ours has edge reloads too, not a first-use load (reloadmodel, BACKEND 90:
+    // epoch 1, latch exit edge block with faction1#52, faction2#6e, opcode#6f at
+    // $L68249), and the zero-trip jle reaches the same block. The image's two
+    // blocks differ only in load order, so the cross-jumper keeps both. Neutral:
     // faction1/faction2 declaration or assignment order, block-local copies in
     // the 0x16 arm, `(int)opcode`; a switch is worse (423 rows, rung 3).
     if (opcode == 0) {

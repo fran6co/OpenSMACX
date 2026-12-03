@@ -1991,3 +1991,31 @@ pseudo blocks (numbered 65535) on edges.
 
 resplit `gd` (w1 r95) now logs each displaced web's remaining registers. A `displaced` entry is
 `(label, starved, [registers left])`. See BACKEND 89 for the r18 -> C_R chain.
+
+## reloadmodel.py: where the loads of split pieces go (w2b r69, 2026-12-03)
+
+The step after passmodel: given the pieces, where each reload is placed and which reloads reach the code.
+
+    VC6TRACE_LANE=N reloadmodel.py trace SCRATCH UNIT 0xADDR [--src ALT.cpp] [--tag T]
+    reloadmodel.py joins LOG [--block B,..] [--final]
+    reloadmodel.py check LOG [LOG ..] [--show N]
+
+- `trace` runs vc6trace with this module's hooks: four inside the edge-reload routine 0x10711a56 (`eje`
+  entry, `ejs` per predecessor edge, `ejb` new edge block, `ejr` retarget) and one on the return of each
+  reload creator (`rle` 11d57 edge, `rlc` 11d13 edge constant, `rlf` 249e1 first-use, `rlp` 17af3 after a
+  call, `rlq` 17c34 block end), so each created load tuple is known. SP3 units work: the edge routine is
+  the RTM code shifted by 0xF43E, and the other creators are mapped (a private copy of sp3_map.json is
+  written to the scratch dir and passed through `VC6TRACE_SP3_MAP`).
+- `joins` lists every edge-reload decision per epoch (epoch = re-splits so far, as passmodel's
+  `npass - 1`): join B, predecessor P (an edge block made earlier is named after its edge), critical or not,
+  the placement, and the loads in creation order with `#id` and the final offset of those that reach the
+  code. Use it to see whether a join's loads are edge reloads or first-use loads in our own compile before
+  reasoning about the image.
+- `check` measures the placement rules (BACKEND 90) over any number of traces.
+- A load "reaches the code" when its created tuple is in the emission walk as a move from the piece's own
+  home (named piece: `_name$`; compiler temporary: an unnamed `-k+[ebp]` home). Tuple memory is reused
+  after deletions, so the pointer alone is not enough. Loads that the cross-jumper deletes and loads the
+  code generator re-creates (draw_pie's join loads are op 0x12/0xd tuples with no creation event) are not
+  seen as emitted: `emitted` is a lower bound.
+- Joining with passmodel: a load's piece is `(id, epoch)` with the first `served_pieces()` entry of that id
+  whose epoch is at or after the load's. Its `fate` says whether the load can reach the code (R3, next step).

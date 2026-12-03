@@ -9755,3 +9755,67 @@ r57 correction (w2b, 2026-12-03): **the store "at the join" is cross-jumping, no
 - **What is still an input.** The priority and benefit deltas above were read from the C_R trace. Deriving
   them from the source edit means recomputing n_b, priority and benefit from the reference changes
   (inverse.Fn.prio_all with block edits), then predicting which pieces are cut.
+
+## 90. Edge-reload placement, calibrated on our own compiles; three "first-use" readings corrected (w2b r69, 2026-12-03) **[traced: reloadmodel.py (hooks in 0x10711a56 and on every reload creator's return) on 17 game functions and one SP3 function: synch, end_of_game, sat_attack, can_terraform, action_give, wants_prototype, battle_plans, faction_upkeep, base_energy, territory, interceptor, buy_council_vote, corner_the_market, world_volcano, enemy_strategy, setup_player, prune_protos, and draw_pie (SP3); lane 12]**
+
+The routine 0x10711a56 runs for every join B with two or more predecessors (a single-predecessor block returns
+at once, so it never gets edge loads). For each predecessor edge it forms the set of B's live-in pieces the
+predecessor does not deliver, then places loads for it. Measured on the 18 traces:
+
+- **R1: the loads of one decision are created in ascending piece id: 845 of 845 groups.** (Section 22's rule,
+  now on every decision rather than the 34 reload-skip blocks.)
+- **R2: placement follows the predecessor's successor count: 1649 of 1649 decisions.** A predecessor with one
+  successor gets the loads at its end. A critical edge gets a new edge block or is retargeted. All 252
+  retargets create no loads and follow a block made for the same B in the same epoch. 438 of 445 new edge
+  blocks hold a set not made before for that B. The 7 exceptions (6 in enemy_strategy, 1 in draw_pie) are
+  equal sets that still got a new block: equality is not the only retarget condition (open). 117 more new
+  blocks hold constants (id 0 in the hook, not comparable).
+- **Edge blocks persist across epochs.** An edge block made in epoch k is a one-successor predecessor of B
+  in every later epoch, so later loads into B from that edge go at its end (case 1). In synch the zero-trip
+  edge block of epoch 0 is B296's predecessor for the rest of the function.
+- **Emitted order is creation order in 30 of 33 groups.** The exceptions are end_of_game (B20: #95 before
+  faction_id#92), wants_prototype (B22: i#14 before #c) and synch's post-loop edge block: created
+  this#50, faction1#52, faction2#6e, opcode#6f; emitted opcode (the 16-bit load), faction1, faction2. The
+  scheduler issues the block on its own, so an image's load order inside one edge block is not proof of the
+  creation order.
+
+**Three readings corrected.** What earlier notes called a single first-use load at a join is an edge
+block that every predecessor reaches:
+- **NetDaemon::synch 0x532E00, post-loop chain (r68 note in daemon.cpp).** faction1#52, faction2#6e and
+  opcode#6f are edge reloads (epoch 1, B296 <- P295, the latch's critical exit, new block: `$L68249` at
+  0x1159). The zero-trip `jle` (0x573) targets the same block. The image has two blocks with the same three
+  loads in different orders (latch exit 0x533F78: opcode, faction2, faction1; zero-trip stub 0x533F95:
+  faction1, faction2, opcode; `jmp 0x533F82`). They do not cross-jump because their instructions differ.
+  So the image fact is **two edge sets whose emitted sequences differ** on the two predecessor edges, not
+  a missing edge reload. Our zero-trip edge block (epoch 0) gets no loads in epoch 1 (empty set). Why it
+  "delivers" the new pieces, and how our zero-trip path still reaches the loads, are open.
+- **prune_protos 0x57F4B0, the `plan` join (84.10).** Ours: epoch 12 makes three edge blocks into B202:
+  - P198 gets {#4, rid#1d, #33, faction_id#35, m#40};
+  - P195 gets {rid#1d, faction_id#35, m#40};
+  - P201 gets {#4, #33}, emitted at 0xCAB/0xCAE (the m and rid row offsets, edi/ebx);
+  - P197 is retargeted to P198's block.
+
+  After rid, faction_id and m end without registers, P198's block holds the same two loads as P201's, and
+  the cross-jumper merges them (57.1). The image keeps two blocks: B's last `jne` falls into ebx, edi
+  (0x580165); the skip edges go to edi, ebx; `jmp` (0x5801DB). As in synch, the image's two blocks hold the same
+  loads in different orders. With R1 that means different creation id orders, or a scheduler reorder of one
+  block.
+- **draw_pie 0x5DEFE0, the join after change_color (r67 note).** Its three loads (this, area, dc at
+  0x46C-0x472) are not reload tuples of any traced creator: they are op 0x12/0xd tuples with no creation
+  event. Their order is therefore not explained by R1, and the r67 PARKED note's "ascending web id" reading is
+  unproven. Next: hook the code generator's tuple rewrite, or match by (anchor, home).
+
+**What a source search needs (input for synch and prune_protos).** The target is not "edge reload versus
+first-use". It is that the two edge blocks into one join end up with **different emitted sequences**, so the
+cross-jumper (57.1) keeps both. With R1, R2 and the persistence rule, that happens when either:
+- the falling block's loads are created in a different epoch from the jumping block's, with the two pieces'
+  ids in the other order (an id order fact, sections 21-22, levers: the single-use constant set and the
+  re-split that re-creates one of the pieces);
+- one block carries one more emitted load (a piece that keeps a register on one edge only).
+`joins --block B` shows, per epoch, which edge block got which loads; compare a candidate source's listing
+with the image's two sequences.
+
+**Open.** The 7 equal-set new blocks. The scheduler's order inside a falling edge block. R3, a
+load reaches the code iff its piece's final fate is a register (join with passmodel's `served_pieces()` on
+(id, epoch); needs a tracecorpus trace of the same compile). R4, the edge/first-use choice from the
+piece ranges, which comes from the region partition of section 88.
