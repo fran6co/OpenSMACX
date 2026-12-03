@@ -16140,6 +16140,90 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   - It is still wrong against the image: it loads the global, where the image loads [ebp+0xc] (0x53ADA5). It is not landed. It shows only that the rest of the stretch follows once the CSE temporary is gone.
 - **Open.** The image's optimiser did not share `other*0x59c` between L2106 and L2161, although the index is the same unwritten parameter. That points to a CSE availability or extent limit in the optimiser (a cap on global CSE temporaries, or a kill by something between L2106 and L2161), not to a source variable. The next step is a trace of the optimiser's CSE creation (before the allocator), not more spellings.
 
+### 104.25 Round 120: diplomacy_check's other_morale product is one hash key at all four sites; nothing between them kills it, and the image rules out a kill of `other` (w4m r120, 2026-12-04) **[traced: C2 RTM global CSE read with c2db.py (driver 0x107291e4, sweep 0x1070e324, hash 0x1070d67a/0x1070d39c/0x1070d581, rewrite 0x1070f95d, kills 0x1070edeb, pass-2 test 0x1070e3a3) and traced with w4m/tools/ct.py (only the listed hooks) on the no-volatile variant and an address-taken variant of faction.cpp (lanes 36-37); fe decks w4m/r120/d1-d15 (about 60 spellings, lanes 34-38); relchk.py; Mac twin `maccalldiff.py --dis diplomacy_check`; no src change lands]**
+
+- **The global CSE in C2 (RTM).**
+  - The driver 0x107291e4 runs the block sweep 0x1070e324 twice: pass 1 with [0x1079f0e8] = 0, pass 2 with 1.
+  - **Pass 1** hashes every expression tuple (0x1070dea9 -> 0x1070d67a). The key is the opcode, the 16-bit type word
+    and the operand symbols or constants. Records are never removed: one record per key for the whole function, as
+    §62.1 found for `this+K`. 0x1070f95d rewrites the tuple as `symN = a op b` plus a use of symN, where symN is the
+    record's symbol (the `symNNN` of the dumps).
+  - Available sets live in the block (+0x50 in, +0x54 out; the current set is [0x107ae1b8]). A block's in-set is the
+    intersection of its predecessors' out-sets.
+  - **Kills** (0x1070edeb, per tuple):
+    - a store to an operand symbol, which kills its dependents (symbol +0x44, linked in 0x1070dd95);
+    - a store to a member of an aggregate (symbol kinds 7 and 8, table 0x10799474);
+    - an indirect store (0x1079961c[class]);
+    - a call-class tuple (opcodes 0x187, 0x194-0x196, 0x198, 0x19a, 0x19d, 0x1a5). In pass 1 this kills the call
+      set 0x10799618; in pass 2 it kills the whole set.
+  - **Loops.** A loop of more than 100 blocks ([0x107ae1e0] = 0x64, counted from head to end by block number) gets a
+    conservative header set (0x10729666: the preheader's expressions whose operand symbols are in loop +0x34). Smaller
+    loops are solved iteratively (0x1070fabf). Every loop of diplomacy_check is under 100 blocks; the base loop, the
+    largest, has 64.
+  - **Pass 2** deletes `symN = ...` when symN is in the current set (test at 0x1070e44c, side-effect guard 0x107034d4,
+    delete 0x107020ee). This deletion is what links the uses that the allocator later sees as one temporary.
+  - Hooks:
+    - lookup 0x1070d67a: `ecx` opcode, `edx` type, `[[[esp+4]+14]+1c]` operand symbol, `[[esp+8]+c]` constant;
+    - result 0x1070d6a6 / 0x1070d6be: `[eax+1c]`;
+    - pass-2 test 0x1070e451: `eax` (nonzero = available), `[[[esi+1c]+14]+1c]` symbol;
+    - block start 0x1070e358: `edi` block.
+    Tracing every bit test (0x10702317) takes two minutes and 28 MB for this function, so trace only what is needed.
+- **diplomacy_check without the volatile.**
+  - MUL (opcode 0x16f, type 0x1004, `other` = symbol 2, constant 0x59c) is looked up at L2106, L2107, L2110 and L2161.
+    All four return sym9db. faction's L2157 product is a separate record (a4c).
+  - Pass 2 defines sym9db at L2106 and deletes it three times, at L2107, L2110 and L2161. No kill fires between L2110
+    and L2161 in either pass.
+- **The image rules out a kill through `other`.**
+  - The image stores `other*0x20cc` (PlayersData[other], [ebp-8]) once, at 0x53AA0A, and reloads it at L2162
+    (0x53AD83). L2162's load comes before L2161's multiply, ahead of the range clamp.
+  - A store to `other`, or an alias kill of it, anywhere from L2110 to L2161 would have forced a recompute of that
+    product there as well.
+  - The code between the two sites matches ours row for row. relchk finds only the PlayersData +0x304/+0x3e8 swap
+    later, at 0x53B421.
+- **Correction to §104.23: an address-taken `other` does not kill it.**
+  - The probe (at.cpp) has no volatile at L2161, with `if (*(volatile int *)&other == 12345) return;` before the clear
+    loop.
+  - sym9db is still deleted at L2161 and the [ebp-0x3c] reload stays. The 251 rows are the extra test plus the
+    0x53AA43 row.
+  - So the volatile works because its load is a different operand, and with it a new key. Aliasing plays no part.
+- **What the original needs.** L2161, or L2106-L2110, must hash to a different key with no code of its own. The only
+  such change found is the volatile load. Narrow index types change the key but add the extension:
+  - `(char)` gives `movsx` (244 rows);
+  - `(unsigned short)` gives `and 0xffff` (247);
+  - `(uint8_t)` gives 247 and `(short)` 249.
+
+  None of these is landable.
+
+  | Spellings that fold to the same key (all 263, the CSE slot kept) | deck |
+  |---|---|
+  | `(uint32_t)`, `(unsigned long)`, `(size_t)`, `(long)`, `(__int64)`, `(int)(__int64)`, enum casts of the index, at L2161 or at L2106-L2110 | d1, d7, d14 |
+  | `(&Players[0] + other)->`, `Players + (uint32_t)other`, a `char *` byte offset with `sizeof(Player)` | d1, d7 |
+  | `int *` linear forms: `(&Players[0].rule_morale)[other * 359]`, an `int (*)[359]` view | d11 |
+  | `*(int *)&other`, `(&other)[0]`, `*(const int *)&other`, `-(-other)`, `other ? other : 0` | d1, d14 |
+  | a local copy, `uint32_t` or `long` copies, two-definition copies (`x = other; if (update) x = other;`) at either site | d9, d10 |
+  | a local loaded from DiploFrictionFactionID or PopupDialogFactionID right after the stores (forwarded to `other`) | d12 |
+  | inline morale helpers with `int`, `uint32_t`, `long` or `unsigned long` parameters, for one or both morales | d4, d9 |
+  | no-op updates of `other` before L2161 (`other = other`, `+= 0`, `*= 1`, `\|= 0`, `^= 0`, `<<= 0`, casts, `& ~0`) | d3 |
+  | dead address-taking, references, empty inlines taking `int &`/`const int &`/`int`/`int *`, `if (0)`, labels, `do {} while (0)`, `for (;;) break;`, `switch` | d8 |
+  | the allied loop as `while`, `do`/`while`, `goto`, or `while (1)` with `break` | d2 |
+  | the `if (update)` block rewritten with out-of-order gotos (the same code comes out) | d15 |
+  | the clear loop before either morale, or the morales computed inside the clear or census loop (VC6 does not hoist them: 252-289) | d5, d13 |
+  | the morale terms reordered or split into two statements | d4 |
+
+- **Mac twin.**
+  - CodeWarrior shares the product too: r11 = other*0x59c from the ideology test (0x203470) is reused for other_morale
+    at 0x2037E4.
+  - It writes each morale as `range(...) + 16`, stores it, then adds rule_morale (two stores to one slot).
+  - It also fuses the region clear into the census loop. VC6 gives the same code for that fused loop: 250 with the
+    volatile, 263 without. So the fusion is neutral and does not land on its own.
+- **Status.** The volatile WORKAROUND stays (fe 250).
+  - Open: a source form whose product at one of the sites is a different hash key and adds no code. None of the
+    spellings above is one.
+  - Not reached: the layout jmp (§84.43-84.46). In the rows at 0x53AE18 has_fac is expanded (the call is bitmask), and
+    the image keeps `faction_id_current` in [ebp-0x48] where ours keeps it in esi/[ebp-0x20]. That was read, not
+    probed.
+- **Disk:** the raw logs, objects and listings of these traces were deleted.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
