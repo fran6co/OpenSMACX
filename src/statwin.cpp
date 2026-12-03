@@ -744,6 +744,9 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             // a register ripple: y#19 (pass 5, 104) now trails i#8c (108) for edi,
             // since y is live through both arms; the jmp count (27 vs 28) follows
             // from the cross-jumps that the register change spoils.
+            // w2b r56: re-measured on 61fff4bea2: the arms (r46_arms) are still
+            // 545 at rung 4 (c+d, jmp 27 vs 28, first +0x2AB) against the base
+            // 42 at rung 5, so not a layout win.
             // w2b r47, on the arms base: y loses exactly 10 to the arms. Arm
             // blocks b130/b131 go from n_b 1 to 3 (table_text's local and two
             // const 0s) and the join b132 from 7 to 4: base -1-1+14, arms -3-3+8.

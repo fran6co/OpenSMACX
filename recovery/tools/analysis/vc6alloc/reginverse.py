@@ -219,6 +219,18 @@ def holders_of(s_):
     return h
 
 
+def blockers_of(s_):
+    """register -> names of pieces that held it in a block of this piece's range (the `blocked` field only).
+    A statement-level conflict alone (sconf) does not take the register: over give_hints, battle_fight and
+    prodpicker 603 of 607 sconf-only holders left their register in the trace's `avail` (w1 r87)."""
+    h = collections.defaultdict(set)
+    for part in (s_.get('blocked') or '').split('; '):
+        if ':' not in part: continue
+        r, rest = part.split(':', 1)
+        h[r.strip()].update(re.findall(r'(\S+) \(blocks', rest))
+    return h
+
+
 def replay(served, npass, deltas):
     """re-serve one weight pass with priorities changed by deltas {name: +n}: order by (priority, key), each piece
     takes the available register with the lowest recorded score (tie: eax ecx edx esi edi ebx ebp), where
@@ -230,12 +242,15 @@ def replay(served, npass, deltas):
     P = [s_ for s_ in served if s_['npass'] in ps and s_['out'] in ALLREGS]
     ov = collections.defaultdict(set)
     for s_ in P:
-        for r, ns in holders_of(s_).items():
+        # overlap = a block-level holder (blockers_of); statement-level sconf holders do not take the register
+        # (w1 r87: with sconf the unmodified replay reproduced 199 of give_hints' 243 pieces and 587 of
+        # battle_fight's 698; with `blocked` only, all of them)
+        for r, ns in blockers_of(s_).items():
             for n in ns: ov[s_['name']].add(n); ov[n].add(s_['name'])
     fixed = {}; inP = {s_['name'] for s_ in P}
     for s_ in P:
         # a register stays unavailable unless every recorded holder of it is a piece of the replay
-        av = set(s_.get('avail', '').split()); hs = holders_of(s_)
+        av = set(s_.get('avail', '').split()); hs = holders_of(s_)   # every recorded holder (sconf too) frees on replay
         fixed[s_['name']] = {r for r in ALLREGS if r not in av and not (hs.get(r) and hs[r] <= inP)}
     order = sorted(P, key=lambda s_: (-(s_['c'].prio + deltas.get(s_['name'], 0)), -(s_['c'].key or 0)))
     got = {}
@@ -470,6 +485,10 @@ def main():
     out['diff'] = res['diff']
     lines = T.listing_lines('%s/%s.asm' % (work, tag), sym)
     tmap = T.report.tmap; served = T.report.served
+    if os.environ.get('REGINV_SERVED'):
+        # offline replay work (w1 r87): the served pieces as the trace reported them
+        import pickle
+        pickle.dump(served, open(os.environ['REGINV_SERVED'], 'wb'))
     byoff = {}
     for k, o, c in res['rows']:
         if o and c: byoff[c[0]] = (o[1], c[1])

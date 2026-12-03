@@ -32,6 +32,13 @@ inline int rd(const int &x) { return x; }
 inline void rd2(int *x) { use(*x); }
 inline unsigned gplan_u(int f, int p) { return gplan(f, p); }
 inline long gplan_l(int f, int p) { return gplan(f, p); }
+inline int gtern(int f, int plan) { int i; int p = 0; for (i = 0; i < 128; i++) { p = (i < 64) ? i : f * 64 + (i - 64); if (gp[p].flags & 1 && !(gp[p].obs & (1 << f)) && (p >= 64 || has(gp[p].preq, f)) && gp[p].plan == plan) break; } return i < 128 ? p : -1; }
+inline int gasg(int f, int plan) { int r; for (int i = 0; i < 128; i++) { int p = (i < 64) ? i : f * 64 + (i - 64); if (gp[p].flags & 1 && !(gp[p].obs & (1 << f)) && (p >= 64 || has(gp[p].preq, f)) && gp[p].plan == plan) return (r = p); } return (r = -1); }
+static inline int gstat(int f, int plan) { return gplan(f, plan); }
+__inline int g__in(int f, int plan) { return gplan(f, plan); }
+inline int wmx(int x) { return (g & 1) ? x : x < 0 ? x + gb : x >= gb ? x - gb : x; }
+inline int wref(const int &x) { return (g & 1) ? x : x < 0 ? x + gb : x >= gb ? x - gb : x; }
+inline const int &cref(const int &x) { return x; }
 inline int pick(int k) { if (ga[k]) return k + 1; return -1; }
 inline int wrap(int x) { int r; if (!(g & 1)) { if (x < 0) r = x + gb; else if (x >= gb) r = x - gb; else r = x; } else r = x; return r; }
 inline int wrap_in(int x) { if (!(g & 1)) { int b = gb; if (x < 0) x += b; else if (x >= b) x -= b; } return x; }
@@ -157,6 +164,43 @@ V = {
     'n_dbl':     'int v = (int)(double)gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
     'n_ushort':  'int v = (unsigned short)gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
     'n_short':   'int v = (short)gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    # --- r57: candidates for rule 2's no-code separate temporary (gplan shape r_*, wrap shape w_*)
+    'r_tern': 'int v = gtern(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_asg': 'int v = gasg(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_chain': 'int w; int v = w = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_chain2': 'int w; int v; v = w = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); use(w); return 0;',
+    'r_cond': 'int v; if ((v = gplan(a, 6)) < 0) use(1); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_reg': 'register int v = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_stat': 'int v = gstat(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r__in': 'int v = g__in(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_outer': 'int v = 0; use(c); { v = gplan(a, 6); } for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_outer2': 'int v; v = 0; v = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'r_cref': 'int v = cref(gplan(a, 6)); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'w_base': 'int v = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'w_uns': 'unsigned v = (unsigned)wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use((int)v); return 0;',
+    'w_ref': 'int v = wref(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'w_chain': 'int w; int v = w = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'w_outer': 'int v = 0; use(c); v = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'w_cref': 'int v = cref(wmx(b + ga[a])); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    # --- r57: does a later expansion of the same inline (a shared return temporary) stop the forward copy?
+    's_two_st': 'int v = gstat(a, 6); int w = gstat(b, 3); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(w); use(v); return 0;',
+    's_two_u': 'unsigned v = gplan(a, 6); unsigned w = gplan(b, 3); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(w); use(v); return 0;',
+    's_two_u2': 'unsigned v = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } unsigned w = gplan(b, 3); use(w); use(v); return 0;',
+    's_two_i': 'int v = gplan(a, 6); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } int w = gplan(b, 3); use(w); use(v); return 0;',
+    's_wtwo': 'int v = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } int w = wmx(c + ga[b]); use(w); use(v); return 0;',
+    's_wtwo_u': 'unsigned v = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } unsigned w = wmx(c + ga[b]); use(w); use(v); return 0;',
+    # --- r57: the join store is the cross-jumped tail of identical per-arm stores (same register in every arm)
+    't_same': 'int v = ga[a]; if (c) v += b; else v -= b; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    't_diff': 'int v; if (c) v = b + ga[a]; else v = ga[c] * 3; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    't_wbase': 'int v = wmx(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    't_win': 'int v = wrap_in(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    't_win2': 'int v = wrap_in(b + ga[a]); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } int w = wrap_in(c + ga[b]); use(w); use(v); return 0;',
+    # --- r57: a body ?: (its value temporary joins once) against the same ternary returned by an inline
+    'q_tern': 'const int t = b + ga[a]; int v = (g & 1) ? t : t < 0 ? t + gb : t >= gb ? t - gb : t; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'q_tern_k': 'int v = ga[a] ? b + 1 : -1; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'q_tern_s': 'int v = b + ga[a]; v = (g & 1) ? v : v < 0 ? v + gb : v >= gb ? v - gb : v; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'q_inl': 'const int t = b + ga[a]; int v = wmx(t); for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
+    'q_if': 'const int t = b + ga[a]; int v; if (g & 1) v = t; else if (t < 0) v = t + gb; else if (t >= gb) v = t - gb; else v = t; for (int i = 0; i < b; i++) { int x = ga[i] + a, y = ga[i + 1] * c, z = ga[i + 2] - b, w = g2 + i; use(x); use(y); use(z); use(w); use(x + y + z + w + i); } use(v); return 0;',
 }
 
 

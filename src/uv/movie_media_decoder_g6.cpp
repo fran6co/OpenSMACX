@@ -77,6 +77,12 @@ int __fastcall sub_5d3980(MediaRuntime *runtime, unsigned char *packet) {
     // at -4 and flagOK at -0xc. Declaring p first (76), an in-body asm macro on p
     // (98, rung 3) and a local copy in the inline (72; raw_count then joins the
     // cursor slot) do not reproduce that order.
+    // r56: slotmodel inverse puts it in membership, not order: the image
+    // separates p from block_count, component and sym8, and header_bytes from
+    // packed_data (6 pairs that ours shares). Its best count change is p-4 /
+    // flagOK+4 (28 -> 14 rows). Neutral: component or block_count declared at
+    // the top, after p, or in a block scope (76). No p at all, with
+    // read16(packet + N): 90.
     int flagOK = 1;
     const unsigned char *p = packet;
     unsigned char *const previous_frame = runtime->owned_heap_63c;

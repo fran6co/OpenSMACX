@@ -990,6 +990,11 @@ L_59fb64:
             // PARKED (w3 r73-r78, BACKEND 84.3/84.7-84.9): the image keeps dist then cost in esi
             // from here through the switch; ours gives esi to a pass-4 faction_tgt piece over
             // L997-1004 (priority 276 vs cost 270). Block candidate counts match the image.
+            // w1 r86: the layout rung's two differences (1051/156 blocks/jmps against
+            // 1050/155) are this allocation too: a write-back block `mov [ebp-0x10],esi`
+            // at the RULE_PROBECOST loop exit (0x5A1742; cost lives in esi over the
+            // loop) and an edge-reload stub `mov esi,[ebp-0x14]; jmp` at 0x5A3109. Neither
+            // is a source block.
             int dist = vulnerable(faction_tgt, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
             if (Vehs[veh_id_tgt].home_base_id >= 0
                 && has_fac(FAC_PUNISHMENT_SPHERE, Vehs[veh_id_tgt].home_base_id, 0)) {

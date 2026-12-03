@@ -1755,6 +1755,13 @@ toolchain; SP3 units need `S/sp3/vc6t`, see vc6trace). One traced compile
   agree with the image and which pieces moved. It does not recompute neighbour scores or re-split; when the
   unmodified replay does not reproduce our own colouring it says UNRELIABLE. A real check is `--src ALT.cpp`
   (the whole tool on a variant).
+  Overlap is the block-level `blocked` holders only (w1 r87). A statement-level `sconf` holder alone leaves the
+  register available: 603 of 607 such holders did over give_hints, battle_fight and prodpicker. The pick rule
+  (lowest recorded score, ties in eax ecx edx esi edi ebx ebp order) reproduces every piece from the traced
+  availability. With the fix, the unmodified replay reproduces every piece of our own compile in ten functions,
+  where it used to reproduce: give_hints 199/243, battle_fight 587/698, prodpicker 18/29, probe 425/441,
+  control_turn 45/90, process_message 324/419, goody_box 252/266 and Console::hold 12/22 (base_territory and
+  mapwin were already exact). `REGINV_SERVED=F.pkl` pickles the served pieces for offline replay work.
 
 Also printed: the first register row (shape-equal rows only) with its owner (a candidate, a regasg temporary
 with its path, or nothing), and the first shape row: when a shape row (an extra copy, a reload, a spill

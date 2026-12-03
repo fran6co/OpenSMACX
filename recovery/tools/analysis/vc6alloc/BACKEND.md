@@ -9238,3 +9238,30 @@ r55 addendum (w2b, 2026-12-03, BACKEND 86 rule 2), with storesink probes n_*:
 - time_warp's Mac twin rules out the other routes. It stores naval_proto once (0x1B9D94), never takes
   that slot's address, and only reads it. The image symbol ?get_plan@@YAHHH@Z fixes the return as `int`.
 - Both functions therefore still lack a no-code reason for a separate temporary.
+
+r57 correction (w2b, 2026-12-03): **the store "at the join" is cross-jumping, not a separate temporary**
+**[measured: storesink probes t_*, s_*, r_*, q_tern*; fe on gen_terrain_poly (r57/t2-t8.py) and base_ecology (screen only, r57/t4-t6.py); feall --all with a header swap]**
+- VC6 stores at each definition of a spilled web (rule 1 stands). When every arm ends with the *same*
+  store text (`mov [home],eax` in each), the branch optimiser's tail merging (§9) cross-jumps those
+  stores into one copy at the join.
+  - t_same (`v += b` / `v -= b`, both in eax) gives one store after the join.
+  - t_diff (eax / ecx) gives two.
+  - A constant arm can only join the merge when the constant is put in the arm's register first (`or eax,-1`). A `mov [home],-1` arm keeps its own store.
+- So "image at the join, ours per arm" reads as: one arm leaves the value in a different register, or
+  stores an immediate. Read which arm differs before looking for a type or alias reason. Rule 2's
+  controls give the join for the same reason (a register temporary common to all arms).
+- Which register an `x + bounds` arm writes follows the commutative operand order (§79). The spelling
+  around it moves that order:
+  - wrap_map_x's `x < 0 ? x + MapLongitudeBounds` adds into the bounds register (`add ecx,eax`), and so does `MapLongitudeBounds + x` in the header (feall --all: nothing moves).
+  - The same ternary written out in the body, on a named `const int t`, adds into x's register (`add eax,ecx`). That gives the image's single store in gen_terrain_poly 0x4636EE (first layout difference +0x419 -> +0x8A2, fe 1209 -> 1208; applied as WORKAROUND(inline)).
+  - In base_ecology 0x4F6C1C it gives the same single store with no movsx (screen 66 at rung 5: the shape matches, event_x's home is [ebp-0x10] against [ebp-0x1c]).
+  - Assigning the ternary back to the same variable (`v = flat ? v : ...`) or repeating the argument as a macro does not. The probes' q_tern stays per arm, so this is the operand order in context, not a general ?: rule.
+- Candidates that changed nothing (the r57 probes):
+  - a ternary or assignment-expression return in the inline (r_tern, r_asg);
+  - an `a = b = inline()` chain (merged into the first variable);
+  - a condition use `if ((v = inline()) < 0)`;
+  - `register`;
+  - a dead outer initial store;
+  - `static inline` or `__inline` wrappers, and a `const int &` pass-through (these separate the temporary and forward it, as in 2b);
+  - a second expansion of the same inline. A second ternary-wrap expansion made the first one's arms agree in s_wtwo, by keeping the bounds live in edx.
+- time_warp's case is the constant arm. The image puts -1 in the found arm's register (`or eax,-1`, proto_id's eax) and the stores merge. Ours stores the immediate. No get_plan spelling that keeps get_plan exact changes this (X1-X4: proto_id at function scope, a `-1` assigned to proto_id, a goto to one return).
