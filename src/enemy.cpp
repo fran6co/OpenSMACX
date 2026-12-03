@@ -3601,8 +3601,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     continue;
                 }
             }
-            int dist = cursor_dist(*a4, *a5, Vehs[i].x, Vehs[i].y);
-            int cost = dist;
+            // The distance is held as the cost (image 0x569A91 ecx, scaled in
+            // place at 0x569AE7/0x569AF8/0x569B07) and copied out to dist
+            // (0x569AA4 `mov edi,ecx`), which best reads (w1g r114).
+            int cost = cursor_dist(*a4, *a5, Vehs[i].x, Vehs[i].y);
+            int dist = cost;
             if (strike_range / 2 >= dist) {
                 int region = region_at(Vehs[i].x, Vehs[i].y);
                 if (PlayersData[faction_id].region_base_plan[region] == 2) {
@@ -3611,8 +3614,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     cost *= 2;
                 }
                 if (flag) {
+                    cost = 0;  // 0x569B01 xor ecx before 0x569B03 xor edi
                     dist = 0;
-                    cost = 0;
                 }
             } else {
                 cost *= 2;

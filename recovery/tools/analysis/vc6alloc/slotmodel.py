@@ -30,7 +30,7 @@ searches count changes (one symbol, then two) under which the replay gives the i
 for every pair the image puts in one slot that interferes in ours, that the source must shorten a live range
 (a role split / reuse), and for every pair it separates that ours shares, the walk-order change that splits it.
 """
-import sys, os, re, json, subprocess, collections, itertools, argparse
+import sys, os, re, json, time, subprocess, collections, itertools, argparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../../..'))
@@ -67,11 +67,18 @@ def run_trace(S, unit, addr, src=None, tag=None):
         cmd += ['--tag', tag]
     for h in hooks():
         cmd += ['--hook', h]
-    out = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(TRACE)).stdout
+    t0 = time.time()
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=os.path.dirname(TRACE))
+    out = r.stdout
     m = re.search(r'listing: (\S+)\s+raw log: (\S+)', out)
-    if not m:
-        sys.exit('trace failed:\n' + out[-2000:])
-    return out, m.group(1), m.group(2)
+    if m:
+        return out, m.group(1), m.group(2)
+    # vc6trace's report can fail after the raw log is complete (slotpack.check_one does the same): the
+    # packer events are in the log, so use it
+    base = '%s/trace/%s' % (S, tag or '%s_%s' % (os.path.basename(unit).split('.')[0], re.sub(r'\W', '', addr)[:24]))
+    if 'Traceback' in r.stderr and os.path.exists(base + '.log') and os.path.getmtime(base + '.log') >= t0:
+        return out, base + '.asm', base + '.log'
+    sys.exit('trace failed:\n' + out[-2000:] + '\n' + r.stderr[-2000:])
 
 
 def _bits(dumps):

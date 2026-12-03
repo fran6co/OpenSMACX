@@ -4771,7 +4771,9 @@ void __cdecl base_terraform(int force_improve) {
         }
         Map *sq = map_loc(x, y);
         uint32_t climate = sq->climate;
-        int altitude = climate & ~0x1F;
+        // The altitude reads the square again (image 0x4ED39A `cmp ebx,0x60`
+        // compares this value, not a second mask of climate).
+        int altitude = sq->climate & ~0x1F;
         if ((sq->climate & ~0x1F) < ALT_BIT_SHORE_LINE
             && !(force_improve && (Players[faction].rule_flags & RFLAG_AQUATIC))) {
             continue;
@@ -4779,7 +4781,10 @@ void __cdecl base_terraform(int force_improve) {
         int temperature = climate & 7;
         int rain = (climate >> 3) & 3;
         int rocky = sq->val3 >> 6;
-        int height = (int)(climate >> 5) - 2 < 0 ? 0 : (int)(climate >> 5) - 2;
+        // The elevation bits are a named value: one more distinct candidate in
+        // this block lifts rain over rocky (image: rain esi, rocky edi).
+        int elevation = climate >> 5;
+        int height = elevation - 2 < 0 ? 0 : elevation - 2;
         uint32_t items = sq->bit;
         uint32_t forest = items & BIT_FOREST;
         fungus = items & BIT_FUNGUS;
@@ -8583,7 +8588,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65437 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

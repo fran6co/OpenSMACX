@@ -12559,6 +12559,50 @@ Leaves:
 
 Nothing landed. passmodel and the tools are unchanged.
 
+### 100.20 Round 114: social_ai's edi holder is the faction-offset CSE, one benefit point short; air_power's dist/cost roles fixed (w1g r114, 2026-12-03) **[r113 census traces of social.cpp and enemy.cpp (main's tree) + the r113 reginverse `--resplit ""` collections; deltasearch `--depth 10` with `--target` (an unserved piece from the weight-pass states); fe `--all` listings; fe decks `r114/ap` (5 spellings) with a rungs.py record each; whole-unit fe of enemy.cpp (FE_SLIM=0, 32 markers)]**
+
+**social_ai 0x5B4790** (179 rows; rung 4 b:jmp at L781).
+
+1. **Why `_wealth_val#14` is served at priority -84.**
+   - It has benefit 12 > 0, and edi is free over its range when pass 21 is reached. §3.1 colours every candidate whose weight is positive; priority only orders the picks. This is the §100.16 pattern: a negative priority does not keep a value out of a register.
+   - Its range is b243-b296+ (the talent, planet, research and industry sections, L773-875). It is pass 21's split trigger.
+2. **What holds edi there in the image.**
+   - It is the `PlayersData[faction_id]` offset CSE (r73's sym7, the image's home -0x14). It is reloaded at 0x5B5181 (`mov edi,[ebp-0x14]`) and used at 0x5B5184, 0x5B5196, 0x5B51A3, 0x5B51A9, 0x5B51BE (planet), 0x5B522C (research, labs_total), 0x5B529B (industry, pop_total) and 0x5B52FE (the inlined social_upheaval's `lea`).
+   - wealth_val is read from memory in the talent and planet tests (0x5B513F, 0x5B5166, 0x5B51D1, 0x5B51F1). It gets a short register piece only in industry (`mov esi,[ebp+0x14]` 0x5B5292, then `test esi,esi` twice).
+   - Ours reloads the CSE into ecx at each site (`mov ecx,[ebp-0xc]`, home -0xc) and keeps wealth_val in edi.
+3. **The model's single fact.** deltasearch with `--target _wealth_val#14=mem --target tmp4e4@L811-875=edi` gives one delta, 113/116, the same score as `drop _wealth_val#14`:
+   - `serve tmp4e4#ea`: the CSE piece over b221-b298 (weight pass 16, worklist 17, priority -120). It has benefit 0, so it is never served.
+   - It needs **+1 benefit**: one weighted use more, or a cheaper reload; the cheapest blocks are b221-b224, L754-757, depth 1.
+   - Served, it takes edi, and wealth_val#14 goes unserved. The 3 targets left over are the old ones (`tmp946#a5`, `_rank_factor#d4`, `tmp4e4#64`).
+   - Not a cut, so whychain does not apply.
+4. **Source.**
+   - The CSE references in L740-875 are the same in both listings: police 3, planet 5, research 1, industry 1, upheaval 1. No extra reference is visible in the image.
+   - So the +1 must come from the piece's reload or boundary cost, or from a reference that was folded after the allocator ran. This matches r73's reading that the original has fewer CSE'd `PlayersData[faction_id]` references elsewhere (count 12, 3-4 fewer), which changes where this web is split.
+   - I found no faithful spelling and did not probe further this round. The candidates the coordinator named (wealth_val's scope, a parameter read, a struct pointer) are ruled out by the image: every flag test reads the parameter home [ebp+0x14].
+   - Leaf: a single fact (the CSE piece's benefit, +1), source not found.
+
+**air_power 0x5678C0** (753 rows; rung 4 a at L3129).
+- b484-b493 is 0x569A91-0x569B17 (L3603-3623).
+- In the image the cursor_dist result in ecx is the **cost**:
+  - it is halved in place (`mov eax,ecx ... sar eax,1; mov ecx,eax`, 0x569AE2-0x569AE9) and doubled in place (`add ecx,ecx`, 0x569AF8 and 0x569B07);
+  - it is compared with and stored to val2 (0x569B09, 0x569B11);
+  - in the flag arm it is zeroed first (0x569B01 `xor ecx,ecx`, then 0x569B03 `xor edi,edi`).
+- **dist is the copy** (0x569AA4 `mov edi,ecx`), which best stores (0x569B14).
+- Ours had the roles the other way round: dist in ecx, and cost formed into edi (`lea edi,[ecx+ecx]`, `mov edi,eax; sar edi,1`).
+
+| Probe | Rows |
+|---|---|
+| `int cost = cursor_dist(..); int dist = cost;` | 749 |
+| the same with `>= cost` in the strike test | 749 |
+| `int cost; int dist = cost = ..` | 749 |
+| `int dist; int cost = dist = ..` | 753 |
+| **the first, with `cost = 0;` before `dist = 0;`** | **747** |
+
+- With 747, the block's registers are the image's; the rows left there are slot offsets.
+- rungs.py: still rung 4 a at L3129, earlier than this block. EH, calls, frame and slots are unchanged (24 slots, none only-ours or only-image).
+- Whole-unit fe of enemy.cpp: only air_power moves. 28 markers are exact before and after, and the enemy_move canary stays at 3906.
+- Patch: `r114/r114_air_power.patch`, the 747 form with comments. It moves no rung; the coordinator decides whether it lands.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -14901,6 +14945,84 @@ These are the three class-b rung-4 rows of the 2026-12-03 census (summary.md), t
 - Left: sym8 and _x/_best_y (count 8 -> <= 7), and v_1c ahead of _x/_best_y/_y (key inversions). Also _naval_proto's binding: its real home is image -0x70 = ours -0x58; the -0x1c binding is an alignment artifact at 0x5AF18B.
   - A fresh `sx` local in the synch_bit loop (x's three folded L714 references): 261 rows. The image keeps `x` there.
 
+### 106.8 slot-trace fix; time_warp's remaining order facts; probe's CSE end tested (w2j r118, 2026-12-03) **[slotpack need --refs (lane 10); fe decks (lanes 10-18); `w2j/r118/twins.py`]**
+
+**Tools (`w2j/r118/r118_trace_fallback.patch`):**
+- The vc6trace schedsec crash (`v[3]` a str) does not reproduce. Re-tracing time_warp on the old and the new source reports fine. In the crash, the debugger printed a numeric operand as `"text"`, and parse() keeps the text in place of the number.
+- schedsec now sets string values among the first 6 operands of the scheduler records (slat/shgt/siss/sedge/sedgn/swin) to None.
+- slotmodel.run_trace falls back to the fresh raw log after a report Traceback, as slotpack.check_one already does, and prints stderr on a real failure.
+- Smoke test: `slotpack.py need src/setup.cpp 0x5AEDE0` runs clean, and report() completes on a log with injected string operands.
+- time_warp was the only census function whose slot step failed.
+
+**time_warp (156 rows after §106.7):**
+- slotpack now reports 6 moves and 3 inversions; v_1c's slot is created after those of _best_y, _x and _y.
+- The walk (size ascending, count descending, earlier last reference first) cannot be met by lowering counts alone.
+  - The image binds 8 kept references to _best_y (L610-647), so its count is at least 8.
+  - The image creates its [ebp-0x1c] slot before _best_y's, so that slot's first walked member counts at least 9, or 8 with a last reference before L647.
+  - v_1c (last reference L781) and sym8 (L748) can't meet this with their own counts as they stand. The open fact is which member walks first, not one count fewer on _x/_best_y.
+- Splitting v_1c:
+  - A separate `best_quality` for the vehicle loop: 13 moves, 225 rows. The single variable stands.
+  - A separate `b` for the smallest-base index: identical code (156), because the index is served in a register.
+- sym8 is the base_id loop's spilled `&Bases[base_id]` stepping pointer (`add ebx,0x134`). Its folded references at L707/L745 are compiler-made, with no source twin.
+- Twin-store scan (`w2j/r118/twins.py`: the same `v = K;` ending an if arm and its else arm, in functions that are not byte-exact):
+  - 25 hits, in base_build, draw_commerce, draw_expenses, probe (diff_modifier x5), enemy_strategy, enemy_move, setup_player, base_terraform, tut_win, consider_designs, synch and communicate.
+  - Unlike time_warp's `continue` arm, these are else-if chains with no final else, or arms with different other stores. A single store would change behaviour, so none was spelled.
+
+**probe (588 rows):**
+- Ending the `Players[faction_tgt]` CSE before the bonus loop does not give `cost` esi.
+  - c1 reads `Players[ProbeTargetFactionID]` at L1055, so the CSE dies after L1015: 598 rows. The loop pointer still takes esi, and `cost` stays at [ebp-0x10] (`imul ecx,[ebp-0x10]`). The ecx guard of §106.4 is therefore not the only blocker.
+  - `(&Players[faction_tgt])->` at L1055: identical code.
+- Cost spellings are all identical (588): `cost += cost`, `cost = cost / 2`, `*=` then `/= 100` in the loop, a swapped RULE_PROBECOST compare, `3 * cost / 4`.
+- Open: why the image's `cost` web wins esi over the bonus-loop pointer, with the CSE in memory or not.
+
+### 106.9 The slot-packer walk order as a predictor over the census rung-5 functions (w2j r119, 2026-12-03) **[slotpack need (17 functions, lanes 10-18, `w2j/r119/sp_*.txt`); slotmodel trace + replay with count overrides; fe decks (11 spellings); no src change lands]**
+
+The census's 17 rung-5 functions have the same rows on current main as in the census. Each one's walk-order facts (size ascending, count descending, then the earlier last reference):
+
+| function | rows | walk fact | single source variable? |
+| --- | --- | --- | --- |
+| battle_compute 0x501DA0 | 13 | `_sensor_def` 6 -> <= 5, past `_is_bombard`, `syme`: 0 moves, 0 inversions left | yes |
+| draw_production 0x40E360 | 83 | `_cell_height` 5 -> <= 4: 0 moves, 8 inversions left | yes |
+| process_message 0x534400 | 57 | `_next_faction` and `~2` need a later last reference than the temps sym8/syma (tie at 5) | yes, against temps |
+| draw_nutrients 0x411240 | 79 | `_stored`, `_cell`: later last reference (ties) | yes |
+| sub_5d35b0 | 33 | `_selected`: earlier last reference (tie): 0 inversions left | yes (uv unit) |
+| draw_status, synch | 42, 80 | temps only (sym12; symd/syme) | no |
+| goody_box, config_game, sub_5d3980 | 94, 63, 76 | 4-6 facts each | no |
+| draw_supported | 173 | 0 moves, 16 order inversions, all ties | - |
+| monument, picktech, on_left_click, tut_win, base_terraform | - | 0 moves, no walk fact | - |
+
+**battle_compute:**
+- The 13 rows are only a home swap: `sensor_def` at +0x18 and the `Vehs[veh_id_def].faction_id` spill (syme) at +0xc, where the image has them the other way round. The machine code is otherwise identical.
+- The image has the same 6 `sensor_def` instructions, so any lower count must come from a folded or deleted reference.
+- Spellings (rows):
+  - `x = x | 1`: 13;
+  - sensor_def at function scope, declared before or after `is_bombard`: 13;
+  - a named `faction_def` local: 13;
+  - `|= 3` / `|= 1` arms: 20;
+  - a `bit` local: 231.
+- Open.
+
+**draw_production:**
+- `_cell_height` has 2 folded references (L1872/L1896 in the listing). The image instruction count also differs (1081 against 1083).
+- Spellings (rows):
+  - `cell.bottom = cell.top + cell_height`, `rows * cell_height`, `8 > cell_height`: 83;
+  - the row-advance order swapped: 92.
+- Open.
+
+**time_warp: v_1c is the first-walked member of the image's [ebp-0x1c] slot, and it needs a count of 9 or more.**
+- Traced walk (main, after §106.7): `_best_y` 8, `_x` 8, sym8 8, sym9 7 (the `Bases[base_id]` spill), `_y` 7, `_quality` 7, `_v_1c` 7, then the four get_plan counters at 6.
+- Replay with count overrides (`slotmodel.replay`), checking the image homes of best_y, x, y, v_1c, sym9, sym8, the counters, smallest_pop, naval_proto and sym1e:
+  - as traced: 12 off;
+  - v_1c 8: 11 off;
+  - v_1c 9: 6 off (sym9 joins v_1c's slot);
+  - v_1c 9 and sym9 9 or 10: 3 off. Only smallest_pop and naval_proto (they interfere) and sym1e remain. best_y, x, y, sym8 and all four get_plan counters land on their image homes.
+  - sym8 9 alone, or best_y/x 7: 12 off.
+  - `_i` 9: worse.
+- So the image walks sym9, then v_1c (count 9 or more, ahead of `_best_y`'s 8: best_y finishes at L647, v_1c at L781), then sym8, which joins v_1c's slot.
+  - A get_plan counter cannot be the first member: it would need 9 against 6, and get_plan's body is shared and exact.
+  - §106.7's single store moved v_1c from 8 to 7, the opposite direction. It still helped because it let sym9 walk first.
+- Next: two more counted references on v_1c, the Bases[base_id] spill from 7 to 9 or more, and the twin stores back. Folded references count, so reads that VC6 merges in the landing loop or the smallest-base scan are candidates. Not spelled yet.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
@@ -15023,3 +15145,49 @@ what reginverse's margins imply (base_terraform's rain 142/key 2f0 needs only +2
     - `id > 1023`: 34;
     - the pop_click ternary as a `position` local: 36.
   - Open: which constant's entry marker the original does not place at b17. Removing `const -1` would need the `< 1024` path's -1 uses (pop_click's `: -1`, lock_base's -1, -1) to come from another web.
+
+### 107.6 Rounds 19-20: one more distinct candidate pays base_terraform twice; on_left_click's b17 constants are per-case markers (w7h r19-r20) **[tracecorpus of variants (lanes 6-9; `w7h/r19/olc/t*`, `w7h/r19/bt/tbit`, `w7h/r20/tr`); reginverse `--all` on base_terraform, base_ecology, base_production (`w7h/r20/ri_*.txt`); fe decks `w7h/r19/olc/d1-d2.py` (7 spellings), `w7h/r19/bt/d1.py` (6), `w7h/r20/bt/d1-d2.py` (8), `w7h/r20/be/d1.py` (6), lanes 6-9; rungs.py whole base.cpp per landed variant (lane 8)]**
+
+- **base_terraform, slot rung: lands (fe 89 -> 77, rung 5 -> 6).**
+  - `uint32_t bit = 1 << radius_move(..); if (bit & Bases[b].resource_sqr_radius)` in b87 (L4676). The image tests `test edx,eax` with the bit first.
+  - Traced as predicted in 107.5: `bit` is a sixth distinct candidate in b87 (2^2), so `_y#56` goes 60 -> 68. It becomes the pass-10 trigger, `?BaseCurrent#61` moves to pass 12, and the `_i` piece over b49-56 is served edx. The image's `i` count at [ebp-0x10] is matched (26).
+  - An `int radius` local gives 78 rows and also clears the slot rung. A named `dist` for `vector_dist_outer` and the swapped operand order change nothing (89).
+- **base_terraform, rocky/rain: lands (77 -> 66).**
+  - reginverse: `_rocky#8a` (144, key 748) is served before `_rain#89` (142, key 753) and takes esi; the image has rain esi and rocky edi (4/4 votes). Margin 2.
+  - Both are referenced in b145 (L4779-4785, N15, 2^1), with reference cost 8 for rain and 6 for rocky. One more candidate there adds +8 and +6, which closes the margin to a tie, and the larger key (rain) wins.
+  - `int elevation = climate >> 5; int height = elevation - 2 < 0 ? 0 : elevation - 2;` (`uint32_t` is the same). A `raw_height = (climate >> 5) - 2` local gives 89 rows.
+- **base_terraform, altitude CSE (66 -> 63).**
+  - `int altitude = sq->climate & ~0x1F;` (instead of `climate & ~0x1F`) CSEs with the `(sq->climate & ~0x1F) < 0x60` test, giving the image's `cmp ebx,0x60` at 0x4ED39A.
+  - Spelling the test as `altitude < ...` re-sorts the frame (745 rows; slot rung 26 -> 19), so the original kept the two spellings.
+  - Remaining: the `sete` sum at 0x4EDA28 (L4790 `height + rocky + rain`, the fungus term) and later register swaps at 0x4EDA87 and 0x4EDAB9.
+- **on_left_click: route N17 -2 closed.**
+  - The `const -1`, `const 31` and `const 1024` entries in b17 are op-355 markers that VC6 places at the head of every switch case whose subtree uses the constant; `const 31` also has one at b93 and b135. b17 is case 4's head, not a dominator choice.
+  - `0xFFFFFFFF` in either lock_base call and in pop_click's `: -1`, alone and together, folds into the same `const -1#c` (lock_base takes `int`; pop_click takes `int`). n_b stays 5 and the code is identical (29 rows).
+  - `& 31` and `>= 1024` are fixed by the image's instructions, so their markers stay.
+  - Named locals in b60 (`total` for `specialist_total`, `position` for `selected`) trace into b60 without changing N60 (still 4: `_total` replaces `tmp446`). A named `base_id` for lock_base's first argument gives 42 rows.
+  - Remaining route: N60 and N64 each +1, with a value the image keeps in a register there. Not found.
+- **base_ecology (18) and base_production (5): no distinct-candidate lever.**
+  - reginverse: 0 served pieces disagree with the image in either function.
+  - base_production's two diffs are order ties: the `[esi+eax]` operand order at 0x4F2059 (the §79 temporary-number band noted in source) and the reload order at 0x4F3919.
+  - base_ecology's rows follow from the WORKAROUND(type) event_x conversion (`movsx esi,cx`) and the BaseCurrent load hoist it blocks. Probes: `raw_x` local 18; plain wrap 65; ecology statement moved 175/177; split increment 18. The leaf is still the unknown no-cost conversion (§86).
+
+### 107.7 Round 21: base_terraform's last 63 rows are temporaries; the margin sweep finds no further named-local target in scope (w7h r21) **[reginverse `--all` on base_terraform with the r20 spelling, and on reports.cpp's rung-6 rows 0x4A41D0, 0x4AA970, 0x49BCD0 (lanes 6-8; `w7h/r21/ri_*.txt`); fe decks `w7h/r21/bt/d1.py` (9 spellings of the fungus-value sum), `bt/d2.py` (operand order at each of the 10 `human_mask_ & faction_bit` tests), lanes 6-9; census `models/fn/*/ri.txt` first-decision margins]**
+
+- **base_terraform with r20 (63 rows): 0 served pieces disagree with the image** (327 with votes). Every remaining row is a scratch temporary (eax/ecx/edx) or a load order, so the distinct-candidate lever has nothing left to pay here.
+  - The `sete` sum at 0x4EDA28 is L4937 `(sensor == 0) + height + rocky + food_want`. The image computes it in edx (`xor edx,edx; sete dl; add edx,eax; add edx,esi; lea eax,[edx+ebx]`); ours uses eax and ends with `add eax,ebx`.
+    - Term order, grouping, `!sensor`, the ternary and a named `unsensed` local all give 63 rows with the same code.
+    - `int value = height + rocky + food_want; if (!sensor) value++;` gives 36 rows but replaces the `sete` with a branch (a block-layout rung-4 change against the image), so it is rejected.
+  - The swaps at 0x4EDA87, 0x4EDAB9, 0x4EDADF, 0x4EDB15 and 0x4EDB30 are scratch-register choices for global loads and byte tests. The `[ebp-0x50]` (faction_bit) / global byte-load order flips between 0x4EDA96, 0x4EEB3A and 0x4EEC71. Swapping the `&` operands at each of the ten human-mask tests changes nothing (63 each): VC6 canonicalizes them.
+  - Next for this function: the temporary-number/scratch model (§79 band), not the weight passes.
+- **Sweep for first-decision margins ≤ 8.**
+  - base.cpp: the only non-exact rows are base_terraform, base_ecology and base_production. The latter two have 0 disagreeing pieces (§107.6).
+  - reports.cpp rung-6 rows: 0x4A41D0 (13), 0x4AA970 (20), 0x49BCD0 (85) have 0 disagreeing pieces.
+  - draw_tech's first decision (`_adjustment#57`, ecx against the image's edx) is a register-score tie (edx 0, ecx 0, class order), not a priority margin. tut_win's census record has no margin line.
+  - Census `ri.txt` records with a first margin ≤ 8, outside the G8 units (stale; recheck before probing):
+    - editor_natural 0x4E14D0 (console_commands, rung 6, m 1, its heaviest block b65535);
+    - sub_63bf10 0x63BF10 (net_session_picker, rung 6, m 1);
+    - pixel_to_tile 0x463040 (mapwin, m 6, one use in b22);
+    - consider_designs 0x581260 (veh, m 4, one use in b346);
+    - calculate_dimensions 0x603800 (basepop, m 1, one use in b17);
+    - editor_edit_veh 0x4DDA50 (m 1, one use in b68).
+    - The last four are rung 4 (layout), so the lever applies only after their layout is fixed.

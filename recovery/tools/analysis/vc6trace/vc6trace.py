@@ -745,6 +745,10 @@ def schedsec(ev, tmap, lst):
     for name, v in ev:
         # records whose stack operands were unreadable arrive short (call_off_vendetta 0x54BEC0): pad them
         if name in ('slat', 'shgt', 'siss', 'sedge') and len(v) < 10: v = list(v) + [None] * (10 - len(v))
+        # a numeric operand the debugger happened to print as a string (it read memory behind the value as text;
+        # time_warp 0x5AEDE0 under load, not reproducible) carries no number: drop it rather than crash the report
+        if name in ('slat', 'shgt', 'siss', 'sedge', 'sedgn', 'swin') and any(isinstance(x, str) for x in v[:6]):
+            v = [None if isinstance(x, str) else x for x in v[:6]] + list(v[6:])
         if name == 'swin': cur = []; wins.append(cur); ecur = []; edges.append(ecur); hcur = dict(n={}, e=[]); hts.append(hcur)
         elif name == 'sedge' and ecur is not None: ecur.append((v[0], v[1], v[2] or 0, v[3], edge_res(v)))
         # a short record (the hook's stack operands unreadable: call_off_vendetta 0x54BEC0) is no edge
