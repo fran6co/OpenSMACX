@@ -290,11 +290,19 @@ again:
         text_y = inner_second.top;
         MainInterfaceGlobal.set_clip(&inner_second);
     }
-    int half_width;
     if (wide) {
-        half_width = width / 2;
+        // No half_width local (w1 r77): every site writes `width / 2`. The Mac
+        // twin computes it four times (srawi at 0x97188 for veh_draw and the
+        // label, 0x97500, 0x97564, 0x97598 for the wrap rows). VC6 CSEs the
+        // veh_draw/label pair into one temporary, spilled at 0x42216A and
+        // reloaded at 0x42229E, and the wrap rows into another; both share
+        // -0x1C. A named local keeps edi across these calls instead (frame
+        // 0x3FC, 296 fe rows; 255-269 with only the label recomputing).
+        // Residue (145 rows): slot order only. inner_second, psi_label and
+        // both_artifacts tie at key 750 and three 80-byte buffers swap; the
+        // slot model wants inner_second at count 11 (12 now).
         veh_draw(&MainInterfaceGlobal, first_vehicle_id,
-                 text_x + (half_width - panel_height) / 2, text_y,
+                 text_x + (width / 2 - panel_height) / 2, text_y,
                  WinScreenWidth == 800 ? -5 : 0, 0, 0);
         // veh_health expanded, its two range() calls out of line (0x00422F00):
         // nested sites share veh_health's body budget, divided by the inline
@@ -316,17 +324,7 @@ again:
             } else {
                 says(table_text(Labels.strings_ptr[0x498 / 4]));
             }
-            // The label's width is half_width itself (w1 r68). The image spills it at
-            // 0x42216A and reloads it here (0x42229E), both from half_width's own home
-            // (-0x1C): with every local bound (SLOTS.md, large frames), the image's slot
-            // order needs that slot's key at 1750, count 7, i.e. half_width's 5 plus
-            // this store and reload. That keeps the home live across text_y, the image's
-            // separate -0x1C slot (frame 0x400). Ours still keeps half_width in edi
-            // through these calls (half_width#59, priority 200) where the image gives
-            // edi to text_x at 0x42216D: a registers-rung difference, 296 fe rows.
-            // Writing `half_width` at the wrap_cent width as well gives frame 0x400,
-            // but the image computes width / 2 there (0x4224AD cdq/sub/sar).
-            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, half_width);
+            MainInterfaceGlobal.write_cent_text(StringTemp, text_x, label_y, width / 2);
         }
     }
 
@@ -372,8 +370,7 @@ again:
     }
     StringTemp[0] = '\0';
     say_stats_3(Vehs[first_vehicle_id].proto_id);
-    half_width = width / 2;
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 
     if (!both_artifacts) {
         StringTemp[0] = '\0';
@@ -410,7 +407,7 @@ again:
             } else {
                 say_num(offense_proto(Vehs[first_vehicle_id].proto_id, -1, 0));
             }
-            row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+            row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
         }
     }
 
@@ -426,7 +423,7 @@ again:
     says("%");
     space();
     space();
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
     // The modifier rows clear StringTemp before the loop and at the end of
     // each row: the image's clears sit between the guard test and its jle
     // (0x00422884) and between the back-edge compare and jl (0x00422950),
@@ -448,7 +445,7 @@ again:
         }
         say_num(VehBattleModifier[side * 4 + i]);
         says("%");
-        row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+        row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
         StringTemp[0] = '\0';
     }
 
@@ -465,7 +462,7 @@ again:
     }
     say_num(hundredths);
     says("}");
-    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+    row_y = MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 
     StringTemp[0] = '\0';
     says(label_get(0x1E4 / 4));
@@ -473,7 +470,7 @@ again:
     says("{");
     say_num(range(proto_power(first_vehicle_id) - Vehs[first_vehicle_id].dmg_incurred, 0, 9999));
     says("}");
-    MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, half_width);
+    MainInterfaceGlobal.wrap(StringTemp, column_x, row_y, width / 2);
 
     if (first_vehicle_id != second_vehicle_id) {
         first_vehicle_id = second_vehicle_id;

@@ -255,6 +255,27 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   // are separate, and the bottom's read does not share the later load.
   // WORKAROUND(decl): the `tail` pointer is a stand-in for whatever second
   // access path kept the two reads apart in the original.
+  // OPEN (w1 r75, fe 28): callsites.py marks the only remaining site,
+  // action_button_.init at 0x0063C0A2, as shape. reginverse finds no
+  // round-robin temporary that differs from the image. The first decision is
+  // the 200-scale product (`lea [ecx+ecx*4]`, tmp33c, pass 2, priority 150):
+  // ours takes eax by class order and the image takes edx, so the image holds
+  // eax over that range. The candidate holders are dy (pass 3) and
+  // tmp26b, which need +1 priority (tie at 150; key 0x99 > 0x63). The magic
+  // constant 0x1B4E81B5 has priority 0 and is a temporary. Ten spellings of
+  // rect.right (operand order, `+=`, a named width) and dy (`3 *`, `*= 3`,
+  // order against rect.top, operand order) compile to identical code.
+  // r77: the tie key is the ordinal of the range's creating tuple, counted
+  // with blocks forward and each block's tuples backward (BACKEND.md 4c).
+  // dy is defined after the 200-scale product in the same block (b9), so its
+  // key is always the smaller one. dy wins only with +1 priority, i.e. a
+  // fourth counted reference that survives optimisation, or if the product
+  // sits in an earlier block. Neither shows in the image (no branch between
+  // 0x0063BFF6 and 0x0063C070). Eight more spellings compile to identical code:
+  // dy or dx written inline in offset_rect, dy's shift written out (top
+  // first, bottom first, or top = height + dy), and dy as a non-const local
+  // multiplied in two steps. A dx inline in offset_rect gives 40 rows.
+  // rect.top read through `tail` gives 49.
   RECT rect;
   rect.right = scale_client_width(200) + tail_.client_width_;
   NetSessionPickerTail *tail = &tail_;

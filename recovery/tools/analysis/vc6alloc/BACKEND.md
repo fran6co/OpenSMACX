@@ -8834,6 +8834,35 @@ basepop.cpp moves.
   two uses kill it (header is address-taken). Moving frame.right, bar.right or the header zeros (7
   orders) and `width - 6` as the local (516) do not give both. Not kept.
 
+### 84.31 draw_energy's `odd`, on_left_click and ReportWin::draw_ops (w3 r98, 2026-12-03, open) **[measured: fe on 26 spellings (r98/deck_*.py); slotmodel inverse; reginverse and pass-1 priorities; image and Mac twin read]**
+
+- **draw_energy's `volatile odd` stays.** Without the volatile, every spelling compiles to one object
+  (6e3a4a, 288 rows): `say_num((odd = maint & 1, maint / 2))`, `if (say_num(maint / 2), odd)`, an inline
+  helper `say_half(maint / 2, maint & 1)` (either parameter order) or `say_half(maint)` with or without a
+  local, and `(void)&odd`. That plain object already has the image's scheduling (the total store and
+  `lea`/`push` interleaved with the itoa pushes); only the test differs (`mov al, [maint]; test al, 1`
+  against the image's `mov eax, [ebp-4]; test eax, eax`). `% 2` as a local, directly or as `!= 0` is 235
+  rows (rung 4); `maint /= 2` forms 625. The image keeps `maint & 1` as a value in the slot it shares with
+  has_fac's is_built, and a single-use `maint & 1` is substituted at the test in every form tried.
+- **on_left_click 0x00496E10 (29, rung 5 by refs; open).** The frame is not the difference: slotmodel
+  inverse binds all 6 named locals (membership 0, residue 0). Three allocator rows: (1) the shift-select
+  base loop. The image splits `id` at the loop: the bound becomes a piece in eax with y's home [ebp+0xC] as
+  its spill (reloaded only in the body block that clobbers eax), and the strength-reduced `Bases` pointer
+  takes esi. Ours keeps `id` whole in esi and spills the pointer to [ebp+0xC]. A copied bound (`int last = id`),
+  the function-scope `base_id`, and the four `id = selected` / `id >= 1024` / `id -= 1024` spellings compile to
+  the same object. (2) `id = selected`: the image loads selected into eax, tests it and copies it to esi
+  (`lea esi, [eax-0x400]` for the next arm); ours loads into esi. The Mac twin tests selected before any
+  copy. (3) In the `selected < 1024` arm the image has log_say's three zeros in edi and pop_click's as
+  immediates; ours has the reverse.
+- **ReportWin::draw_ops 0x0049D540 (32 = 2 x 16, the two get_specialist sites; open).** Not a rotation:
+  reginverse finds no round-robin temporary off. The image gives the CSE'd BaseCurrent ecx and
+  get_specialist's `i` eax, so the shift count `(i & 7) * 4` cannot have ecx and is spilled to [ebp-0x14];
+  ours serves `i` (pass-1 priority 600) and the shift (360) ahead of BaseCurrent#5e (144). Five local
+  get_specialist bodies (`4 *`, `<< 2`, `/ 8 % 8`, a `Base *` local, a shift local) and three index forms
+  (named type, named index, a Sprite pointer; `- 1 - specialist`, `- (specialist + 1)`) do not raise
+  BaseCurrent's piece. The Mac twin's order (y, x, buffer conversion, then BaseCurrent and the index) is
+  ours.
+
 ## 85. The constant tie-break is the candidate id, not a hash: MATCHING_GUIDE 4f is §59's id order (w2b r31, 2026-12-03) **[traced: vc6trace dump (serving order) and reginverse id-order ties with idsim hooks on SocialWin::init 0x4B2740 (lane 10), a flipping diagnostic, and base_editor 0x41C7A0; 34 single-reference diagnostics and 14 spelling variants with fe]**
 
 **The comparator.** One serving batch (equal pass) leaves the worklist by priority descending, then by the

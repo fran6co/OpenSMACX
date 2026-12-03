@@ -1354,6 +1354,13 @@ void PullDown::pulldown_update(int old_selected, int new_selected) {
     }
   }
 
+  // PARKED (w2b r47): fe 3, a schedule row. After the first half's
+  // soft_update (0x5FA330) the image loads the second row's template
+  // values bottom, left, then top ([esp+0x44], [esp+0x38], [esp+0x20]);
+  // ours loads top first. reginverse (SP3): no piece and no round-robin
+  // temporary disagree. Field-by-field copies, in any order (one order
+  // gives fe 5), and moving `row = base` before the count loop (fe
+  // 204-321) do not reorder them.
   if (new_selected != -1 && new_selected != old_selected) {
     visible_before = 0;
     for (int index = 0; index < new_selected; ++index) {

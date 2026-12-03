@@ -3288,7 +3288,9 @@ void ReportWin::draw_energy() {
                     // esi/edi (MATCHING_GUIDE 2.7 rule 4j): maint goes to
                     // memory and the loop index takes edi. const/non-const,
                     // function scope, BOOL, `!= 0` and `maint /= 2` forms
-                    // all fold the same way.
+                    // all fold the same way; so do (w3 r98) the comma form
+                    // inside say_num's argument, `% 2` (local, direct, != 0),
+                    // and an inline helper taking maint or (half, odd).
                     odd = maint & 1;
                     say_num(maint / 2);
                     if (odd) {
