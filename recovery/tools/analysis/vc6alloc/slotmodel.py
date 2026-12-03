@@ -427,7 +427,7 @@ def image_offsets(fe, asm, sym, loffs=None):
             if oa != ob:
                 continue
             t, ln = ins.get(int(mo.group(1), 16), ('', None))
-            nm = re.findall(r'(\$?\w+\$\d*)\[ebp|(-\d+)\+\[ebp\]', t)
+            nm = re.findall(r'(\$?\w+\$\d*)\[ebp|(-?\d+)\+\[ebp\]', t)   # N+[ebp]: a temporary in a parameter's home
             if len(nm) == 1:
                 k = nm[0][0] or '@' + nm[0][1]
                 ib = int(rb[0][1], 0) * (-1 if rb[0][0] == '-' else 1)

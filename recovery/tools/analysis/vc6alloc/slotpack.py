@@ -197,6 +197,9 @@ def cmd_corpus(a):
         json.dump(res, open(a.out, 'w'), indent=1)
 
 
+PHOMES = {}    # parameter name (no leading _) -> its home, from the listing (set by cmd_need)
+
+
 def compare_layout(syms, d, imgoff, out=print):
     """our replayed layout `d` against image homes {idx: offset}: slots matched one to one by shared members
     (greedy, largest overlap first), then
@@ -208,9 +211,13 @@ def compare_layout(syms, d, imgoff, out=print):
       size        our total against the span of the bound image homes
     -> dict(moves, order, frame)"""
     N = names(syms); Sx = {s['idx']: s for s in syms}
-    ours = {i: o for i, o in d['offs'].items() if isinstance(o, int)}
+    np_ = d['np']
+    # parameter homes take part in membership (a local or spill home sharing a parameter's home: the packer's
+    # first fit over the parameters, G8 battle_compute / process_message), not in the frame order
+    ours = {i: (o if isinstance(o, int) else PHOMES.get(N[o[1]].lstrip('_'), o))
+            for i, o in d['offs'].items()}
     slot_of = {}
-    for k, sl in enumerate(d['slots'][d['np']:]):
+    for k, sl in enumerate(d['slots']):
         for m in sl['members']:
             slot_of[m] = k
     oslots = collections.defaultdict(set); islots = collections.defaultdict(set)
@@ -237,14 +244,15 @@ def compare_layout(syms, d, imgoff, out=print):
     for nm, oo, om, io, im, why in moves:
         out('  %-20s ours %-6s with %-34s image %-6s with %-34s %s' % (
             nm, oo, ','.join(om)[:34], io, ','.join(im)[:34], why))
-    locs = d['slots'][d['np']:]
+    locs = d['slots']
     inv = []
-    for k1, k2 in itertools.combinations(sorted(pk), 2):
+    for k1, k2 in itertools.combinations(sorted(k for k in pk if k >= np_), 2):
         if (locs[k1]['off'] - locs[k2]['off']) * (pk[k1] - pk[k2]) < 0:
             inv.append((k1, k2))
     lab = lambda k: N[locs[k]['members'][0]]
     rule = 'count*1000/size (sorted)' if d['sorted'] else 'creation order (walk order of the first member)'
-    out('order (%s): %d of %d partner pairs inverted' % (rule, len(inv), len(pk) * (len(pk) - 1) // 2))
+    nl = sum(1 for k in pk if k >= np_)
+    out('order (%s): %d of %d partner pairs inverted' % (rule, len(inv), nl * (nl - 1) // 2))
     for k1, k2 in inv[:12]:
         s1, s2 = locs[k1], locs[k2]
         out('  %-20s ours %-6s image %-6s key %-5d | %-20s ours %-6s image %-6s key %d' % (
@@ -255,7 +263,7 @@ def compare_layout(syms, d, imgoff, out=print):
         # the image's order of the partner slots (nearest ebp first) must be descending in count*1000/size; the
         # slots off the longest non-increasing run are the ones whose count must change, each into the key
         # interval its image neighbours on that run leave (equal keys: quicksort is unstable, the pivot decides)
-        seq = sorted(pk, key=lambda k: -pk[k])
+        seq = sorted((k for k in pk if k >= np_), key=lambda k: -pk[k])
         key = lambda k: locs[k]['count'] * 1000 // max(locs[k]['size'], 1)
         best = [1] * len(seq); prev = [-1] * len(seq)
         for j in range(len(seq)):
@@ -280,7 +288,7 @@ def compare_layout(syms, d, imgoff, out=print):
                 nm, c, sz, k, lo_k, hi if hi is not None else 'inf', cmin, cmax if cmax is not None else 'inf'))
     lo = min(imgoff.values()) if imgoff else 0
     out('frame: ours total 0x%x (lowest slot %s); lowest bound image home %s' % (
-        d['total'], min(ours.values()) if ours else None, lo))
+        d['total'], min((o for o in ours.values() if isinstance(o, int)), default=None), lo))
     return dict(moves=moves, order=inv, keyfix=keyfix, frame=(d['total'], lo))
 
 
@@ -353,7 +361,12 @@ def cmd_need(a):
         fsym = full[0]
     lo_ = SM.listing_offsets(asm, fsym)
     img, lines = SM.image_offsets(fe, asm, fsym, lo_)
-    target, _ = SM.bind(img, lines, lo_, syms, d, SM.symlines(log, asm, fsym))
+    homes = SM.param_homes(asm, fsym)
+    PHOMES.update({k.lstrip('_'): v for k, v in homes.items()})
+    # bind with the parameter homes resolved, so a local or temporary sharing a parameter's home binds by its
+    # listing offset (positive); the replays below keep the ('param', p) form
+    dr = SM.resolve_params(dict(d, offs=dict(d['offs'])), syms, homes)
+    target, _ = SM.bind(img, lines, lo_, syms, dr, SM.symlines(log, asm, fsym))
     imgoff = {k: v.most_common(1)[0][0] for k, v in target.items()}
     two = {k: dict(v) for k, v in target.items() if len(v) > 1}
     print('%s %s: %d memory symbols, %d bound to an image home%s' % (
@@ -379,6 +392,14 @@ def cmd_need(a):
         print()
         left, _ = walk_search(syms, kw, imgoff)
         res['walk_left'] = left
+    # count-only differences: every frame offset (locals, spill homes, parameter homes) whose image row count
+    # differs from ours, bound by reference pattern on the fe rows (census gap G8)
+    print()
+    cv = count_view(fe, asm, fsym, lo_)
+    print_counts(cv)
+    res['counts'] = count_facts(cv)
+    for f in res['counts']:
+        print('  count fact %+#x [%s]: %s' % (f['off'], f['kind'], f['need']))
     if a.refs is not None:
         N = names(syms)
         # a key fact is a slot's count, the sum of its members' counts: list every member of that slot
@@ -388,6 +409,13 @@ def cmd_need(a):
             for nm in mem:
                 mates[nm] = mem
         want = set(a.refs.split(',')) if a.refs else {x[0] for x in res['moves']}
+        if not a.refs and not res['moves'] and not res['keyfix']:
+            # no layout fact: list the members of the count-fact slots (named; a temporary by our offset)
+            offs = {f['off'] for f in res['counts']}
+            for s_ in syms:
+                o = d['offs'].get(s_['idx'])
+                if o in offs or any(s_['name'].lstrip('_') in f['names'] for f in res['counts']):
+                    want.add(N[s_['idx']])
         need = {}
         for x in res['keyfix']:
             if a.refs and x[0] not in want:
@@ -400,7 +428,7 @@ def cmd_need(a):
         print_refs(syms, ref_view(log, asm, fsym, syms), want, need)
     if a.json:
         json.dump(dict(unit=a.unit, addr=a.addr, nsyms=len(syms), bound=len(imgoff), two=len(two),
-                       moves=res['moves'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted']),
+                       moves=res['moves'], counts=res['counts'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted']),
                   open(a.json, 'w'))
 
 
@@ -556,7 +584,143 @@ def print_refs(syms, rv, want, need=None, out=print):
                 '%s b%d L%s' % (x['cls'], x['blk'], x['lst']) for x in cheap)))
 
 
+
 REGS = r'\b(e?[abcd]x|e?[sd]i|[abcd][lh])\b'
+
+
+FEOP = re.compile(r'\[ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]')
+
+
+def _feslots(t):
+    return [int(v, 0) * (-1 if s == '-' else 1) for s, v in FEOP.findall(t)]
+
+
+def count_view(fe, asm, fsym, loffs):
+    """the slot rung's count differences bound by reference pattern (w7b, census gap G8).  rungs.py's slot rung
+    compares, per frame offset (locals, spill homes and parameter homes alike), the number of instructions that
+    name it; slotpack's membership/order view binds only symbols whose rows fe pairs one to one, so a slot whose
+    image rows hold another value, or that one side reloads where the other keeps a register, is never bound.
+    Here every fe row is walked once; per offset each image row naming it is paired with ours on the same aligned
+    row.  A row naming the offset on one side only is a difference, classed by what the other side has there:
+      reg     the same instruction with a register in the slot's place: the value is in memory on one side and
+              in a register on the other (a register-rung fact: which piece is unserved / spilled)
+      other   another instruction (a different value or shape on that row)
+      none    no instruction (a reference the other side does not have: a store or reload the other side omits)
+    Each difference carries our source line (of our instruction, or of the last of ours before it) and, for a
+    store, the value stored: the nearest earlier instruction on that side writing the stored register.
+    -> [dict(off, names, img, ours, rows=[(side, cls, line, text, other)], value={side: [values]})]"""
+    ins = SM.listing_rows(asm, fsym)
+    names = collections.defaultdict(set)
+    for k, o in loffs.items():
+        names[o].add(k.split('$')[0].lstrip('_'))
+    rows = []; last = None
+    for l in open(fe):
+        if '|' not in l:
+            continue
+        a, b = l[2:].split('|', 1)
+        ma = re.match(r'\s*([0-9a-f]+)\s+(.*?)\s*$', a); mb = re.match(r'\s*([0-9a-f]+)\s+(.*?)\s*$', b)
+        if mb:
+            last = int(mb.group(1), 16)
+        rows.append((int(ma.group(1), 16) if ma else None, ma.group(2) if ma else '', int(mb.group(1), 16) if mb else None,
+                     mb.group(2) if mb else '', last))
+    ci = collections.Counter(); co = collections.Counter()
+    for ia, ta, ob, tb, lo in rows:
+        for k in _feslots(ta):
+            ci[k] += 1
+        for k in _feslots(tb):
+            co[k] += 1
+    line_of = lambda o: ins.get(o, ('', None))[1] if o is not None else None
+
+    def stored(side, j, reg):
+        """the instruction before row j on `side` that writes reg (registers masked), or None"""
+        for q in range(j - 1, max(j - 40, -1), -1):
+            t = rows[q][1] if side == 'img' else rows[q][3]
+            if re.match(r'\w+\s+%s\b' % reg, t) and not t.startswith(('cmp', 'test', 'push')):
+                return t
+        return None
+    res = []
+    for k in sorted(set(ci) | set(co)):
+        if ci[k] == co[k]:
+            continue
+        diff = []; val = collections.defaultdict(list)
+        for j, (ia, ta, ob, tb, lo) in enumerate(rows):
+            si, so = k in _feslots(ta), k in _feslots(tb)
+            if si == so:
+                continue
+            side, t, u = ('img', ta, tb) if si else ('ours', tb, ta)
+            if not u:
+                cls = 'none'
+            elif _feslots(u):
+                cls = 'slot:%+#x' % _feslots(u)[0]
+            else:
+                pat = re.escape(FEOP.sub('@', t)).replace('@', r'(?:\w+|\[[^\]]*\])')
+                cls = 'reg' if re.fullmatch(re.sub(r'(?:dword|word|byte) ptr ', '', pat), re.sub(r'(?:dword|word|byte) ptr ', '', u)) \
+                    or t.split()[0] == u.split()[0] else 'other'
+            m = re.match(r'mov\s+(?:dword|word|byte) ptr \[ebp [-+] \w+\], (\w+)$', t)
+            if m:
+                v = stored(side, j, m.group(1))
+                if v:
+                    val[side].append(v)
+            diff.append((side, cls, line_of(ob if side == 'ours' else lo), t, u, ia, ob))
+        res.append(dict(off=k, names=sorted(names.get(k, ())), img=ci[k], ours=co[k], rows=diff, value=dict(val)))
+    return res
+
+
+def print_counts(cv, out=print):
+    """count_view per offset: the differing rows grouped by side, class and our source line"""
+    out('count differences (rows naming a frame offset, image vs ours): %d offsets' % len(cv))
+    for c in cv:
+        out('  %+#x {%s}: image %d, ours %d' % (c['off'], ','.join(c['names']) or '-', c['img'], c['ours']))
+        g = collections.OrderedDict()
+        for side, cls, ln, t, u, ia, ob in c['rows']:
+            g.setdefault((side, cls, ln), []).append((t, u, ia, ob))
+        for (side, cls, ln), xs in g.items():
+            out('    %-4s %-5s L%-6s x%-2d %s' % (side, cls, ln, len(xs), '; '.join(
+                '%s%s [%s]' % (('%x ' % ia) if ia else '', t, u or '-') for t, u, ia, ob in xs[:3])[:150]))
+        for side, vs in c['value'].items():
+            out('    %s stores here: %s' % (side, '; '.join(sorted(set(vs)))[:150]))
+
+
+def count_facts(cv):
+    """one fact per differing offset: 'reg' rows on both sides with the same lines = the slot holds another value
+    in the image (a spill-home swap: which piece loses its register); 'reg' rows on one side only = the slot's
+    value is in memory on that side over those lines (an unserved piece); 'none' rows only = references one side
+    lacks (a count fact: a store / reload that the source adds or drops)"""
+    F = []
+    for c in cv:
+        by = collections.defaultdict(lambda: collections.Counter())
+        lines = collections.defaultdict(set)
+        for side, cls, ln, t, u, ia, ob in c['rows']:
+            by[side][cls] += 1; lines[side].add(ln)
+        kinds = {cls for s in by for cls in by[s]}
+        other = sorted({k[5:] for k in kinds if k.startswith('slot:')})
+        if other:
+            kind = 'other home'
+            need = '{%s} and %s trade references at L%s: one side reads the value from another home (a copy with a home of its own on one side, or a spill-home swap)%s' % (
+                ','.join(c['names']) or '%+#x' % c['off'], ','.join(other),
+                ','.join(str(x) for x in sorted(x for x in lines['img'] | lines['ours'] if x)),
+                '; image stores here: %s' % '; '.join(sorted(set(c['value']['img']))) if c['value'].get('img') else '')
+        elif by['img'] and by['ours'] and (c['value'].get('img') or c['value'].get('ours')) and \
+                set(c['value'].get('img', ())) != set(c['value'].get('ours', ())):
+            kind = 'spill swap'
+            need = 'the image spills %s here where ours spills %s (L%s): a register fact, which piece loses its register' % (
+                '/'.join(sorted(set(c['value'].get('img', ['?'])))), '/'.join(sorted(set(c['value'].get('ours', ['?'])))),
+                ','.join(str(x) for x in sorted(x for x in lines['img'] | lines['ours'] if x)))
+        elif kinds <= {'reg'} or (by[max(by, key=lambda s: sum(by[s].values()))]['reg'] > 0 and 'none' not in kinds):
+            more = 'img' if c['img'] > c['ours'] else 'ours'
+            kind = 'in memory'
+            need = '%s keeps {%s} in memory at L%s where %s has a register: %+d reloads/stores (a register fact: deltasearch target =mem)' % (
+                'the image' if more == 'img' else 'ours', ','.join(c['names']) or '%+#x' % c['off'],
+                ','.join(str(x) for x in sorted(x for x in lines[more] if x)), 'ours' if more == 'img' else 'the image',
+                c['img'] - c['ours'])
+        else:
+            kind = 'count'
+            need = '{%s}: references %d -> %d (rows on one side only at L%s img / L%s ours)' % (
+                ','.join(c['names']) or '%+#x' % c['off'], c['ours'], c['img'],
+                ','.join(str(x) for x in sorted(x for x in lines['img'] if x)) or '-',
+                ','.join(str(x) for x in sorted(x for x in lines['ours'] if x)) or '-')
+        F.append(dict(off=c['off'], names=c['names'], img=c['img'], ours=c['ours'], kind=kind, need=need))
+    return F
 
 
 def _value_of(r, lt):

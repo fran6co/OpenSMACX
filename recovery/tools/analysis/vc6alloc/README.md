@@ -2183,6 +2183,15 @@ gone references carry no instruction, so a source change can drop them without t
 needs many more references (draw_expenses `_energy_cost` 2 -> 11) says the symbol is in memory in the image where
 ours holds it in a register: a register-rung fact, not a slot edit. See BACKEND §101.1.
 
+**Parameter homes and count differences (w7b r1, BACKEND 101.5).** `need` now binds locals and spill homes
+that share a parameter's home (they are resolved to the listing's positive offset before `bind`; `N+[ebp]` operands
+bind like `-N+[ebp]`), and matches parameter slots for membership moves (frame order stays on locals). It then
+prints `count differences`: for each frame offset whose image row count differs from ours, the fe rows naming it on
+one side only, classed `reg` / `slot:<off>` / `other` / `none` by the other side's aligned row, with our line and
+the stored value, and one `count fact` per offset (`spill swap`, `in memory`, `other home`, `count`; JSON `counts`).
+A `spill swap` or `in memory` fact is a register fact: give deltasearch the piece as `LABEL=mem` (now proposes
+`drop`) or `LABEL=REG` (an unserved piece of the serving order is now accepted as a target).
+
 **`ties` (w3 r118).** `slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]` lists every tie
 group, meaning the memory symbols of one size and count. For each symbol it shows:
 - its walk position;

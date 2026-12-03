@@ -272,6 +272,11 @@ def moves(F, st, tgt, reg, order, nfirst=3):
                     # with the serve in one step: neither alone moves a target (the starver dropped leaves the piece
                     # unserved; the piece served alone still meets the starver's register)
                     out.add(('starve', (j, i), 1 - S[i]['benefit']))
+    for i, R in tgt.items():
+        # a =mem target the replay serves: the image does not serve it (benefit <= 0: fewer uses or a dearer spill;
+        # w7b, tut_win's y and x)
+        if R is None and reg.get(i) and i not in st.drop:
+            out.add(('drop', i, None))
     for i in dis:
         R = tgt.get(i)
         cut = [c for c in getattr(F, 'cuts', {}).get(i, ()) if R in c.regs]
@@ -876,6 +881,15 @@ def cmd_solve(a):
         if i is None:
             sys.exit('deltasearch: no piece %s' % lab)
         tgt[i] = None if r in ('mem', 'none') else r   # =mem: the image keeps the piece out of registers (w7 r2)
+        if tgt[i] is not None and F.base[i] is None:
+            # an unserved piece of the serving order given a register target (w7b: on_left_click's strength-reduced
+            # pointer, benefit 0): as a synthetic one, every register but ebp, in conflict with each served piece
+            # busy in its blocks
+            F.base[i] = set(inverse.ORDER) - {'ebp'}
+            for j in range(len(F.S)):
+                if j != i and F.S[j]['reg'] and F.mb[j] & F.mb[i]:
+                    F.conf[i].add(j)
+                    F.conf[j].add(i)
     res = search(F, tgt, a.beam, a.depth, a.budget)
     if getattr(F, 'cuts', None):
         reg, order = run(F, res['best'][1])

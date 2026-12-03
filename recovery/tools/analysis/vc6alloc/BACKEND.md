@@ -11678,6 +11678,82 @@ member's references. Readings of 101.1 that change:
   braced: 83 / 246 rows) do not do it. `_max_cell_index` (6, needs 4-5) is W2b's register lead (it is served in the
   image).
 
+### 101.4 menu_proc: W1b's region lever screened; the join is fixed only with at most one label block after the exit (w7b r2) **[fe on 25 variants, lanes 6-9, 23, 24; scratch .opensmacx/work/w7b/r2]**
+
+W1b's rule says that at the pass-3 cut each label block after the first switch's join takes the region of its
+first predecessor. For grid_done, base_grid_done and base_names_done that predecessor is the toggle's `goto`, so
+the second switch joins the first switch's region and const 0#26's piece spans both. That piece gives the
+`xor edi,edi` at the join and the 133 shifted jump rows. The fe screens below confirm the rule (base: 140 rows).
+
+| variant | spelling | rows | join | tails |
+| --- | --- | --- | --- | --- |
+| v1 | the four labels inside the first switch, after case 0x9F7's `break` | 32 | fixed | merged |
+| v4 | the same, each label with its own `break` | 31 | fixed | merged |
+| v5 | the same, before case 0x9F7, then `break` | 32 | fixed | merged |
+| v6 | the same, with 0x9F7 falling into the labels (no `break`) | 32 | fixed | merged |
+| v8 | the same, under a `default:` | 32 | fixed | merged |
+| v2 | reversed label order (outside) | 140 | - | apart |
+| v3 | the labels on the following `if` statement | 140 | - | apart |
+| v7 | `label: ;` each | 140 | - | apart |
+| v9 | backward gotos: the toggle bodies after the second switch, `case: goto do_x;` / `do_x: toggle(); goto x_done;` | 140 | - | apart |
+| m00-m15 | each subset of the labels inside the switch, the rest outside | 140-163 with 2+ outside; 32 with 0-1 outside (m07, m11, m13, m14, m15) | fixed iff <= 1 outside | merged whenever 3+ are inside |
+
+- With at most one empty label block after the switch exit, the second switch keeps its own region. This
+  removes the `xor edi,edi` and every shifted jump.
+- A label inside the switch is threaded to the switch exit, like `break`. Three prefs_save / draw_map tails
+  (image 0x51C4AD, 0x51C4FB, 0x51C5A8) then cross-jump: 6 call rows on the calls rung, and the preference store
+  is copied into the if/else arms. No variant is landable.
+- Open: the original needs four distinct jump targets that survive until cross-jumping (or tails whose run at
+  merge time is at most 20, so that `break` would not merge), with at most one empty label block after the exit.
+  The source carries an OPEN note at the labels.
+
+### 101.5 G8: slotpack binds parameter homes and reads count-only slot differences (w7b r1) **[slotpack need on the 7 G8 functions and on 6 class-a controls, lanes 6-9, 23, 24; deltasearch on the census traces; fe screens]**
+
+Census gap G8 is a rung-5 function where `need` binds few symbols and reports no move. The slot rung counts
+instructions per frame offset, parameter homes included. Two tool gaps caused it:
+
+- **Locals and temporaries in a parameter's home were never bound.** `bind` keys a named local by (name, our
+  offset), but the replay gives a local sharing a parameter home the offset `('param', p)`, not the listing's
+  positive offset. An unnamed `12+[ebp]` operand did not match the `-N+[ebp]` pattern. `compare_layout`
+  also skipped the parameter slots.
+  - `need` now resolves the parameter homes before `bind`, and slotmodel's operand pattern takes `N+[ebp]`.
+  - `compare_layout` matches parameter slots for membership. Frame order is still judged on locals only.
+- **Count-only differences had no reading.** `need` now prints `count differences`: per frame offset whose image
+  row count differs from ours, every fe row naming it on one side only. Each row is classed by what the other
+  side has on the aligned row:
+  - `reg`: the same instruction with a register;
+  - `slot:<off>`: another home;
+  - `other`: a different instruction;
+  - `none`: nothing.
+
+  Each row carries our line and the stored value. It closes with one `count fact` per offset:
+  - `spill swap`: the home holds another value;
+  - `in memory`: one side reloads where the other keeps a register;
+  - `other home`: the reference moved to another home;
+  - `count`: a reference one side lacks.
+
+  With `--refs` and no layout fact, the members of those offsets are listed. JSON key `counts`.
+
+deltasearch (main's copy) gains two moves:
+- a `=mem` target that the replay serves proposes `drop`;
+- a register target on an existing unserved piece (base None) is given the synthetic piece's base and
+  conflicts, instead of crashing `inverse.involved`.
+
+Controls: draw_production, goody_box, config_game, draw_supported, draw_status and draw_labs give the same
+moves, key facts and walk facts as the census (one more bound symbol in some).
+
+Per function (fe rows; fact; status):
+
+| function | rows | fact | status |
+| --- | --- | --- | --- |
+| battle_compute 0x501DA0 | 13 | now a membership move. `_sensor_def` shares +0x18 in ours, +0xC in the image (with the spill home `syme` swapped). Walk fact: `_sensor_def` count 6 -> <= 5, or `syme` 5 -> 6 (cdelta: no other single change). All 6 `sensor_def` references are emitted on both sides, so only `syme` +1 (a non-emitted reference of the RadiusOffset index temporary) is possible | known: SLOTS.md, battle_compute, round 34 (exhausted deck); one fact |
+| NetDaemon::process_message 0x534400 | 70 | now 6 membership moves (bound 9 -> 42) with three tie walk facts. `_next_faction` (L4857-4862) after `sym8` (L4861-4863), the inner slot loop's spilled pointer; `_next_faction~2` (L4807-4814) after `syma` (L4813-4815); `_related_id` (L4555-4564) after `_project` (L4555-4573). Equal counts, so each needs its last counted reference later than its partner's | daemon.cpp is W2d's; fact reported |
+| TutWin::tut_win 0x4BDFE0 | 67 | in memory: the image keeps `x` and `y` in their homes at L2128-2161 (+3 each) and `flags` in a register at L2160 and L2193 (-2). deltasearch `--target _y#13=mem --target _x#6=mem`: drop `_y#13` (benefit 14 -> <= 0) and drop `_x#6` (6 -> <= 0), 34/34. `volatile` x, y parameters: 71 rows; y alone: 101 | two facts; W2b's r45 PARKED deck covers the spellings |
+| ReportWin::on_left_click 0x496E10 | 29 | spill swap at +0xC (y's home) in the base_id loop, L1075-1077. The image spills the bound `id` (`mov eax,esi` stored) and keeps the strength-reduced pointer `tmp5ea#3` (benefit 0, unserved in ours) in esi. Ours spills the pointer. Serving the pointer with `id` cut from the loop still picks ecx in the replay, so ecx and edx must also be busy there: three facts. Loop-bound copies (`int last = id`, const, for-init): all 29 | several |
+| PickTech::draw_tech 0x484C60 | 237 | other home / in memory at -0x10, -0x18, +0xC. The image keeps `category` (L341-358, never a candidate in ours) and then `metric` (L375-384) in ebx, with `rect` in memory at L345, L348, L394. deltasearch `_category@L341-358=ebx`: serve +1 and rect apart, not found together, plus `_adjustment#57`'s block | several |
+| base_terraform 0x4ECBF0 | 89 | count at -0x10 `i`: ours reloads `i` at L4622. The image keeps i in edx and BaseCurrent in esi over both RadiusOffset reads (ours: BaseCurrent edx, i eax). The function also has the register sites L4778 (`_rocky`/`_rain`) and L4928 (`_value`) | several |
+| MonuWin::on_redraw 0x4736E0 | 2 | other home: the image copies `-0x14` into `type`'s home -0x10 at L817 and reads the copy at L819 | known: W1 r68/r69 PARKED note |
+
 ## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
 
 G4 is "the first differing round-robin temporary is named, but no inverse says which source change moves the

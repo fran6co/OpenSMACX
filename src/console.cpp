@@ -6874,6 +6874,7 @@ void Console::menu_proc(int command) {
     // Measured with `break` (vc6trace size counters, BACKEND 68.8): each pair's
     // merge-time run is 21 (> 20) and the merges cascade (21, 42, 84), so
     // the labels are required.
+    // OPEN (w7b r2, BACKEND 101.4): labels inside the switch fix the join (fe 140 -> 32) but merge the tails.
 flatten_done:
 grid_done:
 base_grid_done:
