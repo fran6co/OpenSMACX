@@ -13144,6 +13144,27 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
   - `cost * 3 / 2` in a ternary return: 22.
   - n_b 5 gives priority 50, still above `_diff_factor#c` (47). The second candidate, const 0 or tech_stagnation in the L51 test, has no no-code spelling found.
 
+### 100.34 Round 134: fill parked (two access paths still fold); battle_compute's slot fact is a count the front end cannot add; on_redraw unchanged (w1k r134, 2026-12-04) **[slotpack need/--refs on battle_compute (lanes 0-1; w1k/r134/need_*.txt); fe decks on main's tree, lanes 0-5: fill 6 spellings (w1k/r131/d13.py), battle_compute 16 (w1k/r134/k1-k3.py), results in v/; no src change lands]**
+
+- **GraphicWin::fill 0x5D5350 (22): parked.** The deck read `left` through two access paths so the front end would see two expressions:
+  - `const RECT &r = *area` with `rect_width(area) + r.left - 1`: 47;
+  - `(r.right - r.left) + area->left - 1`: 36;
+  - a `RECT *const r = area` copy: 36;
+  - `(*area).left`, `area[0].left` and a `long *` view: 34 (folded).
+  The front end resolves every path to the same value before folding. Only a stored struct field defers it (§100.32), and an assigned field is hoisted ahead of the table push (§100.33).
+- **battle_compute 0x501DA0 (10).**
+  - `slotpack need`: 2 membership moves (`_sensor_def` and `syme`, the i*4 loop temporary, swap the parameter homes +0xc/+0x18). There are 0 inversions.
+  - walk_search gives one fact: `_sensor_def` count 6 -> <= 5, which moves it past `_is_bombard` and `syme` in the walk (size ascending, count descending, ties to the earlier last reference). This is equivalent to §106.10's syme +2.
+  - `--refs`: all six sensor_def references are emitted instructions present in the image: the init store, the `|= 1` and `|= 2` load/store pairs, and the post-loop edge reload in pseudo block 65535. syme has 5, one of them folded (b287).
+  - Spellings tried:
+    - `sensor_def = sensor_def | k`, a split declaration, `!= 0` tests, `unsigned`, `|= 3`: 10-11;
+    - declaring it outside the ocean test: 46;
+    - loop-index spellings (`++i`, operand orders): 10; `i <= 24`, y before x, or a split wrap: 229-262;
+    - extra index mentions (a repeated `y_radius` assignment, a discarded `RadiusOffsetX[i]` read): 10, and `--refs` shows syme still at 5. The front end drops those before the count walk, so they don't count;
+    - a macro-style wrap that repeats its argument: 278-302.
+  - Open: a count change for sensor_def or syme with identical code.
+- **MonuWin::on_redraw 0x4736E0 (2).** §101.11's multi-fact stands. Nothing new was found beyond its 31 spellings and the r68/r69 source notes.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
