@@ -2236,6 +2236,13 @@ in 0.4-2 s, against the image's votes:
   the candidate, and finds the webs that are gone and the new ones. The literal route now follows two rules:
   a constant keeps its web only while it has a weight-0 reference, and a trigger whose web is gone or whose
   benefit falls to 0 or below starts the stepping (BACKEND 99).
+- Round 100 (BACKEND 100):
+  - Inserted candidate blocks become synthetic base blocks.
+  - `PFn.pass_of` / `pass_shift` give each serve's pass (the first whose trigger it outranks), and the replay uses
+    them.
+  - A web the trace never serves starts the stepping where its new priority outranks a trigger.
+  - The region cut gives each pseudo record its own node, with the base partition's edge lists, held sets and
+    visit order for the same pass. A piece's live-through blocks are the region paths between its references.
 
 ## availtrace.py: why a register is missing from a piece's available set (w4 r88, 2026-12-03)
 

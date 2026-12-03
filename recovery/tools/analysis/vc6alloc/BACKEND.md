@@ -10559,6 +10559,25 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   2. The new remainder store to -0x30.
   3. The loop-head decisions of 90.17-90.20, which this change does not move.
 
+### 90.22 Round 91: why `size`'s home is opcode's +8; the remainder store is not new (w2d r91, 2026-12-03) **[traced: slotmodel trace (packer dump: walk order, interference sets, slots) and slotpack need --refs / ties on the g1 source (lanes 10-11); fe (FE_SLIM=0) on 2 probes (lanes 12-13)]**
+
+- **The packer's view of size (g1 source).**
+  - size is a memory symbol with count 1: its only stack reference is the load at the join, in an edge block (b65535, L3689).
+  - Its **interference set is empty**. It has no definition in memory, and every interference edge in this dump comes from a definition: params interfere only with each other, and a2's set holds only params.
+  - The parameter homes open in walk order (size ascending, then count descending): opcode (2 bytes, count 9, home rounded to 4), flags, outgoing, a3, packet, a2, a4.
+  - A local tries the parameter homes oldest first. size fits opcode's home and interferes with nothing, so it joins +8.
+  - length (count 11) joined a2's home (+0xc) earlier, because it interferes with opcode, flags, outgoing, a3 and packet, which are all live in memory across the loop.
+- **What the image needs.** size at +0xc means size must interfere with opcode, flags, outgoing, a3 and packet, and not with a2 or with length, symb or the `_name` pair (the members of a2's slot).
+  - That is exactly the set of homes live at the join: those five params are reloaded later, a2's home is dead after the entry load, and length is not yet defined.
+  - So in the image, size's join reference counts as an interference point. In ours, the reference in the edge block does not.
+  - Reading (untested): the image's load sits in a real default block, reached by `ja` and the jump table, not in an edge block that reload placement inserted after the interference pass.
+  - Probes h1 (`default: size = size;`) and h3 (`default: size += 0;`) fold to g1 (310 rows, `[ebp+8]`). g2 (`default: break;`, r90) is identical too.
+- **The remainder store at -0x30 is not new.** The r87 base already had `mov [ebp-0x30],edx` (our 0x569) and the loop-head load. fe's alignment showed it differently.
+  - remainder is a memory symbol with count 2 (store, edge load) and key 500, so it gets slot -48 in the count sort.
+  - The image's remainder at -0x10 has 6 references: the store plus five loads in the preheader, loop head and !outgoing arm. That count is the loop-head allocation of 90.14-90.20, not a slot fact of its own.
+- **Next fact.** When does a reference made by a reload create interference? The test is to trace the interference builder (`sintf` hooks, SLOTS.md) on g1. Check whether b65535 reference tuples are visited, and whether a reload in a source-level block (an arm with code) gives size the expected edges.
+  - If edge-block references are invisible to it, the image's default block is a real block. The source fact would then be a default arm whose own code is removed after allocation (to be named).
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
@@ -11320,6 +11339,43 @@ Probe results:
   `base`: which candidate the split takes and where `koff` enters the index init. That tells what keeps the
   index pure.
 
+### 98.3 synch's 0x8D inner loop: no spelling of the four copies gives the inner test replacement (w3b r1, 2026-12-03) **[measured: vc6trace `--file` listings of 497 probes in W3's two-call wrapper (w3b/r1/gen*.py, sv*/; lanes 22/25); image 0x533EEE-0x533F64 read with llvm-objdump; no new trace hooks]**
+
+Question: which spelling gives the image's inner loop: a pure `j*0x2C` index IV with init 0 and exit test
+`cmp eax,0xb0`, the destination model_effect unreduced as `[koff + eax + SC.model]`, and three pointer IVs.
+
+Decks (each probe compiled in the 98.2 wrapper; read: inner exit test, frame, outer test):
+
+| deck | spellings | what varies |
+|---|---|---|
+| gen | 13 | `cat = SocialCategories + k` hoisted per k (all four or one side), `(SocialCategories + k)->`, `*(... + j)`, a `SocialEffect *dm` row pointer, byte-offset casts |
+| gen2 | 288 | every pair of six destination forms (`SC[k].x[j]`, `(SC+k)->`, `cat->`, `(&SC[k])->`, `*(SC[k].x + j)`, `(*(SC+k)).`) x two source forms (stage, staging row) per field x statement order |
+| gen3 | 154 | per field: indexed, a row pointer local indexed by j, or a pointer local walked (`*p` ... `p++`) |
+| gen4 | 5 | diagnostics, not faithful: an explicit byte-offset IV (`off += 212`), `j*44 + k*212` written out |
+| gen5 | 7 | one field only, a field of the effect, a store to a global or to the stage |
+| gen6 | 30 | j, k or both as unsigned / short / char / unsigned char / long |
+
+- **No probe makes a constant exit test for the inner loop.** Every inner loop gets a `dec` trip counter, or (only
+  model_effect copied, gen5 s1/s3) collapses into one `rep movsd` of 44 dwords. So test replacement never finds an
+  index IV with a constant init there; the inner index, when there is one, always has `koff` folded into its init
+  (98.2).
+- **The front end normalises the address spellings.** The six destination forms give the same code pairwise
+  (`ABSSa` = `AESSa` = g1, and so on); a hoisted `cat` or row pointer is an outer IV like the indexed form. Only the
+  symbol (SocialCategories, staging) and the pointer (`stage`) behind each access change the result, which is
+  98.2's split / unify reading.
+- Types: char / short `k` add a second `dec` counter; nothing gives an inner `cmp`.
+- The outer shape (`k*0xD4` from 0, `cmp 0x350`, stage pointer) stays wherever the staging row is indexed by k in
+  the inner body (98.2), and frames are 8 (base class, synch 0x7c) or 12 (g1 class, synch 0x80) as before.
+
+Result: the image's inner loop is not a spelling of the four copies in this two-loop shape; frame and outer side
+stay at the current source (base). What the image needs is a split index IV made for the destination model alone
+(the IV-elimination split of 98.1 item 2 gives init-0 indexes: `iv*k` folded with the basic IV's start), and no
+probe gets that split for an inner loop. Next fact, if anyone resumes it: trace 0x107638e4 / 0x107669b3 on `g1`
+and `base` and print, per inner-loop address IV, why the split is refused (base: shared across two symbols; g1:
+unified with the destination preq pointer); then ask what makes the destination model's IV refuse the unify with
+the destination preq pointer in the image (the two share SocialCategories at offsets 4 and 0x24). Task closed for
+w3b at the time box.
+
 ## 99. Any edit, from the candidate's front end; the literal route's two synch misses fixed (w1 r99, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and r77 p12/q3; W2b's e1-e3 and q3 traces reused), base_build r81/r82 from w1 r98; lanes 0-2; no disassembly]**
 
 **What changed.** `predict` was literal-only. `passmodel.predict_frontend` (CLI `predict ... --cand-trace TR`)
@@ -11405,6 +11461,165 @@ off.
 **Not done.** Task 2, the per-marker position hook and the §75.5 walk inside regions (diplomacy_check tmpfe7#69),
 was not started this round. §96's analysis of why b71 gets no cut still stands.
 
+## 100. Worklist membership, the region cut's pseudo records and live ranges, and a never-served web entering (w1 r100, 2026-12-03) **[traced: tracecorpus + reginverse `--resplit` on synch 0x00532E00 (W2b's r80 base and e1; W2c's r82 base and r83 base = land), base_build, enemy_move, order_veh, enemy_strategy, battle_fight, spot_all, Console::give_hints, TutWin::tour, MapWin::gen_terrain_poly and Console::menu_proc on main's tree; W2c's r82 probes pa-pi3 and r83 u1-u6 traces reused; lanes 0-5; no disassembly]**
+
+### 100.1 Worklist membership
+
+All webs and pieces wait in one queue ordered by (priority, key). Pieces re-weighed at pass n are mixed in, for
+example base_build's `_l_8` (q4, 216) between two pass-1 webs. Each pass serves from the top of the queue until its
+trigger splits.
+
+The rule (`PFn.pass_of`) follows from that. A serve joins the first pass, from the one it became available in (its
+weight pass), whose trigger it outranks. If it outranks none, it joins the last pass. Passes that serve nothing are
+skipped; gen_terrain_poly's pass 11 is one.
+
+Calibration, with no edits, counting traced serves with a register:
+
+| set | serves in the traced pass |
+|---|---|
+| w1 r93 corpus | 8951 / 9028 (all serves; the misses are unserved constants) |
+| the census G1 functions | 5643 / 5643 (every one of the nine, table in 100.5) |
+
+`PFn.pass_shift(dprio)` lists the serves an edit moves to another pass, and `Predict.run` replays with those passes.
+
+base_build r81 -> r82 is the case that motivated it. The fac_id temporary (`tmp2ff1` in r81, `tmp2fa5` in r82)
+moves from pass 3 to pass 2 at 440, above pass 2's trigger at 376. pass_of finds that move. Its register in pass 2
+(esi in the trace) is not yet predicted: the replay keeps edi.
+
+### 100.2 A web the trace never serves
+
+synch, W2c r82 pb: `length = remainder` in both arms. The edit raises `_remainder#57`'s pass-2 priority from -22 to
+16. The base never serves #57: it starves at pass 9 and is cut into #77 and #75. In pb the image serves it whole in
+pass 9, above tmp600 (8). It takes edx there, and tmp600's edi then ends the pass.
+
+`Predict._unserved_entry` covers this case. A base web with no serve whose edited priority now outranks a pass's
+trigger, before the pass that cuts it, starts the stepping at the first serve of that pass it outranks.
+
+Three supporting changes:
+- **Starvation.** A serve starves a web only when it takes that web's last register. Without this, every serve
+  "starves" webs whose model estimate is already empty (pb's `const 0` webs over b105-b134).
+- **The pick for a serve the trace has.** Start from its traced score, take out its noted contributions, and add
+  each note back re-evaluated in the predicted state. A noted preference counts while the neighbour is undecided
+  and still has that register; a last-register note counts while that is still its only one. Neighbours that are
+  newly down to one register are added.
+- **The pick for a serve the trace lacks.** A neighbour with no noted preference counts its own copy preferences
+  (`own`). In the r93 corpus, all 636 noted neighbour preferences name a register of the web's own. pb2's remainder
+  gets ecx through `_total#87`'s eax preference.
+
+### 100.3 Inserted blocks in front-end deltas
+
+W2c's edits move a statement into both arms, so 3 base blocks become 2 (b110-112 -> b110-111). Changes:
+- An unequal replace chunk now pairs its blocks by shared mapped lines.
+- Each inserted candidate block becomes a synthetic base block (10**6 + its number). At every weight pass it holds
+  the base pieces of the matched webs, with the candidate's weights, n_b and factor. `Predict` adds the same blocks.
+- Pass-2 priorities are then exact on pb (`_remainder#57` -22 -> 16, `_a3#6e` -36 -> -40, `_total#68` -364 -> -356).
+
+### 100.4 The region cut (`Predict.regions`, `Predict.cut`)
+
+synch e1 (W2b r80), header's pass-9 cut. The image cuts `this` into `_this#4f`: 26 references, benefit 50,
+priority 80, edi, ending pass 10. Before this round, ours ran the piece to b299 (priority -42). Four corrections:
+
+1. **Pseudo records.** Each pseudo-block (65535) record is a node of its own. Its held set, edge list and visit
+   position come from the base's partition of the same pass (index pass - 1); `run()` sets `_part`. In e1 the
+   image opens region 10 at pseudo record 14088328, whose only predecessor is unvisited, and b296 joins it. Ours
+   had resolved the record and gone back to region 1. A pseudo record outside the partition is still resolved
+   through to its predecessors.
+2. **Edge order.** Block edge lists come from the record's own `f` event, which is complete and in edge order.
+   `pred_order` only merged the tried sequences, which lack unregioned predecessors. b296 is [14088328, 14088080].
+3. **Live-through blocks.** A piece is live through only the region blocks on a path between two of its reference
+   blocks, not every region block between its first and last reference. On e1 this gives exactly the traced L set
+   (b2-6, b11, b19, ...; not b9-10 or b13-18).
+4. **n_b recount.** n_b is recounted after the cut: a web whose references in a block go to memory no longer counts
+   there. `edit_deltas` adds +1 for a new literal only when it gets a web, through a weight-0 reference.
+
+Result on e1: `_this#51@9.1`, 26 references, benefit 50, priority 83 (image 80), edi, ends pass 10.
+The predicted pass-9 partition equals the traced one on all 213 visited blocks.
+
+Exact cut pieces per starved web at the traced splits (r98's metric, current tree):
+
+| function | old regions | new regions |
+|---|---|---|
+| spot_all r18 | 112 / 326 | 143 / 326 |
+| base_build (r82) | 455 / 1008 | 510 / 1008 |
+| enemy_move | 575 / 1516 | 671 / 1516 |
+| order_veh | 200 / 504 | 202 / 504 |
+| enemy_strategy | 185 / 499 | 203 / 499 |
+| battle_fight | 235 / 537 | 267 / 537 |
+| give_hints | 100 / 174 | 101 / 174 |
+| tour | 29 / 103 | 32 / 103 |
+| gen_terrain_poly | 181 / 428 | 184 / 428 |
+
+On order_veh, the number of wrong region blocks falls from 1106 to 408 of 7682.
+
+The off-by-one in the partition index cost real accuracy. Taking the next pass's partition made the new regions
+worse (1977 against 2003 over these functions), and it only matched e1 because both partitions visit the same
+records.
+
+### 100.5 Validation
+
+**synch, W2b r80 e1-e3, literal route.** All three: baseline off by 5, now off by 2 (passes <= 13). r99 was 5. The
+remaining two are `_outgoing`'s second piece and the pass-12/13 remainder pieces. The image's `_outgoing#68`
+(12 references, benefit -152) is cut at 149/150 by walk markers, which are not modelled.
+
+**synch, W2c's probes, `--cand-trace`.** 18 probes; their base traces needed the resplit logs traced this round.
+
+| | baseline | prediction |
+|---|---|---|
+| total off | 112 | 97 |
+| triggers right (passes 9 to the last scored, 4-5 per probe) | 33 | 41 |
+
+- **Better (8):** pb, pba, pbb, pbc, pbd 10 -> 5; pb3 12 -> 10; u1, u2 10 -> 7. The pb family now has passes 9 and
+  10 right (tmp600 edi, then `_this` edi).
+- **Worse (3):** pb2 2 -> 10, pi2 3 -> 8, u3 3 -> 6. Remainder now enters pass 9 correctly; what is wrong is
+  register picks inside pass 9 (`ConsoleControlTurnActive`, `_i`, `const 8`).
+- **Unchanged:** 7 probes.
+
+**The census G1 functions, on main's tree.**
+
+| function | replay | pass membership | cuts exact |
+|---|---|---|---|
+| base_build | 835 / 840 | 840 / 840 | 510 / 1008 |
+| enemy_move | 1671 / 1671 | 1671 / 1671 | 671 / 1516 |
+| order_veh | 635 / 635 | 635 / 635 | 202 / 504 |
+| enemy_strategy | 499 / 502 | 502 / 502 | 203 / 499 |
+| battle_fight | 698 / 698 | 698 / 698 | 267 / 537 |
+| spot_all | 376 / 376 | 376 / 376 | 143 / 326 |
+| give_hints | 243 / 243 | 243 / 243 | 101 / 174 |
+| tour | 175 / 175 | 175 / 175 | 32 / 103 |
+| gen_terrain_poly | 503 / 503 | 503 / 503 | 184 / 428 |
+
+Pass ends and memberships are solved on these nine. The re-split pieces are what still limits them: 30-58% of
+cuts are exact. The census rows for spot_all (tmpe9b#fc) and give_hints (tmpd98#fa) need a piece formed at an
+earlier re-split, which is a cut, not a membership question. None of the nine image routes has been run through
+`predict` yet, because that needs each route's source edit as a candidate.
+
+**Unchanged:**
+- `passmodel.py replay` on the r93 corpus: 4525 / 4528.
+- spot_all r18 -> C_R: 13 ok, 1 extra.
+- base_build literal variants: 0/1/0/8, as before.
+- `served_pieces` and `memory_symbols`: unchanged.
+- `--cross`: still off.
+
+### 100.6 Console::menu_proc's join (101.2)
+
+`const 0#26` is born at the pass-3 cut (trigger `_mask#3e`). In that partition, the switch join b278
+(`flatten_done:`) enters region 4 through its first predecessor, a pseudo record holding only esi. The next label
+blocks each list their goto edge from the first switch first:
+
+| block | predecessors |
+|---|---|
+| b279 `grid_done:` | b137 `goto grid_done`, b278 |
+| b280 | b141, b279 |
+| b281 | b149, b280 |
+
+So b279-b332, the second switch, join the first switch's region 2, and the piece covers both switches.
+
+Replaying the traced partition with the traced predecessor order reproduces it exactly. With each label block's
+fall-through edge first instead, b278-b332 become region 4, and the piece would end at the join as in the image.
+
+The source fact this predicts: the original's construct does not make the blocks after the join start with an edge
+from the first switch's region. The goto-label WORKAROUND does exactly that. No spelling has been compiled yet.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -11462,3 +11677,48 @@ member's references. Readings of 101.1 that change:
   of its two folded `cell_height < 8` references (b41, b53) gone. The drawing-arm restructurings tried (hfirst,
   braced: 83 / 246 rows) do not do it. `_max_cell_index` (6, needs 4-5) is W2b's register lead (it is served in the
   image).
+
+## 102. Census gap G4 read per function with `inverse.py temps` on fresh traces (w3b r2-r4, 2026-12-03) **[traced: tracecorpus + corpus on help, aggression, game, net_class (lane 22), enemy, reports, basepop (lane 25); `inverse.py temps solve` on the 8 G4 functions; fe decks (w3b/r3, r4); no disassembly of the compiler]**
+
+G4 is "the first differing round-robin temporary is named, but no inverse says which source change moves the
+pointer". The inverse exists (invtemps, vc6alloc README v9 rounds 3 and 12: edits `cand T`, `temp @T`, `tempc`,
+`free`); on today's tree it classes the eight as follows:
+
+| function | rows | invtemps | reading |
+|---|---|---|---|
+| BasePop::exec 0x602600 | 178 | NOSOLUTION | not a rotation case: the global allocation differs first (ours serves const 0 in ebx and a `&this->+0x21d0` CSE in ebp from 0x602638 on; the image tests against immediates and reloads). The first round-robin difference (L872) is downstream. Belongs with the global-allocator gaps, not G4 |
+| ReportWin::draw_energy 0x49BCD0 | 85 | PARTIAL (233/243 with 2 `cand` edits) | the divergence starts at the WORKAROUND(volatile) `odd = maint & 1` site: image `total` temp eax, `lea buf` edx, the `odd` copy-and eax; ours ecx, edx, eax in another tuple order. The volatile stand-in decides the tuple order here, so the rotation cannot be read until `odd` has a faithful spelling |
+| can_terraform 0x565320 | 14 | FULL, cost 1-2 | the image is exactly one pick ahead between t111 (L2304 faction_id) and t112 (L2308 `Bases[base_id]` index); the `soil_tech` load as a round-robin temporary (edx, the image's register) explains it and every later temporary (L2349's `mov eax`/`mov ecx` too). 63.2/63.3 show the frame needs a candidate in b210: so the image has both, which no local spelling gives (unchanged) |
+| ReportIF::draw_sat 0x4AA970 | 13 | agree | no round-robin temporary differs; the first row is i*3 as a first-fit temporary (w2b r36 parked note at the call). Not G4 |
+| double_cross 0x50BCC0 | 8 | FULL, cost 1 | 50/50 if L242's agenda load (`mov eax,[edi+..]`, a candidate of ours) were a round-robin temporary: the same one-pick shift 60 reads at the L253 mask (`test al,dl`). Both edits are "one more pick between t38 and t39"; 60's plain spellings stand |
+| game_data 0x5A6AC0 | 7 | agree | no round-robin temporary differs; the hoisted `lea [esi+0xf8]` is a tuple-order/schedule row (60). Not G4 |
+| help_tech_info 0x44B9E0 | 5 | FULL, cost 3 | see below |
+| Net::join_session 0x62E540 | 2 | FULL, cost 3 | see below |
+
+**help_tech_info (5 rows).** Temporaries t16/t17 (L369 label_text: table base edx, label word eax), t18 (L383
+`lea [ebp-0x48]`, ours ecx, image eax), t19 (help_create_link's idbuf lea, image edx), t20 (L387 name load, image
+eax). The image's `mov ecx,[esi]; push ecx; mov ecx,StringTable` at 0x44BCEC is the shape of a round-robin
+temporary written at the StringTable.get argument (direct call), not table_text's parameter (a candidate, eax in
+ours). With t17 not a pick and the L384 load a temporary, the image's t18 eax, L384 ecx, t19 edx, t20 eax all
+follow. Screened (w3b/r3):
+
+- label_get at L369 (t17 a candidate): t18 right, 5 -> 54 (idx loses ebx: `xor ebx,ebx` becomes a frame store).
+- direct `StringTable.get(Weapon[idx].name)` at L384: 85; with label_get as well: 86. Same cause: removing the
+  table_text parameter candidate (or adding the label candidate) moves n_b in the loop body and idx leaves ebx.
+
+So the source fact is two class changes that each cost idx's register: the image has the rotation of both and
+the allocation of neither. Open: which third change restores idx's priority (63.3's n_b reading applies: a
+candidate referenced in the same blocks).
+
+**join_session (2 rows).** t46 (L1422 session strcat reload, ecx) agrees; t47 (L1434 password strcat reload
+`[esi+0x708]`, ours edx, image eax); t48/t49 (guid copy leas, eax/ecx in both). For t48 to stay eax, t47 must be
+eax without moving the pointer (a candidate or hint) and one more pick must fall between t46 and t48. Nothing in
+the image's listing between them is a register temporary (`cmp byte [ebp],bl`, `inc eax` on a call result, stores
+from eax/ebx), so the extra pick is a temporary deleted after regasg. Screened (w3b/r4/js.py, 7 spellings of the
+password arm: no length local, `int` length, `[0] = 0`, a `dst` local before or after the store, `this->`): all
+2 rows except a `dst` local before strcat (20). Open; consistent with 60's "five spellings, no move".
+
+Summary for the census: G4 proper is four functions (can_terraform, double_cross, help_tech_info, join_session),
+each a one-pick shift whose cause invtemps names as a class change; in three of them the class change costs a
+higher rung (idx's register, frame homes) and in join_session the image's extra pick has no instruction. BasePop::
+exec, draw_sat and game_data are not rotation cases; draw_energy waits on its volatile stand-in. No function moved.
