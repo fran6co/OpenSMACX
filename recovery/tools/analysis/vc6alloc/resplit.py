@@ -41,7 +41,7 @@ def rng(xs):
 # Re-split walk: 0x10723b3e (start), 0x10723bc4 (bit 1 << k to web record eax; a new batch restarts at 1),
 # 0x10723dd1 (next block: [ecx+8]), 0x10723ee0 (marker edi cuts bits eax; ebp = live bits before the cut).
 MARKER_HOOKS = ['mc 23b1b - eax', 'me 24e7c - [esp] ecx', 'm1 24c87 - [esp] ecx edx',
-                'sx 23b3e - ecx edx', 'bt 23bc4 - eax ecx', 'sb 23dd1 - ecx [ecx+8]', 'mb 23ee0 - edi eax ebp']
+                'sx 23b3e - ecx edx', 'bt 23bc4 - eax ecx', 'sb 23dd1 - ecx [ecx+8] [[[ecx+8]+8]+8] [[[[ecx+8]+8]+4]+8] [[[[[ecx+8]+8]+4]+4]+8] [[[[[[ecx+8]+8]+4]+4]+4]+8] [[[[[[[ecx+8]+8]+4]+4]+4]+4]+8] [[[[[[[[ecx+8]+8]+4]+4]+4]+4]+4]+8]', 'mb 23ee0 - edi eax ebp']
 # BACKEND 75.4: the region partition itself. 0x10716b8b/0x10716c12 call it (gc: visit set edx, class ecx);
 # 0x1072533b/0x10725345 is the per-block visit test (gv: block, result), 0x1072536b the block's held/free
 # registers (gf), 0x10725311 the free set left after a predecessor region's held set (gx), 0x1072531b a join
@@ -64,6 +64,10 @@ REGION_HOOKS = ['gc 251e5 - ecx edx',
                 'gj 2531b - ebx edi', 'gn 253f1 - ebx eax',
                 'gd 16a19 - ebx [edi] ' + _nodes('edi') + ' ' + T.cand('esi')]
 MARKER_HOOKS = MARKER_HOOKS + REGION_HOOKS
+# r101: the splitter's backward statement walk (0x10723fa3: edi = tuple, [edi+4] = opcode; w3 r15's `st`), so every
+# marker's position among the block's references is known at the split (collect: t['seq'][block] = [(tuple, op)],
+# program order)
+MARKER_HOOKS = MARKER_HOOKS + ['st 23fa3 - edi [edi+4]']
 REGNAME = {1: 'eax', 2: 'ecx', 3: 'edx', 4: 'ebx', 5: 'esp', 6: 'ebp', 7: 'esi', 8: 'edi'}
 
 
@@ -99,16 +103,20 @@ def collect(log, order=False):
     """-> (passes, served); with order=True also orders: per weight pass {block: [(tuple, label, 'd'|'u'), ...]} in
     the weight pass's walk order (statement order inside the block; BACKEND 92)"""
     names = {}; passes = []; served = []; cur = None; pend = []; curblk = None; last = {}; orders = []
-    blkno = {}; origin = {}; builder = None; bits = {}; batch = 0; sblk = None
+    blkno = {}; origin = {}; builder = None; bits = {}; batch = 0; sblk = None; mkof = {}; sbrec = None
     for name, v in T.parse(log):
         if name == 'blk' and v[0] is not None and v[1] is not None: blkno[v[0]] = v[1] & 0xffff
         if name in ('me', 'm1'): builder = (name, v[0] or 0, v[1] or 0)
-        elif name == 'mc' and builder: origin[v[0]] = _origin(builder)
+        elif name == 'mc' and builder: origin[v[0]] = _origin(builder); mkof[v[0]] = builder
         elif name == 'sx': bits = {}; batch = 0
         elif name == 'bt':
             if v[1] == 1: batch += 1
             if names.get(v[0]): bits[(batch, v[1])] = names[v[0]]
-        elif name == 'sb': sblk = blkno.get(v[1])
+        elif name == 'sb': sblk = blkno.get(v[1]); sbrec = None
+        elif name == 'st' and served and served[-1] and sblk is not None:
+            sq = served[-1][-1].setdefault('seq', {})
+            if sbrec is None: sbrec = []; sq.setdefault(sblk, []).append(sbrec)
+            sbrec.insert(0, (v[0], v[1]))
         elif name in ('gc', 'gv', 'gf', 'gx', 'gj', 'gn', 'gd') and served and served[-1]:
             t = served[-1][-1]; parts = t.setdefault('parts', [])
             if name == 'gd':
@@ -130,10 +138,20 @@ def collect(log, order=False):
                 elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], [x for x in v[9:13] if x]))
                 elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9]), blkno.get(v[9], -1) if len(v) > 9 else None, v[0], v[9] if len(v) > 9 else None))
                 elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1], v[0]))
-        elif name == 'mb' and served and served[-1] and v[1]:
+        if name == 'mb' and served and served[-1] and sblk is not None and 'seq' in served[-1][-1]:
+            sq = served[-1][-1]['seq']   # r101: the marker's place in the backward statement walk
+            if sbrec is None: sbrec = []; sq.setdefault(sblk, []).append(sbrec)
+            sbrec.insert(0, (v[0], 'M'))
+        if name == 'mb' and served and served[-1] and v[1]:
             cut = served[-1][-1].setdefault('cuts', [])
+            mk = served[-1][-1].setdefault('mk', [])
             for (bt, b), lb in bits.items():
-                if bt == batch and v[1] & b: cut.append((lb, sblk, origin.get(v[0], '?')))
+                if bt == batch and v[1] & b:
+                    cut.append((lb, sblk, origin.get(v[0], '?')))
+                    # r101: the marker itself (its tuple, builder caller and the statement the builder was given), and
+                    # whether the web's bit was live in the block before it (ebp)
+                    bd = mkof.get(v[0], (None, 0, 0))
+                    mk.append((lb, sblk, origin.get(v[0], '?'), v[0], bd[1], bd[2], bool((v[2] or 0) & b)))
         if name == 'class':
             cur = collections.OrderedDict(); passes.append(cur); served.append([]); pend = []; orders.append({})
         elif cur is None:
