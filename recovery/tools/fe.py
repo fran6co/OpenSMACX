@@ -249,6 +249,11 @@ def compile_unit(unit,srcpath,pfx,addr=None):
     if not os.path.exists(obj):
         return None,'\n'.join(l for l in (p.stdout+p.stderr).split('\n') if 'error' in l)[:1500]
     return Coff(open(obj,'rb').read()),None
+_SLOT=re.compile(r'\[ebp ([-+]) (0x[0-9a-f]+|[0-9]+)\]')
+def slot_norm(t):
+    """an instruction's text with its [ebp +/- d] frame displacement masked: two rows equal under it differ only in
+    the frame slot (rung 5)"""
+    return _SLOT.sub('[ebp+S]',t)
 def evaluate(c,text,addr,wins=()):
     """-> dict(sym, exact, diff, img, ours, ratio, rows, win) or dict(error=...)"""
     idn=ident(text,addr)
@@ -281,10 +286,12 @@ def evaluate(c,text,addr,wins=()):
         else:
             k_=max(i2-i1,j2-j1); nd+=k_
             for k in range(k_): rows.append(('!!',O[i1+k] if i1+k<i2 else None,C[j1+k] if j1+k<j2 else None))
-    # local jump targets must land on aligned instructions
+    # local jump targets must land on aligned instructions. A target row that differs only in a frame slot
+    # (slot_norm: rung 5) still counts as the same instruction, so a slot difference is not read as a jump
+    # (layout) difference by '!>' and by the tools that read it (w1h r120).
     omap={}
     for k,o,c_ in rows:
-        if k=='  ': omap[o[0]]=c_[0]
+        if k=='  ' or (k=='!!' and o is not None and c_ is not None and slot_norm(o[1])==slot_norm(c_[1])): omap[o[0]]=c_[0]
     for i,(k,o,c_) in enumerate(rows):
         if k=='  ' and o[3] is not None and c_[3] is not None and omap.get(o[3],-1)!=c_[3]:
             rows[i]=('!>',o,c_); nd+=1

@@ -424,7 +424,8 @@ def inverse(ev, tmap, lst, obj, srcpath, addr):
     lo = res['lo']; o2c = {}; c2row = {}
     for i, (k, o, c) in enumerate(res['rows']):
         if c is not None: c2row[c[0]] = (k, o, c)
-        if o is not None and c is not None and k != '!!': o2c[o[0]] = c[0]
+        # a row that differs only in its frame slot is the same instruction for jump targets (fe.slot_norm, w1h r120)
+        if o is not None and c is not None and (k != '!!' or fe.slot_norm(o[1]) == fe.slot_norm(c[1])): o2c[o[0]] = c[0]
     sizes = Sizes(tmap); cs = calls(ev); out = []
     for c in cs:
         for t, z in c.get('sizes', []): pass
@@ -467,12 +468,31 @@ def inverse(ev, tmap, lst, obj, srcpath, addr):
         p = o2c.get(it)
         if p == ct: return True
         i = cidx.get(ct)
-        if i is None or p is None: return False
-        for k, oo, cc in res['rows'][i:]:
-            if cc is None: continue
-            if cc[0] == p: return True
-            if oo is not None: return False
+        if i is not None and p is not None:
+            for k, oo, cc in res['rows'][i:]:
+                if cc is None: continue
+                if cc[0] == p: return True
+                if oo is not None: break
         return False
+    C_ = sorted((c for k, o, c in res['rows'] if c is not None), key=lambda x: x[0]); ci = {c[0]: i for i, c in enumerate(C_)}
+    REG = re.compile(r'\b(e?[abcd]x|[abcd][lh]|e?[sd]i|e?bp)\b')
+    shape = lambda t: REG.sub('R', fe.slot_norm(t))
+    def kept_tail(io, co, n):
+        """the image still has the run of n instructions before its jmp (image offset io) that ours keeps before its
+        jmp (our offset co), up to frame slots and registers: the image did not delete the tail, so its jump is no
+        cross-jump, whatever its target row looks like (a slot, register or reload difference in the target block,
+        or the same block placed elsewhere; w1h r120)"""
+        i, j = oi.get(io), ci.get(co)
+        if i is None or j is None or i < n or j < n: return False
+        return [shape(x[1]) for x in O[i - n:i]] == [shape(x[1]) for x in C_[j - n:j]]
+    def same_block(it, ct, n=6):
+        """the image target it and ours ct start the same block placed or loaded differently: the first n
+        instructions have the same shapes as a multiset (frame slots and registers masked, so a scheduling swap or
+        a reload moved between the edges and the block head still matches; order_veh's `done`, go_to's L2613 join).
+        Not for the `different hosts` test: two merge hosts hold identical tails by definition (w1h r120)"""
+        i, j = oi.get(it), ci.get(ct)
+        if i is None or j is None: return False
+        return sorted(shape(x[1]) for x in O[i:i + n]) == sorted(shape(x[1]) for x in C_[j:j + n])
     seen = set()
     for c in cs:
         if c['kind'] != '94' or not c['blk']: continue
@@ -528,7 +548,7 @@ def inverse(ev, tmap, lst, obj, srcpath, addr):
                         'a retargeted jump goes first) unless the other run is a whole block.' % (lo + im[0], im[1], ln(ob) if ob is not None else '?', r['why'],
                         '%x' % (lo + im[3]) if im[3] is not None else '?')))
             elif r['n'] and r.get('s') is not None:
-                if isjmp(im) and row and row[0] in ('!>', '!!') and not same_target(im[3], row[2][3]):
+                if isjmp(im) and row and row[0] in ('!>', '!!') and not same_target(im[3], row[2][3]) and not kept_tail(im[0], row[2][0], r['n']) and not same_block(im[3], row[2][3]):
                     seen.add(oa)
                     out.append((lo + im[0], 'image %x `%s`: the image cross-jumps here; ours refuses the pair with line %s (%s, run of %d). '
                         'The image needs s > 20: %d more estimated bytes in the identical run, or a counter from an earlier merge into the same jump.' %

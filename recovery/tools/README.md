@@ -10,7 +10,7 @@ an explicit `--pfx` is only needed to pick another lane.
 
 - `fe.py <unit> <addr[,addr]> [--src ALT.cpp] [--all] [--ctx N] [--win lo-hi,...] [--quiet]` (2026-11-26: `dis` finds each instruction's relocations by bisect; it was quadratic, 7 s for enemy_move)
   Raw-compiles one unit (0.3-2 s), diffs the function's COMDAT against the image span with
-  relocations masked. `!!` = differing row, `!>` = same instruction, different local jump target.
+  relocations masked. `!!` = differing row, `!>` = same instruction, different local jump target (a target row that differs only in its `[ebp+d]` frame slot counts as the same target, so rung-5 slot differences do not show as `!>`; w1h r120).
   A marker with `// compile_context <tu>` is measured in that unit's compile, as `recover measure`
   does (unless `--src` replaces the host).
   Alignment (2026-11-27, r107g): `align` gives the same opcodes as before, faster. Up to 1.5M cells the LCS
