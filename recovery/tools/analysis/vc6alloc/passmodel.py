@@ -83,6 +83,22 @@ class PFn(inverse.Fn):
     def exists(self, j, np_):
         return self.born[j] <= np_
 
+    def zero_ok(self, i):
+        """the serve loop's weight-0 exception (0x10720935, w1h r121): a candidate popped with weight exactly 0 still
+        goes to the splitter when its range starts and ends in one block ([c+0x28] == [c+0x30]), it is no constant
+        (node kind 0x0d), its reference count [c+0x24] is above 2 and /Ot is on (0x107ac0b0). Weight < 0 never does.
+        The range's block is read from the piece's own weight pass (one block, no pseudo edge block)."""
+        s = self.S[i]
+        if s['kind'] == 'const' or (s['refs'] or 0) <= 2:
+            return False
+        nums = set()
+        for q in sorted((q for q in self.passes if q <= s['npass']), reverse=True):
+            # the latest weight pass at or before its worklist that carries the label (a weight table is not
+            # logged for every worklist)
+            nums = {b['num'] for b in self.passes[q] if s['label'] in b['R'] or s['label'] in b['L']}
+            if nums: break
+        return len(nums) == 1 and 65535 not in nums
+
     def simulate(self, dprio=None, dkey=None, dben=None, trace=False, dpass=None, gone=()):
         S = self.S
         dprio = dprio or {}; dkey = dkey or {}; dben = dben or {}; dpass = dpass or {}
@@ -105,7 +121,8 @@ class PFn(inverse.Fn):
                         notes.append(('positive', i))
                     continue
                 decided.add(i)
-                if s['benefit'] + dben.get(i, 0) <= 0 and s['benefit'] > 0:
+                b_ = s['benefit'] + dben.get(i, 0)
+                if b_ <= 0 and s['benefit'] > 0 and not (b_ == 0 and self.zero_ok(i)):
                     reg[i] = None; continue
                 held = {reg[j] for j in self.conf[i] if j in decided and reg.get(j)}
                 av = [r for r in ORDER if r in self.base[i] and r not in held]
