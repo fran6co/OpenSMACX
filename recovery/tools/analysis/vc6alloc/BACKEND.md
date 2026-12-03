@@ -11097,3 +11097,20 @@ off.
 
 **Not done.** Task 2, the per-marker position hook and the §75.5 walk inside regions (diplomacy_check tmpfe7#69),
 was not started this round. §96's analysis of why b71 gets no cut still stands.
+
+## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
+
+### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
+
+A key fact ("count 22 -> 20") names a count, not the references. `need --refs` lists them: every stkref of the
+symbol in stack.c's stream, with the listing line of its instruction (or of the last emitted one before it) and a
+class (kept / rmw / folded / gone, as slotmodel.carriers, but keyed by symbol pointer so block-scope twins stay
+apart).
+
+- **draw_nutrients 0x411240.** `_cell` has 22 references, 21 kept and 1 gone: the inset arm's `cell.bottom--` store
+  at L2681, deleted when the arms' tails cross-jump. `_row` has 3 (needs 5). Spellings that remove the `top` local
+  (the image stores cell.top at 0x41157D before cell.left and keeps no `top` home) cut the memory symbols from 23 to
+  21, but invert more pairs (5 -> 12-17): not the image.
+- **draw_expenses 0x412AA0.** The facts are register facts. `_energy_cost` needs 2 -> 11, `_mineral_cost` 2 -> 5,
+  `_nutrient_cons` and `_span` 7 -> 11, `_energy` 11 -> 6. The image keeps different values in memory, so the slot
+  rung follows the register rung here (census class b, `_mineral_cost` / tmpb0 apart).

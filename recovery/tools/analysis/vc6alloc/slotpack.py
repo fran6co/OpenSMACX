@@ -9,10 +9,11 @@ slotmodel.py; W1's r91 pk2/pk3 replays promoted).
     slotpack.py corpus [--n N] [--seed K] [--units U,..] [--min-bytes 256] [--list F] [--lanes ..] [--out F.json]
                                                     trace N BYTE_EXACT functions (one per lane at a time) and check
                                                     the replay against the compiler's own offsets and frame total
-    slotpack.py need UNIT 0xADDR [--src ALT.cpp] [--lane 25] [--json J]
+    slotpack.py need UNIT 0xADDR [--src ALT.cpp] [--lane 25] [--json J] [--refs [SYM,..]]
                                                     our layout against the image homes (slotmodel's fe binding):
                                                     membership moves, order inversions with the key/walk facts that
-                                                    remove them, frame size
+                                                    remove them, frame size; --refs lists every counted reference
+                                                    of the fact symbols (line, block, kept/rmw/folded/gone)
     slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]
                                                     tie groups (equal size and count) with each symbol's last
                                                     counted reference; ties --diff A.json B.json: flipped walk pairs
@@ -378,6 +379,11 @@ def cmd_need(a):
         print()
         left, _ = walk_search(syms, kw, imgoff)
         res['walk_left'] = left
+    if a.refs is not None:
+        want = set(a.refs.split(',')) if a.refs else ({x[0] for x in res['keyfix']} | {x[0] for x in res['moves']})
+        need = {x[0]: (x[6], x[7]) for x in res['keyfix']}
+        print()
+        print_refs(syms, ref_view(log, asm, fsym, syms), want, need)
     if a.json:
         json.dump(dict(unit=a.unit, addr=a.addr, nsyms=len(syms), bound=len(imgoff), two=len(two),
                        moves=res['moves'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted']),
@@ -473,6 +479,67 @@ def tie_view(log, asm, fsym, syms):
         out.append(dict(name=N[s['idx']], key=key, size=s['size'], count=s['count'], kind=s['kind'], walk=pos,
                         refs=r, last=r[-1] if r else None))
     return out
+
+
+def ref_view(log, asm, fsym, syms):
+    """{symbol index: [reference]} for every memory symbol: each counted stack reference (stack.c's stkref, the count
+    the frame sort and the walk read; one count each, an RMW instruction counts twice) in stack.c's stream order, as
+    dict(pos, blk, line (function-relative tuple line + 1), lst (listing source line of the emitted instruction, or
+    of the last emitted one before it for a reference with none), cls, text). cls as slotmodel.carriers: kept (an
+    instruction names it), rmw (the second count of a read-modify-write), folded (tuple gone, block emitted: a load
+    the peephole folded into its user), gone (the whole block is gone: a cross-jumped or deleted copy). A folded or
+    gone reference counts with no instruction of its own (w7 r1)."""
+    sys.path.insert(0, os.path.dirname(SM.TRACE))
+    import vc6trace as V
+    ev = V.parse(log); lt = {}
+    lst = dict(lines=V.listing_lines(asm, fsym, lt), text=lt)
+    tmap, _ = V.emission(ev, lst)
+    eblk = {w['blk'] for w in tmap.values()}
+    bysym = {s['sym']: s['idx'] for s in syms}
+    res = collections.defaultdict(list); last = 0; prev = None
+    for q, (n, v) in enumerate(ev):
+        if n != 'stkref' or len(v) < 6:
+            continue
+        b = ((v[6] if len(v) > 6 and v[6] is not None else v[3]) or 0) & 0xffff
+        w = tmap.get(v[5]); text = ''
+        if w is not None and w.get('off') is not None:
+            last = lst['lines'].get(w['off'], (0, ''))[0]
+            text = lt.get(w['off'], '')
+            m = re.match(r'(\w+)\s+(?:DWORD|WORD|BYTE) PTR (\S+)', w.get('text', '') or text)
+            cls = 'rmw' if (v[0], v[5]) == prev and m and m.group(1) in V.RMW else 'kept'
+        else:
+            cls = 'folded' if b in eblk else 'gone'
+        prev = (v[0], v[5])
+        src = (v[6] + 1) if len(v) > 6 and isinstance(v[6], int) else None
+        if v[0] in bysym:
+            res[bysym[v[0]]].append(dict(pos=q, blk=(v[3] or 0) & 0xffff, line=src, lst=last, cls=cls, text=text))
+    return res
+
+
+def print_refs(syms, rv, want, need=None, out=print):
+    """per wanted symbol: its count, the counted references grouped by listing line, and for a key fact how many
+    references the fact removes (or adds) and which of them carry no instruction (folded / gone: the cheapest
+    to lose, a source change that drops a deleted copy or a folded load)"""
+    N = names(syms)
+    for s in sorted(syms, key=lambda s: s['idx']):
+        nm = N[s['idx']]
+        if nm not in want:
+            continue
+        r = rv.get(s['idx'], [])
+        d = (need or {}).get(nm)
+        out('refs %s: count %d, %d counted references traced%s' % (
+            nm, s['count'], len(r), '' if d is None else '; the key fact needs %+d (count %d..%d)' % (
+                d[0] - s['count'], d[0], d[1])))
+        g = collections.OrderedDict()
+        for x in r:
+            g.setdefault((x['lst'], x['cls']), []).append(x)
+        for (ll, cls), xs in g.items():
+            out('  L%-6s %-6s x%-2d blocks %s  %s' % (ll, cls, len(xs), ','.join(sorted({'b%d' % x['blk'] for x in xs})),
+                                                   '; '.join(sorted({x['text'] for x in xs if x['text']}))[:90]))
+        cheap = [x for x in r if x['cls'] in ('folded', 'gone')]
+        if cheap:
+            out('  no-instruction references: %d (%s)' % (len(cheap), ', '.join(
+                '%s b%d L%s' % (x['cls'], x['blk'], x['lst']) for x in cheap)))
 
 
 REGS = r'\b(e?[abcd]x|e?[sd]i|[abcd][lh])\b'
@@ -571,6 +638,8 @@ def main():
     p.add_argument('--min-bytes', type=int, default=0x100); p.add_argument('--list')
     p = sp.add_parser('need'); p.add_argument('unit'); p.add_argument('addr')
     p.add_argument('--src'); p.add_argument('--lane', type=int, default=25); p.add_argument('--json')
+    p.add_argument('--refs', nargs='?', const='', default=None,
+                   help='list each counted reference of the key-fact and moved symbols (or of SYM,..)')
     p = sp.add_parser('ties'); p.add_argument('unit', nargs='?'); p.add_argument('addr', nargs='?')
     p.add_argument('--src'); p.add_argument('--lane', type=int, default=22); p.add_argument('--json')
     p.add_argument('--only'); p.add_argument('--diff', nargs=2)

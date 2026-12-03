@@ -2155,6 +2155,14 @@ slotpack adds a calibration, a comparison with the image, and the first predicti
   It scores the prediction against the traced walk. Spill homes `sym<hex>` are filed under `tmp<hex>`. Join
   with slotmodel's `sintf` dump by walk position, because the two number `sym` differently.
 
+**`need --refs` (w7 r1).** `slotpack.py need UNIT 0xADDR --refs [SYM,..]` lists every counted stack reference of the
+symbols the key facts and membership moves name (or of SYM,..): listing line, blocks and instruction, grouped by line,
+with its class (`kept`; `rmw`, the second count of a read-modify-write; `folded`, a load folded into its user; `gone`,
+a reference in a block cross-jumping deleted). Each key-fact symbol shows the count change it needs. The folded and
+gone references carry no instruction, so a source change can drop them without touching emitted code. A fact that
+needs many more references (draw_expenses `_energy_cost` 2 -> 11) says the symbol is in memory in the image where
+ours holds it in a register: a register-rung fact, not a slot edit. See BACKEND §101.1.
+
 **`ties` (w3 r118).** `slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]` lists every tie
 group, meaning the memory symbols of one size and count. For each symbol it shows:
 - its walk position;
