@@ -10108,6 +10108,35 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Next candidate: a source change that keeps header's pass-9 piece from being served at the loop top, with p12 applied. That would restore the region cut of a3, and with it this's edi.
 - **Not landed.** p12 stays at rung 4: 411 rows, and the edge-reload block of 90.5 remains.
 
+### 90.7 Round 76: what keeps synch's header off the loop top: deltasearch names the two routes (w2b r76, 2026-12-03) **[traced: reginverse --resplit _header on p12 (lane 10); corpus.py + tracecorpus on p12 (lanes 10-11); deltasearch solve with and without `--target _a3#3b=edx`; fe (FE_SLIM=0) on 4 header probes, lanes 10-14]**
+
+- **The image at the loop top.**
+  - a3 holds edx: the edge loads `mov edx,[ebp+0x10]` at 0x53337F and 0x533387, through to the 0x16 arm's diplomacy block.
+  - remainder, and then `total - 1`, hold edi.
+  - header holds no register. It is loaded from [ebp-8] into ecx at 0x53339A (`header->index`) and at 0x5333E1 (`header->faction`).
+  - The `header->index` value stays in ecx: `mov esi,ecx` for `index * 0x800`, and `cmp ecx,edi` for the L3738 test.
+- **p12's header pieces.** header#16 -> #70 (pass 1) -> pass 3 region cut gives #4d (b2) and #7c (refs b107 and b115, live b105-b115).
+  - #7c is the pass-9 trigger: prio -6, benefit 2, and it takes edx.
+  - Ours references header in the same two places as the image: the index load at L3706 and `header->faction` at L3739. The index CSE is reused at L3714 and L3738 in both.
+- **deltasearch solve on p12** (77 image targets bound; replay agrees on 72 unchanged).
+  - The image's a3 and header carry no votes there, so `--target _a3#3b=edx` was added by hand: 78/78 with 6 deltas.
+  - Two routes reach the a3 target:
+    - (a) `pass _a3#3b -> 7`: a3 is decided whole in worklist 7, before the re-splits of passes 7-9 (tmp61c#9a, _stage#31, _header#7c) cut it. Its range must not reach the blocks they starve.
+    - (b) `drop _header#7c`: header's loop-top piece is not served (benefit <= 0). This is the image's own reading, with header reloaded at each use.
+  - Both routes also need, on each side:
+    - `apart tmp600#98 / _this#16` (b115, L3739-L3740);
+    - blocks on tmpef1#7b eax (b150) and tmp5c1#74 eax (b209);
+    - for `this`, `apart _outgoing#2a / _this#7d` and a block on _this#7d edi.
+- **Header probes on p12** (rows; p12 = 411):
+  - h1: a local `int index = header->index;` inside the incoming branch, used at L3706, L3714 and L3738: 417;
+  - h2: the same local at loop scope: 418;
+  - h3: `header->faction` read through `packet`: 684;
+  - h4: all three uses read through `packet`: 647, and a3 then gets one edx edge load.
+
+  None removes header's loop-top register. With a local, the index stays CSE'd as before, and the packet forms add a candidate.
+- **The unsigned type.** daemon.cpp's file-transfer code has `uint32_t chunk_count` and `chunk_index` (NetDaemonFileIndexRecord +0xC, NetDaemonFileChunkPacket +0xC). synch has no unsigned helper or macro, and nothing in the tree spells `- 1u`. The form stays a stand-in.
+- **Not landed.** p12 stays at rung 4. Next: route (b) through header#7c's benefit. Its 2 comes from the b107 and b115 references against the entry load, so a one-weight change in b105-b115 decides it.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
@@ -10365,13 +10394,11 @@ References are prepended as jumps are created (0x107025c8, called from 0x10702de
   8574, 8537, 8498, 8462, 8417, after the threaded `jcc`s). No retarget touches them before 9.3b. So B is the
   latest goto and ours keeps the latest copy: A (8462) is deleted into A' (8498), and later both are deleted into
   B's (8574). The image keeps the earliest (A at 0x552331).
-- So the direction is decided by the order the reader created the jumps in, not by 9.3b. Not yet traced:
-  communicate's creation order through the same hook, and so what makes the probe's list ascending and
-  communicate's descending. Hook 0x107025c8 with flag `a`; its
-  callers (0x10702de4) run before the `fn` hook activates. A source spelling that gives communicate's tails the
-  probe's creation order is the lever. Retargets (0x10703dca: 0x107044a3 label merge, 0x107276c0/0x107275e0
-  threading in run 1, 0x10740178/0x1073d576 cross-jump re-pointing) prepend the moved jumps in the order they
-  are moved, which reverses a list moved by a label merge (0x1070448a walks the old list from its head).
+- So the direction is decided by the order the reader created the jumps in, not by 9.3b. What decides that
+  order is in 94.1 (r29): an object with a destructor anywhere in the function. Retargets (0x10703dca: 0x107044a3
+  label merge, 0x107276c0/0x107275e0 threading in run 1, 0x10740178/0x1073d576 cross-jump re-pointing) prepend
+  the moved jumps in the order they are moved, which reverses a list moved by a label merge (0x1070448a walks
+  the old list from its head).
 
 **The image read back (`--inverse`).**
 - **sub_5cc940 0x5CCD82** (rung 4c). The image keeps `jmp 0x5ccda0` after arm 1's `jne`. Ours copies the
@@ -10382,6 +10409,69 @@ References are prepended as jumps are created (0x107025c8, called from 0x10702de
 - **communicate** (W3's variant): at 0x552331 the image keeps A's store tail where ours deletes it into the copy at
   line 8574 (9.3b, B = later goto). At 0x55276b both merge, but the image's host is 0x552331 (the earliest
   copy). Both are the list order above.
+
+### 94.1 Goto creation order: a destructor in the function flips which copy cross-jumping keeps (w6b r29, 2026-12-03) **[traced: hooks 0x10702db0 (make-jump: caller, target label, op, condition) and 0x107025c8 (reference prepend), `:P/:F` walks at 0x107375bf; 30 probe functions (`.opensmacx/work/w6b/r29/{v,w,x*,y}.cpp`, faction.cpp's flags); communicate in W3's `faction_dup_p5.cpp`; image prologue of 0x54FFD0]**
+
+**How the reader creates goto jumps.** The IL reader turns a goto node into a jump through 0x1072ecdc ->
+0x10702db0 (op 0x186, label from node +0x32), and 0x10702db0 prepends the jump to its label's reference list
+(0x107025c8). A forward goto produces two such jumps:
+- one at its site, in IL order;
+- one in a burst read just before the function's back end starts (all forward gotos of the function, last
+  site first).
+
+One of the two is already unlinked when the branch optimiser starts. The other sits at the goto's site.
+- **No destructible object in the function:** the burst copy survives. The list ends up ascending, B = the
+  earliest site, and cross-jumping keeps the earliest copy. This is W3's tail3/tail4 shape. It holds with:
+  - conditional gotos to the same label, before or after;
+  - other forward labels, a label between, a switch before or after, a loop, if/else before the goto;
+  - 20 gotos to one label, 96 gotos to 12 labels, 1500 statements of filler.
+- **An object with a destructor anywhere in the function** (an EH frame under /GX; also when the object is only
+  in a block after the label; a constructor alone does not do it): the site copy survives. The list ends up
+  descending, B = the latest site, and the latest copy is kept. communicate is this case, with `Popup popup;`.
+  Every forward label in it shows the site order (`communicate_menu_continuation`:
+  8753 ... 8417; `communicate_tech_greeting_done`: 8319, 8314, 8277).
+- **Backward gotos** (label already defined) are created at their sites in any function (descending list).
+
+**Non-goto joins under a destructor** (`y.cpp`, `struct Obj { Obj(); ~Obj(); }` in scope):
+- `if (..) {..} else if (..) {..} else ..` gives an ascending list (earliest kept).
+- `do { if (..) {..; break;} .. } while (0)` also keeps the earliest copy.
+- `goto` gives a descending list (latest kept).
+
+**communicate.** The image has an EH frame (0x54FFD0: `push -1; push 0x65FF5A; mov fs:[0], esp`), so the
+original function had a destructible object too. In it a `goto` keeps the latest copy, but the image keeps
+the earliest:
+- at 0x552331 (A's store tail);
+- at the BOTHFRIEND ALIEN/PLAIN join, if it is a goto join (not traced here).
+
+So the original did not reach `communicate_menu_continuation` through `goto` at those sites. The
+requirement is a compiler-generated join (an `else if` chain over the top-level `if (..) { ..; goto
+communicate_menu_continuation; }` blocks from 8419 on, or `break` out of an enclosing `do {} while (0)`), which
+gives the ascending list.
+
+### 94.2 Inverse rows: social_ai, air_power, sub_5cc940 (w6b r29, 2026-12-03) **[traced: `xjmodel.py --inverse` on main's social.cpp, enemy.cpp, and on four scratch variants of movie_media.cpp; lanes 19-20; disassembly around 0x107141a5, 0x1071a7b4]**
+- **social_ai 0x5B5146 (the /2 tails).** The image cross-jumps the `talent_weight /= 2` of the `output` arm
+  into the else arm's copy (0x5B516D). Ours refuses that pair (L781, run of 5, s = 18 <= 20). The image needs
+  3 more estimated bytes in the identical run. That is exactly the `mov edx, [ebp+0x14]` (wealth_val reload)
+  the image has before the test on both arms. Ours tests `wealth_val` in `edi`, still holding the load from
+  `(tech_val || wealth_val)`. So the cross-jump follows from the register-piece decision in W1's OPEN note at
+  L785 (read the flags from memory at each test). It is not a separate layout lever.
+- **air_power L3170 (the split epilogue, W3 84.46).** The decision is in the list of returns to the epilogue
+  label (Ld4b3). Every jump on it is deleted later (9.4 epilogue copies), so the emission walk places none on a
+  line, and our side is a `jne`, which the inverse does not read yet. The model also misses one pair on that
+  list: the compiler's runs are 9 and 8 with s = 20, the model's 2 and 2 with s = 17; both refuse. Labels
+  inside the run (the 0x107401e3 split) are not modelled. No requirement can be stated until both are fixed.
+- **sub_5cc940 0x5CCD82.** Of the three conditions for the image's kept `jmp`:
+  - (c) op 0x18b is built on the loop path (0x1071a7b4, beside the loop-size test at 0x1071a7a5) and tested
+    at 0x107141a5. A switch-arm join does not get it. Flag +9 bit 3 is not traced.
+  - (b) the image's join ends in `jmp 0x5CCDFB`, as ours does.
+  - (a) is left: at least 4 more estimated bytes when 9.4 runs. These spellings all stay at 17, because the
+    duplicate load is folded before 9.4:
+    - two loads of `locked.lpSurface`;
+    - a `BYTE *p` temporary;
+    - `surface = alternate` after the chain;
+    - `alternate = ..; surface = alternate;`.
+  - So the extra bytes must be tuples that survive until 9.4 and are removed after it: a store the later
+    dead-store or peephole step drops, or a register copy (2 bytes each, so two are needed).
 
 ## 95. Every excluded register named; the byte-register pressure cut at 0x164b6 (w4 r88, 2026-12-03) **[traced: availtrace.py (C2 set helpers 0x107018fc / 0x107023f9 / 0x10702b18 / 0x10702b67 / 0x10702ac8 / 0x10702a4a with call sites; contexts 0x107143bc, 0x10714753, 0x10714b95, 0x10714a09, 0x107148e2, 0x107158c6, 0x10716a0d, 0x107161e1, 0x107164b6, 0x1071653a, 0x1074d456, 0x107171ba); world_rivers, control_turn, spot_all, battle_fight, stack_sort, battle_kill_stack; lanes 34-38]**
 

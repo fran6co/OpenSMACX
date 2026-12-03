@@ -22,7 +22,8 @@ HOOKS = [('x3b', 0x3d0c1, '-', 'ecx [[ecx+18]+28] ecx:R30'),                    
          ('x94', 0x38d87, '-', 'esi [[[esi+18]+14]+32]:F40 [[[esi+18]+14]+32]:P3'),             # 9.4: target block, before it
          ('xsz', 0x400d5, '-', 'ebp eax'),                                                      # 9.3b size sum: tuple, bytes
          ('x9z', 0x38f6f, '-', 'esi eax'),                                                      # 9.4 size sum: tuple, bytes
-         ('xrt', 0x3dca, '-', 'ecx [[[ecx+18]+14]+28] [[edx+18]+28] [esp]-M [M+ac348]')]       # retarget: jump, old label, new label, caller, run
+         ('xrt', 0x3dca, '-', 'ecx [[[ecx+18]+14]+28] [[edx+18]+28] [esp]-M [M+ac348]'),       # retarget: jump, old label, new label, caller, run
+         ('xpr', 0x25c8, 'a', '[[ecx+18]+28] edx [esp]-M')]                                     # a reference prepended to a label's list (also while reading): label, jump, caller
 THR = 20
 
 # ---------------------------------------------------------------- tuples and the compiler's equality
@@ -251,6 +252,8 @@ def model_93b(refs, sizes):
 # ---------------------------------------------------------------- 9.3a: a jmp against the code that falls into its label
 def model_93a(jside, lside, Ot=True):
     """0x1073d4a0: jside = [J, prev ..], lside = [L, prev ..]. Returns the matched count (merge iff > 0) and the stops"""
+    if not jside or not lside:       # a walk the proxy could not read (W2b r71, synch "312"): nothing to replay
+        return dict(n=0, stop_j=None, stop_l=None, label_crossed=0, unread=True)
     g = G(); J = g.add_walk(jside)[0]; L = g.add_walk(lside)[0]
     esi, edi = J, L; n = 0; f14 = 0
     while True:
@@ -363,6 +366,8 @@ def calibrate(ev, tmap, verbose=False):
             if t in by: sizes.learn(by[t], z)
     for c in cs:
         if c['kind'] == '93a':
+            if not c.get('jside') or not c.get('lside'):
+                st['93a unread walks'] += 1; continue
             st['93a calls'] += 1
             r = model_93a(c['jside'], c['lside'])
             if r['n'] == (c.get('n') or 0): st['93a exact'] += 1
@@ -370,7 +375,7 @@ def calibrate(ev, tmap, verbose=False):
         elif c['kind'] == '94':
             if not c['blk']: continue
             st['9.4 jumps'] += 1
-            r = model_94(c['blk'][0] if False else T.__new__(T) if False else _jt(c), c['blk'], c['before'], sizes)
+            r = model_94(_jt(c), c['blk'], c['before'], sizes)
             tr = c.get('res') or 'none'
             if r['res'] == 'unchanged' and tr in ('none', 'kept'): st['9.4 exact'] += 1
             elif r['res'] == tr and (tr != 'copy' or r.get('size') == c.get('size')) and (tr != 'kept' or r.get('size', 0) > THR): st['9.4 exact'] += 1
@@ -522,7 +527,9 @@ def run(scratch, unit, addr, src=None, tag=None, file=None, flags=None):
     tag = tag or 'xjm_' + re.sub(r'\W', '', addr)[:24]
     if not os.environ.get('XJ_REUSE'): VT.run_trace(a, scratch, work, src, tag, HOOKS)
     else:
-        lt = {}; name = VT.decorated(open(src or VT.ROOT + '/' + unit, errors='replace').read(), int(addr, 16))
+        lt = {}
+        name = (VT.decorated(open(src or VT.ROOT + '/' + unit, errors='replace').read(), int(addr, 16)) if not file else
+                next(l.split()[0] for l in open('%s/%s.asm' % (work, tag), errors='replace') if l.split()[1:3] == ['PROC', 'NEAR'] and addr in l.split()[0]))
         VT.report.lst = dict(lines=VT.listing_lines('%s/%s.asm' % (work, tag), name, lt), text=lt)
     ev = VT.parse('%s/%s.log' % (work, tag))
     tmap, labs = VT.emission(ev, VT.report.lst)

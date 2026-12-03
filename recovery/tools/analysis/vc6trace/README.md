@@ -572,7 +572,9 @@ fields the compiler's equality reads (0x1073d20d: opcode, +0xa size bits, +0x20 
 lists; 0x1073d38a per operand kind: register +0x18, constant/symbol +0x14, memory base/index/scale/displacement
 +0x10/+0x11/+0x20/+0x24 with its two sub-operands, +0x18/+0x1c for kind 7; kind 0xb nodes skipped), and for a
 jump the condition byte (+0xa), the target label tuple and the tuple after it (stacked labels compare equal).
-Proxy rebuild required (`build.sh`).
+Proxy rebuild required (`build.sh`). A fifth hook (0x107025c8, active in the reader too) logs every reference prepended to a label's
+list with its caller, which gives the order the 9.3b lists start from (BACKEND 94.1: in a function with a
+destructible object, gotos keep their site jumps and the latest copy survives; without one, the earliest).
 
 **Rules (measured, all from the disassembly, then checked against the trace):**
 - 9.3b (0x1073d0c1 / 0x1073fef5). At each call the eligible references (unconditional, op != 0x18b) get mark 0
