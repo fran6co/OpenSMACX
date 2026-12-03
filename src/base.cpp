@@ -4672,8 +4672,12 @@ void __cdecl base_terraform(int force_improve) {
                 }
                 // BUG(original): no range check on radius_move's result before
                 // the shift, and the scan does not stop at the first hit.
-                if ((1 << radius_move(Bases[b].x, Bases[b].y, x, y, 21))
-                    & Bases[b].resource_sqr_radius) {
+                // The radius bit is a named value (image 0x004ED034-0x004ED048:
+                // `test edx,eax`, bit first). As a distinct candidate in this
+                // block it raises y's survey web above the opening BaseCurrent
+                // piece, so i keeps one edx piece across both RadiusOffset reads.
+                uint32_t bit = 1 << radius_move(Bases[b].x, Bases[b].y, x, y, 21);
+                if (bit & Bases[b].resource_sqr_radius) {
                     free = FALSE;
                 }
             }
@@ -8579,7 +8583,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65437 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

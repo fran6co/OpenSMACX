@@ -14865,6 +14865,42 @@ These are the three class-b rung-4 rows of the 2026-12-03 census (summary.md), t
 - An inline `expense_sum(a, b)` for count and energy_cost (and for all three) compiles to identical code (442 rows): /Ob2 folds the returned sum into the same read-add.
 - Parked with §106.2's predicted target.
 
+### 106.6 probe: the `Player &target` reference is wrong against the image; the loop shortfall is a lost cross-jump (w2j r117, 2026-12-03) **[fe decks (lanes 10-18; pad counts 0-36 on w2i r115/r4.cpp); rungs.py; fe rows]**
+
+- The image holds a scaled index in its `Players[faction_tgt]` home, not a pointer.
+  - 0x5A15A5-0x5A15B6 computes `faction_tgt * size` (`shl eax,2`) and stores it in [ebp-0x1c]. The rule_flags test reads `[eax + <Players.rule_flags>]` with a relocation.
+  - Both message sites (0x5A15E7 and 0x5A1B46) do `lea reg,[home + <Players.adj_name_faction>]`.
+  - The reference (r4, and r1 with L1012/L1015 only) stores `lea eax,[ecx*4 + <Players>]`, then reads `[eax+0x508]` and does `add edx,0x304`.
+  - That is the pointer form. The plain `Players[faction_tgt].x` CSE of the base is the image's form, so the reference is not original.
+- The image's 7466 instructions are a coincidence. r4 duplicates the case -1/case 1 tail (`add ecx,eax; mov [ebp-0x10],ecx`, 2 instructions), described below; without it, r4 would be 7464.
+- Removing pad blocks only expands more:
+  - 35 pads: parse_set 1/0;
+  - 30: get_name 15/14 and parse_set;
+  - 24: clear, BasePop::exec and get_name;
+  - 0-34 pads: 585-691 rows.
+  - The /Ob2 stop is restored only at 37-40 pads (w2i r4p1-r4p4). At 42 pads, probe_frame_budget_probe is refused.
+- The loop shortfall (23.26.5.2.2 against 24.27.6.3.2) is one pseudo-loop, the image's head at 0x5A17B4. That head is the switch's case 1 (0x5A1B14) jumping back into case -1's shared tail `add esi,eax; mov [ebp-0x10],esi` (the source's UNRESOLVED 1, L1036-1040). It is not a source loop.
+  - With the reference read at L1055 (case 3..9, IMMUNITY), VC6 no longer cross-jumps the two tails. Case -1 then leaves its fall-through slot after case -6..-2 and moves next to case 1.
+  - This holds for every pad count from 0 to 42. r1 (no L1055 use) keeps the merge.
+  - So the shortfall is caused by the reference, which is a second reason not to land it. Not landed.
+- Open lead (§106.4): keep the index CSE, but end its ecx piece before the bonus loop, as the image does when it reloads [ebp-0x1c] at both message sites.
+
+### 106.7 time_warp 0x5AEDE0 (161 rows, census d): the frame difference is the packer walk order, from one v_1c count (w2j r117) **[slotpack need --refs (lane 10, through a run_trace fallback); fe; whole-unit rungs.py]**
+
+- slotpack's trace failed because vc6trace's report raises a TypeError in schedsec (`v[3]` is a str) after the raw log is complete.
+  - slotpack's own fallback does not cover `need`: slotmodel.run_trace has no fallback.
+  - The wrapper `w2j/r117/sp_wrap.py` reuses the log. A tool fix is still open.
+- The frame size is equal (0x78 on both sides). The difference is slot membership.
+  - The image's [ebp-0x1c] home is shared by the four inlined get_plan loop counters (L505/506/626/677), v_1c, smallest_pop and the quality-loop spill (sym8).
+  - Ours spreads them over -0xc, -0x24, -0x54 and -0x18: 9 membership moves and 2 order inversions.
+- Cause: v_1c counts 8 references, against 7 for syma (the Bases[base_id] spill, L429-541), so the packer walks v_1c first.
+  - One of the 8 is the "gone" second `v_1c = 0` in the vehicle loop's triad arms. The two stores cross-jump into one, but the packer still counts both.
+- Landed candidate (`w2j/r117/r117_time_warp.patch`): one `v_1c = 0` after the triad test.
+  - The code at 0x5B0285 is identical. v_1c now counts 7, moves drop 9 -> 6, and syma joins _cx as in the image.
+  - fe 161 -> 156, still rung 4c. The unit keeps 10/12 fe-exact.
+- Left: sym8 and _x/_best_y (count 8 -> <= 7), and v_1c ahead of _x/_best_y/_y (key inversions). Also _naval_proto's binding: its real home is image -0x70 = ours -0x58; the -0x1c binding is an alignment artifact at 0x5AF18B.
+  - A fresh `sx` local in the synch_bit loop (x's three folded L714 references): 261 rows. The image keeps `x` there.
+
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
