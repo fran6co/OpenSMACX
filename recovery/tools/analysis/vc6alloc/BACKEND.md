@@ -10164,6 +10164,34 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Other slot moves: total sits in a2's home +0xc and length at -8 (image: length +0xc, total -4); header is at -12 (image -8).
   - These follow from `this` and total taking memory homes first. Next: availtrace on this's b1-b98 pieces in the landed source.
 
+### 90.9 Round 78: synch's `this` is starved by `const 6` at the pass-9 re-split (w2b r78, 2026-12-03) **[traced: availtrace, reginverse --resplit _this, tracecorpus + corpus on the r77 source (lanes 10-13); passmodel.PFn.prio_all; deltasearch solve; fe + tracecorpus on 2 probes (lanes 10-12)]**
+
+- **The image.**
+  - `this` is in edi over the whole first `switch (opcode)` (b1-b98, e.g. `[edi+0x1b48]` at 0x533103 and 0x533132).
+  - It is stored to its home [ebp-0x18] once at entry (0x532E12), then loaded 4 times later (0x5333F2, 0x533AA1, 0x533AF1, 0x533FA7).
+  - In that switch the image also holds a3 in edx, outgoing in ecx, a2 in ebx and the constant 8 in esi.
+  - The small state constants are immediates at every use, e.g. `mov [edi+0x1b48],6` and `cmp [edi+0x1b48],6`.
+- **Ours (r77 source).** this#3a (31 refs) -> #51 (29 refs, b1-b115) after pass 1. It is never served.
+  - The pass-9 trigger is now `const 6#43 -> edi` (avail [edi]): prio -7, benefit 1, from an entry load -1 in b2, the store at L3588 (case 0x19) and the compare at L3597 (case 0x21).
+    Before r77 it was header#7c; the r42 note predicted this switch.
+  - this#51's priority is -103 (`prio_all`, weight pass 2). It is starved in edi, and the region cut leaves #55: 13 refs, b1-b97, prio -5.
+  - At pass 11, `_a3#2a -> ecx` (prio 13) starves #55. this keeps only #79 (b1) and #7f (b115, eax). 30 references go to memory (slot -4).
+  - const 8#81 -> esi (prio -5, benefit 1) is the image's esi = 8.
+- **deltasearch.** On the r77 trace it needs only 4 deltas for the 74 bound targets, all off `this`: blocks on tmp61c#9a and tmpeed#7b (b150), tmp5c1#74 (b209), and _outgoing#28 edx.
+  - this#51 was never served, so deltasearch cannot name it: `--target` only resolves served labels (`no piece _this#51`). It cannot size this route yet. A tool gap, reported to W4.
+- **Probes** (rows; this's slot references; const 6#43; first this piece served):
+
+  | probe | change | rows | this refs | const 6#43 | first this piece |
+  |---|---|---|---|---|---|
+  | land | r77 source | 390 | 30 | prio -7, ben 1 -> edi (trigger) | #7f pass 12, prio 8, ben 4 -> eax |
+  | c1 | case 0x21: `size = 4;` after the if | 541 | 30 | prio -5, ben 1 -> esi | a3#3b takes edi |
+  | c2 | case 0x21 moved before case 0x19 | 415 | 30 | prio -7, ben 1 -> edi | as land |
+
+- **Next.** this needs edi before or instead of const 6's commit at pass 9. Either const 6#43's benefit drops to <= 0, as in the image, which has no register constant there; or this#51 keeps a b1-b98 piece through the region cut.
+  - const 6 has the same store/compare shape as the constants 1-5 and 7, which are starved, not served.
+  - So the question is what gives const 6 its +1 over them: its entry block b2, or the third reference at L4001, `parse_num(6, a2)` in the loop (weight 0).
+  - Next probes: that third reference, and the order of the case 0x19 and 0x21 bodies against the image's block order.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
