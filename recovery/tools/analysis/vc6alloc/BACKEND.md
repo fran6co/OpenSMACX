@@ -10505,6 +10505,37 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - So in the image, a2's ebx piece does not cover that block. a2 is not served whole at pass 1, so the image's pass-1 trigger and partition differ from ours.
   - Screen: which pass-1 trigger, above a2's priority 461, leaves a2 starved and cut at the default block. With that partition, check whether this's pass-1 piece ends at b98 and gets a positive priority, which would give the early edi serve.
 
+### 90.20 Round 89: a2's default-arm reload is not a pass-1 cut (w2d r89, 2026-12-03) **[traced: PFn.prio_all and passmodel.conflicts / visit_set on the r85 trace and log; passmodel.Predict with a priority delta on a2 and `cross` (the edit may move pieces across a pass end); tracecorpus `served` and fe (FE_SLIM=0) on 6 default-arm probes (lanes 13-18); the image's [ebp+0xc] references]**
+
+- **Pass 1 (current source).** The serves are src#35 (prio 1128, esi), then message#2c (528, edi; own preference eax). a2#19 comes next (461, benefit 388, 109 refs, avail {ebx}). It takes ebx and ends the pass.
+  - src#35 had {esi, edi, ebx} available, and message#2c had {edi, ebx}. Both leave ebx alone because of the 'one' notes of a2's visit-set webs on ebx: y#d 30, GetAsyncKeyState 6, const 1 5, and others.
+  - Every other whole web in a2's visit set has a strongly negative pass-1 priority (from y#d -722 to packet#1a -1336). The only exceptions are packet_length#87 (106) and length#36 (-136).
+  - So in ours, nothing above a2 at pass 1 wants ebx.
+- **Predict, a2#19's priority lowered** (Predict with cross, so the edit may move pieces across a pass end):
+  - -30 and -100: a2 still takes ebx and ends pass 1. The pieces that rank above it only exist from pass 2.
+  - -470 (a2 at about -9): tmpea5#c3 takes ebx and ends pass 1. a2's piece then gets **edi** at pass 2.
+  - The image keeps a2 in ebx over the first switch and the loop. Starving a2 at pass 1 would therefore give the wrong register, so the image's `mov esi,[ebp+0xc]` at 0x533349 is not a pass-1 cut.
+- **The image's [ebp+0xc] use.** In the loop, the slot is length's home: 0x5333B9/0x5333CC/0x533412/0x533419 stores, the 0x533AC0 test.
+  - a2 itself stays in ebx in the loop: `push ebx` at 0x5338EC, `mov [edi+0x14],ebx` at 0x533ACF, and the second switch's `lea ...ebx`.
+  - So the image's a2 is one register piece everywhere except the default arm's single reference, as if that reference were not an allocator reference of a2's web.
+- **Default-arm probes** (rows; effect):
+
+  | probe | default arm | rows | effect |
+  |---|---|---|---|
+  | e4 | falls through into `case 0x09: case 0x0C: break;` (no break) | 311 | same decisions; only fe's alignment changes (the `ja` row) |
+  | e6 | placed after the empty 0x09/0x0C arms | 313 | unchanged |
+  | e7 | `static_cast<unsigned int>(a2)` | 313 | unchanged (normalised) |
+  | e8 | `reinterpret_cast<int *>(&a2)[0]` | 313 | unchanged (folded back to a2) |
+  | e5 | diagnostic, unfaithful: `*(volatile int *)&a2` | 392 | the image's 0x533349 load. a2 stays one ebx piece (prio 453). `this` is lost: this#55 prio -5 at pass 13, in ecx. |
+
+  - e5 shows that a2 really is whole ebx with the default reference read from memory. A non-candidate reference there is what reproduces the image's default arm and pre-loop rows.
+  - That reference is also a2's last use before the loop. Dropping it costs `this`'s edi piece, because it changes the pass-9/10 balance (90.13).
+- **this's piece** is unchanged in every faithful probe: this#55, b1-b98, prio 83, benefit 50, pass 10, edi.
+- **Next fact.**
+  - Which source construct makes the default arm's read of a2 a non-candidate (home) reference without changing the rest of the function. e5's volatile access does it, but it is not a faithful spelling.
+  - Or a second definition of a2 that separates the default arm's web. The image's slot sharing (length in a2's home during the loop) shows that a2's home is dead in the loop, which is consistent with both.
+  - In parallel, the loss of `this` in e5 is the 90.13 margin again. Any fix of the default arm must also keep the pass-9 trigger at tmp600.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
