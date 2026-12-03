@@ -1999,6 +1999,7 @@ The step after passmodel: given the pieces, where each reload is placed and whic
     VC6TRACE_LANE=N reloadmodel.py trace SCRATCH UNIT 0xADDR [--src ALT.cpp] [--tag T]
     reloadmodel.py joins LOG [--block B,..] [--final]
     reloadmodel.py check LOG [LOG ..] [--show N]
+    reloadmodel.py fates LOG TRACE.pkl [LOG TRACE.pkl ..] [--show N]
 
 - `trace` runs vc6trace with this module's hooks: four inside the edge-reload routine 0x10711a56 (`eje`
   entry, `ejs` per predecessor edge, `ejb` new edge block, `ejr` retarget) and one on the return of each
@@ -2012,13 +2013,19 @@ The step after passmodel: given the pieces, where each reload is placed and whic
   code. Use it to see whether a join's loads are edge reloads or first-use loads in our own compile before
   reasoning about the image.
 - `check` measures the placement rules (BACKEND 90) over any number of traces.
-- A load "reaches the code" when its created tuple is in the emission walk as a move from the piece's own
-  home (named piece: `_name$`; compiler temporary: an unnamed `-k+[ebp]` home). Tuple memory is reused
-  after deletions, so the pointer alone is not enough. Loads that the cross-jumper deletes and loads the
-  code generator re-creates (draw_pie's join loads are op 0x12/0xd tuples with no creation event) are not
-  seen as emitted: `emitted` is a lower bound.
-- Joining with passmodel: a load's piece is `(id, epoch)` with the first `served_pieces()` entry of that id
-  whose epoch is at or after the load's. Its `fate` says whether the load can reach the code (R3, next step).
+- A load "reaches the code" when the latest load created at its tuple address is in the emission walk as
+  a move from the piece's home (named local: `_name$`; global: its decorated name; compiler temporary: an
+  unnamed `-k+[ebp]` home) or, for a constant piece, as its rematerialisation (`mov reg, imm`, or
+  `xor reg, reg` for 0, op 0x34). Tuple memory is reused after deletions, so the pointer alone is not
+  enough. Loads the cross-jumper deletes are not emitted; draw_pie's join loads (op 0x12/0xd tuples with no
+  creation event) are not seen at all.
+- `fates` (R3) needs a tracecorpus pickle of the same source (`tracecorpus.py SCRATCH UNIT --out DIR`).
+  A load belongs to a piece **instance**: the latest vc6trace `new` of its id before the load (ids are
+  recycled; `del` ends the instance). The k-th `pick` of the reloadmodel trace is `served[k]` of the
+  tracecorpus trace (checked id by id), so the instance's last pick gives passmodel's `fate`. Do not join
+  on `served_pieces()`'s `(id, epoch)` directly: that epoch is the pass that **served** the piece, and a
+  piece made by re-split e is often served several passes later (synch: faction1#52 is made in epoch 1 and
+  served in epoch 5).
 
 ## deltasearch.py: passmodel's replay inverted over the whole function (w4 r86, 2026-12-03)
 

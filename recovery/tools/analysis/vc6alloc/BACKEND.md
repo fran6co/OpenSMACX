@@ -9820,6 +9820,81 @@ load reaches the code iff its piece's final fate is a register (join with passmo
 (id, epoch); needs a tracecorpus trace of the same compile). R4, the edge/first-use choice from the
 piece ranges, which comes from the region partition of section 88.
 
+### 90.1 Round 70: the retarget condition, R3, and synch's two edge blocks (w2b r70, 2026-12-03) **[traced: reloadmodel.py trace on the same 17 game functions, current source; tracecorpus.py on their 14 units; passmodel.served_pieces; lane 12 and lanes 10-18]**
+
+**The retarget condition (0x10711b1b .. 0x10711c7d, read from the code).** The routine keeps one edge block
+per call (per B and epoch) in ebx: the block made last. A later critical predecessor builds a set from
+the op 0x163 load tuples already in that block (0x10711bc9 loop; a constant's id comes from its own field
+when the routine's argument at +0x30 is set) and compares it with its own set (0x10702a92). Equal: the edge
+is retargeted to that block (0x10711c64). Different: a new block is made **and replaces ebx**. So a set equal
+to an earlier block but not to the last one gets a block of its own. Measured: 245 of 245 retargets create
+no loads and follow a block for the same B; 57 of 57 later new blocks differ from the last block, 6 of them
+equal to an earlier one. On the r69 traces, all 7 former exceptions (6 enemy_strategy, 1 draw_pie) are this
+case. A predecessor with flag 0x1000000 at +0x18 is treated as one-successor even when its edge is critical.
+
+**R3 against passmodel (`fates`, 17 functions).** Loads are followed per piece instance (vc6trace `new` /
+`del`) and joined with tracecorpus through the pick order (served[k] = k-th pick, all 17 functions agree id
+by id). `served_pieces()` fates agree with the traced registers on all 547 surviving served pieces.
+
+| piece instance at the end | load emitted | load dropped |
+|---|---|---|
+| survives, ends with a register | 435 | 112 |
+| survives, ends without a register | 0 | 0 |
+| deleted by a later re-split | 428 | 4931 |
+
+- No surviving served piece ends without a register: a piece that loses the competition is re-split away,
+  so "ends without a register" is never the reason a load disappears.
+- Of the 112 dropped loads of surviving pieces, 47 have a load of the same instance into the same join
+  emitted, and 20 an edge load of the same name in the same epoch: cross-jumped copies (57.1). 45 are
+  unexplained (25 first-use, 20 edge).
+- 428 loads whose instance was deleted reach the code anyway (8%). In synch, opcode#6f (made in epoch 1,
+  deleted in epoch 3 without being served) is the `mov dx, opcode` at 0x1159: the tuple stays and takes the
+  register of a successor piece. Which loads a re-split keeps is open.
+- So R3 is: a load reaches the code iff it is not deleted with its piece (most are) and its copy is not
+  cross-jumped away. The useful part for a source search is the second clause.
+
+**Piece ids are reversed by every re-split (synch, read from `new`/`del`).** At a re-split all the old
+candidates are deleted in ascending id (their ids pushed), then the children are created in ascending parent
+id, each popping the stack. So the children's id order is the **reverse** of their parents' order:
+synch's pass-0 webs opcode#10 < faction2#12 < faction1#36 become opcode#6f > faction2#6e > faction1#52.
+Through R1 this reverses the creation order of a join's loads at every re-split generation. Two edge blocks
+whose loads come from generations of different parity hold the same loads in opposite orders, so they
+cannot cross-jump.
+
+**synch 0x532E00, the two edge blocks, worked through.** Frame homes and registers from the image's 0x16
+arm (0x534013: `PlayersData[faction1]` is indexed by eax):
+
+| | image | ours |
+|---|---|---|
+| faction1 | eax, home [ebp-0x30] | eax, home [ebp-0x2c] |
+| faction2 | ecx, home [ebp-0x2c] | ecx, home [ebp-0x30] |
+| latch exit (falls into the test) | dx opcode, ecx faction2, eax faction1 | dx opcode, eax faction1, ecx faction2 |
+| zero-trip stub | eax faction1, ecx faction2, dx opcode, `jmp` | none: its 3 loads are cross-jumped into the latch exit (xja, blk 258, n = 3) |
+
+- Ours: the latch exit block is created faction1#52, faction2#6e, opcode#6f (R1), and the scheduler
+  issues the 16-bit load first. The zero-trip edge block is made in epoch 0 and gets opcode#40 in epoch 3.
+  At cross-jump time it ends with the same three instructions as the latch exit block, and the merge
+  sends the `jle` to `$L68249`.
+- The image's latch exit, with the opcode load hoisted, is faction2 then faction1: created faction2 <
+  faction1. Its stub is faction1, faction2, opcode: created faction1 < faction2. So the two blocks' loads
+  come from generations of different parity, which by the reversal rule is enough to keep both.
+- passmodel: faction1#52 and faction2#6e tie on priority 135. The tie key (+0x40, section 4c) decides,
+  1417 vs 1416, so faction1 is served first and gets eax. `served_pieces(tr, dkey={29: 2})` swaps exactly
+  these two registers and nothing else.
+- Source probes (fe rows; base 262, rung 4b:jmp, blocks 281/279, jmp 111/110):
+
+  | probe | rows | result |
+  |---|---|---|
+  | `faction2 = a3;` before `faction1 = a2;` | 293 | ids, keys and homes all swap together; latch exit becomes opcode, faction2 (eax), faction1 (ecx), so the names move with the homes and that block's bytes are unchanged; the stub still merges |
+  | faction2 first, `faction1 = a2;` after the `if (outgoing)` block | 312 | **two edge blocks, as in the image** (jmp 111/111): latch exit ecx [ebp-0x2c], eax [ebp-0x30], then opcode; stub eax, ecx, `jmp` into the opcode load (one instruction cross-jumped). It costs an extra block at the 0x16 arm (blocks 281/282, insert at L3780), so it is not landed |
+  | both assignments after the `if`, or faction1 first with faction2 after | 555, 525 | worse |
+  | the `if (outgoing)` body reads faction1/faction2 instead of a2/a3 | 262 / 295 | no change / as the swap |
+
+  The second probe shows the mechanism works in our compile: the faction1 definition in a later block gives
+  it the larger tie key while the symbol and id orders still follow faction2. What remains is a source where
+  faction1's defining tuple is in a later block than faction2's **without** a new block at the 0x16 arm,
+  and where faction1's home is [ebp-0x30].
+
 ## 93. The frame layout predicted: packer replay calibrated, image layouts of the slot-rung functions, symbol set from the allocation (w3 r116, 2026-12-03) **[traced: slotmodel hooks on BYTE_EXACT functions (lanes 22-25), fe binding of the 16 rung-5 functions of the w2b r67 census, tracecorpus statwin/goals/monument with passmodel.memory_symbols (w1 r94)]**
 
 - **Replay calibration (our compiles).**

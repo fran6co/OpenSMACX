@@ -4145,16 +4145,20 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         }
     }
 
-    // OPEN (w2b r68/r69, layout 279/281 blocks, 110/111 jmp): the image enters
+    // OPEN (w2b r68-r70, layout 279/281 blocks, 110/111 jmp): the image enters
     // this chain through two edge blocks: the loop exit loads opcode, faction2,
     // faction1 at 0x00533F78 and the zero-trip edge (0x00533376 jle) has its
     // own stub at 0x00533F95 (faction1, faction2, opcode; jmp 0x00533F82).
-    // Ours has edge reloads too, not a first-use load (reloadmodel, BACKEND 90:
-    // epoch 1, latch exit edge block with faction1#52, faction2#6e, opcode#6f at
-    // $L68249), and the zero-trip jle reaches the same block. The image's two
-    // blocks differ only in load order, so the cross-jumper keeps both. Neutral:
-    // faction1/faction2 declaration or assignment order, block-local copies in
-    // the 0x16 arm, `(int)opcode`; a switch is worse (423 rows, rung 3).
+    // Ours makes both edge blocks too, but the zero-trip one ends with the same
+    // three loads and is cross-jumped into the loop exit (BACKEND 90.1). The
+    // image's two orders mean the loads come from re-split generations of
+    // different parity (each re-split reverses the piece ids). The image also
+    // homes faction1 at [ebp-0x30] and faction2 at [ebp-0x2c] (ours the other
+    // way round). Probe: faction2 = a3 first and faction1 = a2 after the
+    // `if (outgoing)` block gives the two edge blocks (jmp 111/111) but adds a
+    // block at that arm (281/282, 312 rows). Neutral or worse: the plain
+    // assignment swap (293), declaration order, block-local copies in the 0x16
+    // arm, `(int)opcode`; a switch is worse (423 rows, rung 3).
     if (opcode == 0) {
         prefs_use();
     } else if (opcode == 0x02) {
