@@ -102,6 +102,39 @@ static void scan(const char *hex) {
         p = (BYTE *)mi.BaseAddress + mi.RegionSize;
     }
 }
+/* operand list for the :X walk: per node (next at +0) "<kind +8>:<+0xa>:<+0x10>:<+0x11>:<+0x14>:<+0x18>:<+0x1c>:<+0x20>:<+0x24>"
+   and, for memory nodes (kind 5/6), the sub-lists at +0x28 / +0x2c in <..>; nodes separated by ';' (the fields
+   0x1073d38a compares, read by xjmodel.py) */
+static void oplist(DWORD q, int depth) {
+    int m = 0;
+    lc('(');
+    while (q && m++ < 16 && !IsBadReadPtr((void *)q, 0x30)) {
+        BYTE k = ((BYTE *)q)[8];
+        lx(k); lc(':'); lx(*(WORD *)(q + 0xa)); lc(':'); lx(((BYTE *)q)[0x10]); lc(':'); lx(((BYTE *)q)[0x11]);
+        lc(':'); lx(*(DWORD *)(q + 0x14)); lc(':'); lx(*(DWORD *)(q + 0x18)); lc(':'); lx(*(DWORD *)(q + 0x1c));
+        lc(':'); lx(*(DWORD *)(q + 0x20)); lc(':'); lx(*(DWORD *)(q + 0x24));
+        if ((k == 5 || k == 6) && depth < 4) { oplist(*(DWORD *)(q + 0x28), depth + 1); oplist(*(DWORD *)(q + 0x2c), depth + 1); }
+        lc(';'); q = *(DWORD *)q;
+    }
+    lc(')');
+}
+/* one tuple for the :X/:P/:F/:R walks: "<address>.<word +4>.<dword +8>" plus ".<label number>" for a label (0x1a),
+   ".<target label number>.<condition +0x20>.<dword +0x10>" for a jump (0x11) (+0x12 = the cross-jump size counter), and for
+   other tuples "|<word +0xa>|<+0x20>|<+0x14>|<+0x18>|(operands +0x18)(operands +0x1c)" (what 0x1073d20d compares) */
+static void tup(DWORD t) {
+    BYTE kind = ((BYTE *)t)[8]; DWORD sym = *(DWORD *)(t + 0x18);
+    lx(t); lc('.'); lx(*(DWORD *)(t + 4)); lc('.'); lx(*(DWORD *)(t + 8));
+    if (kind == 0x1a && sym && !IsBadReadPtr((void *)(sym + 0x28), 4)) { lc('.'); lx(*(DWORD *)(sym + 0x28)); }
+    if (kind == 0x11) { DWORD n = 0; if (sym && !IsBadReadPtr((void *)(sym + 0x14), 4)) { DWORD ls_ = *(DWORD *)(sym + 0x14);
+        if (ls_ && !IsBadReadPtr((void *)(ls_ + 0x28), 4)) n = *(DWORD *)(ls_ + 0x28); }
+        lc('.'); lx(n); lc('.'); lx(*(DWORD *)(t + 0x20)); lc('.'); lx(*(DWORD *)(t + 0x10));
+        { DWORD lt = 0, ln = 0; if (sym && !IsBadReadPtr((void *)(sym + 0x14), 4)) { DWORD ls_ = *(DWORD *)(sym + 0x14);
+            if (ls_ && !IsBadReadPtr((void *)(ls_ + 0x32), 4)) lt = *(DWORD *)(ls_ + 0x32); }
+          if (lt && !IsBadReadPtr((void *)lt, 4)) ln = *(DWORD *)lt;
+          lc('.'); lx(lt); lc('.'); lx(ln); } }   /* the target label tuple and the tuple after it (stacked labels compare equal) */
+    if (kind != 0x11 && kind != 0x1a && kind != 0x13) { lc('|'); lx(*(WORD *)(t + 0xa)); lc('|'); lx(*(DWORD *)(t + 0x20)); lc('|'); lx(*(DWORD *)(t + 0x14)); lc('|'); lx(*(DWORD *)(t + 0x18)); lc('|');
+        oplist(*(DWORD *)(t + 0x18), 0); oplist(*(DWORD *)(t + 0x1c), 0); }
+}
 static void log_exprs(const char *s, CONTEXT *c) {
     while (s && *s) {
         const char *b; DWORD v; int wk = -1, wrw = 0, woff = 0;
@@ -136,6 +169,26 @@ static void log_exprs(const char *s, CONTEXT *c) {
                     lx((DWORD)(int)*(short *)(b + 0x6c) & 0xffff); lc('.'); if (n) lx(n); else lc('-'); lc('.');
                     lx(*(DWORD *)(b + 0x68) & 0xffff); lc(' ');
                     b = *(DWORD *)b;
+                }
+                lc('}'); }
+            else if (*s == 'X') { /* full tuple walk from v (next at +0), one tup() per tuple; stops at null */
+                DWORD t = v, k = 0; s++; lc('{');
+                while (!ebad && t && k++ < 400000 && !IsBadReadPtr((void *)t, 0x24)) { tup(t); lc(' '); t = *(DWORD *)t; }
+                lc('}'); }
+            else if (*s == 'P' || *s == 'F') { /* :P<n> walks back from v through the prev pointer (+0xc), :F<n> forward (+0), n tuples (hex) */
+                DWORD t = v, k = 0, n = 0; int back = *s == 'P'; s++; while (ishex(*s)) { n = n * 16 + (*s <= '9' ? *s - '0' : *s - 'a' + 10); s++; }
+                lc('{');
+                while (!ebad && t && k++ < n && !IsBadReadPtr((void *)t, 0x24)) { tup(t); lc(' '); t = *(DWORD *)(t + (back ? 0xc : 0)); }
+                lc('}'); }
+            else if (*s == 'R') { /* :R<n> v = a label tuple: its reference list (+0x1c; node next +0, jump +0xc, mark +0x10) in list order,
+                                     per reference "[<mark> " and the jump with n tuples before it (:P<n+1>) "]" */
+                DWORD q = 0, k = 0, n = 0; s++; while (ishex(*s)) { n = n * 16 + (*s <= '9' ? *s - '0' : *s - 'a' + 10); s++; }
+                lc('{');
+                if (!ebad && v && !IsBadReadPtr((void *)v, 0x20)) q = *(DWORD *)(v + 0x1c);
+                while (q && k++ < 4096 && !IsBadReadPtr((void *)q, 0x14)) {
+                    DWORD t = *(DWORD *)(q + 0xc), m = 0; lc('['); lx(*(DWORD *)(q + 0x10)); lc(' ');
+                    while (t && m++ <= n && !IsBadReadPtr((void *)t, 0x24)) { tup(t); lc(' '); t = *(DWORD *)(t + 0xc); }
+                    lc(']'); q = *(DWORD *)q;
                 }
                 lc('}'); }
             else if (*s == 'J' || *s == 'T') { /* :T also prints every other tuple as o<kind> */ /* tuple-list walk from v: label tuples (kind 0x1a) as L<n>, jumps (0x11) as j<n>/c<n>

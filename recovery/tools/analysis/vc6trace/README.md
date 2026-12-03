@@ -549,6 +549,66 @@ it (0x15 L916 `movsx edi,word ptr`): the earlier decision is the one with one vo
 (13 references, 962) given edx where the image reloads Z0 and keeps Z1 in edi; that is BACKEND5 11.6's verdict
 (Z0 must fall to 11 references or fewer, which needs the image's pair temporaries), now read from the trace.
 
+## xjmodel: cross-jumping and block placement replayed (round 28, w6b, 2026-12-03)
+
+`xjmodel.py` models the branch optimiser's tail decisions from the tuples the compiler compares, checks the model
+against the compiler's own outcome, and reads the image's layout back into the decisions it needs.
+
+    uv run python xjmodel.py <scratch> <unit> <0xADDR> [--src ALT.cpp]            # calibrate one function
+    uv run python xjmodel.py <scratch> <unit> <0xADDR> --merges [LINE,..]         # every merge: list order, host, rule
+    uv run python xjmodel.py <scratch> <unit> <0xADDR> --inverse                  # what the image's layout requires
+    uv run python xjmodel.py <scratch> --corpus src/a.cpp,src/b.cpp --json OUT [--max N] [--min-jumps K]
+    uv run python xjmodel.py <scratch> --summary OUT                              # corpus totals
+    uv run python xjmodel.py <scratch> '?f@@' --file probe.cpp [--flags ..]       # a probe
+
+(`VC6TRACE_LANE` as for vc6trace.py; `XJ_REUSE=1` re-reads the last log instead of compiling.) RTM units only:
+the new hooks have no SP3/VC5 mapping yet.
+
+**Inputs.** Four hooks: 0x1073d0c1 (9.3b, one call per label per sweep: the label's reference list in list order,
+each jump with 0x30 tuples before it, `:R`), 0x1073d4a3 (9.3a: 0x30 tuples before the jmp and before its label,
+`:P`), 0x10738d87 (9.4: the target block forward, `:F`, and the tuples before the label), and the two size sums
+(0x107400d5, 0x10738f6f: tuple, encoder bytes). The proxy's `:X/:P/:F/:R` walks print, per tuple, exactly the
+fields the compiler's equality reads (0x1073d20d: opcode, +0xa size bits, +0x20 for kind 0xe, the two operand
+lists; 0x1073d38a per operand kind: register +0x18, constant/symbol +0x14, memory base/index/scale/displacement
++0x10/+0x11/+0x20/+0x24 with its two sub-operands, +0x18/+0x1c for kind 7; kind 0xb nodes skipped), and for a
+jump the condition byte (+0xa), the target label tuple and the tuple after it (stacked labels compare equal).
+Proxy rebuild required (`build.sh`).
+
+**Rules (measured, all from the disassembly, then checked against the trace):**
+- 9.3b (0x1073d0c1 / 0x1073fef5). At each call the eligible references (unconditional, op != 0x18b) get mark 0
+  and counter (+0x12) 0, so counters only accumulate within one call. B = the first eligible entry from the head;
+  every later entry A with mark < B's sequence number is compared; a refusal marks A with that number; a merge
+  removes the deleted copy's jump from the list and rescans from after B (from the head after a swap); B is
+  retired when the list is exhausted. The backward walk skips labels and op 0x1bc on each side, stops when a
+  side reaches the other jump, and counts equal tuples. A's stop is a jmp or ret: merge, A's copy deleted.
+  Else B's stop is: swap. Else s = encoder bytes from after A's stop through A's own jump (jmp = 5; the sum stops
+  once it reaches 20) + max(counter A, counter B); merge if s > 20 (B's counter becomes max(s + counter B, 20)),
+  else merge only up to an unconditional jmp or switch inside the run, else refuse.
+- 9.3a (0x1073d4a0): the same walk from the jmp and from its label (the jump side may cross labels, the label
+  side skips them; a conditional jump or op 0x18b on the jump side stops it under /Ot); any match merges into
+  the fall-through copy.
+- 9.4 (0x10738b9f, per unconditional jmp that is not a jump to the next label): the block runs from L to the first
+  ret, jump, switch or end (op 0x162 skipped; a label inside it is an inner label). Not a candidate if it ends in
+  a conditional jump, a switch, the end, the jmp itself, or jumps to L. Move if there is no inner label and the
+  first real tuple (or label) before L is an unconditional jmp to another label. Else copy if the encoder's
+  bytes from after L through the terminator are <= 20, else kept.
+- **Sizes are the encoder's at that point, not the final bytes**: frame operands are still short
+  (`mov ebx, [ebp-0x8c]` counts 3 bytes, final 6), and every unconditional jmp counts 5.
+
+**Calibration** (prefix agreement of the pairs tried, run lengths, sums and outcomes; 9.3a counts; 9.4
+outcome and size): sub_5cc940 16/16 9.3b calls (119 pairs), 92/92 9.3a, 29/29 9.4; communicate (W3's
+`faction_dup_p5.cpp`) 80/80 (532 pairs), 593/593, 179/179; W3's `tail3`/`tail4` probes exact. Corpus results are in
+BACKEND 9.6.
+
+**Inverse** (`--inverse`): fe aligns our object with the image. At every jump our 9.3b/9.4 touched, the image's
+instruction there is read through the last aligned instruction before it (the LCS alignment pairs a copied block
+with its host otherwise), and the disagreement is stated as the decision the image needs and the tuple facts
+that would give it: a 9.4 copy where the image keeps the `jmp` (the block's estimate must have been > 20, or the
+block not a candidate), a kept `jmp` where the image has the block's first instruction, a 9.3b merge where the
+image keeps a copy or uses another host (list head / whole-block rule), a refused pair where the image
+cross-jumps (bytes missing to s > 20). Deleted tuples' addresses can be reused by 9.4 clones, so a jump is
+only placed through the emission walk when it is still a `jmp` in its own block.
+
 ## Not covered
 
 The tie key's meaning is taken from BACKEND.md (ordinal of the defining tuple in the liveness walk), not
@@ -569,6 +629,7 @@ always ascending (the sparse set's node chain is walked in chain order; not read
 | vc5_map.json | the hooks in the VC5 SP3 C2.EXE (Caviar units), hand-checked (round 30) |
 | c5match.py | function-level match RTM C2.DLL -> VC5 SP3 C2.EXE and per-hook proposals; side-by-side listings |
 | eiptrace.py | single-step trace reader: call tree, per-callee counts, trace diff, disassembly screen |
+| xjmodel.py | cross-jumping (9.3a/9.3b) and block placement (9.4) replayed from the traced tuples, calibrated, and inverted against the image (round 28) |
 | testwidth.py | per `test [m], K` of one function: register free at the test after allocation, split, finlower narrowing (BACKEND 46) |
 | NOTES.md | back-end facts (addresses, structure offsets, algorithms) behind the hooks |
 

@@ -9864,3 +9864,68 @@ piece ranges, which comes from the region partition of section 88.
     cause for those; for the rest, the busy blocks (`mblocks`) undercount where a piece is live.
   - The next step is reference-level coverage (each counted stack reference against the piece live at that
     tuple). Counts and interference then follow from the same coverage.
+
+## 94. Cross-jumping and block placement replayed exactly; reference-list order; the image's layout read back (w6b r28, 2026-12-03) **[traced: xjmodel.py (vc6trace hooks at 0x1073d0c1, 0x1073d4a3, 0x10738d87, 0x107400d5, 0x10738f6f, 0x10703dca, 0x107025c8; proxy walks `:X/:P/:F/:R`) on 41 exact functions of base.cpp, basewin.cpp, battle.cpp, console.cpp, control.cpp, enemy.cpp, faction.cpp, init.cpp, movie_media.cpp, movie_media_decoder.cpp, world.cpp, sub_5cc940, communicate (W3's `faction_dup_p5.cpp`) and W3's `tail3`/`tail4` probes; lanes 19-20; disassembly of 0x1073d0c1, 0x1073fef5, 0x1073d20d-0x1073d4a0, 0x1073d4a0, 0x10738d40-0x10738fea, 0x107375e4]**
+
+`recovery/tools/analysis/vc6trace/xjmodel.py` (README "xjmodel") replays 9.3a, 9.3b and 9.4 from the tuples the
+compiler compares and checks every decision against the trace.
+
+**Calibration.**
+
+| | calls / jumps | exact |
+| --- | --- | --- |
+| 9.3b (pairs tried, run lengths, size sums, merge / swap / refusal) | 378 calls, 4615 pairs | 377 calls; 4607 pairs agree |
+| 9.3a (matched counts) | 3174 | 3174 |
+| 9.4 (move / copy / kept, sizes) | 1091 | 1091 |
+
+Plus sub_5cc940 (16 calls, 119 pairs; 92; 29), communicate in W3's variant (80, 532 pairs; 593; 179) and both
+probes: all exact. Open: 1 9.3b call(s) where the model matches one tuple more than the compiler (0040B140 Lf4e7); the label handling of 0x107401e3 (labels inside a merged run) is not modelled.
+
+**Rules that differ from 9.3/9.4 above** (all read from the disassembly, then confirmed by the calibration):
+
+1. **Equality** is 0x1073d20d on the tuple fields, not the listing: opcode, size bits (+0xa & 0xfff), +0x20 for
+   kind 0xe, and the two operand lists (0x1073d320, kind-0xb nodes skipped; per node 0x1073d38a: registers
+   +0x18, constants and symbols +0x14, memory +0x10/+0x11/+0x20/+0x24 and two sub-operands, kind 7 +0x18/+0x1c;
+   size words through 0x10703053). Two jumps are equal with the same condition byte and the same label **or two
+   stacked labels** (one label tuple directly after the other). Kinds 0x13-0x15 never compare equal.
+2. **9.3b counters are reset at every call**: 0x1073d0c1 sets +0x12 to 0 on every eligible reference before it
+   scans, so the size counters only carry merges made within the same call (one label, one sweep). The scan:
+   B = the first eligible entry from the head; each later entry with mark < B's sequence number is compared; a
+   refusal sets its mark to that number; a merge drops the deleted copy's jump from the list and rescans from
+   after B, from the head after a swap; B is retired (mark -1) at the end of the list.
+3. **The size sum s** counts the encoder's bytes from after A's stop tuple through A's own jump (an unconditional
+   jmp counts 5) and stops adding once it reaches 20; then the larger counter is added. The encoder runs before
+   the final frame offsets: `mov ebx, [ebp-0x8c]` counts 3 bytes (final 6), so sums are not the image's bytes.
+4. **9.4 move** needs no inner label and the first real tuple (or label) before L to be an unconditional jmp to
+   another label (a `ret` before L does not allow a move). The candidate scan skips op 0x162, stops at the first
+   ret, jump, switch, end or real op outside 1..0x143; a conditional jump, a switch, the end, the jmp itself or
+   a jump back to L disqualify. Copy if the encoder's bytes from after L through the terminator are <= 20.
+
+**Reference-list order, corrected (9.3(c) said "built by one walk from the last tuple to the first, ascending").**
+References are prepended as jumps are created (0x107025c8, called from 0x10702de4 while the function is read).
+- In W3's `tail3` probe, the reader prepends six references to `cont` (label 137) from 0x10702de4, before the
+  `fn` hook activates: 5b78ba8, 5b7d26c, 5b7d900, 5b7dc8c, 5b7dce0, 5b7dd34. The last one created is the first
+  site's jump, so at run 1 the list is ascending in layout order. B = the first site, and later sites merge into
+  it (the earliest copy is kept, as W3 measured).
+- In communicate (W3's `faction_dup_p5.cpp`) the gotos to `communicate_menu_continuation` are on the list in
+  **descending** layout order from the start of the first branch-optimiser run (sweep 1: 8753, 8740, 8710,
+  8574, 8537, 8498, 8462, 8417, after the threaded `jcc`s). No retarget touches them before 9.3b. So B is the
+  latest goto and ours keeps the latest copy: A (8462) is deleted into A' (8498), and later both are deleted into
+  B's (8574). The image keeps the earliest (A at 0x552331).
+- So the direction is decided by the order the reader created the jumps in, not by 9.3b. Not yet traced:
+  communicate's creation order through the same hook, and so what makes the probe's list ascending and
+  communicate's descending. Hook 0x107025c8 with flag `a`; its
+  callers (0x10702de4) run before the `fn` hook activates. A source spelling that gives communicate's tails the
+  probe's creation order is the lever. Retargets (0x10703dca: 0x107044a3 label merge, 0x107276c0/0x107275e0
+  threading in run 1, 0x10740178/0x1073d576 cross-jump re-pointing) prepend the moved jumps in the order they
+  are moved, which reverses a list moved by a label merge (0x1070448a walks the old list from its head).
+
+**The image read back (`--inverse`).**
+- **sub_5cc940 0x5CCD82** (rung 4c). The image keeps `jmp 0x5ccda0` after arm 1's `jne`. Ours copies the
+  17-byte join (4 stack movs at 3 + jmp 5) back into arm 1 (9.4 copy, line 841). For the image the join was not
+  copyable when 9.4 ran. Either it had at least 4 more estimated bytes than now, from tuples the peephole later
+  removed (nothing else can be counted: the bytes are the image's), or it did not end in an unconditional jmp or
+  ret, or arm 1's jump was not a candidate. A move was impossible (arm 2's `jne` falls into the join).
+- **communicate** (W3's variant): at 0x552331 the image keeps A's store tail where ours deletes it into the copy at
+  line 8574 (9.3b, B = later goto). At 0x55276b both merge, but the image's host is 0x552331 (the earliest
+  copy). Both are the list order above.
