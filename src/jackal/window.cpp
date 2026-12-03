@@ -5508,6 +5508,7 @@ inline void update_cursor_share_probe() {}
 
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F1820 0x005F2200 0x005F2250 0x005F1B3C
+// PARKED (w1 r59): the hit-test call's loads (0x005F1B10) are one round-robin step off. The image's pointer at the vtable load fits the sprite path's `&rect` lea for UnionRect (0x005F1A38) being a first-fit piece, not a round-robin argument. `UnionRect(&WinDirtyRect, make_rect(&rect, ...), &WinDirtyRect)` with three share probes gives exactly that (the call and every case arm match) but moves make_rect's stores after the &WinDirtyRect push: 12 -> 16 rows. Named RECT* locals, an inline UnionRect helper and SetRect/written-out edges are neutral or worse.
 // ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200
 // RECOVERY_BINDING: v1 {"evidence": ["git show 2bf26a91^:src/unrecovered/005f1820.cpp preserves this identity and full code span with mismatch history, not a byte claim. Its existing body is under the same homing heading in win.cpp. Entry reads two stack arguments; original body ends at5F21FF and the switch table begins at5F2200. Source binding does not establish behavior, table matching or acceptance."], "reason": "Restore the unclaimed cursor operation mapping omitted during homing. The catalogued decoration is historical; the product uses the receiver-free static Win operation."}
 // symbol    ?update_cursor@Win@@SAHPAV1@H@Z

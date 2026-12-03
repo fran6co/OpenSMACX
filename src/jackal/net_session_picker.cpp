@@ -205,6 +205,20 @@ int NetSessionPickerWin::scale_client_height(int factor) {
     return static_cast<int32_t>(product) / 440;
 }
 
+// WORKAROUND(decl): a captioned GraphicWin::init overload without menu and
+// border, stood in by a file-local inline. Through it the caption is an
+// inline parameter (first fit) instead of a round-robin argument load, the
+// image's register order at the init call (0x0063BFAC: the parent global in
+// eax, caption in edx; 50 -> 40 fe rows). graphicwin.h's untitled inline
+// overload notes the original parameter set is unknown and may include the
+// caption; this is probably the same overload, kept local so the header's
+// other units keep their symbol counts.
+static inline int graphic_init(GraphicWin *win, int x, int y, int width,
+                               int height, LPSTR title, int flags,
+                               Win *parent) {
+  return win->init(x, y, width, height, title, flags, parent, 0, 0);
+}
+
 // ORIGINAL: 0x0063BF10 sub_63bf10 0x0063BF10-0x0063C33F FILE
 // RECOVERY_BINDING: v1 {"evidence": ["Pinned constructor/destructor calls and direct accesses establish the GraphicWin base, ordered Time/Heap/ListBox/PushButton/list members, and observed tail through +0x37A4. The descriptive owner name and complete original allocation remain unproved.", "The integer timer adapter checks nonzero context; the distinct nullary focus member does not. Pinned table 0x670DDC establishes slot 12 at 0x670E0C -> 0x63C9D0 and slot 44 at 0x670E8C -> 0x63C3A0. Automatic owner destruction replaces manual table staging and executable-address forwarding.", "The Net caller retains one automatic picker, original unchecked copies and invalid-node error paths, and password-pointer reloads after modal execution. Indirect event linkage, precise unwind correspondence, historical matching and full linked/runtime fidelity remain obligations."], "reason": "Typed session-picker ownership and its Net receiver-backed caller, preserving the original entries and compiler-generated lifetime identities."}
 // symbol    ?initialize@NetSessionPickerWin@@QAEHPAVNet@@PADPAVFont@@HHH@Z
@@ -222,8 +236,8 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   tail_.client_height_ = height;
   const int margin_x = scale_client_width(10);
   const int margin_y = scale_client_height(10);
-  int result = GraphicWin::init(
-      0, 0, width, height, caption, 0x800, BasePopDefaultField322C, 0, 0);
+  int result = graphic_init(this, 0, 0, width, height, caption, 0x800,
+                            BasePopDefaultField322C);
   if (result != 0) return result;
 
   center();
@@ -251,29 +265,21 @@ int NetSessionPickerWin::initialize(Net *network, char *caption,
   rect.top = tail_.client_height_;
   const int dy = (tail_.client_height_ - rect.bottom - margin_y) * 3;
   offset_rect(&rect, 0, dy);
-  int button_width = rect.right - rect.left;
-  int button_height = rect.bottom - rect.top;
-  result = action_button_.init(BasePopDefaultOkText, -1, rect.left, rect.top,
-                               button_width, button_height, this, 0);
+  // The three buttons go through BaseButton's RECT overload: its width and
+  // height are the inline's own (0x0063C07E, 0x0063C0EF homes), and the label
+  // loads are not round-robin argument temporaries (40 -> 28 fe rows).
+  result = action_button_.init(BasePopDefaultOkText, -1, &rect, this, 0);
   if (result != 0) return result;
   action_button_.set_font_redraw(font);
 
-  offset_rect(&rect, 0, button_height + margin_y);
-  button_height = rect.bottom - rect.top;
-  result = create_button_.init("Create Session (Translate)",
-                               0, rect.left, rect.top, button_width,
-                               button_height, this, 0);
+  offset_rect(&rect, 0, rect_height(&rect) + margin_y);
+  result = create_button_.init("Create Session (Translate)", 0, &rect, this,
+                               0);
   if (result != 0) return result;
   create_button_.set_font_redraw(font);
 
-  offset_rect(&rect, 0, button_height + margin_y);
-  // 0x0063C138: the width pushed is button_width, reloaded from its home
-  // (caption's dead slot); the height home (network's dead slot) was
-  // rewritten with the create button's height at 0x0063C0EF and supplies
-  // this step.
-  result = cancel_button_.init(BasePopDefaultCancelText, -2, rect.left,
-                               rect.top, button_width, rect.bottom - rect.top,
-                               this, 0);
+  offset_rect(&rect, 0, rect_height(&rect) + margin_y);
+  result = cancel_button_.init(BasePopDefaultCancelText, -2, &rect, this, 0);
   if (result != 0) return result;
   cancel_button_.set_font_redraw(font);
 
@@ -691,7 +697,7 @@ void __cdecl sub_63cdc0(GraphicWin *window, void *gate_context, int unused,
 int Sprite::init_class() {
     Buffer buf;
     int result;
-// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49719 0x0063CE20
+// RECOVERY_LITERAL: v1 0x00698CAC 0x00698CB7 $SG49727 0x0063CE20
     if (buf.load_pcx("jackal.pcx", 0, 10, 0xec) != 0) {
         result = NetSessionPickerWin::blank_sprite_.create_blank(0x10, 0x10, 9);
     } else {

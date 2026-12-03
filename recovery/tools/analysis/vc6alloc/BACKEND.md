@@ -8341,3 +8341,98 @@ only other register, esi, is i's after 84.6). The image needs odds >= faction_id
 key tie. The live-through blocks are the `stack_check(i, 2, 9)`, inlined is_ocean and whose_territory
 blocks of the condition, so any reordering of the condition changes the call order the image fixes;
 no source lever found yet.
+
+**84.7 The candidate-count lever (W1 r57) applied to both contests (w3 r76).** With A = n_b x factor and
+n_b = the distinct candidates a block references (§3.2 row 4), one candidate more or less in a block moves
+every web referenced or live through it. What each contest would need, from the REGINV_DUMP terms:
+- **probe pass 4.** b335 has n_b 12, factor 2, so faction_tgt gets 24 x 10 = 240 and cost 24 x 6 = 144 there.
+  With n_b 11 they would be 220 and 132, giving faction_tgt 256 against cost 258: cost would be served first,
+  as in the image. One more candidate (13) widens the gap. The pass-1 candidates of b335 are faction_tgt,
+  dist, cost, faction, human_mask, const 255 (the byte widening), const 1, `tmp1e8a` (the Vehs[veh_id_tgt]
+  base, edi), `tmp20c8` (the PlayersData[faction_tgt] offset, also used in b337 and the switch b355),
+  `tmp2080` (Vehs[veh_id_tgt].proto_id, reused at has_abil b367), `tmp1ede` (`1 << faction`, b372/b416) and
+  `tmp20d4` (`human_mask & (1 << faction)`, b341/b362). The image has the same three spilled CSEs
+  ([ebp-0x20], [ebp-0x50], [ebp-0x28]), so the count difference, if any, is not visible in its code.
+  Screened (fe, r76/dp.py): `cost` merged with `dist` keeps n_b 12 (dist's def is in the vulnerable
+  block) and cost still loses; `diff_level` read into a local and a `PlayerData *` for the target both break
+  the block layout (1049/154 and 1048/153). None kept.
+- **air_power pass 41.** At pass 27/18 the else-arm blocks have n_b b301 6, b302 3, b303 2, b304 3, b305 3.
+  faction_id's whole priority is b304: 3 x 2 x (2 + 2) = 24. With n_b 2 in b304 it would be 16 and odds 22
+  (its b304 live-through term -4 instead of -6): odds first, as in the image. b304's candidates are
+  faction_id, the Vehs[i] offset (`tmp1438`, ebx) and const 0 (the two zero arguments of
+  `whose_territory`); the image pushes the zeros as immediates too, so the const 0 candidate is likely
+  common to both. b301 at 7 would only tie (odds 24 + key).
+- Neither flip has a source spelling yet. Next: list the image's candidates per block directly (count the
+  distinct webs whose operands appear in the image's b335/b304) instead of inferring them from ours.
+
+**84.8 Image-side candidate counts: b335 and b304 match ours (w3 r77).** Counting the distinct webs whose
+operands appear in the image's code for each block:
+- **probe b335 (0x5A1517-0x5A157C), 12, as ours.** faction_tgt (`mov eax,[ebp-0x14]`), dist (esi, `add esi,2`),
+  cost (esi after the `idiv`, stored to [ebp-0x10]), the PlayersData[faction_tgt] offset (stored to
+  [ebp-0x20]), the Vehs[veh_id_tgt] base (edi), proto_id (`movsx ecx,word [edi+..]`), human_mask
+  (`mov eax,[G]`), const 255 (`and eax,0xff`), const 1 (`mov edx,1`), faction (ebx, `mov ecx,ebx`),
+  `1 << faction` (stored to [ebp-0x50]) and `human_mask & (1 << faction)` (`mov ecx,eax; and ecx,edx`,
+  stored to [ebp-0x28]). Both constants are candidates on both sides: 255 is the `and` operand of the byte
+  widening in each, and 1 is loaded into a register in each. The masked value is reused from [ebp-0x28] at
+  0x5A15D0 (the MINDIMMUNITY2 test), so the original computed the same expression twice from the same
+  local; a helper that re-reads the global byte would test memory there (`test byte ptr [G],dl`, as in
+  air_power) and not reload a spilled value. The Mac twin keeps the mask byte in r6, `1 << faction` in r21
+  over a long range and `1 << faction_tgt` in a stack slot (0x183B74-0x183B84); that is CodeWarrior's own
+  hoisting, since the image recomputes `1 << faction` in b335.
+- **air_power b304 (0x568CAE-0x568CD3), 3, as ours.** The Vehs[i] offset (ebx), faction_id (`[ebp-8]`,
+  read twice) and const 0 (`push 0` twice).
+- So the n_b lever of 84.7 is not available in these blocks: the counts the flips need (11 and 2) are not
+  what the image's code shows. What remains are the other blocks' terms: for probe, cost's live-through
+  blocks (-146 in all, b351/b372 -12 each) and whether cost#29's range should end before b414-419; for
+  air_power, odds's live-through b302/b303 (-6, -4) and whether its piece in the image ends before b305.
+- **probe: the image's cost piece ends before b414.** At the score (b419, 0x5A186D) the image reads cost from
+  its home, `imul esi,dword ptr [ebp-0x10]`, with esi already holding the new score; the last register use
+  of cost is the plan test's `cost /= 2` (0x5A17F5 `mov eax,esi`, stored to [ebp-0x10]). Ours has the same
+  instruction there, but our `#29` still counts b414 and b416-419 (+64 at b419, -10 live-through), net +54.
+  So the image's cost piece is about 216, not 270, and it still beats faction_tgt: the image's faction_tgt
+  piece over b335-339 must be well below 276 or not exist. The contest is therefore decided by faction_tgt's
+  piece (its pass-3 cut and range), not by cost's terms. Next: the pass-3 cut of `_faction_tgt#11` (markers
+  at b321-326, b329, b331, b374-377) and why b335-339 forms its own piece; in the image b335's offset is
+  computed from a reload (0x5A1517 `mov eax,[ebp-0x14]`), which is what an unserved faction_tgt there gives.
+
+**84.9 Parked: the remaining decision chains (w3 r78).**
+- **probe (cost in esi).** The pass-3 re-split (trigger `tmp1e8a#187` -> edi) cuts faction_tgt's web at region
+  boundaries. Region 9 (b326-373, b414-428) is opened at b326 (held {ebx edi}, no predecessor in a region);
+  region 11 opens at b374, the score block, because at pass 3 it holds {ecx ebx esi edi} and its only free
+  registers {eax edx} are already held in region 9 (likewise b375 -> r12, b377 -> r13). faction_tgt's only
+  references inside region 9 are b335, b336 and b339, so its piece there is `#e8` = b335-339, with the
+  five-read offset multiply of b335 behind most of its 276. The image's code at b374 (score in esi, faction
+  in ebx, the Vehs base in edi, temporaries in ecx/edx) gives the same held set, so the same boundary is
+  expected there; the image therefore either has no faction_tgt piece over b335-339 or a much weaker one,
+  and nothing in b335-339 or b374 (counts, constants, CSE spills, 84.8) shows why. Parked with a source
+  note at probe L990.
+- **air_power (odds in edi in the else arm).** `_faction_id#116` (b304 only, 24) against `_odds#19d`
+  (b301-305, 20). The image's b301-305 hold the same candidates as ours (b302: i and the constants -1, 9, 2
+  of `stack_check(i, 2, 9, ..)`; b303: the Vehs[i] offset, the map-index temporary, -32 and 96 of the
+  inlined is_ocean; b304 as 84.8), so the live-through terms are the image's too. Parked with a source note
+  at the else arm.
+  Checked on the fe rows (image 0x568C67-0x568CD3 against ours 0x1399-0x1402): b302 and b303 are the same
+  instructions in both; only the registers of odds (image edi, ours [ebp-0x20]) and faction_id (image
+  [ebp-8] reloaded into edx/ecx, ours edi) differ.
+
+**84.10 prune_protos 0x0057F4B0: a join reloaded on two edge groups (w3 r78, open).** fe 39, layout rung:
+the image has 306 blocks and 38 jmp, ours 305 and 37. In the upgrade walk the blocks of
+`if (ability_flags != ..) { if (masked) continue; if (reactor >= .. && subset != ..) { B } }` (B = the three
+`continue` tests on rid and PlayersData) join at the `plan` compare (L1770, our b202). Ours reloads the m and
+rid row offsets (tmp7ec in edi, tmp8ed in ebx, slots [ebp-0x10]/[ebp-0xc]) once at the join head
+(0xCAB/0xCAE), which every predecessor jumps to. The image reloads them twice: after B's last `jne`
+(0x580165 ebx, 0x580168 edi, falling into the join body at 0x58016B), and in a separate block 0x5801DB
+(edi, ebx, `jmp 0x58016B`) that the three skip branches (0x5800F1 je, 0x580112 jb, 0x58011E je) target; the
+branch optimiser put that block behind 0x5801D9's `jmp`. So in the image the join's pieces are entered by
+edge reloads on two predecessor groups, {A==B, reactor <, subset ==} and {B}, where ours makes the
+first-use load of 16 (child created at the join, all predecessors without the piece).
+- Ours (pass-16 re-split, trigger `_processed#6f` -> ebx): parent tmp7ec#4 is cut into #2b (b195-197) and
+  #47 (b202-222). It is not live in b198-201 at all: the pass-12 walk marker at b197 (`tmpe4a#96` -> edx)
+  had already removed them. With no predecessor holding the piece, the reload is the first-use load.
+- Nine body spellings of the group (one `if`, `||` inside, nested `if`, `else if`, empty then-arm with the
+  test negated, an extra block, an empty else) compile to the same code: the CFG is canonical, and the lever
+  is in the allocator (whether the parent stays live through B to give edge reloads), not the statement
+  shape. Decks in .opensmacx/work/w3/r78/deck_pp*.py.
+- Separately, the first register row (0x57FD67) is the rid row offset tmpf83#ee: eax in the image, esi in
+  ours, by its copy preference to rid's esi (score eax 0, esi -1); the image's `test [eax+..],1` needs no
+  `mov eax,esi` copy. Six spellings of rid and the two tests change nothing or worsen it.

@@ -912,6 +912,7 @@ static inline void gd_add(StringList &list, char *text, int id) {
 
 
 // The image calls memcpy out of line for the whole-record copies here.
+// PARKED (w1 r59): at 0x005A7320 (the PlayersData copy's saved_queue loop preheader) the `lea [esi+0xf8]` round-robin pick skips a busy eax (ours ecx). The same thing happens with the three scalar copies or the facility_announced zero loop deleted, so eax is held by a web live across the preheader, not by those statements. Fresh loop counters, a merged facility loop and other queue-name copy spellings are neutral or worse.
 // ORIGINAL: 0x005A6AC0 ?game_data@@YAHPAUFILE@@H@Z 0x005A6AC0-0x005A9279
 // symbol    ?game_data@@YAHPAU_iobuf@@H@Z
 int __cdecl game_data(FILE *file, int write_mode) {

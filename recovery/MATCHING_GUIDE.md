@@ -5699,6 +5699,17 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
 - **label_get vs written-out order.** A `label_get(k)` argument is evaluated
   before the other arguments; `StringTable.get(Labels.strings_ptr[k])` at its
   own position. Pick per site from the image.
+- **A round-robin step off at a call: try the argument through an overload
+  first** (w1 r59, NetSessionPickerWin::initialize 0x0063BF10, 50 -> 28).
+  The label rule above holds for any argument: a value passed through an
+  inline overload's parameter is first-fit, and the same value written at the
+  out-of-line call is a round-robin temporary. When reginverse reports "ours
+  has an extra round-robin temporary" at an argument load (a parameter home,
+  a global label, `&local`), look for an existing inline overload that takes
+  it before trying spellings: GraphicWin::init with the caption (50 -> 40),
+  BaseButton::init's RECT overload for three buttons (40 -> 28, the width and
+  height become the inline's own). update_cursor's `&rect` at UnionRect is the
+  same symptom.
 - **Struct copy after in-place edits.** A whole RECT/vector assignment shows
   as dword moves through a pointer that reload some fields and forward
   others; stores back into a local block before such a copy mean the

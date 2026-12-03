@@ -987,6 +987,9 @@ L_59fb64:
         } else {
             // 5a1460..5a16f4: inlined vulnerable() (x/y param temps in
             // [ebp-0x34]/[ebp-0x60]; has_fac and 2-arg vector_dist stay calls)
+            // PARKED (w3 r73-r78, BACKEND 84.3/84.7-84.9): the image keeps dist then cost in esi
+            // from here through the switch; ours gives esi to a pass-4 faction_tgt piece over
+            // L997-1004 (priority 276 vs cost 270). Block candidate counts match the image.
             int dist = vulnerable(faction_tgt, Vehs[veh_id_tgt].x, Vehs[veh_id_tgt].y);
             if (Vehs[veh_id_tgt].home_base_id >= 0
                 && has_fac(FAC_PUNISHMENT_SPHERE, Vehs[veh_id_tgt].home_base_id, 0)) {

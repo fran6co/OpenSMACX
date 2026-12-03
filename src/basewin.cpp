@@ -2076,9 +2076,14 @@ draw_map:
         FarmMapWindow.altitude_scale_ <<= 2;
         MapWinCaptionDivisor = MapWinCaptionScale = 1;
         Sprite::set_global_scale(1, 1);
-        Base *base = BaseCurrent;
-        int longitude = MapLongitudeBounds;
         for (tile = 0; tile < 21; ++tile) {
+            // Read at the top of every pass: VC6 rotates the loop and the
+            // step block loads esi then edi before the counter (0x40F8AD), as
+            // the Mac reloads the base each pass (0x75DF0). Loaded once ahead
+            // and again after the body, the step's loads come out of order and
+            // the image's branch into the step is lost (vc6trace r61).
+            Base *base = BaseCurrent;
+            const int longitude = MapLongitudeBounds;
             // 0x40F4B7..0x40F4EB: xrange (the flat bit in bl, the wrapped
             // value stored to x's home and reloaded for the bounds test),
             // then dy is read after it, as in the Mac twin (0x75DE8..0x75E34).
@@ -2144,10 +2149,6 @@ draw_map:
                         g_NULL_RESOURCE_ICON_SPRITE.draw(this, cursor, icon_y);
                 }
             }
-            // Reloaded on every path to the step (0x40F8AD): longitude is then a
-            // register candidate (edi) rather than a copy of the global.
-            base = BaseCurrent;
-            longitude = MapLongitudeBounds;
         }
 
         Font *font = find_font(12, 1);

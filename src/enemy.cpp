@@ -3375,6 +3375,8 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     } else {
                         odds /= 2;
                         val = 4;
+                        // PARKED (w3 r75-r78, BACKEND 84.6-84.9): the image keeps odds in edi
+                        // here; ours loses edi to faction_id's b304 piece by 4 (24 vs 20).
                         // Positive test, the val = 2 arm first: b307 (the join) then takes the
                         // region of this arm in the re-split, as the image's i piece needs
                         // (BACKEND 84.6).
