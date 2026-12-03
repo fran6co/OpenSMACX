@@ -7025,6 +7025,20 @@ result over 64 symbol-counter pads, so none of these is a counter canary.
   reads ChatItemIdTable / ChatShadowColors. Run `analysis/refscan.py` (or
   `recover measure`) on every function that becomes fe-exact.
 
+- **A code-free local still weighs on every web live through its block**
+  (w1 r57, can_terraform 0x00565320). A block's weight-pass value for each
+  candidate referenced in it, or live into it, is `n_b * w`, where `n_b` is the
+  number of distinct candidates the block references. A named local that
+  costs no instruction (`int soil_tech = G; f(soil_tech, ...)` against
+  `f(G, ...)`) raises `n_b` by one, so every web live into that block gains
+  +2 per reference. In can_terraform that moved plant_value from -34 to -32,
+  won its pass-3 tie with an unrelated loop temporary, and flipped a pass-11
+  tie 300 lines earlier (crop against faction_id for edi, then a frame-slot
+  swap: 14 against 73 rows). To find such a flip: diff the per-pass serving
+  order of the two variants (reginverse `REGINV_DUMP`, names with `#id`
+  stripped), then diff the first diverging candidate's per-block weights. A
+  removed or added local shows up as one block whose `n_b` differs.
+
 ### 3.3 Frame and locals
 - **A RECT member written through `this` while an address temporary of it is
   live** (2026-11-20 par-2, ReportIf::draw_ops 0x004A9050). When the image

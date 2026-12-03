@@ -1259,6 +1259,7 @@ static void __cdecl net_receive_thread(void *argument) {
 }
 
 
+// PARKED (w1 r58): the password_ reload for strcat (0x62E9A3) is first-fit eax in the image, and the round-robin cursor is one step ahead by the GUID copy: a named reload local plus one volatile pick anywhere between them gives 1 row (the pick's own); no source construct found (length local, guard forms, free_if_set/Mac free idiom, GUID copy forms tried).
 // ORIGINAL: 0x0062E540 ?join_session@Net@@QAEHPAUSessionStruct@@PADPAD@Z 0x0062E540-0x0062EA97;0x006634DF-0x006634FF
 // kind      game
 // symbol    ?join_session@Net@@QAEHPAVSessionStruct@@PAD1@Z

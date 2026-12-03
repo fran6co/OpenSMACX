@@ -541,7 +541,7 @@ void __cdecl time_warp() {
                     // mov [ebp-0xc],ecx` / `sub eax,edx; mov [ebp-0xc],eax`).
                     int cx = xrange(RadiusOffsetX[offset + 25] + x);
                     int cy = RadiusOffsetY[offset + 25] + y;
-                    if (!(cy >= 0 && cy < (int)MapLatitudeBounds && cx >= 0 && cx < (int)MapLongitudeBounds)) continue;
+                    if (!on_map(cx, cy)) continue;
                     Map *tile = map_loc(cx, cy);
                     if ((map_loc(cx, cy)->bit & BIT_FUNGUS)
                         && (tile->climate & ~0x1F) >= ALT_BIT_OCEAN_SHELF) continue;

@@ -2296,6 +2296,7 @@ int __cdecl tech_advance(int faction) {
 
 /*
 Purpose: Calculate how much researching a tech will cost the specified faction.
+// PARKED (w1 r56): the MapAreaSqRoot product avoids ecx because of tech_stagnation's last-register guard; removing it needs _diff_factor#c +14; 10 spellings (Mac in-place cost, recomputed flag, operand orders) neutral.
 // ORIGINAL: 0x005BE6B0 ?tech_rate@@YAHH@Z 0x005BE6B0-0x005BE931
 // LEVER: unsigned-shift-signed-divide `rule_factor` is UNSIGNED - the image
 //   shifts it `shr edi, 3` and `shr esi, 5` at 0x005BE7EC/0x005BE7F1 - while the

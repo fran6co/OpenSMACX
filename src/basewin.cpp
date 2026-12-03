@@ -2023,6 +2023,16 @@ draw_map:
         // and multiplies dx by it (0x40F318) instead of reassociating
         // `(dx * half_tile) * 2`, and doubles it again for the icon cursor.
         const int tile_w = half_tile * 2;
+        // The icon row's span is its own value, as in the Mac twin (0x75978
+        // stores it before the origins; 0x75DC4 halves it before the second
+        // loop). Under VC6 it leaves no slot: the cursor recomputes it from
+        // half_tile and, being a single leaf there, sorts after `width / 2`
+        // (0x40F71A loads the sum first). As `tile_w * 2 / 2` written in the
+        // cursor the span side has three nodes against two and goes first.
+        // The image doubles twice (`lea eax,[ecx+ecx]; add eax,eax`) where
+        // this folded product gives `lea eax,[ecx*4]`; every tile_w-based
+        // definition of it keeps a slot (vc6trace r60).
+        const int span = half_tile * 4;
         const int origin_x = (rect->right - rect->left) / 2
             - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;
@@ -2069,18 +2079,19 @@ draw_map:
         Base *base = BaseCurrent;
         int longitude = MapLongitudeBounds;
         for (tile = 0; tile < 21; ++tile) {
-            const int dx = BaseRadiusOffsetX[tile];
             // 0x40F4B7..0x40F4EB: xrange (the flat bit in bl, the wrapped
             // value stored to x's home and reloaded for the bounds test),
             // then dy is read after it, as in the Mac twin (0x75DE8..0x75E34).
-            x = xrange(base->x + dx);
+            x = xrange(base->x + BaseRadiusOffsetX[tile]);
             const int dy = BaseRadiusOffsetY[tile];
             y = base->y + dy;
             if (y >= 0 && y < MapLatitudeBounds && x >= 0 && x < longitude) {
                 const int radius = UNK1(tile);
                 if (!(FarmStatus[radius] & 2)
                     && (base->resource_sqr_radius & (1u << radius))) {
-                    px = dx * tile_w + origin_x;
+                    // The column offset by index, as for x (no dx local: with one
+                    // py's multiply at 0x40F606 loads half_tile first, vc6trace r60).
+                    px = BaseRadiusOffsetX[tile] * tile_w + origin_x;
                     // The row offset is read again here (0x40F606), as the Mac
                     // does (0x760B4).
                     const int py = BaseRadiusOffsetY[tile] * half_tile - farm_alt(x, y)
@@ -2097,17 +2108,13 @@ draw_map:
                     // 0x40F661: the empty test is kept in its own local (EBP-2C).
                     const int empty = total == 0;
                     int width;
-                    // Both arms start the sum at 0 (0x40F68B/0x40F6A1 store the
-                    // null icon's scaled width to the sum's home, never through a
-                    // register). Assigned straight from by_zoom, the arm's result
-                    // web outranks the half-tile reload at the cursor for ecx;
-                    // as `+=` the result is a temporary, the sprite width takes
-                    // ecx before the zoom global's esi, and the sum stays in
-                    // memory as in the image (vc6trace r59: fe 68 -> 28).
+                    // 0x40F68B/0x40F6A1 store the null icon's scaled width to
+                    // the sum's home, never through a register: the sum stays in
+                    // memory and the sprite width takes ecx before the zoom
+                    // global's esi (vc6trace r59/r60).
                     if (empty) {
                         const int sw = g_NULL_RESOURCE_ICON_SPRITE.width();
-                        width = 0;
-                        width += by_zoom(sw, 1);
+                        width = by_zoom(sw, 1);
                     } else {
                         width = 0;
                         for (resource = 0; resource < 4; ++resource) {
@@ -2118,7 +2125,7 @@ draw_map:
                             }
                         }
                     }
-                    int cursor = tile_w * 2 / 2 - width / 2 + px;
+                    int cursor = span / 2 - width / 2 + px;
                     const int icon_y = py - (by_zoom(40, 1) >> 1) + half_tile;
                     for (resource = 0; resource < 4; ++resource) {
                         if (yield[resource]) {

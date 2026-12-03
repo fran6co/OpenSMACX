@@ -8267,6 +8267,23 @@ too): its partition puts b326-328,330,332-373 in one region (r9, held {ebx edi})
 cut into seven pieces, #e8 being b335-339 (L998-1004). So the image's cost web was either served before
 pass 4 (it is a function-scope web after 84.2; its pass-1 terms are the next thing to read) or the image's
 partition did not give faction_tgt a piece over b335-339.
+**Pass-4 contest, measured (w3 r74-r75).** The pass-3 partition (trigger `tmp1e8a#187` -> edi) is not the
+cause: b326 opens region 9 and every block from b332 to b373 (and b414-428) joins it, so faction_tgt's
+piece `#e8` (b335-339) and the cost piece `#29` (b335-339, 346-360, 367-373, 414, 416-419; refs 27,
+benefit 68) are in the same region, and the first-predecessor reading of 84.6 has nothing to change there.
+Both pieces want esi in pass 4, and the order is a priority margin of 6: faction_tgt `#e8` 276
+(`0x114`), cost `#29` 270 (`0x10e`); `#e8` is served first and starves `#29`, `_dist#193` and three
+temporaries. Per-block terms (A = n_b x factor; +2A per reference, -A per live-through block):
+- faction_tgt `#e8`: b335 (n 12) +240, which is the five reads of faction_tgt in the inlined multiply that
+  forms `PlayersData[faction_tgt]` (shl 6/add/lea/lea/lea); b336 +12 (`1 << faction_tgt`); b337 -6;
+  b338 -4; edge -2; b339 +36 (the three reads of the `Players[faction_tgt]` multiply).
+- cost `#29`: b335 +144 (def, use, def); b338 +24; b350 +80 (the bonus loop, factor 4); b354 +24;
+  b357/358/359/360 +8/+16/+8/+8; b368/b371 +8 each; b419 +64; live-through -146 in total over b336-337,
+  b339, b346-349, b351-353, b355-356, b367, b369-370, b372-373, b414-418 (largest b372 -12, b351 -12).
+The image needs cost >= faction_tgt + 1 (or + 0 if the key tie went cost's way). Three spellings of the
+cost arithmetic (`cost * 3 / diff` as two statements, the bonus loop and `* 3 / 4` likewise) compile to
+identical code, so they are not the lever. Untested candidates: a reference count change in b338/b339
+(the `diff_level` and `rule_flags` reads), or the `PlayersData[faction_tgt]` offset formed outside b335.
 
 **84.4 air_power `i` after 84.1.** The image reloads i into esi at the start of both `base_id >= 0` arms
 (0x568C0A, 0x568C28) and at the else arm (0x568C3A), so its i piece runs from the arms through b307 (the
@@ -8289,3 +8306,38 @@ so the cut leaves no instruction).
 eax: `tmp143c#23f` (priority 42) is served first and takes eax over val's range, and gd removes eax from
 val (at pick the set is already {esi edi}); the byte temporary is no longer the deciding unit there, but
 the probe changes the CSE pieces, so it neither confirms nor excludes the byte temporary in the real source.
+
+**84.6 air_power `i`: the join's region comes from its first predecessor, and arm order picks it (w3 r74).**
+The pass-17 re-split (trigger `_veh_id#246` -> edi) partitions with the 75.4 rule: a block joins the region
+of its *first* predecessor that has one, if it keeps a free register that region does not hold. b307 (the
+`stack_check(i, 0x13)` join after `if (base_id >= 0) {..} else {..}`) has predecessors in r6 (the
+`base_id >= 0` arms, held {eax ecx edx ebx esi}) and r7 (the else arm b301-306, held {eax ecx edx ebx}).
+With the else arm's inner test written `if (!(!stack_check(i,2,7) && ..)) { pods++; } else { val = 2;
+odds /= 2; }` the first predecessor with a region was r6, so b307 joined r6 and i was cut into b301-302 and
+b307 pieces, with artifacts taking esi first (84.4). Written positively with the arms swapped,
+`if (!stack_check(i,2,7) && (..) && whose_territory(..) != faction_id) { val = 2; odds /= 2; } else
+{ pods++; }` (same semantics, same block layout: the image already places the val = 2 arm first and lets
+`pods++` fall into b307), b307's first region predecessor is the else arm, b307 joins r7, and i becomes
+one piece `_i#27e` over the else arm and b307 in esi, with markers at the ends of the `base_id >= 0` arms.
+That is the image byte for byte there: reloads `mov esi,[i]` in both `base_id >= 0` arms (0x568C0A,
+0x568C28) and at the else arm (0x568C3A), none before the stack_check calls, artifacts in edi. The three
+`jmp` rows at 0x568C1C/0x568C32/0x568CE6 now target the image's labels. fe 756 -> 753; only rows in
+0x568Cxx-0x568Dxx move (8 fixed, 4 new: the else arm's `odds /= 2` is not kept in edi, below).
+**Reading rule:** when the image's piece for a web starts at a join and reloads on the edges from one side
+only, the join belongs to the other side's region, so that side's edge comes first in the join's predecessor
+list. Which arm is written first (and whether the condition is negated) sets that order without changing
+the block layout VC6 emits.
+Still open in this block: odds. The image keeps it in edi in the else arm (0x568C48 `mov edi,eax`,
+0x568CD5 `mov eax,edi`) and again from b308 through `value = odds / 2` (b316). Ours: the pass-26 re-split
+(trigger `_artifacts#a7` -> edi) cuts `_odds#a2` into `#19d` (b301-305) and `#1ad` (b308-315, b316 to
+memory, benefit -4); `#19d` is starved at pass 41 by `_faction_id#116` -> edi, which the image leaves
+unserved (0x568CBC/0x568CCB reload faction_id into edx/ecx).
+**Pass-41 contest, measured (w3 r75).** Another priority margin, not a partition: `_faction_id#116` is a
+pass-18 piece over b304 alone (the two reads in `whose_territory(faction_id, ..) != faction_id`, A 6,
+priority 24, key 3d). `_odds#19d` is a pass-26 piece over b301-305 (re-weighted in pass 27): def in b301
+(n 6, +24), live through b302/b303/b304 (-6, -4, -6), use in b305 (`odds /= 2` of the val = 2 arm, +12),
+priority 20. faction_id is served first at pass 41 and takes edi over b304, which starves odds (its
+only other register, esi, is i's after 84.6). The image needs odds >= faction_id: +4 or +5 depending on the
+key tie. The live-through blocks are the `stack_check(i, 2, 9)`, inlined is_ocean and whose_territory
+blocks of the condition, so any reordering of the condition changes the call order the image fixes;
+no source lever found yet.

@@ -78,6 +78,7 @@ void TexHeap::shutdown() {
     capacity_ = 0;
 }
 
+// PARKED (w1 r58): the in-loop shutdown() site (out of line at 0x6352B1) ends in a join block with count_/capacity_ = 0; the image stores two immediates, ours forms a scratch zero (`xor eax,eax`, MATCHING_GUIDE Z1/Z2); explicit stores, chained assignment, a Heap* local, single-clear release and `!p` tests are neutral or worse.
 // ORIGINAL: 0x00635050 ?UNK2@TexHeap@@QAEHH@Z 0x00635050-0x00635370
 // RECOVERY_BINDING: v1 {"evidence": ["task:texheap-owner", "Native634FB0fourwordinitialization;634FC0ignores635050statusandreturnsthis;635050arena/table/20byteHeapallocations;635370/6353C0/634FE0sharedmemberconsumers.", "historical source:src/unrecovered/00635050.cpp"], "reason": "Recover source-owned typed arena and Heap-pointer table, genuine constructor and borrowed-region Heap lifetimes; initializer returns the native receiver. Preserve allocation order and native omissions, without invented global ownership."}
 // symbol    ?configure@TexHeap@@QAEHH@Z

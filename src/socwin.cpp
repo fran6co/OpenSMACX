@@ -2372,13 +2372,11 @@ void SocialWin::init(int faction_id) {
         }
         energyAllocLock_[0].extract(&sheet, WinFillColour, 0xf5, 1, 0x18, 0xe, 0);
         energyAllocLock_[1].extract(&sheet, WinFillColour, 0xf5, 0x10, 0x18, 0xe, 0);
-        {
-            int i = 0;
-            for (y = 1; y < 0x40; y += 0x15) {
-                energyAllocArrow_[i].extract(&sheet, WinFillColour, 0x13b, y, 0x14, 0x14, 0);
-                energyAllocArrow_[i + 3].extract(&sheet, WinFillColour, 0x150, y, 0x14, 0x14, 0);
-                ++i;
-            }
+        // The Mac forms each arrow's y as i * 0x15 + 1 (0x1C9930); VC6
+        // strength-reduces it to the image's y induction (0x4B31AE).
+        for (int i = 0; i < 3; ++i) {
+            energyAllocArrow_[i].extract(&sheet, WinFillColour, 0x13b, i * 0x15 + 1, 0x14, 0x14, 0);
+            energyAllocArrow_[i + 3].extract(&sheet, WinFillColour, 0x150, i * 0x15 + 1, 0x14, 0x14, 0);
         }
         {
             int y = 0x10e;

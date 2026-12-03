@@ -1912,6 +1912,7 @@ int __cdecl sub_565160(int faction_id, int tile_x, int tile_y) {
 
 /*
 Purpose: Decide which Former order, if any, should be issued on the specified tile.
+// PARKED (w1 r57): the Mac twin reads the soil tech at each call (no local), and so does the image's 0x565D71 edx temporary; written that way, plant_value's L2302 block references 3 candidates instead of 4, so it ranks -34 against sym2cc's -32 in pass 3, and from there crop beats faction_id for edi in pass 11 (73 rows: crop/elev slots swap). The image needs a 4th candidate in that block or a +2 elsewhere; 30 spellings in .opensmacx/work/w1/r57.
 // ORIGINAL: 0x00565320 ?can_terraform@@YAHHHHHH@Z 0x00565320-0x00565F1E
 // LEVER: real-bitmask-calls the two facility checks in the forest-value block
 //   are `has_fac_built_call` (base.h), not `has_fac_built`. The image CALLS
@@ -3374,13 +3375,16 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     } else {
                         odds /= 2;
                         val = 4;
-                        if (!(!stack_check(i, 2, 7, -1, -1)
+                        // Positive test, the val = 2 arm first: b307 (the join) then takes the
+                        // region of this arm in the re-split, as the image's i piece needs
+                        // (BACKEND 84.6).
+                        if (!stack_check(i, 2, 7, -1, -1)
                             && (!stack_check(i, 2, 9, -1, -1) || !is_ocean(Vehs[i].x, Vehs[i].y))
-                            && whose_territory(faction_id, Vehs[i].x, Vehs[i].y, 0, 0) != faction_id)) {
-                            pods++;
-                        } else {
+                            && whose_territory(faction_id, Vehs[i].x, Vehs[i].y, 0, 0) != faction_id) {
                             val = 2;
                             odds /= 2;
+                        } else {
+                            pods++;
                         }
                     }
                     int artifacts = stack_check(i, 0x13, -1, -1, -1);
