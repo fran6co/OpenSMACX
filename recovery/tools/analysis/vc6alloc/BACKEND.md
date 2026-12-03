@@ -14727,6 +14727,93 @@ The six arm holders in B are `local10a0#11d` esi, `localffe#11a` eax, `localffb#
 
 Nothing lands.
 
+### 102.23 Round 4 (W3k): b246's marker is b226's successor rule, and the whatif lost it to a four-deep `gf` list (now 14); base_build's pointer loses on weight, not priority (w3k r4, 2026-12-03) **[traced: w4i r111 marker hooks (kb/k0-k5 on 0x10725482-0x107255dd) plus resplit.MARKER_HOOKS on enemy.cpp 0x561080 (lane 25, w3k/r4/mk_es.log; again with the 14-deep `gf` hook, mk2_es.log) and battle.cpp 0x506AF0 (lane 22, mk2_bf.log); chk2.py (W4i) and w3k/r4/chkgf.py; whatif2.py / ask.py on the pass-10 partition; W4i's cutall.py on the r110 battle_fight pickle with both logs; per-block `upd` records of the w3j r1 base_build tracecorpus pickle; fe --all of both functions after 246fa6504a (base_build 1942 rows, enemy_strategy 1475); no source probe compiled]**
+
+**enemy_strategy 0x561080: where the b246 marker comes from.**
+- In the traced marker step of the pass-10 partition (trigger `localffe#119`; gc call 10, 361 region blocks), two events touch b246:
+  - k3 on b226: b226 (r2) has a same-region successor (b227) and the foreign successor b246 (r1). That puts the
+    marker at b246's start.
+  - k1 on b246: b246's predecessors are mixed. b242, b243, b241, b202, b205, b228, b233 and b235 are r1; b226 and
+    b227 are r2. That puts end markers at b226 and b227.
+- `region_markers` reproduces the partition exactly from the traced regions and the kb edge lists. On the 24 enemy_strategy
+  partitions, 20 agree. The 4 misses are trace-only end markers into the pseudo block 0xf94230, whose predecessor list is
+  longer than the hook's 14 slots, as in order_veh's §104.16 misses.
+- **No rule is missing.** §102.22's whatif lost the marker because of its input. It used `pred_order` (only the
+  predecessors the region walk tried before it joined) and the `gf` hook's predecessor list, which was four deep. b246
+  has 10 predecessors, and b226/b227 are the 6th and 7th. With the kb lists, variant A gives the traced 18 markers in
+  b200-259. Variant B (the arm holders served late) still has start b246. Variant C (the arm forced into r1) has no
+  marker in b200-259.
+- **Fix (resplit.py).** `gf` now logs the first `GF_PREDS = 14` predecessor records, the kb hook's depth, and collect keeps
+  them. This affects `region_rule` (first matching predecessor) and `Predict.regions` (its marker step reads `st['preds']`).
+  The numbers below compare the same check on a 4-deep log and a 14-deep log:
+
+  | check | enemy_strategy 4-deep | enemy_strategy 14-deep | battle_fight 4-deep | battle_fight 14-deep |
+  |---|---|---|---|---|
+  | `gf` lists equal to kb | 3/24 | 24/24 | 8/43 | 43/43 |
+  | region_rule decisions | 20/24 | 21/24 | 35/43 | 38/43 |
+  | markers (gf predecessors + kb successors) | 9/24 | 18/24 | 24/43 | 38/43 |
+
+  - battle_fight `cutall.py` (Predict.cut at every traced region re-split, r110 pickle): with markers, false-live blocks
+    drop from 12711 to 12332 (clean pieces 591 -> 593). Without markers it is 14798 against 14801. The new log is
+    today's battle.cpp compile, so that small change can come from the source as well.
+  - W4i's battle_fight check is unchanged at 43/43 (region_markers is untouched). `passmodel replay` does not read
+    resplit logs, so it is unaffected by construction. The r93 corpus pickles are no longer on disk, so it was not rerun.
+  - Old logs still collect, with up to 4 predecessors.
+- **Why the arm is its own region.** The class is the six registers. Before b217, r1's held set is {eax ecx edi edx
+  esi}; it lacks only ebx, the trigger's register. b217 (the inlined `region_at` call in the best-home loop) holds all
+  six:
+  - ebx: the trigger `localffe#119` itself (its only block);
+  - eax: `localffe#11a`;
+  - esi: `local10a0#11d` and `localffb#116`;
+  - edi: `localffd#118`;
+  - ecx and edx: the call.
+
+  So b217 is bare, and b218, whose only predecessor is b217, opens r2.
+- The image's arm has the same registers as ours: `movsx ebx` / `movsx ecx` of the base coordinates, esi as the map
+  base, and the same `vector_dist` registers. Only frame offsets differ from 0x561FC6 to 0x562138. So the image's
+  b217 is very probably bare too, and r2 is the image's as well.
+- A model search (ask.py) adds one register at any one of b196-216 or b228-255, or two at b236-255. No such set
+  removes start-b246 while cutting b246's out-edges (end b246, or start b247 plus start b248). With r2 standing,
+  start-b246 follows from b226's successor rule.
+- b246 is the join of the whole plan if/else chain: its 10 predecessors include every arm's end (b202, b205, b226-228,
+  b233, b235, b241-243). Its successors are b247 and b248.
+  - The image cuts there too: both of its successors reload edx.
+  - So the open fact is the AIR-side piece (b248 inside `_plan`'s edx piece), not this marker. The next step is the
+    pass-12 re-split (`tmp17ca#17d`), which splits `_plan#7e` off `_plan#194`.
+- Not probed. The plan==9 loop's registers already agree with the image.
+
+**base_build 0x4F81A0: the full pass-64 sums for `_l_94#3e1` and `tmp3681#350`.**
+- The traced `upd` records give the priority, summed per block as +N x blockcost if the piece is referenced there and
+  -N if it is only live through. The `refs` give the weight, the sum of c x bw:
+
+  | piece | priority | weight | served at | fate |
+  |---|---|---|---|---|
+  | `tmp3681#350` | -13 | -4 | pass 112 | skip (benefit <= 0) |
+  | `_l_94#3e1` | -32 | +16 | pass 118 | edx |
+
+  Both priorities equal the traced `prio` of the serves.
+- **So §102.21's "l_94 wins on weight, about 72 against 60" is not the mechanism.** The pointer is ahead on priority and
+  is popped first. It is then dropped because its weight is not positive.
+- The pointer's weight terms:
+  - b72: +4;
+  - b74: +4;
+  - b82: +4 (+2 +0 -2 +2, at bw 2);
+  - b48: 0 (the definition +2 against the 0x164 store-back -2, at bw 1);
+  - four 0x163 entry reloads at -2 x bw 2 each: b62, b63 and two pseudo edge blocks, -16 in total.
+  - l_94#3e1 pays the same four entry reloads (-16) against +32 of references (b68 alone is +20).
+- **The term is the entry-reload count.** The piece is live at b55 (L400, the inner Bases loop's zero-trip test) and at
+  the inner loop's two exits: b62 (the normal exit) and b63 (`l_f4 = 1; break`). The pass-61 cut (region b58-63, walk
+  b60) therefore makes it reload on every edge into the L408 join b64.
+  - The image reloads the pointer once, at the join head (0x4F8666 `mov edx,[ebp-0x6c]`), and keeps l_94 in memory
+    over the vendetta loop (0x4F8687).
+  - One entry gives the pointer a weight of 12 - 4 = 8 > 0. It would then be served first and take edx, as in the image.
+  - The input is therefore a start marker at b64: b64 in a region that none of its predecessors (b55/b54 side, b62,
+    b63) shares. Ours has end markers at the predecessors instead.
+- No source spelling is named yet. Next: a pass-61 region dump of b54-b64 (`passmodel.py regions --dump` on a fresh
+  resplit log with the 14-deep `gf`) to see which held set keeps b64 in r2.
+
+Nothing lands except the resplit.py hook depth.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -15485,6 +15572,51 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   1. Read the pass-index-0/1 displaced records of the faction webs (`_faction#4e` lineage) in `l35/trace/w4j_ov.pw.pkl` over b65-b80.
   2. What-if the pass-1 partition with ebx held over b65-b80 (passmodel.region_rule plus region_markers on the traced steps), to see whether owner's child piece then ends before b166.
   3. If it does, look for the faction source fact: a `faction` reference count or loop depth over L686-760.
+
+### 104.20 Round 115: order_veh's pass-1 split needs ebx held anywhere in b1-b174, and then owner's piece takes edi before tmp1d70; but faction is one whole web through weight pass 3, so faction cannot be that holder (w4k r115, 2026-12-03, open) **[traced: the r110 orders.cpp resplit log (w4i/r110/ov/ri.log, collected to w4k/r115/ov.collect.pkl) and tracecorpus pickle; `passmodel.region_rule` plus `region_markers` what-ifs on the traced pass-index-1 partition with added held registers (w4k/r115/wi.py, wi2.py, wi3.py); a priority estimate of the cut piece from the pass-3 weight records (pr2.py); the r112 pwlog pickle; the r108 fe --all listing; no compile, no fe deck]**
+
+- **Faction's lineage at pass index 0-2 (step 1).** It is one byte-class web over the whole function at every one of these passes, with only ebx left from the first serve on:
+  - pass index 0: `_faction#60` (234 references, b4-1216). Starved by `tmp1f33#201` (ecx). That re-split cuts all 51 starved webs at one 'walk' marker in b306, with no region partition and no per-web call.
+  - pass index 1: `_faction#46` (b4-306, b312-1216). Starved by `_x#c5` (ebx, b678-691, the image votes ebx) and cut by the region partition.
+  - pass index 2: `_faction#4e` (b4-298, b330-951 and later blocks, 201 references). Cut again by one 'walk' marker (b862, trigger `tmp1b44#184`).
+  - So faction holds no register anywhere at the pass-1 partition. The image votes `_x#c5` ebx, and `_x#c5` interferes with the whole web, so a whole-web faction cannot hold ebx before it in the image either. Only a short faction piece could do that, such as the image's L537-568 ebx piece (b4-b29), which does not overlap `_x#c5`. Ours has no such piece before pass index 3.
+- **The pass-1 what-if (step 2).** These runs use part 1 (the full class, owner's partition `_owner#3f`), the traced visit order and edge lists, the region rule, then the marker step.
+  - Traced: r1 = b1-305, b331-677 and later. It splits only after b305.
+  - With ebx held at b65-b80 (and also b65-b103, b22-b103, b4-b29, b35-b56, b1-b3, b130-b173, or b174 alone), the partition splits at b174, the L908 `_x`/`_y` block that holds esi and edi.
+    - At b174 the only free register left is ebx, and r1 already holds it, so b174 opens r2 = b174-194, b331-367, b461-465, b521-943.
+    - b195 rejoins r1.
+  - With ebx held at b1100 the partition does not change. So the input is not faction at b65-b80 as such: it is **ebx held in any r1 block visited before b174**. Over b1-b173 ours holds ebx in no block at that partition.
+  - Owner's pieces under the hold:
+    - r1 piece: references b18-21, b66-100, b197-510. It is live b18-135, b196-273, b401 and b467-510, and no longer through b136-195 or b331-367.
+    - r2 piece: references b462-841.
+  - Edi and esi holders of the r1 piece served by weight pass 3:
+    - traced: `_y#a2` edi b174-179, `tmp1f2e#1fa` edi b357-364, `_x#7a`, `_v#b6` and `_top_veh_id#132` in esi, `tmp1d70#1a2` edi b35-56;
+    - with the hold: edi only `tmp1d70#1a2` (pass 3 itself); esi `_cost#80` (b40-42) and the b235-243 temporaries.
+  - Price from the pass-3 weight records, using the `_new_piece` rule (n_b f w over reference blocks minus n_b f over live-through blocks):
+    - the r1 piece: benefit 136, priority about 294;
+    - the traced cut (`_owner#71`): about -1046 on this estimate, -822 traced;
+    - `tmp1d70#1a2`: priority 102.
+  - So with the hold, owner's piece is served before `tmp1d70#1a2` in weight pass 3. esi is taken, and ebx is taken wherever the holder overlaps it, so owner takes **edi**. `tmp1d70#1a2` then has only ebx over b35-56, which is the image's register. That is the §104.17 cascade: the pass-55 trigger leaves ebx, and faction keeps ebx over L537-568.
+  - The mechanism half of the hypothesis holds. The premise does not: faction is not the holder in ours.
+- **Faction's type (step 3).** The image's operand sizes show an `int`:
+  - `xor ebx,ebx; mov bl,[..]` at the L537 definition (an int loaded from the `uint8_t` field);
+  - `mov [ebp+0x10],ebx` (0x594851), a dword store;
+  - `cmp ebx,edi` at L688 and L753 (0x595099), dword compares;
+  - `mov ecx,ebx` for `1 << faction` (0x5949A9) and `mov ecx,ebx; shl ecx,6` for the diplomacy index (0x5950A1).
+  A byte-typed faction would compare and index through a zero-extension at each use, so ours (`int faction`) agrees, and no type probe was compiled. Reference count and loop depth do not apply while the web is whole: what matters is that a short piece exists before weight pass 2. The pass-0 and pass-2 re-splits are single 'walk' markers (b306, b862), not partitions, so no partition input of theirs gives faction such a piece.
+- **The image's ebx holders over b1-b173** (fe --all, image column) are only faction (from 0x594830, plus its reloads at 0x594DF3, 0x594DFE, 0x594E06 and 0x5952C1) and tmp1d70 (`mov ebx,[ebp-0x28]`, 0x594A94). Every piece ours serves at weight passes 1-2 that has an image vote has the image's register.
+- **Reading.** One input separates ours from the image's chain: an ebx holder in b1-b174 at the `_x#c5` partition (weight pass 2). The one that fits the image is a short faction piece, b4-b29 in ebx, which would need a cut of the faction web near L568 before pass index 1. Nothing in ours makes that cut: the pass-0 re-split's only marker is in b306 (L1218). No source fact is named, so no spelling was compiled.
+- **Where the walk markers sit.**
+  - b306 is L1218-1220: the `(uint8_t)faction` byte store, the morale_alien call and base_find. Every traced partition leaves it with no region (no free register: ebx, esi and edi are held, plus the call's registers). So every starved web live there is cut in b306, all 76 markers of the pass-0 re-split.
+  - b862 is L1785 (`1 << Vehs[v].faction_id`).
+- **No pass-0 cut near L568 in ours.** At serve 15 (`tmp1f33#201`, r112 pwlog pickle), the blocks b4-b35 all start with an empty taken set. Their statements name fixed registers only in b22 (the `1 << faction` shift) and b28, so none of them leaves the class empty. The walk therefore cuts nothing between L537 and L578. b306 starts with edi taken and names five fixed registers.
+- **Parked.** The image's chain needs an ebx holder in b1-b174 by weight pass 2. Ours has none, and on the same CFG the passes ours runs before that give faction no short piece. What remains is a difference in the image's passes 1-2 that the vote-matched pieces do not show: a different pass-0 trigger, or a piece without an image vote that holds ebx in b1-b174. Neither has a source statement in sight.
+- **Image ebx writes over L537-908 (0x594830-0x595617), the coordinator's check.** There are nine. Each is either faction, the arm's `Bases[base_id]` offset, or a value ours writes into ebx at the same instruction:
+  - 0x594830 / 0x594848: faction's definition (`xor ebx,ebx; mov bl`);
+  - 0x594A94 `mov ebx,[ebp-0x28]`: the arm's base offset (tmp1d70; ours has eax);
+  - 0x594DF3, 0x594DFE, 0x594E06 and 0x5952C1: faction reloads from [ebp+0x10]. 0x5954F0 `cmp eax,ebx` uses the same piece; ours reloads [ebp+0x10] there;
+  - 0x59550D `mov ebx,[ebp-0x14]`, 0x595584 `mov ebx,[edi+eax*4+8]` (the tile word, `test ebx,0x100000`) and 0x595617 `xor ebx,ebx` (the L906 ring counter). Ours writes all three identically. Ours serves its ebx pieces in b1-b174 only from weight pass 14 on: `tmp1e46#1da` (b153-159, pass 14), `_dest_x#58` (pass 32), `_territory#a0` (b165-174, pass 76) and others.
+  - None is a byte temporary, compare constant or helper local that ours lacks. So no unvoted short image holder points to a construct ours spells differently. Parked as above.
 
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 

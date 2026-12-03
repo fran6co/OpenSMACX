@@ -56,10 +56,22 @@ def _nodes(r, n=2):
     return ' '.join(out)
 
 
+# gf's predecessor records: the first GF_PREDS nodes of [block+8] (node+8 = block, node+4 = next). Four were too few:
+# a join with more predecessors lost its later edges (enemy_strategy's b246 has 10), so the marker step (region_markers
+# in Predict.regions) and region_rule missed them (w3k r4, BACKEND 102.23). 14 is the marker hooks' depth (104.16).
+GF_PREDS = 14
+
+
+def _pred(i):
+    p = '[ebx+8]'
+    for _ in range(i): p = '[%s+4]' % p
+    return '[%s+8]' % p
+
+
 REGION_HOOKS = ['gc 251e5 - ecx edx',
                 'gv 25345 - ebx eax',
                 'gf 2536b - ebx ' + _nodes('[ebx+4c]') + ' ' + _nodes('ebp')
-                + ' [[ebx+8]+8] [[[ebx+8]+4]+8] [[[[ebx+8]+4]+4]+8] [[[[[ebx+8]+4]+4]+4]+8]',
+                + ' ' + ' '.join(_pred(i) for i in range(GF_PREDS)),
                 'gx 25311 - ebx ' + _nodes('[esi+4]') + ' ' + _nodes('ebp') + ' [[esp+28]+8]',
                 'gj 2531b - ebx edi', 'gn 253f1 - ebx eax',
                 'gd 16a19 - ebx [edi] ' + _nodes('edi') + ' ' + T.cand('esi')]
@@ -132,10 +144,10 @@ def collect(log, order=False):
                 b = blkno.get(v[0], -1); P = parts[-1]
                 if name == 'gv' and v[1]: P['visit'] += 1
                 # the last field is the block record itself: the pseudo blocks numbered 65535 are several
-                # gf also logs the block's first four predecessor records ([block+8] = the predecessor edge list:
+                # gf also logs the block's first GF_PREDS predecessor records ([block+8] = the predecessor edge list:
                 # node+8 block, node+4 next). The pseudo blocks (65535) are edge blocks a re-split inserts, so the
                 # predecessor lists change between passes.
-                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], [x for x in v[9:13] if x]))
+                elif name == 'gf': P['ev'].append(('f', b, _regs(v[1:5]), _regs(v[5:9]), v[0], [x for x in v[9:9 + GF_PREDS] if x]))
                 elif name == 'gx': P['ev'].append(('x', b, _regs(v[1:5]), _regs(v[5:9]), blkno.get(v[9], -1) if len(v) > 9 else None, v[0], v[9] if len(v) > 9 else None))
                 elif name in ('gj', 'gn'): P['ev'].append((name, b, v[1], v[0]))
         if name == 'mb' and served and served[-1] and sblk is not None and 'seq' in served[-1][-1]:
