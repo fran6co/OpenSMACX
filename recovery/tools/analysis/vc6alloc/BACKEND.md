@@ -13129,6 +13129,21 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
     - `cost = cost * 3 / 2` gives 17.
   - Open: a source fact that removes two candidates from b54, or one that raises `_diff_factor#c` by 14.
 
+### 100.33 Round 133: fill's box fields defined inside the arguments are still hoisted ahead of the table push; tech_rate's b54 count does not move (w1k r133, 2026-12-04) **[pwlog traces of fill variants a1/c1 (lane 5, w1k/r131/w1k_a1.pw.pkl, w1k_c1.pw.pkl); tracecorpus of a1 (lane 5, w1k/r131/tc_a1); fe decks on main's tree, lanes 0-5: fill 16 spellings (w1k/r131/d10-d12.py), tech_rate 5 (tr4.py), results in w1k/r131/v/; no src change lands]**
+
+- **GraphicWin::fill 0x5D5350 (22).** These spellings start from §100.32's x,y,w,h box.
+  - Assignment inside the argument, `(box.w = rect_width(area)) + box.x - 1` in either operand order or as a comma expression: 32.
+  - Member accessors `right()`/`bottom()` and by-value or by-reference accessor helpers: 33 (the copies are merged).
+  - The box in an inner scope: 33. The fields declared as plain ints: 34 (folds).
+  - Testing and passing `GraphicWinColorMapTable` directly instead of the `table` local: 32-33.
+  - The a1 tracecorpus shows the field webs (`local10#c` box.h edx, `local12#d` box.w esi, prio 56) have their defs at L38, the call line. They are served before `_table#9` (50), whose avail is only ebx/ebp, so the field defs still overlap the table push. The front end evaluates an assigning argument ahead of the pushes. In plain argument form the edge is defined after the push (table eax, edge in eax after `push eax`), but there the fold happens.
+  - So the image needs a fold blocker that is not an assignment: a value whose definition stays inside the push sequence. None found.
+  - The ebp save follows the registers (with the box, ebp is used only around the copy call), so it was not separately reachable.
+- **tech_rate 0x5BE6B0 (9).**
+  - Folding `cost` into `diff_factor` (one fewer distinct candidate in b54), with the stagnation test spelled as the local, the global or `!= 0`: 9.
+  - `cost * 3 / 2` in a ternary return: 22.
+  - n_b 5 gives priority 50, still above `_diff_factor#c` (47). The second candidate, const 0 or tech_stagnation in the L51 test, has no no-code spelling found.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
