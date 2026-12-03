@@ -10375,6 +10375,28 @@ symbol-record creation order (the `sym` address order in slotmodel's dump) again
   - Loop top: the image's i, or another candidate, must be served ahead of total#41 over b105-b120, without moving the `i = 0` store. d10 sizes it, but its spelling is not the image's.
   - 0x8D loop: no tool models VC6's strength reduction. To screen spellings without compiles, a tool would have to predict which address gets its own induction variable, which counter is replaced by a test on it (linear function test replacement, LFTR), and when a `dec` counter is made instead.
 
+### 90.16 Round 85: synch's `xor ecx,ecx` at `i = 0` is i's own register piece, not a constant 0 (w2c r85, 2026-12-03) **[traced: tracecorpus `served` and `temps` on the r82 source, d10 (r84) and 2 loop-form probes (lanes 10-12); fe (FE_SLIM=0)]**
+
+- **No constant-0 candidate is served in synch.** Every `const 0` web is unserved in the r82 trace and in d10.
+  - b104 (`for (i = 0; ...)`, the zero-trip test) references const 0#83 twice, both with weight 0 (immediates). No regasg temporary is made at those lines either.
+- **The ecx is i#56.** It is served at pass 9 (prio 16, benefit 4, 3 references, avail ecx/edx/edi, own preference {esi: 1}) over b104-b106, b116, b117 and b122.
+  - Its references are the `i = 0` definition (b104), the outgoing uses (`i == total - 1`, `i * 0x800`) and `message->index = i`.
+  - So `xor ecx,ecx; mov [ebp-0xc],ecx` is i's definition made in i's register and stored at the piece's end. The latch's i++ is a separate web, i#99 (b294, eax).
+- **The image's i** is stored as an immediate (`mov dword ptr [ebp-0xc],0` at 0x53336F) and loaded into esi only after it: in the preheader (0x53337C) and at the loop head (0x53338D).
+  - So the image's register piece for i starts after the definition. It is a cut piece holding esi over the loop head and the outgoing path, the same shape as remainder's edi piece (90.14).
+  - Our i#56 is a whole piece whose definition is in ecx. total#41 (60) is served before it and takes esi, and i is left with ecx. In the image, esi is i's, and total has eax.
+  - This is the "something holds esi before total#41" delta of 90.14: i (image esi) decided before total. It is not a constant 0.
+  - d10 (r84, `i = 0` above the total computation; not faithful) gets total#41 = eax by moving i's definition ahead of total's. i#68 then ends pass 9 in edi.
+- **Probes on the r82 source:** `total > i` 314 rows; `++i` 313. Neither changes a decision. d3, d4 and d9 of 90.15 (i declared first, `i = 0;` above the loop, `for (int i ...)`) were already neutral.
+- **Gap.** We need the source fact that makes the image's i (and remainder) loop-head pieces cut pieces decided before total#41 at pass 9, or makes total#41 itself a later piece.
+  - Both shapes are "piece starts at the loop head, definition in memory". That points to one re-split of i, remainder and total at the loop head that ours does not make.
+- **reginverse `--resplit _i --resplit _total` on the r82 source** (lane 13; .opensmacx/work/w2c/r85/ri_i.txt):
+  - The pass-1 re-split (a2#19 -> ebx) cuts i#33 into i#56 (refs: b104 def, b116, b122; live b104-b106, b116-b117, b122) and i#99 (the latch, b294).
+  - The pass-3 re-split (payload#7 -> edi) cuts total#68 at the loop head: #87 (b102-b104, before the loop) and #41 (b105-b120, the loop).
+  - So total#41 already starts at the loop head, as in the image. i#56 does not: its cut keeps the `i = 0` definition in b104.
+  - The image's i piece starts after that definition, the same cut total got. The difference to explain is why i's pass-1 region cut keeps b104 when total's pass-3 cut drops it.
+  - The next fact is the region rule (90.1, passmodel.regions) that decides it at pass 1 for i#33, read with `passmodel.py regions` on this trace and log.
+
 ## 91. The visit set predicted from exact conflict edges: r18 + edit -> C_R at pass 26 (w1 r96, 2026-12-03) **[traced: resplit `gd` (0x10716a19 inside the commit 0x107169c9), r18 / C_R logs from w1 r94; passmodel.conflicts / visit_set]**
 
 - **The commit logs every conflict edge.** 0x107169c9 walks the set of undecided webs that conflict
