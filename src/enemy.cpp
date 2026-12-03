@@ -423,6 +423,8 @@ void __cdecl enemy_strategy(int faction_id) {
             // Mac build calls bad_reg here and compares with no branch. An
             // empty arm vanishes whole; a `|= 0` store is dropped late.
             // WORKAROUND(decl): the original arm is unknown (dropped late by both compilers).
+            // MEASURED 2026-12-03: removing the arm, a bare `bad_reg(region);`, an empty arm
+            // or an unused BOOL all drop the `and` (4241 instructions); `&= 0xFF` keeps a store.
             if (bad_reg(region)) {
                 PlayersData[faction_id].region_flags[region] |= 0;
             }
@@ -1026,10 +1028,6 @@ void __cdecl enemy_strategy(int faction_id) {
             && (PlayersData[faction_id].region_base_plan[region] == 7
                 || (PlayersData[faction_id].region_base_plan[region] == 8
                     && Continents[region].tile_count < 150))) {
-            // stand-in: forces the image's out-of-line abstract_at calls.
-            // MEASURED 2026-11-19 (par-1): plain calls expand both (1905 -> 2043 rows); 1-16
-            // dead 4-if probes at the top refuse neither (owner, not budget). Kept.
-            uint8_t (__cdecl *const abstract_at_call)(int, int) = abstract_at;
             int bridge_score = 0;
             int bridge_x;
             int bridge_y;
@@ -1037,7 +1035,7 @@ void __cdecl enemy_strategy(int faction_id) {
             int site_y;
             for (v_2c = 0; v_2c < MapAbstractLatBounds; v_2c++) {
                 for (x_40 = v_2c & 1; x_40 < MapAbstractLongBounds; x_40 += 2) {
-                    if (abstract_at_call(x_40, v_2c) != region) {
+                    if (abstract_at(x_40, v_2c) != region) {
                         continue;
                     }
                     int score = 0;
@@ -1048,7 +1046,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (!on_abstract(nx, ny)) {
                             continue;
                         }
-                        int other_region = abstract_at_call(nx, ny);
+                        int other_region = abstract_at(nx, ny);
                         if (other_region == region) {
                             score--;
                             continue;
@@ -1378,11 +1376,15 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 int goal_base = base_at(goal.x, goal.y);
                 v_2c = vector_dist(x_40, y, goal.x, goal.y) << 8;
-                int taken = 0;
+                // An else arm, not a zero initializer: the image zeroes in its
+                // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
+                int taken;
                 if (!retreat
                     && (goal_base < 0 || Bases[goal_base].faction_id_current != faction_id
                         || !Bases[goal_base].assembly_turns)) {
                     taken = assigned[goal_id];
+                } else {
+                    taken = 0;
                 }
                 int left = goal.priority - taken;
                 if (left <= 0) {

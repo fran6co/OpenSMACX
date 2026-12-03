@@ -305,7 +305,7 @@ BOOL __cdecl map_read(FILE *map_file) {
 /*
 Purpose: Get the region value for the specified tile.
 // ORIGINAL: 0x00591210 ?abstract_at@@YAHHH@Z 0x00591210-0x00591230 BYTE_EXACT
-// body      src/map.h
+// body      src/map_grid.cpp
 // symbol    ?abstract_at@@YAEHH@Z
 // size      32 bytes
 // prototype int (__cdecl ?abstract_at@@YAHHH@Z)(int xCoord, int yCoord)
@@ -332,6 +332,9 @@ Status: Complete
 // calls (0x56313B and 0x5631C3) mask EAX to one byte before using it.
 // This supports the current byte-valued interface; the catalogue int
 // spelling is historical and does not prove the original source prototype.
+uint8_t __cdecl abstract_at(int x, int y) {
+    return MapAbstractTiles[(x >> 1) + y * (MapAbstractLongBounds >> 1)];
+}
 
 
 /*

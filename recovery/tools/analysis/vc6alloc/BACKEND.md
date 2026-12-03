@@ -4308,6 +4308,42 @@ smaller set is the **highest-id suffix** of the larger. Image readings:
   reloaded into ecx at 0x5BE23F, faction_id reloaded into ebx at 0x5BE242 as an arm-tail load).
   The calls still come in the other order (proto first in both operand orders), so proto_id's
   piece is live at the loop head: edge block on the conditional latch, the entry `jmp` again.
+  *w3 r31:* the piece is `_proto_id#c`. Pass 3 leaves `_proto_id#16` unserved (benefit 0; reload blocks after
+  both calls). The re-split after pass 3 (trigger `_i#14`, unserved) cuts it with single-web markers from
+  caller 0x10724e4a at b22-b23. By address that caller is in 0x10724dc7, the 0x163 reload-site placer; the
+  function boundary was not read. The cut drops the post-call reloads, so the piece's benefit becomes 4 and
+  it takes edx in pass 4 as the last register left; the class order then gives the cmp base (tmp2be) eax.
+  The call order does not depend on the syntax. Every form puts armor_val(proto) first: both operand orders,
+  `!(<=)`, `!(>=)`, `- > 0`, `if {} else continue`, casts, `+ 0`, `!= 0`, a ternary, the comma operator,
+  inline wrappers without a local, a proto local copy, cmp written as `faction*64 + i` in either order or
+  with no named local, declarations moved to the top, `&proto_id` taken, and volatile proto (diagnostic).
+  It does depend on the argument trees after optimisation. `armor_val(proto_id_cmp & 0xFFFF, ...)`
+  (diagnostic) calls cmp first and gives 7 rows. Those are the diagnostic's own `and`, plus the triad
+  compare's load order, which flips with it (the image's chassis loads are cmp first, then proto). The
+  loop-head reload and the entry `jmp` are gone, and the slots and the frame (0xC, first result spilled)
+  are the image's. A zero-cost spelling (`| 0`, `^ 0`, `& -1`, `(int)(unsigned)`, shifts, either order of
+  the sum) folds back to the shared induction temporary and stays at 26. A named `armor_cmp` local, or an
+  inline wrapper with a local, gives the call order but serves the local in pass 1 (ebx, priority 32),
+  starving faction_id: 24 rows, frame 8. Open: what makes the image's cmp argument the heavier tree with
+  no extra instruction.
+  *w3 r32:* the Mac traceback gives `armor_val__Fii` and `wants_prototype__Fii`: int parameters, so no
+  conversion at the call. A narrowing cast on the cmp argument does order cmp first, but each costs an
+  extension: `(char)` or `(unsigned char)` 11 rows, `(short)` 12, `(unsigned short)` 24. `(unsigned)` and
+  `(long)` fold (26). Declaring cmp or i as short, unsigned short or char gives 58-86. A heavier faction
+  argument in the cmp call also flips the order (`(short)faction_id` 16, `& 0xFFFF` 17). The pointer forms
+  are worse: `&VehPrototypes[cmp] - VehPrototypes` gives 57, a pointer-walk loop with a difference index 53.
+
+**Console::upgrade 0x4D06C0, L739 (w3 r32).** The image passes the parameter's own home to lock_veh
+(`lea eax,[ebp+8]`, a matched row), so a separate local is excluded. lock_veh also keeps the pointer
+(`locked_veh_`). The difference is two pieces:
+- The image serves const 0 in edi from the entry: `xor edi,edi`, `cmp esi,edi`, `mov [ebp-4],edi`, and the
+  zero pushes.
+- Ours leaves `const 0#be` unserved at benefit 0. Its stores weigh +1 each (2), the cmp and push uses weigh
+  0, and it pays the entry load -1 plus an edge reload in an inserted block -1.
+- The image's -1 is in esi at the lock_veh pushes, so the image's veh_id piece also does not span that block
+  (b9). The +118 lever (const -1 over veh_id) lowers the replay's agreement from 8 to 6 of 11.
+Open: which cut gives `const 0#be` its edge reload in ours, and what ends veh_id's esi piece before b9 in the
+image.
 
 - diplomacy_check 0x0053A980, base loop (L2187, first layout row 0x53AE18): ours has the same
   latch edge block (`mov edi,[ebp-0x14]` base_id, `mov ebx,[ebp+0xc]` faction, entered past by a
@@ -4487,15 +4523,54 @@ range is cut at L_597345. The source fact behind that is not found yet.
 - Probe, not a fix: `stack_check(dbg_pad_, ..)` at L1233 removes ours' `mov edi,[ebp+8]` at L_597345, and later
   uses load veh_id locally. faction still takes ebx. So b339 ties the piece. The image does load veh_id into
   edx there, as a lone use. The source fact that separates b339 from the later uses is still open.
-- Block layout (rung 4, fixed): the image sends `!is_human(faction)` by `je` at 597532 to an out-of-line store
-  at 59762f, between the GOTOGOODY body and `if (!veh_moves)`. Writing that arm as `goto clear_order` to a
-  labelled block placed there gives the image's layout: both jump hunks are gone, and fe goes from 1870 to 1866.
-  The block needs an `if (0)` holder. A plain `goto` over the block lets VC6 put it back inline (1870), and a
-  label inside the GOTOGOODY body merges the two stores (2001).
+- Block layout (rung 4, fixed in round 23): the image sends `!is_human(faction)` by `je` at 597532 to an
+  out-of-line store at 59762f, between the GOTOGOODY body and `if (!veh_moves)`. The fix is MATCHING_GUIDE's
+  deferral form `if (c) goto L; B; goto M; L:` (config_game): `if (is_human(faction)) goto L_597538;
+  Vehs[veh_id].order = ORDER_NONE; goto done; L_597538:`. VC6 defers B past the next unconditional jump, which
+  is the GOTOGOODY body's `jmp`. Result: fe 1870 -> 1866 with no extra jumps; `recover measure` 0.96501 -> 0.96531.
+  Forms that do not give this layout:
+  - `if (!is_human) {B; goto done;}` (the original spelling) and if/else with B as the else arm: B stays in line,
+    1870 rows.
+  - a labelled block after GOTOGOODY, behind a plain `goto` (gotolabel): B is pulled back in line.
+  - a label inside the GOTOGOODY body, or a GOTOGOODY body that shares B's label (shared_skip, fall_label):
+    the two stores merge, 2001 rows.
+  - an `if (0) { label: B }` holder: gives the same layout, but it is not a plausible original spelling.
+- b339 (round 23): copies do not cut the web. These all leave our `mov edi,[ebp+8]` at L_597345 and give
+  1866-1867 rows: `veh_id = veh_id;` at L_596052, `stack_check(veh_id + 0, ..)`, a block-local
+  `int v = veh_id` passed to `stack_check`, and nested ifs for L1230-1233. `&Vehs[veh_id] - Vehs` gives 2011.
+  VC6 copy-propagates each of them back into the same web. Cutting it would take a def that is not a copy, or
+  a change of the piece cut itself.
 - probe `i` slot: `slotmodel inverse` gives the identical slot table before and after the two-statement `cost`
   fix. That table is 184 rows and 131 membership pairs off; the class is tie-order, and the best pair count
   change still leaves 88 rows. So the new `cost` web did not move the slot walk. `i` (ours -32, image -28) is
   one row of a function-wide slot-map difference.
+
+**Rounds 24-26 (w2): layout-shape hunks outside order_veh.**
+- draw_status 0x4B6570 max_width. The volatile stand-in stays; this is parked. Image evidence:
+  - [ebp-0x28] is only ever moved to or from. Nothing takes its address (no `lea`), it is not part of a
+    local struct, and the function has no EH frame.
+  - The image constant-propagates max_width's 0 at 4b726b. At 4b7557 it computes `max(max_width, col)`
+    in ebx without storing it, and at 4b75dc it stores rain_width only when it wins.
+  - Forms that fail:
+    - plain `int` with the same variable reused for item_x + item_width (1018 rows; stores
+      eliminated);
+    - a `const T&` max template (1018; VC6 sees through the references);
+    - if-forms (644-669).
+  - With volatile kept, a temporary at 771 and a conditional store at 776 give the image's store
+    pattern, at 189 rows against 155.
+- `Buffer::write_l` null arm (draw_status 4b7a23, 4b7bdf). Four call-site spellings compile identically:
+  if/else in either order, a ternary, and the 4-argument call. So placement is a CFG decision, not
+  the inline's spelling.
+- air_power 0x5678C0 567e9c. Ours cross-jumps the explore arm's `return -3` into the next identical
+  `return -3` (the missile/human test); the image keeps both copies. else-if, negated, `!= 0`,
+  swapped `&&` and nested-if forms do not separate them.
+- pop_click 0x40A880. The image lays T (`if (cnt) --cnt`), then `jmp`, then E inline, with only the
+  E loop's break arm after the ret; ours defers all of E past the ret.
+  - The only form that moves E inline is `if (result != 999) goto other; T; goto finish; other: E;
+    finish:`. It gives 174 -> 134 rows, but T is then deferred and the loop is inline: 2 -> 4 hunks.
+  - Brace, loop and arm-swap forms are byte-identical.
+- diplomacy_check 0x53A980. Writing `intense ? 5 : diff_level` straight into the `(x + 1)` product gives
+  the image's `je; mov ecx,5; jmp` block. But the 53b9b3 edge jmp is lost (hunks 3 -> 5), so it is out.
 
 ## 58. Inline return values: when the callee's result lands in the caller's variable (w3 r7, 2026-12-02) **[A: controlled compiles; image reading on write_vertical]**
 
@@ -4673,6 +4748,27 @@ rotsearch --whole --depth 2 tried 310 variants, none better. In order of the fir
 reginverse (r10 copy) prints the round-robin check: the number of temporaries and picks, whether the cursor
 carries across blocks, the conflict skips, and vc6trace's rotation reading of the first temporary off with the
 pick count since the last agreement.
+
+**double_cross L253/L270, parked at 8 rows (w3 r30).** Both remaining differences are one missing pick: the
+image's mask read at L253 (`mov al, [human_mask]` at 0x50C052) is a round-robin temporary, ours is not.
+- Ours: the bit (`mov edx, 1`, t267) is a pick (pointer ecx, ecx in conflict, edx). The mask is not: the
+  tuple is `test bit, [m]` and the section 46 load split gives `mov al, [m]`. The split does not move the
+  cursor, and the memory operand is the source, hence `test dl, al`. t2e6 at L270 then starts at eax, not ecx.
+- Diagnostic: `*(volatile uint8_t *)&human_mask_ & (1 << faction_id)` at L253 cannot fold, so the mask is a
+  tuple temporary, picked after the bit (pointer eax, eax). Result: 52 picks against 51, no round-robin
+  temporary differs, `test al, dl` right, the six L270 rows right. It costs 9 rows: the volatile load stays
+  after the `shl` (the image's sits before `mov edx, 1`; with the bit picked first that is the scheduler
+  hoisting a plain load), and the volatile reaches the L313 read (`xor eax, eax; mov al, [m]` against the
+  image's `mov eax, dword [m] ... and eax, 0xff`), also through a struct-based volatile access.
+- No plain spelling stops the fold (all 8 rows): `(int)`, `(uint32_t)`, `+ 0`, `!!`, `!= 0`, `~~`, `1u`,
+  `*(uint8_t *)&`, `->` on lock_masks_, inline helpers returning the mask or is_human (byte, int, bool, two
+  returns, ternary, local in the body), reassigning `human` at L253, a block-local at the join. A uint8 result
+  or bit gives 10. Volatile passed through an inline pointer parameter is dropped (8). The front end removes
+  each of these before code generation, so the test still gets a foldable memory operand.
+- A byte local assigned at the end of both arms before the join (`m = human_mask_` after `cause_friction` and
+  after `diplo_betrayed++`, tested at L253) gives 7 rows: L253 right, but `m` is an allocator candidate, so
+  the cursor does not move. A volatile const local at L253 gives 13 for the same reason.
+Open: the plain source shape that makes the mask read a non-folded temporary.
 
 ## 61. The re-fold after the load split, the scheduler's pairing, and two deleted-temporary questions (w3 r11-r12, 2026-12-03) **[traced; probes]**
 
@@ -5637,6 +5733,24 @@ duplicated into both arms and variation is enregistered (ecx), so it is not the 
 Open: what made `variation` a non-CSE memory operand in the original without volatile's scheduling barrier.
 Answered in 65: nothing did. The CSE difference is the grouping of the address sum, and the lever is where
 `variation` is first used.
+
+**gen_terrain_poly's coastal loop, parked at 1140 (w3 r30).** The image's coastal loop (0x463BE0) loads
+MapLongitude into ebx and MapTiles into edi in the preheader and keeps the flat bit in slot [ebp-0x38]. It
+rereads a7 and a8 from memory, reads the bounds into ecx only in the not-flat arm, and on_map compares the
+bounds against memory. Ours (pass-indexed corpus; the loop is blocks 168-185 at depth 1, and MapLongitude's
+reference there is b181):
+- Pass 62: the bounds piece `sym2a4#159` (8 refs over the three neighbour loops, priority -37, benefit 6)
+  takes ebx. `MapLongitude#4d` (-30) comes first but has benefit -6, from its reload inside loop 1 (b163).
+- That re-split's region markers cut #4d into a coastal piece `#268` (preheader reload b169 + b181). It exists
+  from pass 63, after ebx is gone, at about -63 (live-through blocks -82), and is dropped without being tried.
+- Diagnostic: volatile bounds in that loop's wrap and on_map only (1215) takes the bounds out of the coastal
+  candidates. ebx then goes to the a7 parameter, not MapLongitude. MapTiles stays a per-iteration temporary
+  and the flat bit stays in esi (`tmp13c7#57`, pass 64).
+- xrange, wrap_x_bounds_first and wrap_x_in_place at the site (1249, 1249, 1274) keep the bounds in ebx and
+  change the call multiset (the /Ob2 budget).
+So no cut of the MapLongitude web alone gives the image. The image is in another regime: MapLongitude and
+MapTiles get coastal-only pieces early, ahead of the bounds, a7 and the flat bit. Open: what breaks both global
+webs at the loop's edges that early (a call or other web break around the loop, or different loop-1 weights).
 
 ### 64.1 veh_draw's last 3 rows: parked (w4 r13-r20, 2026-12-03) **[traced; parked]**
 

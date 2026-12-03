@@ -764,9 +764,10 @@ MEASURED inline int __cdecl vector_dist(int x_point_a, int y_point_a, int x_poin
     return vector_dist(x_dist(x_point_a, x_point_b), abs(y_point_a - y_point_b));
 }
 
-MEASURED inline uint8_t __cdecl abstract_at(int x, int y) {
-    return MapAbstractTiles[(x >> 1) + y * (MapAbstractLongBounds >> 1)];
-}
+// Not inline: its only caller, enemy_strategy, calls it out of line twice
+// (0x56313B, 0x5631C3) and no unit open-codes it; the body is in map_grid.cpp
+// beside abstract_set.
+uint8_t __cdecl abstract_at(int x, int y);
 
 void __cdecl abstract_set(int x, int y, uint8_t region);
 

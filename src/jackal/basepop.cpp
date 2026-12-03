@@ -3208,9 +3208,10 @@ int BasePop::UNK2() {
 // twice. The caller sprite is read once into a local (the image holds it
 // in ebx across the scale stores), the start-up position goes through the
 // same-unit set_loc (both loads before either test, 0x00603AEF), and the
-// show bit uses Dialog::set_style_bits (0.917 -> 0.919). The image computes
-// the Dialog receiver once for the |= and the set_style_bit_1 call; ours
-// recomputes it, and a `Dialog &` local adds a null check.
+// show bits go through one Dialog member (set_style_bit_0_and_1): the image
+// computes the Dialog receiver once for the |= and the set_style_bit_1 call,
+// which two qualified statements recompute and a `Dialog &` local null-checks
+// (148 -> 132 rows, 703 instructions on both sides, 2026-12-03).
 // RESIDUAL: register colouring (zero/0x400 constants in ebp/edi,
 // caller_sprite_ held in ebx, border_x spilled); an inline Dialog accessor
 // for the 5C/2C and 60/30 pairs (header proposal) moves it 0.917 -> 0.920.
@@ -3658,8 +3659,7 @@ int BasePop::calculate_dimensions() {
         }
         dialogs_.Dialog::requested_height_ = height;
         set_loc(default_loc_a_, default_loc_b_);
-        dialogs_.Dialog::set_style_bits(1);
-        dialogs_.Dialog::set_style_bit_1(1);
+        dialogs_.Dialog::set_style_bit_0_and_1(1);
     }
 
     int result = dialogs_.calculate_dimensions();

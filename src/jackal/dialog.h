@@ -113,6 +113,16 @@ class Dialog {
     set_style_bit_0(on);
     set_style_bit_1(on);
   }
+  // WORKAROUND(decl): BasePop::calculate_dimensions (0x00603B16..0x00603B35)
+  // adjusts to this virtual base once for the `|= 1` and the set_style_bit_1
+  // call (`lea ecx` after the load, the store and the call through the same
+  // ecx); two qualified statements redo the vbtable walk for the call. Same
+  // shape as set_style_bits_0_1 above. Name is a stand-in (the Mac twin
+  // expands both setters).
+  void set_style_bit_0_and_1(int on) {
+    style_bits_ |= 1;
+    set_style_bit_1(on);
+  }
   // TRIED (2026-09-02, phase B): `virtual uint32_t close()` - the four
   // Dialog-part thunks in the image's ListBox table suggested close was a
   // Dialog virtual. REFUTED by the family closes' own bodies: the image's

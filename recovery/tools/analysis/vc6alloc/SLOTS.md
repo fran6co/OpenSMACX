@@ -358,6 +358,22 @@ homes: `sensor_def` +0xC, syme +0x18, nothing else moves.
   operand order of `RadiusOffsetX[i] + x_def`, an explicit trailing `continue`, and the arm restructured
   (r10/b1-b5; b1-b3 change the instructions).
 
+**Parked (w4 r22-r23, 2026-12-03; 13 fe rows, only these two homes swapped).**
+
+- The region walk before re-split 4 does not put a marker in b305-b307. The latch's first predecessor is the
+  merge block in front of it (predecessors b299, b305, b304, b301), and that block joins region 2 through b299.
+- Region 2 leaves only ebx free. A boundary at b307 would need ebx held there or earlier in region 2. Its
+  only pass-4 ebx holder in the loop is tmpcb9 (b303-b304), and the image reloads tmp1277 into ebx at
+  0x503B0E and 0x503B33, so that route contradicts the image.
+- The one route left is predecessor order: b304 first, so that the merge block and b307 join region 3.
+- Shapes that keep the same 13 rows:
+  - nested on_map/is_sensor ifs;
+  - a guard `continue`;
+  - x/y_radius declared outside the loop;
+  - a trailing `continue`;
+  - sensor_def declared at the function top.
+- `goto` spellings of the two `continue`s change the layout.
+
 **call_council 0x0052C880.**
 
 - The suggested `alien_alive` +2 (with `symd` +1, 8 rows) is not a pseudo-tuple count. All counted references
@@ -469,3 +485,47 @@ maps to one of our symbols with the same emitted count; syma is at -0x3c in the 
 `base_id`'s slot, the replay reaches 0 rows when `base_id` counts 7 (not 8), `count` counts 4 (not 5) and `region`
 is walked after `centre_y`. Giving base_id's order==128 role its own local puts that local and the mask in one
 slot, as the image does, but adds five instructions, so the reuse of `base_id` is genuine.
+
+## Slot-class census of the jseq-0 functions (w4 round 24, 2026-12-03)
+
+**What was run.** `slotmodel.py inverse` on the 78 non-exact functions of W2's jseq-0 list (w2/r24/jseq_now.json),
+on lanes 34-38. Jackal units trace through the SP3 copy; for that, link INCLUDE/LIB/CRT/ATL/MFC and copy the RTM
+proxy into `<scratch>/sp3/vc6t`. The table is in `.opensmacx/work/w4/r24/census.tsv`; the driver is `census.py`
+and the parser `parse.py`.
+
+| class | functions |
+|---|---|
+| slots already match (replay rows off 0) | 57 |
+| one symbol voted to two image homes (binding noise, 1-5 rows) | 6 |
+| count / membership / tie with register entanglement | 13 |
+| exact by a count change alone | 1 (battle_compute) |
+| exact by tie moves alone | 1 (process_message, 3 moves) |
+| trace refused (VC5 caviar_raster fill_delta_tab_ex) | 1 |
+
+The two last classes also overlap the third: battle_compute and process_message are counted there too.
+
+- The 6 binding-noise functions are monument on_redraw, get_basic_defense, sub_5cc940, draw_energy, draw_projects
+  and draw_farm.
+- The 13 entangled functions are base_terraform, base_ecology, draw_supported, draw_production, draw_nutrients,
+  control_turn, process_message, goody_box, config_game, sub_5d3980, probe, draw_labs and tour.
+
+**Result: no missing counter rule shows up.**
+
+- battle_compute's "+1 counted reference of the loop temporary with no instruction" is the only residue that a
+  count change alone fixes.
+- In every count-class function except battle_compute, the best count change leaves rows off (2 to 38 rows).
+  The dominant pattern there is identity, not count: one of our memory symbols is voted to two different image
+  homes. Examples:
+  - control_turn: sym0, the `other` loop's temporary, at -36 and -44;
+  - config_game: sym8, syma, symb and symc;
+  - goody_box: `pick`;
+  - tour: `cursor_x`;
+  - sub_5d3980: `raw_count`.
+  The image has two memory symbols where we have one: a split piece with its own home, or a second variable.
+  That is upstream of stack.c, in the re-split or the source, so no slotmodel count rule can predict it.
+- process_message is tie-order only: three moves give 0 rows.
+  - sym8 before `next_faction#7`;
+  - syma before sym8;
+  - `project` (case 0x4D00, last reference L4493, b506) before `idx` (case 0x2213, L4622, b229).
+  - The walk visits the case bodies in block order, which is not source order. So `project` +1, or a walk
+    position for case 0x4D00 ahead of 0x2213, would be needed. That is 11 of its 70 fe rows.

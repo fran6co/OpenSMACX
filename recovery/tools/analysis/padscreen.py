@@ -23,7 +23,7 @@ else:
 def build(i, k):
     L = list(src)
     if k is not None: L.insert(ln, '    { extern int dbg_pad_; dbg_pad_ = %d; }' % k)
-    p = '%s/%s_%s_%d.cpp' % (W, os.path.splitext(unit)[0], addr, i); open(p, 'w', encoding='latin-1').write('\n'.join(L)); return p
+    p = '%s/%s_%s_%d.cpp' % (W, os.path.splitext(os.path.basename(unit))[0], addr, i); open(p, 'w', encoding='latin-1').write('\n'.join(L)); return p
 def run(i):
     k = None if i == 0 else pads[i - 1]
     p = build(i, k)

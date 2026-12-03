@@ -652,7 +652,7 @@ int __cdecl goody_box(int veh_id, int type) {
     int k;      // loop counters and the teleport attempt count
     int value;  // teleport radius, unity spawn flag, data start, spore flag
     int found;  // forest changed count, clone any-flag
-    int pick;   // forest kind pick, tech roots count
+    int pick;   // forest kind pick
     const int base_id = base_find(x, y);
     Map *tile = map_loc(x, y);
     const int region = tile->region;
@@ -1150,19 +1150,21 @@ reroll:
                 && !GameDataStateStorage.fields_.game_tech_achieved_[TECH_BRAIN]) {
                 continue;
             }
-            pick = 0;
+            // The roots count is its own variable: the image homes it at -0x24 (0x0057C0FA..0x0057C13F),
+            // apart from the forest pick at -0x2C (0x0057C2A9..0x0057C525).
+            int roots = 0;
             for (int j = 0; j < 2; j++) {
                 const int preq = (&Technology[tech_id].preq_tech_1)[j];
                 if ((&Technology[tech_id].preq_tech_1)[j] == -1) {
-                    pick++;
+                    roots++;
                 }
                 if (preq >= 0 && Technology[preq].preq_tech_1 == -1
                     && Technology[preq].preq_tech_2 == -1) {
-                    pick++;
+                    roots++;
                     break;
                 }
             }
-            if (pick >= 2) break;
+            if (roots >= 2) break;
         }
         if (i >= 89) goto reroll;
         if (tech_id == 78 || tech_id == 79 || tech_id == 81 || tech_id == 82 || tech_id == 83) {
