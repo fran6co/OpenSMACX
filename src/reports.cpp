@@ -6987,7 +6987,7 @@ void ReportIF::close_energy() {
     listBox2_.close();
 }
 
-// ORIGINAL: 0x004A9050 ?draw_ops@ReportIf@@QAEXXZ 0x004A9050-0x004A9F85
+// ORIGINAL: 0x004A9050 ?draw_ops@ReportIf@@QAEXXZ 0x004A9050-0x004A9F85 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004a9050.cpp", "source:src/reportif.h", "source:src/veh.h"], "reason": "Original operations-panel identity belongs to ReportIf's selection and list state; original indexed accesses select source-owned vehicle and prototype records, with the same row filtering and interface controls rather than a frame-only substitute."}
 // symbol    ?draw_ops@ReportIF@@QAEXXZ
 // TRIED: mechanical transcription of the Ghidra decompilation with fields reached by raw `(char*)this+OFFSET` casts (ReportIF's 165-member header is not pinned against this image, so no named struct is used). All ~26 unresolved-by-name FUN_ calls were re-derived from the disassembly's own `; ?mangled@Class` comments (set_clip/box_sprite/set_font/set_text_color/ write_cent_l on the fixed Buffer at 0x7aec64, close/init/ item/attach/set_selected_id/set_dialog_font/set_dialog_text_ color[23] on the ListBox+Dialog virtual-base pair at this+0xa2d0 via the scaffold's own `dialog_`/adjustor fields, Strings::get on the fixed 0x9b90d8, set_base/base_compute/ say_base/say_year/veh_at/scroll_normal/scroll_small already declared) rather than guessed. The ten `(**(code**)(EXPR+4)) (0)` vtable dispatches were rewritten as `reinterpret_cast<VCall*>(ADDR)->slot001(0)` per the brief's one-level-cast rule, where ADDR is the object whose first 4 bytes equal Ghidra's EXPR (confirmed against the raw `mov eax,[obj]; call [eax+4]` shape at several call sites). Did not chase the prologue-class mismatch (#0, push-vs-sub) given the size of this function.
@@ -7007,17 +7007,18 @@ void ReportIF::draw_ops() {
                              rect_width(&main_panel_rect_) - 12, 26);
     RECT *const workspace = &draw_workspace_rect_;
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
-    // PARKED (w2b r35): the image reads and stores bottom through this
-    // (0x4A9101 and 0x4A911E, [esi+0x1e1d4]); ours goes through workspace
-    // ([edi+0xc]), fe 2. Writing either access through draw_workspace_rect_,
-    // or taking workspace from set_rectangle_dimensions' return, drops edi's
-    // weight. ebx then changes in the header block (fe 105). `workspace->top`
-    // gives fe 14.
-    draw_workspace_rect_.top = workspace->bottom;
-    workspace->bottom = main_panel_rect_.bottom - 6;
+    // The image reads and stores bottom through this (0x4A9101, 0x4A911E).
+    draw_workspace_rect_.top = draw_workspace_rect_.bottom;
+    draw_workspace_rect_.bottom = main_panel_rect_.bottom - 6;
     MainInterfaceGlobal.Buffer::box_sprite(workspace, &InterfaceBoxStyles[3]);
-    flatButton3_.show(0);
-    flatButton4_.show(0);
+    // One reassigned button pointer, as in close_ops: with two direct member
+    // calls the function has one cached member location too many, the
+    // header's stores then kill the main_panel_rect_.left CSE and its ebx
+    // copy (0x4A90A6) is lost (BACKEND 100.36).
+    FlatButton *button = &flatButton3_;
+    button->show(0);
+    button = &flatButton4_;
+    button->show(0);
     if (buttonGroup2_.field_84_ == 0xD0B) {
         scroll_small();
         set_rectangle_dimensions(workspace, draw_x_, draw_y_, draw_width_, draw_height_);
