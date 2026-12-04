@@ -378,12 +378,12 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 if (PlayersData[Bases[base_id].faction_id_current].extension_words_[PD_CORNER_MARKET_TURN]
                     > GameDataStateStorage.fields_.turn_current_num_) {
-                    priority <<= 3;
+                    priority *= 8;
                 }
             }
             if (PlayersData[faction_id].base_id_atk_target == base_id
                 && (has_treaty(faction_id, Bases[base_id].faction_id_current, DTREATY_VENDETTA))) {
-                priority <<= 2;
+                priority *= 4;
             } else if (is_objective(base_id)) {
                 priority *= 4;
             }
@@ -634,7 +634,8 @@ void __cdecl enemy_strategy(int faction_id) {
             if (Vehs[veh_id].home_base_id >= 0) {
                 int home_id = Vehs[veh_id].home_base_id;
                 uint32_t mask = (v_2c != TRIAD_SEA) ? 0x20 : 0x80000;
-                if ((mask & Bases[home_id].state)
+                uint32_t state = Bases[home_id].state;
+                if ((mask & state)
                     && !(self_bit & GameDataStateStorage.fields_.lock_masks_.human_mask_)) {
                     int best_dist = 9999;
                     int best_id = -1;
@@ -657,7 +658,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         Vehs[veh_id].home_base_id = (int16_t)best_id;
                     }
                 } else {
-                    Bases[home_id].state |= mask;
+                    Bases[home_id].state = state | mask;
                 }
             }
         } else if (plan == 8) {
