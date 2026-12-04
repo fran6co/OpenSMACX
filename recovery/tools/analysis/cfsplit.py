@@ -13,6 +13,7 @@ Sites with an else are skipped. The span is the ORIGINAL marker up to the next o
 --grep keeps sites whose condition matches RE. Prints rows per variant, best first."""
 import sys, os, re, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+os.environ.setdefault('FE_SLIM', '0')  # slim batch compiles move the $L/$SG counter (BACKEND 104.38)
 import rules, perm, json
 
 def top_split(c, op):

@@ -139,6 +139,10 @@ worked on so that unrelated ties do not hide a structural match.
 Count-sensitive ties need `FE_SLIM=0`: `fe.py --batch`, `perm.run_deck` and rundeck compile a slimmed copy of the
 unit by default, which moves the front-end symbol counter, so a counter tie can read exact there and not in `fe.py`
 or `recover measure` (w4 r77: pop_click exact in a slim deck, 3 rows unslimmed).
+The counter it moves is shared by `$SG` literals and `$L` labels (BACKEND 104.38), so every screen of a count-class
+lever (pads, symbol or literal order, label pads, control-flow splits and joins, named locals) must run with
+`FE_SLIM=0`, hits and misses alike (w4q r136: give_hints read 534 -> 530 for a label pad in a slim deck, 534 in full).
+`cfsplit.py` and `lblpad.py` default to it.
 
 ### 1.2 Rewrite sweeps (2026-11-18)
 

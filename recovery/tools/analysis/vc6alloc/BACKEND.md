@@ -16071,6 +16071,104 @@ Tools (`.opensmacx/work/w3q/`):
 
 Lands: nothing structural. The r1 helper patch is the coordinator's call.
 
+### 102.37 Round 1 (W3r): enemy_strategy's goal row is a spelled-out index, not a `Goal &` reference (1325 -> 1304); `int goal_triad` is wrong against the image; the loop-head piece of `veh_id` is cut by `_region#48` and needs benefit <= 0 (w3r r1, 2026-12-04, open) **[traced: tracecorpus + corpus of enemy.cpp on main + W3q's helpers (b2) and on the goal spelling (g1), lanes 25/22 (`w3r/r1/{tr,corpus,g1tr,g1co}`); deltasearch solve with `--target` (`_pass=mem`, `_veh_id=mem`, the Vehs row offset, region, PlayersData row offset; reports `w3r/r1/ds1-ds5.txt`); pwlog trace of b2 and g1 (lane 25, `l25/trace/w3r_{b2,g1}.pw.pkl`, raw logs deleted) with `runs`/`blame` and the re-split `displaced`/`starved` records (`w3r/r1/chain.py`); fe decks on lanes 22/25 (`w3r/r1/d1`, 6 loop-head spellings); whole-unit fe (FE_SLIM=0, all 32 enemy.cpp markers); W3q's ks.sh]**
+
+Base: main plus W3q's helpers patch (§102.36), fe 1325, rung 4 (`b:jmp+r`).
+
+**`uint8_t goal_triad` -> `int` (1313) is wrong against the image.** L1348's triad test is `mov al, byte ptr [..];
+cmp al, 2; je; ... cmp al, 1; sete` at 0x564130-0x564151, a byte compare. The `int` local emits `mov bl, ..; mov esi,
+ebx; cmp esi, 2` and `cmp esi, 1`. Its -12 rows are register moves elsewhere. `uint8_t` (or the bare field) is the
+image's width, so this does not land.
+
+**The goal loop's row (lands).**
+- deltasearch on b2 (`--target _pass#83=mem --target _veh_id#d2=mem`; 373/387) leaves three of the early re-split
+  triggers in its disagreement list: `local12c8#16c`, `local121e#162` and `local1214#157` (the vector_dist expansion
+  locals at L1414/L1435, triggers 1, 2 and 4). They take ebx and the image wants edi. They get ebx because
+  `_goal#fd` (the `Goal &goal` reference, worklist 2, priority 568, available {edi}) took edi just before them. The
+  image wants `_goal` in ebx, and the search's other deltas are "apart _goal / local12c8" and "apart _goal / local121e".
+- Image, 0x564048: `mov ecx, [goal_id]; mov edx, [ebp-0xc]; shl ecx, 4; lea ebx, [ecx + edx]; mov [ebp-0x5c], ebx;
+  cmp word ptr [ebx + goals.priority], 0`. The row is formed as an offset without the table base, spilled to its own
+  home, and every field is read as `[ebx + reloc]`. A `Goal &` (or `Goal *`) local folds the base into the lea
+  (ours: `lea edi, [edx + eax + reloc]; mov ax, [edi]`). So the original spells
+  `PlayersData[faction_id].goals[goal_id].field` at each use, as it already does for `best_goal` after the loop.
+- With the reference removed (28 sites in L1331-L1480): fe 1304. The goal block is now the image's shape (`lea ebx,
+  [eax + ecx]; mov [ebp-0x3c], ebx; cmp word ptr [ebx + reloc], 0`) and the goal reads are `[ebx + reloc]`. The
+  first early triggers no longer disagree; deltasearch agrees on 369/378 unchanged, against 370/387.
+- Rungs: still 4, `b:jmp+r`; blocks 857 against 862 (861 before), jmp 82 against 83 (84), masked register rows 916 ->
+  865.
+- Whole unit (FE_SLIM=0): 28/32 exact unchanged; enemy_strategy 1325 -> 1304, enemy_move 3329 -> 3339 (a
+  count-sensitive canary: one local fewer in the unit).
+- W3q's cluster keys move (weap other 0xa6cb -> 0x264b, arm 0xfa4e -> 0x79ce; neither is IMAGE, c3 3 -> 5 rows). As
+  §102.36 says, re-check them after the structural fixes; do not tune them now.
+- Patch: `w3r/r1/w3r_r1_es_goal_rows.patch`, on main plus W3q's helpers patch.
+
+**The assignment loop's head (0x563A6F), on the goal spelling.**
+- Image: veh_id is in memory at the head (`[ebp-8]`; the entry jumps over the head reload to the test). The Vehs row
+  offset is formed in eax and stored to `[ebp-4]`, read by a scratch edx at L1217's move_to_ai_type test, and is in
+  edi from 0x563AB9 (L1220). pass is `[ebp-0x44]` at every use. In the loop body the image holds edi = the Vehs row,
+  ebx = the PlayersData row (`[ebp-0xc]`) and esi = region (`[ebp-0x10]`); the edge reload group at 0x563B6F reloads
+  all three.
+- Ours (g1): `_veh_id#28c` edi (worklist 40, benefit 12, blocks 649-652 and 879), `_pass#7b` ecx (worklist 13,
+  priority 99, benefit 8, blocks 647-655 and 880), the row offset `tmp1929#4` edi (worklist 37, a trigger,
+  blocks 652-741). In the body: the PlayersData row `tmp1820#1ef` esi and `_region#48` edx (the image has ebx and
+  esi).
+- Block map (pass-1 weights, lines = traced + 305): b647 L1209 (pass = 0), b649 L1210 (veh_id = count - 1), b651
+  L1211, b652 L1214, b653 L1217, b655 L1224, b879 the latch, b880 pass++.
+- Where the pieces come from (pwlog `runs` at each re-split that displaces the web):
+  - veh_id: one piece over the loop (649-826, 849-879) at trigger 1 (`local13a8#16c` ebx), 649-739 + 879 at trigger
+    2 (`tmp1e25#4c` ebx), and so on. The head piece 649-652 + 879 is cut at trigger 38, `_region#48` edx (L1222's
+    region, holding edx in the body). It is served at worklist 40.
+  - pass: piece 647-655 + 880 at trigger 2, with edge reloads b879 -> b651 and b879 -> b880. Its priority 99 is
+    mostly b655's n_b of 12 (+48, L1224) and the edge blocks (+124, +62).
+- The trigger the image must differ on is `_region#48`. In ours it cuts veh_id's head piece and takes edx. The image
+  has region in esi. That is W3n's H2 shape again (§102.31): which register a body web takes decides where the
+  row-offset and loop-variable webs are cut. Here the body webs are region and the PlayersData row, and their
+  esi/ebx assignment is swapped against the image.
+- deltasearch (`--target _pass#7b=mem --target _veh_id#28c=mem`, plus `_region#48=esi` and `tmp1820#1ef=ebx`, depth
+  10, beam 32): the minimal set is one delta, `drop _veh_id#28c` (benefit 12 -> <= 0; its uses are b651 +8, b652
+  +8, b649 +4 and b879 -8), for 370/379. `_pass#7b` is not reached. Dropping it is in an alternative of equal score,
+  because another target is lost. The search does not reach the region and PlayersData-row swap, because both are
+  re-split triggers.
+- Probed (fe on lanes 22/25), all code-identical (1304, pass <= 1: 1305): the two continue tests merged with `||`;
+  `faction_id != Vehs[..]`; `pass == 0`; a nested `if (!pass)`; y read before x_40.
+- So the loop head is not a local spelling fact. It follows from the body's esi/ebx order (region against the
+  PlayersData row) at triggers 37-38. Next: trace why `tmp1820#1ef` (worklist 37) gets esi and `_region#48` edx,
+  against the image's ebx and esi. Also check §102.31's takers on the goal spelling, since triggers 1-4 changed.
+
+**Tools** (`.opensmacx/work/w3r/`): `fe2.sh LANE ABS_SRC TAG`, `unit.sh LANE ABS_SRC TAG` (whole unit),
+`ev.py` (W3j's rows/rung evaluator), `r1/sv.py`, `r1/reg.py`, `r1/bl.py`, `r1/wt.py` (tracecorpus readers; `TR=dir`
+picks the trace), `r1/chain.py PKL webs` (re-split displaced/starved records).
+
+**Round 2 (W3r r2): L1304 as two ifs puts the assignment loop's head and body on the image's registers (1304 -> 1092).**
+- Region against the PlayersData row on the goal spelling (tracecorpus `w3r/r1/g1tr`). `tmp1820#1ef` (worklist 37)
+  is only a two-block piece (b691-692), available {esi, ebx}; it picks esi because of a one-register note from
+  `_veh_id#1d` (ebx +20). The web that holds esi over the body (b655-683, L1220-L1263) is `tmp1d85#1f7`, the
+  MapTiles pointer of (x_40, y) (refs at L1222 region_at, L1263 base_who, L1271, L1274). It is a re-split trigger
+  at worklist 36 with benefit 32. The image builds the same pointer and spills it to `[ebp-0x4c]` (0x563AFC; the
+  reload is at 0x563C91), so it holds no register there and esi goes to region.
+  deltasearch (`--target tmp1d85#1f7=mem --target _region#48=esi --target _veh_id#28c=mem`) gives `drop tmp1d85#1f7`
+  (benefit 32: b655 +16, b681 +8, b683 +8) plus `drop _veh_id#28c`, 370/379. The region swap is still out of the
+  model's reach.
+- cfsplit on the goal spelling (130 variants, lanes 22 and 23 by mistake; then 22 only) has two below base:
+  `orr@L1304` 1092 and `mv@L1075` 1161. L1304 is
+  `if ((plan == 7 && stack_check(..) < veh_cargo(..)) || (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2)) continue;`.
+  The two-if spelling emits the same code:
+  - Loop head 0x563A6F: veh_id in memory, the entry jumps to the test, the head reloads it, the row offset is stored,
+    pass is read from memory. Only frame slots differ.
+  - L1304 (0x563EF5-0x563F54): every register is the image's (ebx = veh_id reloads, edi = the Vehs row).
+  - Body 0x563B30-0x563BE5: esi = region, ebx = PlayersData row, edi = Vehs row, as in the image. Left: slots,
+    the order of the edge reload group at 0x563B6F (image esi, ebx, edi; ours esi, edi, ebx) and which row is
+    reloaded at 0x563B47 (image edi, ours ebx).
+  - Rungs: still 4, now `b:tgt+r` (was `b:jmp+r`); jmp 83 against 83 (82 before), blocks 865 against 862.
+- cfsplit again on the L1304 spelling (131 variants, lane 22): only `and@L1256` 1091 (-1, not structural).
+  `mv@L1075` no longer gains, so it is not proposed. It is also the duplicated-store class.
+- Whole unit (FE_SLIM=0): 28/32 exact unchanged; enemy_strategy 1325 -> 1092, enemy_move 3329 -> 3327 (count canary).
+- `lblpad` is not in main's tree (recovery/tools/analysis) at 2f17910ba8; not run. The definition-kind and
+  narrow-intermediate levers were not needed for this step.
+- Combined patch: `w3r/r2/w3r_r2_es_goal_rows_l1304.patch` (on main plus W3q's helpers; replaces r1's).
+
+Lands: `w3r_r2_es_goal_rows_l1304.patch` (r1's goal rows plus the L1304 split) (the goal row's addressing form, verified against 0x564048; the loop head and the jump count, verified against 0x563A6F-0x563AA2).
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -17483,6 +17581,31 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   label numbering, not the `$SG` symbol counter (§102.35). communicate's slot-only gain may be the same class. Round 135
   traces it.
 
+### 104.38 Round 135: the cfsplit count effect is the front-end label/literal counter; probe's block is section 57.1's latch, and no further shift helps (w4q r135, 2026-12-04) **[traced: idsim.py trace/show of probe on main after batch 223 and with the unrelated split and2@L969 (vc6trace lane 34, `l34/trace/pb`, `pv`), their /FAs listings; fe: cfsplit on probe again (142 sites), the positional label-pad screen `w4q/tools/lblpad.py` (`{ if (0) {} }` k times before each statement that precedes a string literal, k = 1, 2, 62, 63; diagnostic, never source) on probe (115 positions), battle_fight (38) and order_veh (58), lanes 34-38; no src change]**
+
+- **The counter.** Splitting `if (A && B) S` into `if (A) { if (B) S }` costs C1 one more `$L` label number. `$L`
+  labels and `$SG` literals share one numbering. In probe with and2@L969 the listing has `$L61032 $L61034 $SG61036`
+  where the base has `$L61032 $L61033 $SG61035`. idsim's show agrees: every unnamed literal address from #ee6b on is one
+  higher (bucket + 1), and everything before is unchanged. This is §102.35's symbol counter, not a separate block-id or
+  hoisting order. Labels move it as well as literals.
+- **How it reaches the code.** The literal is a single-use address candidate. Its bucket (number mod 64) decides where it
+  is deleted in the §21 sweep. That changes the id stack, so the web ids differ, so the order of the edge reloads
+  differs, and the 9.3a cross-jump at the `for (i < 21)` latch differs. That is §57.1's latch (0x5A27A5-0x5A27C4):
+  - the image (and main since batch 223) has the edge sets `{ecx, edi, edx}` and `{edi, ecx, edx}`, each ending `jmp`;
+  - with +1, edx sorts before edi, so the `mov edi,[ebp-0x10]` tails cross-jump into the fall-through and the jmps go.
+  - reloadmap: image T `{edi, edx}` against ours T `{edx}`.
+- **Why the r134 results came in bands.** A site moves only the literals after it. In r134's probe sweep (base 536),
+  sites at L950-L1422 gave 490, L898-L940 gave 496, L1441-L1450 gave 533 and L2120-L2186 gave 493. Each band is a set of
+  later literals whose buckets move together. L1253 was the best site in the 950-1422 band because its own split also
+  fixes 0x5A25E3. §57.1's round-21 two-statement `cost` fix is the same kind of fact reached through a web.
+- **Nothing further on these three.** On main, no position with +1, +2, -1 or -2 (62, 63) lowers probe below 487, and
+  cfsplit finds no site below 487. battle_fight's 1617 (from 1619) is two blank alignment rows, so it has no real count
+  fact. order_veh has no label pad below 1624, so its r134 mv gain (1515) is a web or code shift, not this counter.
+- **Use.** `lblpad.py` is the positional form of §57.1's padscreen. It answers whether a hunk depends on the
+  label/literal counter after a given statement. A matching pad points at a plausible construct before the first
+  shifted literal: one more or one fewer `if` (a nested test against `&&`, an empty arm), an early return, or a
+  `switch` case.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
@@ -18477,6 +18600,26 @@ A narrower-type read of y adds a movsx (not tried as a candidate).
 **process_message:** a named local in `progress_backoff` (`elapsed` or `now`) shifts the count +3, one per expansion, and costs 2 rows of its own. With two locals the code changes (66-98). No edit gives +6 at no cost; the count lever is worth only 5 of 53 rows.
 
 **Rule:** splitting an inline call's computed argument into its own statement (`x = A; x = f(x, ...)`) compiles to the same code but renumbers its operands. Screen with `w2t/tools/argsplit.py UNIT ADDR`. Land a variant only when it is flat under pads or improves a rung.
+### 106.31 Round 144: social_ai 176 -> 36 from named locals ahead of growth_weight; the two social_upheaval products answer only to about 1000 more numbers (w2t r144, 2026-12-04) **[shift sweeps (`w2s/tools/shiftsweep.py`) of 30 single-site edits and combinations on social.cpp 0x5B4790 (`w2t/r144/e1-e11.py`); cfsplit and argsplit on social_ai; position scans with `PS_RANGE` (`w2t/tools/posscan.py`) before and after L720; end-of-function pad sweep 0-1024 step 8 with an fe window on the two products (`w2t/tools/endpad.py`, `endpad.txt`); rungs.py before and after; whole social.cpp FE_SLIM=0; Mac twin read with `maccalldiff.py --dis social_ai`; lanes 10-18; social_ai lands (batch 224)]**
+
+**What 106.29's "missing IL" was.**
+- A named local that holds a value the body already computes adds exactly +1 to the local-symbol count, with no code change. Measured: support_val, effic_idx, support_idx, top_rank/our_rank (+2), a per-arm `vehs`, a per-arm `bases`, `factor` in the two economy region loops, and `morale`.
+- So the band (12-13 pads; 11-15 once some of the locals are in, because the low and high edges come from different symbols) is about 12 named locals. It is not tree IL:
+  - cfsplit (37 sites) and argsplit move nothing;
+  - is_human written out moves nothing (expansions are numbered after the gate);
+  - `plan` written out (-1 local, +IL) and `tech_rank_diff` written out only widen the window.
+- With 13 such locals (window -1..+2 around the source), social_ai drops from 176 to 36. The rung moves from layout (4) to registers (6), and the instruction count matches (1353/1353). Whole social.cpp: nothing else moves.
+- The locals are marked WORKAROUND(decl): the count is evidenced, but which locals the original named is not. A local that also changes code (`goal = pop_goal(i)`, 4 rows) is not used.
+
+**What is left (36 rows, 9 with registers masked).**
+- **The two social_upheaval expansions** (0x5B5351, 0x5B5593): `change_count * change_count * change_count * diff_lvl`.
+  - The standalone body (0x5B4550, exact) forms the product in diff_lvl's register.
+  - Both expanded copies in the image form it in change_count's register (`mov ecx,eax; imul ecx,eax; imul ecx,eax; imul ecx,edx`). So in the image, change_count's key is above diff_lvl's in both copies.
+  - These are post-gate numbers. Dead locals at the end of the function, 0-1024 step 8, flip the second copy only at 1008 (fe 168, window 0) and never the first.
+  - No plausible source edit reaches them. Their difference from the standalone body points at a post-gate count fact, maybe the original's expansion count or order, not at the locals.
+- **0x5B4A96:** `add ecx,esi` (model's register as destination) against our `lea eax,[esi+ecx]`, in `SocialCategories[j].preq_tech[model]`.
+  - Pads anywhere before L720 (n = 1, 2) and the band do not move it.
+  - Spellings are all worse: no acc_val_probe (45), a `preq` local (632), a `rule` pointer (47), and the has_tech test first (524).
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order

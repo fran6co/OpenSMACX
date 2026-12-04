@@ -288,7 +288,14 @@ an explicit `--pfx` is only needed to pick another lane.
   (`if (A && B) S` -> nested ifs at the first/last top-level `&&`), `orr` (`if (A || B) continue;` / break / return ->
   two ifs), `nott` (`if (!X) S` -> `if (X) {} else S`), `mv` (`X = E; if (A && B) S` -> E assigned in both arms of
   `if (A)`). Sites with an else are skipped; the span runs from the ORIGINAL marker to the next. Prints the base rows,
-  the top N and `below base`; `--json` keeps them.
+  the top N and `below base`; `--json` keeps them. Defaults to FE_SLIM=0 (a split moves the $L counter).
+- `analysis/lblpad.py <unit> <addr> [--k 1,2,62,63] [--jobs J] [--top N] [--json OUT]` (2026-12-04, w4q r135,
+  BACKEND 104.38) positional label-counter screen: before each statement that precedes a string literal it inserts
+  `{ if (0) {} }` k times (diagnostic, never source). Each `if` takes one C1 label number, and `$L` labels share the
+  counter with `$SG` literals, so every later literal's symbol number (its section 21 sweep bucket, mod 64) moves by k;
+  62/63 act as -2/-1. A row drop names the statement where one more or one fewer `if` would give the image's id order.
+  It defaults to FE_SLIM=0 (slim batch compiles move the counter). When only k = 62/63 hit, try 64/65: a hit there too is a
+  numeric threshold, not a -1/-2 (process_message).
 - `analysis/fnbeam.py <unit> <addr> [--rules r1,..] [--width 8] [--depth 3] [--max-evals 400] [--write [--exact-only]]
   [--diff] [--list]` beam search over the same single-site rewrites and sdeck key as fnsweep: the W best children of
   every depth are kept even when flat or worse (neutral steps), candidates are deduplicated by emitted code (section
