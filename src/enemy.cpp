@@ -1301,8 +1301,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 go_to(veh_id, '0', PlayersData[faction_id].x_target, PlayersData[faction_id].y_target);
                 continue;
             }
-            if ((plan == 7 && stack_check(veh_id, 8, -1, -1, -1) < veh_cargo(veh_id))
-                || (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2)) {
+            if (plan == 7 && stack_check(veh_id, 8, -1, -1, -1) < veh_cargo(veh_id)) {
+                continue;
+            }
+            if (Vehs[veh_id].move_to_ai_type == 'F' && plan == 2) {
                 continue;
             }
             int retreat = 0;
@@ -1327,21 +1329,27 @@ void __cdecl enemy_strategy(int faction_id) {
             }
             int best_cost = 99999;
             int best_goal = -1;
+            // No `Goal &` reference: the image forms the row as an offset without the
+            // table base (0x564051 `lea ebx, [ecx + edx]`, spilled to [ebp-0x5C]) and
+            // reads every field as `[ebx + goals.field]`, the spelled-out index.
             for (int goal_id = 0; goal_id < 75; goal_id++) {
-                Goal &goal = PlayersData[faction_id].goals[goal_id];
-                if (goal.priority <= 0 || goal.type < 0) {
+                if (PlayersData[faction_id].goals[goal_id].priority <= 0
+                    || PlayersData[faction_id].goals[goal_id].type < 0) {
                     continue;
                 }
-                if ((goal.type & 0xF) != plan
-                    && (retreat || goal.type != AI_GOAL_SCOUT || plan > 3 || Vehs[veh_id].order == 2)) {
+                if ((PlayersData[faction_id].goals[goal_id].type & 0xF) != plan
+                    && (retreat || PlayersData[faction_id].goals[goal_id].type != AI_GOAL_SCOUT
+                        || plan > 3 || Vehs[veh_id].order == 2)) {
                     continue;
                 }
-                if (!on_map(goal.x, goal.y)) {
-                    goal.x = -1;
-                    goal.y = -1;
+                if (!on_map(PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y)) {
+                    PlayersData[faction_id].goals[goal_id].x = -1;
+                    PlayersData[faction_id].goals[goal_id].y = -1;
                     continue;
                 }
-                if (region != region_at(goal.x, goal.y)) {
+                if (region != region_at(PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y)) {
                     continue;
                 }
                 int proto_id = Vehs[veh_id].proto_id;
@@ -1349,21 +1357,25 @@ void __cdecl enemy_strategy(int faction_id) {
                 if (goal_triad == TRIAD_AIR) {
                     continue;
                 }
-                if (is_ocean(goal.x, goal.y) != (goal_triad == TRIAD_SEA)) {
+                if (is_ocean(PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y) != (goal_triad == TRIAD_SEA)) {
                     continue;
                 }
                 if (VehPrototypes[proto_id].category == 0x15) {
                     continue;
                 }
                 if (!plan) {
-                    if (map_loc(goal.x, goal.y)->bit & BIT_MONOLITH) {
+                    if (map_loc(PlayersData[faction_id].goals[goal_id].x,
+                        PlayersData[faction_id].goals[goal_id].y)->bit & BIT_MONOLITH) {
                         if (!want_monolith(veh_id) || retreat || assigned[goal_id]) {
                             continue;
                         }
                     }
                 } else if (plan == 8) {
-                    if (base_territory(faction_id, goal.x, goal.y) >= 0) {
-                        del_site(faction_id, AI_GOAL_COLONIZE, goal.x, goal.y, 0);
+                    if (base_territory(faction_id, PlayersData[faction_id].goals[goal_id].x,
+                        PlayersData[faction_id].goals[goal_id].y) >= 0) {
+                        del_site(faction_id, AI_GOAL_COLONIZE, PlayersData[faction_id].goals[goal_id].x,
+                            PlayersData[faction_id].goals[goal_id].y, 0);
                         continue;
                     }
                 } else if (plan == 3) {
@@ -1371,8 +1383,10 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int goal_base = base_at(goal.x, goal.y);
-                v_2c = vector_dist(x_40, y, goal.x, goal.y) << 8;
+                int goal_base = base_at(PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y);
+                v_2c = vector_dist(x_40, y, PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y) << 8;
                 // An else arm, not a zero initializer: the image zeroes in its
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
                 int taken;
@@ -1383,45 +1397,50 @@ void __cdecl enemy_strategy(int faction_id) {
                 } else {
                     taken = 0;
                 }
-                int left = goal.priority - taken;
+                int left = PlayersData[faction_id].goals[goal_id].priority - taken;
                 if (left <= 0) {
                     continue;
                 }
-                if (retreat && base_who(goal.x, goal.y) < 0) {
+                if (retreat && base_who(PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y) < 0) {
                     continue;
                 }
-                if (goal.type == AI_GOAL_SCOUT && plan != 3) {
+                if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_SCOUT && plan != 3) {
                     v_2c *= 2;
                     if (Vehs[veh_id].state & 0x10000000) {
                         continue;
                     }
-                    if (base_who(goal.x, goal.y) < 0) {
+                    if (base_who(PlayersData[faction_id].goals[goal_id].x,
+                        PlayersData[faction_id].goals[goal_id].y) < 0) {
                         continue;
                     }
                 }
-                if (taken && (goal.type == AI_GOAL_SCOUT || goal.type == AI_GOAL_COLONIZE)) {
+                if (taken && (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_SCOUT
+                    || PlayersData[faction_id].goals[goal_id].type == AI_GOAL_COLONIZE)) {
                     continue;
                 }
                 if (v_2c > 6 / (taken + 1)
                                * Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed * left
                                - taken + 4
                     && PlayersData[faction_id].region_base_plan[region] != plan
-                    && goal.type != AI_GOAL_SCOUT
-                    && (taken || goal.type != AI_GOAL_TERRAFORM_LAND)) {
+                    && PlayersData[faction_id].goals[goal_id].type != AI_GOAL_SCOUT
+                    && (taken || PlayersData[faction_id].goals[goal_id].type != AI_GOAL_TERRAFORM_LAND)) {
                     continue;
                 }
-                if (goal.type == AI_GOAL_COLONIZE) {
-                    left *= range(site_at(goal.x, goal.y, 0), 1, 15);
+                if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_COLONIZE) {
+                    left *= range(site_at(PlayersData[faction_id].goals[goal_id].x,
+                        PlayersData[faction_id].goals[goal_id].y, 0), 1, 15);
                 }
                 if (Vehs[veh_id].state & 0x10000000) {
-                    int other = veh_at(goal.x, goal.y);
+                    int other = veh_at(PlayersData[faction_id].goals[goal_id].x,
+                        PlayersData[faction_id].goals[goal_id].y);
                     if (other >= 0
                         && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (v_2c == 0)) {
                         continue;
                     }
                 }
-                if (goal.type == AI_GOAL_TERRAFORM_LAND) {
-                    int goal_home = goal.base_id;
+                if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_TERRAFORM_LAND) {
+                    int goal_home = PlayersData[faction_id].goals[goal_id].base_id;
                     if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
                         && Vehs[veh_id].home_base_id != goal_home) {
                         v_2c *= 3;
@@ -1432,7 +1451,9 @@ void __cdecl enemy_strategy(int faction_id) {
                         if (Vehs[other_id].faction_id == faction_id
                             && VehPrototypes[Vehs[other_id].proto_id].plan == 9
                             && other_id != veh_id) {
-                            int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y, goal.x, goal.y) << 8;
+                            int dist = vector_dist(Vehs[other_id].x, Vehs[other_id].y,
+                                PlayersData[faction_id].goals[goal_id].x,
+                                PlayersData[faction_id].goals[goal_id].y) << 8;
                             if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
                                 && Vehs[other_id].home_base_id != goal_home) {
                                 dist *= 3;
@@ -1450,7 +1471,8 @@ void __cdecl enemy_strategy(int faction_id) {
                         continue;
                     }
                 }
-                int owner = whose_territory(faction_id, goal.x, goal.y, 0, 0);
+                int owner = whose_territory(faction_id, PlayersData[faction_id].goals[goal_id].x,
+                    PlayersData[faction_id].goals[goal_id].y, 0, 0);
                 if (owner >= 0 && owner != faction_id) {
                     if (!has_treaty(faction_id, owner, 0xC10)) {
                         if (has_treaty(faction_id, owner, 0x100000)) {
@@ -1466,7 +1488,7 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                     }
                 }
-                if (goal.type == AI_GOAL_PRIORITY_COMBAT) {
+                if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_PRIORITY_COMBAT) {
                     if (!has_abil(Vehs[veh_id].proto_id, ABL_ARTILLERY)
                         || get_triad(veh_id)) {
                         continue;

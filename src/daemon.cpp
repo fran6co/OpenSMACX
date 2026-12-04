@@ -3527,10 +3527,12 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         size = 0xE00;
         break;
     case 0x06:
-        if (!outgoing && primary_state_.trailing_words_[1] == 3) {
-            NetMsgPrimary.pop("SYNCHINGPLAYERS", 0, 1, 0);
-            do_all_draws();
-            primary_state_.trailing_words_[1] = 4;
+        if (!outgoing) {
+            if (primary_state_.trailing_words_[1] == 3) {
+                NetMsgPrimary.pop("SYNCHINGPLAYERS", 0, 1, 0);
+                do_all_draws();
+                primary_state_.trailing_words_[1] = 4;
+            }
         }
         size = sizeof(PlayerData);
         break;
@@ -3556,10 +3558,12 @@ void NetDaemon::synch(int16_t opcode, int a2, int a3, int a4, char *packet,
         size = 0x30;
         break;
     case 0x12:
-        if (!outgoing && primary_state_.trailing_words_[1] == 4) {
-            NetMsgPrimary.pop("SYNCHINGUNITS", 0, 1, 0);
-            do_all_draws();
-            primary_state_.trailing_words_[1] = 5;
+        if (!outgoing) {
+            if (primary_state_.trailing_words_[1] == 4) {
+                NetMsgPrimary.pop("SYNCHINGUNITS", 0, 1, 0);
+                do_all_draws();
+                primary_state_.trailing_words_[1] = 5;
+            }
         }
         if (!GameDataStateStorage.fields_.vehicle_current_count_) return;
         size = GameDataStateStorage.fields_.vehicle_current_count_ * sizeof(Veh);
