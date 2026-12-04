@@ -13213,6 +13213,24 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
   - draw_commerce and SocialWin::init clear only with removals that change 19-141 rows.
   - Win::update_screen (2): `(void)` first mentions of the RECT fields or the sprite globals, with both store orders, give 2-29.
 
+### 100.37 Round 137: the 32-location cap is per base object; screened over the 77 non-exact functions, it blocks nothing else (w1l r137, 2026-12-04) **[vc6trace `--file` probes (w1l/r136/probe, ga/gs/ob/lc, lane 0); whole-tree rungs.py on lanes 0-5 (w1l/r137/rungs: 5,586 markers, 5,473 fe-exact, 77 not); memcount.py source screen; fe `--all` of 14 flagged functions (r137/fe); rsweep2.py ranked removal sweeps of Caviar::init, draw_sat, draw_status, process_message, menu_proc, calculate_dimensions and BasePop::exec; no src change lands]**
+
+- **The cap is per base object.** On §100.36's probe, 40 distinct fields of other objects leave the left CSE intact. This holds for an indexed global array `GT[v].f[i]`, a global struct, another pointer `o->f[i]` and a local struct. Only locations of the CSE's own base count (`this` in a member function).
+- `w1l/r137/memcount.py RUNGS.json` counts distinct member locations per base from the source, approximately: this-members in methods, and `p->` chains per pointer. The whole-tree rungs census on lanes 0-5 (`w1l/r137/rungs`) has 5,586 markers, 5,473 fe-exact and 77 not.
+- Over 32 on `this`: BasePop::exec 159, SocialWin::init 130, process_message 101, on_status 100, calculate_dimensions 91, Console::on_key_click 80, Caviar::init 68, menu_proc 56, draw_status 54, draw_labs 52, draw_tech 46, give_hints 43, draw_sat 43, on_redraw 39, draw_map 39, tour 38. Near the cap: decode_frame 31, go_to 31, draw_farm 30, draw_energy 29. The largest other base is BaseCurrent-> at 24 (base_build).
+- A cap fact shows in a removal sweep as many unrelated single-member removals clearing the same rows (draw_ops: ten). `w1l/r137/rsweep2.py` (ranked by rows cleared) finds no such set:
+  - Caviar::init: best 1 of 4 rows;
+  - draw_sat: 2 of 14;
+  - draw_status: 4 of 30;
+  - process_message: 4 of 42;
+  - menu_proc: 0 of 6;
+  - calculate_dimensions: 14 of 102, both from its own picture_inset pair;
+  - BasePop::exec: 7 of 103.
+  In each case only the local statements clear rows.
+- draw_sat's 14 rows are a load and operand order at 0x4AB37C (top/left of one rect, §65.1), not a CSE kill. on_status, SocialWin::init and draw_status show no member-reload imbalance in their differing rows.
+- So the 32-location cap blocks no other remaining function. draw_ops was the only case.
+
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
