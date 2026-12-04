@@ -6498,10 +6498,11 @@ static inline void natural_budget_probe(int x) {
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1E9C 0x004E1EDC 0x004E161B
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x004E14D0 0x004E1EDC 0x004E1F1C 0x004E18D2
-// ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564
+// ORIGINAL: 0x004E14D0 ?editor_natural@Console@@QAEXH@Z 0x004E14D0-0x004E1E99;0x0065C38C-0x0065C564 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/004e14d0.cpp records the original entry and full body/unwind spans; retained seed is not accepted source structure.", "Task console-scenario-owner-wave and its native grants authorize the thirteen owner methods, typed persistent editor state, existing Popup item sorting, and genuine technology-bit storage. Original instructions resolve callee argument roles and field ownership; dual configured compiler trials and host controls are diagnostics, not acceptance."], "reason": "Recover the selected scenario-editor operation in its existing typed Console owner, retaining its original spans, seed provenance and historical obligations."}
 // TRIED: `Popup popup;` RAII local with explicit business logic (world_* feature placement switch for a1!=0; landmark search/removal for a1==0, edx==7 vs the second switch->bit-index path) converging on popup.close(); diverges at instr #0 (alloca-probe prologue). RETURN TYPE: the 1/2/3/4/5 values set by the second jump table (0x4E18D2) are consumed immediately as an array index into 0x66F8C4 (never reach `ret` in EAX) - void stands, not a status return.
-// PARKED (w1 r52-53): the image starves y in weight pass 6 of the search loop (r51 spelling: y 14, place 13, map width 4), so the width must outrank y; evidence in .opensmacx/work/w1/r53.
+// RECOVERY_LITERAL: v1 0x00689180 0x00689189 $SG65000 0x004E14D0
+// RECOVERY_LITERAL: v1 0x0068918C 0x00689197 $SG65001 0x004E14D0
 void Console::editor_natural(int place) {
     Popup popup;
     auto_undo();
@@ -6549,10 +6550,11 @@ void Console::editor_natural(int place) {
         // Three tile reads, not one Map pointer: the extra counted uses of
         // y are what leave its search-loop piece in memory, so y is homed
         // at the cursor load (0x4E1609) as in the image (fe 87 -> 22 rows
-        // with the shared tile locals below). UNSURE: the image tests the
-        // fresh bit with a byte load (0x4E1763); bit2_at's return gives a
-        // dword load, and every byte-load spelling keeps y in a register.
-        if (!(bit2_at(x, y) & BIT2_FRESH) || !is_ocean(x, y)) {
+        // with the shared tile locals below). The fresh bit is tested
+        // through a byte (0x4E1763 `mov cl,byte ptr [..+0xc]`): a narrow
+        // named intermediate; bit2_at's dword return gives `mov ecx,dword`.
+        const uint8_t fresh = static_cast<uint8_t>(map_loc(x, y)->visible[0]);
+        if (!(fresh & BIT2_FRESH) || !is_ocean(x, y)) {
             return;
         }
         const int region = map_loc(x, y)->region;
@@ -6593,17 +6595,21 @@ void Console::editor_natural(int place) {
         // `addi r27,r11,0`), the found tile overwrites the cursor's x and y (homes
         // [ebp-0x10] and [ebp-0x18], stored at 0x4E1A8B), and both loops share one
         // pair of tile locals.
-        // OPEN (w3 r88, BACKEND 84.21): in loop 1 the image keeps place in ecx,
-        // MapLongitudeBounds in ebx (loaded at the body top 0x4E191B, reloaded
-        // at the latch 0x4E19A0) and y in its home [ebp-0x18]; ours serves y
-        // (ecx, priority 14) and place (ebx, 13) first, so the bound stays a
-        // memory operand. Same picture as world_rivers' MapTiles (84.13).
+        // In loop 1 the image keeps place in ecx, MapLongitudeBounds in ebx
+        // (loaded in the preheader 0x4E191B, reloaded at the latch 0x4E19A0)
+        // and y in its home [ebp-0x18] (BACKEND 84.21, 106.24-106.26).
         int tile_x;
         int tile_y;
         int found = 0;
         for (place = 0; place < limit; ++place) {
             tile_x = xrange(x + RadiusOffsetX[place]);
-            tile_y = y + RadiusOffsetY[place];
+            // WORKAROUND(volatile): the image keeps y in memory over this
+            // loop and reloads it here (0x4E194F `mov eax,[ebp-0x18]`) while
+            // the place branch's pushes hold it in ecx (0x4E1622). Plain
+            // reads put y's one piece (cursor load, the sixteen world_*
+            // pushes, this loop) in ecx; about 60 copy, split-read, helper
+            // and control-flow spellings did not cut it (BACKEND 106.24-106.26).
+            tile_y = *(volatile int *)&y + RadiusOffsetY[place];
             if (on_map(tile_x, tile_y)) {
                 const uint32_t bits = map_loc(tile_x, tile_y)->visible[0];
                 if ((bits & (1u << selected)) && !(bits & 0xFF000000u)) {
