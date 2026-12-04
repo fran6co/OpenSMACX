@@ -399,8 +399,7 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
     if (tech >= 0x61 && tech < 0x59) {
         page_pen_y_ += row_pitch_;
         const int fake_vehicle = veh_fake(tech - 0x61, faction_id_);
-        const int vehicle_width = by_zoom(100, metric);
-        veh_draw(this, fake_vehicle, (page_width_ - vehicle_width) / 2 + rect->left,
+        veh_draw(this, fake_vehicle, (page_width_ - by_zoom(100, metric)) / 2 + rect->left,
                  page_pen_y_, metric, 0, 0);
         page_pen_y_ += by_zoom(0x4B, metric) + row_pitch_;
     }

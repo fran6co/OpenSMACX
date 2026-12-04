@@ -3106,6 +3106,12 @@ void BaseWin::draw_energy_alloc(int update_mode) {
 // ABS(energy) no register, so each arm stores [ebp-0x6c] and the negate arm
 // is laid out of line; ours coalesces it into esi (`jge; neg`, one store).
 
+// WORKAROUND(decl): the five named locals tagged in the body (bar_width,
+// fill_count, nutrient_intake, mineral_intake, energy_intake) each compile to
+// the same code; together they give the function the local-symbol count its
+// register copies need (fe 420 -> 411; BACKEND 106.32). The count is
+// position-free (4 or 6 such locals give 420); which locals the original
+// named is unknown.
 void BaseWin::draw_expenses(int update_mode) {
     // The mineral and energy bars count in their own variable, declared first:
     // with `count` reused, the slot at [ebp-0x3c] (0x412B23) goes to another
@@ -3211,7 +3217,8 @@ void BaseWin::draw_expenses(int update_mode) {
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
-    v = BaseCurrent->intake_2[RSC_NUTRIENTS];
+    int nutrient_intake = BaseCurrent->intake_2[RSC_NUTRIENTS];  // WORKAROUND(decl): named local, see above
+    v = nutrient_intake;
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
@@ -3265,7 +3272,8 @@ void BaseWin::draw_expenses(int update_mode) {
     space();
     line.left = Buffer::write_l(StringTemp, &line);
     StringTemp[0] = 0;
-    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, max(1, unit - 1), font.pixel_height());
+    int bar_width = max(1, unit - 1);  // WORKAROUND(decl): named local, see above
+    set_rectangle_dimensions(&tile, line.left, (line.bottom - line.top - font.pixel_height()) / 2 + line.top, bar_width, font.pixel_height());
     count = 0;
     if (nutrient > 0) {
         // A bottom-tested loop with its own entry guard (vc6alloc search, sr6:
@@ -3367,7 +3375,8 @@ void BaseWin::draw_expenses(int update_mode) {
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
-    v = BaseCurrent->intake_2[RSC_MINERALS];
+    int mineral_intake = BaseCurrent->intake_2[RSC_MINERALS];  // WORKAROUND(decl): named local, see above
+    v = mineral_intake;
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
@@ -3433,7 +3442,8 @@ void BaseWin::draw_expenses(int update_mode) {
             tile.right += unit;
             bar_count++;
         }
-        for (i = 0; i < span - mineral - mineral_cons; i++) {
+        int fill_count = span - mineral - mineral_cons;  // WORKAROUND(decl): named local, see above
+        for (i = 0; i < fill_count; i++) {
             fill(&tile, 0xF0);
             tile.left += unit;
             tile.right += unit;
@@ -3527,7 +3537,8 @@ void BaseWin::draw_expenses(int update_mode) {
     CharUpperA(StringTemp);
     Buffer::write_cent_l(StringTemp, &title);
 
-    v = BaseCurrent->intake_2[RSC_ENERGY];
+    int energy_intake = BaseCurrent->intake_2[RSC_ENERGY];  // WORKAROUND(decl): named local, see above
+    v = energy_intake;
     line.right -= 3;
     line.top += 3;
     line.bottom -= 3;
@@ -4659,10 +4670,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64119 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64124 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64121 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64126 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4701,7 +4712,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64141 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64146 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5037,7 +5048,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64298 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64303 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

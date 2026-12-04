@@ -1825,6 +1825,12 @@ void MapWin::on_resize(int, int) {
 // ORIGINAL: 0x0046A550 ?draw_map@MapWin@@QAEXH@Z 0x0046A550-0x0046AD51
 // RECOVERY_BINDING: v1 {"evidence": ["Original46A550..46AD51 and caller46B1D0; retired seed git:5605e9af:src/unrecovered/0046a550.cpp records this identity and exact span.", "Original46AC00..46ACCD establishes independent rectangle snapshots;46A940..46A95D translates four shared Vert values;46AD18/46AD42 dispatch through Win slots17/63.", "Original46A58D..46A5A7 snapshots old origin only for an existing incremental image; calculate_dimensions owns initialization on full rendering."], "reason": "MapWin owns this unadjusted-this map-scrolling controller; direct callers and its tile/damage members identify the owner. The original independently saves each tile region around two clipped generations, unlike the retained transcription seed."}
 // TRIED (retired seed git:5605e9af:src/unrecovered/0046a550.cpp): prologue diverges at #6 (orig 'push edi' before 'xor edi,edi', rebuilt reorders them) regardless of where the vbase/mapBuf virtual-base pointer is computed (top of function vs. first use) or where 'int edi' is declared/initialised; body is otherwise a full instruction-level transcription (goto per original jcc, register-named locals, stack slots as vXX locals) reaching 319/702 common mnemonics.
+// WORKAROUND(decl): the ten named locals tagged in the body (columns x4,
+// rows x2, left x2, right, bottom) each compile to the same code; together
+// they give the function the local-symbol count its register choices need
+// (fe 206 -> 200; BACKEND 106.32). The count is position-free (10-16 dead
+// locals at the end give the same); which locals the original named is
+// unknown.
 void MapWin::draw_map(int draw_type) {
     // Original46A563..46A57A zeroes [ebp-0x60] (vertical) before [ebp-0x40]
     // (horizontal): vertical_pixels is declared first.
@@ -1868,7 +1874,8 @@ void MapWin::draw_map(int draw_type) {
             horizontal_damage_.bottom = 0;
         } else {
             if (old_x < view_origin_x_) {
-                if (view_origin_x_ - old_x > even_row_columns_ + odd_row_columns_) {
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                if (view_origin_x_ - old_x > columns) {
                     rect.left = view_origin_x_ - 1;
                     rect.right = MapLongitudeBounds - view_origin_x_ + rect.left + old_x + 2;
                 } else {
@@ -1876,7 +1883,8 @@ void MapWin::draw_map(int draw_type) {
                     rect.right = view_origin_x_ - old_x + rect.left + 2;
                 }
             } else {
-                if (old_x - view_origin_x_ > even_row_columns_ + odd_row_columns_) {
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                if (old_x - view_origin_x_ > columns) {
                     rect.left = even_row_columns_ + odd_row_columns_ + old_x - 1;
                     rect.right = MapLongitudeBounds - old_x + view_origin_x_ + rect.left;
                 } else {
@@ -1898,7 +1906,8 @@ void MapWin::draw_map(int draw_type) {
             // reload, the first fill call merges into the shared one:
             // 2 calls instead of 3, and 206 -> 385 rows.
             rect.top = view_origin_y_;
-            rect.bottom = rows_below_ + rows_above_ + rect.top;
+            const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
+            rect.bottom = rows + rect.top;
             // r53: the image's first wrap stores rect.left in every arm, the flat
             // arm too (`mov [ebp-8],ecx; jmp`, bounds loaded in both arms), where
             // ours joins the store (blocks 110 vs 108). All nine pairings of
@@ -1906,7 +1915,8 @@ void MapWin::draw_map(int draw_type) {
             // r54 (BACKEND 86): per-arm means the image spilled rect.left and
             // rect.right ([ebp-8]/[ebp-0xc], reloaded for *damage); ours keeps
             // them in ecx/eax. That is register priority, not a helper spelling.
-            rect.left = wrap_x_in_place(rect.left);
+            const int left = wrap_x_in_place(rect.left);  // WORKAROUND(decl): named local, see above
+            rect.left = left;
             rect.right = xrange(rect.right);
             RECT *const damage = &horizontal_damage_;
             *damage = rect;
@@ -1921,18 +1931,24 @@ void MapWin::draw_map(int draw_type) {
             vertical_damage_.bottom = 0;
         } else {
             if (old_y < view_origin_y_) {
-                rect.top = rows_below_ + rows_above_ + old_y - 1;
+                const int rows = rows_below_ + rows_above_;  // WORKAROUND(decl): named local, see above
+                rect.top = rows + old_y - 1;
                 rect.left = view_origin_x_;
-                rect.right = even_row_columns_ + odd_row_columns_ + rect.left;
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                rect.right = columns + rect.left;
                 rect.bottom = rect.top - old_y + view_origin_y_;
             } else {
                 rect.left = view_origin_x_;
-                rect.right = even_row_columns_ + odd_row_columns_ + rect.left;
+                const int columns = even_row_columns_ + odd_row_columns_;  // WORKAROUND(decl): named local, see above
+                rect.right = columns + rect.left;
                 rect.top = view_origin_y_;
-                rect.bottom = rect.top - view_origin_y_ + old_y;
+                const int bottom = rect.top - view_origin_y_ + old_y;  // WORKAROUND(decl): named local, see above
+                rect.bottom = bottom;
             }
-            rect.left = wrap_map_x(rect.left);
-            rect.right = wrap_map_x(rect.right);
+            const int left = wrap_map_x(rect.left);  // WORKAROUND(decl): named local, see above
+            rect.left = left;
+            const int right = wrap_map_x(rect.right);  // WORKAROUND(decl): named local, see above
+            rect.right = right;
             RECT *const damage = &vertical_damage_;
             *damage = rect;
             // 46A7CA: add ecx,-4 (not sub ecx,4).
@@ -5165,37 +5181,37 @@ void MapWin::gen_overlays(int x, int y) {
         int color = 0xFF;
         switch (PlayersData[faction].goals[goal_index].type) {
         case 0:
-// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62534 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686360 0x00686362 $SG62544 0x004688E0
             strcat(StringTemp, "a");
             color = 0xF9;
             break;
         case 2:
-// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62536 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686364 0x00686366 $SG62546 0x004688E0
             strcat(StringTemp, "d");
             color = 0xFB;
             break;
         case 9:
-// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62538 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686368 0x0068636A $SG62548 0x004688E0
             strcat(StringTemp, "f");
             color = 0xFA;
             break;
         case 8:
-// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62540 0x004688E0
+// RECOVERY_LITERAL: v1 0x0068636C 0x0068636E $SG62550 0x004688E0
             strcat(StringTemp, "c");
             color = 0xFE;
             break;
         case 6:
-// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62542 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686370 0x00686372 $SG62552 0x004688E0
             strcat(StringTemp, "n");
             color = 0xFC;
             break;
         case 41:
-// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62544 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686374 0x00686376 $SG62554 0x004688E0
             strcat(StringTemp, "^");
             color = 0xFF;
             break;
         case 3:
-// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62546 0x004688E0
+// RECOVERY_LITERAL: v1 0x00686378 0x0068637A $SG62556 0x004688E0
             strcat(StringTemp, "s");
             color = 0xFD;
             break;
@@ -5978,11 +5994,11 @@ static inline int click_probe(int x) {
 // that the complete owner body below remains partial; retain the detailed seed
 // observations and their obligations as history.
 // TRIED: GENUINELY PARTIAL - literal register-machine transliteration (same technique as 0x00547C10/0x00448D90: raw EBP(n)-mapped buffer standing in for the Popup/Scroll/2xFlatButton ensemble, original_method<> calls for their lifecycle, goto per basic block) but covers roughly the first ~1/4 of the function only (asm 0x0046D5D0-0x0046DD86 of a 0x46D5D0-0x46EB38+ span: the SEH-free prologue, the AlphaMenu/InfoWin/StatusWin/TutWin reset calls, the editor-mode/key-state checks, Console::edit_lock gate, pixel_to_tile click resolution, the world-climate redraw dispatch, and the NetDaemon base-lock + Dialogs base-picker + port_to_port confirmation flow, each with its own full Popup-cleanup early-exit). Every remaining branch (unit orders, right-click menu, build/terraform dispatch, and the shared tail at 0x46EB38) is UNWRITTEN - the two forward labels it would reach (LAB_0046eac4, LAB_0046eb38) are stubbed empty and the function returns there instead. Left this way rather than guessing the remaining ~3/4: every call/branch actually present above is a faithful, push-order- verified transcription, not invented filler. 1643 rebuilt bytes against 5528 scored original bytes.
-// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62888 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x0068638C 0x00686397 $SG62898 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682820 0x00682822 ??_C@_01FCOA@?5?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E9C 0x00682E9E ??_C@_01GFI@?$CI?$AA@ 0x0046D5D0
 // RECOVERY_LITERAL: v2 merged 0x00682E98 0x00682E9A ??_C@_01KMMP@?$CJ?$AA@ 0x0046D5D0
-// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62907 0x0046D5D0
+// RECOVERY_LITERAL: v1 0x00686398 0x0068639F $SG62917 0x0046D5D0
 void MapWin::click(int pixel_x, int pixel_y, int button) {
     Popup popup;
     if (ignore_next_click_ != 0) {

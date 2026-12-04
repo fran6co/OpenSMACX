@@ -3332,14 +3332,15 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     val2 = 9999;
                     // BUG(original): walks every base slot, not just the live bases.
                     for (i = 0; i < MaxBaseNum; i++) {
-                        if (Bases[i].faction_id_current == faction_id
-                            && cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
-                                <= speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
-                            int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
-                            if (dist < val2) {
-                                val2 = dist;
-                                go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
-                            }
+                        if (Bases[i].faction_id_current != faction_id
+                            || cursor_dist(*a4, *a5, Bases[i].x, Bases[i].y)
+                                > speed(veh_id, 0) / Rules.move_rate_roads - Rules.move_rate_roads) {
+                            continue;
+                        }
+                        int dist = cursor_dist(target_x, target_y, Bases[i].x, Bases[i].y);
+                        if (dist < val2) {
+                            val2 = dist;
+                            go_to(veh_id, 'M', Bases[i].x, Bases[i].y);
                         }
                     }
                 } else {
@@ -3451,16 +3452,17 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                                 val2 = 9999;
                                 // BUG(original): walks every base slot, not just the live bases.
                                 for (int base_slot = 0; base_slot < MaxBaseNum; base_slot++) {
-                                    if (Bases[base_slot].faction_id_current == faction_id
-                                        && cursor_dist(*a4, *a5, Bases[base_slot].x, Bases[base_slot].y)
-                                            <= speed(veh_id, 0) / Rules.move_rate_roads
+                                    if (Bases[base_slot].faction_id_current != faction_id
+                                        || cursor_dist(*a4, *a5, Bases[base_slot].x, Bases[base_slot].y)
+                                            > speed(veh_id, 0) / Rules.move_rate_roads
                                                 - Rules.move_rate_roads) {
-                                        int dist = cursor_dist(Vehs[i].x, Vehs[i].y,
-                                                              Bases[base_slot].x, Bases[base_slot].y);
-                                        if (dist < val2) {
-                                            val2 = dist;
-                                            go_to(veh_id, 'M', Bases[base_slot].x, Bases[base_slot].y);
-                                        }
+                                        continue;
+                                    }
+                                    int dist = cursor_dist(Vehs[i].x, Vehs[i].y,
+                                                          Bases[base_slot].x, Bases[base_slot].y);
+                                    if (dist < val2) {
+                                        val2 = dist;
+                                        go_to(veh_id, 'M', Bases[base_slot].x, Bases[base_slot].y);
                                     }
                                 }
                             } else {
@@ -3554,11 +3556,12 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                         cost <<= 2;
                     }
                     cost /= stack_check(i, 1, -1, -1, -1) + 1;
-                    if (cost <= val2) {
-                        val2 = cost;
-                        best = dist;
-                        val = i;
+                    if (cost > val2) {
+                        continue;
                     }
+                    val2 = cost;
+                    best = dist;
+                    val = i;
                 }
                 continue;
             }

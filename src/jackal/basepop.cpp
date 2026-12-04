@@ -3578,6 +3578,13 @@ int BasePop::start(char *text_file, const char *text_label, int value,
 }
 
 
+// WORKAROUND(decl): the thirteen named locals tagged in the body
+// (scaled_width, scaled_height, width, list_height, dialog_kind,
+// line_height x2, wrapped, current x2, flushed, slack, gaps) each compile to
+// the same code; together they give the function the local-symbol count its
+// register choices need (fe 133 -> 127; BACKEND 106.32). The count is
+// position-free (12 such locals or 14 give 130); which locals the original
+// named is unknown.
 int BasePop::calculate_dimensions() {
     // THE OWNER'S SURFACE, for every text call below. GraphicWin's Buffer
     // base sits 0x444 in, behind its Win base; calling the inherited method
@@ -3655,9 +3662,10 @@ int BasePop::calculate_dimensions() {
         }
         const int divide = picture_divisor_;
         const int scale = picture_scale_;
-        picture_inset_x_ = sprite->iWidth_ * scale / divide + padding_ +
-                      top_extra;
-        picture_inset_y_ = sprite->iHeight_ * scale / divide;
+        const int scaled_width = sprite->iWidth_ * scale / divide;  // WORKAROUND(decl): named local, see above
+        picture_inset_x_ = scaled_width + padding_ + top_extra;
+        const int scaled_height = sprite->iHeight_ * scale / divide;  // WORKAROUND(decl): named local, see above
+        picture_inset_y_ = scaled_height;
     } else {
         // x first: the image stores 0x30D8 then 0x30DC (0x00603A3E/0x00603A44).
         // y copies x: the folded load of x is the member reference that sets
@@ -3673,8 +3681,8 @@ int BasePop::calculate_dimensions() {
 
     if (external_window_ != 0) {
         // THE EMBEDDED DIALOG VIRTUAL BASE, as a qualified member access.
-        dialogs_.Dialog::requested_width_ =
-            dialog_width_ - padding_ * 2 - default_margin_right_ - left;
+        const int width = dialog_width_ - padding_ * 2 - default_margin_right_ - left;  // WORKAROUND(decl): named local, see above
+        dialogs_.Dialog::requested_width_ = width;
         const int shrink = field_30B0_ != 0 ? button_height_ : 0;
         int height = dialog_height_ - shrink - margin_bottom_ - margin_top_;
         if (external_window_ == 0 && (popup_flags_ & 0x400) == 0 &&
@@ -3705,10 +3713,12 @@ int BasePop::calculate_dimensions() {
             popup_width_ = control_x_ + padding_ + max(static_cast<int>(dialogs_.Dialog::laid_out_width()), picture_inset_x_);
         }
     }
-    field_30C4_ = dialogs_.Dialog::laid_out_height_;
+    const int list_height = dialogs_.Dialog::laid_out_height_;  // WORKAROUND(decl): named local, see above
+    field_30C4_ = list_height;
     // The kind decides which sub-dialog this popup configures. `double_click`
     // is the notification each of the three slots receives.
-    switch (dialogs_.kind_ + 1) {
+    const int dialog_kind = dialogs_.kind_ + 1;  // WORKAROUND(decl): named local, see above
+    switch (dialog_kind) {
       case 0:
         break;
       case 2:
@@ -3758,11 +3768,13 @@ int BasePop::calculate_dimensions() {
     int wrap_kind = unit_ids_.current_flags();
     field_30D4_ = 0;
     if (wrap_kind == 3) {
-        field_30D4_ += owner_window_->text_line_height();
+        const int line_height = owner_window_->text_line_height();  // WORKAROUND(decl): named local, see above
+        field_30D4_ += line_height;
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else if (wrap_kind == 2) {
         char *text = unit_ids_.current_text();
-        field_30D4_ += owner_window_->wrap_height(text, text_left);
+        const int wrapped = owner_window_->wrap_height(text, text_left);  // WORKAROUND(decl): named local, see above
+        field_30D4_ += wrapped;
         owner_window_->wrap_height_flying(static_cast<char *>(0), text_left);
     } else {
         char *text = unit_ids_.current_text();
@@ -3786,32 +3798,33 @@ int BasePop::calculate_dimensions() {
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else if (kind == 3) {
-                field_30D4_ += owner_window_->text_line_height();
+                const int line_height = owner_window_->text_line_height();  // WORKAROUND(decl): named local, see above
+                field_30D4_ += line_height;
                 owner_window_->wrap_height_flying(static_cast<char *>(0),
                                                   text_left);
             } else {
-                owner_window_->wrap_height_flying(
-                    unit_ids_.current_text(),
-                    text_left);
+                char *current = unit_ids_.current_text();  // WORKAROUND(decl): named local, see above
+                owner_window_->wrap_height_flying(current, text_left);
             }
         } else {
-            owner_window_->wrap_height_flying(
-                unit_ids_.current_text());
+            char *current = unit_ids_.current_text();  // WORKAROUND(decl): named local, see above
+            owner_window_->wrap_height_flying(current);
         }
     }
 
-    field_30D4_ += owner_window_->wrap_height_flying_flush();
+    const int flushed = owner_window_->wrap_height_flying_flush();  // WORKAROUND(decl): named local, see above
+    field_30D4_ += flushed;
     const int text_height = field_30D4_;
 
     if (field_30B0_ != 0) {
         // One row of slack per line, rounded to the font's four-byte grid.
-        button_height_ = (button_height * 8 - button_height) / 4;
+        const int slack = button_height * 8 - button_height;  // WORKAROUND(decl): named local, see above
+        button_height_ = slack / 4;
         // SIGNED: the image divides with `cdq / idiv`, and the fields are
         // stored as unsigned dwords, so every operand is widened here.
+        const int gaps = (field_30B0_ - 1) * button_gap_;  // WORKAROUND(decl): named local, see above
         button_width_ =
-            (popup_width_ - padding_ * 2 -
-             (field_30B0_ - 1) *
-                 button_gap_) /
+            (popup_width_ - padding_ * 2 - gaps) /
             field_30B0_;
     } else {
         button_height_ = 0;
