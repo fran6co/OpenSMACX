@@ -282,6 +282,13 @@ an explicit `--pfx` is only needed to pick another lane.
   MATCHING_GUIDE 3.7) and `elsegoto` (its reverse) are the labelscan `MOVE` respellings. `--fast` re-evaluates only the
   previous round's other winners after a step (a full sweep confirms flat; a giant's round is 5-10 min), `--on-step CMD`
   runs a per-step hook (commit) with FNSWEEP_LABEL/LINE/KEYS set, `--min-rows K` ignores rows-only gains of K or less.
+- `analysis/cfsplit.py <unit> <addr> [--grep RE] [--max N] [--jobs J] [--top N] [--json OUT]` (2026-12-04, w4q r133)
+  code-identical control-flow respellings of one function, each site alone, through perm.run_deck (W7p's lever,
+  BACKEND 104.36: a guard spelled differently changes where a long-lived variable's web is split): `and`/`and2`
+  (`if (A && B) S` -> nested ifs at the first/last top-level `&&`), `orr` (`if (A || B) continue;` / break / return ->
+  two ifs), `nott` (`if (!X) S` -> `if (X) {} else S`), `mv` (`X = E; if (A && B) S` -> E assigned in both arms of
+  `if (A)`). Sites with an else are skipped; the span runs from the ORIGINAL marker to the next. Prints the base rows,
+  the top N and `below base`; `--json` keeps them.
 - `analysis/fnbeam.py <unit> <addr> [--rules r1,..] [--width 8] [--depth 3] [--max-evals 400] [--write [--exact-only]]
   [--diff] [--list]` beam search over the same single-site rewrites and sdeck key as fnsweep: the W best children of
   every depth are kept even when flat or worse (neutral steps), candidates are deduplicated by emitted code (section

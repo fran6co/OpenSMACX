@@ -13231,6 +13231,16 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
 - So the 32-location cap blocks no other remaining function. draw_ops was the only case.
 
 
+### 100.38 Round 138: the definition-kind lever screened tree-wide; only `*= 2` -> `<<= 1` (and `*= 4` -> `<<= 2`) moves anything; three units land (w1l r138, 2026-12-04) **[lever.py statement respelling screen over the 77 non-exact functions of the r137 census (w1l/r137/rungs), 4,123 single-site variants, fe `--quiet` on main's tree, lanes 0-5 (w1l/r138/lever.out); greedy site combination per function (combo.py, results in r138/c/*.log); whole-unit fe (FE_SLIM=0, every ORIGINAL marker) of probe.cpp, enemy.cpp and base_build.cpp (unitfe.sh); lands: probe, air_power, enemy_move, base_build row reductions]**
+
+The respellings tried at every site, in both directions where legal: `a op= e` <-> `a = a op e`, `<<= k` <-> `*= 2^k`, `+= 1`/`-= 1` <-> `++`/`--`, and `for` header increments. Only one direction ever lowered fe rows: a direct definition (`x *= 2^k`, cost 2 in weight pass 1, §102.34) respelled as the copy definition `x <<= k` (cost 0). No `++`/`+= 1`, compound/expanded or `<<=` -> `*=` respelling reduced rows anywhere, so in this tree none of the remaining facts wants a copy definition turned into a direct one.
+
+Single-site hits (base -> new fe rows): enemy_strategy L372 `priority *= 4` (1449 -> 1445; it reverts part of W3o's batch-219 change, so it is handed to the function's owner, not landed here); air_power L3408 and L3411 `val *= 2` (596 -> 573 / 571); enemy_move seven `cand`/`dist *= 2` sites (-1 to -3 each); base_build four `w *= 2` sites (1942 -> 1929 each) and L3474 `weight *= 2` (-> 1911); probe L1061 `cost *= 2` (537 -> 536). L3444's `weight = weight * (...) * 1024 / (...)` -> `weight *= ...` also lowered rows (1939) but changes the evaluation order and the truncation, so it is not a spelling of the same code and is rejected.
+
+Hits do not add. Greedy combination per function: air_power both sites 567; enemy_move only L5254 (3329; all seven together 3341, worse than any one); base_build L2368 + L3474 1889 (all five 1892). Each site changes one web's pass-1 cost, which reorders the colouring of the webs around it; a second site in the same piece usually undoes the first site's ordering. So each site is a separate fact; the census cannot be read as "all `*= 2` in the original were `<<= 1`". The lever acts per piece; it is not a style rule.
+
+Whole-unit fe moved nothing else in probe.cpp (11 markers), enemy.cpp (32, including the count-sensitive canaries enemy_move and air_power's neighbours) or base_build.cpp (12). None of the hits makes a function exact; the remaining rows in air_power, enemy_move and base_build are the colouring and operand-key ties already recorded for them.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -15850,6 +15860,112 @@ numbers, as §102.32 found (it varies per expansion site). No spelling probe; pa
 
 Lands: the r1 patch only.
 
+### 102.35 Round 1 (W3p): products and sums are sorted as n-ary lists in lowering pass 1; farm_click exact by dropping five stand-in locals; enemy_strategy's clusters 2 and 3 are symbol-count facts (w3p r1-r2, 2026-12-04) **[traced: vc6trace `--file` probe p1 with `:X` tuple walks at the driver calls 0x58405/0x5841f/0x5843f/0x58454/0x58469/0x584b3 and the CSE lookup 0x1070d67a; hooktrace on the commutative sort 0x10709444/0x10709451 (basewin farm_click lane 22; enemy_strategy lane 22) and on the compare-order decision 0x10709cdf/0x10709ce4 (enemy_strategy and three variants, lane 25); read: RTM C2.DLL 0x1070bb6b, 0x1070754b, 0x107092cb, 0x10709459, 0x10709518 (tuple case 0x1070964e), 0x10709ad3; fe decks w3p/r1 (fc1, fc2), w3p/r2 (d1-d6, ds, dn), lanes 22/25; whole-unit fe of basewin (FE_SLIM=0, 104 markers)]**
+
+**Where a product's factor order comes from.** The per-statement path 0x1070754b runs 0x1070760c (tree build),
+0x107092cb (keys) and 0x10709ad3 (linearise). Its first call for the function is the driver call at 0x58469 (lowering pass 1,
+`edx` = 1), before the global CSE at 0x584b3. 0x107092cb computes each operand's key (§32: label, leaves, hash). For a
+commutative opcode (0x10705a0f) it sorts the operand list with 0x1070ae06 / comparator 0x1070af30, larger first.
+- A chain `a * b * c` reaches the sort as one n-ary MUL (0x16f) with three operands; an n-ary ADD (0x16d) likewise.
+  The chain is re-emitted left-deep in sorted order, so `r * pop * sum` and `r * sum * pop` compile identically
+  (fc1 `sumfirst`: same code). Source order of the factors is not an input.
+- Hash of a sub-expression (0x1070964e): `sum over the sorted operands of (key_i & 0xffff) << (i & 7)`, plus
+  `opcode - 0x145`, mod 0x10000. A local leaf is `((n & 0x7ff) << 5) ^ (n >> 11)` (n = symbol +0x1c), a constant its
+  value. Example: `fight + power + 4` with fight #0x12, power #0x11: 0x240 + 0x220*2 + 4*4 + 0x28 = **0x6b8**.
+
+**farm_click 0x40A1D0: fe 7 -> 0.** The 0x40A749-0x40A763 rows were not a scheduler or register fact.
+- Keys traced:
+
+| term | n-ary MUL operands (sorted) | result |
+|---|---|---|
+| `resource_yield(1,..) * (fight + power + 4) * pop` | call 0x80c7796, sum 0x10306b8, pop 0x103044e | sum before pop (image too) |
+| `resource_yield(2,..) * pop * (wealth + tech + 2)` | call 0x80c7798, sum 0x10305f0, pop 0x103044e | sum before pop (image: pop first) |
+
+- The image needs hash(wealth + tech + 2) < 0x44e while hash(fight + power + 4) > 0x44e. That is
+  32a + 64b + 0x30 < 0x44e for the wealth/tech pair (a > b their numbers): numbers about 5 lower than ours (#0x10/#0xf).
+- Ours had five named locals mentioned earlier that the original does not have: `bit`, `next`/`type` in the
+  specialist shift loop, and `type`/`total` before `set_specialist`. Writing those expressions inline gives fe 0.
+  Other spellings (sum first, tech/wealth swapped, declaration order, assignment order) leave 7-9 rows.
+- pop_click 0x40A880 (BYTE_EXACT) is a front-end symbol-counter tie, the same kind as §1.1's canaries. Dropping the
+  five locals breaks it (3 rows: a load order at 0x40ABBE and a jump target).
+  - Bare `extern int` pads before pop_click restore it at 5 or 6, not at 1-4.
+  - Real declarations work at 2-5: terraform_cost, contribution and terrain_avail, copied from terraforming.h. Six breaks it again.
+- Patches: `w3p/r1/w3p_r1_farm_click_locals.patch`, `w3p/r1/w3p_r1b_pop_click_decl.patch` (WORKAROUND(decl)).
+  Whole basewin unit (FE_SLIM=0): only farm_click changes, 99 -> 100 exact.
+
+**enemy_strategy cluster 3 (0x562100): +1 local symbol.** The plan == 9 vector_dist sum `(y_distance + x_distance)`
+is a two-operand ADD of the inline's locals: y #0xfff (key 0xffe1) and x #0x10a1 (key 0x1422). The first operand
+after the sort is the destination (§40 round 10), so the sum is formed in y's register.
+- y is the last number of a locals chunk. Any one more local symbol in the function moves it into the next chunk
+  (key about 2), and the site becomes the image's `add esi,eax`.
+- A dead `int w = 0;` gives 1449 -> 1442, only this window, wherever it is placed: at the top, just before L648, or after it.
+- The other vector_dist sums (L1143, L1171, L1376, L1436: pairs n+2 / n, far from a 0x800 boundary) do not move.
+- So the original has at least one named local more than ours. Which one is open.
+
+**enemy_strategy cluster 2 (the weap_val loop): the IV key against proto_id's key.** The pass-2 decision (0x10709cdf)
+compares call keys `C + 2*hash(argument)`.
+
+| compare | other's call | proto's call | first evaluated | image |
+|---|---|---|---|---|
+| weap_val | 0x764b (IV temporary) | 0xcc4b (proto_id #) | proto | other |
+| arm_val | 0xc9ce | 0xcc4e | proto | proto |
+
+In pass 1, `other` is still the named local: 0xcdcb, other first. Both loops are right only if the two IV keys move
+by the same s with 0xc9ce + s wrapping past 0x10000 and 0x764b + s not:
+- s in [0x3632, 0x89b4], i.e. the IV temporary numbers +0x6d..+0x113 mod 512;
+- with proto's key between the two.
+
+Dead-local sweeps measure it (fe, FE_SLIM=0 confirmed at the best points):
+
+| dead `int` locals | fe | weap window 561a90-561c40 | note |
+|---|---|---|---|
+| 0 | 1449 | 136 | |
+| 1 (anywhere) | 1442 | 136 | cluster 3 only |
+| 14 at the top | 1367 | 43 | weap other-first; the arm_val loop flips wrongly (0xd9ce vs 0x57ce) |
+| 14 just before `int proto_id` (L508) | 1452 | 134 | proto 0x97cb: no |
+| 46 / 54 / 86 at the top | 1275 / 1252 / 1238 | 43 | |
+| 118-121 at the top | **1205** | 22 | weap 0xb64b > 0x11cb, arm 0x09ce < 0x11ce: both right |
+| 118 just before L508 | **1189** | 22 | |
+| 118 at the end of the function | 1410 | 136 | |
+
+- So enemy_strategy's residual is dominated by symbol numbering: the original numbers about four locals-pool chunks
+  (~120 numbers) more ahead of L508 than ours, and its locals ahead of proto_id are numbered higher.
+- That is extra named locals, extra inline expansions with locals, or repeated CSE-able expressions (§79 r48) in
+  the first ~200 lines. Not a dead-local stand-in: nothing lands.
+
+**Where the numbers come from (enemy_strategy, chunk log).** A hook on the chunk opener 0x107072c6 (the caller is the
+pool), from the per-function reset 0x10731dcb, shows the following.
+- About 117 of the first 0x16a0 numbers are tree-temporary chunks (caller 0x107026dc), opened during the IL read
+  (before the gate at 0x58355). They open every 5-10 source lines.
+- Locals-pool chunks (caller 0x10702747) open at L554 (0x420), L849 (0x840), L1055 (0xac0) and L1315 (0xdc0), and
+  four more after the read (0xfe0, 0x10a0, ...).
+- Value numbers (caller 0x107027ab) start at 0x16c0 after the CSE.
+- So L508 sits near counter 0x340, and proto_id is in locals chunk 0 (fewer than 32 locals are first used before it).
+  In ours the second locals chunk opens just after L508.
+- The deficit is tree temporaries and/or locals chunks opened during the read: IL nodes, including the /Ob2
+  expansions' copies. There are 143 expansions, in IL order: map_loc 40, has_treaty 24, region_at 15, base_who 12,
+  is_ocean 10, on_map 6, x_dist 5, vector_dist 5+5, is_port 3, others 1-2.
+  - Before L508: about 37 of them, map_loc/region_at/base_who/is_ocean/has_treaty.
+- Fresh symbol records during the read (hook 0x107026d3, the bump path of the allocator 0x10702677, with the line
+  word [107ac360]; per-line table in `w3p/r2/sym_base.txt`): 3,747 for the function, **712 before L508**. Typical
+  costs:
+  - 3 for `PlayersData[faction_id].f = 0`;
+  - 10-15 for a call statement;
+  - 62 for the add_goal at L497.
+
+  The image's order needs about +120 ahead of L508, i.e. about 17 % more IL in the first 200 lines: expressions
+  the original wrote out (§79 r48) or helpers it expanded where ours uses locals or compact forms.
+- Header screens: one `Map *tile` local in region_at gives 1429, in is_ocean 1440, in both 1431, in map_loc 1431. Each
+  changes codegen (ours 4227 instructions) and does not reach the 4-chunk effect. Not proposed; header changes need the
+  coordinator and the whole-tree pass.
+
+**draw_sat 0x4AB37C.** No count lever: 1-96 dead locals at the top give 20-25 rows against 20 (§65.1 needs 23-356
+fewer value numbers, which added locals cannot give).
+
+**editor_natural** became exact in batch 220 through another route; this screen was dropped.
+
+Lands: r1 + r1b (farm_click). Clusters 2 and 3: model and measured levers only.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -17109,6 +17225,127 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
   - Patch `w4o/r128/w4o_r128_console_noref.patch` is offered as the image's addressing shape. It is not a register fact for `this`.
 - **Status:** parked. 104.32's open question remains: no candidate, copy or call in the image explains `this`' esi cost.
 
+### 104.34 Round 129-130: calculate_dimensions' sprite -1 is the top_extra if/else (code-neutral only once const 0 shares ebp), and the next fact is control_x_ before `&dialogs_` at pass 4; Console::upgrade's 0x4D0D11 swap is not the operand sort (w4p r129-r130, 2026-12-04, parked) **[traced: tracecorpus + corpus of basepop.cpp with the if/else variant (lanes 34/35, `w4p/r129/tr_t1`, `co_t1`); `deltasearch.py solve --lift-auto` on it (`ds_t1.txt`); passmodel PFn.simulate what-ifs (`w4p/tools/sim1.py`); hooktrace of the operand-key comparator 0x1070af30 over Console::upgrade (lane 34, ecx/edx operands, kind, key, symbol number); fe decks `w4p/r129/d1-d6` (51 spellings) and `w4p/r130/d1` (11), lanes 34-38; no src change lands]**
+
+- **calculate_dimensions 0x603800 (133 rows): pass 1.**
+  - Priority, read from the trace: `_sprite#2` 31 = 4x4 (b14: def + test, n_b 4) + 5x4 (b17) - 3 (b15) - 2 (b16). `_scale` and `_divide`
+    are 30 each (b17 only, 5x6). The image's order (scale, divide, then sprite) needs sprite at 30 or less plus the scale/divide key swap.
+    `sim1.py`: sprite -1 or -8 with the swap, or one more candidate in b17 (sprite +4, scale/divide +6) with the swap, give the image.
+  - **Definition kind (§3.9) does not apply.** sprite is a pointer loaded from `caller_sprite_`, so it has no copy-form definition.
+    scale and divide are already direct, and a copy form would lower them, the wrong way.
+  - **No b17 candidate.** Named products and quotients (`width = iWidth_ * scale`, `/ divide`, the whole inset) merge away: identical
+    code, fe 133 / 136 with the swap (d1, 12 spellings). Without scale/divide locals the store kills the member CSE (R1-R3: 143-177).
+    A CSE temporary for sprite (`if (caller_sprite_ != 0) { Sprite *const sprite = caller_sprite_; ...`) traces like the local (136).
+  - **The sprite -1 candidate:** top_extra as an if/else (`int top_extra; if (num) top_extra = button_gap_; else top_extra = 0;`) or
+    as a ternary. The else arm is one more block that sprite is only live through. With the scale-first declaration (sdT1, fe 136,
+    jt 18) pass 1 is the image's: scale ecx (key 165), divide edi (164), sprite ebx (30, key 133), top_extra ebp.
+    - What it costs: an else block, `jmp; xor ebp,ebp`, because const 0 lands in edi and 0x400 in ebp.
+    - Why it can still be the original: in the image top_extra and const 0 share ebp, so the else arm's `top_extra = 0` is an
+      ebp-to-ebp copy that would be deleted, leaving the image's layout.
+    - Under this model the init-then-if form cannot give the image's pass 1 with ours' b14-b17 candidates.
+    - The other forms all lose: the if/else declared after scale/divide (154-161, jt 21), `+= button_gap_` (149-154), and a bool
+      local (no change).
+  - **Next fact on sdT1 (deltasearch, 61/68 unchanged, 64/68 with one delta).** It is pass-4 order:
+    - `tmp505#62` (`&dialogs_`, prio 1, available edi/ebp, note `one const 0#6f edi 9`) is decided before `tmp545#63` (the
+      `control_x_` CSE temporary of L3701/L3704, prio -5, b43 and b61, live through the second max() expansion b53-b60, n_b 23).
+    - Equivalent deltas: tmp545 +6, tmp505 -6, or tmp505 in worklist 5. Any of them gives the image's control_x_ ebp and
+      `&dialogs_` edi.
+    - The remaining four targets are the const-0/0x400 pieces that the region cut at the call decides (§104.30).
+  - **The control_x_ arm.** The image accumulates `control_x_ + padding_ + max` in control_x_'s register (`add ebp,[0x30e0]; add ebp,ecx`).
+    Ours computes `padding + max` first and adds control_x_ last. This is a register consequence: a named `control_x` local, a named max,
+    reordered or parenthesised sums and an inverted arm test all compile to the same code (d5, d6).
+  - **Status:** parked. Two facts remain: tmp545 +6 or tmp505 -6 at pass 4, and then §104.30's const-0 cut. No b43/b61 candidate or
+    b53-b60 n_b drop of that size was found. Land the if/else only together with a fact that puts const 0 in ebp.
+- **Console::upgrade 0x4D06C0 (2 rows, classes.md T).**
+  - Comparator hook (0x1070af30, operands in ecx/edx): there are six AND sites where the hoisted `1 << faction_id` is a leaf. Each
+    compares `human_mask_` (key 0x207fa, kind 0x0c) with the bit temporary (key 0x1b700, temp n 0xadc), so the operand list is mask
+    first at every site.
+  - At L889 (0x4D0EE5) and L946 (0x4D1075), ours emits the image's `test al(bit), cl(mask)`.
+  - At L837 (0x4D0D11), ours makes the mask the first register (`mov dl,[mask]; mov al,[bit]; test dl,al`), and the image makes the
+    bit the first (`mov dl,[bit]; mov al,[mask]; test dl,al`).
+  - So the swap is the codegen's register/destination choice at that one site, not the operand sort. That fits §11573's "the
+    order follows the register choice" and rules out every key-changing spelling.
+  - Probes (d1): byte casts of the bit (`(uint8_t)(1 << f)`, `(char)`) compute it in place (`mov dl,1; shl dl,cl`): 39. An int-cast mask, a
+    bool cast and a hoisted `bit` local outside the loop give 24 (jt 2). A `uint8_t` bit outside the loop gives 559. `== 0` and a
+    `bit` local inside the loop give 2 (unchanged).
+  - Parked as a canary-class tie.
+
+### 104.35 Round 132: Console::upgrade's 0x4D0D11 is the spill order of two same-round pieces (bit id 0x85 before mask id 0xaf); join_session's missing pick would be a deleted self-copy (w4q r132, 2026-12-04, parked) **[traced: hooktrace on console_commands.cpp (lane 34) at the colouring rewrite 0x10724868 (lookup 0x10724ab4, colour 0x10724ac6, temporary 0x10724aef, reload 0x10711d85), the temporary maker 0x10701500 (0x10701512, call stacks), the legaliser 0x1071205b (0x1071208a), the spill walk 0x10715308/0x10715583, write watchpoints on the L837 test's operand list and kind bytes; idsim.py trace/show and a pair what-if (`w4q/r132/idwhat.py`); vc6trace dump and hooktrace of net_class.cpp (lane 35) at 0x10701512 and 0x107020fe; fe decks `w4q/r132/d1` (10 upgrade declaration moves), `w4q/r132/js/d1` (90) and `js/d2` (12 join_session spellings), lanes 34-38; no src change lands]**
+
+- **Console::upgrade 0x4D06C0 (2 rows): what loads the mask at L837.**
+  - The L837 test (tuple ca9724) has two candidate operands, the mask global (sym9b8) and the hoisted bit (tmpadc).
+    Its temporary 3370 (`mov dl,[mask]`) is not made by the rewrite's 0x10724ce3, as at L889/L946. It is made by the
+    instruction legaliser 0x1071205b (path flags & 4: load the second source, 0x10713370 -> 0x1071315d -> 0x10701500).
+    The legaliser runs from the spill of a web, 0x10715583, called by the global allocator's spill walk 0x10715308
+    (from the driver, 0x10720830).
+  - **The sequence in ours** (the last re-split, `irs f4c2c0`, and the round after it):
+    1. Both webs leave the test's live set in the same round. Both lookups return -1, both operands carry
+       +0x11 bit 0x40, and the rewrite puts a 0x163 reload before the test for each, in operand-list order: mask
+       first, then bit (0x107249dc).
+    2. In the next rewrite, each reload defines a new piece (0x10711907 at 0x10724bdb). The ids are popped from the
+       recycled-id stack: mask 0xaf, then bit 0x85. The stack had 0x85, 0xaf on top, pushed by the ascending drop run
+       of 0x1071700b just before.
+    3. The spill walk visits the web set in ascending id (0x1070233f), so it spills bit (0x85) first. 0x10703016
+       turns the bit operand into memory, and the legaliser then sees (mask register-form, bit memory).
+       The 0x10 path calls 0x10701838, which swaps the list to memory-first: (bit, mask).
+    4. Then mask (0xaf) is spilled. Both operands are now memory, so the legaliser loads the second one, the mask,
+       into temporary 3370. The bit stays a memory operand, and the load split gives `mov al,[ebp-0x14]`.
+  - **What the image needs.** The mask must be memory before the bit. Then no swap happens and the second operand
+    (the bit) is loaded. That is the L889 shape, where the mask is plain memory from the start and the bit is the
+    rewrite's temporary. Either of two things gives it:
+    - the mask's piece is spilled first: id(mask) < id(bit) in the same walk, or an earlier spill pass;
+    - or the mask's L837 use is not a candidate operand at all.
+  - **The id pair.** idsim lists it ("dropped webs loaded in front of one tuple: tmpadc#85, sym9b8#af"). A replay
+    finds no flip from any pad 0-63, from removing one single-use constant, or from adding one or two constants in
+    front or behind. The two pieces are created one by one, in operand order, so the mask always pops the higher
+    id while the stack top is ascending.
+  - **Declaration moves are neutral.** `choice` at top, before or after width/height; `cost_text` at function or
+    loop scope; `human` or `proto_id` declared at loop or function scope: all 2 rows. Swapping count and
+    faction_id gives 22.
+  - **Status:** parked. This is not a spelling at the site. W3, W4h and W4p tried about 30 spellings there, and the
+    operand order at reload time is the §79 key order, mask first. The open fact is upstream, in the global
+    allocator: the mask's L837 piece must be displaced one re-split before the bit's (the round that displaces
+    web #16 and web #66 together), or the id stack must hold a descending top pair. Same class as §107.16 (an
+    id-stack fact).
+- **Net::join_session 0x62E540 (2 rows).**
+  - t253/t254/t24f (the strcat argument loads, L1422/L1434) are early temporaries. The per-block local optimiser
+    (0x10719f6d) legalises the push operand (0x1071205b flags & 2), before global allocation.
+  - **The temporaries ours deletes after regasg** (t174, t243, t244, and tbf/t27f/t290 by the same path) are
+    removed in finlower 0x107378e9 at 0x10737e77-0x10737e8d. That code deletes a copy whose source and destination
+    have the same register.
+  - So a pick that leaves no instruction is a copy temporary whose round-robin register equals its source's. In the
+    image that copy would sit between t254 (after which P is on edx) and t15d, so its source would be in edx. No value
+    lives in edx in the image's window 0x62E96E-0x62E9B0. The only way out is a source held in edx that itself
+    leaves no instruction.
+  - **Neutral, all 2 rows:** twelve spellings of the two length expressions and the copy pointer (inline, int,
+    unsigned, `++`, a named `copy` pointer, both arms).
+  - **With the `dst` candidate, all 20 rows:** 90 combinations of the test forms, length forms, store forms and the
+    else arm. The second fact is still missing.
+  - **Status:** parked.
+
+### 104.36 Round 133: W7p's control-flow split lever on upgrade, control_turn, base_build and give_hints; none moves (w4q r133, 2026-12-04) **[measured: fe decks on main's tree, lanes 34-38: `w4q/r133/up/d1-d2` (27 spellings), `w4q/r133/ct/d1` (16), `w4q/r133/bb/d1` (12), plus the generic single-site sweep `w4q/tools/cfsplit.py` (upgrade 18, control_turn 7, give_hints 53, base_build 300 sites); no src change lands]**
+
+- **The lever (batch 222, help_tech_info).** A code-identical spelling of a guard changes how a long-lived variable's web
+  is split, so a later priority race flips.
+- **`cfsplit.py UNIT ADDR [--grep RE]`.** One variant per `if` site in the function. Four rewrites:
+  - `and`/`and2`: `if (A && B) S` -> `if (A) { if (B) S }`, splitting at the first or the last top-level `&&`;
+  - `orr`: `if (A || B) { continue|break|return; }` -> two ifs with the same jump;
+  - `nott`: `if (!X) S` -> `if (X) {} else S`;
+  - `mv` (W7p's form): `X = E; if (A && B) S`, with A not using X -> `if (A) { X = E; if (B) S } else X = E;`.
+  It skips sites with an else. The span runs from the ORIGINAL marker to the next one.
+- **Results.** Rows are fe rows; "code-identical" means the variant's row count equals the base's.
+
+  | function | base | tried | result |
+  |---|---|---|---|
+  | Console::upgrade (L837) | 2 | 27 hand spellings of the L836 guard (nested, if/else, merged with L840) and the L846 guard (nested, if/else), the `human` plan test, the flags&1 and obsolete tests | all 2 or 24; the 24s (L846 nested alone) cost const 0 its edi, and L837 is unchanged in them |
+  | control_turn | 125 | 7 generic sites; 16 spellings of the `other` loop (guard as an early continue, the `flags` read moved into the arms, the else arm's test nested or as if/else) | code-identical ones all 125; the moved reads 628-1007 |
+  | give_hints | 534 | 53 generic sites | all 534 |
+  | base_build | 1889 | 300 generic sites; 12 spellings of the pact loop (nested, early continue, split `||` arms) and the vendetta `!l_150` continue / l_94 test | all 1889, the l_94 ternary 1900, split arms 1982 |
+
+- **Reading.** In these four, the open fact is not decided by how a guard splits a web. upgrade's L837 is decided
+  later, at the re-split round that displaces both the mask's and the bit's webs (§104.35). The generic sweep is cheap
+  (the 300 base_build sites took about 10 minutes on two lanes), so it can screen any function for this lever.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
@@ -17881,6 +18118,140 @@ A narrower-type read of y adds a movsx (not tried as a candidate).
 
 **Not reached:** draw_map's `pass sym21#2f` (step 4).
 
+### 106.26 Rounds 137-139: editor_natural exact (a byte intermediate plus a marked volatile y); draw_map's arm not moved (w2q r137, w2r r138-r139, 2026-12-04) **[fe decks `w2q/r136/gen_h.py` (2 spellings), `w2r/r138/gen1.py` (6), `gen2.py` (6), byte-load deck (8 on the volatile diagnostic, 3 without), `padany.py` on the diagnostic (64 counts), `w2r/r139` draw_map deck (10); image scan of every xrange/wrap `lea` against MapLongitudeBounds (`w2r/r138/leascan.py`); rungs.py per function and whole-unit on console_commands.cpp and mapwin.cpp; lanes 10-18; editor_natural lands (patch `w2r/r138/p/`)]**
+
+**editor_natural 0x4E14D0 (22 -> 0).**
+- **Round 137 (W2q):** the `place != 0` world_* switch as a file-local `static inline` helper taking (selected, x, y), with and without a `y = y;` parameter write. Both give fe 82: 584 instructions against 617, and calls 81 -> 78. It changes the call multiset, so it is the wrong structure.
+- **Remaining spellings for y's loop-1 piece, all no better:**
+
+  | spelling | fe |
+  | --- | --- |
+  | the else part, with the common tail, as a `static inline` helper (void, or int-returning for the early returns) | 484 / 489; not expanded |
+  | the same helpers `__forceinline` | 214 / 289 |
+  | only the non-fresh else part as a `__forceinline` helper | 319 |
+  | a function-scope copy written in the place arm (`py = y`, used by the pushes) | 22, copy-propagated |
+  | a function-scope copy written at the else head (`sy = y`, read in loop 1) | 22, copy-propagated |
+  | `if (place == 0) { else part } else { switch }` with a shared tail, or with the place tail kept in its arm | 291 / 373 |
+  | `goto` to a shared tail; `goto unplace` over the place branch | 174 / 274 |
+  | the fresh test negated, so the radius part becomes the if-branch | 341 |
+
+  The control-flow shapes change the block layout. None of them cuts y's web.
+- **The remaining two rows of the volatile-y diagnostic (106.24) are two separate facts:**
+  - The fresh-bit byte load (0x4E1763). A narrow named intermediate fixes it: `const uint8_t fresh = static_cast<uint8_t>(map_loc(x, y)->visible[0]); if (!(fresh & BIT2_FRESH) || ...)`. A cast inline in the test, or `*(uint8_t *)&...visible[0]`, works as well. `static_cast<uint8_t>(bit2_at(..))`, or a `uint8_t`/`char` local initialised from bit2_at, keeps one row. The int8_t sign tests keep two.
+  - The loop-1 lea operand order: `lea edx,[ebx+eax]` in the image against `[eax+ebx]` in ours. It needs no spelling of its own: with the byte intermediate it matches the image, and the function is fe-exact (617/617).
+  - Without the volatile read, the byte intermediate gives 21. So y's loop-1 piece still has no plain spelling.
+- **The lea operand order is not a source rule.** A scan of every xrange-shaped `lea` against MapLongitudeBounds in the image found about 95 sites: 55 put the bound first and 40 second. Exact functions show both orders for the same helper:
+  - wrap_map_x: is_coast, bound first; drone_riot, second;
+  - xrange: energy_yield, bound first.
+
+  It is also not counter-sensitive: padany 0-63 on the diagnostic gives 2 everywhere, except 5 at pads 22-23.
+- **Landed (coordinator, batch 220):** the byte intermediate, plus `tile_y = *(volatile int *)&y + RadiusOffsetY[place];` marked `WORKAROUND(volatile)`. The evidence for the volatile read:
+  - the image reloads y at 0x4E194F while the pushes hold it in ecx (0x4E1622);
+  - about 60 plain spellings failed across w1 r52-53, w2o-w2r.
+
+  Whole-unit rungs on console_commands.cpp: 88 -> 89 fe-exact, and nothing else in the unit moves.
+- **Lesson:** a near-exact diagnostic's remaining rows can be independent facts. Fix them on top of the diagnostic, because a fix can be masked without it: the byte-load spellings failed on the plain tree, as the old UNSURE comment recorded.
+
+**draw_map 0x46A550 (206, rung 4 `b:tgt`, 110/108 blocks at L1909).**
+- The image stores rect.left in both arms of the first wrap (`mov [ebp-8],ecx`), and rect.right in the second wrap's add arm. It keeps rect.top in edi and rect.bottom in eax.
+- Ours keeps left and right in registers and spills rect.top (`mov [ebp-0x4c],edx`). So the rung-4 rows are the same register-order cascade as 106.18: the fields that win registers are swapped.
+- Probes, all no better:
+
+  | spelling | fe |
+  | --- | --- |
+  | volatile stores of the wrapped rect.left and rect.right (both, or left only) | 242; rect becomes address-taken and its frame slots move |
+  | volatile store of the wrapped rect.right only | 206 |
+  | the y pair reordered (`rect.top + rows`, bottom before top, both from view_origin_y_) | 206 |
+  | a `const int top`, or a named `rows` sum | 206 |
+  | the wraps through named `left`/`right` locals | 210 |
+  | the wraps before the y pair | 222 |
+
+- Still parked as multi-fact (106.19). No trace was taken this round.
+
+### 106.27 Round 140: a volatile-reload screen over the parked census finds register cascades, not lone reloads; consider_designs' blocker is reactor_power (w2r r140, 2026-12-04) **[fe (FE_SLIM=0) on the 74 rung-4 to rung-7 functions of W1l's r137 census (lanes 10-18, `w2r/r140/fe/`); screens `w2r/r140/screen.py`, `screen2.py`, `screen3.py`; fe decks on consider_designs (5 volatile probes, 7 plain reactor_power spellings, `w2r/r140/v/`); whole-unit rungs.py on veh.cpp; no trace; no src change lands]**
+
+**The screen.**
+- What it looks for: the editor_natural signature, where the image reloads a variable from its home (`mov r,[ebp±x]`) and feeds the value to an op, while ours does the same op from a register with no load from the frame nearby (`screen3.py`).
+- Result: 18 of the 74 functions hit, among them base_build, battle_fight, enemy_strategy, enemy_move, order_veh, spot_all, consider_designs, control_turn, diplomacy_check, draw_map, give_hints, air_power, synch and tour.
+- Almost every hit is a register cascade, not a lone reload. The image holds a different variable in the register that ours spends on the reloaded one. So a volatile read only frees the register, and something else takes it.
+- Where ours spills and the image holds a value (draw_map's rect.top), volatile cannot help.
+- draw_map: a volatile store on the wrapped rect.left/right makes rect address-taken and moves its frame slots (206 -> 242).
+- Raw load counts (`screen2.py`): the image has more frame loads than ours in give_hints (113/103), control_turn (59/53) and spot_all (326/315). These were not probed.
+
+**consider_designs 0x581260 (117, rung 4 `4b:jmp+r`):**
+- In the proto refit loop, the image tests new_weapon from [ebp-0x14] at each plan (0x58162F, 0x581659, 0x581783) and new_armor from [ebp-4] (0x581668, 0x58174D).
+- It holds reactor_power ([ebp-0x28]) in edx and reloads it at the loop heads 0x5815C0 and 0x5815DA. Those two reloads are the rung-4 entry-reload heads.
+- Ours holds new_weapon in edx and reads reactor_power as `imul eax,[ebp-0x28]`. So the fact is that reactor_power is never served.
+
+| probe | fe |
+| --- | --- |
+| volatile `new_weapon >= 0` tests | 113, rung 4 unchanged; held by the coordinator: no failed plain spellings, no rung fixed |
+| + volatile `new_armor >= 0` tests | 135: edx goes to a scratch, not to reactor_power |
+| every new_weapon read volatile | 227 |
+| reactor_power `const` | 117 |
+| reactor_power `uint8_t` | 997 |
+| reactor_power declared before `reactor`, or at the function top | 117 |
+| `1 << (reactor + 1)` | 128 |
+| `* 4` folded into reactor_power | 125 |
+
+- Not done: a pwlog trace and blame on reactor_power's piece (how far its benefit falls short), and the §3.9 definition-kind check.
+### 106.28 Round 141: consider_designs has no reactor_power loop piece for any lever to serve; control_turn, order_veh, spot_all and air_power are not single cascades (w2s r141, 2026-12-04) **[traced: vc6trace dump with `--refs` of veh.cpp 0x581260 (lane 10, `w2s/r141/cd0.txt`); pwlog.py trace + blame (lane 10, `l10/trace/w2s_cd0.pw.pkl`); tracecorpus + corpus of veh, control, orders, stack and enemy on main's tree (lanes 10-11, `w2s/r141/{tr,corpus}/`); `deltasearch.py solve --lift-auto` on all five, consider_designs also with `--target _reactor_power@63-88=edx` (`w2s/r141/ds_*.txt`); rungs.py on the four leads (`w2s/r141/ru/`); fe deck `w2s/r141/d1.py` (8 spellings, `v1/`), lanes 10-18; no src change lands]**
+
+**consider_designs 0x581260 (117, rung 4 `b:jmp+r`): the plain levers have nothing to act on.**
+- **Shape.** Our refit loop reloads `reactor` (ebx) and `new_weapon` (edx) at its head on every iteration, with the
+  byte flag load folded into the head block. The image reloads `reactor` (ebx) and `reactor_power` (edx) instead,
+  in a block of their own that the preheader's `jmp` skips (0x5815DA, the latch target). So the two loops have the
+  same piece shape; only the variable in edx differs. Ours serves `new_weapon`'s loop piece; the image serves
+  `reactor_power`'s.
+- **Weight pass 8 (dump).** `_new_weapon#1dd` is born as a loop piece (b62-b89: edge reload terms -2 at b62 and the
+  latch pseudo block, the `>= 0` tests in b68, b70 and b89). Its priority is 12; it takes edx at serve 303. No
+  `_reactor_power` piece covers the loop at any pass after 7. The pieces are #18 (pass 1), #18b, #10 and #1ec
+  (whole web, b20-b364), then #1ba (b188-b195), #1c1 (b363-b364) and #f0. So the "benefit 0" of 107.15 belongs to
+  #f0, a b188-b195 piece, not to a loop piece.
+- **pwlog blame** of `_reactor_power#1ec` at `_reactor#b` (serve 32) is unchanged from 102.18: esi is lost at b61
+  (tmp17c2), ebx at b62 (`_reactor#b`), and edx to the hard uses in b72 and b80. The result is pm2 at every loop
+  block and pm1/pm2 at b72 and b80.
+- **deltasearch.** Untargeted: 260/261, the known `block _reactor#1fe esi` (L2740), with the `_reactor#1e9` lift
+  left. With `--target _reactor_power@63-88=edx` the target resolves to `#18b`, the whole web (b20-b364, prio
+  -1270), so it gives no gain (260/262). This repeats 102.16 and 102.19.
+- **Definition-kind lever (§3.9).** It moves a piece's benefit, but there is no loop piece of `reactor_power`
+  whose benefit could move, and the competitor's piece (#1dd) holds no definition. Its priority comes from the three
+  tests alone. The deck confirms this:
+
+| spelling (both combat arms unless noted) | fe |
+| --- | --- |
+| `int limit = armor * reactor_power; limit *= 4; limit /= offense;` | 117 |
+| the same with `limit <<= 2` | 117 |
+| `int limit = armor * reactor_power * 4; limit /= offense;` | 117 |
+| `limit = limit * 4 / offense` after `armor * reactor_power` | 117 |
+| `int reactor_power = 2; reactor_power <<= reactor;` (copy-form definition) | 117 |
+| `armor = 1 + (reactor == 1);`, or `armor = 1; armor += (reactor == 1);` | 143 |
+| `armor = 1; if (reactor == 1) armor++;` | 370 |
+
+- **Verdict.** It is unchanged: the open fact is still pass 7's region cut of the `reactor_power` web (102.15-102.19).
+  No §3.9 lever reaches it, because each one needs a piece to weight. The volatile `new_weapon` patch (106.27,
+  117 -> 113) stays a fallback that fixes no rung. Parked.
+
+**The screen's leads (106.27): none is a single register cascade.**
+
+| function | rows | first rung | deltasearch (`--lift-auto`) |
+| --- | --- | --- | --- |
+| control_turn 0x5275B0 | 125 | 4 `b:tgt` (blocks 126/128) | 48/52 agree; best 51/52 with three deltas (`unfix tmp765#98 eax`, `unfix sym167#5a ecx`, `block tmp7c1#a3 ecx`); `_other#78 edi->ecx` is left |
+| order_veh 0x5947C0 | 1624 | 4 `b:jmp` (1193/1210) | 408/455; best 414/455 at the budget, 15 unreached pieces (`_dest_x`, `_dest_y`, `_veh_id`, `_target_veh`, ...) |
+| spot_all 0x5B6260 | 619 | 4 `b:jmp+r`, our entry-reload heads at +0x209 and +0x930 | 238/260; best 241/260 at the budget with five deltas, ten disagreements left |
+| air_power 0x5678C0 | 596 | 4 `a` (return tails 22/21) | 374/392; no delta set gains at the budget |
+
+- **control_turn.** The root is still 61.6's order: `_other#78` (priority 316, benefit 104, edi only) is served
+  before `const 0#1` (294, ebx only). The image needs `_other` at least 23 lower, counting the tie key.
+  `other`'s only definitions are `int other = 1` outside the loop and `++other` (copy form, cost 0) in it. So the
+  definition-kind lever can only raise it, and a narrow intermediate or an inlined CSE local cannot move a whole
+  web by 23. This is not a §3.9 case.
+- **spot_all.** Our extra entry-reload heads are `mov ebx,edi; jmp` at +0x205: a loop variable initialised from our
+  `const 0` register edi. The image has no zero register there (it uses `xor ecx,ecx` per use, and the loop
+  variable comes from [ebp-0x18]). The deltasearch disagreements (`_faction_id`, `_stack_faction`, `_stack_id`, `_y`
+  and three temporaries) are a whole-function serve-order cascade.
+- **air_power.** Its first rung is a return-tail count, a layout fact that precedes any register lever.
+- **order_veh.** 47 disagreements; out of scope for a one-lever probe.
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
 The census G8 rows read with shapeinv -> reginverse -> whychain to a leaf. All four are multi-fact or a serve-order
@@ -18433,3 +18804,40 @@ share one fact type, "a candidate of the block's count whose value is a round-ro
 rule of the pick routine. Next: find a source form whose candidate gets a negative-weight reference in its block
 (an entry load or edge reload) without code, starting from help_tech_info with `label_get` at L369, where it
 is the only remaining fact.
+
+### 107.18 Round 1 (w7o): help_tech_info's b41 count is not the deciding fact; pass 8 is an `_a4#40` vs `_idx#45` priority race, and a counted candidate in b41 does not move it (w7o r1, 2026-12-04) **[traced: tracecorpus of `v3` (=W7n's `h`), `g3/m2`, `g14/c41` (lanes 6-8, `w7o/r1/ht/{g3,g14}/tr_*`); reginverse `--resplit ""` on the three (`w7o/r1/ht/rs/rs_{h,m2,c41}.txt`); `passmodel.served_pieces`; fe decks `w7o/r1/ht/g1-g14` (about 90 spellings) and `w7o/r1/ct/{inl,e1-e3}.cpp` (can_terraform), lanes 6-9; no src change lands]**
+
+Starting point: W7n's `h` (label_get at L369, `StringTable.get(Weapon[idx].name)` written at the call) is 84 fe rows
+with b41:15; `v1` (label_text at L369) is 54 rows with b41:16; main's tree is 5.
+
+- **Best variant, m2 = 3 rows (b41:16)**: on top of `h`, `const uint8_t mode = Weapon[idx].mode;` before the
+  offense test and `} else if (mode < 3) {`. Everything matches except the mode load: we hoist `mov cl,[esi+0xa]`
+  and `cmp cl,3`, the image has `cmp byte [esi+0xa],3` in the arm. `aft/mi/nc/rat/rat2` placements give the same
+  3; an `int` mode gives 5; reference or pointer forms (`ref1/ref2/ptr1/cref`) merge away (84, b41:15). So the
+  image's extra candidate behaves like m2's mode candidate but leaves no code. m2 does not land: its residue is an
+  extra instruction (a block-layout rung), while main's 5 rows are register choices only (eax/ecx swaps).
+- **Count is necessary, not sufficient.** `g14/c41` adds a constant store in b41 (b41:16, the image's count) and
+  stays at 85 rows. The re-split logs show why: after pass 7 the three variants are identical (`_ctr -> ebx`,
+  same starved set, same `_a4#40` piece from the pass-5 split, refs b1-b51). In pass 8 `h` and `c41` serve
+  `_a4#40 -> ebx` (prio 5 in h, 9 in c41, since the constant also counts in a4's blocks) and starve `_idx#45`;
+  in v1/m2 `_idx#45` (prio 6) takes ebx and `_a4#40` is starved, then re-split into `_a4#3b` (b1-b30), which
+  takes ebx in pass 9 at prio 64. The fact is the relative priority of `_idx#45` (b33/b41/b50) against
+  `_a4#40` (b1-b51): a candidate added in b41 raises idx's n_b but also a4's, because b41 is inside a4's
+  range. The image needs the extra count to land on idx's side only, i.e. in blocks of idx#45 where a4#40
+  is not referenced, or a4#40's priority must drop.
+- **Dead ends (all 84-90 rows, b41:15 unless noted)**: type-converted `link` locals (const/void/uint8/int,
+  `g12`), narrow `preq`/`rating` locals (`g12`, `g3`), pointer/reference stores to
+  TechnologyHelpEntryKind/Name and a struct overlay (`g13`; these stores never become candidate refs),
+  inline help_entry setters (`g5`), dead-value probes (`g6`), `*buf`-direct forms (`g7`), named Name locals
+  (`g10`), dropping the Kind store (`g11`: v1 34 rows, b41:15, so the Kind store's 0x63 is one of v1's 16).
+  `g1` `rating` as `int` gets 49 but changes code.
+- **can_terraform** (base 14 rows, b210:4): reading soil at the call (`inl`) gives 68 rows, b210:3; declaring
+  `soil_tech` at L2284 and reusing it (`e1/e2`) 273; `e3` 23. The image reads 0x6918a0 at both 0x565ce5 and
+  0x565d71 (`mov edx,[m]; push edx`) and Rules.tech_three_nutrients_sqr twice, so a shared local is wrong; the
+  same "counted candidate without code" is needed and is not found.
+- Task 3 (update_cursor, join_session) not started this round.
+
+**Reading.** m2 is the nearest form: the image behaves as if a byte-sized Weapon-field candidate lives in
+the arm without being hoisted. Next probe: compare `_idx#45` and `_a4#40` pass-8 priorities per block
+(reginverse logs above) and look for a code-neutral candidate counted in idx#45's blocks but not a4#40's, or
+a form that lowers a4#40 (its uses b1-b51 are the `a4` reads of sections 1-3).

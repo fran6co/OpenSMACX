@@ -11518,6 +11518,17 @@ code:
   `x *= 8` emit the same `shl`, so swapping them moves only allocation. An
   unserved piece with a small negative benefit is the symptom.
 
+- **Code-identical control-flow split** (BACKEND 107.19, help_tech_info).
+  `X = E; if (A && B) S` written as `if (A) { X = E; if (B) S } else X = E;`
+  emits the same code but splits A's variable into different pieces, which
+  can flip a priority race on a parameter. `analysis/cfsplit.py UNIT ADDR`
+  screens every `if` site with this and three other rewrites.
+- **Local symbol numbers** (BACKEND 102.35, farm_click). Operand keys of
+  n-ary MUL/ADD sorts, call order in compares and commutative destinations
+  follow each local's number (assigned at first use). A dead-local sweep is
+  a diagnostic only: a small n points at a missing or extra named local
+  (farm_click dropped five stand-ins), a large n at missing IL.
+
 Slot and order levers:
 - **Shared home slot** (106.15). One variable reused for two roles inflates
   its count in the slot walk. Split it into two locals; slotpack
