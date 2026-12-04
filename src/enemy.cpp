@@ -3405,10 +3405,10 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                     }
                     if (pods) {
                         if (is_human(here_region)) {
-                            val *= 2;
+                            val <<= 1;
                         }
                         if (PlayersData[here_region].ranking == 7) {
-                            val *= 2;
+                            val <<= 1;
                         }
                     }
                     if (flag) {
@@ -5251,7 +5251,7 @@ L_56de10:
                                     continue;
                             }
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 2))
-                                cand *= 2;
+                                cand <<= 1;
                             if (own_ground && has_treaty(faction_id, Bases[base_id].faction_id_current, 0x2000000))
                                 continue;
                             if (has_treaty(faction_id, Bases[base_id].faction_id_current, 7) && !has_treaty(faction_id, Bases[base_id].faction_id_current, 0x20)) {

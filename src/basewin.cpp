@@ -654,7 +654,7 @@ template <class T> inline T acc_val_probe(const T &v) { return v; }
 // (cw_id probe); the original helper at this site is unknown.
 template <class T> inline T cw_id(T v) { return v; }
 
-// ORIGINAL: 0x0040A1D0 ?farm_click@BaseWin@@QAEXHHH@Z 0x0040A1D0-0x0040A87F
+// ORIGINAL: 0x0040A1D0 ?farm_click@BaseWin@@QAEXHHH@Z 0x0040A1D0-0x0040A87F BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git:649230f6:src/unrecovered/0040a1d0.cpp", "source:src/basewin.h", "image:0x40a1d0"], "reason": "Recover the complete original operation through genuine owning C++ classes, members and natural lifetimes; preserve retained seed evidence and historical restoration obligations separately from fresh matching."}
 void BaseWin::farm_click(int x, int y, int) {
     int previous = -1;
@@ -676,13 +676,10 @@ void BaseWin::farm_click(int x, int y, int) {
     // specialist stores address the word through a local
     // (`[esi+edx*4+0x84]` at every access, no `lea edx,[edx*4+0x84]` CSE).
     if (press_spot_type_ == 1) {
-        unsigned bit = 1u << position;
-        if (!(BaseCurrent->resource_sqr_radius & bit)) {
-            BaseCurrent->resource_sqr_radius |= bit;
+        if (!(BaseCurrent->resource_sqr_radius & (1u << position))) {
+            BaseCurrent->resource_sqr_radius |= 1u << position;
             for (int i = press_spot_pos_; i < BaseCurrent->specialist_total; ++i) {
-                const int next = i + 1;
-                const int type = get_specialist(next);
-                set_specialist(i, type);
+                set_specialist(i, get_specialist(i + 1));
             }
             if (BaseCurrent->specialist_total) --BaseCurrent->specialist_total;
         } else {
@@ -710,9 +707,7 @@ void BaseWin::farm_click(int x, int y, int) {
     } else {
         if (BaseCurrent->resource_sqr_radius & (1u << position)) {
             BaseCurrent->resource_sqr_radius &= ~(1u << position);
-            const int type = best_specialist();
-            const int total = BaseCurrent->specialist_total;
-            set_specialist(total, type);
+            set_specialist(BaseCurrent->specialist_total, best_specialist());
             ++BaseCurrent->specialist_total;
         } else {
             if (FarmStatus[position]) {
@@ -774,6 +769,11 @@ void BaseWin::farm_click(int x, int y, int) {
     log_say("BASE: changed farming locations", BaseIDCurrentSelected, 0, 0);
     NetDaemonNet.unlock_base(BaseIDCurrentSelected);
 }
+
+// WORKAROUND(decl): front-end symbol counter; pop_click 0x40A880 ties on it (BACKEND 102.35)
+int __cdecl terraform_cost(int x, int y, int faction_id);
+int __cdecl contribution(int veh_id, int terraform_id);
+BOOL __cdecl terrain_avail(int terraform_id, BOOL is_sea, int faction_id);
 
 // WORKAROUND(inline): dead budget probe (folds to no code). pop_click's five
 // ~Popup teardowns match the image (first return calls ~Scroll out of line,
@@ -1019,12 +1019,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
     // Cases in the image's block order (jump table 0x40BFE4).
     switch (action) {
     case 1:
-        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62732 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828DC 0x006828E1 $SG62738 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 0; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 2:
-        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62736 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828E4 0x006828E9 $SG62742 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].order = 0;
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
@@ -1052,12 +1052,12 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         zoom(Vehs[vehicle_id].home_base_id, 0);
         return;
     case 10:
-        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62747 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828EC 0x006828F1 $SG62753 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { sleep(vehicle_id); synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
     case 11:
-        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62751 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828F4 0x006828F9 $SG62757 0x0040B140
         if (veh_jail(vehicle_id)) X_pop("JAIL", 0);
         else { Vehs[vehicle_id].order = 2; synch_veh(vehicle_id); NetDaemonNet.await_synch(); }
         break;
@@ -1068,7 +1068,7 @@ void BaseWin::garrison_click(int vehicle_id, int x, int y, int right) {
         else if (ReportWinGlobal.is_visible()) ReportWinGlobal.redraw();
         return;
     case 30:
-        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62759 0x0040B140
+        // RECOVERY_LITERAL: v1 0x006828FC 0x00682901 $SG62765 0x0040B140
         if (veh_jail(vehicle_id)) { X_pop("JAIL", 0); break; }
         Vehs[vehicle_id].state &= 0xFCFFBDFFu;
         Vehs[vehicle_id].order = 24;
@@ -4659,10 +4659,10 @@ setup:
                     parse_num(2, BaseCurrent->minerals_accumulated - proposed);
 
                     StringTemp[0] = 0;
-                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64113 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BC0 0x00682BCE $SG64119 0x00417040
                     strcat(StringTemp, "RETOOLPENALTY");
                     say_num(Rules.retool_strictness);
-                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64115 0x00417040
+                    // RECOVERY_LITERAL: v1 0x00682BD0 0x00682BD2 $SG64121 0x00417040
                     if (Rules.retool_exemption != 0) strcat(StringTemp, "A");
 
                     popup.start(PopupStartCaption, StringTemp, -1, 0, 0, 0);
@@ -4701,7 +4701,7 @@ setup:
             }
         }
 
-        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64135 0x00417040
+        // RECOVERY_LITERAL: v1 0x00682BD4 0x00682BED $SG64141 0x00417040
         log_say("BASE: changed production", BaseIDCurrentSelected, a1,
                 BaseCurrent->queue_production_id[a1]);
         if (a1 == 0) {
@@ -5037,7 +5037,7 @@ void BaseWin::rename() {
     // The pinned BaseWin::rename call references bytes 52 45 4E 41 4D 45 00
     // at 0x682C70. This writable-data correspondence says nothing about
     // runtime immutability or linker selection.
-    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64292 0x41A2B0
+    // RECOVERY_LITERAL: v1 0x682C70 0x682C77 $SG64298 0x41A2B0
     if (X_pop_ask("RENAME", 0x18, BaseCurrent->name_string, nullptr, 0)) {
         NetDaemonNet.unlock_base(BaseIDCurrentSelected);
         return;

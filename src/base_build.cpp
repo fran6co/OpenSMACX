@@ -2365,7 +2365,7 @@ L_4fcf70:
         }
     }
     if (l_68 >= 0x100) {
-        w *= 2;
+        w <<= 1;
     }
     if (l_30 && Weapon[VehPrototypes[l_14].weapon_id].offense_rating && l_2c != 2) {
         w /= 2;
@@ -3471,7 +3471,7 @@ L_4ff11f:
                     goto L_4ffe94;
                 }
                 if (!l_84 || l_b0) {
-                    weight *= 2;
+                    weight <<= 1;
                 }
             }
         }

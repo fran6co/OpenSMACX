@@ -1058,7 +1058,7 @@ L_59fb64:
                 return 0;
             }
             if (has_abil(Vehs[veh_id_tgt].proto_id, ABL_POLY_ENCRYPTION)) {
-                cost *= 2;
+                cost <<= 1;
             }
             if (VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_COLONIZATION
                 && VehPrototypes[Vehs[veh_id_tgt].proto_id].plan != PLAN_TERRAFORMING) {
