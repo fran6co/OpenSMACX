@@ -13177,6 +13177,42 @@ battle_fight 0x506AF0 is unchanged at fe 1619, and enemy_move 0x56B5B0 at 3332.
 - **battle_compute 0x501DA0 (10).** A second flags local for the GSP arm (`gsp_def |= 2`, `gsp_def = 1`, or a combined test) gives 16-19. sensor_def's six references stay one variable.
 - **game_data 0x5A6AC0 (7): not reached this round** (context). Its facts are in §102.4, §104.9 and §104.10.
 
+### 100.36 Round 136: draw_ops is exact (a member-location cap of 32 kills the header CSE); game_data's two facts are not counts (w1l r136, 2026-12-04) **[traced: tracecorpus of reports.cpp (main, the this-form variant o1, and three removal variants; lane 0, w1l/r136/tb, to, tr_*); vc6trace with the §42 forwarding hooks and the §104.25 global-CSE hooks (lookup d67a, results d6a6/d6be, pass-2 test e451, block start e358, kill edeb) on main and o1 (lane 0); vc6trace `--file` probes (w1l/r136/probe, 30 compiles); fe decks on main's tree, lanes 0-5: draw_ops 170 variants (w1l/r136/d1-d9.py, incl. a 133-statement removal sweep), game_data 156 (gd/s1.py removal sweep, a1.py 5 spellings), on_status 298-statement removal sweep (ons/s1.py), update_screen 18 first-mention spellings (us/d1.py); rsweep.py removal sweeps of draw_farm, draw_commerce, terraform, SocialWin::init, veh_draw, base_production, farm_click; whole-unit fe and rungs.py of reports.cpp (FE_SLIM=0); lands: draw_ops]**
+
+- **ReportIF::draw_ops 0x4A9050: 2 -> 0 (lands).**
+  - The image reads and stores the workspace rect's bottom through `this` (`[esi+0x1e1d4]`) and keeps `main_panel_rect_.left` in ebx in the header block (`mov ebx,ecx`, 0x4A90A6). Writing the two accesses through `this` (o1) loses the ebx copy (105).
+  - This is not an allocator decision. In o1 the global CSE temporary of the left load (record 0x451, `*(&main_panel_rect_ + 0)`) is never created. The §42 forwarding pass never sees it, and tracecorpus has no tmp451.
+  - The §104.25 hooks show where it goes. At the L15 re-use, the pass-2 test (0x1070e451) reads 0x20000 on main and 0 in o1, so a kill between L10 and L15 removes 0x451 from the available set in o1 only. The killing tuples are the header's `this->draw_x_` .. `draw_height_` stores. They are the same tuples on both sides; only their kill set differs.
+  - Cause: the number of distinct member locations. Each test below was measured from o1 unless noted:
+    - Removing any one statement that references a member location used nowhere else in the function restores ebx. This holds for `flatButton3_`..`11_.show(0)`, `font12_`, `listBox1_.field_2C_ = 0`, `info_panel_rect_.left` and `right_frame_rect_.top`. Removing statements whose members also appear elsewhere does not (`draw_y_ += ...`, `expand_rect(workspace, ...)`, `StringTemp[0] = 0`). Removing the whole 0xD0B block also restores it.
+    - Adding one new member store to main (`report_category_center_ = 0` at the end) loses ebx (106).
+    - `(void)` first mentions of the header fields at the top do not help (105).
+  - **The rule, measured on a probe** (`struct S { RECT m; int x, y, w, h; int f[400]; }`, draw_ops' header shape through `S *p`, then n further `p->f[i]` statements):
+    - The left CSE holds up to 32 distinct member locations and breaks at 33 (8 header locations + 24 is exact, + 25 is not).
+    - Loads count like stores (`h(p->f[i])`).
+    - Repeated stores to one location do not count (`p->f[0] = i` x40 is fine).
+    - Globals do not count (40 distinct global stores are fine).
+    - Locations first mentioned before the header do not hurt: 40 `p->f[]` stores before `g(q)` keep the CSE, and re-storing those same 25 locations after the header still keeps it.
+    - So it is a fixed count of 32 cached member locations per function, kept for the most recently first-mentioned ones. A location first mentioned before the 32 newest has no cache symbol. Its stores act as indirect stores and kill every indirect expression, here the CSE of a load through `&main_panel_rect_`. The compiler code that enforces the cap was not read. The 32 and the first-mention order are measured on the probe.
+    - Diagnostic for other functions: an image CSE across this-member stores that ours recomputes, or a remote statement removal that flips a near region. Count the function's distinct member locations.
+  - **Source.** A pointer local that is reassigned is not copy-propagated, so a call through it uses no member location. `FlatButton *button = &flatButton3_; button->show(0); button = &flatButton4_; button->show(0);` is close_ops' own spelling. With it and the `this` form of the bottom accesses, draw_ops is fe-exact. In full fe, reports.cpp goes from 85 to 86 exact functions, and no other function changes. rungs.py: 92 markers, 86 exact, no broken claims, no canaries.
+  - Spellings that remove the `field_2C_` location instead keep ebx but break the info-panel block at 0x4A9B87 (8-14 rows):
+    - the inline `set_list_field_2C(0)`;
+    - `reset_report_selection()`;
+    - a `ListBox *lb` copy;
+    - `list->field_2C_` (stored through ebx, 9).
+  - Single-assignment pointer copies are merged and change nothing (105): `(&flatButton3_)->`, `static_cast<Win &>`/`<BaseButton &>`, `(&rect)->field`, `Font *const` for font12_.
+- **game_data 0x5A6AC0 (7): neither fact is a member-location count.**
+  - A removal sweep of 156 statements never clears the hoisted-pointer rows (0x5A7320-0x5A732F).
+  - The B333 reload pair (0x5A7ECE) flips with several removals (L1118-1126, L1144, L1309, L1311, L1397). These are §102.10's web-count changes.
+  - L1397 (`if (GameDataWriteMode) ConsoleGlobal.message_count_ = 0;`) flips it with only the removed code differing. Five zero-code spellings of that store all stay at 7: a pointer local, `*&`, `(&ConsoleGlobal)->`, a pointer in the arm, a comma expression. The global's web is not removed.
+  - Parked as in §102.10 and §104.10.
+- **Other screens: no count fact.**
+  - ReportIF::on_status (13): 244 measured removals, and neither differing region (0x4A439D, 0x4A5C2C) clears.
+  - Removal sweeps (rsweep.py) of draw_farm, terraform, veh_draw, base_production and farm_click never clear their rows.
+  - draw_commerce and SocialWin::init clear only with removals that change 19-141 rows.
+  - Win::update_screen (2): `(void)` first mentions of the RECT fields or the sprite globals, with both store orders, give 2-29.
+
 ## 101. Tool sweeps on the remaining functions (w7, 2026-12-03) **[deltasearch (W4c's --target copy) on W4's r86 traces; fe decks; slotpack need/ties on lanes 7-8; no disassembly of the compiler]**
 
 ### 101.1 `slotpack need --refs`: which references a key fact counts (w7 r1)
@@ -15621,6 +15657,90 @@ block ranges).
 
 Nothing lands in C++.
 
+### 102.32 Round 6 (W3n): the two register differences near the vector_dist expansion are colouring picks, not round-robin temporaries and not spellings; neither depends on the pass order of the §102.31 takers (w3n r3, 2026-12-04, open) **[fe probes on enemy_strategy (lane 22): 5 spellings of the two-argument `vector_dist` body and 3 of the four-argument wrapper (src/map.h in the w3 worktree only, restored), 1 of enemy.cpp L637; traced: full vc6trace dump of enemy.cpp 0x561080 (lane 25, RTM; default hooks incl. tneed/tgot, pick, score, assign; `w3n/r3/dump.txt.gz`, sections cut to `w3n/r3/temps.txt` (regasg) and `w3n/r3/serve.txt` (serving order); raw log deleted)]**
+
+**Spellings (rows, enemy_strategy).** Two-argument body: `(x_distance + y_distance)`, the sum written back into
+x_distance or y_distance, `x_distance += y_distance` first: 1475, identical code (the front end folds them).
+Comparisons swapped in largest/smallest 1514; a `sum` local computed first 1646. Four-argument wrapper:
+`abs(y_point_b - y_point_a)` 1522; `dx`/`dy` locals 1475 (identical); `x_dist(x_point_b, x_point_a)` 1486.
+L637 `(Bases[home_id].state & mask)` 1475 (identical). None changes 0x562100 or 0x561FD7.
+- enemy_strategy expands vector_dist many times. In the image the sum goes to x's register at some sites
+  (`add esi,eax` at 0x5622A6, 0x56371C, 0x56428C) and to y's at others (`add eax,esi` at 0x5617D1, 0x561CEE,
+  0x562222, ...), and ours matches every one of them except 0x562100. So the order is decided per site by the
+  allocator, not by the shared inline: there is no header fact here.
+
+**Neither is a regasg temporary.** The temporaries section (tneed/tgot) has no entry at ours 0x108C, 0xF63 or
+0xF72; its L638-646 entries are the surrounding loads and leas. The round-robin pointer plays no part in them.
+Both are web colourings.
+
+**0x562100, vector_dist's `(y_distance + x_distance)` in the plan == 9 base loop (weight pass 6).**
+- x_distance is `local10a0#11d`: priority 176, key 0x554, refs 6; available {esi, edi, ebx} (it crosses the third
+  abs call); own preference eax:5 (not available); scores ebx=71800; result **esi** (tie order).
+- y_distance is `localffe#11a`: priority 176, key 0x550, served next; available {eax, ecx, edx, edi, ebx}; own
+  preference eax:5; scores eax=-5, ebx=71800; result **eax**. Its web runs to b223, so the sum is part of it.
+- The image has x in esi and y in eax as well (same calls, `cmp esi,eax`), but puts the sum in x's register. So in
+  the image the sum belongs to x's web, not y's. That is which operand's web the add's result joins (copy
+  coalescing), not a register pick. It varies by site (above), so it depends on the expansion's context.
+
+**0x561FD7, `Bases[home_id]` in the plan == 9 arm (weight pass 18).**
+- `tmp29c5#287` (row offset, b203 b204 b228): priority 72, benefit 12, refs 3, key 0x50b; available {esi, edi};
+  own preference eax:6 (not available); held around it: eax `_home_id#92`, ecx `_mask#b1`, ebx `tmp2bc7#2ba`.
+  Result **esi** (esi and edi score 0; the tie order takes esi).
+- `tmp1932#1c1` (the loaded state): priority 72, benefit 12, refs 3, key 0x509, served right after; only edi left.
+  Result **edi**.
+- So the swap is a priority tie decided by the tie key (larger first; +0x40 in the candidate field table: the defining tuple's ordinal from the
+  backward walk). The image needs the state served first (or a higher state priority).
+- The else branch shows a related difference. The image computes `Bases[home_id].state |= mask` as `or esi,ecx;
+  mov [edi*4+..],esi` (the result in the state's register). Ours has `or ecx,edi; mov [esi*4+..],ecx` (the result
+  in `_mask#b1`'s ecx). So in the image the state's web runs on into b228 through the OR, which would give it more
+  references there than ours. That is the likely source of the image's order; not traced.
+
+**Step 3.** Neither pick follows from the pass order of the §102.31 esi/edi takers. The sum is an operand-web
+(coalescing) fact of one vector_dist expansion; the row/state pair is a pass-18 key tie. They are local differences
+of the plan == 9 arm, not H2's question.
+- For W7n (§107.17): no round-robin case here. Both rows are colouring ties.
+
+Nothing lands in C++.
+
+### 102.33 Round 7 (W3n): a `state` local fixes the plan == 9 arm's esi/edi swap (1475 -> 1468); H1 and H2 are one question, because `_plan#80` and both row offsets lose their registers to the same webs (w3n r4, 2026-12-04, open) **[fe decks on enemy_strategy (6 spellings of L636-660, `w3n/r4`, lanes 22/25); whole-unit fe (FE_SLIM=0, all 32 enemy.cpp functions) before and after; register removals of `_plan#80` from `l25/trace/w3n_rm1.id.pkl` (w3n/r1/c1.py)]**
+
+**The b228 OR.** Reading the state once into a local, testing the local and storing `state | mask` in the else
+branch gives the image's registers. The row offset takes edi and the state esi, and the else branch becomes
+`or esi,ecx; mov [edi*4+..],esi` (0x561FD7, 0x561FE6, 0x561FF0, 0x56218A, 0x56218C and the two jcc rows).
+
+| spelling (L636-660) | rows |
+|---|---|
+| baseline | 1475 |
+| `uint32_t state = Bases[home_id].state;` after `mask`, `if ((mask & state) ...`, else `Bases[home_id].state = state \| mask;` | **1468** |
+| the same with `state \|= mask; Bases[home_id].state = state;` | 1468 (identical) |
+| `(state & mask)` / `mask \| state` operand orders | 1468 (identical) |
+| the local and test only, else `Bases[home_id].state \|= mask;` | 1475 |
+| the local declared before `mask` | 1481 |
+
+- The fix needs the store to take the local's value: then the state web reaches b228 and is served before the
+  row offset.
+- No other enemy.cpp function moves (whole-unit fe, FE_SLIM=0). The b246-b253 rows (the first layout difference)
+  are unchanged.
+- Patch: `w3n/r4/w3n_r4_enemy_state_local.patch`.
+
+**H1: `_plan#80` before pass 9.** Its register removals (trigger, weight pass) are the row offsets' list:
+- esi at passes 3-4: tmp2463, tmp23bc, local10a0, `_base_id#90`, localffb;
+- edi at pass 7: localffd;
+- ebx at pass 9: `localffe#119`.
+- No earlier ebx trigger (local12c1, local1237, local122d, tmp25a2, `_y#6d`, which starve the tmp16c0 lineage)
+  overlaps it.
+- So plan and both row offsets are always starved by the same trigger and re-pieced in the same split, in parent
+  order. Serving the takers in another order moves that split but not this.
+- In such a split, plan (parent `#80`, a declared local's first-generation web) is created before tmp17ca (`#18e`)
+  and tmp16c0, and pops the larger id from a descending run (§102.30).
+- The image's order then needs either:
+  - both row offsets' parents below `#80`, tmp17ca's lower than tmp16c0's (each re-pieced earlier with a low pop;
+    tmp17ca#18e never is in ours);
+  - or a free stack at that split that is not one descending run over the three pops.
+- Neither is a register difference the image shows in the code read so far.
+
+Nothing else lands.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -17505,6 +17625,49 @@ Inline levers that did not pay (fe rows):
   - a file-local `xrange_bounds_first` that reads the bound before the flag test: 22 / 54, code-identical to xrange (the read is propagated into the arm's uses);
   - the wrap written inline at the call site with `const int bounds = MapLongitudeBounds;` first: 69 / 69. The flag now goes to ebx, and the bound is still loaded in the arm (esi).
 - So no source read adds the image's b57 load. VC6 copy-propagates a global read held in a local down to its first use (as 106.18 found for draw_map's named bounds). The b57 load in the image is the start of a piece after a cut, not a read in the source. The editor_natural lead is closed at this rung. The same check on world_rivers and draw_map was not run: it rests on the same propagation, and 106.18 already measured draw_map's arm-head local (206-208).
+
+### 106.24 Round 135: the four "long global web" functions have no common cut; three already load the global where the image does, and editor_natural's whole loop-1 fact is y (w2q r135, 2026-12-04) **[fe on main's tree (lanes 10-13) for the four functions; fe decks `w2q/r135/gen_en.py` (6 spellings), `gen_at.py` (4), `gen_y.py` (9), `gen_y2.py` (4), address-taken probes for world.cpp (3) and battle.cpp (1), a volatile-y diagnostic; vc6trace hooks on the pre-pass hoist 0x10717912 (`hs` 0x179d3, `hp` 0x179bf with the J +0x40 and P +0x44 sets, `hn` 0x17a24, `hc` 0x17aa2) on editor_natural (lane 14) and battle_fight (lane 16); pwlog trace of editor_natural (lane 15, `l15/trace/w2q_en.pw.pkl`); no src change lands]**
+
+**Step 1, the table.** For each function: where the image loads the global, where ours does, and what lies at the image's piece boundaries.
+
+| function, global | image loads (register) | ours loads (register) | events at the image's boundaries | same in ours? | the fact |
+| --- | --- | --- | --- | --- | --- |
+| editor_natural, MapLongitudeBounds `sym2e` | 0x4E191B, the loop-1 preheader (ebx); edge reload at the latch 0x4E19A0 after `mov ebx,1` (the `1u << selected` mask) in the found test | the pre-pass hoist puts the same load in the same preheader (pwlog b56: `0x163` loads of sym39, sym2e, sym2d, MapLongitude), but the piece is never served, so no code | zero-trip guard before the preheader; inside the loop only the `[ebp+8]` (place) and `[ebp-0x10]` (flag) stores, no call | yes | y's loop-1 piece (see below) |
+| draw_map, MapLongitudeBounds `sym21` | arm head 0x46A621 (edx), two leaf uses, then edx is rect.right; wraps 0x46A69A / 0x46A6A5 (ebx, both flat-test arms) | arm head 0x0CC (ebx); wrap 0x148 / 0x15E (edx) | the arm's leaves end the arm piece; between the arm and the wrap no call, no store (rect fields are registers in both) | yes, registers swapped | §106.18's order: `sym21#2f` decided in worklist 16, needs worklist 2 or earlier |
+| world_rivers, **MapArea** `sym24` (its references are the `i < MapArea` tests at L2857, L2868, L3057 twice and L3066, not MapTiles) | 0x5C38B9 / 0x5C3ECC / 0x5C3F25 (edx), latch reloads 0x5C38E4 / 0x5C3EF4 / 0x5C3F55 | 0x000C / 0x061B / 0x067A, latch reloads 0x0034 / 0x0648 / 0x06A9 (edi, the last edx) | a call before each load (do_all_non_input, anything_at); the tile stores through `tile` force the latch reloads | yes, identical sites | §106.22's `apart const 0x800000` over b127-b130: ours holds the constant in edx in the L3057 loop (`mov edx,0x800000; test [eax+4],edx`); the image tests an immediate, and its MapArea piece takes edx |
+| battle_fight, ConsoleGlobal.faction_id_ `sym38` | at each use: 0x507B2D ecx (L3086, reused by L3089's `shl eax,cl`), 0x507B90 ecx (L3099), 0x507CCD edx (L3133), 0x5083AF ecx (L3262-3291) | esi from b210 (0x1044), a load at the post-alien join (0x113E, L3117, no use there), reloads after the calls (0x1879, 0x18D1) | joins after the alien block and after the base test, the get_triad call on one path | calls 350/350, stores pair (§100.30b) | the only one with different load sites. 0x113E is not the pre-pass hoist (traced: sym38's only hoist load goes to block 0x449). §100.30's order fact: tmp1a84's b210-212 piece in esi first |
+
+**Step 2: no common trigger.**
+- Three of the four already load the global in the same blocks as the image. Their pieces start and end where the image's do. What differs is which piece is served first, and so the register (draw_map, world_rivers) or whether the piece gets one at all (editor_natural).
+- Only battle_fight starts its pieces in different places. Nothing at its cut points differs either: the call multiset is identical (350/350), the stores pair one for one, and there is no extra hoist.
+- Kill controls, all neutral: taking the global's address anywhere in the unit (`&MapArea`, `&MapStorage`, `&MapTiles` in world.cpp: 102; `&ConsoleGlobal.faction_id_` in battle.cpp: 1623; `&MapLongitudeBounds`, `&MapStorage.metadata_`, `&MapStorage` in console_commands.cpp: 22). Taking it inside editor_natural gives 26.
+- Reading the bound through a reference, a pointer, `*&`, a metadata pointer or a metadata reference inside a local xrange copy: 22 or 42. Loop 1 is unchanged in each.
+- So the "cut" picture of 106.22 came from reading the image's load as a piece start that ours lacks. For editor_natural that was a block-numbering slip, corrected next.
+
+**Correction to 106.22 and 106.23 (editor_natural).**
+- 0x4E191B is in the loop preheader. In the traces' numbering that is b56, the block that already holds ours' hoisted `0x163` load of sym2e (cost 0).
+- b57 is the loop head, 0x4E1927, with the flat test. It holds no MapLongitudeBounds load in the image either.
+- So the image's piece has ours' range. 106.23's closed lead ("no source read puts a load in b57") was looking for a difference that does not exist.
+- **Diagnostic** (not a source candidate): loop 1's `y` read made volatile (`*(volatile int *)&y`).
+  - fe 22 -> 2, and loop 1 is then the image's byte for byte: place ecx, `mov ebx,[MapLongitudeBounds]` at the preheader, the latch reload, y read from `[ebp-0x18]`.
+  - The 2 left are the leaf's `lea edx,[ebx+eax]` (image) against `lea edx,[eax+ebx]`.
+- So the whole fact is that y's loop-1 piece is out of the register set: 20 of the 22 rows. This is §84.22's "y's pass-6 piece must stop before loop 1". It is not a property of the global.
+- Spellings that do not move it:
+  - `RadiusOffsetY[place] + y`, tile_y before tile_x, assigning tile_y inside on_map's argument, a `cursor_y` copy, `place++`, a non-const `bits`, `== 0`, the two visible reads re-read: 22-54;
+  - y assigned before x at the found arm: 24;
+  - the found arm's x/y assignments moved after `if (!found) return;` (four forms): 24-31, and they add a `jmp` the image does not have.
+
+**C2 erratum, the pre-pass hoist 0x10717912 (§101.10).**
+- S is J's live-in set (+0x40) minus P's available-out set (+0x44). 0x10702b18 is the subtract helper (availtrace's `gS`), not a join.
+- Traced on editor_natural: edge b56 -> b57 has S = {const 0x20, sym39/sym2e/sym2d/MapLongitude (ids 0x82-0x85), two locals}. P's available-out set lacks all four globals, and the loop blocks have them. The four non-constants pass 0x107226d7 and are loaded at N = b56.
+- Blocks are walked in descending number. N is the highest common dominator below J.
+- §101.10's net-effect reading (a value one predecessor lacks is loaded at the dominator) stands.
+
+**Where one fact fixes the most rows:** editor_natural, y's loop-1 piece, 20 of 22 rows (diagnostic above). After it:
+- draw_map: `pass sym21#2f`, 60 -> 62 of 70 in the replay (106.18);
+- world_rivers: the const 0x800000 `apart`, a model replay only (106.22).
+
+Open for editor_natural: a no-code source fact that makes y lose loop 1 to place and MapLongitudeBounds. Its loop-1 piece has priority 14 against MapLongitudeBounds' 2, and two registers are free.
 
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
