@@ -6875,7 +6875,9 @@ production_again:
         } else if (facility_id == FAC_SUBSPACE_GENERATOR) {
             if (!(GameDataStateStorage.fields_.game_state_ & 1)
                 || GameDataStateStorage.fields_.game_state_ & 8) {
-                if (!(Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN)) {
+                // Empty then-arm: the image tests the flag and jumps over the interlude (cfsplit nott).
+                if (Players[ConsoleGlobal.faction_id_].rule_flags & RFLAG_ALIEN) {
+                } else {
                     interlude(26, BaseCurrent->name_string, 1, 0);
                 }
                 parse_num(0, generators(faction_id, &undersized));
@@ -8607,7 +8609,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65435 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);

@@ -3002,10 +3002,7 @@ void __cdecl world_rivers() {
                         cand_count++;
                     }
                 }
-                if (!cand_count) {
-                    goto river_done;
-                }
-                {
+                if (cand_count) {
                     int pick = random(0, total_weight);
                     river_dir = 0;
                     for (i = 0; i < cand_count; i++) {
@@ -3041,6 +3038,8 @@ void __cdecl world_rivers() {
                     map_loc(cur_x, cur_y)->visible[0] |= 0x800000;
                     step_parity++;
                     hill_run++;
+                } else {
+                    goto river_done;
                 }
             }
             // Only the thermal-bore exit reaches here.

@@ -2297,7 +2297,7 @@ int __cdecl tech_advance(int faction) {
 /*
 Purpose: Calculate how much researching a tech will cost the specified faction.
 // PARKED (w1 r56): the MapAreaSqRoot product avoids ecx because of tech_stagnation's last-register guard; removing it needs _diff_factor#c +14; 10 spellings (Mac in-place cost, recomputed flag, operand orders) neutral.
-// ORIGINAL: 0x005BE6B0 ?tech_rate@@YAHH@Z 0x005BE6B0-0x005BE931
+// ORIGINAL: 0x005BE6B0 ?tech_rate@@YAHH@Z 0x005BE6B0-0x005BE931 BYTE_EXACT
 // LEVER: unsigned-shift-signed-divide `rule_factor` is UNSIGNED - the image
 //   shifts it `shr edi, 3` and `shr esi, 5` at 0x005BE7EC/0x005BE7F1 - while the
 //   division it feeds stays signed, `cdq; idiv edi`. So the source is
@@ -2399,8 +2399,11 @@ int __cdecl tech_rate(int faction_id) {
     } else {
         diff_lvl = GameDataStateStorage.fields_.diff_level_current_;
     }
-    int diff_factor = range(is_human(faction_id) ? level * 4 + 8 : 29 - level * 3,
-        12 - player_factor, player_factor + 12);
+    // The difficulty base is its own statement before the clamp (fe 9 -> 0,
+    // BACKEND 106.30): with the base inside the range call, the MapAreaSqRoot
+    // product's operand keys and registers differ from the image.
+    int diff_factor = is_human(faction_id) ? level * 4 + 8 : 29 - level * 3;
+    diff_factor = range(diff_factor, 12 - player_factor, player_factor + 12);
     uint32_t tech_stagnation = GameDataStateStorage.fields_.game_rules_ & RULES_TECH_STAGNATION;
     // (tech_stagnation | 0x40) is 64 or 96; the image forms it once and shifts
     // copies (shr), with no separate rule_factor local.

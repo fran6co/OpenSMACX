@@ -1250,12 +1250,13 @@ L_59fb64:
 L_5a2571:
                 action = (has_treaty(faction, faction_tgt, 0x30)) ? 2 : 0;
                 region = region_at(Bases[base_id].x, Bases[base_id].y);
-                if ((has_treaty(faction, faction_tgt, 0x30))
-                    && PlayersData[faction].region_base_plan[region]
-                    && Bases[base_id].talent_total == Bases[base_id].drone_total
-                    && !rnd(2, "PRAHOBE")
-                    && Bases[base_id].population_size > 3) {
-                    action = 4;
+                if (has_treaty(faction, faction_tgt, 0x30)) {
+                    if (PlayersData[faction].region_base_plan[region]
+                        && Bases[base_id].talent_total == Bases[base_id].drone_total
+                        && !rnd(2, "PRAHOBE")
+                        && Bases[base_id].population_size > 3) {
+                        action = 4;
+                    }
                 }
                 if (has_flag10_tech) {
                     if (Bases[base_id].population_size >= 6

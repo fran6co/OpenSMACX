@@ -671,58 +671,6 @@ struct GameDataLegacyVehRow {
 };
 typedef char GameDataLegacyVehRowExtent[sizeof(GameDataLegacyVehRow) == 0x30 ? 1 : -1];
 
-// game_data calls memcpy out of line for its whole-record copies (0x31C,
-// 0x1CBC, 0x20BC, 0x130 bytes) yet copies these five array blocks with inline
-// rep movsd: element loops, which /Og turns into block copies.
-static void game_data_migrate_legacy_header(
-        const GameDataHeaderWire *header, int) {
-    // Keep the pin's field-specific order after game_data has copied the full
-    // 0x31C input record into the live state window.
-    int k;
-    for (k = 0; k < int(sizeof(header->legacy_secret_project_prefix_) / sizeof(header->legacy_secret_project_prefix_[0])); ++k) {
-        GameDataStateStorage.fields_.secret_project_.project_base[k] = header->legacy_secret_project_prefix_[k];
-    }
-    for (k = 33; k < 64; ++k) {
-        GameDataStateStorage.fields_.secret_project_.project_base[k] = -1;
-    }
-    GameDataStateStorage.fields_.governor_faction_ = header->governor_faction_;
-
-    // The original loads each pair before storing that pair, then advances
-    // by one dword through all eleven records.
-    for (int resolution = 0; resolution < 11; ++resolution) {
-        const int resolution_count =
-            header->council_resolution_count_[resolution];
-        const int last_resolution_turn =
-            header->council_last_resolution_turn_[resolution];
-        GameDataStateStorage.fields_.council_resolution_count_[resolution] =
-            resolution_count;
-        GameDataStateStorage.fields_.council_last_resolution_turn_[resolution] =
-            last_resolution_turn;
-    }
-
-    for (k = 0; k < int(sizeof(header->game_tech_achieved_)); ++k) {
-        GameDataStateStorage.fields_.game_tech_achieved_[k] = header->game_tech_achieved_[k];
-    }
-    for (k = 0; k < int(sizeof(header->legacy_game_save_name_)); ++k) {
-        GameDataStateStorage.fields_.legacy_game_save_name_[k] = header->legacy_game_save_name_[k];
-    }
-    GameDataStateStorage.fields_.climate_rise_step_ = header->climate_rise_step_;
-    GameDataStateStorage.fields_.climate_rise_limit_ = header->climate_rise_limit_;
-    // Copied in field order with the score bonus last; the image's stores
-    // (+0x34C, +0x344, +0x348) are the scheduler's, not the statements'.
-    GameDataStateStorage.fields_.climate_rise_accum_ = header->climate_rise_accum_;
-    GameDataStateStorage.fields_.climate_sea_level_delta_ =
-        header->climate_sea_level_delta_;
-    GameDataStateStorage.fields_.transcendence_score_bonus_ =
-        header->transcendence_score_bonus_;
-    for (k = 0; k < int(sizeof(header->transcendence_score_weights_) / sizeof(header->transcendence_score_weights_[0])); ++k) {
-        GameDataStateStorage.fields_.transcendence_score_weights_[k] = header->transcendence_score_weights_[k];
-    }
-    for (k = 0; k < int(sizeof(header->legacy_terminal_words_) / sizeof(header->legacy_terminal_words_[0])); ++k) {
-        (&GameDataStateStorage.fields_.sunspot_duration_)[k] = header->legacy_terminal_words_[k];
-    }
-}
-
 // Legacy save-format rows converted by game_data. Offsets are the pinned
 // conversion code's (0x005A6EC1..0x005A7894 players, 0x005A7FF3.. bases);
 // member names mirror the live PlayerData/Base members they convert into.
@@ -913,7 +861,7 @@ static inline void gd_add(StringList &list, char *text, int id) {
 
 // The image calls memcpy out of line for the whole-record copies here.
 // PARKED (w1 r59): at 0x005A7320 (the PlayersData copy's saved_queue loop preheader) the `lea [esi+0xf8]` round-robin pick skips a busy eax (ours ecx). The same thing happens with the three scalar copies or the facility_announced zero loop deleted, so eax is held by a web live across the preheader, not by those statements. Fresh loop counters, a merged facility loop and other queue-name copy spellings are neutral or worse.
-// ORIGINAL: 0x005A6AC0 ?game_data@@YAHPAUFILE@@H@Z 0x005A6AC0-0x005A9279
+// ORIGINAL: 0x005A6AC0 ?game_data@@YAHPAUFILE@@H@Z 0x005A6AC0-0x005A9279 BYTE_EXACT
 // symbol    ?game_data@@YAHPAU_iobuf@@H@Z
 int __cdecl game_data(FILE *file, int write_mode) {
     int index;
@@ -937,7 +885,57 @@ int __cdecl game_data(FILE *file, int write_mode) {
         // before the field-by-field legacy conversion; do not stage this in a
         // success-only temporary or normalize its read/write ordering.
         memcpy(&GameDataStateStorage, &header, 0x31C);
-        game_data_migrate_legacy_header(&header, header_version);
+        // Written in place, not as a helper: the function's local symbol
+        // numbering (BACKEND 102.35) gives the image's code only with these
+        // statements read here (a static helper expanded by /Ob2: 7 rows).
+        // game_data calls memcpy out of line for its whole-record copies
+        // (0x31C, 0x1CBC, 0x20BC, 0x130 bytes) yet copies these five array
+        // blocks with inline rep movsd: element loops, which /Og turns into
+        // block copies. Keep the pin's field-specific order after the full
+        // 0x31C input record has been copied into the live state window.
+        for (k = 0; k < int(sizeof(header.legacy_secret_project_prefix_) / sizeof(header.legacy_secret_project_prefix_[0])); ++k) {
+            GameDataStateStorage.fields_.secret_project_.project_base[k] = header.legacy_secret_project_prefix_[k];
+        }
+        for (k = 33; k < 64; ++k) {
+            GameDataStateStorage.fields_.secret_project_.project_base[k] = -1;
+        }
+        GameDataStateStorage.fields_.governor_faction_ = header.governor_faction_;
+
+        // The original loads each pair before storing that pair, then advances
+        // by one dword through all eleven records.
+        for (int resolution = 0; resolution < 11; ++resolution) {
+            const int resolution_count =
+                header.council_resolution_count_[resolution];
+            const int last_resolution_turn =
+                header.council_last_resolution_turn_[resolution];
+            GameDataStateStorage.fields_.council_resolution_count_[resolution] =
+                resolution_count;
+            GameDataStateStorage.fields_.council_last_resolution_turn_[resolution] =
+                last_resolution_turn;
+        }
+
+        for (k = 0; k < int(sizeof(header.game_tech_achieved_)); ++k) {
+            GameDataStateStorage.fields_.game_tech_achieved_[k] = header.game_tech_achieved_[k];
+        }
+        for (k = 0; k < int(sizeof(header.legacy_game_save_name_)); ++k) {
+            GameDataStateStorage.fields_.legacy_game_save_name_[k] = header.legacy_game_save_name_[k];
+        }
+        GameDataStateStorage.fields_.climate_rise_step_ = header.climate_rise_step_;
+        GameDataStateStorage.fields_.climate_rise_limit_ = header.climate_rise_limit_;
+        // Copied in field order with the score bonus last; the image's stores
+        // (+0x34C, +0x344, +0x348) are the scheduler's, not the statements'.
+        GameDataStateStorage.fields_.climate_rise_accum_ = header.climate_rise_accum_;
+        GameDataStateStorage.fields_.climate_sea_level_delta_ =
+            header.climate_sea_level_delta_;
+        GameDataStateStorage.fields_.transcendence_score_bonus_ =
+            header.transcendence_score_bonus_;
+        for (k = 0; k < int(sizeof(header.transcendence_score_weights_) / sizeof(header.transcendence_score_weights_[0])); ++k) {
+            GameDataStateStorage.fields_.transcendence_score_weights_[k] = header.transcendence_score_weights_[k];
+        }
+        for (k = 0; k < int(sizeof(header.legacy_terminal_words_) / sizeof(header.legacy_terminal_words_[0])); ++k) {
+            (&GameDataStateStorage.fields_.sunspot_duration_)[k] = header.legacy_terminal_words_[k];
+        }
+
     } else if (game_data_candidate_transfer(
                    file, &GameDataStateStorage, 0x398) == 0) {
         return 1;
