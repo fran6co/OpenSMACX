@@ -5508,7 +5508,6 @@ inline void update_cursor_share_probe() {}
 
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F1820 0x005F2200 0x005F2250 0x005F1B3C
-// PARKED (w1 r59): the hit-test call's loads (0x005F1B10) are one round-robin step off. The image's pointer at the vtable load fits the sprite path's `&rect` lea for UnionRect (0x005F1A38) being a first-fit piece, not a round-robin argument. `UnionRect(&WinDirtyRect, make_rect(&rect, ...), &WinDirtyRect)` with three share probes gives exactly that (the call and every case arm match) but moves make_rect's stores after the &WinDirtyRect push: 12 -> 16 rows. Named RECT* locals, an inline UnionRect helper and SetRect/written-out edges are neutral or worse.
 // ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200
 // RECOVERY_BINDING: v1 {"evidence": ["git show 2bf26a91^:src/unrecovered/005f1820.cpp preserves this identity and full code span with mismatch history, not a byte claim. Its existing body is under the same homing heading in win.cpp. Entry reads two stack arguments; original body ends at5F21FF and the switch table begins at5F2200. Source binding does not establish behavior, table matching or acceptance."], "reason": "Restore the unclaimed cursor operation mapping omitted during homing. The catalogued decoration is historical; the product uses the receiver-free static Win operation."}
 // symbol    ?update_cursor@Win@@SAHPAV1@H@Z
@@ -5652,40 +5651,43 @@ int __cdecl Win::update_cursor(Win *window, int tgl) {
                                      WinClipWidth, WinClipHeight);
             make_rect(&rect, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth, WinClipHeight);
             int result = UnionRect(&WinDirtyRect, &rect, &WinDirtyRect);
-
-            if (tgl == 0) {
+            // The Mac twin's order: the flip arm first, ending in a plain
+            // `left = right` store, then the end of the function. The load of
+            // right is a register-assignment temporary there (one more
+            // round-robin pick: the hit-test call's loads at 0x005F1B10).
+            // `result`, kept for the tgl == 0 arm, is the candidate the
+            // sprite block references (window's priority puts the
+            // cursor-name piece in ebp at 0x005F1AEB).
+            if (tgl != 0) {
+                int prevFlag = WinFlipClipped;
+                WinFlipClipped = 1;
+                Win::flip(&WinDirtyRect);
+                WinFlipClipped = prevFlag;
+                WinDirtyRect.left = WinDirtyRect.right;
+            } else {
                 return result;
             }
-            int prevFlag = WinFlipClipped;
-            WinFlipClipped = 1;
-            Win::flip(&WinDirtyRect);
-            // 5F1A85 loads right (it does not clear it); 5F1A93 stores it to
-            // left and the function returns the same value after the flip.
-            result = WinDirtyRect.right;
-            WinFlipClipped = prevFlag;
-            WinDirtyRect.left = result;
-            return result;
-        }
-
-        // This window uses an OS cursor, not a saved sprite.
-        if (WinFlipSprite != 0) {
-            restore_flip_sprite(1);
-            while (ShowCursor(1) <= 0) {
+        } else {
+            // This window uses an OS cursor, not a saved sprite.
+            if (WinFlipSprite != 0) {
+                restore_flip_sprite(1);
+                while (ShowCursor(1) <= 0) {
+                }
             }
+            WinFlipSprite = 0;
+            if (window->cursor_handle_ != 0 && *window->cursor_handle_ != 0) {
+                return reinterpret_cast<int>(SetCursor(*window->cursor_handle_));
+            }
+            if (window->cursor_name_ != 0) {
+                return reinterpret_cast<int>(SetCursor(LoadCursorA(
+                    0, reinterpret_cast<const char *>(window->cursor_name_))));
+            }
+            return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
         }
-        WinFlipSprite = 0;
-        if (window->cursor_handle_ != 0 && *window->cursor_handle_ != 0) {
-            return reinterpret_cast<int>(SetCursor(*window->cursor_handle_));
-        }
-        if (window->cursor_name_ != 0) {
-            return reinterpret_cast<int>(SetCursor(LoadCursorA(
-                0, reinterpret_cast<const char *>(window->cursor_name_))));
-        }
-        return reinterpret_cast<int>(SetCursor(LoadCursorA(0, IDC_ARROW)));
     }
     // NO RETURN STATEMENT (C4715): the image returns whatever eax holds -
-    // the last SetCursor or ShowCursor result, or the dispatch index for
-    // the arms that skip selection.
+    // the last SetCursor or ShowCursor result, the dispatch index for the
+    // arms that skip selection, or WinDirtyRect.right after the flip.
 }
 
 
@@ -9317,7 +9319,7 @@ void Win::set_bubble_text(char * text, RECT * rect) {
             *caret = 0;
         }
         int line_width = WinBubbleFont->width(str) +
-// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51969 0x005F83D0
+// RECOVERY_LITERAL: v1 0x00696E00 0x00696E02 $SG51971 0x005F83D0
                          WinBubbleFont->width(" ") * 2;
         if (line_width > max_width) {
             max_width = line_width;

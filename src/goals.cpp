@@ -586,11 +586,12 @@ void __cdecl monolith(int veh_id) {
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CDE8 0x0057CE30 0x0057A9BF
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE30 0x0057CE40 0x0057C451
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x0057A660 0x0057CE40 0x0057CE50 0x0057C531
-// WORKAROUND(decl): goody_box re-enters the kind switch through five blocks that reload
-// the Vehs[veh_id] offset temp and faction_id; the image orders the two reloads by web id,
-// which follows the unit symbol counter (BACKEND 21/22). Pads swept with padany.py
-// (2026-11-29): 25 or 42 give the image order (89 -> 83); every other marker of the unit
-// is fe-exact at every count 0..63 (unitpad --at 0x0057A660).
+// WORKAROUND(decl): goody_box's case 11 region read (0x0057C358, the cached MapTiles
+// load before `mov eax, edx`) follows the unit symbol counter (BACKEND 21/22): with the
+// role variables below, pads 6-9, 14, 15, 27, 39, 45 or 59 give the image order (16 -> 12;
+// w2v r148, FE_SLIM=0). The five `kind = N` re-entry blocks that reload the Vehs[veh_id]
+// offset temp and faction_id (0x0057AA0E ...) are an edge-reload id tie that no pad 0..63
+// fixes any more (before the role variables, 25 or 42 did).
 // CANARY-PADS: function GoodyBoxDeclFnPad
 void GoodyBoxDeclFnPad0();
 void GoodyBoxDeclFnPad1();
@@ -598,25 +599,6 @@ void GoodyBoxDeclFnPad2();
 void GoodyBoxDeclFnPad3();
 void GoodyBoxDeclFnPad4();
 void GoodyBoxDeclFnPad5();
-void GoodyBoxDeclFnPad6();
-void GoodyBoxDeclFnPad7();
-void GoodyBoxDeclFnPad8();
-void GoodyBoxDeclFnPad9();
-void GoodyBoxDeclFnPad10();
-void GoodyBoxDeclFnPad11();
-void GoodyBoxDeclFnPad12();
-void GoodyBoxDeclFnPad13();
-void GoodyBoxDeclFnPad14();
-void GoodyBoxDeclFnPad15();
-void GoodyBoxDeclFnPad16();
-void GoodyBoxDeclFnPad17();
-void GoodyBoxDeclFnPad18();
-void GoodyBoxDeclFnPad19();
-void GoodyBoxDeclFnPad20();
-void GoodyBoxDeclFnPad21();
-void GoodyBoxDeclFnPad22();
-void GoodyBoxDeclFnPad23();
-void GoodyBoxDeclFnPad24();
 
 // ORIGINAL: 0x0057A660 ?goody_box@@YAHHH@Z 0x0057A660-0x0057CDE6
 // RECOVERY_BINDING: v1 {"evidence": ["task:goody-box-owner", "pinned:57A660..57CDE6 whole dispatcher; original two-int ABI, unused second parameter and seed findings preserved.", "pinned:A8D2 live vehicle x/y retry reload; spawned vehicle prototype/chassis triad read after veh_init; separate event9 and cases12..17 radius paths.", "pinned:B4D8..B874 relocation stack_veh/stack_put/render/focus/spot_all order;CC16..CDE6 retry/resource/overflow gates;A9A1 GameRules reload.", "source:existing Veh/PlayerData/Base/Map/technology declarations and bounded shared radius arrays; map-window public draw_tile_fixup APIs own original render calls.", "historical seed:src/unrecovered/0057a660.cpp mapping and parsed dispatch findings retained."], "reason": "Recover the complete original pod outcome dispatcher through source-owned vehicle, faction, base, technology and map state; retain original identity/spans and historical seed findings, without executable calls or raw storage aliases."}
@@ -648,11 +630,17 @@ int __cdecl goody_box(int veh_id, int type) {
     int kind;
     // Function-scope roles shared across the cases: the image keeps several
     // of our former block-scoped roles in one slot each (packrev groups at
-    // -0x20 and -0x34; fe 178 -> 128, slot rows 85 -> 46).
+    // -0x20 and -0x34; fe 178 -> 128, slot rows 85 -> 46). Which roles share
+    // a variable follows the image's frame packing (slotpack need, w2v r148):
+    // `found` also counts the pods' spawns, `pick` also holds the own-base
+    // distance (it must interfere with `kind` to open the image's -0x2C slot),
+    // and `i` counts artifacts before it walks the data techs (its count puts it
+    // ahead of `roots`). The four uses of the old shared `value` are separate
+    // locals: a 12-count variable cannot open the image's last slot -0x34.
+    int i;      // artifact count, data tech walk
     int k;      // loop counters and the teleport attempt count
-    int value;  // teleport radius, unity spawn flag, data start, spore flag
-    int found;  // forest changed count, clone any-flag
-    int pick;   // forest kind pick
+    int found;  // forest changed count, spawn count, clone any-flag
+    int pick;   // forest kind pick, own-base distance
     const int base_id = base_find(x, y);
     Map *tile = map_loc(x, y);
     const int region = tile->region;
@@ -816,12 +804,13 @@ reroll:
         }
         k = 0;
         const int region = region_at(x, y);
+        int radius;
         if (Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].triad == TRIAD_LAND
             && VehPrototypes[Vehs[veh_id].proto_id].plan != 8) {
-            value = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
+            radius = (VehPrototypes[Vehs[veh_id].proto_id].plan != 9 ? 16 : 0) + 8;
         } else {
             if (!rnd(2, "GAHOODY2")) goto reroll;
-            value = 8;
+            radius = 8;
         }
         int tx;
         int ty;
@@ -840,7 +829,7 @@ reroll:
                 && anything_at(tx, ty) < 0 && !zoc_any(tx, ty, faction_id)
                 && !(PlayersData[faction_id].flags & 0x200)
                 && !(map_loc(tx, ty)->visibility & (1 << faction_id))
-                && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= value) {
+                && cursor_dist(x, y, tx, ty) > 4 && cursor_dist(x, y, tx, ty) <= radius) {
                 break;
             }
         }
@@ -905,13 +894,13 @@ reroll:
         }
         if (is_sea) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x40000) goto reroll;
-        int artifacts = PlayersData[faction_id].proto_id_active[7];
+        i = PlayersData[faction_id].proto_id_active[7];
         for (int b = 0; b < GameDataStateStorage.fields_.base_current_count_; b++) {
             if (Bases[b].faction_id_current == faction_id && Bases[b].state & 0x400) {
-                artifacts++;
+                i++;
             }
         }
-        if (artifacts >= PlayersData[faction_id].current_num_bases
+        if (i >= PlayersData[faction_id].current_num_bases
             && !(GameDataStateStorage.fields_.game_state_ & 0x40000)) {
             goto reroll;
         }
@@ -966,7 +955,7 @@ reroll:
             && !rnd(2, "GOODYWIMPOUT")) {
             goto reroll;
         }
-        value = 0;
+        int tower = 0;
         int spawn_ok = 0;
         if (rand() % 2 && ExpansionEnabled) {
             spawn_ok = 1;
@@ -983,11 +972,11 @@ reroll:
                 bit_set(tx, ty, 0x20, 1);
                 bit_set(tx, ty, 0x28805C, 0);
                 synch_bit(tx, ty, faction_id);
-                if (!value && spawn_ok == 1 && rand() % 2 && anything_at(tx, ty) + 1 == 0
+                if (!tower && spawn_ok == 1 && rand() % 2 && anything_at(tx, ty) + 1 == 0
                     && ExpansionEnabled && !is_ocean(tx, ty)) {
                     veh_init(BSC_FUNGAL_TOWER, 0, tx, ty);
                     spawn_ok = 0;
-                    value = 1;
+                    tower = 1;
                 }
                 draw_tile(tx, ty, 2);
             }
@@ -1139,11 +1128,10 @@ reroll:
                 }
             }
         }
-        value = rnd(89, "GOODYDATA");
-        int i;
+        const int start = rnd(89, "GOODYDATA");
         int tech_id;
         for (i = 0; i < 89; i++) {
-            tech_id = (value + i) % 89;
+            tech_id = (start + i) % 89;
             if (has_tech(tech_id, faction_id)) continue;
             if (!tech_avail(tech_id, faction_id)) continue;
             if (tech_is_preq(tech_id, TECH_BRAIN, 9999)
@@ -1289,20 +1277,20 @@ reroll:
     case 15:
     case 16:
     case 17: {
-        value = 0;
+        int spore = 0;
         if (GameDataStateStorage.fields_.game_rules_ & 0x200000) goto reroll;
         if (GameDataStateStorage.fields_.game_rules_ & 0x1000000
             && GameDataStateStorage.fields_.diff_level_current_ <= 1) {
             goto reroll;
         }
         base_find(x, y, faction_id);
-        const int own_dist = BaseFindDist;
+        pick = BaseFindDist;
         base_find(x, y);
         if (BaseFindDist <= 1) goto reroll;
         if (kind > 13) {
             const int terrain = (bit_at(x, y) & 0x20
                                  && (map_loc(x, y)->climate & ~0x1F) >= 0x40) ? 2 : 4;
-            if ((GameDataStateStorage.fields_.game_state_ & 0x100000 ? 2 : 1) * own_dist
+            if ((GameDataStateStorage.fields_.game_state_ & 0x100000 ? 2 : 1) * pick
                 < (kind - 13) * terrain + (4 - MapNativeLifeForms) * 2) {
                 goto reroll;
             }
@@ -1315,11 +1303,11 @@ reroll:
             if (kind > static_cast<int>(GameDataStateStorage.fields_.game_state_ >> 20 & 1) + 12) goto reroll;
             Vehs[veh_id].moves_expended += Rules.move_rate_roads;
         }
-        int spawned = 0;
+        found = 0;
         // Mac twin shape (goody_box 0x1045F8..0x104868): every failed spawn
         // continues to the step, and both arms share one stop test that
         // starts with is_sea (fe 120 -> 89).
-        for (k = 0; k < 8; k += spawned ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1) {
+        for (k = 0; k < 8; k += found ? range(5 - PlayersData[faction_id].current_num_bases / 2, 1, 4) : 1) {
             const int dir = (GameDataStateStorage.fields_.turn_current_num_ + k) % 8;
             const int tx = wrap_map_x(x + VehMoveDeltaX[dir]);
             const int ty = y + VehMoveDeltaY[dir];
@@ -1331,7 +1319,7 @@ reroll:
                 if (isle_id < 0) {
                     continue;
                 }
-                spawned++;
+                found++;
                 Vehs[isle_id].visibility |= map_loc(tx, ty)->visibility;
                 int count = rnd(2, "GOODY10") + 1;
                 if (count >= veh_cargo(isle_id)) {
@@ -1340,7 +1328,7 @@ reroll:
                 for (; count > 0; count--) {
                     if (!(rand() % 5) && ExpansionEnabled) {
                         veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                        value = 1;
+                        spore = 1;
                     } else {
                         veh_init(BSC_MIND_WORMS, 0, tx, ty);
                     }
@@ -1353,14 +1341,14 @@ reroll:
                 int worm_id;
                 if (!(rand() % 5) && ExpansionEnabled) {
                     worm_id = veh_init(BSC_SPORE_LAUNCHER, 0, tx, ty);
-                    value = 1;
+                    spore = 1;
                 } else {
                     worm_id = veh_init(BSC_MIND_WORMS, 0, tx, ty);
                 }
                 if (worm_id < 0) {
                     continue;
                 }
-                spawned++;
+                found++;
                 Vehs[worm_id].visibility |= map_loc(tx, ty)->visibility;
                 draw_tile(tx, ty, 2);
             }
@@ -1370,10 +1358,10 @@ reroll:
                 break;
             }
         }
-        if (!spawned) goto reroll;
+        if (!found) goto reroll;
         if (is_local) {
             g_FX.play(0x11);
-            if (value) {
+            if (spore) {
                 NetMsg::pop(is_sea ? "GOODYISLE" : "GOODYWORMS",
                             is_sea ? "isle_sm.pcx" : "sporlnch_sm.pcx");
             } else {

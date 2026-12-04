@@ -306,10 +306,10 @@ void __cdecl enemy_capabilities(int faction_id) {
 // DEFERRED: this is the AI military-planning engine (single `int factionID` param), not a UI or I/O function - 4239 instructions, 1875 Ghidra lines, frame 0x288 bytes (moderate: real locals, no giant embedded C++ object graph the way the Popup/Dialogs-heavy addresses in this batch have). Its call list is the opposite shape from goody_box/game_data: LOW repetition, many DISTINCT one- or two-off calls (?stack_check@@ 17x is the only high-frequency one; ?add_goal@@ 7x; then base_at/veh_at/weap_val/veh_cargo/is_coast/ has_abil/garrison_check/zoc_sea/weap_strat/wants_to_attack/ veh_kill/terraform_cost/stack_fix/planet_buster/kill/contiguous/ bitmask each 1-5x, plus 20x _abs). That is the same risk profile as tech_achieved (0x005BB000, deferred earlier in this batch for a confirmed hand-arithmetic error on scaled-pointer-index field offsets) rather than game_data's or goody_box's - bespoke per-site reasoning, not a mechanically repeatable pattern, so the same caution applies: a first hand pass is exactly where a wrong PlayersData/base/veh field offset would compile clean and be wrong.
 void __cdecl enemy_strategy(int faction_id) {
     // Function-scope scratch variables named by their image home (imgmerge.py, par-6):
-    // v_2c  [ebp-0x2c] the unit's triad in the census, the abstract-map row of the
-    //       bridgehead search, the goal cost of the assignment pass
-    // x_40  [ebp-0x40] the unit x of the census and of the assignment pass, the
-    //       abstract-map column
+    // v_2c  [ebp-0x2c] the abstract-map row of the bridgehead search
+    // x_40  [ebp-0x40] the abstract-map column and the assignment pass's unit x.
+    // The census's x and triad and the goal cost are own locals in the same homes; merged,
+    // they left faction_id in edi over the attack-target block (BACKEND 102.39).
     int v_2c;
     int x_40;
     int base_id;
@@ -501,13 +501,13 @@ void __cdecl enemy_strategy(int faction_id) {
             continue;
         }
 
-        x_40 = Vehs[veh_id].x;
+        int x = Vehs[veh_id].x;
         int y = Vehs[veh_id].y;
-        int region = region_at(x_40, y);
-        BOOL ocean = is_ocean(x_40, y);
+        int region = region_at(x, y);
+        BOOL ocean = is_ocean(x, y);
         int proto_id = Vehs[veh_id].proto_id;
         int plan = VehPrototypes[proto_id].plan;
-        v_2c = Chassis[VehPrototypes[proto_id].chassis_id].triad;
+        int triad = Chassis[VehPrototypes[proto_id].chassis_id].triad;
         PlayersData[faction_id].proto_id_active[proto_id]++;
         if (Vehs[veh_id].year_end_lurking) {
             if (!--Vehs[veh_id].year_end_lurking) {
@@ -528,10 +528,10 @@ void __cdecl enemy_strategy(int faction_id) {
                 && VehPrototypes[Vehs[veh_id].proto_id].plan != PlayersData[faction_id].region_base_plan[region]
                 && (VehPrototypes[Vehs[veh_id].proto_id].plan != 3 || PlayersData[faction_id].region_base_plan[region] != 8
                     || Vehs[veh_id].order == 2)
-                && (base_who(x_40, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
-                && !is_ocean(x_40, y)
+                && (base_who(x, y) < 0 || stack_check(veh_id, 1, faction_id, -1, -1) > 1)
+                && !is_ocean(x, y)
                 && PlayersData[faction_id].region_base_plan[region] != 2
-                && !zoc_sea(x_40, y, faction_id)) {
+                && !zoc_sea(x, y, faction_id)) {
                 BOOL better = false;
                 uint8_t veh_plan = VehPrototypes[Vehs[veh_id].proto_id].plan;
                 if (veh_plan <= 1) {
@@ -576,20 +576,20 @@ void __cdecl enemy_strategy(int faction_id) {
             && GameDataStateStorage.fields_.turn_current_num_ > 25
             && proto_id == BSC_SCOUT_PATROL
             && (PlayersData[faction_id].region_base_plan[region] == 7 || Vehs[veh_id].order == 2)
-            && (base_who(x_40, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
-            && !is_ocean(x_40, y)
+            && (base_who(x, y) < 0 || stack_check(veh_id, 0xE, faction_id, -1, -1) > 1)
+            && !is_ocean(x, y)
             && PlayersData[faction_id].region_base_plan[region] != 2
-            && !zoc_sea(x_40, y, faction_id)
+            && !zoc_sea(x, y, faction_id)
             && Vehs[veh_id].move_to_ai_type != '1') {
             kill(veh_id);
             continue;
         }
         Vehs[veh_id].state &= 0xCFFFFFDB;
         if (!is_human(faction_id)
-            && Vehs[veh_id].order == 1 && (v_2c || !ocean)) {
+            && Vehs[veh_id].order == 1 && (triad || !ocean)) {
             Vehs[veh_id].order = 0;
         }
-        if (ocean && !v_2c && base_who(x_40, y) < 0) {
+        if (ocean && !triad && base_who(x, y) < 0) {
             if (stack_check(veh_id, 2, 7, -1, -1)) {
                 if (Vehs[veh_id].order != 1) {
                     sleep(veh_id);
@@ -601,7 +601,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 continue;
             }
         }
-        if (!ocean && v_2c == TRIAD_SEA && base_who(x_40, y) < 0) {
+        if (!ocean && triad == TRIAD_SEA && base_who(x, y) < 0) {
             if (!(Vehs[veh_id].flags & 0x20)) {
                 veh_kill(veh_id);
             }
@@ -633,7 +633,7 @@ void __cdecl enemy_strategy(int faction_id) {
             formers[region]++;
             if (Vehs[veh_id].home_base_id >= 0) {
                 int home_id = Vehs[veh_id].home_base_id;
-                uint32_t mask = (v_2c != TRIAD_SEA) ? 0x20 : 0x80000;
+                uint32_t mask = (triad != TRIAD_SEA) ? 0x20 : 0x80000;
                 uint32_t state = Bases[home_id].state;
                 if ((mask & state)
                     && !is_human(faction_id)) {
@@ -671,20 +671,20 @@ void __cdecl enemy_strategy(int faction_id) {
         } else if (plan == 11) {
             PlayersData[faction_id].region_flags[region] |= 0x1000;
         } else if (plan == 3) {
-            if (base_who(x_40, y) < 0) {
+            if (base_who(x, y) < 0) {
                 PlayersData[faction_id].region_flags[region] |= 0x2000;
             }
         }
         if (plan <= 7) {
             PlayersData[faction_id].total_mil_veh++;
-            if (region >= 0 && !v_2c && !ocean) {
+            if (region >= 0 && !triad && !ocean) {
                 PlayersData[faction_id].region_total_combat_vehs[region]++;
             }
         }
-        if (v_2c == TRIAD_SEA) {
+        if (triad == TRIAD_SEA) {
             PlayersData[faction_id].naval_census_packed++;
         }
-        if (v_2c == TRIAD_AIR) {
+        if (triad == TRIAD_AIR) {
             if (!plan) {
                 PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS]++;
             } else if (plan == 4) {
@@ -1039,6 +1039,8 @@ void __cdecl enemy_strategy(int faction_id) {
                     }
                     int score = 0;
                     int found = -1;
+                    int ex = expand(x_40);
+                    int ey = expand(v_2c);
                     for (int dir = 0; dir < 8; dir++) {
                         int nx = xrange_abstract(x_40 + VehMoveDeltaX[dir]);
                         int ny = v_2c + VehMoveDeltaY[dir];
@@ -1052,8 +1054,8 @@ void __cdecl enemy_strategy(int faction_id) {
                         }
                         score += 2;
                         for (int k = 0; k < 8; k++) {
-                            int tx = xrange(expand(x_40) + VehMoveDeltaX[k]);
-                            int ty = expand(v_2c) + VehMoveDeltaY[k];
+                            int tx = xrange(ex + VehMoveDeltaX[k]);
+                            int ty = ey + VehMoveDeltaY[k];
                             if (!on_map(tx, ty) || is_ocean(tx, ty)) {
                                 continue;
                             }
@@ -1385,7 +1387,7 @@ void __cdecl enemy_strategy(int faction_id) {
                 }
                 int goal_base = base_at(PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y);
-                v_2c = vector_dist(x_40, y, PlayersData[faction_id].goals[goal_id].x,
+                int cost = vector_dist(x_40, y, PlayersData[faction_id].goals[goal_id].x,
                     PlayersData[faction_id].goals[goal_id].y) << 8;
                 // An else arm, not a zero initializer: the image zeroes in its
                 // own block after the then arm's jmp (0x5642DA jmp; 0x5642DC xor).
@@ -1406,7 +1408,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     continue;
                 }
                 if (PlayersData[faction_id].goals[goal_id].type == AI_GOAL_SCOUT && plan != 3) {
-                    v_2c *= 2;
+                    cost *= 2;
                     if (Vehs[veh_id].state & 0x10000000) {
                         continue;
                     }
@@ -1419,7 +1421,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     || PlayersData[faction_id].goals[goal_id].type == AI_GOAL_COLONIZE)) {
                     continue;
                 }
-                if (v_2c > 6 / (taken + 1)
+                if (cost > 6 / (taken + 1)
                                * Chassis[VehPrototypes[Vehs[veh_id].proto_id].chassis_id].speed * left
                                - taken + 4
                     && PlayersData[faction_id].region_base_plan[region] != plan
@@ -1435,7 +1437,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     int other = veh_at(PlayersData[faction_id].goals[goal_id].x,
                         PlayersData[faction_id].goals[goal_id].y);
                     if (other >= 0
-                        && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (v_2c == 0)) {
+                        && stack_check(other, 0xB, 0x10000000, 0x10000000, faction_id) > (cost == 0)) {
                         continue;
                     }
                 }
@@ -1443,7 +1445,7 @@ void __cdecl enemy_strategy(int faction_id) {
                     int goal_home = PlayersData[faction_id].goals[goal_id].base_id;
                     if (goal_home >= 0 && (Bases[goal_home].state & 0x20)
                         && Vehs[veh_id].home_base_id != goal_home) {
-                        v_2c *= 3;
+                        cost *= 3;
                     }
                     int closer = 0;
                     for (int other_id = 0; other_id < GameDataStateStorage.fields_.vehicle_current_count_;
@@ -1458,7 +1460,7 @@ void __cdecl enemy_strategy(int faction_id) {
                                 && Vehs[other_id].home_base_id != goal_home) {
                                 dist *= 3;
                             }
-                            if (dist < v_2c) {
+                            if (dist < cost) {
                                 closer = 1;
                                 break;
                             }
@@ -1484,7 +1486,7 @@ void __cdecl enemy_strategy(int faction_id) {
                             }
                             // Mac twin (0x1C190 `slwi r22, r22, 1`): the distance
                             // itself is doubled, halved and divided; no copy.
-                            v_2c *= 2;
+                            cost *= 2;
                         }
                     }
                 }
@@ -1493,10 +1495,10 @@ void __cdecl enemy_strategy(int faction_id) {
                         || get_triad(veh_id)) {
                         continue;
                     }
-                    v_2c /= 2;
+                    cost /= 2;
                 }
-                if (v_2c / left < best_cost) {
-                    best_cost = v_2c / left;
+                if (cost / left < best_cost) {
+                    best_cost = cost / left;
                     best_goal = goal_id;
                 }
             }
@@ -3837,13 +3839,14 @@ base_attack:
             if (Bases[i].state & 8) {
                 val *= 3;
             }
-            int base_region = region_at(Bases[i].x, Bases[i].y);
             if (Bases[i].state & 0x100000) {
                 val *= 2;
             }
             if (i == PlayersData[faction_id].base_id_atk_target) {
                 val *= 2;
             }
+            // region_at follows the two tests (image 0x56A585, after 0x56A566/0x56A572).
+            int base_region = region_at(Bases[i].x, Bases[i].y);
             if (base_region == here_region) {
                 val *= 2;
             }
