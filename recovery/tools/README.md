@@ -296,6 +296,14 @@ an explicit `--pfx` is only needed to pick another lane.
   62/63 act as -2/-1. A row drop names the statement where one more or one fewer `if` would give the image's id order.
   It defaults to FE_SLIM=0 (slim batch compiles move the counter). When only k = 62/63 hit, try 64/65: a hit there too is a
   numeric threshold, not a -1/-2 (process_message).
+- `analysis/aliassweep.py FEALL.json OUTDIR [--path] [--only A,..] [--run] [--jobs J] [--root R]` (2026-12-04, w7s r1,
+  BACKEND 107.22) alias-local removal screen over the non-exact functions of a feall.py report: one variant per
+  `T x = y;` (`--path`: `T x = a.b[c]->d;`) whose local is dropped by writing y at each later use, when nothing in the
+  function writes, address-takes or redeclares x or y's identifiers after the copy. Prints the jobs, or with `--run`
+  measures them through fe.py (lanes FE_PFX_BASE.., J at a time) and prints `delta base new path`, best first.
+  Defaults to FE_SLIM=0 (dropping a declaration moves the front-end symbol counter). **Check every hit by hand:** the
+  test is syntactic, so a call between the copy and a use can still write the member, global or field; read each
+  such call before landing (W7r's single-use sweep produced two hits that changed behaviour this way).
 - `analysis/fnbeam.py <unit> <addr> [--rules r1,..] [--width 8] [--depth 3] [--max-evals 400] [--write [--exact-only]]
   [--diff] [--list]` beam search over the same single-site rewrites and sdeck key as fnsweep: the W best children of
   every depth are kept even when flat or worse (neutral steps), candidates are deduplicated by emitted code (section
