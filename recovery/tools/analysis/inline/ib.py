@@ -13,7 +13,7 @@ Usage: python3 ib.py <probe.cpp> [-f func] [--asm] [--oy] [--pfx N] [--states]
 import sys, os, re, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(HERE + '/../../../..')
-MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R + '/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R + '/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 
 
 def compile_asm(src, pfx, oy=False, extra=(), text=None):

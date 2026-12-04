@@ -9,7 +9,7 @@ Prefix: FE_PFX_BASE (use your own; par-5 uses 27)."""
 import sys, os, re, subprocess, argparse, difflib
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(HERE + '/../../../..')
-MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R + '/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R + '/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 
 
 def compile_asm(src, pfx, oy=False, extra=()):

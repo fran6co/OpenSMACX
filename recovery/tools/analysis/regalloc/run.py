@@ -7,7 +7,7 @@ A variable x is defined by def_x() and read by use_x(x) / sink_x = x (see probe.
 import sys, os, re, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(HERE + '/../../../..')
-MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R + '/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R + '/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 CS = ('ebx', 'esi', 'edi', 'ebp')
 SUB = {'bl': 'ebx', 'bx': 'ebx', 'si': 'esi', 'di': 'edi'}
 

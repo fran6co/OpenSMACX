@@ -9,7 +9,7 @@ copy of the unit when slim.py has shown it gives that function identical code; s
 This is a screen only: confirm with `recover measure` and bank with `recover record`."""
 import sys, os, re, json, subprocess, struct, difflib, argparse, hashlib, bisect
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R+'/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R+'/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 SCR=os.environ.get('FE_SCRATCH', R+'/build/recovery/fe')
 # default wine prefix lane: FE_PFX_BASE when set (every tool that compiles through fe honours it)
 PFX=os.environ.get('FE_PFX_BASE','21')

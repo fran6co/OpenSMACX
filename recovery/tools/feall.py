@@ -8,7 +8,7 @@ ap=argparse.ArgumentParser(); ap.add_argument('units',nargs='*'); ap.add_argumen
 a=ap.parse_args()
 # --root: measure another checkout's sources with that checkout's own fe.py (its tree's headers and units)
 R=os.path.abspath(a.root); FE=R+'/recovery/tools/fe.py' if os.path.exists(R+'/recovery/tools/fe.py') else S+'/fe.py'
-MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R+'/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN=os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R+'/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 cc=json.load(open(MAIN+'/build/compile_commands.json'))
 units=[e['file'][len(MAIN)+1:] for e in cc if e['file'].startswith(MAIN+'/src/')]
 if R!=MAIN and os.path.exists(R+'/build/compile_commands.json'):  # units a regroup created in this worktree

@@ -93,7 +93,7 @@ if a.dry:
 base = {}
 for x in json.load(open(a.base)):
     base[(x['unit'], x['addr'])] = x
-MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.exists(R + '/.opensmacx/game/terranx_original.exe') else '/home/fran6co/code/OpenSMACX')
+MAIN = os.environ.get('OPENSMACX_MAIN', R if os.path.isdir(R + '/.opensmacx/wine') else '/home/fran6co/code/OpenSMACX')
 cc = json.load(open(MAIN + '/build/compile_commands.json'))
 allunits = [e['file'][len(MAIN) + 1:] for e in cc if e['file'].startswith(MAIN + '/src/')]
 log = open(a.log, 'a')
