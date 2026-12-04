@@ -3605,7 +3605,11 @@ int __cdecl air_power(int veh_id, int a2, int a3, int *a4, int *a5) {
                          && Vehs[veh_id].order_auto_type == ORDERA_AUTOMATE_AIR_DEFENSE)) {
                     odds /= 2;
                 }
-                if (odds < 8) {
+                // An empty then-arm with the continue in the else: the spelling
+                // `if (odds < 8) continue;` merges faction_id's loop piece and
+                // loses the image's fall blocks at 0x56970A/0x569936 (w1n r145).
+                if (odds >= 8) {
+                } else {
                     continue;
                 }
             } else {

@@ -1276,6 +1276,12 @@ static inline void tour_iface_rect(RECT *rect, int *x, int *y) {
 // 0x004BDC43). Both arms of reset end in UNK1 (0x004BA720), which /Ob2
 // expands too; with the ten stores written out in each arm reset was too
 // costly to expand here.
+// WORKAROUND(decl): the eight named locals tagged in the body (center_x,
+// center_y, dx x2, altitude, rocks, terrain, rockiness) each compile to the
+// same code; together they give the function the local-symbol count its
+// register choices need (fe 200 -> 198; BACKEND 106.33). 6-10 such locals
+// work almost anywhere in the body; which locals the original named is
+// unknown.
 void TutWin::tour() {
     int x;
     int y;
@@ -1371,7 +1377,8 @@ void TutWin::tour() {
         // The direction is `index` (image home [ebp-0x1C] at 0x4BC7E1, the survey ring's
         // index), not `lower`.
         index = (step + start) % 8;
-        x = wrap_map_x(cursor_x + VehMoveDeltaX[index]);
+        int dx = VehMoveDeltaX[index];  // WORKAROUND(decl): named local, see above
+        x = wrap_map_x(cursor_x + dx);
         y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_] + VehMoveDeltaY[index];
         if (on_map(x, y) && MapWinTable[0]->tile_in_view(x, y, 2) && !is_ocean(x, y)) {
             int score = 8;
@@ -1477,10 +1484,10 @@ void TutWin::tour() {
     }
     for (cursor_x = 0; cursor_x < 2; cursor_x++) {
         for (index = 1; index < 21; index++) {
-            x = xrange(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_]
-                              + RadiusOffsetX[index]);
-            y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_]
-                + RadiusOffsetY[index];
+            int center_x = ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_];  // WORKAROUND(decl): named local, see above
+            x = xrange(center_x + RadiusOffsetX[index]);
+            int center_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];  // WORKAROUND(decl): named local, see above
+            y = center_y + RadiusOffsetY[index];
             // Mac twin calls on_map here (tour 0x1E00F4); byte-identical to the
             // written-out bounds test.
             if (!on_map(x, y)) {
@@ -1533,7 +1540,8 @@ void TutWin::tour() {
             // The image carries the MapTiles base across this loop (edi, 0x4BCEFF..0x4BCFC6); ours
             // re-reads it inside: which pre-loop global load is carried is an allocation priority contest.
             for (int dir = 0; dir < 8; dir++) {
-                int x_adj = wrap_map_x(x + VehMoveDeltaX[dir]);
+                int dx = VehMoveDeltaX[dir];  // WORKAROUND(decl): named local, see above
+                int x_adj = wrap_map_x(x + dx);
                 int y_adj = VehMoveDeltaY[dir] + y;
                 if ((y_adj < 0 || y_adj >= MapLatitudeBounds || x_adj < 0
                     || x_adj >= MapLongitudeBounds) != 0) {
@@ -1543,7 +1551,8 @@ void TutWin::tour() {
                 if (altitude_adj < 0x60) {
                     continue;
                 }
-                if (altitude_adj > (map_loc(x, y)->climate & ~0x1F)) {
+                int altitude = map_loc(x, y)->climate & ~0x1F;  // WORKAROUND(decl): named local, see above
+                if (altitude_adj > altitude) {
                     if (!dir || dir >= 6) {
                         higher = 1;
                     }
@@ -1551,7 +1560,7 @@ void TutWin::tour() {
                         lower = 1;
                     }
                 }
-                if (altitude_adj < (map_loc(x, y)->climate & ~0x1F)) {
+                if (altitude_adj < altitude) {
                     if (!dir || dir >= 6) {
                         lower = 1;
                     }
@@ -1589,9 +1598,10 @@ void TutWin::tour() {
             }
             int level = map_loc(x, y)->climate >> 5;
             if (level == 3) {
-                score = yield
-                        + ((((4 - lower) * 2 - fungus - step) * 2 - higher) - elevated) * 8;
-                if ((map_loc(x, y)->val3 & ~0x3F) > 0x40) {
+                int terrain = (((4 - lower) * 2 - fungus - step) * 2 - higher) - elevated;  // WORKAROUND(decl): named local, see above
+                score = yield + terrain * 8;
+                int rocks = map_loc(x, y)->val3 & ~0x3F;  // WORKAROUND(decl): named local, see above
+                if (rocks > 0x40) {
                     score = 0;
                 }
                 if (score > alt_score) {
@@ -1634,7 +1644,8 @@ void TutWin::tour() {
             } else {
                 fungus = 0;
             }
-            score = fungus - rough * 3 - (map_loc(x, y)->val3 >> 6) - elevated
+            int rockiness = map_loc(x, y)->val3 >> 6;  // WORKAROUND(decl): named local, see above
+            score = fungus - rough * 3 - rockiness - elevated
                     + (8 - lower) * 2;
             if (score > temp_score[temperature]) {
                 temp_x[temperature] = x;
