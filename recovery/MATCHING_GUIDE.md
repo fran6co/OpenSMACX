@@ -11492,7 +11492,7 @@ Priority is the sum over blocks of n_b x 2^depth x cost, where n_b is the
 number of distinct register candidates in the block. Read n_b and each
 block's cost from the trace's `blocks[].refs` before choosing a lever.
 
-Three levers made functions exact without changing a byte of the emitted
+Four levers made functions exact or closer without changing a byte of the emitted
 code:
 - **Narrow named intermediate** (BACKEND 107.15, editor_edit_veh). An
   implicit narrowing such as `const uint8_t b = flags >> 3; int r = b & 3;`
@@ -11509,6 +11509,14 @@ code:
 - **Named product held across a divide** (106.15). For example
   `grid_width = cell_width * columns`. It takes a scratch register over the
   divide and moves the next piece's choice.
+- **Definition kind** (BACKEND 102.34, enemy_strategy). Pass 1 costs a
+  definition made from the variable itself as a copy (0) and other
+  definitions as direct (2 x 2^depth to the piece's benefit). Copy forms:
+  `++`/`--`, `+= -= |= &= ^=` by a constant or value, `<<= >>=`, and their
+  `x = x op y` spellings. Direct forms: `*=` (also `*= 2^k`), `/=`, `%=`,
+  `x = -x`, `x = ~x`, and any assignment from another value. `x <<= 3` and
+  `x *= 8` emit the same `shl`, so swapping them moves only allocation. An
+  unserved piece with a small negative benefit is the symptom.
 
 Slot and order levers:
 - **Shared home slot** (106.15). One variable reused for two roles inflates

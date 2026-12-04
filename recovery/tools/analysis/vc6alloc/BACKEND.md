@@ -15759,6 +15759,97 @@ branch gives the image's registers. The row offset takes edi and the state esi, 
 
 Nothing else lands.
 
+### 102.34 Round 1 (W3o): `priority *= 8` / `*= 4` serve the base-scoring piece (1468 -> 1449); a definition's cost follows its operator; the other three clusters are operand-key and colouring ties (w3o r1, 2026-12-04, open) **[vc6trace dump of enemy.cpp 0x561080 on the state-local source (lane 25, RTM, `w3o_es1`, report kept as scratch es1.txt.gz); W3n's r3 dump (weight pass sections); vc6trace `--file` probes of 30 assignment forms (lane 25); fe decks on enemy_strategy (lane 22): w3o v1 (24 spellings of L375-386), v2 (6, owner), v3 (4, call order), v4-v7 (16, the weap_val loop); whole-unit fe (FE_SLIM=0, all 32 enemy.cpp markers)]**
+
+**Cluster 1 (0x5612E4-0x561384, L374-390).** The image serves a piece of `priority` in ecx from the has_fac(HQ)
+test to the vendetta `shl ecx,2`, with a store after each change. Ours left it in memory.
+- In our trace the piece is `_priority#1e9`, a weight-pass-9 section piece (serving pass 32), blocks b27-b33 at
+  depth 1:
+
+| block | source | terms |
+|---|---|---|
+| b27 | `priority++` (HQ) | `-2 2 0d -2` (load, use, copy definition, store) |
+| b28 | `priority *= 2` | `2 2d -2` |
+| b30 | `priority <<= 3` | `2 0d -2` |
+| edge block | the has_fac-false path into b31 | `-2` (load) |
+| b33 | `priority <<= 2` | `2 0d -2` |
+
+- The sum is -2, x2 at depth 1 = **benefit -4**, so the piece is not served.
+- `*=` gives a direct definition (`2d`, +2 per block). With `priority *= 8` (L381) and `priority *= 4` (L386),
+  b30 and b33 each gain +2 (x2): the piece is served in ecx. Rows 0x5612E4-0x561384 now differ only in frame
+  slots.
+- fe 1468 -> 1449. No other enemy.cpp function moves (28 exact before and after).
+- The is_objective arm was already `priority *= 4`, the same operation, so `*=` is the likely original spelling.
+- Patch: `w3o/r1/w3o_r1_enemy_priority_mul.patch` (L381, L386). It applies on its own; 1449 is with the
+  state local (§102.33).
+- Neutral: `priority += 1` at L375. `priority += priority` or `<<= 1` at L377 is worse (1477-1490).
+
+**Definition cost by operator (vc6trace `--file` probe).** Setup: `int x = g;` then
+`if (cond(a)) { FORM; } ... if (cond(x)) { FORM; } use(x);`, with x's terms read in the FORM block (vc6trace default flags `/Og /Ot /Gs /Gy /Ob2 /Oy- /Z7`).
+
+| form | x's terms | definition |
+|---|---|---|
+| `x++`, `++x`, `x--`, `x += 1`, `x += 5`, `x -= 5`, `x = x + 1`, `x = x + 5` | `2 0d` | copy (0) |
+| `x \|= 4`, `x &= 4`, `x ^= 4`, `x = 4 \| x` | `2 0d` | copy (0) |
+| `x <<= 3`, `x = x << 3`, `x >>= 2` | `2 0d` | copy (0) |
+| `x += a`, `x = a + x`, `x -= a` | `2 0d` | copy (0) |
+| `x *= 8`, `x = x * 8`, `x *= 2` | `2 2d` | direct (2) |
+| `x *= 3` | `2 2 2d` | direct (2), plus one use |
+| `x *= a`, `x /= 4`, `x %= 4`, `x = -x`, `x = ~x` | `2 2d` | direct (2) |
+| `x = a`, `x = a << 3`, `x = a * 8` | `2d` | direct (2) |
+
+- The rule: an add, subtract, logical or shift whose left operand is x itself (any spelling) is built as a
+  temporary plus a copy back into x, so its definition costs 0.
+- Multiply, divide, modulo, negate, not, and any definition from another value cost 2.
+- A shift by a constant and a multiply by a power of two emit the same `shl`, but differ by +2 x 2^depth in the
+  piece's benefit. This is a benefit lever that changes no instruction of its own, like the §3.9 levers.
+
+**0x5611B4 (has_treaty(faction_id, owner, 0xC10), 3 rows).** The image forms the diplo index in owner's load
+register (`add edx,eax`, row stored after); ours forms it in the row's (`mov [..],eax; add eax,edx`).
+- The index is the candidate `tmp170b#181` (refs 3). It is served at pass 22 with available {eax, ecx, edx}, no
+  preferences or scores, and takes **eax** by the tie order.
+- The row `tmp1706#d2` takes eax at pass 29; they overlap only at the add.
+- The image needs eax and ecx closed to the index at pass 22: a colouring fact of has_treaty's expansion
+  (header inline, faction.h).
+- Neutral: `int owner` (1449), a cast, nested ifs. `Bases[base_id].faction_id_current` in both has_treaty calls
+  instead of `owner` gives 1438, but only through slot rows; the add is unchanged. `uint8_t owner` 1877.
+- Parked.
+
+**Cluster 2 (0x561AB4-0x561B53, the weap_val loop L538-548): the two calls' evaluation order.**
+- The image calls `weap_val(other, ..)` first, then `weap_val(proto_id, ..)` (`push ecx` with `other`'s IV in
+  ecx), then compares.
+- Ours calls proto_id's first, in both loops. The image's arm_val loop (L552) also calls proto_id's first, which
+  ours matches.
+- Writing the compare the other way round (`weap_val(proto_id) < weap_val(other)`) changes only the `cmp`/`jcc`,
+  not the call order. So the order is the operand-key sort (§32/§40: equal labels and leaves, so the tuple hash
+  decides), not the source position.
+- It flips with `other`'s identity:
+
+| spelling (loop 1 only) | window 561a90-561c40 | function |
+|---|---|---|
+| current (`for k` / `int other = faction_id * 64 + k`) | 136 | 1449 |
+| `for (int other = faction_id * 64; other < faction_id * 64 + 64; other++)` | 40 | 1311 |
+| `for (int k = 0, other = faction_id * 64; k < 64; k++, other++)` | 47 | 1360 |
+| `weap_val(Vehs[veh_id].proto_id, ..)` for the right call | 35 | 1346 |
+| `k + (faction_id << 6)`, `faction_id * 64 + k` in the call, a shared `other`, `unsigned other` | 134-136 | 1438-1449 |
+
+- The first three give the image's call order and body, but not its loop header.
+  - The image keeps a down counter (`[ebp-0x58] = 0x40`, `dec`) plus the strength-reduced `other`, as our k
+    loop does.
+  - The direct-`other` loops add a guard compare and a limit, and kv2 keeps an up-counter k.
+  - tmpres passes a CSE temporary where the image loads the proto_id slot.
+- None is landed: each fixes the call order by breaking the block layout (a higher rung) or the argument's
+  source.
+- The fact to model is the tuple hash of the two call sub-expressions: `other`'s IV temporary number against
+  proto_id's symbol number.
+
+**Cluster 3 (0x562100-0x562109, 6 rows).** vector_dist's `(x + y)` in the plan == 9 base loop. Both operands are
+the abs-call temporaries. The sum's register is the commutative destination: the second operand of the
+descending-key list (§40), and for temporaries the key is `n << 6`. So it is decided by the two temporaries'
+numbers, as §102.32 found (it varies per expansion site). No spelling probe; parked with §102.32.
+
+Lands: the r1 patch only.
+
 ## 103. Census gap G5 read hunk by hunk: shapeinv.py, and where each "shape row" really belongs (w4c r94, 2026-12-03) **[fe alignments with a symbolic evaluator over each hunk's straight-line region (shapeinv.py); reloadmodel.py traces of base_production and time_warp (lanes 34-35); vc6sched schedtrace + apply on movie_media, reports, base, console, basewin (lanes 34-38); slotpack need on time_warp; deltasearch --target on time_warp, decode_frame; fe probes of farm_click (3 spellings); no disassembly]**
 
 G5 was the census's catch-all "every served piece's register agrees, the residue is a shape row". Read with an
@@ -17000,6 +17091,23 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
 - **Status:** open, no single fact. The question for the next round is why the image's `this` sees esi as
   dearer than edi at its worklist-2 pick: a neighbour or copy that the trace lacks. The 5 layout rows were not
   re-read, because the registers are not yet right.
+
+### 104.33 Round 128: give_hints' `this` has the same copy partners and call kinds in the image as in ours; the only block shape that differs in its range is the DEFENDIT test's prototype addressing (w4o r128, 2026-12-04, parked) **[read: fe --all of give_hints on main's xrange tree (lane 34, `w4o/r128/all.txt`); rungs record of the variant (`w4n/r126/rungs_xr`); fe decks `w4o/r128/d1` (6 spellings of the 0x5128F7 test, lanes 34-38); no src change lands]**
+
+- **Uses of the `this` register, image edi against ours esi** (`pairs.txt`):
+  - In both: the entry copy from ecx and the home store `[ebp-0xc]`, then member loads (`+0x23bdc`, `+0x23bd4`).
+  - In both, return-path blocks overwrite the register with `selected_vehicle_` (image 0x512C3B `mov edi,[edi+0x23bdc]`, ours `mov esi,[esi+..]`), then push it.
+  - Neither side has a thiscall through the `this` register (every `mov ecx,` before a call is a global object, a frame slot or an argument), a push or `lea` of `this`, or a string op. No copy partner exists on either side.
+  - So no own or neighbour preference on `this` exists in the image that ours lacks.
+- **Call kinds.** Both have 116 calls, and the 32 `mov ecx,<global>` thiscalls are the same. Rung 2 (call multiset) passes: no virtual/direct or inline/out-of-line difference.
+- **The one block shape that differs (0x5128D7-0x512947, the DEFENDIT2 test, b120-b125).**
+  - The image keeps `selected_vehicle_` in eax, proto_id in ecx, and indexes VehPrototypes with the scaled id (`shl ecx,2`, then `[ecx+plan]`, `[ecx+weapon]`, `[ecx+armor]`).
+  - Ours forms a pointer (`lea eax,[edx*4+VehPrototypes]`) from `const VehPrototype &prototype`. Ours also keeps `selected_vehicle_` in esi (`tmpa22#9c`, pass 3).
+  - Without the reference (`VehPrototypes[proto_id].field` at each use) ours gets the image's `shl`/`[reg+disp]` form; fe 534 -> 536.
+  - The rest of the block is register consequences: the image uses ebx as a scratch there, and ours holds `_cursor_x#1c` in ebx.
+  - Local `weapon_id`/`armor_id` spellings give 529-530 rows, but they load the ids before the plan test, which the image does not do.
+  - Patch `w4o/r128/w4o_r128_console_noref.patch` is offered as the image's addressing shape. It is not a register fact for `this`.
+- **Status:** parked. 104.32's open question remains: no candidate, copy or call in the image explains `this`' esi cost.
 
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
