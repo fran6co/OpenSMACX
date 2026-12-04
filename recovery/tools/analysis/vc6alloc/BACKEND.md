@@ -16946,6 +16946,43 @@ Both functions are unchanged (battle_fight 1729, order_veh 1726, rung 4).
     before `this` is decided, or `this` decided before them. Next: the region partition at the pass-1 re-split
     (`_x#4` in the variant), on the cut at b25/b26 (mkx.log.pkl with w4n/tools/wi.py and wif.py).
 
+### 104.32 Round 127: the region rule cuts give_hints' early cursor_y piece out of the radius loop only with edi held before b32, and the cut alone leaves `this` in esi; every path to `this` edi in the replay needs two facts (w4o r127, 2026-12-04, open) **[traced: the r126 marker-step log of the xrange variant (`w4n/r126/mkx.log.pkl`, now main's source) with a single/pair held what-if over b1-b47 (`w4o/r127/cut.py`); pwlog trace of give_hints (lane 34, `l34/trace/w4o_gh.pw.pkl`), `runs`/`blame` at the `_x#4` re-split; corpus of console.cpp (lane 35, `w4o/r127/co`); `inverse.targets` (`targets.pkl`); `deltasearch.py solve` plain, with `--target`, and `--lift-auto` (`ds1-3.txt`); PFn replay what-ifs (`sim.py`, `sim2.py`, `nb.py`); fe deck `w4o/r127/d1` (6 head spellings, lanes 34-38); no src change lands]**
+
+- **The pieces at the pass-1 re-split (`_x#4`).** pwlog `runs`: `_cursor_y#2b` -> piece b5-b32 plus b64-b185, `_cursor_x#43`
+  -> b5-b25 plus b64-b185, `_this#2c` -> b1-b22 plus b64-b162; b47 (the loop's `map_loc(cursor_x, cursor_y)`) goes to
+  memory for both cursors. `blame` on cursor_y: b26 ebx (`_x#4`), b32 esi (`_y#57`). That is the `one _cursor_y#12b
+  edi 40` note on `_this#119`. Region 1 of that partition runs b1-b47 and b64-b197; b48 has no region, b49-b61 are
+  region 2.
+- **Which held input cuts the cursor_y piece out of the loop.** Every single held-register addition or removal in
+  b1-b47 (`cut.py`): the only one that puts b32 in another region than b5-b23 is **edi held in any block b1-b32**
+  (region 1 then holds b32's whole free set {eax, ecx, edi, edx}, so b32 opens a region). Nothing puts b25 or b26 in a
+  new region alone: b25 needs ebx, edi and esi all held in region 1 before it, b26 needs edi and esi.
+  - In the image nothing but `this` is in edi in b1-b24 (and `this` is a worklist-2 decision), and b25's `mov
+    edi,[ebp-4]` is the cursor_x loop piece in both compiles (ours `_cursor_x#10` is b5-b23 plus b64+, so b25 is a
+    separate edi piece in ours too). So the image gives no pass-1 edi holder there.
+- **The cut alone does not move `this`.** `_this#119` scores eax 4, ecx -1, edi 4000 (the cursor_y note), ebx 3700
+  (`one` notes of const 8, const 15, `_selected_is_sea#54`, `tmpaba#b6`), esi 0. Without the cursor_y note esi and edi
+  tie at 0 and esi wins on class order (replay: no serve changes). So the image needs esi to cost more than edi, too.
+  - No neighbour of `_this#119` at its pick has esi among two or fewer registers (`nb.py`: `tmpb80#be`, `_nearby#23`
+    and `_cursor_y#130` each have esi, edi and ebx). No copy partner of an esi piece (`_y#57`, `_x#60`, `_base_id#2a`,
+    `_vehicle#64`) overlaps b1-b162, so there is no esi preference either.
+- **Replay paths that give `this` edi (each two facts).**
+  - cursor_y note on esi instead of edi (sim D): one input does both halves, an edi holder decided in worklist 1 in
+    b23-b31 (outside `this`'s range, inside cursor_y's). It cuts b32 off the piece, so `_y#57` no longer conflicts,
+    and takes edi, so cursor_y is left with esi only. The image has no such value (above).
+  - cursor_y note dropped plus an own edi preference, or plus a `one esi` neighbour (sims B, C).
+  - `tmpb80#be` (the `Bases[base_id]` offset over the EMPTYBASE parse, b154, image esi) decided in worklist 1 plus the
+    note dropped (sim2). With only the first fact `this` takes ebx (3700 < 4000). It needs +51 priority, and in the
+    image it is more simply a consequence of `this` in edi.
+  - deltasearch (plain, `--target _this#119=edi`, `--lift-auto`): best sets 155/166 and 154/170, `this` unresolved
+    in all three.
+- **Head spellings (deck d1).** No `entry_vehicle` local, `int` cursors, `proto_id` declared first, `best_site`
+  declared at its first store: each gives the base code (534 rows, `this` esi). cursor_y declared first: 546 rows
+  (load order moves). `int16_t` cursors: 634 rows.
+- **Status:** open, no single fact. The question for the next round is why the image's `this` sees esi as
+  dearer than edi at its worklist-2 pick: a neighbour or copy that the trace lacks. The 5 layout rows were not
+  re-read, because the registers are not yet right.
+
 ## 105. Rung-2 call multisets (w2h r112, 2026-12-03) **[measured: rungs.py on console_commands, alphanet, jackal/net_class, jackal/buffer, vehdraw and faction (lanes 10-17); callees.py on the six census class-a rows and Console::terraform; fe (FE_SLIM=0) on use_ability; main's working tree of 2026-12-03 evening]**
 
 - **The six class-a rung-2 rows of the r107 census (summary.md, generated from w1e/r107/census) are not rung-2 facts on main's tree.**
@@ -17668,6 +17705,55 @@ Inline levers that did not pay (fe rows):
 - world_rivers: the const 0x800000 `apart`, a model replay only (106.22).
 
 Open for editor_natural: a no-code source fact that makes y lose loop 1 to place and MapLongitudeBounds. Its loop-1 piece has priority 14 against MapLongitudeBounds' 2, and two registers are free.
+
+### 106.25 Round 136: editor_natural's y. Its loop-1 piece is the world_* push piece; no copy or split spelling separates them (w2q r136, 2026-12-04) **[tracecorpus + corpus of console_commands.cpp, base and the volatile-y diagnostic (lanes 10-13, `w2q/r136/{base,vy}/`); per-term sums (`w2q/r136/terms.py`); fe decks `w2q/r136/gen_c.py` (6 spellings), two split-read spellings, three xrange order spellings on the diagnostic, lanes 10-18; no src change lands]**
+
+**Why y is served (step 1).** At pass 4 the served piece `_y#2a` (worklist 6, priority 14, avail ecx/ebx) runs from the cursor definition (b9) through:
+- the `place != 0` switch's world_* pushes (b12-b27, sixteen uses at A2, plus b30 at A7);
+- the else branch;
+- the loop-1 read (b63, A6).
+
+Its terms:
+
+| part of `_y#2a` | blocks | priority terms |
+| --- | --- | --- |
+| uses | 102 in total, mostly the pushes; the loop-1 read b63 is 6 x 2 | +102 |
+| live-through | b44-b69, among them the loop head b57 (A10) | -88 |
+| total | | 14 |
+
+The loop-1 read is not what keeps y: the pushes pay for it.
+
+The competitors at pass 4:
+- `_place#19`: 13 (use 56, live-through -43);
+- `sym2e#52` (the loop-1 bound with its preheader hoist): 4 (use 40, live-through -36).
+
+The image has y in ecx at the pushes (0x4E1622 `push ecx`) and in memory over loop 1. So its push piece ends before the else branch: a cut between b30 and b44, or the else part is a separate web.
+
+**The volatile-y trace.**
+- y's else-branch piece is not a candidate.
+- place becomes `_place#29` (priority 9, ecx) and the bound `sym2e#51` (6, ebx). Both are served at worklist 6.
+- Nothing else in b55-b69 moves.
+
+So the one fact is: y's pass-4 piece without the loop-1 part. Equivalently, the push piece cut off from the else branch.
+
+**Spellings (step 2), all no better.**
+
+| spelling | fe |
+| --- | --- |
+| `int search_y = y;` / `const int search_y = y;` before loop 1, read in loop 1 | 22, copy-propagated |
+| the copy at the else-branch head, read in loop 1 | 22 |
+| y renamed to a copy `cy` for the whole else branch | 31 |
+| a `const int py = y` copy for the pushes | 22 |
+| re-reading the cursor y at the else-branch head | 31 |
+| separate cursor reads per branch (block-scoped px/py in the place branch, x/y after it), const or not | 104 / 80 |
+
+The separate per-branch reads fail because the image's `mov ecx; mov edi; mov [ebp-0x18],ecx` sits above the `je` (0x4E15FB-0x4E1609), and VC6 does not merge the two branches' loads (9.2 needs identical instructions in both successors).
+
+A narrower-type read of y adds a movsx (not tried as a candidate).
+
+**`lea edx,[ebx+eax]` (step 3).** On the diagnostic, `longitude_bounds + x` in a local xrange copy and `RadiusOffsetX[place] + x` both stay at 2. The front end canonicalises the sum. The diagnostic's other row is the known fresh-bit byte load (0x4E1763), not loop 1.
+
+**Not reached:** draw_map's `pass sym21#2f` (step 4).
 
 ## 107. G8 rows (w7h r17, 2026-12-03) **[traced: tracecorpus + reginverse (plain `--all` and `--resplit ""`) on main's reports, tutor, base and picktech (lanes 6-9; `.opensmacx/work/w7h/r17/`: `tr/`, `<tag>.log`, `<tag>.collect.pkl`, `ri_<tag>.txt`, `rs_<tag>.txt`); tracecorpus + resplit on two variants (on_left_click `last`, tut_win `tmp`); whychain.py; shapeinv on all four (`si/`); slotpack need on base_terraform and one variant; rungs.py on three tut_win spellings; fe decks `olc/d1-d3.py` (14 spellings), `tw/d1-d2.py` (7), `bt/d1.py` (4), lanes 6-9; no src change lands]**
 
