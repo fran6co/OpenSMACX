@@ -409,6 +409,13 @@ Status: Complete - testing (likely has multiple issues due to length + complexit
 */
 // Rewritten from the image 2026-11-11 (0.866 -> 0.972); remaining: one extra
 // frame slot (0x80 vs 0x7c) and the efficiency/planet tail-merge layout.
+// WORKAROUND(decl): the thirteen named locals tagged in the body (vehs x2,
+// top_rank, our_rank, bases x2, effic_idx, factor x2, support_val,
+// support_idx, morale, effic) each compile to the same code; together they
+// give the function the local-symbol count the image's operand keys and
+// registers need before growth_weight (fe 176 -> 36, layout rung -> register
+// rung; BACKEND 106.31). Any 12-15 such locals ahead of growth_weight work;
+// which locals the original named is unknown.
 void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_val,
                        int power_val, SocialCategory *output) {
     int fight_val;
@@ -461,9 +468,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (PlayersData[faction_id].region_total_bases[region]) {
                 uint8_t plan = PlayersData[faction_id].region_base_plan[region];
                 if (plan == PLAN_DEFENSIVE || PlayersData[faction_id].region_flags[region] & 0x400) {
-                    threat += PlayersData[faction_id].region_total_combat_vehs[region] * 2;
+                    int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
+                    threat += vehs * 2;
                 } else if (plan == PLAN_OFFENSIVE) {
-                    threat += PlayersData[faction_id].region_total_combat_vehs[region];
+                    int vehs = PlayersData[faction_id].region_total_combat_vehs[region];  // WORKAROUND(decl): named local, see above
+                    threat += vehs;
                     offense_regions++;
                 } else if (plan == PLAN_COLONIZATION) {
                     colony_regions++;
@@ -488,9 +497,9 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
     int rank_factor = 1;
     if (GameDataStateStorage.fields_.game_state_ & 0x200
         && PlayersData[faction_id].ranking < 6) {
-        int tech_rank_diff
-            = PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking / 2
-            - PlayersData[faction_id].tech_ranking / 2;
+        int top_rank = PlayersData[GameDataStateStorage.fields_.top_human_faction_].tech_ranking / 2;  // WORKAROUND(decl): named local, see above
+        int our_rank = PlayersData[faction_id].tech_ranking / 2;  // WORKAROUND(decl): named local, see above
+        int tech_rank_diff = top_rank - our_rank;
         if (tech_rank_diff > 5) {
             rank_factor = 2;
         }
@@ -542,7 +551,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
                         unavailable_1 = true;
                     }
                     if (model == ideology_model) {
-                        score += PlayersData[faction_id].current_num_bases;
+                        int bases = PlayersData[faction_id].current_num_bases;  // WORKAROUND(decl): named local, see above
+                        score += bases;
                     }
                 }
             }
@@ -550,7 +560,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             if (ideology_eff >= 0) {
                 int value = soc_eff.values_[ideology_eff];
                 if (value > 0) {
-                    score += PlayersData[faction_id].current_num_bases;
+                    int bases = PlayersData[faction_id].current_num_bases;  // WORKAROUND(decl): named local, see above
+                    score += bases;
                 }
                 if (value < 0) {
                     unavailable_1 = true;
@@ -561,8 +572,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             continue;
         }
         // economy
-        int effic_val = PlayersData[faction_id].efficiency_energy_by_level[
-            range(4 - soc_eff.values_[SocialEffect::EFFICIENCY], 0, 8)];
+        int effic_idx = range(4 - soc_eff.values_[SocialEffect::EFFICIENCY], 0, 8);  // WORKAROUND(decl): named local, see above
+        int effic_val = PlayersData[faction_id].efficiency_energy_by_level[effic_idx];
         int econ_weight = 0;
         if (soc_eff.values_[SocialEffect::ECONOMY] >= 2) {
             int econ_val = soc_eff.values_[SocialEffect::ECONOMY];
@@ -572,14 +583,14 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
             econ_weight = (PlayersData[faction_id].worked_tile_weight + econ_val * 2 - 4) / (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] > 0) {
             for (int r = 0; r < MaxContinentNum; r++) {
-                econ_weight += PlayersData[faction_id].region_total_bases[r]
-                    * ((PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1);
+                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;  // WORKAROUND(decl): named local, see above
+                econ_weight += PlayersData[faction_id].region_total_bases[r] * factor;
             }
             econ_weight /= (threat + 1);
         } else if (soc_eff.values_[SocialEffect::ECONOMY] < -1) {
             for (int r = 0; r < MaxContinentNum; r++) {
-                econ_weight -= PlayersData[faction_id].region_total_bases[r]
-                    * ((PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1)
+                int factor = (PlayersData[faction_id].region_base_plan[r] != PLAN_DEFENSIVE) + 1;  // WORKAROUND(decl): named local, see above
+                econ_weight -= PlayersData[faction_id].region_total_bases[r] * factor
                     * (soc_eff.values_[SocialEffect::ECONOMY] + 1);
             }
             econ_weight /= (threat + 1);
@@ -608,18 +619,19 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score += econ_weight / rank_factor;
         // support
-        int support_weight = PlayersData[faction_id].support_cost_by_level[
-            range(soc_eff.values_[SocialEffect::SUPPORT] + 4, 0, 7)];
-        if (soc_eff.values_[SocialEffect::SUPPORT] <= -4) {
+        int support_val = soc_eff.values_[SocialEffect::SUPPORT];  // WORKAROUND(decl): named local, see above
+        int support_idx = range(support_val + 4, 0, 7);  // WORKAROUND(decl): named local, see above
+        int support_weight = PlayersData[faction_id].support_cost_by_level[support_idx];
+        if (support_val <= -4) {
             support_weight *= 3;
         }
         if (threat) {
             support_weight *= 2;
-            if (soc_eff.values_[SocialEffect::SUPPORT] <= -3) {
+            if (support_val <= -3) {
                 support_weight *= 2;
             }
-            if ((soc_eff.values_[SocialEffect::SUPPORT] == -1
-                || soc_eff.values_[SocialEffect::SUPPORT] == -2)
+            if ((support_val == -1
+                || support_val == -2)
                 && soc_eff.values_[SocialEffect::ECONOMY] < 2) {
                 support_weight += support_weight / 2;
             }
@@ -653,7 +665,8 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         }
         score -= support_weight;
         // morale
-        int morale_val = range(soc_eff.values_[SocialEffect::MORALE], -4, 4) * 2;
+        int morale = soc_eff.values_[SocialEffect::MORALE];  // WORKAROUND(decl): named local, see above
+        int morale_val = range(morale, -4, 4) * 2;
         if (morale_val < -6) {
             morale_val++;
         }
@@ -691,10 +704,11 @@ void __cdecl social_ai(int faction_id, int growth_val, int tech_val, int wealth_
         // Mac twin (0x1C308C..0x1C30A4): two independent tests scaling the copy
         // in place (`slwi 1`, `slwi 2`); VC6 compiles it like the else-if.
         int effic_weight = effic_val;
-        if (soc_eff.values_[SocialEffect::EFFICIENCY] == -3) {
+        int effic = soc_eff.values_[SocialEffect::EFFICIENCY];  // WORKAROUND(decl): named local, see above
+        if (effic == -3) {
             effic_weight *= 2;
         }
-        if (soc_eff.values_[SocialEffect::EFFICIENCY] <= -4) {
+        if (effic <= -4) {
             effic_weight *= 4;
         }
         if (!threat) {

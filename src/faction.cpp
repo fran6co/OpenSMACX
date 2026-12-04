@@ -2195,7 +2195,10 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
         // 0x0053B0BF: these three are veh_who, not base_who.
         if (veh_who(x, y) >= 0) {
             if (Bases[base_id].faction_id_current == faction) {
-                int limit = stack_check(veh_at(x, y), 14, -1, -1, -1);
+                // The base tile's stack head is a named local (fe 246 -> 236; with it the
+                // threat scan's loop heads take the image's shape, BACKEND 106.30).
+                int veh_id = veh_at(x, y);
+                int limit = stack_check(veh_id, 14, -1, -1, -1);
                 int threat = 0;
                 for (int i = 0; i < 21; i++) {
                     int near_x = wrap_map_x(Bases[base_id].x + RadiusOffsetX[i]);
@@ -2204,7 +2207,7 @@ void __cdecl diplomacy_check(int faction, int other, int update) {
                         || near_x < 0 || near_x >= MapLongitudeBounds) {
                         continue;
                     }
-                    int veh_id = stack_fix(veh_at(near_x, near_y));
+                    veh_id = stack_fix(veh_at(near_x, near_y));
                     // Original reads the returned vehicle without a negative-id guard.
                     if (Vehs[veh_id].faction_id == other) {
                         int first = stack_check(veh_id, 2, 1, -1, -1);
