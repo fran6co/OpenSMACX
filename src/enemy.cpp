@@ -1936,7 +1936,7 @@ int __cdecl sub_565160(int faction_id, int tile_x, int tile_y) {
 /*
 Purpose: Decide which Former order, if any, should be issued on the specified tile.
 // PARKED (w1 r57): the Mac twin reads the soil tech at each call (no local), and so does the image's 0x565D71 edx temporary; written that way, plant_value's L2302 block references 3 candidates instead of 4, so it ranks -34 against sym2cc's -32 in pass 3, and from there crop beats faction_id for edi in pass 11 (73 rows: crop/elev slots swap). The image needs a 4th candidate in that block or a +2 elsewhere; 30 spellings in .opensmacx/work/w1/r57.
-// ORIGINAL: 0x00565320 ?can_terraform@@YAHHHHHH@Z 0x00565320-0x00565F1E
+// ORIGINAL: 0x00565320 ?can_terraform@@YAHHHHHH@Z 0x00565320-0x00565F1E BYTE_EXACT
 // LEVER: real-bitmask-calls the two facility checks in the forest-value block
 //   are `has_fac_built_call` (base.h), not `has_fac_built`. The image CALLS
 //   `bitmask` at 0x0050BA00 twice, from 0x00565449 and 0x00565487; the plain
@@ -2173,12 +2173,9 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     // ---- land --------------------------------------------------------------
     // Mac twin order: order, alt, rockiness, rainfall, crop.
-    // WORKAROUND(decl): a second definition of has_farm on the land path (VC6
-    // CSEs it with the one above: no code). It gives the land uses their own web,
-    // which orders the crop/has_farm reloads at 0x565A9C and 0x565B0E as the image
-    // does (has_farm first, 20 -> 14 rows). Placed after the SOIL_ENR has_farm test
-    // it does nothing; a separate land-only variable works the same.
-    has_farm = bit & BIT_FARM;
+    // `order` is also the answer returned: the forest and fungus rules overwrite it
+    // (no separate result local; with one, plant_value loses the pass-1 race that
+    // decides the SOIL_ENR region's registers, 0x565CE2-0x565DA0).
     int order = ORDER_NONE;
     int alt = alt_at(x, y);
     int rockiness = rocky_at(x, y);                      // ROCKINESS_FLAT / ROLLING / ROCKY
@@ -2322,9 +2319,8 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     }
     // What the terrain would be worth if it were planted, scored separately from `value`.
     int plant_value = elev + rainfall + rockiness + 1;
-    // A named tech id: without it crop and elev swap frame homes ([ebp-8]/[ebp-0xc], 0x56587D).
-    int soil_tech = Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0];
-    if (has_tech(soil_tech, faction_id) && has_farm) {
+    // The tech id is a scratch load at the call (0x565D71 edx, a round-robin pick).
+    if (has_tech(Terraforming[TERRA_SOIL_ENR].prerequisite_tech[0], faction_id) && has_farm) {
         plant_value++;
     }
     if (base_id >= 0) {
@@ -2359,7 +2355,6 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
     if (rainfall && elev && rockiness == ROCKINESS_ROLLING && GameDataStateStorage.fields_.turn_current_num_ < 50) {
         plant_value++;
     }
-    int result;
     if (has_tech(Terraforming[TERRA_FOREST].prerequisite_tech[0], faction_id)
         && rockiness < ROCKINESS_ROCKY && !has_mine && !has_forest
         && (!has_farm || (!elev && rainfall < 2 && !is_human(faction_id)))
@@ -2370,9 +2365,7 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         && (!is_human(faction_id)
             || (faction_id == ConsoleGlobal.faction_id_
                 && (GameDataStateStorage.fields_.game_preferences_ & PREF_AUTO_FORMER_PLANT_FORESTS)))) {
-        result = ORDER_PLANT_FOREST;
-    } else {
-        result = order;
+        order = ORDER_PLANT_FOREST;
     }
     if (has_tech(Terraforming[TERRA_PLANT_FUNGUS].prerequisite_tech[0], faction_id)
         && !is_human(faction_id)) {
@@ -2382,11 +2375,11 @@ int __cdecl can_terraform(int faction_id, int x, int y, int force_improve, int b
         if (!is_special) {
             plant_value++;
             if (plant_value < fungus_value) {
-                result = ORDER_PLANT_FUNGUS;
+                order = ORDER_PLANT_FUNGUS;
             }
         }
     }
-    return result;
+    return order;
 }
 
 /*
