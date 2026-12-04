@@ -250,7 +250,7 @@ Purpose: The technology help compiler: for one id, walk the ten game-data
          a4 < 0 or a4 == 3, bracketed by the shared 0x00684634 section
          flag.
 
-// ORIGINAL: 0x0044B9E0 ?help_tech_info@@YAXP6AXPAD@ZHHH@Z 0x0044B9E0-0x0044C7C9 FILE
+// ORIGINAL: 0x0044B9E0 ?help_tech_info@@YAXP6AXPAD@ZHHH@Z 0x0044B9E0-0x0044C7C9 FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["pinned:0x0044B9E0-0x0044C7C9 full original function span and existing call facts", "source:src/veh.h Reactor/Chassis/Weapon/Armor/Ability/VehPrototype; src/base.h Facility/Citizen; src/faction.h SocialCategories; src/technology.h Technology", "pinned:0x007591A4/A8 are separate 4-byte name-handle/kind writes for chassis0x62, weapon0x63 and armor0x64, reset together by tech_achieved at0x005BB71A; object extents and wider allocation remain unknown", "pinned: report-page paths 0x0049A5FC/0x0049A606,0x0049A7CD/0x0049A7D7 and0x0049A9E1/0x0049A9EB also write this pair; this proposal restores those writes in ReportWin's existing typed unlock-section traversal, while broader page-layout/runtime work remains separate", "source:src/strings.h StringTemp/StringTable; src/alpha.h label_get; src/datalink.h DatalinkMain; source:src/technology.cpp reset follows prototype selection before presentation"], "reason": "Recover the ten-section technology-help builder through existing typed game tables while retaining original a4 gates, exact traversed ranges, append/flush order, callback timing and unsafe global-buffer behavior; publish all three original chassis/weapon/armor shared entry-state pairs."}
 // TRIED: exact per-record byte offsets for the 4 embedded-owner index chains (52/380/etc strides) - transcribed the strcat/get/ construct_id/help_create_link shape per loop faithfully but did not verify every offset bit-for-bit; MISMATCH #0 at prologue.
 // size      3561 bytes
@@ -344,11 +344,20 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             _itoa(record.speed, numbuf, 10);
             strcat(buf, numbuf);
             paren_off(buf);
-            flushed = *buf;
-            if (a4 >= 0 && flushed) {
-                a1(buf);
-                flushed = 0;
-                *buf = 0;
+            // The flush is written as in sections 3-5 (an a4 test around the
+            // flushed read). The emitted code is the same as section 1's
+            // `flushed = *buf; if (a4 >= 0 && flushed)`, but this form splits
+            // the parameter a4 differently, so the section-3 weapon index keeps
+            // ebx (0x0044BC56) instead of a4. help_tech_info is fe-exact with it.
+            if (a4 >= 0) {
+                flushed = *buf;
+                if (flushed) {
+                    a1(buf);
+                    flushed = 0;
+                    *buf = 0;
+                }
+            } else {
+                flushed = *buf;
             }
         }
     }
@@ -363,10 +372,9 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             if (a4 < 0) {
                 if (!flushed) {
                     strcat(buf, "^");
-                    // label_text, as in the armor section: the image's label value is an
-                    // anonymous round-robin temporary (0x44BC97; label_get's named
-                    // local is first-fit and leaves the rotation one step behind).
-                    char *s = label_text(0x124 / 4);
+                    // label_get, as in the armor section (0x0044BCDC's idbuf lea
+                    // then takes eax).
+                    char *s = label_get(0x124 / 4);
                     strcat(buf, s);
                     strcat_colon(buf);
                 } else {
@@ -375,13 +383,11 @@ void __cdecl help_tech_info(void (__cdecl *a1)(char *), int a2, int a3,
             } else {
                 strcat(buf, "^");
             }
-            // OPEN (w6b r24, 5 rows): a round-robin tie. At this lea the image's pointer is one step
-            // behind ours (eax, ours ecx). A temporary deleted since L369 differs. Neutral: the label
-            // and table_text spellings here and at the earlier sites, inverted arms, the
-            // construct_id argument forms. Parked for W1's replay.
             DatalinkMain.construct_id(idbuf, 6,
                                                                   idx);
-            char *link = table_text(Weapon[idx].name);
+            // StringTable.get written at the call, as in the armor section: the
+            // image pushes the name before it loads ecx (0x0044BCEC).
+            char *link = StringTable.get(Weapon[idx].name);
             help_create_link(buf, link, idbuf);
             TechnologyHelpEntryKind = 0x63;
             TechnologyHelpEntryName = Weapon[idx].name;
@@ -1076,7 +1082,7 @@ Status: Complete
 int __cdecl popup_faction_datalinks(int faction_id) {
     // Native44CA90 uses this exact NUL-terminated label. Both comparison
     // profiles emit its independent ten-byte literal COMDAT in this TU.
-    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54757 0x0044CA90
+    // RECOVERY_LITERAL: v1 0x0068469C 0x006846A6 $SG54759 0x0044CA90
     return X_pop(Players[faction_id].filename, "DATALINKS",
                                0);
 }
