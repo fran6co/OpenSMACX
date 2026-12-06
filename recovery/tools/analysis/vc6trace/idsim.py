@@ -181,9 +181,10 @@ class Model:
             else:
                 j = i
                 while j < len(s.script) and s.script[j][0] == 'new' and s.script[j][2] == s.script[i][2] and (j == i or j not in cut): j += 1
-                # only the creator at 0x243f3 (displaced set walked in id order); 0x24be0 / 0x24b15 follow tuple order
+                # only the creator at 0x243f3 (RTM; SP3 0x3f163, id r1: SP3 replays exact with it) walks the displaced set in id order;
+                # 0x24be0 / 0x24b15 follow tuple order
                 pids = [x[1].parent.tid if x[1].parent is not None else -1 for x in s.script[i:j]]
-                if j - i > 1 and s.script[i][2] == 0x243f3 and (all(x[1].rpar is not None for x in s.script[i:j]) or (min(pids) >= 0 and pids == sorted(pids) and len(set(pids)) > 1)): s.nruns[i] = j
+                if j - i > 1 and s.script[i][2] in (0x243f3, 0x3f163) and (all(x[1].rpar is not None for x in s.script[i:j]) or (min(pids) >= 0 and pids == sorted(pids) and len(set(pids)) > 1)): s.nruns[i] = j
                 i = j
         # candidates of equal priority and tie key leave the worklist newest-inserted first; a batch is inserted in
         # ascending id, so they are served in descending id, each with the work its serving causes
