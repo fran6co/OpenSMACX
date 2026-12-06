@@ -2316,6 +2316,55 @@ calibrates on the corpus listing. See BACKEND §95 for the world_rivers and cont
   the demand/register count (6 = split path), [esp+50] (piece live into the block), [esp+54]+[esp+38] (a byte value
   present), or the cut. A summary per (result, register) follows. See BACKEND 95.1.
 
+## rrinv.py: the round-robin pointer inverted to source constructs (g4 r1, 2026-12-06, BACKEND 108.g4)
+
+invtemps.py names the first temporary whose register differs; rrinv.py says where the image's pick count differs,
+by how much, and which source construct supplies exactly that change, then measures it.
+
+- `rrinv.py need TRACE CORPUS --only 0xADDR [--src UNIT=ALT] [--show]`: a Viterbi over the pointer offset d (image
+  pointer = ours shifted by d over eax/ecx/edx). Every tied temporary constrains d; events cost 1: `shift+1` /
+  `shift+2` (one more / one fewer pick, mod 3, before a temporary), `cand` (a pick of ours is a candidate in the
+  image), `hintfail`, `ffpick`, `free R`, `hold R` (the image register is outside the rotation). Prints every
+  co-optimal explanation with the window each event can slide over. Registers the trace never tried are blocked
+  from our listing's liveness (webs live across the definition), not from invtemps' served ranges (too coarse
+  over a switch). Image registers outside the rotation are tied too (on_status' edi), and a temporary invtemps
+  leaves unbound is bound to the one unclaimed instruction of its form and register between its bound
+  neighbours (draw_sat's scheduled button-address lea). Says when the first fe
+  difference precedes the first differing temporary (the rotation is then downstream: structure first), and when
+  no tied temporary differs (not a rotation case).
+- `rrinv.py levers UNIT 0xADDR --trace T --corpus C --out DIR [--src ALT] [--vread G] [--pairs 12]`: per pick
+  event, constructs on the window's lines: -1 `name` / `nameall` (rotsearch), `nameplain` (a plain member/global
+  argument, typed from the headers), `namesub` (an operand of an assignment/test), `wrap` (the call through a
+  one-level inline template forwarder: every argument an inline parameter), `tabletext`, `labelget`, say_num's
+  StringTemp overload; +1 `dename`, `atcall`, `labeltext`, `vread` (diagnostic). The need is mod 3, so two -1
+  constructs in one window realise +1 (join_session); two-event explanations get one construct per event.
+  `hold` / `free` events (which values are live at the pick) get `move`: a simple assignment moved up or down past
+  up to three neighbouring assignments (a loose textual dependency check: read the variant). `need` prints, for
+  `free R`, our listing webs holding R across the temporary, and for `hold R`, the rotation registers free on our
+  side there (the ones the image must hold).
+- `rrinv.py screen UNIT 0xADDR --out DIR [--lanes 10-14] [--trace]`: fe rows (FE_SLIM=0) per variant and, with
+  `--trace`, a traced compile that MEASURES the pointer shift before the event's temporary (aligned by line and
+  opcode against a re-trace of the base) and the change in temporaries on their image register (`tied`).
+
+- `rrinv.py combine DIR v004 v010 ...`: apply several screened constructs together as a new variant (then
+  `screen --only v017`). `rrinv.py greedy UNIT 0xADDR --out DIR` does it automatically: the best single per event,
+  combined best first while the rows drop (`screen` keeps every result in DIR/screen.json).
+
+Read `screen` by rows and `tied` first: a construct often removes two picks where one was asked (x and y named
+together: -2 = +1 mod 3), and that is the image's change. `measured = need` alone is not the criterion.
+
+Calibration (pre-fix sources rebuilt from the landing commits, current headers):
+- pact_ends 0x0053C650 (13 rows): the top variant is the landed `int flags = ...` (0 rows, measured -1 = need).
+- Net::join_session 0x0062E540 (2 rows): the landed join_append at both strcats (`wrap` & `wrap`) and `wrap` &
+  a named `char *` password both give 0 rows.
+- Console::upgrade 0x004D06C0 (93 rows; 10 events): the two best singles are `nameall-rl` at the two draw_tile
+  sites (25 and 70 rows); `greedy` combines them: 2 rows, the landed state (MATCHING_GUIDE 2.7b).
+Self-replay (no events, our own pointers): 49,911 / 49,911 round-robin picks on 2,862 traced functions (every
+census-r1 unit trace), and 13,863 / 13,863 on the 736 functions of the g4 r1 traces.
+New land: Console::on_key_click 12 -> 10 (`const int focus_faction = faction_id_;`, the `nameplain` construct).
+census.py runs `rrinv need` on every G4 row (step `rrinv`, `--redo rrinv`): explanations go into `why`, and a row
+with no tied temporary differing is refiled as G4n (a candidate, constant piece or order fact).
+
 ## step2.py: passmodel step 2 for walk-split pass ends and per-web / run cuts (g1 r001, 2026-12-06)
 
 `step2.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp]` makes one compile with pwlog's statement records and the range

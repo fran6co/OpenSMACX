@@ -5659,11 +5659,14 @@ int Console::on_key_click(int a1, int a2) {
                         // temporary by 4, b228 keeps its region and `const 1#20` covers the arm's
                         // `push 1` (6 extra rows). The local moves that gap; the image's const-1
                         // piece then ends at the two reset_turn_view stores.
-                        // OPEN: the x argument's temporary is edx in the image, eax here.
+                        // The faction argument is a candidate in the image, not a round-robin
+                        // temporary: with it named (as in the end-of-turn focus above) the x
+                        // argument's temporary is the image's edx (rrinv.py, BACKEND 108.x g4).
                         reset_turn_view();
                         int focus_y = ConsoleGlobal.cursor_history_y_[ConsoleGlobal.cursor_history_index_];
+                        const int focus_faction = faction_id_;
                         focus(ConsoleGlobal.cursor_history_x_[ConsoleGlobal.cursor_history_index_],
-                              focus_y, faction_id_);
+                              focus_y, focus_faction);
                     }
                 }
                 break;

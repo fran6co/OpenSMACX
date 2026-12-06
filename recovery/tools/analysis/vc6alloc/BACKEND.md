@@ -1,83 +1,104 @@
 
 
-### 113 g1 r001: passmodel step 2 for walk-split pass ends and per-web/run cuts (`step2.py`) (g1 r001, 2026-12-06) **[traced: `step2.py trace` (pwlog statement records + range-walk gate aG 0x16151 per tuple per serve) on pixel_to_tile, draw_map, diplomacy_check, enemy_strategy (lanes 1-3, 5); read: RTM 0x1071630b-0x107163fa (split path) and 0x10724e7c-0x10724f39 (split marker set); no compile screens, no src change]**
+### 114 Round 1 (g4): census gap G4 inverted to source constructs; rrinv.py; Console::on_key_click 12 -> 10; draw_energy's `odd` is a two-definition web (g4 r1, 2026-12-06) **[traced: tracecorpus + corpus of reports, console, basepop, texheap on cabebc3157 (lanes 10-13, `.opensmacx/work/g4/r1/{tr,corpus}`) and of three pre-fix calibration sources (faction, net_class, console_commands; `cal_pe`, `cal_js`, `cal_up`); rrinv.py need / levers / screen (traced compile per variant, lanes 10-14); fe decks (FE_SLIM=0) `g4/r1/{okcd,onsd,onsd2,ded,ded2-ded5}` (about 45 spellings); rposim and xjmodel `--inverse` on draw_energy variants; Mac twin `.draw_energy__9ReportWinFv` (maccalldiff --dis); relchk/argchk and whole-unit feall on console.cpp]**
 
-Predict (§96, §99, §100) steps passes with one end rule (a serve that starves a web) and one cut rule (the region
-partition). In the G1 functions that leaves half the pass ends unexplained (pixel_to_tile 7 of 11 re-splits with no
-starved web, enemy_strategy 28/61, diplomacy_check 17/44, draw_map 6/17) and cuts small functions with regions they
-never get.
+The G4 gap was "the first differing temporary is named, no inverse says which source change moves the pointer".
+`vc6alloc/rrinv.py` (README, rrinv section) is that inverse:
+- **need**: a Viterbi over the pointer offset d (image pointer = ours shifted by d over eax/ecx/edx, carried against
+  OUR pointer after each temporary so funclet resets and deleted temporaries move both sides alike). Events of
+  cost 1: one more / one fewer pick before a temporary (mod 3), a pick that is a candidate in the image, a hint
+  that fails, a first-fit that picks, a register free on the image side, an image register outside the rotation,
+  another no-pick register. All co-optimal explanations are listed with the window each event slides over.
+  A temporary invtemps leaves unbound is bound to the one unclaimed instruction of its form and register between
+  its bound neighbours (tied temporaries: on_key_click 364 -> 369, draw_sat 105 -> 107).
+  Untried registers are blocked from our listing's liveness; invtemps' served-range `held` blocked edx over
+  on_key_click's whole switch and hid the right answer. invtemps ties only e[acd]x: rrinv also ties an image
+  register outside the rotation (on_status' edi).
+- **levers**: constructs per event on the window's lines, by nominal pick delta: -1 name / nameall / nameplain /
+  namesub / wrap (a one-level inline template forwarder, BACKEND 56 and 107.20) / tabletext / labelget / say_num's
+  StringTemp overload; +1 dename / atcall / labeltext / vread (diagnostic). The need is mod 3: two -1 constructs
+  in a window give +1.
+- **screen**: fe rows and a traced compile per variant; the measured pointer shift before the event's temporary
+  and the change in temporaries on their image register (`tied`). **combine** joins screened constructs.
 
-**The walk split (read and calibrated).** The served piece's range walk (0x107159af) evaluates at every tuple of its
-range demand = registers held at the tuple + max(register uses, definitions). Demand counts the decided pieces, so it
-rises as the pass goes on: a b37 tuple of pixel_to_tile has 3, 4, 5, 6 at serves 0-3. At demand = 6 the split path
-0x1071630b runs once per tuple: if `[tuple+0x12] & 1` is clear it calls 0x10724e7c (marker after the tuple), then
-sets the flag whether or not a marker was made. 0x10724e7c builds the marker's web set as (copy of the walk's live set
-`[esp+20]` - every candidate operand of the tuple, src and dst) - the set passed in (`[esp+8c]`) | the constants the
-split path adds (ebx). An empty set makes no marker. A marker sets `[piece+0x18] |= 0x40000`: the pass ends with
-this serve, starved web or not. `step2.py walks`: every traced walk marker sits at a demand-6 tuple of its serve
-(23/23 pixel_to_tile, 44/44 draw_map); demand-6 tuples without a marker are the empty-set case.
+Self-replay with no events: 49,911 / 49,911 round-robin picks on 2,862 traced functions (every census-r1 unit
+trace; the pointer carried against our own pointer, so funclet resets and deleted temporaries need no model).
+Calibration on pre-fix sources (the landing commit's construct removed, current headers): pact_ends 13 rows ->
+the top variant is the landed `int flags = ...` (0 rows); join_session 2 -> the landed join_append at both
+strcats, and a `wrap` plus a named `char *` password, both 0; Console::upgrade 93 -> `nameall-rl` at the two
+draw_tile sites, 25 and 70 alone, 2 combined (the landed state; `rrinv greedy` finds the combination by itself
+from the screened singles: levers 17 variants, screen, greedy, about two minutes). Two lessons: read `tied` and rows, not
+`measured = need` (naming x and y removes two picks where one was asked, -2 = +1 mod 3, and that is the image);
+and a pick event often has a two-site realisation (join_session).
 
-**The model (step2.Step2, a Predict subclass).**
-- Pass end = starve (Predict) or a walk hit whose marker set is not empty. A trace piece's hits are its own serve's
-  demand-6 tuples; a predicted piece's are its range tuples that some trace serve with no more decisions saw at 6.
-- Marker set = alive undecided webs live after the tuple (statement-level, inside the web's own blocks), minus the
-  tuple's operand webs. Tuple memory is reused between re-splits: tuples are located by (gate block, pointer).
-- Cuts: per-web placer (perweb_rule) when the function has < 100 blocks or the class < 3 starved webs, with the walk
-  markers inserted first; region path: Predict.regions' markers as marker statements (in a visited block with no region also the per-web
-  statement rule on that block alone). Pieces = run_start
-  components, each reference to the run it falls in (use+def in one tuple stays in the run; a full def starts one).
-- n_b recount after a cut (cut webs leave their blocks, each new piece counts in its blocks and reload blocks):
-  tile_x#26's pass-2 priority 61 needs b37 8 / b38 7, not the pass-1 9 / 9.
-- A predicted piece equal to a trace piece (name, non-load reference blocks, birth pass) keeps the trace label.
-- Interference between trace pieces: the trace's commit lists in both directions (a commit lists only neighbours
-  still undecided, so a reordered pair is found through the other one). A trace web never served starts from its
-  logged initial set (fixed/hard exclusions already out).
+The seven census G4 functions (cabebc3157), smallest first:
+- **TexHeap::configure 0x635050 (5)**: no tied temporary differs. First fe row: our const-0 piece (`const 0#3`,
+  eax, benefit 1, lines rel 18/31/33/44) forms the Z1 scratch `xor eax,eax` at the in-loop shutdown join; the image
+  stores immediates. A const-piece (Z2/Z3) fact, not the pointer.
+- **Console::on_key_click 0x5178C0 (12 -> 10, landed)**: one differing temporary, four explanations: the x load a
+  candidate, the faction load a candidate, or one more / one fewer pick between them. `nameplain faction_id_`
+  measures -1 and puts #85 on edx (tied +1): `const int focus_faction = faction_id_;` after focus_y (as at the
+  end-of-turn focus, L2232; before focus_y it is 17). Rung 6 stays (site 2, L6420, is the global allocator, 104.12);
+  relchk 0 hits / 810, argchk 0 / 496; console.cpp feall: only this function moves.
+  `dename focus_y` also fixes #85 (two picks, y and its index) but costs 18 rows (the 100.10 region).
+- **ReportIF::on_status 0x4A41D0 (13)**: one tied difference, #22 (panel.right, ours edx, image edi): `hold`
+  (all three rotation registers held; rrinv: eax and edx are free on our side there) or `cand` (the right read a
+  candidate). namesub/width/right locals at three positions, volatile moved to the width read or both reads,
+  `(right - left)` operand orders (19 spellings): 13-38. The statement order top, left, right, bottom puts the
+  width read in edi with frame.left in edx and the top/bottom chain in eax (the image's registers in that block:
+  the hold is satisfied), but the stores then follow that order (22 rows; the image stores top, bottom, left,
+  right). The Mac twin computes the width first, stores left, top, right, bottom and clears StringTemp after the
+  centre; six Mac-order spellings: 15-30. Open: an IL order with the width read after frame.left and before the
+  bottom store, and the image's store order.
+- **ReportIF::draw_sat 0x4AA970 (20)**: invtemps leaves the button address's `lea edx,[eax+eax*2]` (#103, L7667)
+  unbound (the scheduler lists it at L7686); rrinv binds a temporary like that to the one unclaimed instruction of
+  its form and register between its bound neighbours, and then reproduces 104.9 by itself: five explanations, the
+  i*3 a candidate in the image, one more pick between #100 and #103, or #101's hint (set_rectangle_dimensions'
+  `right = x + width` lea, hint ecx) failing. It also says the first fe difference (our left-edge candidate in ecx
+  against the image's top load) precedes #103: structure first. 24 constructs (pairs in the #100-#103 window) and
+  4 argument spellings (`r->right - r->left` / `r->bottom - r->top` at the call, a named height): 20-35.
+- **ReportWin::draw_energy 0x49BCD0 (85)**: two events, one pick fewer in each `odd = maint & 1; say_num(maint /
+  2)` window (16 explanations: the volatile odd's `mov edx,edi`, the itoa / strcat buffer leas). Every catalogue
+  construct (name, wrap, say_num overload, singly and paired) measures 0. The answer is the `odd` web itself: with a
+  plain `int odd`, `odd = 0` in the else arm (or before the has_project test) and `if (odd)` after the join, odd
+  has two definitions reaching its use, is not forward-substituted, is a candidate (eax at its definition, home
+  [ebp-4] across the calls) and makes no pick: every register row of both loops then matches (85 -> 61), and the
+  WORKAROUND(volatile) goes. The has_project flag reused as odd (Mac twin: r24 / r28 hold the has_project result,
+  then `clrlwi r24,r29,31`, tested after the call) gives the same 61. The 56 remaining rows are layout: rposim
+  (traced = predicted) puts the else arm after the join block, two label inversions; the image (and the Mac twin)
+  lay it between the `.5` block and the join, i.e. the else arm does not reach the test in the image's flow graph.
+  So the image has both the two-definition web and the then-arm test. Not landed (a layout rung below the
+  register rung). Neutral or worse: odd after say_num, `% 2`, `>> 1`, char / BOOL / `!= 0`, `odd = maint; odd &=
+  1` (volatile 189), non-const or function-scope maint (247-273), the test inside the then arm with `odd = 0` in
+  the else arm or before the if (273), the negated if (68), `odd |=` / `+=` / `^=` after `odd = 0` (273), short /
+  signed char / unsigned / bool odd (273), `(maint & 1) ? 1 : 0` and if/else forms (273-284), `maint /= 2` in
+  place as in the Mac twin's `srawi r29` (620). A trace of the 61-row variant confirms the mechanism: the odd copy
+  pick (#218, `mov edx,edi`, hint edi in conflict) is gone and odd's `and` is coloured eax by the allocator. The
+  twin ReportIf::draw_energy (0x4A84A0, exact) spells it `int odd = fac_maint(..) * EnergyFacilityCounts[f] & 1;`,
+  a definition that reads memory (63.2: a candidate); here the definition reads edi. A use in the else arm reached
+  through the loop's back edge (`odd = odd & 1;` there) also keeps odd a candidate, but costs its own code (119);
+  code-free uses (`odd = odd;`, `(void)odd;`, `if (odd) {}`, after the join too) are dropped before the decision
+  (273). The 61-row layout: rposim (predicted = traced) puts the else-arm label after the join label; the image's
+  RPO has it before. Open: the source shape with a two-definition (or memory-reading) odd whose test stays in
+  the then arm.
+- **Console::menu_proc 0x51BC70 (140)**: no tied temporary differs; first fe row is our `xor edi,edi` (a const-0
+  candidate, ours only) plus 133 jump rows. A const-piece and layout fact.
+- **BasePop::exec 0x602600 (178)**: the first fe difference (L811 `lea ebp,[esi+0x21d0]`, `xor ebx,ebx`) precedes
+  the first differing temporary (#23, L872); rrinv says so. Five rotation events downstream; 32 constructs
+  screened, those that measure the needed shift cost rows (182-341). Structure first: the `&dialogs_` CSE (tmp7c6,
+  ebp, prio -55, benefit 22) and const 0#a (ebx, prio -36) are served in ours and absent in the image (MATCHING_GUIDE
+  Z rules, BasePop note).
 
-**Validation (no edit, served pieces' registers, summed over every starting pass; `step2.py check`).**
+Other non-exact functions of the four traced units (`g4/r1/need_all.txt`, not worked): give_hints, calculate_dimensions,
+on_left_click, ReportWin::on_key_click and draw_labs all have an earlier fe difference than their first differing
+temporary (structure first); menu_proc is a const-0 / layout fact (census7: class a, 9.3b run 22 > 20 bytes because
+of the `xor edi,edi`).
 
-| function | Predict | step2 | from pass 1 |
-|---|---|---|---|
-| pixel_to_tile 0x463040 | 105/204 | 196/204 | 14/32 -> 30/32, no wrong register |
-| draw_map 0x46A550 | 532/742 | 619/742 | 45/94 -> 82/94 |
-| diplomacy_check 0x53A980 | 1453/3416 | 1913/3416 | 108/247 -> 150/247 (wrong registers 41 -> 35) |
-| enemy_strategy 0x561080 (passes 1, 10, 20, 30, 40, 50) | 619/1396 | 914/1396 | 201/503 -> 326/503 |
+Tree-wide (`rrinv need` on every census-r1 unit trace, 61 non-exact functions, `g4/r1/need_tree.txt`): 32 have an
+fe difference before their first differing temporary (the rotation is downstream of a structure fact), 26 have no
+tied temporary differing, and 3 are rotation-first: on_key_click (now moved), on_status (`hold`) and time_warp
+(`other` #4, `hold` #196; not worked, owned elsewhere). G4 proper is small; most "regs" rows are allocator facts.
 
-The rest of each gap is mostly trace pieces the stepping cuts differently (unmatched), not wrong registers. Cut
-accuracy at the trace's own re-splits (predicted pieces equal to a trace piece): pixel_to_tile 39/42, draw_map 20/37,
-diplomacy_check 211/384. pwlog.check on the same traces: 14/17 and 2/3 placer calls exact, so the misses are inputs
-(walk set, region markers, statement lists of other re-splits), not the placer.
-
-**The inverse over step 2 (`step2.py solve`).** deltasearch's beam over prio/drop deltas, each state replayed by
-stepping from the first pass a changed piece exists in (Replay2); priority pairs in different worklists are sized
-like pairs in one (a priority delta crosses pass ends under step 2). Results (no source tried lands):
-- pixel_to_tile: 22 targets, 14 agree with no edit, best 16/22 with `prio sym23#7 +43`. The first decision
-  (`_tile_x#26` ecx, image esi) is not reached by prio/drop: `prio local11#12 +10` puts tile_x in esi through the
-  stepping but loses local11/column. Still multi (§100.18).
-- draw_map: 59 targets (11 left out), 51 -> 52 with `prio tmp38e#54 -51`. Step 1's 5-delta set with
-  `prio tmp38e#54 -12` gives nothing here: the -12 moves tmp38e below local15 but it still takes eax.
-- diplomacy_check: 118 targets (79 left out: the no-edit stepping misses them), 115 -> 116/118 with
-  `prio tmpfb6#ef -37` (the else-arm radius loop counter `i`, L2224-2233; image edx). Step 1 replays the same delta
-  as ebx, so it is a step-2-only reachable fact. Its readings (one fewer `i` reference in b102/b107, or a range
-  extended through b96-99) have no spelling: a function-scope `i` shared by both radius loops is code-identical
-  (webs are def-use chains), `wrap_map_x` in the else arm 243, `Bases[base_id].x` 233, operand order 227 (base 227).
-- enemy_strategy: not run (811 serves; one state costs several seconds).
-
-**The set passed to the marker builder, traced.** A hook at 0x10716346 (split path, just before 0x10724e7c; tuple,
-the walk's live set `[esp+20]` and the passed set `[esp+8c]` as web-id bit sets; `r001/py/wtrace.py`) shows
-`[esp+8c]` = every piece decided so far, the walked one included (diplomacy_check pass 1: the 11 served pieces;
-draw_map pass 1: the 7). So the marker set is the walk's live set minus the decided pieces minus the tuple's own
-operand webs. `carried()` against those compiler sets at every split-path record (state taken from the trace):
-draw_map 87/110 records exact, 84 of 102 members found, 5 extra; diplomacy_check 122/162 exact, 835 of 914, 11
-extra. Most misses are cut parents whose ids the compiler's live set still carries. resplit's `mk` list shows only the
-webs the splitter cuts in that batch, so it is not the marker's whole set (diplomacy_check pass 1: 31 listed, 50
-carried). The splitter then cuts only the webs of its batch (the `bt` bit records of 0x10723bc4): at diplomacy_check
-pass 1 the batch is exactly the 31 walk-listed webs, so 19 carried webs (among them 19 of the 27 the trigger left with
-ebx, e.g. _faction_vehicles#71, whole until pass 2) are carried but not cut. The model cuts every carried web; who
-builds the batch (the call at 0x107207f5, edx from the per-class lists at 0x1079d858) is not read. Rules tried
-and refuted on the traces: "displaced webs are not cut" (draw_map 619 -> 561), "displaced webs that keep a register
-are not cut" (pixel_to_tile 196 -> 164, draw_map 619 -> 603; over the four traces many such webs are cut).
-
-**Open (model gaps left).** Demand itself is not modelled for predicted pieces; the
-0x1074d2e5 single markers inside a visited block with no region are modelled as the per-web statement rule run on that
-block alone (draw_map b49: altitude_x#5b then gets the trace's d,u piece and priority 44), not read from the code; T0 and old markers come from the
-nearest traced re-split.
+Census reading: of the seven, only on_key_click and draw_energy are rotation cases; on_key_click is moved, and
+draw_energy's rotation is the odd web's class (a candidate in the image), now named with a layout residue. The other
+five are const-piece, candidate-order or global-allocator facts that the census labelled G4 from the regs class.

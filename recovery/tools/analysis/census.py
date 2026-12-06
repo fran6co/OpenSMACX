@@ -71,7 +71,7 @@ REDO = {'xjmodel': ('xj.txt',), 'slotpack': ('sp.json', 'sp.txt'), 'sched': ('sc
         'deltasearch': ('ds.json', 'ds.txt', 'dsb.json', 'dsb.txt', 'dss.json', 'dss.txt'), 'deltasearch_spilled': ('dsb.json', 'dsb.txt'),
         'deltasearch_slots': ('dss.json', 'dss.txt'),
         'availtrace': ('av.json', 'av.txt', 'gates.txt', 'dsg.json', 'dsg.txt'), 'deltasearch_gate': ('dsg.json', 'dsg.txt'),
-        'shapeinv': ('si.json', 'si.txt', 'rm.txt')}
+        'shapeinv': ('si.json', 'si.txt', 'rm.txt'), 'rrinv': ('rr.json', 'rr.txt')}
 
 
 def utag(unit):
@@ -337,6 +337,23 @@ def fn_job(rec, lane, out, U, a, log):
     if R.get('settled') or rec['rung'] == 7 and not (R.get('sched') or {}).get('windows'):
         shape_steps(rec, R, lane, d, u, addr, U, out, step, lj, log)
         R.update(classify(rec, R))
+    if str(R.get('phase', '')).startswith(('regs: regasg round robin', 'regs: a constant kept')) and U.get('tr') and U.get('corpus'):
+        # the G4 inverse (g4 r1, BACKEND 108.g4): where the pick count differs, or that it does not
+        step('rrinv', [PY, 'rrinv.py', 'need', U['tr'], U['corpus'], '--only', addr, '--json', d + '/rr.json'], VA, 'rr.txt', d + '/rr.json')
+        rr = lj(d + '/rr.json')
+        if rr is not None:
+            R['rrinv'] = rr
+            sols = rr.get('solutions') or []
+            if not sols:
+                fr = rr.get('first_row') or [None, '-', '-', '-']
+                R.update(phase='regs: not a rotation (rrinv: no tied temporary differs)',
+                         why=R.get('why', '') + '; rrinv: no tied temporary differs, first fe row L%s ours `%s` image `%s`' % (fr[1], fr[2], fr[3]))
+            else:
+                ev = sols[0]['events']
+                R['why'] = R.get('why', '') + '; rrinv: %d event(s), %d explanation(s): %s' % (
+                    len(ev), len(sols), ', '.join('%s #%s L%s' % (e['kind'], e['at'], ','.join(map(str, e['lines'][:3]))) for e in ev[:4]))
+                if rr.get('pre'):
+                    R['why'] += '; ' + rr['pre']
     json.dump(R, open(d + '/result.json', 'w'), indent=1, default=str)
     log('fn %s %s lane %s -> %s %s' % (addr, rec['sym'][:40], lane, R['cls'], ' '.join('%s=%s/%ss' % (k, v[0], v[1]) for k, v in R['steps'].items())))
     return R
@@ -679,10 +696,11 @@ GAPS = [  # (phase prefix or marker, the model gap that blocks the function) - f
     ('regs: passmodel replay (step 2', 'G1 passmodel step 2: the re-split pieces and pass ends of a changed function are not predicted (deltas on fixed step-1 inputs cannot reach every image register)'),
     ('regs: passmodel replay', 'G2 passmodel: no step-1 delta moves the first disagreement (model ceiling)'),
     ('regs: a value the trace lacks', 'G3 a register the image holds that no traced piece explains (a candidate or fixed use ours lacks): no model names the value'),
-    ('regs: regasg round robin', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
+    ('regs: not a rotation', 'G4n not a rotation (rrinv): no tied temporary differs; the first register row is a candidate, constant piece or order fact for the global allocator'),
+    ('regs: regasg round robin', 'G4 regasg round robin: rrinv.py names the pick events and their windows (need / levers / screen); open where no catalogue construct supplies the event'),
     ('regs: edge-reload order (load id tie)', 'G14 reloadmodel: frame-home loads tied in the scheduler window are emitted in ascending piece id; the ids come from the re-split creation order and the free-id stack (BACKEND 102.3, 108.1), which have no inverse to the source'),
     ('regs: edge-reload order', 'G14 reloadmodel: the creation order of an edge block\'s loads (ascending piece id, reversed at every re-split) has no inverse to the source'),
-    ('regs: a constant kept', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
+    ('regs: a constant kept', 'G4 regasg round robin: rrinv.py names the pick events and their windows (need / levers / screen); open where no catalogue construct supplies the event'),
     ('regs: a copy kept', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
     ('regs: a value loaded', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
     ('regs: other values left', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
