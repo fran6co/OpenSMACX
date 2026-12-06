@@ -682,6 +682,13 @@ an explicit `--pfx` is only needed to pick another lane.
   fact / predictor-blocked / model gap / tool failure; summary.md + detail/<addr>.md under .opensmacx/work/census/models/.
   w4c r94: functions whose served pieces all agree also get reloadmodel trace + `vc6alloc/shapeinv.py --reload` (each hunk read
   as order / operands / regs / slots / const / copy / presence, with reload decisions), then slotpack or vc6sched (BACKEND 103).
+- `analysis/vc6alloc/spwhatif.py table|what LOG ASM FE FSYM [--top N]` (w2v r148-r149, BACKEND 106.35) what-ifs on the
+  frame-slot packer replay of one function traced by `slotpack.py need` (its lane's `trace/<unit>_<addr>.{log,asm,fe}`).
+  `table` lists every memory symbol in walk order with size, count, our home, the image home(s) bound on fe rows and its
+  interference set; `what` tries every single walk move (a local to any position, same size) and every single added
+  interference pair and prints those that lower the membership moves / order inversions. A walk move names a count or
+  last-reference fact; an interference pair names a live range that must overlap, i.e. a role variable (goody_box:
+  `pick`-`kind` alone 10 -> 2 moves, realized by writing `own_dist` into `pick`; 73 -> 12 rows). Screen only.
 - `analysis/rungs.py [unit ...] [--addr A,..] [--out DIR] [--md] [--top K]` rung-ladder census (75 s tree-wide with
   FE_JOBS=5): for every function that is not fe-exact, the first differing rung in the AGENTS.md order (1 EH FuncInfo,
   2 named call multiset, 3 frame size/kind, 4 block count / return tails / block-order signature / prologue-save class,
