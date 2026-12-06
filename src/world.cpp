@@ -2818,7 +2818,7 @@ Purpose: Carve rivers. Every land tile is tried as a source in turn: the
          and existing channels, stops at the sea or after 999 steps, and marks
          the tiles it ran through. Tiles that stayed dry keep bit 0x200 out of
          their `bit` dword; bit 0x80 is then set on every tile a river crossed.
-// ORIGINAL: 0x005C38B0 ?world_rivers@@YAXXZ 0x005C38B0-0x005C3F66 FILE
+// ORIGINAL: 0x005C38B0 ?world_rivers@@YAXXZ 0x005C38B0-0x005C3F66 FILE BYTE_EXACT
 // size      1718 bytes
 // prototype void (__cdecl ?world_rivers@@YAXXZ)()
 // callers   1   call targets   6
@@ -2874,12 +2874,15 @@ void __cdecl world_rivers() {
             int cur_y = y;
             int band = map_loc(x, y)->climate >> 5;
             int contour = map_loc(x, y)->contour;
-            map_loc(x, y)->visible[0] |= 0x800000;
+            // Mac twin order: the walk counters first (steps, joined,
+            // to_sea), then the loop-top group the PC build has rotated
+            // ahead of the loop (path mark, parity, hill run).
+            int steps = 0;
             int joined = 0;      // stepped into an existing river
             int to_sea = 1;      // the walk has not been abandoned
+            map_loc(x, y)->visible[0] |= 0x800000;
             int step_parity = 1;
             int hill_run = 1;    // tiles walked at this altitude
-            int steps = 0;
             while (!(map_loc(cur_x, cur_y)->bit & BIT_THERMAL_BORE)) {
                 int cand_weight[3];
                 int cand_dir[3];
@@ -2926,8 +2929,7 @@ void __cdecl world_rivers() {
                         if (next->bit & BIT_RIVERBED) {
                             int rivers = 0;
                             for (int j = 0; j < 4; j++) {
-                                tj = RiverStepX[j] + next_x;
-                                jx = wrap_map_x(tj);
+                                jx = wrap_map_x(RiverStepX[j] + next_x);
                                 jy = RiverStepY[j] + next_y;
                                 if (on_map(jx, jy) && (map_loc(jx, jy)->bit & BIT_RIVERBED)) {
                                     rivers++;

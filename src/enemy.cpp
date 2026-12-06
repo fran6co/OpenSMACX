@@ -3805,15 +3805,12 @@ base_attack:
                     continue;
                 }
             }
-            int x = Bases[i].x;
-            int y = Bases[i].y;
-            uint8_t region = map_loc(x, y)->region;
-            val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[region] * 2) << 5;
+            val = (Bases[i].population_size + PlayersData[faction_id].region_total_bases[map_loc(Bases[i].x, Bases[i].y)->region] * 2) << 5;
             target_x = 0;
             for (int k = 1; k < 9; k++) {
-                int x_k = wrap_x_in_place(RadiusOffsetX[k] + x);
-                flag = RadiusOffsetY[k] + y;
-                if (on_map(x_k, flag) && map_loc(x_k, flag)->region == region
+                int x_k = wrap_x_in_place(RadiusOffsetX[k] + Bases[i].x);
+                flag = RadiusOffsetY[k] + Bases[i].y;
+                if (on_map(x_k, flag) && map_loc(x_k, flag)->region == map_loc(Bases[i].x, Bases[i].y)->region
                     && veh_who(x_k, flag) == faction_id) {
                     val = val * 2 + 1;
                     target_x = 1;
@@ -3823,7 +3820,7 @@ base_attack:
             flag = 0;
             if (!target_x
                 && !((Vehs[veh_id].state & 0x200) && Vehs[veh_id].order_auto_type == ORDERA_BOMBING_RUN)) {
-                if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(x, y), 1, -1, -1, -1) * 2) {
+                if (PlayersData[faction_id].extension_words_[PD_AIR_OFFENSIVE_UNITS] < stack_check(veh_at(Bases[i].x, Bases[i].y), 1, -1, -1, -1) * 2) {
                     flag = 1;
                 }
                 if (!has_tech(Ability[abil_index(ABL_DROP_POD)].preq_tech, faction_id)) {

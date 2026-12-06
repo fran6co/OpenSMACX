@@ -6572,7 +6572,7 @@ void Win::sub_5ef1e0(int x1, int y1, int x2, int y2, void *pen, int) {
     }
 }
 
-// ORIGINAL: 0x005F7320 ?update_screen@Win@@QAAHPAURECT@@PAVWin@@@Z 0x005F7320-0x005F749F FILE
+// ORIGINAL: 0x005F7320 ?update_screen@Win@@QAAHPAURECT@@PAVWin@@@Z 0x005F7320-0x005F749F FILE BYTE_EXACT
 // kind game
 // symbol    ?update_screen@Win@@SAXPAUtagRECT@@PAV1@@Z
 // TRIED: none confirmed byte-exact; MISMATCH #9 'test' vs 'mov' - the [0x669338] seam is modelled as a raw IntersectRect-shaped __stdcall function pointer with a guessed (dest, src1, src2) argument order; the real signature at that seam is unconfirmed, and the down-counting child-window loop's register pressure does not match the original's.
@@ -6615,23 +6615,20 @@ void __cdecl Win::update_screen(RECT *area, Win *window) {
         }
         if (WinFlipSprite != 0) {
             // original 9B7A30 is RECT.left, 9B7A34 is RECT.top
-            // Writing top first gives the image's register plan (X in ebx,
-            // Y in edi; 128 of 130). The image still stores left before top;
-            // decks over all 24 store orders, x/y locals and make_rect /
-            // offset_rect spellings found no form with both.
+            // make_rect's arguments are evaluated right to left (Y before X,
+            // so Y takes edi and X ebx), then stored left first; rect_width
+            // and rect_height read right before left and bottom before top,
+            // which orders the reloads after IntersectRect (edx left, esi top).
             RECT rectangle;
-            rectangle.top = WinFlipSpriteY;
-            rectangle.left = WinFlipSpriteX;
-            rectangle.right = WinClipWidth + WinFlipSpriteX;
-            rectangle.bottom = WinClipHeight + WinFlipSpriteY;
+            make_rect(&rectangle, WinFlipSpriteX, WinFlipSpriteY, WinClipWidth,
+                      WinClipHeight);
             // IAT 669338 is USER32!IntersectRect.
             if (area == 0 || IntersectRect(&rectangle, &rectangle, area) != 0) {
                 Win::screen_buffer_.copy(
                     &Win::drawing_buffer_, rectangle.left, rectangle.top,
                     rectangle.left - WinFlipSpriteX,
                     rectangle.top - WinFlipSpriteY,
-                    rectangle.right - rectangle.left,
-                    rectangle.bottom - rectangle.top);
+                    rect_width(&rectangle), rect_height(&rectangle));
             }
         }
     }

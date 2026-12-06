@@ -968,7 +968,7 @@ void __cdecl add_bat(int type, int modifier, LPCSTR display_str) {
 
 /*
 Purpose: Calculate the battle outcome between two units.
-// ORIGINAL: 0x00501DA0 ?battle_compute@@YAXHHPAHPAHH@Z 0x00501DA0-0x005044C4
+// ORIGINAL: 0x00501DA0 ?battle_compute@@YAXHHPAHPAHH@Z 0x00501DA0-0x005044C4 BYTE_EXACT
 // symbol    ?battle_compute@@YAHHHPAH0H@Z
 // LEVER: THE SEH FRAME WAS A std::string. The terrain modifier was built with
 //        `std::string terrain_modifier = label_get(331); ... .c_str()`, and
@@ -1178,8 +1178,12 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
             int x_def = Vehs[veh_id_def].x;
             int y_def = Vehs[veh_id_def].y;
             int base_id_def = base_at(x_def, y_def);
+            // One variable for the terrain multiplier and, after it, the sensor
+            // flags: the image packs the flags into the terrain home (+0xc, with
+            // veh_id_def), and the loop's offset temporary into combat_type's (+0x18).
+            int terrain_def;
             if (!psi_combat_type) {
-                int terrain_def = (get_triad(veh_id_def) != TRIAD_AIR)
+                terrain_def = (get_triad(veh_id_def) != TRIAD_AIR)
                     ? defense_value(Vehs[veh_id_def].faction_id, x_def, y_def, veh_id_def,
                         veh_id_atk)
                     : 2;
@@ -1379,7 +1383,7 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                 }
             }
             if (!is_ocean(x_def, y_def)) {
-                int sensor_def = 0;
+                terrain_def = 0;
                 if (Vehs[veh_id_def].faction_id) {
                     for (i = 0; i < 25; i++) {
                         int x_radius = wrap_map_x(x_def + RadiusOffsetX[i]);
@@ -1403,18 +1407,18 @@ int __cdecl battle_compute(int veh_id_atk, int veh_id_def, int *offense_out, int
                                     continue;
                                 }
                             }
-                            sensor_def |= 1;
+                            terrain_def |= 1;
                             if (is_sensor(x_radius, y_radius) > 1) {
-                                sensor_def |= 2;
+                                terrain_def |= 2;
                             }
                         }
                     }
                 }
-                if (sensor_def & 1) {
+                if (terrain_def & 1) {
                     defense = (Rules.combat_pct_def_range_sensor + 100) * defense / 100;
                     add_bat(1, Rules.combat_pct_def_range_sensor, StringTable.get(Labels.strings_ptr[613])); // "Sensor"
                 }
-                if (sensor_def & 2) {
+                if (terrain_def & 2) {
                     defense = (Rules.combat_pct_def_range_sensor + 100) * defense / 100;
                     add_bat(1, Rules.combat_pct_def_range_sensor, StringTable.get(Labels.strings_ptr[1123])); // "GSP"
                 }
