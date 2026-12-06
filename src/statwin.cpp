@@ -1061,9 +1061,11 @@ void StatusWin::draw_status(int veh, int a2, int a3, int x, int a5) {
             area.top += 2;
             area.bottom -= 2;
         }
+        // item_x first, as the vehicle loop does (image 0x4B840A computes it
+        // before the two area adds).
+        item_x = max_width + 5;
         area.left += item_width + 5;
         area.right += item_width + 5;
-        item_x = max_width + 5;
     }
     if (!MainInterfaceStatusRedrawFlag && veh >= 0) {
         stack_sort_2(veh);

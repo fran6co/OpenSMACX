@@ -580,10 +580,9 @@ void GraphicWin::fill(int color) {
 // test: the original copies from the reloaded parent's Buffer base, not from
 // the object returned by the query. As in the original, the transparent path
 // requires a live rectangle and a parent that remains a GraphicWin.
-// ORIGINAL: 0x005D5350 ?fill@GraphicWin@@QAEHPAURECT@@H@Z 0x005D5350-0x005D543E FILE
+// ORIGINAL: 0x005D5350 ?fill@GraphicWin@@QAEHPAURECT@@H@Z 0x005D5350-0x005D543E FILE BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["5D5373 queries Win slotF4;5D53D2 reloads parent before5D53E6 Buffer copy;5D53EB loads the shared table and5D53F5..5417 reread RECT and remap right/bottom-minus-one. Transparent exit returns0, opaque5D5435 returns Buffer fill result, both ret8."], "reason": "This rectangle fill uses the real Win hierarchy and Buffer base. Transparent admission queries the parent, but the reloaded actual parent supplies the copied pixels; opaque fill delegates and returns its result."}
 // symbol    ?fill@GraphicWin@@QAEHPAUtagRECT@@H@Z
-// PARKED (w1 r53): the image keeps (b - t) + t - 1 and (r - l) + l - 1 unfolded with no RECT local; 13 spellings fold or reassociate them.
 int GraphicWin::fill(RECT *area, int color) {
     if ((iFlags_ & 0x80000) == 0 ||
         win_parent_ == nullptr ||
@@ -591,36 +590,30 @@ int GraphicWin::fill(RECT *area, int color) {
         return Buffer::fill(area, color);
     }
 
+    // As fill(int): the parent is named between the two origin sums. Named
+    // before `surface`, its load is scheduled inside the copy's pushes
+    // (0x005D53D2) and the Buffer upcast is `lea ecx,[eax+0x444]`.
     const int origin_x = client_rect_.left + outer_rect_.left;
+    GraphicWin *const parent = static_cast<GraphicWin *>(win_parent_);
     const int origin_y = client_rect_.top + outer_rect_.top;
     Buffer *const surface = this;
-    const int top = area->top;
-    const int left = area->left;
-    const int width = area->right - left;
-    const int height = area->bottom - top;
-    static_cast<GraphicWin *>(win_parent_)->Buffer::copy(
-        surface, left + origin_x, top + origin_y, left, top, width, height);
+    parent->Buffer::copy(surface, area->left + origin_x, area->top + origin_y,
+                         area->left, area->top, area->right - area->left,
+                         area->bottom - area->top);
 
     // Copy can invoke surface callbacks. Load the table and rectangle again
     // afterwards; neither the incoming bounds nor the table may be cached
     // across that call. The original ignores both drawing return codes.
-    unsigned char *const table = GraphicWinColorMapTable;
-    if (table != nullptr) {
-        // The remap bounds go through a local RECT built from origin and
-        // inclusive extents: the Mac twin (.fill__10GraphicWinFP7tagRECTi)
-        // reserves a 16-byte local and forms each edge as
-        // `left + (width - 1)`, and the aggregate restores the image's frame
-        // and prologue (ebp saved up front). Open: the image keeps
-        // `(b - t) + t - 1` (0x005D53FE); this form gives `(t - t) + b - 1`.
-        // PARKED (w2b r33, SP3 trace): no register decision disagrees and no
-        // BACKEND 85 id tie; the residue is shape only (copy's argument
-        // schedule at 0x005D53CE and this fold). Helper operand orders,
-        // `x + w - 1` inside the helper, unsigned/short widths, direct box
-        // stores, set_rect and no-box forms all fold to `r - 1` or stay at 22.
-        RECT box;
-        set_rectangle_dimensions(&box, area->left, area->top,
-                                 rect_width(area) - 1, rect_height(area) - 1);
-        Buffer::map_colors(box.left, box.top, box.right, box.bottom, table);
+    if (GraphicWinColorMapTable != nullptr) {
+        // The inclusive edges are formed in the argument list, after the
+        // table push (0x005D53F8..0x005D540E). Two named corner values keep
+        // `(b - t) + t - 1` unfolded; the same edges written on `area` alone,
+        // or through a local RECT, fold to `b - 1` or are computed before the
+        // pushes (BACKEND 100.31-100.34).
+        const int t = area->top;
+        const int l = area->left;
+        Buffer::map_colors(l, t, rect_width(area) + l - 1,
+                           rect_height(area) + t - 1, GraphicWinColorMapTable);
     }
     return 0;
 }

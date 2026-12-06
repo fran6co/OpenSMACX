@@ -20432,3 +20432,104 @@ target errors, not values the image holds; the third is a pick-rule fact the mod
 - `ppwhatif.py`, `cdwhatif.py`: replay what-ifs. `pp1/`, `cd1/`: decks and their variants.
 - `dsreg/`: deltasearch old/new outputs on the census G3 functions.
 - `cd_base.txt`, `pp_base.txt`, `pp_full.txt`, `gt_full.txt`: fe listings.
+
+### 110 Round 1 (a1): census slot facts on seven functions; three land (time_warp `y` reuse, config_game Mac-twin count bump, draw_status tail order), draw_nutrients' Mac-twin shape is a lead (a1 r1, 2026-12-06) **[slotpack need/--refs and spwhatif on the seven functions; census.py --only reruns (time_warp, draw_nutrients v6b/v10/v14, config_game c3, time_warp t3); Mac twin disassembly (`maccalldiff.py --dis`: draw_nutrients, config_game, time_warp, process_message, draw_status); fe --all with a slot-masked diff (`.opensmacx/work/a1/tools/maskdiff.py`); about 70 variants in `.opensmacx/work/a1/r1/var/`, lanes 6-9, FE_SLIM=0; feall --all on setup.cpp, init.cpp and statwin.cpp before/after (only the three targets move)]**
+
+**time_warp 0x5AEDE0 (90 -> 87).** slotpack's count fact `-0x28 {y}: 7 -> 8` is the image store at L723
+(0x5AFFC7 `mov [ebp-0x28],ecx`): the synch_bit loop's row is written into `y`, as `x` is one line above.
+Reusing `y` for it moves the census walk fact from "past _y,_quality,_i" to "past _quality,_i" and the
+slot-masked diff 37 -> 34; relchk 0 hits. The next fact (the Bases[base_id] offset spill symb, L431-543,
+count 7 -> <= 6) has no source line: the image shows the same seven rows. spwhatif's alternatives are
+interference pairs (v_1c-symb, syma-symb), neither natural. Separately, the image loads MORALE after the
+RESEARCH sign (0x5AEF69); every spelling that delays that load (inline field, sign locals, split
+statements) swaps faction_id and the PlayersData offset between edi/esi and goes to rung 4 (531 rows;
+census: pass-10 `_pass#62` holds esi, tmp8d0 needs +113).
+
+**config_game 0x589D30 (57 -> 53).** The Mac twin bumps the special count after the single-special branch
+(0x1285AC `addi r21,r21,1`) and tests the random pick as its own `if` (0x1285B0). Same code; slot moves
+10 -> 9, rows 57 -> 53. The twin has no `pick` (it writes special_b directly, 0x1284DC/0x128660), which is
+also why the image keeps the `special_b = 0` store at 0x58B375; but replacing `pick` by special_b gives
+70 masked rows (cross-jumping of the faction loop arms changes), so pick stays. Open: at both gender-label
+sites (0x58AAC1, 0x58B0F3) the image loads `Labels.strings_ptr` once above the `is_leader_female` branch;
+ours loads it in each arm, as the exact CouncWin::init and DesignWin::draw_weapon sites do. Index ternaries
+give `setne` arithmetic (138-215 masked rows), StringTable.get at the call is 71-98.
+
+**BaseWin::draw_nutrients 0x411240 (74, lead).** Mac twin: `bottom--` in both inset arms (so the census
+`_cell` 22 -> 20 is not the twin store; a hoisted `bottom--` is code-neutral but contradicts the twin),
+the height expression is computed inside the then-arm (search bound) and again after the search, and
+`width` survives to cell.left. v10 (no `height` before the branch, `height` declared after the search,
+no `width` local): rows 74 -> 85, slot-masked 57 -> 35, rung 5 both, deltasearch all agree. Census on v10:
+the image homes `width` with `row` (-0x44, 2 refs) and reloads it instead of recomputing right-left
+(rect 21 -> 20). A named `width` (v14) reaches rung 4: the width CSE tmp28b takes ebx at pass 3, the image
+gives ebx to the then-arm bound tmp290 (+95 priority). VC6 reassociates every unnamed spelling of
+`right - left - growth*columns`, so the CSE is only reused through a named local.
+
+**StatusWin::draw_status 0x4B6570 (42 -> 38).** The base-tile tail writes `item_x = max_width + 5` before the
+two `area` adds, as the vehicle loop's tail does (`item_x += item_width + 5` first); the image computes it
+(0x4B840A `lea ebx,[ecx+5]`) before the adds. rows 42 -> 38, slot-masked 36 -> 33, rung 5 (2 changed slots)
+both, relchk 0, feall --all statwin.cpp: only draw_status moves. The image also keeps `item_width + 5` as one
+value for both adds (0x4B8404); `offset_rect(&area, item_width + 5, 0)` or a named step reproduces that tail
+exactly but moves the vehicle loop's `spot_rect` home (71). Mac-twin order for the clip rectangle (bottom set
+to item_y + row, then four `+= 2`/`-= 2`) reproduces the image's store/reload of `area.right` exactly
+(0x4B82C0..0x4B82C6), but flips `_y#26` from edi to ebx through the register score (`_veh#d6` last-register
+guard; `_item_y#103` needs +30) and the function goes to rung 4 (524).
+
+**Not moved:** sub_5d3980 (no `p` local puts the read16 cursor homes at -8 as in the image, but swaps
+esi/edi: 70 -> 84; the raw_count split is worse, 120), process_message (Mac twin has the same loop shape;
+the tie stays), draw_status's sym12/sym13 (loop-hoisted temporaries with identical code; dropping
+`max_width` at the clip rect, as the Mac twin does, is 70: the image keeps max_width's home for that value),
+sub_5d35b0 (image steps `selected` in memory with the pitch
+hoisted into edi; parked as before).
+
+### 111 r1: GraphicWin::fill exact (argument-position edges on two named corner locals, a named parent); base_ecology's event_x is one definition through a reused x; draw_expenses' loop stand-ins hide only the total/frame fact (cb r1, 2026-12-06) **[fe decks cb/r1 gf1-gf8 (fill, ~190 spellings), be1-be13 (base_ecology, ~110), pg1-pg2 (polygon, 89), de1-de5 (draw_expenses, 85); cfsplit on all seven; padany fill/base_ecology; reginverse --piece, tracecorpus + corpus of base.cpp (plain, workaround, fxi forms), slotpack need on base_ecology `map` and draw_expenses `noacc_for`; lanes 15-18, FE_SLIM=0]**
+
+**GraphicWin::fill 0x5D5350 (fe 22 -> 0, rung 6 -> exact).** Two facts, both IL shape:
+- Remap edges: `const int t = area->top; const int l = area->left;` then
+  `map_colors(l, t, rect_width(area) + l - 1, rect_height(area) + t - 1, GraphicWinColorMapTable)`, with the
+  table tested and passed as the global (no `table` local). The two corner locals are multi-use, so they are
+  candidates, not forward-substituted: the n-ary chain then has a variable leaf beside the reloaded `[area]`
+  leaf and does not cancel (every `area->`-only spelling cancels to `dec`, §100.31-34). The edges are argument
+  expressions, so they are computed after the table push (the census `apart _table#9 / localf#b` fact). `t`
+  before `l` (l before t: 37).
+- Copy call: `GraphicWin *const parent = static_cast<GraphicWin *>(win_parent_);` named before `surface`
+  (between the origin sums, as fill(int)) and the copy arguments written on `area->` directly (the
+  `top/left/width/height` locals shift the add-chain order: with them the remap reassociates to `(t-t)+b-1`).
+  This gives the image's push schedule (0x5D53CE) and `mov eax,[edi+0xc4]; lea ecx,[eax+0x444]`. Parent named
+  after `surface` or not named: 7-13.
+- graphicwin.cpp 43/44 -> 44/44 fe-exact; relchk EXACT 0 hits; argchk 0 hits.
+- Lever (§3.9 candidate): a multi-use named local is a distinct leaf in the lowering sort; it blocks the
+  `a + (b - a)` cancel that a repeated memory read gets.
+
+**base_ecology 0x4F67F0 (18 -> 18; WORKAROUND(type) removed, first difference 0x4F6BCB -> 0x4F6C19).**
+- tracecorpus: in the plain `int event_x = wrap_x_in_place(...)` form `event_x` is no candidate at all (copy-
+  propagated into the inline's `local380`, one web with three stored defs). The image's single store after the
+  join is a copy that was not propagated.
+- `x = BaseCurrent->x + RadiusOffsetX[best_index];` wrapped in place on the function-scope `x` (Mac r13), then
+  `int event_x = x;`, with the spread loop reusing `x` (`x = wrap_map_x(event_x + ...)`, was `int x`). x is
+  redefined while event_x is live, so the copy stays: one store at [ebp-0x1c], BaseCurrent hoisted into esi
+  before the increment, no movsx. The inline wrap on x (`x = wrap_x_in_place(...)`) or `wrap_map_x` still
+  merge (40, 95-183); the reuse in the spread loop is required (without it 112).
+- Open (18 rows, L8173): the first is_ocean's `event_x >> 1` is copy-propagated to `x >> 1`, a pass-1 temporary
+  (tmp5fc, prio 136, n_b 17) separate from the function-wide `event_x >> 1` CSE home [ebp-0x20] (tmp67a); it is
+  served before the event_y sum (tmp1d9, 120) and takes edx, so event_y gets esi. In the workaround form the
+  shift is the global CSE's b80 piece (pass 2, 96) and event_y takes edx, as in the image. So the image has
+  both facts: event_x not a propagatable copy *and* one definition. Pads 0-63, local pads, operand orders, a
+  Base* local, an index local, `is_ocean(x, ...)`, reusing x in the second spread loop instead: 18-202.
+- base.cpp 71/74 before and after (no other marker moves); relchk/argchk 0 hits.
+
+**polygon 0x626620 / polygon_dest 0x626E10 (9 + 9, unchanged).** cfsplit 6 sites each: all 9. 81 read-source
+combinations (vertices[]/named y/PolygonVertices[] per compare and assignment) all 9; pointer walkers (`int *py`,
+`Vert *vp`) 67-78. The serving order (y #4 prio 60 vs maximum_y 12, ptr 12) leaves §102.10's circular pair.
+
+**BaseWin::draw_expenses 0x412AA0 (411, unchanged): coordinator lead (A2 §108.1) checked.** With both loop
+stand-ins dropped (`acc_val_probe` and the guarded do-while) every bar loop matches the image's shape (LFTR
+down-counters, count += trip count in the preheader: §98's windows 68/127/138 resolved); 378 of the 625
+differing rows are then frame offsets only and the rest sit at 0x412C31-0x412EFF (the total). So the residue
+is one fact: in the total the image keeps the three surpluses in registers and the costs in memory, with
+ABS(energy) and the inner max as memory temporaries; that is also the 4 missing frame bytes (0x124 vs 0x128).
+Not landed (frame rung). Screens on that base: costs re-read at the `v =` sites (64 combos, 478+), sum orders
+(8, neutral), surpluses first / ABS local / inner local / total late (625-921).
+
+**setup_player 0x5B0E00 (178) and control_turn 0x5275B0 (125): no change.** cfsplit all base. setup_player's
+first shape row is the L1068 address-temporary slot ([ebp-0x1c] vs -0x18; slotpack need: 19 membership
+moves); the L1300 bounds hoist needs `_y#8a` +22.

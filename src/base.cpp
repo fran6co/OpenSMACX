@@ -8154,18 +8154,19 @@ void __cdecl base_ecology() {
     BOOL shown = false;
     int report_terraform = -1;
     int ecology = ++PlayersData[faction].planet_ecology;
-    // 0x4F6BFA: the in-place wrap (MapLongitudeBounds hoisted into edx, one
-    // store after the join at 0x4F6C1C). The ternary wrap_map_x writes event_x
-    // in every arm, and those extra definitions moved it from the image's
-    // [ebp-0x1c] home (shared with the scan's y) to [ebp-0x10] (slotmodel).
-    // WORKAROUND(type): the image stores event_x once, after the wrap's join
-    // (0x4F6C1C, home [ebp-0x1c]), so the wrapped value is a temporary that is
-    // not merged into event_x (BACKEND 86). A conversion makes that temporary;
-    // this one adds a `movsx esi, cx` the image does not have, and the
-    // original's no-cost conversion (or second definition) is still unknown.
-    // Map x always fits in 16 bits, so the truncation never changes a value.
-    int event_x = static_cast<short>(
-        wrap_x_in_place(BaseCurrent->x + RadiusOffsetX[best_index]));
+    // 0x4F6BFA: the event column is wrapped in place in the function-scope x
+    // (as the Mac twin's r13), then copied to event_x; the spread loop below
+    // reuses x. With x redefined there while event_x is live, the copy is not
+    // propagated: event_x has one definition, stored once after the wrap's join
+    // (0x4F6C1C, home [ebp-0x1c]) as in the image. Open (18 rows, 0x4F6C19..):
+    // the y load takes edx and the RadiusOffsetY index esi; the image has the
+    // reverse (edx busy for the y temporary there).
+    x = BaseCurrent->x + RadiusOffsetX[best_index];
+    if (!(MapIsFlat & 1)) {
+        if (x < 0) x += MapLongitudeBounds;
+        else if (x >= MapLongitudeBounds) x -= MapLongitudeBounds;
+    }
+    int event_x = x;
     int event_y = BaseCurrent->y + RadiusOffsetY[best_index];
     int spread = 1;
     if (is_ocean(event_x, event_y) && ecology >= 4) {
@@ -8175,7 +8176,7 @@ void __cdecl base_ecology() {
         }
     }
     for (i = 0; i < spread; i++) {
-        int x = wrap_map_x(event_x + RadiusOffsetX[i]);
+        x = wrap_map_x(event_x + RadiusOffsetX[i]);
         int y = event_y + RadiusOffsetY[i];
         if (!on_map(x, y)) {
             continue;
@@ -8609,7 +8610,7 @@ void __cdecl make_base_unique(int base_id) {
     if (collisions != 0) {
         Bases[base_id].name_string[21] = 0;
         // make_base_unique passes this one-byte delimiter to strcat; collision digits use a separate buffer.
-// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65436 0x004F7FE0
+// RECOVERY_LITERAL: v1 0x00689F08 0x00689F0A $SG65438 0x004F7FE0
         strcat(Bases[base_id].name_string, "-");
         char digits[0x50];
         _itoa(collisions + 1, digits, 10);
