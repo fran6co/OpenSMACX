@@ -1072,9 +1072,13 @@ void ReportWin::on_left_click(int x, int y) {
                                 id ^= report_selection_;
                                 report_selection_ ^= id;
                             }
-                            for (int base_id = report_selection_; base_id <= id; ++base_id) {
-                                if (Bases[base_id].faction_id_current == ConsoleGlobal.faction_id_) {
-                                    selected_bases_[base_id / 32] |= 1 << (base_id % 32);
+                            // id is the loop counter and the old id the bound: the
+                            // bound is a copy the front end cannot forward (the image
+                            // keeps it in [ebp+0xc] and the &Bases[id] pointer in esi).
+                            int last = id;
+                            for (id = report_selection_; id <= last; ++id) {
+                                if (Bases[id].faction_id_current == ConsoleGlobal.faction_id_) {
+                                    selected_bases_[id / 32] |= 1 << (id % 32);
                                 }
                             }
                         } else {

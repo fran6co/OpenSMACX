@@ -20999,3 +20999,30 @@ Class (a), no change:
   memory [ebp-0x18] with cursor_y in edi and cursor_x in ebx; ours keeps the offset in ebx. Inlining `y` at its 11 uses
   (dslevers v130, code-changing) gives 332 rows, so the function-wide this esi/edi swap is decided by this loop's
   pressure. Open: a code-neutral source fact that spills the offset.
+
+### mk r1 (r59): on_left_click's loop bound is an unforwardable copy: `id` counts, `last = id` bounds (29 -> 8)
+
+**ReportWin::on_left_click 0x496E10 (29 -> 8, rung 5 -> 7).** §116 read the image's loop region as `_id#21` cut
+into a memory piece (b47-52) plus an eax piece at the loop entry (`mov eax,esi; cmp edi,eax; mov [ebp+0xc],eax`,
+reload `mov eax,[ebp+0xc]` at the latch). That is a second variable for the bound whose copy the front end did
+not forward. A copy survives only when its source changes while the copy is live, so the loop counts with `id`
+itself and bounds on the old value:
+`int last = id; for (id = report_selection_; id <= last; ++id) { Bases[id] ...; selected_bases_[id / 32] |= ...; }`.
+Behaviour is the same: `id` has no use after the loop on that path.
+- Diagnostics first (code-changing): bound in the address-taken `payload` 24, in `selected` 20 (wrong semantics,
+  probe only). In both, the pointer takes esi as soon as the bound leaves id's web.
+- The counter must be `id`. With `base_id` (loop or function scope) counting and `last` or `id` bounding the
+  loop, the copy is forwarded and the result stays 29. `last` local, `const int last` and the reused parameter `y` all give 8.
+- deltasearch on the new trace (mk/r1/olc/tc_last): 68/68 with no delta. With `--target _selected#25=eax` the
+  single delta left is `split _id#1a b18-22 -> worklist 9` (alt `unown _selected#25 esi`, own refs L1020-1022).
+  dslevers --wide on it (10 variants): none below 8. Entry spellings (`int id = selected`, in-place `-= 1024`,
+  `id >= 1024` test, a `sel` local): 8.
+- The 8 rows left: the entry (image keeps `selected` in eax with `mov esi,eax` / `lea esi,[eax-0x400]`; ours
+  coalesces into esi) and pop_click's three `push 0` (ours `push edi`: the pass-16 const 0#1b piece covers the block).
+
+**Console::terraform (2).** No new form. `__forceinline` helpers still move the expansion budget (204-217).
+Each arm loading `steps` for itself forwards the positive-arm copy (no `mov eax,ecx`; 56-164). Reusing
+`steps` or `terraform_id` as dist gives 15 / 361.
+
+**Buffer::draw_pie (5).** A named count copy (`const int remaining = X -= count;` or after the subtraction) in
+free_data's and/or release_hdc's surface arm is neutral (6 variants, 5).
