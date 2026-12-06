@@ -1,76 +1,83 @@
 
 
-## 112 (r57): G5/G5k, the copy "coalescer" on on_left_click, on_redraw, decode_frame, prune_protos, sub_5d35b0 (cp r1, 2026-12-06) **[fe decks cp/r1/olc d1-d4 (17 spellings), cp/r1/mr d1-d3 (15), FE_SLIM=0, lanes 24/25/34-38; context bisection of both functions (olc/shrink.py, mr/shr.py: whole cases, the swap, the loop, either half of on_redraw removed); isolated probes (probe/cp.py with probe/olc.py p0-p1 and probe/mr.py m0, game flags through inline/ib.py); census-r1 traces of reports.cpp/monument.cpp read (served pieces, own preferences); deltasearch solve with `--target _selected#25=eax`; no src change lands]**
+### 113 g1 r001: passmodel step 2 for walk-split pass ends and per-web/run cuts (`step2.py`) (g1 r001, 2026-12-06) **[traced: `step2.py trace` (pwlog statement records + range-walk gate aG 0x16151 per tuple per serve) on pixel_to_tile, draw_map, diplomacy_check, enemy_strategy (lanes 1-3, 5); read: RTM 0x1071630b-0x107163fa (split path) and 0x10724e7c-0x10724f39 (split marker set); no compile screens, no src change]**
 
-Two different things are filed as "copy coalescing". Neither is a separate coalescing pass with its own rule. Each
-function resolves to one of them:
+Predict (§96, §99, §100) steps passes with one end rule (a serve that starves a web) and one cut rule (the region
+partition). In the G1 functions that leaves half the pass ends unexplained (pixel_to_tile 7 of 11 re-splits with no
+starved web, enemy_strategy 28/61, diplomacy_check 17/44, draw_map 6/17) and cuts small functions with regions they
+never get.
 
-1. **Value-level forwarding (front end / GVN), before allocation.** A copy whose source is an expression temporary
-   (a CSE `count - 1`) is never kept: every later use is renamed to the temporary, whatever the source spelling.
-   §111's "redefine the source while the copy is live" works only when the copy's source is a *variable*
-   with a second reaching definition at the use. A CSE temporary has one definition, and no source statement
-   can redefine it. (on_redraw)
-2. **Own-copy preference at the pick (allocator).** No copy is deleted. The copy's source piece takes the
-   destination's register (`own` +n) because the destination was coloured first. Then the copy becomes `mov r,r`
-   and disappears. The image picks the source before its partner, so the source takes the round-robin/first-free
-   register and the copy stays as `mov`. That is a serving-order fact on the partner, the same class as
-   prune_protos' `unown` (§109.4). (on_left_click, prune_protos)
+**The walk split (read and calibrated).** The served piece's range walk (0x107159af) evaluates at every tuple of its
+range demand = registers held at the tuple + max(register uses, definitions). Demand counts the decided pieces, so it
+rises as the pass goes on: a b37 tuple of pixel_to_tile has 3, 4, 5, 6 at serves 0-3. At demand = 6 the split path
+0x1071630b runs once per tuple: if `[tuple+0x12] & 1` is clear it calls 0x10724e7c (marker after the tuple), then
+sets the flag whether or not a marker was made. 0x10724e7c builds the marker's web set as (copy of the walk's live set
+`[esp+20]` - every candidate operand of the tuple, src and dst) - the set passed in (`[esp+8c]`) | the constants the
+split path adds (ebx). An empty set makes no marker. A marker sets `[piece+0x18] |= 0x40000`: the pass ends with
+this serve, starved web or not. `step2.py walks`: every traced walk marker sits at a demand-6 tuple of its serve
+(23/23 pixel_to_tile, 44/44 draw_map); demand-6 tuples without a marker are the empty-set case.
 
-**ReportWin::on_left_click 0x496E10 (29, unchanged): the copy row and the loop spill are one fact on `_id#21`.**
-- Image 0x496F8B: `mov eax,[ebp-4]; cmp eax,0x400; mov esi,eax; jl; lea esi,[eax-0x400]`. selected's cached load
-  piece is in eax, and `id = selected` is a real copy in esi. Ours: `mov esi,[ebp-4] ... add esi,-0x400`.
-- Trace (census-r1): `_selected#25` (worklist 8, priority 26) has `own {esi: 5}`, from the lea pairing with
-  `_id#21` (`id = selected - 1024`, worklist 1, priority 225, refs 37, esi). `_id#1a` (the copy web, priority 24)
-  is served after it. deltasearch `--target _selected#25=eax`: 67/67 with one delta,
-  `unown _selected#25 esi` (partner `_id#21`, worklist 1, b18-b23). The alternative is `block _selected#25 esi`.
-- An isolated probe of case 4 (probe/olc.py p0, p1, with the swap, the loop, and the comma test) gives the image's
-  shape (`mov eax,sel; cmp eax,1024; mov esi,eax; jl; lea esi,[eax-1024]`). So VC6's default is the image's.
-  Ours differs only because `_id#21` is coloured before the selected piece.
-- Context bisection on the full function (case 4 only, then parts of case 4): the image's shape appears only
-  when **both** the xor swap and the base_id loop are removed (either alone: still ours). Those are exactly the
-  references that make `_id#21` one web of priority 225 served whole in worklist 1. The image spills id's loop
-  piece (`mov eax,esi; mov [ebp+0xc],eax`, §109.1). So the image's `_id#21` was cut before or at worklist 1,
-  and its b18-b23 piece was coloured after worklist 8. That is the same fact sm read from the loop side:
-  "a priority fact on id's whole web". The copy row and the loop rows have one cause.
-- Neutral (29): `int id = selected`, `id >= 1024` tests, `id -= 1024`, `-1024 + selected`, `selected + -1024`;
-  four swap spellings (chain, comma, `x = x ^ y`, mixed); `for (base_id = ...)` on the function-scope
-  base_id; the case's `id` as the function-scope `base_id` (loop variable renamed); loop variable renamed.
-  Worse: `!(id < base_id)` 30, ternary id 47, copy inside the if 51.
-- The strength-reduced `&Bases[base_id]` pointer is `tmp5ea#81`: defined in b48, used in b50, stepped by 308
-  in b52 (pass-1 block records). It is never served in our trace: weight pass 1, worklist 2, priority 14,
-  benefit 10. deltasearch with `--target tmp5ea#81=esi --target _selected#25=eax` reaches 67/68. The pointer
-  target stays missed under every delta set the search has. The nearest alternatives are `apart _id#21 /
-  tmp5ea#81` and `pass tmp5ea#81 ->3`, each with `unown _selected#25`. So the model's reading is: the image
-  cuts `_id#21` at the loop (its loop piece no longer conflicts with the pointer, and the pointer takes esi),
-  and the piece at b18-b23 is coloured after worklist 8. deltasearch has no "cut this web at region R" delta,
-  so it cannot state the whole fact in one move. That delta is the missing tool for this function.
+**The model (step2.Step2, a Predict subclass).**
+- Pass end = starve (Predict) or a walk hit whose marker set is not empty. A trace piece's hits are its own serve's
+  demand-6 tuples; a predicted piece's are its range tuples that some trace serve with no more decisions saw at 6.
+- Marker set = alive undecided webs live after the tuple (statement-level, inside the web's own blocks), minus the
+  tuple's operand webs. Tuple memory is reused between re-splits: tuples are located by (gate block, pointer).
+- Cuts: per-web placer (perweb_rule) when the function has < 100 blocks or the class < 3 starved webs, with the walk
+  markers inserted first; region path: Predict.regions' markers as marker statements (in a visited block with no region also the per-web
+  statement rule on that block alone). Pieces = run_start
+  components, each reference to the run it falls in (use+def in one tuple stays in the run; a full def starts one).
+- n_b recount after a cut (cut webs leave their blocks, each new piece counts in its blocks and reload blocks):
+  tile_x#26's pass-2 priority 61 needs b37 8 / b38 7, not the pass-1 9 / 9.
+- A predicted piece equal to a trace piece (name, non-load reference blocks, birth pass) keeps the trace label.
+- Interference between trace pieces: the trace's commit lists in both directions (a commit lists only neighbours
+  still undecided, so a reordered pair is found through the other one). A trace web never served starts from its
+  logged initial set (fixed/hard exclusions already out).
 
-**MonuWin::on_redraw 0x4736E0 (2, unchanged): mechanism 1. No spelling can give the image's copy.**
-- Every source form gives byte-identical code (the same 2 rows, the same listing): `last` replaced by the
-  function-scope `i` or `j` (redefined by the final loop while count is live), `count = i/j; if (count)`,
-  `if (count = i)`, `(last - 1)` in the inner body, `i < last + 1`, `long` last/count, a `long` copy, and
-  `(int)(unsigned)last`. The front end treats count, last and the temporary as one value, before any variable
-  redefinition counts.
-- Context bisection (either half of the function removed, cases 0-20, the tail draws, the three `else` loops):
-  ours never stores the copy. The fact is local to these 8 lines. An isolated probe with free registers keeps
-  count as one register web.
-- So the image's `count = tmp` (own home -0x10) needs a value the front end does *not* equate with `count - 1`.
-  The known breakers all emit code (§86: a conversion, an escape; r69: `short` 12, `&count` 149).
-  A source-level fact (the original computed the post-decrement value some other way) cannot be checked with
-  a probe that adds no code. Parked. G5k is the wrong label: this is a front-end value-numbering fact.
+**Validation (no edit, served pieces' registers, summed over every starting pass; `step2.py check`).**
 
-**prune_protos 0x57F4B0 (39), Video::decode_frame 0x637910 (4), sub_5d35b0 0x5D35B0 (33): read, not changed.**
-- prune_protos is mechanism 2: §109.4's `unown tmpf83#ee esi`, with partner `_rid#95` (worklist 20). It is the same
-  serving-order fact as on_left_click: the partner must be coloured after the pick (`_rid#95` in worklist 21-29,
-  ppwhatif). That partner piece is a child of the pass-16 cut (§100.8), so this is not a coalescing lever.
-- decode_frame: the image's ebp copies (0x637A49/0x637A4D) are pieces of top/left that exist only for the
-  subtraction. This is neither mechanism 1 nor mechanism 2: the copy partner is a *later piece of the same web*
-  (a re-split, §75.4/§107.25). No new spelling was tried. §107.24-25 has 38 spellings.
-- sub_5d35b0: the 33 rows are the `or al,6` constant fold (§106.20-21) and the loop-2 spill choice (the image
-  keeps the stepped plane pointer at [ebp-4] and the stride in edi; ours keeps the pointer in esi). It is G5
-  (which piece loses its register), with no copy involved.
+| function | Predict | step2 | from pass 1 |
+|---|---|---|---|
+| pixel_to_tile 0x463040 | 105/204 | 196/204 | 14/32 -> 30/32, no wrong register |
+| draw_map 0x46A550 | 532/742 | 619/742 | 45/94 -> 82/94 |
+| diplomacy_check 0x53A980 | 1453/3416 | 1913/3416 | 108/247 -> 150/247 (wrong registers 41 -> 35) |
+| enemy_strategy 0x561080 (passes 1, 10, 20, 30, 40, 50) | 619/1396 | 914/1396 | 201/503 -> 326/503 |
 
-**Lever list update (§3.9):** to keep a copy of a *variable*, use a second reaching definition of the source at
-the use (§111). A copy of an *expression temporary* (CSE) cannot be kept without code. When the census reports
-"copy kept" with a register partner (`own` in the trace), read it as `unown`: the partner's serving order decides
-it, not the copy's spelling.
+The rest of each gap is mostly trace pieces the stepping cuts differently (unmatched), not wrong registers. Cut
+accuracy at the trace's own re-splits (predicted pieces equal to a trace piece): pixel_to_tile 39/42, draw_map 20/37,
+diplomacy_check 211/384. pwlog.check on the same traces: 14/17 and 2/3 placer calls exact, so the misses are inputs
+(walk set, region markers, statement lists of other re-splits), not the placer.
+
+**The inverse over step 2 (`step2.py solve`).** deltasearch's beam over prio/drop deltas, each state replayed by
+stepping from the first pass a changed piece exists in (Replay2); priority pairs in different worklists are sized
+like pairs in one (a priority delta crosses pass ends under step 2). Results (no source tried lands):
+- pixel_to_tile: 22 targets, 14 agree with no edit, best 16/22 with `prio sym23#7 +43`. The first decision
+  (`_tile_x#26` ecx, image esi) is not reached by prio/drop: `prio local11#12 +10` puts tile_x in esi through the
+  stepping but loses local11/column. Still multi (§100.18).
+- draw_map: 59 targets (11 left out), 51 -> 52 with `prio tmp38e#54 -51`. Step 1's 5-delta set with
+  `prio tmp38e#54 -12` gives nothing here: the -12 moves tmp38e below local15 but it still takes eax.
+- diplomacy_check: 118 targets (79 left out: the no-edit stepping misses them), 115 -> 116/118 with
+  `prio tmpfb6#ef -37` (the else-arm radius loop counter `i`, L2224-2233; image edx). Step 1 replays the same delta
+  as ebx, so it is a step-2-only reachable fact. Its readings (one fewer `i` reference in b102/b107, or a range
+  extended through b96-99) have no spelling: a function-scope `i` shared by both radius loops is code-identical
+  (webs are def-use chains), `wrap_map_x` in the else arm 243, `Bases[base_id].x` 233, operand order 227 (base 227).
+- enemy_strategy: not run (811 serves; one state costs several seconds).
+
+**The set passed to the marker builder, traced.** A hook at 0x10716346 (split path, just before 0x10724e7c; tuple,
+the walk's live set `[esp+20]` and the passed set `[esp+8c]` as web-id bit sets; `r001/py/wtrace.py`) shows
+`[esp+8c]` = every piece decided so far, the walked one included (diplomacy_check pass 1: the 11 served pieces;
+draw_map pass 1: the 7). So the marker set is the walk's live set minus the decided pieces minus the tuple's own
+operand webs. `carried()` against those compiler sets at every split-path record (state taken from the trace):
+draw_map 87/110 records exact, 84 of 102 members found, 5 extra; diplomacy_check 122/162 exact, 835 of 914, 11
+extra. Most misses are cut parents whose ids the compiler's live set still carries. resplit's `mk` list shows only the
+webs the splitter cuts in that batch, so it is not the marker's whole set (diplomacy_check pass 1: 31 listed, 50
+carried). The splitter then cuts only the webs of its batch (the `bt` bit records of 0x10723bc4): at diplomacy_check
+pass 1 the batch is exactly the 31 walk-listed webs, so 19 carried webs (among them 19 of the 27 the trigger left with
+ebx, e.g. _faction_vehicles#71, whole until pass 2) are carried but not cut. The model cuts every carried web; who
+builds the batch (the call at 0x107207f5, edx from the per-class lists at 0x1079d858) is not read. Rules tried
+and refuted on the traces: "displaced webs are not cut" (draw_map 619 -> 561), "displaced webs that keep a register
+are not cut" (pixel_to_tile 196 -> 164, draw_map 619 -> 603; over the four traces many such webs are cut).
+
+**Open (model gaps left).** Demand itself is not modelled for predicted pieces; the
+0x1074d2e5 single markers inside a visited block with no region are modelled as the per-web statement rule run on that
+block alone (draw_map b49: altitude_x#5b then gets the trace's d,u piece and priority 44), not read from the code; T0 and old markers come from the
+nearest traced re-split.

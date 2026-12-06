@@ -2315,3 +2315,13 @@ calibrates on the corpus listing. See BACKEND §95 for the world_rivers and cont
 - `--gates` (w4 r90) lists every range-analysis tuple whose byte count reaches 3. For each it gives the gate result:
   the demand/register count (6 = split path), [esp+50] (piece live into the block), [esp+54]+[esp+38] (a byte value
   present), or the cut. A summary per (result, register) follows. See BACKEND 95.1.
+
+## step2.py: passmodel step 2 for walk-split pass ends and per-web / run cuts (g1 r001, 2026-12-06)
+
+`step2.py trace LANE UNIT 0xADDR TAG [--src ALT.cpp]` makes one compile with pwlog's statement records and the range
+walk's end-of-tuple gate (aG 0x16151: demand per tuple per serve) -> `l<LANE>/trace/TAG.s2.pkl` (RTM units only).
+`step2.py check TR.pkl S2.pkl --sym SYM [--only P | --from P] [--no-base] [--verbose] [--show N]` steps with no edit
+from the first serve of each pass and counts the trace's served pieces given the same register (Predict alongside
+unless `--no-base`). `step2.py walks S2.pkl` lists walk split markers against pass ends. `step2.py solve TRACE_DIR
+CORPUS_DIR ADDR S2.pkl [--kinds prio,drop] [--budget S]` is deltasearch's search with each state replayed through
+step 2 (Replay2; the tracecorpus and s2 compiles must be of the same source). Model and validation: BACKEND §108.1.
