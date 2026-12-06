@@ -20894,3 +20894,36 @@ unown, and it is a child of the pass-16 cut (§100.8).
 
 **Breadth (56 census functions, budget 30, no --cover-fixed).** 51 unchanged, none worse. Agreement rises on 0x46A550 (66 -> 68/70),
 0x506AF0 (398 -> 399/413) and 0x5947C0 (414 -> 417/440). On 0x4F81A0 and 0x57F4B0 the agreement is the same, but the best set now names a split.
+
+### 117 g1b r1: the re-split batch is the walk's marker union after the post-pass 0x10724f3c (`step2.postpass`) (g1b r1, 2026-12-06) **[read: RTM 0x10720610 serving loop, 0x107169c9 commit, 0x10723b3e batch packing, 0x107159af walk return, 0x10724f3c post-pass, 0x10725c56 operand pick, 0x107163b9-0x1071648e split-path extra set; traced: g1b/r1/py/btrace.py on pixel_to_tile, draw_map, diplomacy_check (lanes 0-2); no compile screens, no src change]**
+
+**Batch.** The serving loop passes the commit's return (0x107169c9) to the splitter 0x10723b3e (call 0x107207f5). The
+commit returns the walk's return set R (less starved webs with flag 4 clear and 0x10768e10 true) | the region path's
+starved webs. 0x10723b3e packs it 32 webs per batch (`bt` bits 1<<k) and walks every batch. Set helpers: 0x10702230
+union, 0x10702b18 difference, 0x10702b67 intersection, 0x10711ecd intersects.
+
+**Walk return.** R = union of the marker sets ([esp+4c]); when R and the marker list are non-empty, 0x10724f3c edits it:
+Z = R's webs that are not constants with benefit [+3c] > 0. Per marker (list newest first) with M & Z non-empty, tuple
+b12 == 1 and an operand W = 0x10725c56(t, piece) (opcode 1..0x143, [t+8] != 0xe, a destination needs a candidate dst and
+two sources, no memory/kind 5/6 source, not 0xca/0xcb, 0x33 first source only; W = first source candidate web of class 2
+with no register, not the piece, not a constant/temporary symbol, not the dst's candidate):
+- one marker: M and R lose M&Z;
+- several (the second loop tests M against itself, so it is "another marker exists"): W.benefit > 0 skips; else M loses
+  M&Z (R keeps them);
+- then M, R += W; W's operand at t becomes memory (0x10703016, kind 2, [op+c] = W's id); t.b12 = 0 (t can split again);
+  W flag |= 8.
+Traced: pixel_to_tile and draw_map batch == marker union at every re-split (no edit); diplomacy_check 6 edits, serve 10
+(pass 1) R 57 -> 31 (27 Z webs out, `_faction_vehicles#71` among them, W `_other_morale#3b`), serve 342 multi-marker
+R 4 -> 5 (`_update#18`). `cal7.py` reproduces both from the traced marker sets.
+
+**Split-path extra set (ebx).** Undecided constant sources of the tuple (not the piece); then, when the register-less
+source count (op flag +0x11&0x10 clear, constants out) exceeds [esp+28] - [esp+14], the lowest-priority such source web.
+Modelled as `step2.extra` (STEP2_EXTRA): neutral on all three.
+
+**Model.** `cmd_trace` adds hook xF 0x107250d9 (tuple ebx, web ebp) -> s2['xf'] (traced records are post-edit, so W of
+a traced tuple comes from there) and gate counters c14/c28. `Step2.postpass` (STEP2_POSTPASS, default on) after the walk
+hits; cut set = starved | batch; (W, t) dropped from W's references; t unflagged. Statement records and tuple pointers
+must come from the same compile as the bt/xf records (heap addresses differ between hook sets).
+Results (`step2.py check`, no edit): pixel_to_tile 196/204, draw_map 619/742 unchanged; diplomacy_check 1913 -> 1916/3416
+(from pass 1 150 -> 155/247, wrong registers 35 -> 31). draw_map's cut misses (twins 20/37) are constant-web pieces
+and equal-R pieces with other labels, not the batch.
