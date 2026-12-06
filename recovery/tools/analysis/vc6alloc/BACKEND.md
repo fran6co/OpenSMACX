@@ -20026,3 +20026,73 @@ A `RECT *const rect = &source_rect_` shared with later uses is 14-26. The pointe
 the loads become `[ebx+k]`, which the image does not do.
 The image's `lea ebx,[esi+0x1028]` after the call is a rematerialisation in both builds. Open as G5k: no
 visible candidate in b23 starves top/left.
+
+## 108. a2 (r56, 2026-12-06)
+
+### 108.1 a2 r1: draw_commerce exact (the row_y store is a round-2 strength-reduction temporary); this lane's other five census (a) facts re-read (a2 r1, 2026-12-06) **[fe decks a2/r1/dc (6 spellings), a2/r1 c1-c4, t1-t3, v1 (8 on_key_click spellings), lane 19, FE_SLIM=0; relchk/argchk; feall basewin.cpp; rungs.py tree-wide (lanes 22-23); xjmodel hooks xrt/xpr on on_key_click (a2/r1/tools xjdump.py, xjlist.py, xjall.py); reloadmodel trace + joins on goody_box; idsim trace/show/replay what-ifs on goody_box and SocialWin::init (a2/r1/tools gbid.py, gbpar*.py, gbrun.py, swid.py); census.py --only on the six (a2/r1/census)]**
+
+**BaseWin::draw_commerce 0x410870 (fe 2 -> 0, rung 7 -> exact).** §98-98.2 showed that a user store written before
+the loop always precedes the loop optimiser's setups. The image's `[ebp-0x14] = ecx` store is not a user store. It
+is the init of a strength-reduction round-2 temporary:
+- Source: a drawn-row counter `row` (for-init 0, `++row` where `row_y += row_pitch` was), `y = report.top` copied
+  next to `x = report.left`, and `const int row_y = y + row * row_pitch;` at the top of the drawn path.
+- Round 1 makes `row * row_pitch`. Round 2 builds `y + temp` on it, after the `partner*1436` group (P), so its
+  init lands between P's setup and the slot-offset setup. With `row` starting at 0 the init folds to the bare `y`
+  (ecx), and the temporary steps by `row_pitch` only where `++row` runs (the `continue`s skip it, as at
+  0x41112D). `row` dies in IV elimination.
+- `report.top + row * row_pitch` is not invariant (report's address escapes): 242 rows. That is the spelling the
+  r50 note (line ~3484, "`top + row * pitch` gives 193") screened.
+- Equivalent (all fe 0): `const int top = report.top;` before the loop; `row * row_pitch + top`; `row` declared
+  before the loop. Kept: `y` beside `x`.
+- relchk EXACT (129 checked, 0 hits), argchk 0 hits; basewin.cpp feall LOST 0, GAINED 1.
+- §98.1 had the right stage ("a temp would have to be a round-2 candidate on an operand ordered after
+  partner*1436") but ruled it out because "its initial value would then be top + row0 + c". That holds for an
+  additive IV. A scaled counter that starts at 0 folds the init to the bare invariant.
+- **Rule.** When the image stores a local *after* the loop optimiser's setups, read the store as the init of an
+  SR temporary for `invariant + counter * stride`, with a counter that starts at 0, not as a user store.
+
+**ReportWin::on_key_click 0x498280 (20, unchanged).** §102.12 reconfirmed on cabebc3157 with the xrt/xpr hooks:
+- The chain host's j1 (F7) and case 7's j1 meet on L1024a. The chain's arrives first and the switch's is prepended
+  later.
+- The list then moves 1024a -> f110 -> 102a3 -> 10255 -> 10245. That is four reversals, so case 7 is B and survives.
+- Screened (fe 20 base):
+  - scroll-tail if/else spellings (3): 20;
+  - case 8 `default: break;`: 20;
+  - 1547's `done` as its own return: 20;
+  - case 2 `break` (one of §102.12's stacked-label flips): 75;
+  - the F-range `done` as a goto to the 0x0D handler: 53;
+  - the chain's `return 1` as a goto to the rotate switch's `return 1` (the mirror of §75.15's `goto done`): 40.
+    Case 7 then merges whole into F7.
+- Still two facts: the modal list's parity and the report lists travel through the same stacked labels.
+
+**goody_box 0x57A660 (12, unchanged).** The five `kind = N; continue` re-entry blocks are R1 groups at B47. The
+faction_id piece is #75 and the Vehs-offset temp (sym@f13804, [ebp-0x18]) is #199.
+- idsim: both pieces come from one re-split (56 id-ordered deletions, then 128 creations).
+- The temp's parent (#10) is below faction_id's (#26). So the temp is created first and pops the stack top, which
+  is #199, the last deletion. faction_id's eight pieces pop at creation positions 28-35.
+- The image's order needs one of two things:
+  - the temp created after faction_id in that re-split (its parent above #26);
+  - or the stack empty before position 28, which takes 28 or more fewer deletions.
+- What does not flip the pair:
+  - any pad 0-63;
+  - dropping any one single-use constant;
+  - adding any one single-use constant.
+- Two added constants (mod 64: 11+12, 4+57, 57..62+4) flip all six groups but change 16-26 other id-ordered
+  decisions. This is not a source fact.
+
+**SocialWin::init 0x4B2740 (2, unchanged).** idsim on the latch group (button #4, cell #7, effect #9,
+faction_id#bf) finds no route to the image's order (button < effect < cell): no pad, no single or double drop, and
+no one or two added constants. §107.16 stands.
+
+**sub_5cae80 (6) and Buffer::draw_pie (5): not re-traced.** §75.7/§75.9 and §101.17 stand.
+
+**Census.** Of this lane's six class-(a) items, only draw_commerce was a source fact. vc6sched reports a position
+tie between R1 edge reloads (goody_box, SocialWin::init, draw_pie) as "statement / evaluation order". In those
+functions the order is the reload creation order (piece ids), so they are id facts, not class (a). sub_5cae80's
+"dependence ours lacks" is the exit label splitting the image's window (§75.7).
+
+**Tooling.** Lane 23's traced proxy (`.opensmacx/work/vc6trace/l23`, built 2026-12-03 04:53) predated the
+xpr/xrt hooks, so `xjmodel --inverse` returned "no differing decision" there and the census reclassed
+on_key_click as c/G4. It is rebuilt with `build.sh` (lanes 19, 20 and 22 were already current). After the rebuild
+the census gives a for on_key_click again. Check a lane's C2.DLL date against c2proxy.c before trusting a census
+class that changes with the lane.
