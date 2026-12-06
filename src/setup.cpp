@@ -1059,6 +1059,7 @@ void __cdecl compute_faction_modifiers(int faction_id) {
 // RECOVERY_BINDING: v1 {"evidence": ["git:276d612614085e5d57743cf8cc92903d9468e346:src/unrecovered/005b0e00.cpp: canonical original identity, full spans and retained seed provenance", "source:src/faction.h: real faction record ownership and typed relationships", "source:recovery/tasks/faction-lifecycle-owner-closure.json: coordinator authorization and retained task baseline"], "reason": "The original faction setup operation belongs to the Faction owner; real Player/PlayerData records, prototype scoring, owned network state, shared game counters and named base/vehicle dependencies express creation and respawn paths without seed executable addresses."}
 // TRIED: full-body transcription from Ghidra hypothesis, corrected against raw disasm for: tech_ai/tech_achieved and abil_index/ has_tech dangling-outer-call pushes (same shape as time_warp's has_tech fold), veh_lift/veh_drop split (PROPOSAL: veh_lift should be `int veh_lift(int)`), CharUpperA reached through the IAT thunk at g_0066931c (matches src/recovered's established idiom), and per-field pointer widths across the ~230 referenced globals recovered from `movsx`/`test byte ptr` on the raw disassembly, since the scaffold's g_ globals are declared int* uniformly. All C2xxx NO_COMPILE errors from iterative verify_recovered_function.py runs were fixed; the final byte-tier measurement did not finish inside this session (a single VC6 /O2 pass on this body ran >12 minutes without completing - the same body compiles other optimisation levels' passes fine, so this reads as a slow pass, not a stuck one).
 int __cdecl setup_player(int faction, int conqueror, int retry) {
+    int offset2;
     // 5B0E0F: failed is cleared before the first duplicate counter.
     int failed = 0;
     int duplicate = 0;
@@ -1297,7 +1298,7 @@ search:
         // over it. A source-level bounds local (in or before the loop) is propagated
         // back to the global reads (265). score stores at each definition on both
         // sides (BACKEND 86 rule 1), and the first shape row is the L1051 slot rung.
-        for (int offset2 = 0; offset2 < 21; ++offset2) {
+        for (offset2 = 0; offset2 < 21; ++offset2) {
             int rx = wrap_map_x(x + RadiusOffsetX[offset2]);
             int ry = y + RadiusOffsetY[offset2];
             if (!on_map(rx, ry)) continue;

@@ -528,7 +528,7 @@ void __cdecl spot_all(int veh_id, int toggle) {
     if ((GameDataStateStorage.fields_.game_more_preferences_ & 1)
         && faction_id == ConsoleGlobal.faction_id_
         && !(GameDataStateStorage.fields_.game_state_ & STATE_OMNISCIENT_VIEW)) {
-        for (i = 0; i < (sensor ? 49 : 25); i++) {
+        for (int i = 0; i < (sensor ? 49 : 25); i++) {
             x = wrap_map_x(x0 + RadiusOffsetX[i]);
             y = y0 + RadiusOffsetY[i];
             if (!on_map(x, y)) {

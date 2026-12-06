@@ -818,7 +818,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
     }
     if (abandon) {
-        for (veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
+        for (int veh_id = 0; veh_id < GameDataStateStorage.fields_.vehicle_current_count_; veh_id++) {
             if (Vehs[veh_id].faction_id == faction_id && (Vehs[veh_id].state & 0x40000)) {
                 Vehs[veh_id].state |= 0x20000;
             }

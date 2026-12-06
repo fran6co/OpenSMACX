@@ -20966,3 +20966,36 @@ Targets (census rows with a delta set):
   win is the --wide `own` construct: the final placement scan's `for (attempts = 0; ..)` written `for (int attempts
   = 0; ..)` (the outer counter is not read after the scan). The deltas themselves do not move (local85f still eax):
   a rows gain through the counter's web, slot homes still differ (image -0x14; base -0xc, variant -0x1c).
+
+### 119 ap:  Round 1: dslevers --wide over the census delta sets; class (a) rechecked (ap r1, 2026-12-06) **[dslevers levers/screen (--radius 3 --wide merge,unpad,inline,hoist,dename) on census-r2 traces of 20 functions, lanes 10-14; combine + screen --only, rungs.py, relchk, argchk, feall (FE_SLIM=0) lanes 6-9; fe decks on base_ecology (pads 1-128, ecology local, event_y spellings) and give_hints; rrinv need on base_ecology; no compiler disassembly]**
+
+Landed (worktree, `ap/r1/land.diff`): draw_map 200 -> 194, pixel_to_tile 112 -> 111, tour 198 -> 191, spot_all
+619 -> 587, setup_player 143 -> 140. All are statement moves or declaration scope (code-neutral candidate/number
+levers); no delta of the set moves in any of them (dslevers reports "delta not moved"), so these are row gains
+through other pieces, not the census fact.
+
+dslevers caveats found on this run:
+- Textual rewrites are not checked for equivalence. `shift` on `a + b * 2 - 2` wrote `a + b << 1 - 2` (give_hints
+  v131, 530 -> 132 rows because the call's reference block vanished); `merge v into mineral` reused a live variable
+  (draw_expenses v083); `split` replaced only the declaration and dropped the assignment (tour v036, v033,
+  gen_terrain_poly v024); `nameidx` on a `&=` target dropped the store (spot_all v008). Read every winning diff.
+- The give_hints wrong variant is still informative: the whole-function this esi/edi swap (most of its 530 rows) follows
+  the reference weight of the bonus loop's tut_map block (L2716-2745); the correctly parenthesised `<< 1` is neutral.
+- enemy_strategy: every 880-row variant (loop-scoped veh_id at L821 or L990, inline ex/ey) costs enemy_move +10-11
+  (symbol count); delivered as opt_enemy_strategy.diff only.
+
+Class (a), no change:
+- Console::menu_proc: with 101.4's measurements, the labels can give at most two distinct cross-jump lists (switch
+  exit + one outside label) while keeping the join's region, and the four toggle tails need four; so no label/goto
+  placement can satisfy both. The original's tails must differ at 9.3b time (or an earlier merge split the host).
+- base_ecology: the 18 rows start at event_y = BaseCurrent->y + RadiusOffsetY[best_index]: the image evaluates the
+  index load first (edx), so the y load reuses BaseCurrent's esi; ours the reverse. rrinv: no tied temporary differs.
+  Operand order, compound forms, `spread` placement, dropping the `ecology` local (Mac reads planet_ecology through a
+  pointer) and 1-128 dead pads (key shift) never flip it (18 or worse).
+- sub_5cae80, sub_5d3980, sub_5d35b0, the spill-home slot facts: already covered by MG ("Return copy orientation",
+  25 spellings) and the PARKED notes; nothing new tried beyond the dslevers sweep (s35b0 v001 33 -> 29 moves
+  `source_row +=` before `destination +=`, against the image's order, and adds two changed slots: not landed).
+- give_hints follow-up: in the image's resource scan (0x512D4E) the strength-reduced table offset of bonus_i lives in
+  memory [ebp-0x18] with cursor_y in edi and cursor_x in ebx; ours keeps the offset in ebx. Inlining `y` at its 11 uses
+  (dslevers v130, code-changing) gives 332 rows, so the function-wide this esi/edi swap is decided by this loop's
+  pressure. Open: a code-neutral source fact that spills the offset.

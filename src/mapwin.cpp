@@ -1915,10 +1915,10 @@ void MapWin::draw_map(int draw_type) {
             // r54 (BACKEND 86): per-arm means the image spilled rect.left and
             // rect.right ([ebp-8]/[ebp-0xc], reloaded for *damage); ours keeps
             // them in ecx/eax. That is register priority, not a helper spelling.
+            RECT *const damage = &horizontal_damage_;
             const int left = wrap_x_in_place(rect.left);  // WORKAROUND(decl): named local, see above
             rect.left = left;
             rect.right = xrange(rect.right);
-            RECT *const damage = &horizontal_damage_;
             *damage = rect;
             damage->left += -1;
             damage->right += 1;
@@ -1986,8 +1986,8 @@ void MapWin::draw_map(int draw_type) {
         // frame slots before converting `this` (null-checked) for the source.
         const int source_x = dx < 0 ? -dx : 0;
         const int source_y = dy < 0 ? -dy : 0;
-        const int dest_x = dx > 0 ? dx : 0;
         const int dest_y = dy > 0 ? dy : 0;
+        const int dest_x = dx > 0 ? dx : 0;
         Buffer::copy(this, source_x, source_y, dest_x, dest_y,
                      Buffer::dib_.bmiHeader.biWidth,
                      -Buffer::dib_.bmiHeader.biHeight);
@@ -7536,9 +7536,9 @@ int MapWin::pixel_to_tile(int x_pixel, int y_pixel, int *out_tile_x,
                    ((x_pixel - tile_center_dx_) / tile_pixel_width_) * 2 + 1) ==
         tile_x) {
         tile_x++;
-        column = tile_x;
         row--;
         upper = 1;
+        column = tile_x;
     } else {
         tile_x--;
         row--;

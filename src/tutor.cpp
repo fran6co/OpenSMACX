@@ -1590,9 +1590,9 @@ void TutWin::tour() {
                     }
                 } else if (rocks == 0x80) {
                     if (score > two_rock_score) {
+                        two_rock_y = y;
                         two_rock_score = score;
                         two_rock_x = x;
-                        two_rock_y = y;
                     }
                 }
             }
