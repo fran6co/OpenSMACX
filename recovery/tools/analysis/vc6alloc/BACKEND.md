@@ -20927,3 +20927,42 @@ must come from the same compile as the bt/xf records (heap addresses differ betw
 Results (`step2.py check`, no edit): pixel_to_tile 196/204, draw_map 619/742 unchanged; diplomacy_check 1913 -> 1916/3416
 (from pass 1 150 -> 155/247, wrong registers 35 -> 31). draw_map's cut misses (twins 20/37) are constant-web pieces
 and equal-R pieces with other labels, not the batch.
+
+### 118 Round 1: deltasearch deltas inverted to source constructs; dslevers.py; setup_player 178 -> 143 (dl r1, 2026-12-06) **[traced: tracecorpus + corpus of three pre-fix calibration sources (base.cpp `value` inline reverted, enemy.cpp `result` local reinstated, faction.cpp fight before the zero stores; `.opensmacx/work/dl/r1/cal_{bt,ct2,fight}`) and of current base/setup/basewin (`cur`); deltasearch solve on each; dslevers levers/screen (fe FE_SLIM=0 + traced compile per top variant, lanes 10-14) on diplomacy_check (dc, dc3, dcw), setup_player (sp); rungs.py, relchk, argchk, feall on setup.cpp]**
+
+`vc6alloc/dslevers.py` turns a deltasearch / step-2 delta set into source spellings:
+- **deltas**: each delta -> its piece, the source name behind it (`_x` local, `?G@@` global, a temporary's operand
+  locals on its reference lines) and focus lines (prio: referenced blocks + range ends of its weight pass; apart: the
+  overlap blocks; block/unfix: its range; drop: the blocks carrying its benefit; pass/order: its own references).
+- **levers**: catalogue from LEARNINGS B.5 / MG 3.9, ordered per delta kind: inline (a named single-definition local
+  written at its uses), dename, merge (`r = v;` copy / result local removed), split (a reassignment starts a new
+  local), narrow (masked/shifted intermediate type), shift (`*= 2^k` <-> `<<= k`), move (comment-skipping statement
+  move), cf (cfsplit.sites at the line), unpad (a WORKAROUND(decl) statement retired), hoist / own (loop counter
+  function-scoped / loop-scoped), nameidx (an indexed read named), name / nameall / nameplain / namesub, pad.
+  `--radius N` widens the focus; `--wide merge,unpad,inline,hoist,dename` adds function-wide structural constructs.
+- **screen**: fe rows for every variant; a traced compile for the N best: pieces aligned (deltasearch.align), per
+  delta MOVED / not (dprio, register, worklist, conflict), image targets agreeing base -> variant, registers moved.
+- **combine / greedy** as in rrinv.
+
+Calibration (pre-fix = the current file with the landed construct reverted):
+- base_terraform 0x4ECBF0 (e4f143a3fc): pre 49 rows; deltas `prio _value#a9 -29` (+ pass, two blocks) on L4941-4945.
+  Top of 5 variants: `inline value at 2 uses` = the landed spelling, 49 -> 4.
+- can_terraform 0x565320 (7ea24201ef, only the `result` local reinstated): pre 64 rows; one delta `unfix _crop#6e eax`
+  over L2310-2318. The fix site (L2360-2387) is off the focus: local constructs best 30 rows; with `--wide merge` the
+  top variant is `merge result into order` = the landed spelling, 64 -> 0. Lesson: a delta's cause can be a
+  function-wide candidate (live-through of another local), so screen --wide structural constructs too.
+  (Full pre-fix with soil_tech and has_farm too: 14 rows, 70/70 targets, no delta: not a deltasearch case.)
+- diplomacy_check fight (8a69820782): pre 254 rows; the delta set is the same before and after the fix (none near
+  L2126): a round-robin fact (rrinv), not a delta one.
+
+Targets (census rows with a delta set):
+- diplomacy_check (227): 85 variants over the five deltas (census ds + step-2 `prio tmpfb6#ef -37`): none below 227;
+  every focus-local construct is code-neutral (0 registers moved) except `inline near_y` (moves tmpfb6: dprio -28,
+  esi -> edi; 236 rows). Still G1.
+- base_ecology (18, after b234): fresh deltasearch 154/154 targets, no delta. draw_nutrients (74): 40/40, no delta
+  (slot rung, slotpack).
+- **setup_player 0x5B0E00: 178 -> 143** (rung 4b:jmp+r unchanged, same first block; relchk 0/503, argchk 0/108;
+  feall setup.cpp: only it moves). Delta set `apart local85f#dd / sym321#1b2` + `block local85f eax` at L1301; the
+  win is the --wide `own` construct: the final placement scan's `for (attempts = 0; ..)` written `for (int attempts
+  = 0; ..)` (the outer counter is not read after the scan). The deltas themselves do not move (local85f still eax):
+  a rows gain through the counter's web, slot homes still differ (image -0x14; base -0xc, variant -0x1c).
