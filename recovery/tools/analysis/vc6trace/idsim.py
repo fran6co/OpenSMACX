@@ -39,6 +39,12 @@ Measure pad tables with FE_SLIM=0: the reduced-unit evaluator keeps the front en
 the target's code proves it (end_of_game: its table is the full compile's shifted by 3).
 """
 import sys, os, re, argparse, subprocess, collections
+# What-if knobs for replay() (a2 r2, BACKEND 108.2), set from a script that imports this module:
+#   KEYOVR[entity idx] = sort key: create that piece at another place in its re-split (parent order)
+#   EXTRA_BEFORE[entity idx] = n: push n more deleted ids on the stack just before the creation run that starts
+#     with that entity (n more pieces deleted before the re-split)
+KEYOVR = {}
+EXTRA_BEFORE = {}
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = [   # own names, one instruction after the tracer's hooks of the same events: the proxy keeps one hook per address
     'ikc 1c38f - [edx+8] [edx+18] [[edx+14]+28] [[[[edx+14]+8]]+28] [[[[[edx+14]+8]]]+18]:s [[[edx+14]]+18]:s',
@@ -140,7 +146,7 @@ class Model:
             elif name == 'drop':
                 e = cur.get(v[0]); lastdrop = v[1]
                 if e is not None and e.kind == 'web' and v[2] and v[5] == 0x163 and v[1] == 0x1533f: drops.append((e, v[2], v[3], v[4]))
-            elif name == 'reload' and v[0] == 0x11d57:
+            elif name == 'reload' and v[0] in (0x11d57, 0x21195):   # RTM / SP3 edge-reload creator (reloadmodel KIND)
                 e = cur.get(v[1])
                 if e is not None: s.reloads.setdefault(v[2], []).append(e)
         # which address numbers a pad moves: the symbols first numbered at or after the pad, i.e. the function's own
@@ -243,8 +249,10 @@ class Model:
                 if j - k > 1:
                     # the displaced candidates are walked in id order; each one's pieces are made together. The parent is
                     # the candidate the creator holds (hook ipar), not the last piece of the same symbol.
-                    if all(x.rpar is not None for x in grp): grp.sort(key=lambda x: sid.get(x.rpar.idx, 1 << 30))
+                    if all(x.rpar is not None for x in grp): grp.sort(key=lambda x: KEYOVR.get(x.idx, sid.get(x.rpar.idx, 1 << 30)))
                     else: grp.sort(key=lambda x: sid.get(x.parent.idx, 1 << 30) if x.parent is not None else 1 << 30)
+                for _x0 in grp[:1]:
+                    for _n in range(EXTRA_BEFORE.get(_x0.idx, 0)): stack.append(nxt); nxt += 1
                 for x in grp:
                     sid[x.idx] = stack.pop() if stack else nxt
                     if sid[x.idx] == nxt: nxt += 1

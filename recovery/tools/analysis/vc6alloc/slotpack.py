@@ -13,7 +13,11 @@ slotmodel.py; W1's r91 pk2/pk3 replays promoted).
                                                     our layout against the image homes (slotmodel's fe binding):
                                                     membership moves, order inversions with the key/walk facts that
                                                     remove them, frame size; --refs lists every counted reference
-                                                    of the fact symbols (line, block, kept/rmw/folded/gone)
+                                                    of the fact symbols (line, block, kept/rmw/folded/gone).
+                                                    Image slots are grouped by home extent; a home inside a larger
+                                                    symbol's extent off its top is a field read, not a home
+                                                    (image_slots); a move no walk step makes is tried as one
+                                                    interference pair (intf_search, census G9)
     slotpack.py ties UNIT 0xADDR [--src ALT.cpp] [--only SYM,..] [--json J]
                                                     tie groups (equal size and count) with each symbol's last
                                                     counted reference; ties --diff A.json B.json: flipped walk pairs
@@ -200,6 +204,41 @@ def cmd_corpus(a):
 PHOMES = {}    # parameter name (no leading _) -> its home, from the listing (set by cmd_need)
 
 
+def image_slots(syms, imgoff):
+    """the image's slots from the bound homes: a slot is a run of overlapping home extents [off, off + size).  The
+    packer puts every member of a slot at the slot's top (SM._align_down(top - size, size)), so a home inside a
+    larger symbol's extent at any other offset cannot be a packing: the fe row that bound it reads a field of that
+    symbol (draw_labs sym19 at -0x54 = `frame.right`: ours reloads a spilled temporary where the image reads the
+    field), the symbol has no image home of its own on that evidence (census G9).
+    -> ({idx: slot key (the slot's lowest offset; parameter homes: the home)}, [(idx, home, holder idx, field offset)])"""
+    Sx = {s['idx']: s for s in syms}
+    sz = lambda i: max(Sx[i]['size'], 1)
+    fields = []
+    for i, o in imgoff.items():
+        if o > 0 or i not in Sx:
+            continue
+        for j, oj in imgoff.items():
+            if j == i or oj > 0 or j not in Sx or sz(j) <= sz(i):
+                continue
+            if oj <= o and o + sz(i) <= oj + sz(j) and o != SM._align_down(oj + sz(j) - sz(i), sz(i)):
+                fields.append((i, o, j, o - oj))
+                break
+    bad = {f[0] for f in fields}
+    iv = sorted((o, o + sz(i), i) for i, o in imgoff.items() if i in Sx and i not in bad and o <= 0)
+    key = {i: o for i, o in imgoff.items() if o > 0}
+    cur_lo = cur_hi = None; grp = []
+    for lo, hi, i in iv + [(None, None, None)]:
+        if lo is None or cur_hi is None or lo >= cur_hi:
+            for m in grp:
+                key[m] = cur_lo
+            grp = []; cur_lo, cur_hi = lo, hi
+        else:
+            cur_hi = max(cur_hi, hi)
+        if i is not None:
+            grp.append(i)
+    return key, fields
+
+
 def compare_layout(syms, d, imgoff, out=print):
     """our replayed layout `d` against image homes {idx: offset}: slots matched one to one by shared members
     (greedy, largest overlap first), then
@@ -220,6 +259,15 @@ def compare_layout(syms, d, imgoff, out=print):
     for k, sl in enumerate(d['slots']):
         for m in sl['members']:
             slot_of[m] = k
+    # image slots by home extent (a 64-byte array at the top of an 80-byte slot shares it); a home that is a
+    # field of a larger bound symbol is no home (image_slots)
+    ikey, fields = image_slots(syms, imgoff)
+    home = dict(imgoff)
+    imgoff = {i: ikey[i] for i in imgoff if i in ikey}
+    for i, o, j, rel in fields:
+        out('  %-20s bound to %d inside %s\'s image home (+%d): not a packing position; the aligned image row '
+            'reads that field, so %s has no image home on this evidence (the image keeps the value out of memory: '
+            'a register or spill fact, not a slot fact)' % (N[i], o, N[j], rel, N[i]))
     oslots = collections.defaultdict(set); islots = collections.defaultdict(set)
     for i, o in imgoff.items():
         if i in slot_of:
@@ -237,7 +285,7 @@ def compare_layout(syms, d, imgoff, out=print):
             continue
         mates = islots[o] - {i}
         bad = sorted(N[j] for j in mates if j in Sx[i]['intf'])
-        moves.append((N[i], ours.get(i), sorted(N[j] for j in oslots[slot_of[i]] - {i}), o, sorted(N[j] for j in mates),
+        moves.append((N[i], ours.get(i), sorted(N[j] for j in oslots[slot_of[i]] - {i}), home[i], sorted(N[j] for j in mates),
                       'interferes with ' + ','.join(bad) if bad else 'packing'))
     out('membership: %d of %d bound symbols in the partner slot; %d moves' % (
         len(imgoff) - len(moves), len(imgoff), len(moves)))
@@ -289,7 +337,8 @@ def compare_layout(syms, d, imgoff, out=print):
     lo = min(imgoff.values()) if imgoff else 0
     out('frame: ours total 0x%x (lowest slot %s); lowest bound image home %s' % (
         d['total'], min((o for o in ours.values() if isinstance(o, int)), default=None), lo))
-    return dict(moves=moves, order=inv, keyfix=keyfix, frame=(d['total'], lo))
+    return dict(moves=moves, order=inv, keyfix=keyfix, frame=(d['total'], lo),
+                fields=[(N[i], o, N[j], rel) for i, o, j, rel in fields])
 
 
 def nmoves(syms, d, imgoff):
@@ -343,6 +392,70 @@ def walk_search(syms, kw, imgoff, steps=12, out=print):
     return best_n, cur
 
 
+def _with_intf(syms, a, b, on):
+    S = []
+    for s in syms:
+        t = dict(s, intf=set(s['intf']))
+        if s['idx'] == a:
+            (t['intf'].add if on else t['intf'].discard)(b)
+        if s['idx'] == b:
+            (t['intf'].add if on else t['intf'].discard)(a)
+        S.append(t)
+    return S
+
+
+def intf_search(syms, kw, imgoff, moves, out=print):
+    """census G9: a membership move the walk cannot make (no single walk move lowers the moves) is tried as an
+    interference change: the moved symbol interfering with each of its slot mates in ours (it then cannot join
+    them), or no longer interfering with its image mates.  The packer reads interference from memory definitions
+    only (BACKEND 90.23), so an added pair is a live range in memory that must overlap: one of the two is stored
+    while the other is still read from its home later (draw_tech `fake_vehicle` - `rect`: the image reads rect
+    from [ebp+0xc] after fake_vehicle's store, ours keeps rect in a register there).
+    -> [(x, y, 'add'|'drop', moves, inversions)]"""
+    N = names(syms); byname = {v: k for k, v in N.items()}
+    base = nmoves(syms, SM.replay(syms, **kw), imgoff)
+    facts = []
+    for nm, _, omates, _, imates, _ in moves:
+        x = byname.get(nm)
+        if x is None:
+            continue
+        for ys, on in ((omates, True), (imates, False)):
+            for ym in ys:
+                y = byname.get(ym)
+                if y is None or (y in next(s for s in syms if s['idx'] == x)['intf']) == on:
+                    continue
+                S2 = _with_intf(syms, x, y, on)
+                n = nmoves(S2, SM.replay(S2, **kw), imgoff)
+                if n < base:
+                    facts.append((nm, ym, 'add' if on else 'drop') + divmod(n, 10000))
+    out('interference search: %d single pair change(s) lower the moves' % len(facts))
+    for x, y, how, m, i in facts:
+        out('  %s %s - %s: %d moves, %d inversions left' % (how, x, y, m, i))
+    return facts
+
+
+def intf_reading(syms, rv, facts, out=print):
+    """per interference fact, where the two memory ranges are in ours (counted references, listing lines): an added
+    pair needs one symbol stored inside the other's memory range, i.e. a memory reference of the other after it"""
+    N = names(syms); byname = {v: k for k, v in N.items()}
+    for x, y, how, _, _ in facts:
+        rx = rv.get(byname[x], []); ry = rv.get(byname[y], [])
+        lx = sorted({r['lst'] for r in rx if r['lst']}); ly = sorted({r['lst'] for r in ry if r['lst']})
+        px = [r['pos'] for r in rx]; py = [r['pos'] for r in ry]
+        if how == 'add' and px and py and min(py) < min(px):
+            # y is in memory before x is: its memory range has to reach x's store
+            out('  %s %s - %s: ours %s at L%s, %s at L%s (all before); the image needs %s read from its home after %s '
+                'is stored: %s kept in memory (not in a register) over %s\'s range, a register fact on %s' % (
+                    how, x, y, x, ','.join(map(str, lx)) or '-', y, ','.join(map(str, ly)) or '-', y, x, y, x, y))
+        elif how == 'add':
+            out('  %s %s - %s: ours %s at L%s, %s at L%s (after it): %s\'s memory range would have to reach %s\'s; '
+                'weak (no range extension of %s gives it)' % (how, x, y, x, ','.join(map(str, lx)) or '-', y,
+                                                              ','.join(map(str, ly)) or '-', x, y, y))
+        else:
+            out('  %s %s - %s: ours %s at L%s, %s at L%s; the image needs their memory ranges apart' % (
+                how, x, y, x, ','.join(map(str, lx)) or '-', y, ','.join(map(str, ly)) or '-'))
+
+
 def cmd_need(a):
     """trace our function on one lane, bind the image homes on fe rows (slotmodel), compare the layouts"""
     S = os.path.join(MAIN, '.opensmacx/work/vc6trace/l%d' % a.lane)
@@ -392,6 +505,11 @@ def cmd_need(a):
         print()
         left, _ = walk_search(syms, kw, imgoff)
         res['walk_left'] = left
+        if left >= 10000:
+            print()
+            res['intf'] = intf_search(syms, kw, imgoff, res['moves'])
+            if res['intf']:
+                intf_reading(syms, ref_view(log, asm, fsym, syms), res['intf'])
     # count-only differences: every frame offset (locals, spill homes, parameter homes) whose image row count
     # differs from ours, bound by reference pattern on the fe rows (census gap G8)
     print()
@@ -428,7 +546,8 @@ def cmd_need(a):
         print_refs(syms, ref_view(log, asm, fsym, syms), want, need)
     if a.json:
         json.dump(dict(unit=a.unit, addr=a.addr, nsyms=len(syms), bound=len(imgoff), two=len(two),
-                       moves=res['moves'], counts=res['counts'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted']),
+                       moves=res['moves'], counts=res['counts'], walk_left=res.get('walk_left', 0), order=len(res['order']), keyfix=res['keyfix'], after_keys=res.get('after_keys'), frame=res['frame'], sorted=d['sorted'],
+                       fields=res.get('fields', []), intf=res.get('intf', [])),
                   open(a.json, 'w'))
 
 
@@ -719,8 +838,37 @@ def count_facts(cv):
                 ','.join(c['names']) or '%+#x' % c['off'], c['ours'], c['img'],
                 ','.join(str(x) for x in sorted(x for x in lines['img'] if x)) or '-',
                 ','.join(str(x) for x in sorted(x for x in lines['ours'] if x)) or '-')
-        F.append(dict(off=c['off'], names=c['names'], img=c['img'], ours=c['ours'], kind=kind, need=need))
+        f = dict(off=c['off'], names=c['names'], img=c['img'], ours=c['ours'], kind=kind, need=need)
+        if kind == 'in memory':
+            # G8 (sm r1): the fact as a deltasearch target. The side with more references keeps the value in memory
+            # over `lines`; the other side's register comes from the paired row's operand in the slot's place.
+            f['side'] = more
+            f['lines'] = sorted(x for x in lines[more] if x)
+            regs = collections.Counter()
+            for side, cls, ln, t, u, ia, ob in c['rows']:
+                if side == more and cls == 'reg':
+                    r_ = _slot_reg(t, u)
+                    if r_:
+                        regs[r_] += 1
+            f['reg'] = regs.most_common(1)[0][0] if regs else None
+        F.append(f)
     return F
+
+
+def _slot_reg(mem_text, reg_text):
+    """the register that stands where the [ebp+d] operand stands: `cmp dword ptr [ebp + 0x1c], 6` against
+    `cmp ebx, 6` gives ebx"""
+    def ops(t):
+        t = (t or '').strip()
+        mn, _, rest = t.partition(' ')
+        return mn, [o.strip() for o in rest.split(',')] if rest else []
+    m1, o1 = ops(mem_text); m2, o2 = ops(reg_text)
+    if m1 != m2 or len(o1) != len(o2):
+        return None
+    for a, b in zip(o1, o2):
+        if '[ebp' in a and re.match(r'^e?[a-d]x$|^e?[sd]i$|^[a-d][lh]$', b):
+            return b if b.startswith('e') or len(b) == 2 and b[1] in 'lh' else 'e' + b
+    return None
 
 
 def _value_of(r, lt):

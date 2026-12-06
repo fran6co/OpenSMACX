@@ -20096,3 +20096,339 @@ xpr/xrt hooks, so `xjmodel --inverse` returned "no differing decision" there and
 on_key_click as c/G4. It is rebuilt with `build.sh` (lanes 19, 20 and 22 were already current). After the rebuild
 the census gives a for on_key_click again. Check a lane's C2.DLL date against c2proxy.c before trusting a census
 class that changes with the lane.
+
+### 108.2 a2 r2: census classes load id ties as G14; the three id ties modelled to their generation (a2 r2, 2026-12-06) **[census.py report over the kept census-r1 outputs (a2/r2/census_full_copy); idsim trace + replay what-ifs (new knobs KEYOVR / EXTRA_BEFORE; SP3 reload caller 0x21195 now read) on goody_box, SocialWin::init and Buffer::draw_pie, lane 19; fe decks a2/r2/sw (2), a2/r2/dp (6), lane 19, FE_SLIM=0; no src change lands]**
+
+**census.py.** A vc6sched window classed as a position or lead-load tie is now an id fact when its first position
+flip pairs two frame-home loads (`mov reg, PTR _x$[ebp]` / `-N+[ebp]`). Those loads are reloads, created in
+ascending piece id. The census gives them class c, phase `regs: edge-reload order (load id tie)`, gap G14.
+- Over the kept census-r1 outputs, goody_box, SocialWin::init and Buffer::draw_pie move from a to c/G14.
+- Nothing else moves (a 13 -> 10).
+- draw_commerce's store tie stays class a. It was a real source fact (108.1).
+
+**idsim.py.**
+- Edge-reload groups are now read on SP3 units (creator 0x21195). draw_pie's groups were empty before, and the
+  replay of its trace is exact.
+- Two what-if knobs for scripts:
+  - `KEYOVR[idx] = key` moves one piece inside its re-split's parent order;
+  - `EXTRA_BEFORE[idx] = n` pushes n more deleted ids on the stack before the creation run that starts with that
+    entity.
+
+**The rule behind all three.** Pieces of one re-split are created in ascending parent id. Each takes the stack top,
+and the stack is fed by the preceding deletion run. So within one generation the first-created piece takes the
+id deleted last, and the relative order of two values reverses at every re-split they share. The image's order
+needs one of three things:
+- one of the two values re-split one generation more or less often;
+- a different parent order in some shared generation;
+- a different stack depth at the decisive re-split.
+
+**goody_box 0x57A660 (12).**
+- Generations:
+  - faction_id: #32 (first) -> #1c (stream 487) -> #cd (599) -> #26 (675) -> #75 (782);
+  - Vehs-offset temp (sym@f13804): #fa (164) -> #199 (513) -> #10 (691) -> #199 (748).
+- At the last shared re-split (748-875: 56 deletions, 128 creations) the temp's parent #10 is below faction_id's #26.
+  The temp is created first and takes #199.
+- Moving only the temp's piece after faction_id's in that re-split (KEYOVR, key between #27 and #2b) flips
+  exactly the target. The two changed groups (4 signature entries) are the re-entry group and one more join
+  with the same pair. Everything else stays.
+- That needs the temp's previous piece (#10, the last of 56 creations at 636-691) to have an id above #26.
+- Moving it inside run 636 flips only when it lands between parents #80 and #cd. That changes 8 signature
+  entries against the target's 4, so it costs two more decisions. Moving it inside run 439 never flips.
+- So no single-pair source lever exists below the allocation history. The pair is a generation-parity fact of
+  the temp, which is re-split three times against faction_id's four. That rules out the coordinator's three
+  candidates:
+  - the parent order #10/#26 is itself a product of the 636 re-split;
+  - a named `Veh &veh` (84 rows) and faction_id before x/y (59) change the structure;
+  - the CSE temp's creation point is fixed by `x = Vehs[veh_id].x` being the first statement.
+
+**SocialWin::init 0x4B2740 (2).**
+- The latch pieces (button #4, cell #7, effect #9) come from one re-split (609-618). Their parents are the
+  first-generation webs #12d (button), #12f (cell) and #130 (effect).
+- Those parent ids follow the SR temporaries' symbol order: button and cell are round-1 scaled temps, and
+  effect is the round-2 address temp built on #12e (fid*0x68).
+- KEYOVR: only "effect's parent between button's and cell's", or "cell's parent after effect's", flips the group,
+  and it changes nothing else (2 signature entries).
+- So the image's effect IV symbol was created before cell's, while the preheader setups (same on both sides)
+  are button, cell, effect.
+- A user pointer IV for effect (`++effect` in the for) makes effect the lowest id: fe 16, and the exit test
+  moves to cell. A user cell-row pointer: fe 67.
+- Open: which SR input orders the round-2 address temp before a round-1 scaled temp without moving its setup.
+
+**Buffer::draw_pie 0x5DEFE0 (5).**
+- At the asm re-split (deletion run 110-122, then creations 123-146), two const-0 pieces (parent #1) take the
+  stack top (#52, #50). `this` takes #18/#17, area #3c, dc #4a.
+- EXTRA_BEFORE: 2, 3 or 4 more deleted ids before that run give the image's order (area < dc < this) and
+  change nothing else (2 signature entries). This is §101.17's "two more deletions", now exact.
+- Equivalently, the two const-0 pieces must not be created there: the constant-0 web not live across the
+  change_color asm.
+- The deleted set is the float class (half_width, half_height, sine_width, width_float, cosine_width,
+  height_squared, radius) and two float temporaries (sym@c4b7dc, sym@c4bad0).
+- Named double intermediates (sin/cos values, quotient, height_float), 6 spellings: fe 7. Each moves another id
+  tie. In p2 and p6 the deletion run is unchanged: those doubles are not webs there.
+
+**on_key_click:** not re-read this round (102.12 and 108.1 stand).
+
+## 109. sm (r56): the smaller census gaps G8, G11, G9, G3 (sm, 2026-12-06)
+
+### 109.1 sm: G8 is not a binding gap; slotpack's count facts route the three functions to the register and copy models (sm r1, 2026-12-06) **[slotpack need (lane 34) with the new count-fact targets; census.py run `--only` the three G8 functions `--redo slotpack,deltasearch_slots` on a copy of census-r1 (sm/r1/census); deltasearch solve with `=mem` targets on the census-r1 tutor.cpp trace and on two traced variants (`sm/ds.sh`); fe decks sm/r1/tw1.py, tw2.py (10 spellings, lanes 34-36, FE_SLIM=0)]**
+
+The census called a rung-5 function "slots: binding" (G8) whenever slotpack found no membership move, key fact or
+order inversion. All three G8 functions (TutWin::tut_win 67, ReportWin::on_left_click 29, MonuWin::on_redraw 2)
+bind every named symbol; their differing slots are already explained by slotpack's `count facts`. Those facts
+were printed but never read. Each one is a register or copy fact, not a frame fact.
+
+- **Tool change.**
+  - `slotpack.count_facts` now exports, for an `in memory` fact, the side that keeps the value in memory, the
+    lines, and the register the other side uses in the slot's place (`_slot_reg`: the operand that stands
+    where `[ebp+d]` stands in the paired row).
+  - census `deltasearch_slots` step: a binding-class slot reading with single-name `in memory` facts runs
+    `deltasearch solve` with targets `_name@Llo-hi=mem` (image side in memory) or `=reg` (ours in memory).
+    The reading then comes from `reg_reading` on that replay.
+  - census classify: `other home` facts become `regs: a copy with a home of its own` (G5k, copy coalescing),
+    and `spill swap` facts become `regs: spill choice` (G5). `--redo deltasearch_slots` reruns only the new step.
+- **tut_win 0x4BDFE0: class a, but the delta is a serving-order fact.** Targets `_x@L2148-2172=mem` and
+  `_y@L2139-2172=mem` give 35/35 targets with two deltas, `drop _y#13` (benefit 14) and `drop _x#6` (benefit 6).
+  The base replay has 33/35. So the rest of the image's allocation follows once x and y are unserved.
+  - Both pieces are late. `_x#6` has priority -3 and `_y#13` -6; both are served in pass 5 because a register is
+    free (§2.1 of LEARNINGS: a weight>0 piece is coloured if a register is free). Their benefits are their own refs
+    only (2 per ref). No call charges apply, so `fewer uses` cannot reach <= 0 (x has 2 definitions and 1 use).
+  - The image's edi and ebx over that range go to the draw_arrow const 0 (0x4BE405) and the late flags piece
+    (0x4BE452). In ours both are decided after x and y (const 0#37 in pass 6). That is the PARKED w2b r45 reading;
+    it is a pass-order fact (G1), not something a slot model can supply.
+  - `y = arrow_target_y_ / 8; arrow_origin_y_ = arrow_target_y_ / 8 + layout_height();` gives 67 -> 60. It
+    removes one y use (benefit 14 -> 8) and the arm's shape then matches the image, but y and x still get
+    registers. Volatile parameters (a stand-in screen only) give 64-101: the image's first y compare is
+    `cmp [ebp+0x14], edi`, which is not a volatile access. Not landed.
+- **on_left_click 0x496E10 -> G5 (spill choice).** The image spills a copy of `id` (the base_id loop bound:
+  `mov eax,esi; cmp edi,eax; mov [ebp+0xc],eax`) and keeps the `&Bases[base_id]` induction pointer in esi.
+  Ours keeps `id` in esi and spills the pointer to [ebp+0xc]. This is a register fact: which piece of the loop
+  region loses its register. The main deltasearch has every target agreeing (66/66), because the copy and the
+  induction pointer are not candidates the replay targets.
+- **on_redraw 0x4736E0 -> G5k (copy kept).** This is the §101.11 reading, now produced by the census: the image
+  keeps the post-decrement `count = tmp` as an unforwarded copy in its own home. §58 rule 2(b) lists what stops a
+  forward copy. No spelling of that kind found (31 in w7e r9).
+- **on_left_click: a separate bound web reproduces the loop (sm r2).** `base_id < id + 1` gives 29 -> 11: the
+  bound becomes a single-definition temporary, which the allocator spills to [ebp+0xc], and the
+  `&Bases[base_id]` induction pointer gets esi. The loop body, the load/or/store of `selected_bases_` and the
+  latch then match the image. The leftover rows are the `lea eax,[esi+1]`/`jl` that the image does not have,
+  the `selected` copy at 0x496F93, and the const-0 pushes. So the image's bound is `id` itself, split at the
+  loop entry (an eax piece, then memory), and the choice between id's loop piece and the pointer is a priority
+  fact on id's whole web. Not a source spelling: `base_id <= last` with `last = id` (also `long`, `const int&`,
+  a pointer, two definitions, swapping `hi`), `id >= base_id`, `!(base_id > id)`, `+0`, `|0`, `*1`, `y = id`
+  and a function-scope `base_id` all stay at 29-38 (decks sm/r2/olc1-3.py, lane 34).
+
+### 109.2 sm: G11 readings; draw_farm fe-exact by first-mention order of span/tile_w (sm g11, 2026-12-06) **[fe decks sm/g11/{farm,terra,sd,bp} lanes 37-38, FE_SLIM=0; tempnum, vc6trace on console_commands.cpp; relchk/argchk]**
+
+
+Readings for BACKEND "§109.x sm" notes. Decks and variant files: farm/, terra/, sd/, bp/ (each `dN.py`, `v/`).
+
+### BaseWin::draw_farm 0x0040F0F0: 2 -> 0 (exact). Patch: draw_farm.patch
+
+- The image's `lea eax,[ecx+ecx]; add eax,eax` (0x40F725, unique in the image) is `(half_tile*2)*2` left
+  unfolded: two copy propagations into the cursor sum, span first, tile_w second.
+- Copy propagation of a single-definition local into its use is ordered by symbol number (first mention):
+  - span numbered before tile_w: span (`tile_w * 2`, one op on a local leaf) is substituted into the cursor
+    first, then tile_w into that, so the product stays two tuples (`lea [r+r]` + `add r,r`). The cursor sum is
+    sorted while span is still one leaf, so `width / 2` keeps the first place (0x40F71A).
+  - tile_w numbered first (the old source): tile_w is substituted into span's definition, which becomes two ops,
+    is no longer propagated and keeps a frame slot (106 rows, the "every tile_w-based definition keeps a slot"
+    of vc6trace r60). `half_tile * 4` folds to one tuple (`lea eax,[ecx*4]`, 2 rows).
+  - Same-block definitions are substituted before the operand sort (span defined just before the cursor:
+    span side sorts first, 48-53 rows); the top-of-function definition is substituted after it.
+- Measured (fe, lane 37/38):
+  | spelling | rows |
+  |---|---|
+  | `int tile_w, span; span = (tile_w = half_tile * 2) * 2;` (patch) | 0 |
+  | same with `+ tile_w` | 0 |
+  | `int span; (void)span;` before tile_w, then `span = tile_w * 2;` (or `+ tile_w`), before tile_w or before half_tile | 0 |
+  | `int span;` declared before tile_w, no mention | 106 (a declaration is not a mention) |
+  | `const int span = tile_w * 2` / `2 * tile_w` / `tile_w << 1` / `tile_w + tile_w` after tile_w | 106 |
+  | `half_tile * 2 * 2`, `* 2 + * 2`, `(h + h) * 2`, `h << 2`, inline `twice()` forms, a `two` local | 2 |
+  | span at the cursor (same block) as `tile_w * 2` / `tile_w + tile_w` / `half_tile * 4` | 52-53 |
+- Unit: all 104 basewin.cpp markers measured base vs patch (FE_SLIM=0): only draw_farm changes.
+  relchk EXACT checked=151 hits=0; argchk sites=74 hits=0.
+- Not run: `recover measure`/`record`, build/link (coordinator).
+
+### Console::terraform 0x004D3470: 2 rows, parked with the mechanism confirmed
+
+- §107.16 is right that `add eax,-3` is a lea-form subtraction into a second web. Allocator trace
+  (vc6trace l37, `terra/tr_newloc*.txt`, the `dist` spelling) gives why the second web takes ecx in ours:
+  - serving pass 4: tmp9d7 (T = `3 - level`, priority 16, key 0x5bd) -> ecx; _level#69 (16, 0x5b8) -> eax;
+    _dist (R, 12, 0x5c0) -> ecx, own preference ecx:1 = its copy from T (positive arm). The lea pairing
+    R~level (`_dist ~ eax`) is only recorded from weight pass 6 on, after R is coloured.
+  - R's 12 = three blocks with n_b = 2 (positive arm {T,R}, negative arm {level,R}, join {R,steps}), weight 2 each.
+    T's 16 = block 171 n_b = 3 ({const 3, T, level}) x 4 + positive arm 2 x 2.
+  - Once R is served before T (R priority >= 16, its key 0x5c0 is the largest of the three), R has no
+    preference, takes eax (tie order), T gets ecx, the positive arm is the image's `mov eax,ecx`, the block
+    layout is the image's (js, positive arm kept), and the negative arm is `add eax,-3`.
+- Probe that confirms it (code-changing, not a proposal): `const int dist = ABS(3 - level);
+  steps = RadiusRange[dist + 1] + dist;` -> 1 row: everything at 0x4D4899..0x4D48AD matches, the only diff is
+  the extra `add ecx,eax`. One more weight-2 reference of R is exactly the missing +4.
+- So the image's R had priority >= 16 (or T <= 12, or R served in a later pass than level#69): one more
+  reference of R, or one more distinct candidate in one of R's blocks (n_b 2 -> 4), or no const-3 candidate in
+  block 171, with no code. No code-neutral spelling found:
+  - R = new local (`dist`, const/non-const, function scope, `steps`, `alt`/`level` swaps, `lv`/`d` copies): 11-42.
+  - no-code extra uses fold before allocation (`dist + dist - dist`, `dist | dist`, `dist & dist`, `dist*1`,
+    `dist > dist ? 0 : dist`): 11-42.
+  - per-arm loads (`if (3 - level >= 0) { dist = ...; steps = RR[dist + 1]; } else {...}`): the negative arm's
+    definition is substituted into the address in its own block (`[eax*4+RR-8]`): 65-68.
+  - inline helper `terraform_depth(level)` replacing ABS with one of the three trailing `terraform_site()`
+    stand-ins removed keeps the EH/budget balance (lv_2: 2 rows, same as base; ix_2: 11; with all three
+    stand-ins kept: 204-241). Helper bodies (ternary, if-return x2, d-local, neg, `level - 3 < 0`): 2-15.
+    Structural datum: an inline call at this site fits the /Ob2 budget exactly as one of the stand-in sites.
+  - also 2-87 for: `abs` forms, ternary orders, `level -= 3; ABS(level)`, `dist = 3 - level; dist >= 0 ? dist :
+    level - 3`, `if ((level = range(..)) < 3)`, index forms. Decks terra/d1-d14.py.
+
+### sub_5cdd10 0x005CDD10: 2 rows, parked (107.11 confirmed)
+
+- Image homes: [esp+0x40] = count's home (coefficient), [esp+0x58] = input's home (left_prev);
+  ebp = input loaded at entry and summed in place (0x5CDD19/0x5CDD45).
+- With the §107.11 key rule (larger key loaded first) the [esp+0x58] operand needs a number below count's 8,
+  i.e. a parameter: input itself reused as left_prev. Tried the parameter-reuse spellings with `src` as the
+  walking pointer (`int input` or `BYTE *input` + casts; src copied before/after the offset add, in-place,
+  cast forms; sd/gen.py, gen2.py: p1-p5, r1-r3): all 61 rows, sub_5ca310 stays 0. Two independent misses:
+  the pointer sum is formed in the offset temporary (`add edx,ecx; mov ebp,edx`), and count's entry web takes
+  ebx (`push ebx` in the prologue) as soon as input is reused, also with count still reassigned.
+- A fresh coefficient local (coef) gives the imul order but count's entry web takes ebx and coef gets its own
+  slot (57). No spelling reaches both.
+
+### base_production 0x004F07E0: 2 rows (canary), not changed
+
+- tempnum.py (bp/tn_base.txt): the HQ set_fac loop is the loop optimiser's 4th loop (loop 3, IV 0x1cb9).
+  Loops 0-2 create 1 + 0 + 86 temporaries before it (loop 1 = the upgrade loop over 2*MaxVehProtoFactionNum,
+  no strength reduction; loop 2 = the scan_id human-base loop). The §107.10 window (+76..+838 after the
+  set_fac expansion) is about one more strength-reduced loop's worth of temporaries ahead of loop 3, or that
+  many more early-pass value numbers. Spot edits move the function by hundreds of rows (`bit` local inlined:
+  489). Left for the canary re-tune.
+
+### base_terraform 0x004ECBF0 (4) / Console::upgrade 0x004D06C0 (2): not changed
+
+- Both are the `human_mask_ & bit` byte-load pair; upgrade's reginverse: no served piece disagrees, no
+  round-robin difference (the bit is a CSE slot [ebp-0x14]). Same class as §107.11-107.14 (load/reload piece
+  order, not the §79 key). No new lever tried beyond reading.
+
+### 109.3 sm: G9 readings; slotpack image slots by extent and one-pair interference search; draw_labs 517 -> 446 (sm g9, 2026-12-06) **[slotpack need, spwhatif, fe decks sm/g9/dl, dt; whole-unit fe and rungs of reports.cpp; relchk/argchk]**
+
+
+Readings for BACKEND "§109.x sm" (FE_SLIM=0, lanes 24-25).
+
+### 109.x sm: G9 is not a walk-order gap; both functions' moves were a binding artifact or an interference fact (sm-g9) **[traced: slotpack need (lanes 24-25) before/after the tool change; spwhatif what; fe decks `sm/g9/dl/d1-d11.py` (about 45 spellings) and `sm/g9/dt/d1.py` (4); whole-unit fe on reports.cpp (91 markers); rungs.py on a scratch tree copy; relchk/argchk; Mac twin `draw_labs__9ReportWinFv` (maccalldiff --dis)]**
+
+**Why the walk search found nothing.** `walk_search` only moves a symbol in the walk. None of the three G9 moves is a walk fact:
+- draw_labs `_id` (ours -200 in the {text, text~2} slot, image -200 "alone"). The image has `_id` at -200 and both `_text` at -216: one 80-byte slot with the 64-byte array at its top, as in ours. `compare_layout` grouped image homes by exact offset, so a smaller member at its slot's top looked like a slot of its own. Not a fact.
+- draw_labs `sym19` (image -0x54). That is `frame.right` (`_frame` at -0x5c, +8). The one fe row binding it is ours `mov eax,[ebp-0x2c]` (reload of the spilled `icon_x + 0x43` CSE, L1805) aligned with the image's `mov eax,[ebp-0x54]` (frame.right for header/bar.right). A 4-byte member of a 16-byte slot is placed at the slot's top (-0x50), never at +8, so the binding cannot be a packing. The fact: the image does not spill the `icon_x + 0x43` temporary (ebx keeps it from 0x498C9F to bar.left at 0x498CBD). A register fact.
+- draw_tech `_fake_vehicle` (ours in rect's parameter home +0xc, image -0x18 with requirement_count). An interference fact: with an added `_fake_vehicle`-`_rect` pair the replay gives 0 moves (spwhatif agrees). The packer reads interference from memory definitions only (§90.23). So rect's memory range must reach fake_vehicle's store at L403: the image reads rect from [ebp+0xc] at 0x4852CF (L403, `rect->left` in the veh_draw arguments); ours has rect in ebx there. This is 107.4/106.37's rect fact seen from the slot side.
+
+**Tool (slotpack.patch).**
+- `image_slots`: image slots are runs of overlapping home extents. A home inside a larger bound symbol's extent but not at the packer's top position (`_align_down(top - size, size)`) is printed as a field read ("not a packing position ... a register or spill fact") and left out of the membership and walk comparisons.
+- `intf_search` / `intf_reading`: when the greedy walk still leaves membership moves, try one interference pair per move: add the moved symbol against each of its slot mates in ours, or drop it against its image mates. Report the pairs that lower the moves, with both symbols' counted-reference lines. An added pair where the partner's references all come before is read as "partner kept in memory over the moved symbol's range: a register fact on the partner". The other direction is marked weak.
+- Results: draw_labs 2 moves -> 0 (the line names sym19 as a field read); draw_tech `add _fake_vehicle - _rect: 0 moves` with "_rect kept in memory (not in a register) over _fake_vehicle's range". Controls: draw_status 0x4B6570's need output is unchanged. synch 0x532E00 gains an interference section (symc - _a2 / _size, 4 -> 3 moves; screen only). JSON: old keys kept; `fields` and `intf` added.
+
+**draw_labs 517 -> 446 (draw_labs.patch; 443 with the optional hz patch).** These are register facts read from the image rows and the Mac twin. Each was screened with fe.
+1. Header in left, top, right, bottom order, as in the Mac twin 0x190D68-0x190D8C (`icon_y`/`header.top` before `header.right`): 517 -> 506. `frame.right - 3` is then formed after icon_y's eax piece, so the CSE takes eax (0x498CA8-0x498CB7) and the `icon_x + 0x43` CSE keeps ebx: no spill (sym19 is gone, the -0x2c count fact is gone). The old comment said icon_y after header.right gave the slot walk; membership stays at 0 moves. Moving `bar.left` up instead (512) is not the Mac order.
+2. `labs_box_bottom_` next to `labs_box_top_`: 506 -> 460. The image reuses top's register (`add edi,0xae` 0x498CEF); ours reloaded the member. The Mac twin also keeps top in r3. Other orders: ltrb 521, ltbr 520, tlbr 501.
+3. `int prev = bar.left; bar.left = bar.right; bar.right = range(bar.left + (right - prev) * ... , ...)` in place of `next`: 460 -> 446. The image loads the old bar.left (0x499272) and stores the new one (0x499275) before the width term. Same behaviour. One local replaces one local, so the symbol count is unchanged and canary 0x4A6330 stays exact (the `next`-adding route broke it).
+4. Optional (draw_labs_hz.patch, 443): the Datalink header zeros after `bar.right`. This gives the image's `test eax,eax` at 0x498B61 and a short `xor eax,eax` piece: §106.3's first fact, now matched. The Mac twin stores the zeros before the bar, so the only evidence is allocation; marked UNSURE. Other positions: after lab stores 449, after frame.bottom 453, before bar.right 445, after bar.top 445, before labs_box 450; Mac-order frame blocks 446-472.
+- Neutral: Mac `header.top = frame.top + 3`, `bar.top = header.bottom + 2`, icon_y next to icon_x; `x + E` / `lab_text_width_` forms of labs_box_left_; six orders of the chart-geometry block at L1988-1992 (446-448). The chart block's x/y register swap (0x499524-0x499550) is upstream.
+- Whole unit: only draw_labs moves (91 markers; canary 0 -> 0). rungs: rung 5 -> 5, slot changed offsets 12 -> 10. relchk and argchk: 0 hits.
+- Left for rung 5: count facts at -0x5c/-0x14 (frame.left vs x, L1780/1989-1996), -0x10/-0x4 (L2020-2189), -0xc/-0x40 (i, L2016-2244), -0x88/-0x18 (L2290).
+
+**draw_tech 228: no land.** The slot fact is the rect register fact (above). Stand-in screens: dropping `draw_tech_icon_mono` (the source of the pass-1 trigger `local389`) gives 230 with the same rect/zero rows; dropping `acc_val_probe` gives 281; both 283. The fact stays 107.4's: const 0 must win ebx at pass 1, or rect must lose its long ebx piece.
+
+### 109.4 sm: G3 readings; two false targets (inverse own-lines / match_side), prune_protos an own-copy-preference fact; deltasearch `unown` (sm g3, 2026-12-06) **[deltasearch with proposed inverse/truth rules (not applied), cdwhatif/ppwhatif replays, fe decks sm/g3/cd1, pp1]**
+
+
+Readings for BACKEND "§109.x sm". No source change lands (decks below). Two of the three G3 "block" deltas are
+target errors, not values the image holds; the third is a pick-rule fact the model could not express.
+
+#### §109.x sm-g3a. Two of the three G3 targets are false: a piece's own-line set is empty after a re-split
+
+**Defect (inverse.targets / truth.match_side).**
+- `inverse._own_lines` keeps block records whose `npass` equals the piece's serving pass. Block states are kept per
+  weight pass, so a piece served in a later worklist (a re-split child) has none at its own pass. The set is empty
+  for `_reactor#1fe` (served 31, records at 30), `_subject#56` (served 13, records at 1) and `tmpf83#ee` (served 24,
+  records at 17). With no own lines the 100.13 filter does not apply, and the web-pair vote counts every web
+  match_side bound.
+- `truth.match_side` binds webs by Jaccard over `s['lines']`, which holds the *whole candidate's* tuple lines, not
+  the piece's. A small re-split piece of a variable used on many lines then claims other values' webs on those lines.
+- **consider_designs.** `_reactor#1fe` (b386, L2740, esi in both listings: `lea ecx,[edx+esi+3]`) was bound
+  to chassis' L2689 web (no image web) and armor's L2707 web (image ebx). Its Jaccard 1/8 beat `_armor#53`'s 2/23.
+  The ebx/esi tie (3 against 3) went to ebx by insertion order. The census's `block _reactor#1fe esi` is that vote.
+- **go_to.** `_subject#56` (the `veh_fake` result, eax in both: `mov [ebp+8],eax; imul eax,eax,0x34`) was bound to
+  web 14. That web is the class-T argument load `mov eax,[ConsoleGlobal.faction_id_]; push eax` at L2374, which
+  the image does in edx. The real subject web (15) went to `tmp8de#a8`.
+- **Fix (tools_inverse_truth.patch, not applied; ds_own.py / ds_patched.py apply it at run time):**
+  1. `truth.own_records`: the records at the latest block pass <= the serving pass that carries the piece's
+     label. `_own_lines` uses it.
+  2. `match_side` matches each piece by its own records (it falls back to `s['lines']` when there are none).
+  3. A class-T web whose references sit on one source line binds to no piece.
+  4. The load rule: a web defined by `mov R, dword ptr [mem]`, paired with the image's load of the same operand,
+     takes that image register. This overrides the per-row majority, which fe's alignment of swapped pushes fools
+     (L2689: ours `push ebx; push esi`, image `push esi; push ebx`).
+- **Result with the patch (census pickles):**
+  - consider_designs: 254 targets; disagree `_chassis#10 esi->ebx, _arty_weapon#17 ebx->esi, _armor#53 esi->ebx,
+    _arty_weapon#20 ebx->esi`, the real esi/ebx swap of the artillery block (fe rows 0x582477-0x582499,
+    0x582548). The best set is `prio _chassis#10 -1` (pass 24 tie, 24 = 24: key 1475 against arty_weapon's 1337)
+    plus `block _armor#53 esi`.
+  - go_to: 103/103 agree with 0 deltas. Its register rows are regasg temporaries (the round-robin divergence
+    reginverse reports at t442) plus slot and layout rungs, so G3 does not apply.
+  - prune_protos: unchanged, a real target (below).
+- **Breadth (tgtcmp.py on every census unit, `tgtcmp_all2.txt`).** 28 functions change targets. Across all
+  units: 10824 targets with 237 differing (old) -> 10046 with 333 (own lines + own-match + T unbound). Hand checks:
+  synch `_i#2a` (image `mov esi,[ebp-0xc]` twice; real), draw_nutrients `tmp26b#4b` (one-row vote, weak).
+  Not applied because the census inputs change for those 28; the coordinator decides.
+
+#### §109.x sm-g3b. prune_protos: the block is a missing pick term (own copy preference), now the `unown` delta
+
+- `tmpf83#ee` (rid*0x34, b144, L1683) has an own copy preference esi:1 from `_rid#95` (esi, pass 20,
+  priority 102). The image puts it in eax (`lea eax,[esi+ecx*4]`), with no `mov eax,esi` for L1684.
+- The own preference exists only once the copy partner is coloured (§101.7). passmodel takes `own` as fixed from
+  the trace, so deltasearch could only say `block`.
+- **Tool (deltasearch.py, in the worktree, `tools_deltasearch_unown.patch`).**
+  - New delta `unown i R` (stored as an `unnote` with the `@own:` prefix): the replay drops i's own preference for R.
+  - It is proposed for every disagreeing piece whose own preference names our register.
+  - Its reading names the candidate partners: served pieces coloured R before it, next to its blocks.
+  - At equal cost, the rank and best-set keys put fewer `block` deltas first (a traced pick term before an untraced
+    value).
+  - prune_protos: `DELTA unown tmpf83#ee ... partners: _rid#95 (worklist 20, priority 102, b141-b144)`, 123/123.
+- **What-if (ppwhatif.py).** `_rid#95` moved to any worklist from 20 to 29, or priority -50 to -100, together with
+  unown: 123/123, rid keeps esi and tmpf83 gets eax. So "rid's b141-144 piece coloured after tmpf83" is consistent.
+  That piece is a child of the pass-16 region cut (§100.8/100.9, const 64's pass-13 starvation and b301's region).
+  It is the same multi-fact, not a new local lever.
+- **Deck pp1** (`pp1/deck.py`, 6 variants): `VehPrototype*` / `&` local for the two tests 44, `||` of the two tests
+  39, `& 1` 39. The pointer keeps esi (`lea esi,...`) and adds a `lea eax,[esi+r]` for the second test. Nothing lands.
+- **unown on other census G3 functions** (`dsreg/*.old|new`, budget 30 s). The same agreement everywhere, with fewer
+  `block` deltas:
+  - base_build 7 -> 3 blocks, now with `pass` deltas and `unown tmp33a3#106 ebx`;
+  - give_hints 4 -> 1;
+  - order_veh 3 -> 2 plus 1 unown;
+  - pixel_to_tile 3 -> 2 plus 1 unown;
+  - enemy_strategy and BasePop::calculate_dimensions 1 -> 0.
+
+  The census G3 class assignments of those functions would shift.
+
+#### §109.x sm-g3c. consider_designs' real register fact: two near ties in the artillery block
+
+- **(a) Pass 24.** `_chassis#10` and `_arty_weapon#17` (b325, L2689) are both at priority 24. The tie key serves
+  chassis first (1475 > 1337), and it takes esi. The image serves arty_weapon first. The fix is `prio _chassis#10 -1`,
+  realized by its range extended before through b324 or after through b326.
+- **(b) Passes 37/39.** `_armor#53` (pass 37, priority 12) holds esi before `_arty_weapon#20` (pass 39, priority 9).
+  The image has arty_weapon in esi. cdwhatif.py: `arty#17 +1` plus `arty#20` in pass 30-37 at priority +4, or
+  `armor#53` moved to pass 39-40, gives 253/254. Only chassis#10 is left, which the pass-24 tie fixes. deltasearch
+  reports (b) as `block _armor#53 esi` because it has no combined pass+priority move.
+- **Deck cd1** (`cd1/deck.py`): moving `arty_weapon`'s declaration to its first use (with or without the
+  initializer) or after `chassis`: 117 in every variant. The tie key does not follow declaration order (§2.1: the
+  key is the defining tuple's ordinal).
+- Rung order: the census rung is 4 (layout `b:jmp+r` at L2378, the plan-loop head of §106.28), above these
+  registers. The artillery rows follow the allocation. Not attempted further.
+
+### Files
+- `ds_own.py`: deltasearch with the target fixes as environment switches (OWN_OLD, OWN_MATCH, NOT_T, DEF_VOTE).
+- `mkpatch.py`, `ds_patched.py`: build the inverse/truth patch on copies, and run deltasearch on them.
+- `tools_inverse_truth.patch`: the proposed patch to inverse.py/truth.py (rules 1-4 above).
+- `tools_deltasearch_unown.patch`: the deltasearch.py change, also applied in the r56-sm worktree.
+- `votes.py`, `webs.py`, `pieces.py`, `blk.py`, `tg.py`: target-vote, web-binding, piece and block-record dumps.
+- `tgtcmp.py`, `tgtcmp_all.txt`, `tgtcmp_all2.txt`: per-unit target comparison of the rules.
+- `ppwhatif.py`, `cdwhatif.py`: replay what-ifs. `pp1/`, `cd1/`: decks and their variants.
+- `dsreg/`: deltasearch old/new outputs on the census G3 functions.
+- `cd_base.txt`, `pp_base.txt`, `pp_full.txt`, `gt_full.txt`: fe listings.

@@ -157,6 +157,9 @@ class State:
         return dict(dprio=dict(self.prio), dben={i: -F.S[i]['benefit'] for i in self.drop}, dpass=dict(self.dpass))
 
 
+OWN = '@own:'   # an unnote of this prefix + R: the piece's own copy preference for R is dropped (unown)
+
+
 def run(F, st, extra=None):
     """replay with the state's deltas (extra: (dprio, dben) added from a realized block edit). apart removes a
     conflict pair for the replay; unnote removes one neighbour note from a piece's pick (both restored after)"""
@@ -185,7 +188,15 @@ def run(F, st, extra=None):
     for i, j in st.apart:
         F.conf[i].discard(j)
         F.conf[j].discard(i)
+    saved_own = {}
     for i, who in st.unnote:
+        if who.startswith(OWN):
+            # the own copy preference for R is not given: its copy partner is not coloured R yet when i is picked
+            # (the pick rule, MATCHING_GUIDE 3.4 / BACKEND 101.7; sm-g3)
+            if i not in saved_own:
+                saved_own[i] = S[i]['own']
+            S[i]['own'] = {r: v for r, v in S[i]['own'].items() if r != who[len(OWN):]}
+            continue
         if i not in saved_nb:
             saved_nb[i] = S[i]['nb']
         S[i]['nb'] = [x for x in S[i]['nb'] if x[1] != who]
@@ -252,6 +263,8 @@ def run(F, st, extra=None):
             F.conf[j].add(i)
         for i, nb in saved_nb.items():
             S[i]['nb'] = nb
+        for i, own in saved_own.items():
+            S[i]['own'] = own
     return reg, order
 
 
@@ -334,6 +347,10 @@ def moves(F, st, tgt, reg, order, nfirst=3):
         r0 = reg.get(i)
         if r0 and r0 != R and (i, r0) not in st.block:
             out.add(('block', i, r0))
+        # the pick's own copy preference for our register: a traced term that holds only while the copy partner is
+        # coloured first (the G3 `block` read as a pick-rule order fact, sm-g3)
+        if r0 and r0 != R and r0 in S[i]['own'] and (i, OWN + r0) not in st.unnote:
+            out.add(('unnote', i, OWN + r0))
         # neighbour notes that make the image's register dear for this pick
         for kind, who, r, v in S[i]['nb']:
             if r == tgt.get(i) and (i, who) not in st.unnote:
@@ -362,7 +379,8 @@ def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
     wi = {p: k for k, p in enumerate(wl)}
     # magnitude: priority units, and 16 per worklist a piece is moved (a near split point before a far one)
     magf = lambda st: st.mag() + 16 * sum(abs(wi[p] - wi[F.S[i]['npass']]) for i, p in st.dpass.items())
-    rank = lambda r: (-r[0], -r[4], r[1].cost(), magf(r[1]))
+    # at equal cost a traced route (unown, a pick term) before a block (a value the trace lacks; sm-g3)
+    rank = lambda r: (-r[0], -r[4], r[1].cost(), len(r[1].block), magf(r[1]))
     root = ev(State())
     best = root
     frontier = [root]
@@ -394,7 +412,7 @@ def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
             stopped = 'all targets' if best[0] == len(tgt) else stopped
             break
     # the smallest set for the best agreement (the beam's own order prefers progress in the serving order)
-    bkey = lambda r: (-r[0], r[1].cost(), magf(r[1]), -r[4])
+    bkey = lambda r: (-r[0], r[1].cost(), len(r[1].block), magf(r[1]), -r[4])
     best = min(seen.values(), key=bkey)
     # prune: drop deltas the best set does not need
     st = best[1]
@@ -677,8 +695,25 @@ def read_fix(F, i, r, unfix):
            'local, a value kept live, an unfolded temporary) or a fixed-register use holds %s over its range: %s' % (r, r, rng)
 
 
+def own_partners(F, i, R):
+    """served pieces coloured R before i whose blocks meet or adjoin i's: the copy partners an own preference for R
+    can come from (the trace records the preference, not its partner)"""
+    S = F.S
+    near = set(F.mb[i]) | {b + 1 for b in F.mb[i]} | {b - 1 for b in F.mb[i]}
+    near.discard(65535)
+    return [j for j in range(i) if S[j]['reg'] == R and set(F.mb[j]) & near]
+
+
 def read_unnote(F, i, who):
     S = F.S
+    if who.startswith(OWN):
+        R = who[len(OWN):]
+        ps = own_partners(F, i, R)
+        return 'loses its own copy preference for %s (%+d): the copy partner is not yet coloured %s when it is picked ' \
+               '(the partner decided after it: a later worklist or a lower priority), or the image has no such copy; ' \
+               'partners coloured %s before it next to its blocks: %s' % (
+                   R, S[i]['own'].get(R, 0), R, R, ', '.join('%s (worklist %d, priority %d, blocks %s)' % (
+                       S[j]['label'], S[j]['npass'], S[j]['prio'], ','.join('b%d' % b for b in sorted(F.mb[j])[:6])) for j in ps) or 'none')
     notes = [(k, r, v) for k, w, r, v in S[i]['nb'] if w == who]
     j = F.lab2i.get(who)
     where = ''
@@ -746,7 +781,7 @@ def report(F, tgt, res, head, realize_on=True):
         elif kind == 'apart':
             out.append('  DELTA apart %-21s %s' % (s['label'], read_apart(F, i, v)))
         elif kind == 'unnote':
-            out.append('  DELTA unnote %-20s %s' % (s['label'], read_unnote(F, i, v)))
+            out.append('  DELTA %s %-20s %s' % ('unown ' if v.startswith(OWN) else 'unnote', s['label'], read_unnote(F, i, v)))
         elif kind == 'unfix':
             out.append('  DELTA unfix %-21s %s' % (s['label'], read_fix(F, i, v, True)))
         elif kind == 'serve':
@@ -783,6 +818,8 @@ def fmt(F, st):
             return '%s %s %s' % (k, S[i]['label'], v)
         if k == 'lift':
             return 'lift %s worklist %d %+d' % (S[i]['label'], v[0], v[1])
+        if v.startswith(OWN):
+            return 'unown %s %s' % (S[i]['label'], v[len(OWN):])
         return 'unnote %s <- %s' % (S[i]['label'], v)
     return '; '.join(one(k, i, v) for k, i, v in st.items())
 

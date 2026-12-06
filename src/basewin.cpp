@@ -1999,7 +1999,7 @@ static inline int farm_alt(int x, int y) {
     return (FarmMapWindow.get_alt(x, y, 4) + FarmMapWindow.get_alt(x, y, 3)
         + FarmMapWindow.get_alt(x, y, 2) + FarmMapWindow.get_alt(x, y, 1)) >> 2;
 }
-// ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3
+// ORIGINAL: 0x0040F0F0 ?draw_farm@BaseWin@@QAEXH@Z 0x0040F0F0-0x0040FCB3 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x0040F0F0; original spans remain load-bearing.", "Retired seed provenance git:ac469904:src/unrecovered/0040f0f0.cpp; historical transcription conflicts remain evidence, not runtime targets.", "image:41E8D0 owns panel geometry; source:src/basewin.h owns real GraphicWin/Buffer and existing Base/Player/Veh/Rules receivers."], "reason": "Recover the complete BaseWin draw_farm panel using genuine owned rectangles, automatic Font lifetime and existing application globals, retaining original branch/call order and unchecked input obligations."}
 void BaseWin::draw_farm(int update_mode) {
     // One column, row and pixel-x variable for both radius scans (one frame
@@ -2044,18 +2044,18 @@ draw_map:
         // The tile width is its own value: the image forms `lea ecx,[ebx+ebx]`
         // and multiplies dx by it (0x40F318) instead of reassociating
         // `(dx * half_tile) * 2`, and doubles it again for the icon cursor.
-        const int tile_w = half_tile * 2;
         // The icon row's span is its own value, as in the Mac twin (0x75978
         // stores it before the origins; 0x75DC4 halves it before the second
-        // loop). Under VC6 it leaves no slot: the cursor recomputes it from
-        // half_tile and, being a single leaf there, sorts after `width / 2`
-        // (0x40F71A loads the sum first). As `tile_w * 2 / 2` written in the
-        // cursor the span side has three nodes against two and goes first.
-        // The image doubles twice (`lea eax,[ecx+ecx]; add eax,eax`) where
-        // this folded product gives `lea eax,[ecx*4]`; every tile_w-based
-        // definition of it keeps a slot (vc6trace r60).
-        // PARKED (w4 r62): 2 rows, this doubling form; the `lea [r+r]; add r,r` pair occurs only here in the image.
-        const int span = half_tile * 4;
+        // loop). Under VC6 it leaves no slot: copy propagation substitutes it
+        // into the cursor after the operand sort (a single leaf there, so it
+        // sorts after `width / 2`, 0x40F71A), and then substitutes tile_w into
+        // it, giving the image's unfolded doubling `lea eax,[ecx+ecx]; add
+        // eax,eax` (0x40F725). That order needs span numbered before tile_w:
+        // the chained assignment mentions span first. With tile_w defined
+        // first, tile_w is substituted into span's definition, which then keeps
+        // a slot (106 rows); `half_tile * 4` folds to `lea eax,[ecx*4]` (2).
+        int tile_w, span;
+        span = (tile_w = half_tile * 2) * 2;
         const int origin_x = (rect->right - rect->left) / 2
             - tile_w + rect1_.left;
         const int origin_y = half_tile * 3 + 4 + rect1_.top;

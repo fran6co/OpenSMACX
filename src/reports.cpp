@@ -1793,13 +1793,13 @@ void ReportWin::draw_labs() {
         frame.right = rect1_.right + x;
         frame.bottom = y + 0x46;
         int icon_x = x + 3;
+        // Header in left, top, right, bottom order (Mac twin 0x190D68-0x190D8C):
+        // `frame.right - 3` is formed after icon_y's eax piece, so it takes
+        // eax and the shared `icon_x + 0x43` keeps ebx unspilled (0x498C9F).
         header.left = icon_x + 0x43;
-        header.right = frame.right - 3;
-        // icon_y is declared after the header's right edge: the walk then
-        // gives it [ebp-0x34] and icon_x [ebp-0x18], as the image does
-        // (slot membership pairs off 6 -> 0).
         int icon_y = y + 3;
         header.top = icon_y;
+        header.right = frame.right - 3;
         // Genuine original: literal bottoms, not offsets from the frame.
         header.bottom = 0x2F;
         bar.left = icon_x + 0x43;
@@ -1808,9 +1808,11 @@ void ReportWin::draw_labs() {
         bar.bottom = frame.bottom - 3;
         labs_box_top_ = frame.bottom + 0x1D
             + (ReportIfGlobal.monitor_mode_ ? 0x62 : 0);
+        // The bottom reuses the top's register (0x498CEF `add edi, 0xae`; the
+        // Mac twin keeps it in r3), not a reload of the member.
+        labs_box_bottom_ = labs_box_top_ + 0xAE;
         labs_box_left_ = (rect1_.right - 0xBE) / 2 + x;
         labs_box_right_ = labs_box_left_ + 0xBE;
-        labs_box_bottom_ = labs_box_top_ + 0xAE;
         energy_compute(faction, 0);
         v_4_L1788 = tech_rate(faction);
         // UNSURE: the image stores x, then y, around the accumulated load.
@@ -1937,11 +1939,11 @@ void ReportWin::draw_labs() {
         }
         Buffer::restore_clip();
         {
-            // UNSURE: the image reads the old bar.left before storing the new
-            // one (0x499272/0x499275), so the width term is formed first.
-            int next = (right - bar.left) * EnergyLabsTotal / 100 / v_4_L1788;
+            // The image loads the old bar.left (0x499272), stores the new one
+            // (0x499275), then forms the width term from the saved value.
+            int prev = bar.left;
             bar.left = bar.right;
-            bar.right = range(bar.left + next, bar.left, right);
+            bar.right = range(bar.left + (right - prev) * EnergyLabsTotal / 100 / v_4_L1788, bar.left, right);
         }
         Buffer::set_clip(&bar);
         expand_rect(&bar, 7, 7);

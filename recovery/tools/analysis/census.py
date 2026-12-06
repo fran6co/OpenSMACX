@@ -68,7 +68,8 @@ KNOWN = {
 SPLIT_KINDS = {'pass', 'apart', 'unfix', 'serve', 'order'}
 # --redo STEP: the kept outputs a step is skipped on (a rerun after that tool changed)
 REDO = {'xjmodel': ('xj.txt',), 'slotpack': ('sp.json', 'sp.txt'), 'sched': ('sched.txt',), 'reginverse': ('ri.json', 'ri.txt'),
-        'deltasearch': ('ds.json', 'ds.txt', 'dsb.json', 'dsb.txt'), 'deltasearch_spilled': ('dsb.json', 'dsb.txt'),
+        'deltasearch': ('ds.json', 'ds.txt', 'dsb.json', 'dsb.txt', 'dss.json', 'dss.txt'), 'deltasearch_spilled': ('dsb.json', 'dsb.txt'),
+        'deltasearch_slots': ('dss.json', 'dss.txt'),
         'availtrace': ('av.json', 'av.txt', 'gates.txt', 'dsg.json', 'dsg.txt'), 'deltasearch_gate': ('dsg.json', 'dsg.txt'),
         'shapeinv': ('si.json', 'si.txt', 'rm.txt')}
 
@@ -212,7 +213,7 @@ def p_slot(js, txt):
     r = dict(ok=js is not None)
     if js:
         r.update(nsyms=js['nsyms'], bound=js['bound'], moves=js['moves'], order=js['order'], keyfix=js['keyfix'],
-                 after_keys=js.get('after_keys'), walk_left=js.get('walk_left'), frame=js.get('frame'))
+                 after_keys=js.get('after_keys'), walk_left=js.get('walk_left'), frame=js.get('frame'), counts=js.get('counts') or [])
     r['walk'] = [ln.strip() for ln in txt.splitlines() if re.match(r'^  \S+ (earlier|later): count', ln)]
     return r
 
@@ -285,6 +286,26 @@ def fn_job(rec, lane, out, U, a, log):
                 txt = step('deltasearch_spilled', [PY, 'deltasearch.py', 'solve', U['tr'], U['corpus'], addr, '--json', d + '/dsb.json', '--budget', '120',
                                                    '--depth', '10', '--beam', '32', '--target', tgt], VA, 'dsb.txt', d + '/dsb.json')
                 R['dsb'] = dict(p_deltas(txt, lj(d + '/dsb.json')), target=tgt, rows=n)
+            # G8 (sm r1): a slot reading with no membership move / key fact / inversion whose count facts say a
+            # value is in memory on one side over some lines is a register fact; replay it with those pieces as
+            # targets (the image's memory side as =mem, ours' memory side as the image's register)
+            spj = lj(d + '/sp.json') if rung == 5 else None
+            if spj and not spj.get('moves') and not spj.get('keyfix') and not spj.get('order'):
+                tg = []
+                for f in spj.get('counts') or []:
+                    if f.get('kind') != 'in memory' or len(f.get('names') or []) != 1 or not f.get('lines'):
+                        continue
+                    nm = '_' + f['names'][0].lstrip('_')
+                    r_ = 'mem' if f.get('side') == 'img' else f.get('reg')
+                    if r_:
+                        tg.append('%s@L%d-%d=%s' % (nm, f['lines'][0], f['lines'][-1], r_))
+                if tg:
+                    cmd = [PY, 'deltasearch.py', 'solve', U['tr'], U['corpus'], addr, '--json', d + '/dss.json', '--budget', '120',
+                           '--depth', '10', '--beam', '32']
+                    for t_ in tg:
+                        cmd += ['--target', t_]
+                    txt = step('deltasearch_slots', cmd, VA, 'dss.txt', d + '/dss.json')
+                    R['dss'] = dict(p_deltas(txt, lj(d + '/dss.json')), target=' '.join(tg))
         else:
             R['steps']['deltasearch'] = (1, 0, 'unit traces missing (tracecorpus/corpus failed)')
         first = (R['ri'].get('first') or {})
@@ -372,6 +393,33 @@ def a_timeout(R):
     return R.get('_timeout', 2400)
 
 
+# A frame-home load: `mov reg, DWORD PTR _name$[ebp]` / `-N+[ebp]` (a local, parameter or temporary home).
+_HOME_LOAD = re.compile(r'\[mov (e[a-z]{2}|[a-z]{2}), (?:DWORD|WORD|BYTE) PTR (?:_\w+\$(?:\d+)?\[ebp\]|-?\d+\+\[ebp\]) @\w+ L\d+\]')
+
+
+def reload_tie(w):
+    """a vc6sched window whose only hypothesis is a position / lead-load tie between frame-home loads: the
+    loads are reloads (edge reloads at a join or block end, first-use loads), created in ascending piece id
+    (BACKEND 90 R1, 102.3, 107.16, 108.1), so their order is an id fact, not a statement or evaluation order.
+    Stores and computations keep the scheduler reading (draw_commerce's row_y store was a real source fact)."""
+    if not w.get('hyp') or not w['cls'].startswith(('position tie', 'lead-load tie')):
+        return None
+    pos = [h for h in w['hyp'] if h.startswith('flips with pos:')]
+    # the first position flip names the tied pair; later ones are the same move stated against a neighbour
+    # (goody_box: `before jmp`), so only the first pair is read
+    if not pos or len(_HOME_LOAD.findall(pos[0])) != 2:
+        return None
+    return pos[0]
+
+
+def reload_tie_reading(o, w, h, why, rows):
+    m = re.search(r'@\w+ L(\d+)', h)
+    return dict(o, cls='c', phase='regs: edge-reload order (load id tie)', value='window %d' % w['win'], lines=m.group(1) if m else '?',
+                need='%s: the tied tuples are frame-home loads, emitted in creation order = ascending piece id; the image needs '
+                     'the other id order (a re-split creation / id-stack fact, not a statement order)' % h,
+                why=why, est=rows)
+
+
 def shape_reading(rec, R, o, why):
     r = _shape_reading(rec, R, o, why)
     decs = (R.get('si') or {}).get('decisions') or []
@@ -424,6 +472,9 @@ def _shape_reading(rec, R, o, why):
         ws = [w for w in sc.get('windows', []) if not w['textdiff']]
         if ws and ws[0]['hyp']:
             w = ws[0]; h = w['hyp'][0]
+            rt = reload_tie(w)
+            if rt:
+                return reload_tie_reading(o, w, rt, why + '; %s; %d windows ordered differently' % (w['cls'], len(sc['windows'])), rows)
             m = re.search(r'@\w+ L(\d+)', h)
             return dict(o, cls='a', phase='bytes: scheduler window (vc6sched)', value='window %d' % w['win'], lines=m.group(1) if m else '?',
                         need=h, why=why + '; %s; %d windows ordered differently' % (w['cls'], len(sc['windows'])), est=rows)
@@ -554,6 +605,32 @@ def classify(rec, R):
         elif sp['order']:
             out.update(cls='c', phase='slots: frame order', why='%d inversions, no key fact (equal keys: the quicksort pivot; or creation order); walk %s' % (sp['order'], sp.get('walk')))
         else:
+            # G8 (sm r1): read slotpack's count facts before calling the slots unbound
+            cf = sp.get('counts') or []
+            kinds = {f['kind'] for f in cf}
+            facts = '; '.join('%s %s' % (f['kind'], '{%s}' % ','.join(f['names']) if f['names'] else '%+#x' % f['off']) for f in cf)
+            dss = R.get('dss') or {}
+            if dss.get('ok') and 'targets' in dss:
+                r = reg_reading(rec, ri, dss, {}, R)
+                if not r['phase'].startswith('slots'):
+                    return dict(r, why='slot count facts are register facts (slotpack: %s); deltasearch with targets %s: %s' % (
+                        facts, dss.get('target'), r['why']), second='slots: ' + facts)
+            oh = [f for f in cf if f['kind'] == 'other home']
+            sw = [f for f in cf if f['kind'] == 'spill swap']
+            if oh:
+                f = oh[0]
+                return dict(out, cls='c', phase='regs: a copy with a home of its own', value=','.join(f['names']) or '%+#x' % f['off'],
+                            lines=lines_in(f['need']), need=f['need'], est=rows,
+                            why='slotpack: %s; a copy one side forwards (copy propagation) and the other keeps with its own home '
+                                '(BACKEND 58 rule 2b: the forward copy stops at a second reaching definition, an escape or a '
+                                'code-emitting conversion; 101.11)' % facts,
+                            second='register stack: [%s] %s' % (reg['cls'], reg['need']) if reg else '')
+            if sw:
+                f = sw[0]
+                return dict(out, cls='c', phase='regs: spill choice (which piece the slot homes)', value=','.join(f['names']) or '%+#x' % f['off'],
+                            lines=lines_in(f['need']), need=f['need'], est=rows,
+                            why='slotpack: %s; the slot homes a different spilled value on each side' % facts,
+                            second='register stack: [%s] %s' % (reg['cls'], reg['need']) if reg else '')
             out.update(cls='c', phase='slots: binding', value='-',
                        why='slotpack binds %d of %d memory symbols and finds no move/inversion while rungs.py reports %s slots with other reference counts (img-only %s, ours-only %s): those slots are not bound to an image home (temporaries / spill homes), or differ in count only' % (
                            sp['bound'], sp['nsyms'], rec['slots'].get('refs'), rec['slots'].get('only_img'), rec['slots'].get('only_ours')))
@@ -574,6 +651,9 @@ def classify(rec, R):
         ws = [w for w in sc.get('windows', []) if not w['textdiff']]
         if ws and ws[0]['hyp']:
             w = ws[0]; h = w['hyp'][0]
+            rt = reload_tie(w)
+            if rt:
+                return reload_tie_reading(out, w, rt, '%s; %d windows ordered differently' % (w['cls'], len(sc['windows'])), rows)
             m = re.search(r'@\w+ L(\d+)', h)
             out.update(cls='a', phase='bytes: scheduler window (vc6sched)', value='window %d' % w['win'], lines=m.group(1) if m else '?',
                        need=h, why='%s; %d windows ordered differently' % (w['cls'], len(sc['windows'])), est=rows)
@@ -600,11 +680,14 @@ GAPS = [  # (phase prefix or marker, the model gap that blocks the function) - f
     ('regs: passmodel replay', 'G2 passmodel: no step-1 delta moves the first disagreement (model ceiling)'),
     ('regs: a value the trace lacks', 'G3 a register the image holds that no traced piece explains (a candidate or fixed use ours lacks): no model names the value'),
     ('regs: regasg round robin', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
+    ('regs: edge-reload order (load id tie)', 'G14 reloadmodel: frame-home loads tied in the scheduler window are emitted in ascending piece id; the ids come from the re-split creation order and the free-id stack (BACKEND 102.3, 108.1), which have no inverse to the source'),
     ('regs: edge-reload order', 'G14 reloadmodel: the creation order of an edge block\'s loads (ascending piece id, reversed at every re-split) has no inverse to the source'),
     ('regs: a constant kept', 'G4 regasg round robin: the first differing temporary is named, but no inverse says which source change shifts the pointer'),
     ('regs: a copy kept', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
     ('regs: a value loaded', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
     ('regs: other values left', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
+    ('regs: a copy with a home of its own', 'G5k copy coalescing: one side keeps a value in a second register; no model of the coalescer'),
+    ('regs: spill choice', 'G5 reload / spill / copy placement: instructions on one side only after shapeinv\'s renamings (a load, store or copy the other side lacks); reloadmodel names our creators, the image side has no inverse'),
     ('regs: shape rows', 'G5 reload / spill / copy placement: instructions on one side only after shapeinv\'s renamings (a load, store or copy the other side lacks); reloadmodel names our creators, the image side has no inverse'),
     ('regs: piece outside the replay targets', 'G6 a disagreeing piece that the replay targets do not cover (votes not bound by inverse.targets)'),
     ('regs: no disagreeing piece', 'G5 reload / spill / copy placement: every replay target agrees, the residue is a shape row; reloadmodel has no image comparison (inverse)'),
