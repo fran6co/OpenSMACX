@@ -26,6 +26,13 @@ Deltas (one unit of cost each), all on our traced pieces:
                     served ahead of it that hold the target register; reported with the margin d and the piece whose
                     register it takes (draw_production _max_cell_index#55: worklist 13, +23, displaces
                     _available_height#59). Proposed only for --target pieces, so untargeted runs are unchanged
+  split  i (R, P)    the web is cut at a region boundary (sl r1): its references in blocks R (a loop, with its entry
+                    block) become a piece of their own, decided in worklist P (P None: not served, a memory piece, the
+                    image's spilled loop piece); the rest keeps i's place. Conflicts follow the blocks: a neighbour
+                    busy only in R no longer meets i, one busy only outside R no longer meets the new piece. A piece
+                    whose own copy preference names only i (next to R) loses it when the new piece is decided after it
+                    (the partner not yet coloured, as unown). Proposed for a holder of a target's register, at the
+                    target's range with and without its entry block (on_left_click: _id#21 at the base_id loop b47-b52)
 prio/drop/pass are passmodel.served_pieces(tr, **edits) inputs (dprio, dben, dpass; State.edits); the others
 change the replay's conflict / base / note inputs for one run and are restored after.
 
@@ -69,10 +76,10 @@ ORDER = inverse.ORDER
 class State:
     """a set of per-piece deltas: prio {i: d}, drop {i}, dpass {i: P}, apart {(i, j)}, unnote {(i, who)},
     unfix {(i, R)} (R no longer excluded from i's range), block {(i, R)} (R taken from i by a value the trace lacks)"""
-    __slots__ = ('prio', 'drop', 'dpass', 'apart', 'unnote', 'unfix', 'block', 'serve', 'lift')
+    __slots__ = ('prio', 'drop', 'dpass', 'apart', 'unnote', 'unfix', 'block', 'serve', 'lift', 'split')
 
     def __init__(self, prio=None, drop=None, dpass=None, apart=None, unnote=None, unfix=None, block=None, serve=None,
-                 lift=None):
+                 lift=None, split=None):
         self.prio = dict(prio or {})
         self.drop = set(drop or ())
         self.dpass = dict(dpass or {})
@@ -82,15 +89,17 @@ class State:
         self.block = set(block or ())
         self.serve = dict(serve or {})
         self.lift = dict(lift or {})   # i -> (worklist k, priority delta d): cross-worklist order (w2l r125)
+        self.split = set(split or ())  # (i, R blocks tuple, worklist P or None): the web cut at a region (sl r1)
 
     def copy(self):
         return State(self.prio, self.drop, self.dpass, self.apart, self.unnote, self.unfix, self.block, self.serve,
-                     self.lift)
+                     self.lift, self.split)
 
     def key(self):
         return (tuple(sorted(self.prio.items())), tuple(sorted(self.drop)), tuple(sorted(self.dpass.items())),
                 tuple(sorted(self.apart)), tuple(sorted(self.unnote)), tuple(sorted(self.unfix)), tuple(sorted(self.block)),
-                tuple(sorted(self.serve.items())), tuple(sorted(self.lift.items())))
+                tuple(sorted(self.serve.items())), tuple(sorted(self.lift.items())),
+                tuple(sorted(self.split, key=repr)))
 
     def with_(self, kind, i, v=None):
         s = self.copy()
@@ -114,6 +123,8 @@ class State:
             s.serve[i] = v
         elif kind == 'lift':
             s.lift[i] = v
+        elif kind == 'split':
+            s.split.add((i, v[0], v[1]))
         return s
 
     def without(self, kind, i, v=None):
@@ -134,12 +145,14 @@ class State:
             del s.serve[i]
         elif kind == 'lift':
             del s.lift[i]
+        elif kind == 'split':
+            s.split.discard((i, v[0], v[1]))
         else:
             s.block.discard((i, v))
         return s
 
     def cost(self):
-        return len(self.prio) + len(self.drop) + len(self.dpass) + len(self.apart) + len(self.unnote) + len(self.unfix) + len(self.block) + len(self.serve) + len(self.lift)
+        return len(self.prio) + len(self.drop) + len(self.dpass) + len(self.apart) + len(self.unnote) + len(self.unfix) + len(self.block) + len(self.serve) + len(self.lift) + len(self.split)
 
     def mag(self):
         return sum(abs(v) for v in self.prio.values()) + sum(abs(d) for k, d in self.lift.values())
@@ -149,12 +162,31 @@ class State:
                [('pass', i, p) for i, p in sorted(self.dpass.items())] + [('apart', i, j) for i, j in sorted(self.apart)] + \
                [('unnote', i, w) for i, w in sorted(self.unnote)] + [('unfix', i, r) for i, r in sorted(self.unfix)] + \
                [('block', i, r) for i, r in sorted(self.block)] + [('serve', i, b) for i, b in sorted(self.serve.items())] + \
-               [('lift', i, v) for i, v in sorted(self.lift.items())]
+               [('lift', i, v) for i, v in sorted(self.lift.items())] + \
+               [('split', i, (R, P)) for i, R, P in sorted(self.split, key=repr)]
 
     def edits(self, F):
         """the state as passmodel.served_pieces(tr, **edits) keyword arguments (prio, benefit, worklist deltas;
         apart/unnote are not simulate inputs and are listed separately)"""
         return dict(dprio=dict(self.prio), dben={i: -F.S[i]['benefit'] for i in self.drop}, dpass=dict(self.dpass))
+
+
+COVER_FIXED = [False]   # --cover-fixed (sl r1)
+
+
+def synth_base(F, i):
+    """the registers a piece the trace never served may take: every register but ebp, its fixed exclusions not being
+    traced. With --cover-fixed (sl r1): less the fixed exclusions of the smallest served piece whose blocks cover its
+    own (a range over the same tuples crosses the same calls / shifts / divides; on_left_click's strength-reduced
+    pointer over the base_id loop, whose `1 << (base_id % 32)` and `/ 32` fix ecx, eax and edx, as _base_id#24's
+    base shows)"""
+    base = set(ORDER) - {'ebp'}
+    if COVER_FIXED[0] and F.mb[i]:
+        cov = [j for j in range(len(F.S)) if j != i and F.S[j]['reg'] and F.base[j] is not None and F.mb[i] <= F.mb[j]]
+        if cov:
+            j = min(cov, key=lambda j: (len(F.mb[j]), j))
+            base &= F.base[j]
+    return base
 
 
 OWN = '@own:'   # an unnote of this prefix + R: the piece's own copy preference for R is dropped (unown)
@@ -185,10 +217,9 @@ def run(F, st, extra=None):
             for j in lift_children(F, i):
                 dben[j] = -S[j]['benefit'] - 1
     saved_nb = {}
-    for i, j in st.apart:
-        F.conf[i].discard(j)
-        F.conf[j].discard(i)
     saved_own = {}
+    n0 = len(S)
+    sp = apply_split(F, st.split, saved_own) if st.split else None
     for i, who in st.unnote:
         if who.startswith(OWN):
             # the own copy preference for R is not given: its copy partner is not coloured R yet when i is picked
@@ -208,7 +239,7 @@ def run(F, st, extra=None):
         rng = F.label_range(S[i]['label'], F.q[i]) if F.q[i] is not None else set(S[i]['mblocks'])
         saved_srv[i] = (S[i]['reg'], F.base[i], F.mb[i], set(F.conf[i]))
         S[i]['reg'] = 'new'
-        F.base[i] = set(ORDER) - {'ebp'}
+        F.base[i] = synth_base(F, i)
         F.mb[i] = set(rng)
         for j in range(len(S)):
             if j != i and S[j]['reg'] and F.mb[j] & F.mb[i]:
@@ -220,6 +251,11 @@ def run(F, st, extra=None):
             j = starver_of(F, i)
             if j is not None:
                 dprio[i] = max(dprio.get(i, 0), S[j]['prio'] - S[i]['prio'] + 1)
+    for i, j in st.apart:
+        # after the serves: a serve re-adds a conflict with every served piece busy in its blocks, and an apart from
+        # one of them must still hold (sl r1: on_left_click's pointer served apart from _id#21)
+        F.conf[i].discard(j)
+        F.conf[j].discard(i)
     for i, r in list(st.unfix) + list(st.block):
         if i not in saved_base:
             saved_base[i] = F.base[i]
@@ -265,7 +301,83 @@ def run(F, st, extra=None):
             S[i]['nb'] = nb
         for i, own in saved_own.items():
             S[i]['own'] = own
+        if sp is not None:
+            undo_split(F, sp, n0)
+    if st.split:
+        # the cut pieces are the replay's own: report the web's traced pieces only
+        order = [i for i in order if i < n0]
+        reg = {i: r for i, r in reg.items() if i < n0}
     return reg, order
+
+
+def apply_split(F, splits, saved_own):
+    """the split deltas (sl r1): for each (i, R, P), web i's blocks in R become a new piece (appended to F.S and the
+    per-piece tables), decided in worklist P (None: not served); conflicts follow the blocks. -> undo record"""
+    S = F.S
+    rec = dict(mb={}, conf=[], lab=[])
+    for i, R, P in sorted(splits, key=repr):
+        Rs = set(R) & F.mb[i]
+        if not Rs:
+            continue
+        keep = F.mb[i] - Rs
+        k = len(S)
+        new = dict(S[i])
+        new.update(label='%s/b%d-%d' % (S[i]['label'], min(Rs), max(Rs)), split=False, nb=list(S[i]['nb']),
+                   own=dict(S[i]['own']), npass=P if P is not None else S[i]['npass'], mblocks=sorted(Rs),
+                   reg=S[i]['reg'] if P is not None else None, cut_of=i)
+        S.append(new)
+        F.base.append(set(F.base[i]) if F.base[i] is not None else None)
+        F.mb.append(Rs)
+        F.born.append(F.born[i])
+        F.q.append(F.q[i])
+        F.lab2i[new['label']] = k
+        rec['lab'].append(new['label'])
+        if i not in rec['mb']:
+            rec['mb'][i] = F.mb[i]
+        F.mb[i] = keep
+        for j in list(F.conf[i]):
+            if F.mb[j] & Rs:
+                F.conf[k].add(j)
+                F.conf[j].add(k)
+                rec['conf'].append((k, j, True))
+            if not (F.mb[j] & keep):
+                F.conf[i].discard(j)
+                F.conf[j].discard(i)
+                rec['conf'].append((i, j, False))
+        # an own copy preference whose only partner is i next to R: the partner (now the new piece) is decided after
+        # the piece, or never coloured, so the preference is not given (as unown)
+        r = S[i]['reg']
+        near = Rs | {b + 1 for b in Rs} | {b - 1 for b in Rs}
+        for j in range(len(S) - 1):
+            if j == i or not S[j]['reg'] or r not in S[j]['own']:
+                continue
+            if not (F.mb[j] & near) or F.mb[j] & keep:
+                continue
+            if P is not None and P <= S[j]['npass']:
+                continue
+            ps = own_partners(F, j, r, extra=rec['mb'])
+            if ps == [i]:
+                if j not in saved_own:
+                    saved_own[j] = S[j]['own']
+                S[j]['own'] = {x: v for x, v in S[j]['own'].items() if x != r}
+    return rec
+
+
+def undo_split(F, rec, n0):
+    for k, j, added in reversed(rec['conf']):
+        if added:
+            F.conf[k].discard(j)
+            F.conf[j].discard(k)
+        else:
+            F.conf[k].add(j)
+            F.conf[j].add(k)
+    for i, mb in rec['mb'].items():
+        F.mb[i] = mb
+    for lab in rec['lab']:
+        F.lab2i.pop(lab, None)
+    for k in range(n0, len(F.S)):
+        F.conf.pop(k, None)
+    del F.S[n0:], F.base[n0:], F.mb[n0:], F.born[n0:], F.q[n0:]
 
 
 def agree(tgt, reg):
@@ -311,9 +423,22 @@ def moves(F, st, tgt, reg, order, nfirst=3):
             # or the two no longer overlap: a range boundary between them
             if (min(a, b), max(a, b)) not in st.apart and F.mb[a] & F.mb[b]:
                 out.add(('apart', a, b))
+            # or the holder's web is cut at the region of a's range (sl r1): its piece there is a memory piece, or
+            # decided in its own worklist apart from the rest
+            for R in split_regions(F, a, b):
+                if not split_overlaps(st, b, R):
+                    out.add(('split', b, (R, None)))
+                    out.add(('split', b, (R, S[b]['npass'])))
     for i in tgt:
         if not S[i]['reg'] and i not in st.serve and i not in st.lift and reg.get(i) != tgt[i]:
             out.add(('serve', i, 1 - S[i]['benefit']))
+            # with the web holding the target register cut at the piece's region, in one step (sl r1): served alone
+            # it meets the holder; the holder cut alone leaves it unserved
+            for j in F.conf[i]:
+                if reg.get(j) == tgt[i] and S[j]['reg']:
+                    for R in split_regions(F, i, j):
+                        if not split_overlaps(st, j, R):
+                            out.add(('servesplit', (i, j), (R, None)))
             # the starver (w4c r93, W2b r80): a re-split trigger at or after the unserved piece's weight pass that took
             # the target register; with its benefit <= 0 it is not served, so it neither holds the register nor ends
             # its pass (synch: const 6#43 -> edi ends worklist 9 and starves this; unserved, header ends it instead)
@@ -351,6 +476,11 @@ def moves(F, st, tgt, reg, order, nfirst=3):
         # coloured first (the G3 `block` read as a pick-rule order fact, sm-g3)
         if r0 and r0 != R and r0 in S[i]['own'] and (i, OWN + r0) not in st.unnote:
             out.add(('unnote', i, OWN + r0))
+            # the same fact as a cut (sl r1): the partner's piece next to i is decided after i's worklist
+            for j in own_partners(F, i, r0):
+                Rj = partner_run(F, j, i)
+                if Rj and not split_overlaps(st, j, Rj):
+                    out.add(('split', j, (Rj, passof(F, st, i) + 1)))
         # neighbour notes that make the image's register dear for this pick
         for kind, who, r, v in S[i]['nb']:
             if r == tgt.get(i) and (i, who) not in st.unnote:
@@ -363,6 +493,47 @@ def moves(F, st, tgt, reg, order, nfirst=3):
                 if 0 <= kk < len(passes) and passes[kk] != p:
                     out.add(('pass', i, passes[kk]))
     return sorted(out, key=repr)
+
+
+def split_overlaps(st, i, R):
+    """a split of i over blocks meeting R is already in the state (cuts of one web are disjoint regions)"""
+    return any(x[0] == i and set(x[1]) & set(R) for x in st.split)
+
+
+def split_regions(F, a, b):
+    """the regions a split of holder b proposes for target a: b's blocks over a's range, with and without the block
+    before it (a loop's entry test); only proper parts of b"""
+    mb = F.mb[b]
+    if not (F.mb[a] & mb):
+        return []
+    lo, hi = min(F.mb[a]), max(F.mb[a])
+    out = []
+    for l in (lo, lo - 1):
+        R = tuple(sorted(n for n in mb if l <= n <= hi))
+        if R and len(R) < len(mb) and R not in out:
+            out.append(R)
+    return out
+
+
+def partner_run(F, j, i):
+    """partner j's referenced blocks next to piece i: the consecutive run of blocks (in its weight pass) with references
+    to j that starts at a block of i or next to it -> tuple or None"""
+    q = F.q[j]
+    lab = F.S[j]['label']
+    if q is None:
+        return None
+    near = set(F.mb[i]) | {b + 1 for b in F.mb[i]} | {b - 1 for b in F.mb[i]}
+    bl = sorted((b['num'] for b in F.passes[q] if lab in b['R'] and b['num'] != 65535))
+    run_ = []
+    for n in bl:
+        if not run_:
+            if n in near:
+                run_ = [n]
+        elif n == run_[-1] + 1:
+            run_.append(n)
+        else:
+            break
+    return tuple(run_) if run_ and len(run_) < len(F.mb[j]) else None
 
 
 def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
@@ -392,7 +563,13 @@ def search(F, tgt, beam=16, depth=8, budget=120.0, nfirst=3, slack=3):
                 if time.time() - t0 > budget:
                     stopped = 'budget'
                     break
-                r = ev(st.with_('drop', i[0], None).with_('serve', i[1], v) if kind == 'starve' else st.with_(kind, i, v))
+                if kind == 'starve':
+                    s2 = st.with_('drop', i[0], None).with_('serve', i[1], v)
+                elif kind == 'servesplit':
+                    s2 = st.with_('serve', i[0], 1 - F.S[i[0]]['benefit']).with_('split', i[1], v)
+                else:
+                    s2 = st.with_(kind, i, v)
+                r = ev(s2)
                 # progress: more targets, or the first disagreement later in the serving order at a small loss
                 # (a decision fixed whose consequences a later delta repairs)
                 if r[0] > ag or (r[0] >= ag - slack and r[4] > fi):
@@ -695,13 +872,15 @@ def read_fix(F, i, r, unfix):
            'local, a value kept live, an unfolded temporary) or a fixed-register use holds %s over its range: %s' % (r, r, rng)
 
 
-def own_partners(F, i, R):
+def own_partners(F, i, R, extra=None):
     """served pieces coloured R before i whose blocks meet or adjoin i's: the copy partners an own preference for R
-    can come from (the trace records the preference, not its partner)"""
+    can come from (the trace records the preference, not its partner). extra: {j: blocks} for pieces whose blocks
+    are cut (a split delta in progress: their traced blocks)"""
     S = F.S
+    extra = extra or {}
     near = set(F.mb[i]) | {b + 1 for b in F.mb[i]} | {b - 1 for b in F.mb[i]}
     near.discard(65535)
-    return [j for j in range(i) if S[j]['reg'] == R and set(F.mb[j]) & near]
+    return [j for j in range(i) if S[j]['reg'] == R and set(extra.get(j, F.mb[j])) & near]
 
 
 def read_unnote(F, i, who):
@@ -722,6 +901,31 @@ def read_unnote(F, i, who):
     return 'loses the neighbour note %s%s at this pick: %s; the neighbour is decided before it (an earlier pass end, ' \
            'or a re-split cut makes it a later piece that does not exist yet) or it no longer overlaps' % (
                who, where, ', '.join('%s %s %+d' % (k, r, v * (100 if k == 'one' else 1)) for k, r, v in notes))
+
+
+def read_split(F, i, v):
+    """a split delta's source reading: where the web is cut, what each side holds, and the spellings that make the
+    cut (a region boundary at the loop: a second variable for the loop, a redefinition at its entry)"""
+    S = F.S
+    R, P = v
+    lab = S[i]['label']
+    Rs = sorted(set(R) & F.mb[i])
+    if not Rs:
+        return 'no blocks of the piece in b%d-b%d' % (min(R), max(R))
+    keep = sorted(F.mb[i] - set(Rs))
+    q = F.q[i]
+    bs = [b for b in F.passes[q] if b['num'] in set(Rs)] if q is not None else []
+    bs = sorted(bs, key=lambda b: b['num']) or [b for b in (F.block_info(n) for n in Rs) if b is not None]
+    refs = [(b['num'], b['R'].get(lab)) for b in bs if b['R'].get(lab)]
+    who = sorted({S[j]['label'] for j in F.conf[i] if F.mb[j] & set(Rs) and not F.mb[j] & set(keep)})
+    side = 'not served (a memory piece: the image spills it, a store at the cut and reloads inside)' if P is None \
+        else 'decided in worklist %d (from %d)' % (P, S[i]['npass'])
+    return ('cut at a region boundary: blocks %s (lines %s; references %s) become their own piece, %s; the rest '
+            '(%d blocks, %s) keeps %s. No longer meets: %s. Source: a range boundary at the region entry (a second '
+            'variable for the region, a redefinition at its entry, or the last use moved into it)' % (
+                span(bs) if bs else '-', lines_of(bs), ','.join('b%d:%d' % x for x in refs) or 'none',
+                side, len(keep), ('b%d-b%d' % (keep[0], keep[-1])) if keep else '-', S[i]['reg'],
+                ', '.join(who[:8]) or 'none'))
 
 
 def realize(F, st, tgt, i, edit):
@@ -788,6 +992,8 @@ def report(F, tgt, res, head, realize_on=True):
             out.append('  DELTA %s %-21s %s' % ('order' if is_order(F, i) else 'serve', s['label'], read_serve(F, i, v)))
         elif kind == 'lift':
             out.append('  DELTA lift %-22s %s' % (s['label'], read_lift(F, i, v, reg0, reg)))
+        elif kind == 'split':
+            out.append('  DELTA split %-21s %s' % (s['label'], read_split(F, i, v)))
         else:
             out.append('  DELTA block %-21s %s' % (s['label'], read_fix(F, i, v, False)))
     still = [i for i in order if i in tgt and reg.get(i) != tgt[i]]
@@ -818,6 +1024,9 @@ def fmt(F, st):
             return '%s %s %s' % (k, S[i]['label'], v)
         if k == 'lift':
             return 'lift %s worklist %d %+d' % (S[i]['label'], v[0], v[1])
+        if k == 'split':
+            return 'split %s at b%d-b%d -> %s' % (S[i]['label'], min(v[0]), max(v[0]),
+                                                 'memory' if v[1] is None else 'worklist %d' % v[1])
         if v.startswith(OWN):
             return 'unown %s %s' % (S[i]['label'], v[len(OWN):])
         return 'unnote %s <- %s' % (S[i]['label'], v)
@@ -830,7 +1039,8 @@ def as_json(F, tgt, res):
     ed = st.edits(F)
     return dict(targets=len(tgt), agree0=res['root'][0], agree=ag,
                 deltas=[dict(kind=('order' if k == 'serve' and is_order(F, i) else k), piece=S[i]['label'], id=S[i]['num'],
-                             epoch=S[i]['npass'] - 1, value=(S[v]['label'] if k == 'apart' else v)) for k, i, v in st.items()],
+                             epoch=S[i]['npass'] - 1, value=(S[v]['label'] if k == 'apart' else list(v) if k == 'split' else v))
+                        for k, i, v in st.items()],
                 edits={k: {str(i): x for i, x in d.items()} for k, d in ed.items()},
                 left=[S[i]['label'] for i in order if i in tgt and reg.get(i) != tgt[i]])
 
@@ -1041,6 +1251,7 @@ def span_of(F, s):
 
 def cmd_solve(a):
     addr = int(a.addr, 16)
+    COVER_FIXED[0] = bool(getattr(a, 'cover_fixed', False))
     f = None
     for unit, ad, g in truth.corpus_iter(a.corpus, False):
         if ad == addr:
@@ -1076,7 +1287,7 @@ def cmd_solve(a):
             if s.get('synthetic'):
                 # a register candidate over its weight-pass range: every register but ebp (its fixed exclusions are not
                 # traced), in conflict with each served piece busy in those blocks (as the serve delta does)
-                F.base[i] = set(inverse.ORDER) - {'ebp'}
+                F.base[i] = synth_base(F, i)
                 for j in range(len(F.S)):
                     if j != i and F.S[j]['reg'] and F.mb[j] & F.mb[i]:
                         F.conf[i].add(j)
@@ -1095,7 +1306,7 @@ def cmd_solve(a):
             F = passmodel.PFn(tr)
             for k, x in enumerate(F.S):
                 if x.get('synthetic'):
-                    F.base[k] = set(inverse.ORDER) - {'ebp'}
+                    F.base[k] = synth_base(F, k)
                     for j in range(len(F.S)):
                         if j != k and F.S[j]['reg'] and F.mb[j] & F.mb[k]:
                             F.conf[k].add(j)
@@ -1117,7 +1328,7 @@ def cmd_solve(a):
             # an unserved piece of the serving order given a register target (w7b: on_left_click's strength-reduced
             # pointer, benefit 0): as a synthetic one, every register but ebp, in conflict with each served piece
             # busy in its blocks
-            F.base[i] = set(inverse.ORDER) - {'ebp'}
+            F.base[i] = synth_base(F, i)
             for j in range(len(F.S)):
                 if j != i and F.S[j]['reg'] and F.mb[j] & F.mb[i]:
                     F.conf[i].add(j)
@@ -1204,6 +1415,9 @@ def main():
     c.add_argument('--src', nargs=2, metavar=('BEFORE.cpp', 'AFTER.cpp'), help='the two sources: map traced lines through their diff')
     s.add_argument('--avail', metavar='LOG', help='a kept availtrace log of the same source: model the byte-register pressure '
                    'cut and its gate (BACKEND 95.1, cutgate.py) instead of holding the cut registers fixed')
+    s.add_argument('--cover-fixed', action='store_true', help='a never-served piece (a --target or serve delta) takes '
+                   'the fixed exclusions of the smallest served piece covering its blocks, instead of every register but '
+                   'ebp (sl r1)')
     s.add_argument('--lift-auto', action='store_true', help='synthesize the never-reached parent piece of each missed '
                    'target (a region piece a later re-split cut it from) and target it with the same register, so the '
                    'search can propose cross-worklist order deltas (lift; w2l r125)')

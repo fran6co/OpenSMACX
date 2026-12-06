@@ -20867,3 +20867,30 @@ pass 2 (13 pieces each by pass 15); the pieces that hold the total (count#14d, m
 
 Data: `.opensmacx/work/sv/r1/` (tc/: pickles and corpora; terra/: decks d1-d11, gen1, traces tr_*.txt, Mac twin
 mac.txt; dn/, de/: variants), tools `.opensmacx/work/sv/tools/` (deck.py, tr.py, prinv.py working copy).
+
+## 116 (r58): deltasearch `split`, the web cut at a region; on_left_click 68/68 in the model (sl r1, 2026-12-06) **[deltasearch solve on census-r1 traces of reports.cpp and veh.cpp; fe decks sl/r1/olc d1-d5 (about 25 spellings, FE_SLIM=0, lanes 24,25,34,35); old/new deltasearch on the 56 census functions (sl/r1/reg); no src change lands]**
+
+**Tool.** `split i (R, P)`: web i's blocks in R become a piece of their own, decided in worklist P (None: memory). Conflicts follow
+the blocks. A piece whose own copy preference names only i next to R loses it when the new piece is decided after it (the same fact
+as `unown`). It is proposed for a holder of a target's register (R = the target's range, with and without its entry block), as
+`servesplit` (an unserved target served and its holder split in one step), and for own-preference partners. `--cover-fixed`: a piece
+the trace never served takes the fixed exclusions of the smallest served piece covering its blocks, not every register but ebp.
+Fix: `apart` is applied after `serve`. Before, serve re-added the conflict, so the two never composed.
+
+**on_left_click 0x496E10 (29, unchanged).** Targets `tmp5ea#81=esi _selected#25=eax` with `--cover-fixed`: 68/68 (was 67/68):
+order tmp5ea#81, `split _id#21 b47-b52 -> memory`, `split _id#21 b18-b22 -> worklist 9` (or `unown _selected#25 esi`).
+Without `--cover-fixed` the pointer takes eax. The loop's `/ 32` and `1 << (base_id % 32)` fix eax, ecx and edx, as `_base_id#24`'s
+base shows. That was the 67/68 miss, not a missing delta. Both cuts are one reading: `_id#21` starves at an early re-split and is
+re-cut into region pieces. Its b18 piece is coloured late, so `selected` keeps eax. Its loop piece is memory: the image's
+`mov eax,esi; mov [ebp+0xc],eax` is the b47 eax piece and the store to the home. The pointer takes esi. In ours id is served first
+(priority 225, available esi and ebx), so a spelling must lower id's whole-web priority, or make the loop a separate du-web whose
+copy the front end does not forward.
+- Neutral (29): `last = id` before the loop, in a block, `id = id`, six `|=` spellings (expanded, pointer, bit local, `1u`),
+  post-increment, a `while` loop, `id` at function scope. Worse: `last` swapped (38), `last` in an else (37), an else-branch copy
+  of id (45), a new variable for the inner chain (326: `this` moves to esi).
+
+**prune_protos 0x57F4B0 (39).** 123/123 with `split _rid#95 b143-144 -> worklist 25`. This is the same order fact as §109.4's
+unown, and it is a child of the pass-16 cut (§100.8).
+
+**Breadth (56 census functions, budget 30, no --cover-fixed).** 51 unchanged, none worse. Agreement rises on 0x46A550 (66 -> 68/70),
+0x506AF0 (398 -> 399/413) and 0x5947C0 (414 -> 417/440). On 0x4F81A0 and 0x57F4B0 the agreement is the same, but the best set now names a split.

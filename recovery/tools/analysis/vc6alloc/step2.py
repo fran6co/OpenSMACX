@@ -58,11 +58,13 @@ class Step2(Predict):
         self.flat = [t for sv in s2['col'][1] for t in sv]
         # the range walk's demand = regs tuples, and per serve the tuples its walk visited
         self.D = {}          # tuple -> the first trace serve whose walk found demand = regs there
+        self.G = {}          # tuple -> that gate's ([esp+14], [esp+28]) counters (the split path's extra-web test)
         self.visit = collections.defaultdict(list)
         for g in s2['gates']:
             self.visit[g['serve']].append(g)
             if g['demand'] == g['regs']:
                 self.D.setdefault(g['t'], g['serve'])
+                if 'c28' in g: self.G.setdefault(g['t'], (g['c14'], g['c28']))
         self.flagged = set()
         self.tconf = set(); self.tlabels = set()
         for k_, sv in enumerate(self.serves):
@@ -86,6 +88,12 @@ class Step2(Predict):
             self._tw.setdefault((name_of(lb), frozenset(rb[(q, lb)]) - {65535}, q), lb)
         self._ptrefs = {}
         self._made = {}      # predicted piece label -> dict(parent, R, L, tuples)
+        # the marker post-pass (0x10724f3c, BACKEND 114): the trace's own operand transforms (tuple -> web names; the
+        # statement records after one show the operand as memory) and the model's (web, tuple) references gone to memory
+        self.xf = collections.defaultdict(list)
+        for x in s2.get('xf', ()): self.xf[x['t']].append(name_of(x['web']))
+        self._mem = set()
+        self.postpass_on = os.environ.get('STEP2_POSTPASS', '1') == '1'
         self.events = []     # (pass, kind, detail) of the stepping
 
     # -- inputs from the nearest traced re-split
@@ -153,7 +161,7 @@ class Step2(Predict):
         """a copy of stm whose operands of web w carry wid (and _t, the tuple)"""
         nm = name_of(w); ts = self.tuples(w, p)
         # the web's references, plus the reload tuples (0x163) an earlier re-split put in for it (no weight-pass ref)
-        m = lambda o, st: self._match(o, nm) and (st['t'] in ts or o.get('label') == w)
+        m = lambda o, st: self._match(o, nm) and (st['t'] in ts or o.get('label') == w) and (w, st['t']) not in self._mem
         out = {}
         for b, sts in stm.items():
             row = []
@@ -301,15 +309,104 @@ class Step2(Predict):
             if w == lb or (w in self.decided and self.reg.get(w)): continue
             if name_of(w) in opn and (t in self.tuples(w, p) or any(l == w for _, l in ops)): continue
             if self.live_after(w, p, ptr, i): out.append(w)
+        if os.environ.get('STEP2_EXTRA', '1') == '1':
+            for w in self.extra(st0, t, p, lb):
+                if w not in out: out.append(w)
         return out
 
+    def extra(self, st0, t, p, lb):
+        """the webs the split path adds to the marker set (ebx, 0x107163b9-0x1071648e, BACKEND 114): every constant
+        source of the tuple with no register (not the walked piece); then, when the count of register-less source uses
+        (flag +0x11 & 0x10 clear, constants out) exceeds [esp+28] - [esp+14] at the tuple, the lowest-priority such
+        source web"""
+        def cur(o):
+            lb_ = o.get('label')
+            if not lb_ or o['kind'] != 1 or o['ck'] != 2: return None
+            if lb_ in self.alive and t in self.tuples(lb_, p): return lb_
+            nm = name_of(lb_)
+            return next((w for w in sorted(self.alive) if name_of(w) == nm and t in self.tuples(w, p)), None)
+        out = []; n60 = 0; cand = []
+        for o in st0['src']:
+            w = cur(o)
+            if w is None or w == lb or self.reg.get(w): continue
+            const = o['width'] == 0xd
+            if not o['fl'] & 0x1000:
+                if not const: n60 += 1
+                cand.append(w)
+            if const: out.append(w)
+        g = self.G.get(t)
+        if g is not None and cand and n60 > g[1] - g[0]:
+            w = min(cand, key=lambda x: (self.prio(x, p) if self.prio(x, p) is not None else 10 ** 6))
+            if w not in out: out.append(w)
+        return out
+
+    # -- the walk's marker post-pass
+    def _c56(self, st, P, p):
+        """0x10725c56: the source operand web of split tuple st that the post-pass turns into a memory operand (a web
+        label) or None. The tuple: opcode 1..0x143, [t+8] != 0xe, a destination (if any) that is a candidate with at least
+        two sources, no memory/kind 5/6 source; the operand: the first source candidate web (class 2) with no register,
+        not the walked piece, not a constant or temporary symbol, not the destination's candidate; opcodes 0xca/0xcb
+        none; 0x33 only its first source."""
+        if not (0 < st['op'] < 0x144) or st['b8'] == 0xe: return None
+        t = st['t']
+        if t in self.xf:   # the trace transformed this tuple: its records show the operand as memory already
+            for nm in self.xf[t]:
+                for w in sorted(self.alive):
+                    if name_of(w) == nm and w != P and not self.reg.get(w) and t in self.tuples(w, p) and (w, t) not in self._mem:
+                        return w
+            return None
+        if st['dst'] and (st['dst'][0]['kind'] != 1 or len(st['src']) < 2): return None
+        if any(o['kind'] in (2, 5, 6) for o in st['src']): return None
+        if st['op'] in (0xca, 0xcb): return None
+        for j, o in enumerate(st['src']):
+            if o['kind'] != 1 or o['ck'] != 2 or not o.get('label'): continue
+            if st['op'] == 0x33 and j: return None
+            if o['width'] in (0xd, 3): continue
+            if st['dst'] and st['dst'][0].get('cand') == o.get('cand'): continue
+            nm = name_of(o['label'])
+            ws = [w for w in self.alive if name_of(w) == nm and t in self.tuples(w, p) and (w, t) not in self._mem]
+            if not ws: continue
+            w = ws[0]
+            if w == P or self.reg.get(w): continue
+            return w
+        return None
+
+    def postpass(self, P, p, walk):
+        """0x10724f3c on the walk's markers: the batch R = the union of the marker sets; Z = its non-constant webs
+        with benefit > 0. Per marker (list order: the newest first) that carries a Z web and whose tuple has a
+        transformable source operand W (_c56): alone, the marker carries W instead of its Z webs and they leave the
+        batch; with other markers (the second test compares the marker with itself, so it is the Z part again), a W with
+        benefit > 0 leaves the marker as it is, otherwise the marker drops its Z webs (they stay in the batch) and
+        carries W. W's reference at the tuple becomes memory and the tuple can split again (flag +0x12 cleared).
+        -> (walk, batch)"""
+        R = list(dict.fromkeys(w for t, ws, loc in walk for w in ws))
+        if not self.postpass_on or not walk: return walk, R
+        Z = {w for w in R if not w.startswith('const') and (self.benefit(w, p) or 0) > 0}
+        stm = self._stm[0]
+        out = list(walk)
+        for idx in reversed(range(len(walk))):
+            t, ws, (ptr, i) = walk[idx]
+            e = [w for w in ws if w in Z]
+            if not e or ptr is None: continue
+            W = self._c56(stm[ptr][i], P, p)
+            if W is None: continue
+            if len(walk) > 1:
+                if (self.benefit(W, p) or 0) > 0: continue
+            else:
+                R = [w for w in R if w not in e]
+            out[idx] = (t, [w for w in ws if w not in e] + [W], (ptr, i))
+            if W not in R: R.append(W)
+            self._mem.add((W, t)); self.flagged.discard(t)
+            self.events.append((p, 'postpass', t, W, len(e)))
+        return out, R
+
     # -- the cut
-    def cut2(self, starved, walk, p, trig_cls):
+    def cut2(self, starved, walk, p, trig_cls, batch=None):
         """pieces of the starved webs (per-web placer when it applies) and of the webs the walk markers carry.
         walk = [(tuple, [webs])]"""
         stm, succ, order, T0, num = self.stm_at(p)
         cls = set(trig_cls or REG6)
-        webs = list(dict.fromkeys(list(starved) + [w for t, ws, loc in walk for w in ws]))
+        webs = list(dict.fromkeys(list(starved) + (list(batch) if batch is not None else [w for t, ws, loc in walk for w in ws])))
         region = [w for w in starved if not (self.nblocks < 100 or len([x for x in starved if self._class(x) == self._class(w)]) < 3)]
         out = []
         rmk = {}; rbare = {}
@@ -596,17 +693,18 @@ class Step2(Predict):
                 for t, blk in hits:
                     ws = self.carried(t, p, lb, blk)
                     if ws: walk.append((t, ws, self.locate(t, blk)))
+                walk, batch = self.postpass(lb, p, walk)
                 o = dict(npass=p, label=lb, reg=r, split=bool(starved or walk), prio=self.prio(lb, p), benefit=ben,
-                         starved=starved, walk=walk, avail=av)
+                         starved=starved, walk=walk, avail=av, batch=batch)
                 out.append(o)
                 if starved or walk:
-                    trig = (lb, starved, walk); break
+                    trig = (lb, starved, walk, batch); break
             if not trig:
                 break
-            cut = set(trig[1]) | {w for t, ws, loc in trig[2] for w in ws}
+            cut = set(trig[1]) | set(trig[3])
             carried_over = [lb for lb in order if lb not in decided and lb not in cut]
             self._part = p - 1
-            pieces = self.cut2(trig[1], trig[2], p, self._class(trig[0]))
+            pieces = self.cut2(trig[1], trig[2], p, self._class(trig[0]), batch=trig[3])
             self._recount(cut, pieces, p)
             for pc in pieces:
                 self._new_piece(pc, p + 1)
@@ -762,21 +860,30 @@ def cmd_solve(a):
 # ------------------------------------------------------------------ commands
 def cmd_trace(a):
     import pwlog, resplit
+    T = pwlog.T
+    # xF: the walk's marker post-pass 0x10724f3c turns a source operand of a split tuple into a memory operand and
+    # carries its web instead of the marker's other webs (BACKEND 114): tuple ebx, the web ebp
     pwlog.HOOKS = pwlog.HOOKS + [
-        'aG 16151 - [esp+30] [esp+2c] [[esp+2c]+4] [[esp+2c]+10] [[esp+48]+6c] [esp+14] [esp+28] [esp+64] [esp+90]']
+        'aG 16151 - [esp+30] [esp+2c] [[esp+2c]+4] [[esp+2c]+10] [[esp+48]+6c] [esp+14] [esp+28] [esp+64] [esp+90]',
+        'xF 250d9 - ebx [[esp+10]] ' + T.cand('ebp')]
     log = pwlog.run(a.lane, a.unit, a.addr, a.tag, a.src, True)
     d = pwlog.parse(log); d['col'] = resplit.collect(log, order=True)
-    g = []; k = -1
-    for name, v in pwlog.T.parse(log):
-        if name == 'pick': k += 1
+    g = []; k = -1; xf = []; names = {}
+    for name, v in T.parse(log):
+        if name in ('refd', 'refs'): T.label(T.Cand(v[3:]), names)
+        elif name == 'ins': T.label(T.Cand(v[1:]), names)
+        if name == 'pick': k += 1; T.label(T.Cand(v), names)
         elif name == 'aG' and k >= 0:
             cp, tp, op, f10, blk, c14, c28, c64, c90 = (list(v) + [None] * 9)[:9]
             g.append(dict(serve=k, cand=cp, t=tp, op=(op or 0) & 0xffff, flag=((f10 or 0) >> 16) & 0xff,
-                          block=(blk or 0) & 0xffff, demand=(c64 or 0) + max(c14 or 0, c28 or 0), regs=c90))
-    d['gates'] = g
+                          block=(blk or 0) & 0xffff, demand=(c64 or 0) + max(c14 or 0, c28 or 0), regs=c90,
+                          c14=c14 or 0, c28=c28 or 0))
+        elif name == 'xF' and k >= 0:
+            xf.append(dict(serve=k, t=v[0], web=T.label(T.Cand(v[2:]), names)))
+    d['gates'] = g; d['xf'] = xf
     out = log[:-4] + '.s2.pkl'
     pickle.dump(d, open(out, 'wb'))
-    print('%s: %d serves, %d gate records, %d at demand = regs' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs'])))
+    print('%s: %d serves, %d gate records, %d at demand = regs, %d post-pass operand transforms' % (out, len(d['serves']), len(g), sum(1 for x in g if x['demand'] == x['regs']), len(xf)))
 
 
 def match_trace(tr, s2, step, made, i0, regonly=True):
