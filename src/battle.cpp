@@ -2752,14 +2752,12 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     int target_veh;         // esi: veh_at(target), then stack_fix()
     uint32_t nerve_state;   // [ebp+0x1c] attacker state & ~VSTATE_USED_NERVE_GAS
     // display (show this battle on screen) is allow_interceptor's [ebp+0x1c] home itself
-    // WORKAROUND(type): rx lives in odds_out's home ([ebp+0x20], 0x50995A,
-    // 0x509A25); the parameter is dead after the odds-only path. A plain local
-    // packs withdraw there instead (slot membership 13 -> 6 pairs off with the
-    // alias). The original spelling of the reuse is unknown (odds_out mangles
-    // as int *). VC6 packs locals into dead parameter homes (SLOTS: shared
-    // parameter home), so the original was probably a plain `int rx` that won
-    // +0x20; ours gives it to withdraw, so the real fix is a count/order change.
-    int &rx = *reinterpret_cast<int *>(&odds_out);  // withdraw candidate x
+    // rx is a plain local. The former `int &rx = *reinterpret_cast<int *>(&odds_out)`
+    // alias took odds_out's address for the whole function, which kept the inlined
+    // has_fac's `mask` out of odds_out's dead home: [ebp+0x20] in the image (0x507BCF),
+    // -0x74 in ours. Plain, mask packs there; rx itself still lands at -0x34 against
+    // the image's +0x20 (withdraw and captor take that home in ours; open, w1p r151).
+    int rx;                 // withdraw candidate x ([ebp+0x20] in the image, 0x50995A)
     int old_def_faction;    // [ebp+0x0c] defender faction before the capture
     int atk_left;           // [ebp+0x0c] attacker HP after the rounds (0..9999)
     int bombard_boomed;     // [ebp+0x18] bombard display drew the boom
@@ -2950,10 +2948,7 @@ int __cdecl battle_fight(int veh_id, int dir, int target_x, int target_y,
     }
 
     // 0x5074F4
-    {
-        uint32_t &attacker_state = Vehs[veh_id].state;
-        attacker_state = (attacker_state & ~VSTATE_UNK_1000) | VSTATE_FOUGHT_THIS_TURN;
-    }
+    Vehs[veh_id].state = (Vehs[veh_id].state & ~VSTATE_UNK_1000) | VSTATE_FOUGHT_THIS_TURN;
     Vehs[def_id].state |= VSTATE_FOUGHT_THIS_TURN;
     if (!(NetDaemonNet.action_mode_ & 2)) {
         return 0;

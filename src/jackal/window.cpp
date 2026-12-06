@@ -43,6 +43,10 @@
 // RECOVERY_IMPORT: v1 __imp__GetSystemMetrics@4 USER32.dll name:GetSystemMetrics
 // RECOVERY_IMPORT: v1 __imp__ShowWindow@8 USER32.dll name:ShowWindow
 // RECOVERY_IMPORT: v1 __imp__BeginPaint@8 USER32.dll name:BeginPaint
+// Win::update_cursor (0x005F1820) cursor imports.
+// RECOVERY_IMPORT: v1 __imp__LoadCursorA@8 USER32.dll name:LoadCursorA
+// RECOVERY_IMPORT: v1 __imp__SetCursor@4 USER32.dll name:SetCursor
+// RECOVERY_IMPORT: v1 __imp__ShowCursor@4 USER32.dll name:ShowCursor
 // RECOVERY_IMPORT: v1 __imp__EndPaint@8 USER32.dll name:EndPaint
 // RECOVERY_IMPORT: v1 __imp__EnumThreadWindows@12 USER32.dll name:EnumThreadWindows
 // RECOVERY_IMPORT: v1 __imp__GetCurrentThreadId@0 KERNEL32.dll name:GetCurrentThreadId
@@ -580,9 +584,17 @@ int WinRootCount;
 int WinMouseDirect;        // 0x009B7AA4
 int WinMouseScreenX;       // 0x009B6628
 int WinMouseScreenY;       // 0x009B662C
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F187D.
+// RECOVERY_OBJECT: v2 0x009B7A40 0x009B7A44 ?WinClipWidth@@3HA 0x005F187D
 int WinClipWidth;            // 0x009B7A40
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F1878.
+// RECOVERY_OBJECT: v2 0x009B7A44 0x009B7A48 ?WinClipHeight@@3HA 0x005F1878
 int WinClipHeight;           // 0x009B7A44
+// Extent: compiled sizeof 0x4; written as a dword at 0x005F19A3.
+// RECOVERY_OBJECT: v2 0x009B7A38 0x009B7A3C ?WinDragOffsetX@@3HA 0x005F19A3
 int WinDragOffsetX;          // 0x009B7A38
+// Extent: compiled sizeof 0x4; written as a dword at 0x005F19AF.
+// RECOVERY_OBJECT: v2 0x009B7A3C 0x009B7A40 ?WinDragOffsetY@@3HA 0x005F19AF
 int WinDragOffsetY;          // 0x009B7A3C
 // Independent pointer slots, initially null. game_init (58F3FE/408/412)
 // publishes existing menu Sprite elements; redo_caption_buttons reads
@@ -961,8 +973,14 @@ int WinBubbleEdgeColour = 255;         // 0x00696D30
 // 0x009B7A30 and its y to 0x009B7A34, and update_screen and flip use them as
 // a rectangle's left and top, so the first is X and the second Y (the names
 // were swapped before 2026-11-11; the code never depended on them).
+// Extent: compiled sizeof 0x4; compared as a dword at 0x005F186C.
+// RECOVERY_OBJECT: v2 0x009B7A2C 0x009B7A30 ?WinFlipSprite@@3PAVSprite@@A 0x005F186C
 Sprite *WinFlipSprite;
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F188A.
+// RECOVERY_OBJECT: v2 0x009B7A30 0x009B7A34 ?WinFlipSpriteX@@3HA 0x005F188A
 int WinFlipSpriteX;                    // 0x009B7A30
+// Extent: compiled sizeof 0x4; read as a dword at 0x005F1883.
+// RECOVERY_OBJECT: v2 0x009B7A34 0x009B7A38 ?WinFlipSpriteY@@3HA 0x005F1883
 int WinFlipSpriteY;                    // 0x009B7A34
 // 0x009B7AD8. Chooses how a partial flip reaches the screen: zero blits the
 // whole surface, non-zero intersects the caller's rectangle first.
@@ -5508,7 +5526,7 @@ inline void update_cursor_share_probe() {}
 
 
 // RECOVERY_ASSOCIATED: v1 switch_targets 0x005F1820 0x005F2200 0x005F2250 0x005F1B3C
-// ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200
+// ORIGINAL: 0x005F1820 ?update_cursor@Win@@QAAHPAUWin@@H@Z 0x005F1820-0x005F2200 BYTE_EXACT
 // RECOVERY_BINDING: v1 {"evidence": ["git show 2bf26a91^:src/unrecovered/005f1820.cpp preserves this identity and full code span with mismatch history, not a byte claim. Its existing body is under the same homing heading in win.cpp. Entry reads two stack arguments; original body ends at5F21FF and the switch table begins at5F2200. Source binding does not establish behavior, table matching or acceptance."], "reason": "Restore the unclaimed cursor operation mapping omitted during homing. The catalogued decoration is historical; the product uses the receiver-free static Win operation."}
 // symbol    ?update_cursor@Win@@SAHPAV1@H@Z
 int __cdecl Win::update_cursor(Win *window, int tgl) {
