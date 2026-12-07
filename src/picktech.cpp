@@ -278,10 +278,6 @@ int PickTech::on_key_click(int character, int key) {
     return 1;
 }
 
-// WORKAROUND(inline): call-wrapping inline level around the tech icon draw_mono
-// (vc6alloc search, swrap probe); the original helper is unknown.
-template <class O, class T0, class T1, class T2, class T3>
-inline void draw_tech_icon_mono(O &o, T0 p0, T1 p1, T2 p2, T3 p3) { o.draw_mono(p0, p1, p2, p3); }
 // ORIGINAL: 0x00484C60 ?draw_tech@PickTech@@QAEHHPAURECT@@H@Z 0x00484C60-0x00485FBD;0x0065766C-0x006576A0
 // RECOVERY_BINDING: v1 {"evidence": ["image:0x00484C60; retired seed git:288b790f:src/unrecovered/00484c60.cpp; constructor484AC0/destructor488690 establish native C5C ownership.", "image:66CFCC callbackslots17/19/22/25; native rule-bank and UI call sites retain owner and evaluation order.", "source:src/stringstruct.cpp historical484B80 transcription; the canonical caption owns Font line-advance and Buffer wrap semantics."], "reason": "Genuine GraphicWin-derived PickTech owner with four automatic Font members, source-owned rule/global references, real callback dispatch and lexical popup/list lifetimes."}
 // symbol    ?draw_tech@PickTech@@QAEHHPAUtagRECT@@H@Z
@@ -390,9 +386,13 @@ int PickTech::draw_tech(int tech, RECT *rect, int) {
         } else {
             Sprite::set_global_scale(metric + 0x10, 0x10);
         }
+        // The null-checked Buffer view (neg/sbb/and) is formed before the icon
+        // width and held in ebx across tech_category (image 0x485150); passing
+        // this directly converts it only at the call, after both computations.
+        Buffer *buffer = this;
         const int icon_width = by_zoom(0xD7, metric);
         const int icon_color = TextColourTable[162 + tech_category(tech) * 2];
-        draw_tech_icon_mono(g_TECH_ICON_SPRITES[tech], this,
+        g_TECH_ICON_SPRITES[tech].draw_mono(buffer,
             (page_width_ - icon_width) / 2 + rect->left, page_pen_y_, icon_color);
         page_pen_y_ += by_zoom(0xD7, metric) + row_pitch_;
         Sprite::set_global_scale(1, 1);

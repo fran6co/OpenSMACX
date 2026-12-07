@@ -1755,9 +1755,15 @@ void ReportWin::draw_labs() {
         // 0x498B75..0x498C55
         host = &DatalinkMain;
         DatalinkMain.set_text_color_hyper(0xFE, -1, 1, 1);
-        frame.left = DatalinkMain.entry_clip_rect().left + 3;
-        frame.top = DatalinkMain.entry_clip_rect().top + 3;
-        frame.bottom = frame.top + 0x14;
+        // x and y take the clip corner first and frame copies them, as in the
+        // other arm (Mac twin 0x190C34-0x190C78: x [r1+0x314], y [r1+0x310]).
+        // frame.left's datalink definition is then a copy of x, so its
+        // post-merge reads (0x499540, 0x499649) stay memory reads.
+        x = DatalinkMain.entry_clip_rect().left + 3;
+        y = DatalinkMain.entry_clip_rect().top + 3;
+        frame.left = x;
+        frame.top = y;
+        frame.bottom = y + 0x14;
         lab_width_ = 0x96;
         lab_height_ = 0x28;
         lab_text_width_ = 0xAA;

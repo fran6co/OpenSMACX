@@ -21652,3 +21652,64 @@ scheduler / edge-reload rungs); r1/wide-r2, r1/wide-r2b, r1/wide-r2c queues.
   solve still runs (step-1 moves), so the G1 source is weaker than step2's own validation runs.
 - rrinv generator: rrinv's own screen has no guard; autoloop runs dslevers `equiv` on every variant whose rows moved.
 - UNPROVED (tailcopy with a compound tail, rowctr) is screened and queued as PASS-CHECKS(NEEDS-REVIEW, UNPROVED): read the diff.
+
+### g1f r1 (r64): draw_labs' frame.left web is one copy short (x/y in the datalink arm); draw_tech's icon Buffer view is a named local formed before the width (g1f r1, 2026-12-07) **[traced: step2 trace (lanes 8, 9; `vc6trace/l8/trace/g1fdl.s2.pkl`, `l9/trace/g1fdt.s2.pkl`, `g1fdt2.s2.pkl`), tracecorpus + corpus of reports/picktech before and after (lanes 10-11; `g1f/r1/tr`, `dl2`, `dt2`); step2 check (draw_labs from every pass, draw_tech from every pass), step2 solve (draw_tech, no target); g1f/tools/s2try.py (step2 stepping with prio_all / split edits); deltasearch solve with and without `--target`; dslevers levers --wide + screen (draw_tech, 2 x 70 variants, guard on); fe decks g1f/r1/dl d1-d7 (about 60 spellings), g1f/r1/dt d1-d7 (about 40), trv.py lanes 6-14, FE_SLIM=0; rungs.py per variant (g1f/tools/rungv.sh); relchk, argchk, whole-unit feall on reports.cpp and picktech.cpp; Mac twins read (gx dl_mac / dt_mac)]**
+
+- **ReportWin::draw_labs (661 -> 713 rows, rung 5 -> 5, slot refs 8 -> 4).** frame.left's web localb#1f (pass 10,
+  prio 177, ecx) is the datalink arm's definition (b2: the def and three uses, 16 x 8 = 128 of its priority) joined
+  at the merge with the post-escape reload (b73) and the b74 / b82 reads. It is not a walk or re-split cut: no walk
+  before its serve reaches demand 6 in b73-b82 (b74 at most 4), and it is in no batch. The Mac twin's datalink arm
+  (0x190C34-0x190C78) sets x [r1+0x314] and y [r1+0x310] from the clip rect and copies them into frame.left
+  [r1+0x348] / frame.top, as the other arm does. With `x = clip.left + 3; y = clip.top + 3; frame.left = x;
+  frame.top = y; frame.bottom = y + 0x14;` the b2 uses become x's, frame.left's web loses the 128, y's piece
+  takes ecx over b74-b78 and frame.left after the merge is a memory read (image 0x499540, 0x499649): the image's
+  merge block and the lab_x_ loop now match except i/temp (edi/ecx swapped). Datalink-arm head 0x498B90-0x498BCE
+  exact. relchk 0 / argchk 0; whole unit: only draw_labs moves; canaries 0x4A6330 / 0x4A0260 exact. Patch
+  `g1f/r1/draw_labs_xy.patch`. The +52 rows are register rows spread over the function (no window gains more than 8).
+  - Statement order: x, y, frame.left, frame.top, frame.bottom, then lab_* (head schedule exact; the lea operand
+    order at six `lab_width_ + 6` sites stays the image's). Mac order (lab_* before the frame copies) compiles the
+    same arm and loses those six lea ties (718): a front-end counter tie, not a structure fact.
+  - `labs_box_left_` before `labs_box_top_` (Mac store order) is 504-548 rows, but the arm is then wrong (reloads
+    labs_box_left_ and frame.bottom; the image stores top first, 0x498C20) and the gain is the diff realigning
+    at 0x499730 (171 -> 6 rows there). `width = right - left - 6` (Mac's r0) 598: CSEs the clip reads the image
+    repeats. Neither lands.
+  - Left open: the entry `if (datalink)` test (image `test eax,eax`, ours `xor edi,edi; cmp eax,edi`): const 0#86
+    [b1 compare, b2 header zeros] is one piece served at pass 20 (edi); the image has the zeros in a fresh eax piece.
+    Header-zero spellings (chained, via icon_x/icon_y = 0 as the Mac twin's r20/r14, reversed) all compile the same.
+    The lab_x_ loop i/temp swap and the slot pair (-0x4/-0xc vs -0x10/-0x4) did not move under expression order or
+    a loop-local index (756).
+
+- **PickTech::draw_tech (227 -> 209 rows, rung 5 -> 5, slot refs 6 -> 4).** The image forms the icon's Buffer view
+  (`mov ebx,esi; neg; sbb; and ebx,edi`, null-checked) at 0x485150, before by_zoom and tech_category, and holds it in
+  ebx across the tech_category call; the WORKAROUND(inline) `draw_tech_icon_mono` wrapper converted at the call.
+  `Buffer *buffer = this;` before icon_width and a direct `draw_mono(buffer, ...)` give the image's block
+  0x485150-0x4851C9 exactly (VC6 null-checks this conversion; passing `this` directly converts late, 229) and
+  remove the wrapper. relchk 0 / argchk 0; whole unit: only draw_tech moves. Patch `g1f/r1/draw_tech_buffer.patch`.
+  The pass-1 trigger is now `_buffer` (prio 73, ebx), as the image's ebx use there suggests.
+- **draw_tech: rect / category / head zero (open).** ebx in the image: const 0 over b1-b11 (the tech test, $T,
+  page_state_, the set_text_color and three set_font pushes, the line_advance compare), category b20-b27, metric,
+  buffer. rect is a b3-b6 piece in ecx and memory after. Ours: rect#49 is the first serve of pass 2 (prio 75: b3
+  8x4, b6 7x6, b23 8x12, b50 8x2, minus live-through) and holds ebx b3-b50; category (pass 1, 56) is below the
+  buffer trigger and never reached. Lead: folding `wrapped_height` into the wrap_cent argument (wrong code: it
+  CSEs `right - left - 4` across the two calls and reads top before wrap_height) drops b23's candidate count 8 -> 6
+  and rect's b23 weight 12 -> 10, rect's pass-2 priority 75 -> 40; category is then served ebx at pass 3, rect
+  becomes ecx pieces, and the head is the image's exactly (`xor ebx,ebx; cmp eax,ebx`, rect ecx, adjustment edx).
+  So the fact is rect's pass-2 priority against category's carried 56 (about -20) through b23's candidate set.
+  Mac order for the wrap arm (`rect->top + (rect->bottom - rect->top - wrapped_height) / 2`, no acc_val_probe:
+  one top read as in the image) gives rect 63 at pass 3, still first: 262 rows, rung-equal, not landed. Named
+  forms of wrapped_height (int, split decl, separate y local, top local) do not move it. Removing both stand-ins
+  (Mac wrap form and no `page_left`: b3 nb 8 -> 7, b23 nb 8 -> 7) leaves rect#49 at 59 against category's carried
+  57 (rect is then served first at pass 3, still ebx; category wins a tie on its key): 2 short, 263 rows, not
+  landed. `int` for category / requirement_count, Mac icon_color-first order, the metric if-chain and the Mac
+  vehicle operand order do not change either priority; folding veh_fake into the veh_draw call is worse (245 / 373).
+  dslevers --wide on that two-stand-ins-removed source with `prio _rect#49 -3` (70 variants, `g1f/r1/dty1/lev`):
+  two levers move rect by -1 (named `page_width_ - 6`, named `tech - 0x61`), none flips the order. dslevers --wide on
+  `drop _rect#49` and on `prio _rect#49 -20; prio _category#15 +20` (70 variants each): only the fold (v002,
+  REORDER, 201, slot refs 6) and stand-ins (v037 named rect->bottom 205) move rect; nothing lands.
+- step2 on these two: draw_labs from pass 1 155/206 serve outcomes (3051/3755 over all starting passes; base
+  2423); draw_tech 90/101 from pass 1 (419/470). step2 solve (no target) on draw_tech: 65/67, no deltas.
+  Step2's `dprio` and prio_all `E` edits do not reach a piece the stepping re-forms at a cut (rect#49 keeps the
+  trace's priority at passes 2-3; carrying the delta through the twin weighting in `_new_piece` did not change it
+  either, so the priority comes from elsewhere: not fixed, step2.py unchanged); the
+  constant pieces' benefit (head const 0 [b1..b11]) comes out <= 0 in the stepping, so the image's ebx zero cannot
+  be reproduced in the model yet.
